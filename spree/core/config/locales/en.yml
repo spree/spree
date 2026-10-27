@@ -288,6 +288,10 @@ en:
               thresholds_should_be_positive_number: should all have a threshold larger than 0
               thresholds_should_be_unique: should not repeat a threshold
               values_should_be_percent: should all have a value between 0% and 100%
+        spree/cart:
+          attributes:
+            company:
+              not_active: has not been activated for purchasing yet
         spree/catalog:
           attributes:
             base:
@@ -822,6 +826,8 @@ en:
     channels: Sales channels
     checkout: Checkout
     checkout_requirements:
+      company_activation_required: An active company account is required to place orders on this store
+      company_selection_required: Choose which company this order is for
       company_unavailable: You can no longer buy for this company. Remove it or choose another company.
       custom_field_invalid: "%{label} is invalid"
       custom_field_required: "%{label} is required"
@@ -884,6 +890,8 @@ en:
         name: Seller
     company: Company
     company_invitation_account_exists: already has an account. Sign in to it, or reset its password, to accept this invitation
+    company_registration:
+      already_registered: You have already registered a company on this store
     company_invitations:
       not_pending: This invitation is no longer pending and cannot be revoked.
     company_member_already_member: is already a member of this company

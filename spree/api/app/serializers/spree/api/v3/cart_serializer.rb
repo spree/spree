@@ -55,6 +55,8 @@ module Spree
           cart.po_document.blob&.byte_size if cart.po_document.attached?
         end
 
+        pricing_access_attribute
+
         # @deprecated `number` mirrors `id` (carts have no order-style
         #   number) — kept until 6.5 for 5.x clients.
         attributes :number, :token, :email, :customer_note, :po_number,

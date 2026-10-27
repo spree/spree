@@ -25,6 +25,8 @@ module Spree
                              comment: 'True when the product is a gift card: each variant is a denomination, ' \
                                       'and buying one issues a card per unit when the order is paid.']
 
+        pricing_access_attribute
+
         attributes :name, :slug, :gift_card,
                    :meta_title, :meta_description, :meta_keywords,
                    :variant_count,

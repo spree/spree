@@ -24,6 +24,9 @@ module Spree
     include Spree::HasExternalReferences
 
     publishes_lifecycle_events
+    # Founded from the storefront rather than created by staff
+    # (docs/plans/6.1-b2b-company-self-registration.md).
+    publishes_event :registered
 
     KINDS = %w[company division].freeze
     MAX_DEPTH = 5
@@ -151,7 +154,17 @@ module Spree
                   map(&:company).uniq.
                   select { |company| company.permission_keys_for(customer).include?(BUY_KEY) }
 
-      companies.one? ? companies.first : nil
+      # Only policy-active companies count: a buyer whose second membership
+      # is on a not-yet-approved business is still unambiguous, and an
+      # inactive company must not price or exempt a sale
+      # (docs/plans/6.1-b2b-company-self-registration.md). The question is
+      # still "exactly one, or not", so the walk stops at the second active
+      # node — lazily, because a replacement policy may hit the database for
+      # each one it is asked about.
+      policy = Spree.company_activation_policy
+      active_companies = companies.lazy.select { |company| policy.active?(company) }.first(2)
+
+      active_companies.one? ? active_companies.first : nil
     end
 
     # @return [Array<Spree::Company>] parent chain, nearest first (leaf → root)
