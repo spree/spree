@@ -96,7 +96,7 @@ module Spree
         resolved_company&.legal_entity
       end
 
-      # Whether an +approval_required+ channel must refuse completion: the
+      # Whether an +company_required+ channel must refuse completion: the
       # sale resolves to no company, or to a named node the buyer no longer
       # stands over or the policy has not activated (an inactive sole standing
       # already resolves to nothing). The staff exemption lives with the
@@ -105,7 +105,7 @@ module Spree
       #
       # @return [Boolean]
       def company_activation_missing?
-        return false if channel.blank? || !channel.storefront_approval_required?
+        return false if channel.blank? || !channel.storefront_company_required?
 
         node = resolved_company
         return true if node.nil?
