@@ -252,7 +252,6 @@ module Spree
         company_invitation_accept_workflow: 'Spree::CompanyInvitations::Accept',
         company_remove_member_workflow: 'Spree::Companies::RemoveMember',
         company_change_member_role_workflow: 'Spree::Companies::ChangeMemberRole',
-        company_register_workflow: 'Spree::Companies::Register',
 
         # catalog-aware product visibility for a buyer
         products_for_context_service: 'Spree::Products::ForContext',
