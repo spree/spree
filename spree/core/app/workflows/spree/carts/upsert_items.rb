@@ -316,7 +316,7 @@ module Spree
           line_item = item.line_item
 
           if item.remove?
-            lines_to_remove(item).each(&:destroy!)
+            remove_lines(item, index)
             next
           end
 
@@ -455,6 +455,15 @@ module Spree
 
         refused.each { |error| errors.import(error, attribute: "items[#{index}].#{error.attribute}") }
         failure(cart, errors)
+      end
+
+      # A line that issued gift cards refuses to go (see LineItem).
+      def remove_lines(item, index)
+        lines_to_remove(item).reject(&:destroy).each do |kept|
+          failure(kept) unless partial_success?
+
+          warn(index, item, :not_removable, kept.errors.full_messages.to_sentence)
+        end
       end
 
       # A removal naming only the variant removes every line of it, whatever
