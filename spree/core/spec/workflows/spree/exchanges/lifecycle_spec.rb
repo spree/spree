@@ -147,6 +147,7 @@ RSpec.describe 'Spree::Exchanges workflows' do
 
       expect(result).to be_success
       expect(result.value).to be_fulfilled
+      expect(exchange.order_changes.sole.actions.map(&:kind)).to all(eq('add_fulfillment'))
     end
 
     # A receipt for a unit still due can land between pricing the
