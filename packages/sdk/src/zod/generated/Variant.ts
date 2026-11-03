@@ -10,6 +10,7 @@ import { SellerSchema } from './Seller';
 export const VariantSchema = z.object({
   id: z.string(),
   product_id: z.string(),
+  gift_card: z.boolean(),
   sku: z.string().nullable(),
   barcode: z.string().nullable(),
   options_text: z.string(),

@@ -3589,6 +3589,16 @@
           "save_failed": "Nie udało się zapisać szczegółów pozycji",
           "saved": "Zapisano szczegóły pozycji",
           "title": "Szczegóły pozycji"
+        },
+        "issued_gift_cards": {
+          "title": "Wystawione karty podarunkowe",
+          "never_expires": "Nigdy",
+          "columns": {
+            "code": "Kod",
+            "amount": "Kwota",
+            "sent_to": "Wysłano do",
+            "expires": "Wygasa"
+          }
         }
       },
       "edit": {
@@ -4544,7 +4554,8 @@
           "tab_downloads": "Pobrania cyfrowe",
           "downloads_help": "Jak długo działa link do pobrania i ile razy można go użyć. Poszczególne pliki mogą nadpisać te wartości.",
           "default_package_description": "Karton, w którym zwykle wysyłasz. Dostawcy stawek przewoźników dodają jego wagę do każdej paczki i używają wymiarów do wyceny wagi wymiarowej.",
-          "tab_default_package": "Domyślna paczka"
+          "tab_default_package": "Domyślna paczka",
+          "tab_gift_cards": "Karty podarunkowe"
         },
         "tax_categories": {
           "add_sheet_title": "Dodaj kategorię podatkową",

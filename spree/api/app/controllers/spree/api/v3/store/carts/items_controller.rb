@@ -21,6 +21,8 @@ module Spree
                 `expand=line_item_fields`. An item joins a line of the same variant only when that line holds the same
                 values; otherwise it is a line of its own. A key the product does not take is refused.
               TEXT
+              body.attribute :recipient, :object, shape: Spree::Api::V3::Store::GiftCardRecipientRequestSchema,
+                description: 'Who a gift card is for; only accepted when the variant is a gift card. Without it the card is emailed to the order email. Adding the same denomination for a different recipient creates a separate line.'
             end
 
             request_params 'UpdateLineItemParams', action: :update do |body|
@@ -32,6 +34,8 @@ module Spree
                 Values for the fields customers fill in when buying this product, changed on this line. Blank removes a
                 value; fields not named keep theirs. A key the product does not take is refused.
               TEXT
+              body.attribute :recipient, :object, shape: Spree::Api::V3::Store::GiftCardRecipientRequestSchema,
+                description: 'Replaces who a gift card line is for. Only accepted on a gift card line.'
             end
 
             # POST  /api/v3/store/carts/:cart_id/items
@@ -43,6 +47,7 @@ module Spree
                   quantity: permitted_params[:quantity] || 1,
                   metadata: permitted_params[:metadata] || {},
                   options: item_options,
+                  recipient: permitted_params[:recipient]&.to_h,
                   **custom_field_arguments
                 )
 
@@ -72,6 +77,11 @@ module Spree
                   )
                 end
 
+                # Checked before anything is written, so a refused request
+                # never leaves a new recipient behind.
+                recipient = @line_item.stage_gift_card_recipient(permitted_params[:recipient].to_h) if permitted_params[:recipient].present?
+                return render_validation_error(recipient.errors) if recipient&.invalid?
+
                 result = nil
                 # A savepoint, so a refused quantity takes the line's new
                 # metadata and custom fields back with it.
@@ -94,6 +104,8 @@ module Spree
                   @line_item.storefront_custom_field_values = permitted_params[:custom_fields] if permitted_params[:custom_fields].present?
                   needs_save = @line_item.changed? || permitted_params[:custom_fields].present?
                   raise ActiveRecord::Rollback if needs_save && !@line_item.save
+
+                  recipient&.save!
                 end
 
                 return render_validation_error(@line_item.errors) if @line_item.errors.any?

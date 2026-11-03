@@ -22002,6 +22002,7 @@ paths:
                 - id: prod_UkLWZg9DAJ
                   name: Product 3293250
                   slug: product-3293250
+                  gift_card: false
                   meta_title:
                   meta_description:
                   meta_keywords:
@@ -22122,6 +22123,7 @@ paths:
                 id: prod_gbHJdmfrXB
                 name: Hand-thrown mug
                 slug: hand-thrown-mug
+                gift_card: false
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -22226,6 +22228,7 @@ paths:
                 id: prod_UkLWZg9DAJ
                 name: Product 3326710
                 slug: product-3326710
+                gift_card: false
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -22321,6 +22324,7 @@ paths:
                 id: prod_UkLWZg9DAJ
                 name: Hand-thrown mug, large
                 slug: product-3358212
+                gift_card: false
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -22452,6 +22456,7 @@ paths:
                 id: prod_gbHJdmfrXB
                 name: Product 3387816
                 slug: product-3387816
+                gift_card: false
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -22572,6 +22577,7 @@ paths:
                 id: prod_UkLWZg9DAJ
                 name: Product 340209
                 slug: product-340209
+                gift_card: false
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -22667,6 +22673,7 @@ paths:
                 id: prod_UkLWZg9DAJ
                 name: Product 3419405
                 slug: product-3419405
+                gift_card: false
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -29857,6 +29864,10 @@ components:
           type: string
         slug:
           type: string
+        gift_card:
+          type: boolean
+          description: 'True when the product is a gift card: each variant is a denomination,
+            and buying one issues a card per unit when the order is paid.'
         meta_title:
           type: string
           nullable: true
@@ -29999,6 +30010,7 @@ components:
       - id
       - name
       - slug
+      - gift_card
       - meta_title
       - meta_description
       - meta_keywords
@@ -32197,6 +32209,10 @@ components:
           type: string
         product_id:
           type: string
+        gift_card:
+          type: boolean
+          description: True when the variant is a gift card denomination; its price
+            is the card's face value.
         sku:
           type: string
           nullable: true
@@ -32764,6 +32780,7 @@ components:
       required:
       - id
       - product_id
+      - gift_card
       - sku
       - barcode
       - options_text
