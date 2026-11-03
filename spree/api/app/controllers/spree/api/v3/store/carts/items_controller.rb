@@ -105,7 +105,10 @@ module Spree
                   needs_save = @line_item.changed? || permitted_params[:custom_fields].present?
                   raise ActiveRecord::Rollback if needs_save && !@line_item.save
 
-                  recipient&.save!
+                  # A validate handler can turn the quantity down as a warning;
+                  # the recipient goes with the change, or not at all.
+                  declined = result && Array(@cart.warnings).any? { |warning| warning.with_indifferent_access[:item_index].to_i.zero? }
+                  recipient&.save! unless declined
                 end
 
                 return render_validation_error(@line_item.errors) if @line_item.errors.any?
