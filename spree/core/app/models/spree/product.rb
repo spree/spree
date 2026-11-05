@@ -266,6 +266,7 @@ module Spree
 
     after_commit :auto_match_collections, if: :eligible_for_collection_matching?
     after_commit :apply_collection_picks, if: -> { @picked_collection_ids }
+    after_commit :auto_match_category_collections, if: -> { @category_ids_assigned }
 
     with_options length: { maximum: 255 }, allow_blank: true do
       validates :meta_keywords
@@ -362,6 +363,7 @@ module Spree
     # the generated setter via super.
     def category_ids=(ids)
       super(assignable_ids(Spree::Category, ids))
+      @category_ids_assigned = true
     end
 
     # @return [Array<Integer>] the collections this product is hand-picked into
@@ -1101,6 +1103,11 @@ module Spree
       end
 
       true
+    end
+
+    def auto_match_category_collections
+      @category_ids_assigned = nil
+      auto_match_collections(rule_types: [Spree::CollectionRules::Category])
     end
 
     def apply_collection_picks
