@@ -21,7 +21,8 @@ module Spree
     validate :field_type_and_resource_type_must_not_change, on: :update
     validate :storefront_writable_must_be_allowed, if: :storefront_writable?
     validate :collection_condition_must_suit_field, if: :collection_condition?
-    after_commit :regenerate_custom_field_collections, if: :saved_change_to_collection_condition?
+    after_commit :regenerate_custom_field_collections,
+                 if: -> { destroyed? ? collection_condition? : saved_change_to_collection_condition? }
 
     #
     # Scopes
