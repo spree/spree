@@ -21,6 +21,7 @@ module Spree
     validate :field_type_and_resource_type_must_not_change, on: :update
     validate :storefront_writable_must_be_allowed, if: :storefront_writable?
     validate :collection_condition_must_suit_field, if: :collection_condition?
+    after_commit :regenerate_custom_field_collections, if: :saved_change_to_collection_condition?
 
     #
     # Scopes
@@ -187,6 +188,11 @@ module Spree
     end
 
     private
+
+    def regenerate_custom_field_collections
+      Spree::Collection.automatic.where(store_id: store_id).with_rule_types([Spree::CollectionRules::CustomField]).
+        find_each(&:enqueue_regenerate_products)
+    end
 
     # Collection rules compare product fields as text, numbers or booleans.
     def collection_condition_must_suit_field
