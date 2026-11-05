@@ -35,6 +35,7 @@ import {
   fieldTypeSupportsSortable,
   fieldTypeSupportsStorefrontWritable,
   resourceTypeLabel,
+  supportsCollectionCondition,
 } from '../../../schemas/custom-field-definition'
 
 interface DefinitionFormFieldsProps {
@@ -82,6 +83,10 @@ export function DefinitionFormFields({
   const searchableSupported = fieldTypeSupportsSearchable(fieldType)
   // Several stored values have no single sort position.
   const sortableSupported = fieldTypeSupportsSortable(fieldType) && !multipleChoices
+  const collectionConditionSupported = supportsCollectionCondition(
+    form.watch('resource_type'),
+    fieldType,
+  )
 
   const fieldTypeItems = FIELD_TYPES.map((value) => ({
     value,
@@ -181,6 +186,9 @@ export function DefinitionFormFields({
                   if (!writableResourceTypes.has(String(value))) {
                     form.setValue('storefront_writable', false)
                   }
+                  if (!supportsCollectionCondition(String(value), form.getValues('field_type'))) {
+                    form.setValue('collection_condition', false)
+                  }
                 }}
                 disabled={resourceTypeReadOnly}
               >
@@ -258,7 +266,10 @@ export function DefinitionFormFields({
                 if (fieldTypeBoundKind(next) !== 'length') {
                   form.setValue('validations.regex', '')
                 }
-                form.clearErrors(['searchable', 'sortable', 'validations'])
+                if (!supportsCollectionCondition(form.getValues('resource_type'), next)) {
+                  form.setValue('collection_condition', false)
+                }
+                form.clearErrors(['searchable', 'sortable', 'collection_condition', 'validations'])
               }}
               disabled={fieldTypeReadOnly}
             >
@@ -325,6 +336,15 @@ export function DefinitionFormFields({
         help={t('admin.fields.custom_field_definition.sortable.help')}
         disabled={!sortableSupported}
         error={errors.sortable}
+      />
+      <SwitchRow
+        form={form}
+        name="collection_condition"
+        id="cfd-collection-condition"
+        label={t('admin.fields.custom_field_definition.collection_condition.label')}
+        help={t('admin.fields.custom_field_definition.collection_condition.help')}
+        disabled={!collectionConditionSupported}
+        error={errors.collection_condition}
       />
 
       <ValidationRulesFields form={form} />
@@ -491,6 +511,7 @@ function SwitchRow({
     | 'storefront_writable'
     | 'searchable'
     | 'sortable'
+    | 'collection_condition'
     | 'validations.required'
     | 'validations.multiple'
   id: string
