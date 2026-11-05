@@ -20,6 +20,7 @@ module Spree
     validate :field_type_must_be_available
     validate :field_type_and_resource_type_must_not_change, on: :update
     validate :storefront_writable_must_be_allowed, if: :storefront_writable?
+    validate :collection_condition_must_suit_field, if: :collection_condition?
 
     #
     # Scopes
@@ -50,10 +51,12 @@ module Spree
     # Ransack
     #
     self.whitelisted_ransackable_attributes = %w[
-      key namespace label resource_type field_type storefront_visible storefront_writable searchable sortable
+      key namespace label resource_type field_type storefront_visible storefront_writable searchable sortable collection_condition
     ]
     # The Store API lists writable fields only, and storefronts pick them by resource.
-    self.private_ransackable_attributes = { store: %w[label field_type storefront_visible storefront_writable searchable sortable] }
+    self.private_ransackable_attributes = {
+      store: %w[label field_type storefront_visible storefront_writable searchable sortable collection_condition]
+    }
 
     # Both columns store class names; filters take the short names clients see.
     def self.api_type_resolver(attribute)
@@ -184,6 +187,13 @@ module Spree
     end
 
     private
+
+    # Collection rules compare product fields as text, numbers or booleans.
+    def collection_condition_must_suit_field
+      return if resource_type == 'Spree::Product' && field_type.in?(%w[short_text long_text number boolean])
+
+      errors.add(:collection_condition, :invalid)
+    end
 
     def valid_available_types
       self.class.available_types.map(&:to_s)
