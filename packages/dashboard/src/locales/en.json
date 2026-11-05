@@ -4486,6 +4486,7 @@
             "catalog": "Catalog",
             "catalog_product": "Catalog product",
             "claim": "Claim",
+            "collection": "Collection",
             "company": "Company",
             "company_invitation": "Company invitation",
             "custom": "Custom",
