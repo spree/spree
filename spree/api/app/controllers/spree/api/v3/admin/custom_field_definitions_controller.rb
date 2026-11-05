@@ -64,6 +64,8 @@ module Spree
               end
               rules.attribute :multiple, :boolean, description: 'For `choice` fields: several values may be chosen, and the value is a list.'
             end
+            body.attribute :collection_condition, :boolean,
+                           description: 'Offer this field in collection rules. Product short text, long text, number and boolean fields only.'
           end
 
           # GET /api/v3/admin/custom_field_definitions/resource_types
