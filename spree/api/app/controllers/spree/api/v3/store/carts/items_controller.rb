@@ -21,8 +21,11 @@ module Spree
                 `expand=line_item_fields`. An item joins a line of the same variant only when that line holds the same
                 values; otherwise it is a line of its own. A key the product does not take is refused.
               TEXT
-              body.attribute :recipient, :object, shape: Spree::Api::V3::Store::GiftCardRecipientRequestSchema,
-                description: 'Who a gift card is for; only accepted when the variant is a gift card. Without it the card is emailed to the order email. Adding the same denomination for a different recipient creates a separate line.'
+              body.attribute :recipient, :object,
+                             shape: Spree::Api::V3::Store::GiftCardRecipientRequestSchema,
+                             description: 'Who a gift card is for; only accepted when the variant is a gift card. ' \
+                                          'Without it the card is emailed to the order email. Adding the same ' \
+                                          'denomination for a different recipient creates a separate line.'
             end
 
             request_params 'UpdateLineItemParams', action: :update do |body|
@@ -34,8 +37,9 @@ module Spree
                 Values for the fields customers fill in when buying this product, changed on this line. Blank removes a
                 value; fields not named keep theirs. A key the product does not take is refused.
               TEXT
-              body.attribute :recipient, :object, shape: Spree::Api::V3::Store::GiftCardRecipientRequestSchema,
-                description: 'Replaces who a gift card line is for. Only accepted on a gift card line.'
+              body.attribute :recipient, :object,
+                             shape: Spree::Api::V3::Store::GiftCardRecipientRequestSchema,
+                             description: 'Replaces who a gift card line is for. Only accepted on a gift card line.'
             end
 
             # POST  /api/v3/store/carts/:cart_id/items
