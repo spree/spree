@@ -132,3 +132,22 @@ What a merchant may notice:
 ### Prefixed ID prefixes are lowercase letters only
 
 `has_prefix_id` now raises an `ArgumentError` at load time for a prefix with an underscore or a digit, such as `has_prefix_id :size_guide`. A prefixed ID is read up to its first underscore, so with an underscore the model's IDs could never be looked up, and with a digit they were not recognised when sent as a reference such as `size_guide_id`. Change the prefix to letters only (`has_prefix_id :sizeguide`). The model's IDs change with it, so update any that clients have stored.
+
+### Product search uses PostgreSQL full-text search
+
+On PostgreSQL, storefront product search now uses [full-text search](/developer/core-concepts/search-filtering#postgresql-full-text-search) by default. Nothing needs to be reindexed: the migration adds the indexes it uses.
+
+What shoppers see:
+
+- Words match in any order, and in other forms: "shirts blue" finds "Blue Shirt".
+- Product descriptions are searched, so a query can return more products than before.
+- Without a `sort`, results come back by relevance instead of in no particular order.
+- With the `pg_trgm` extension enabled, a search that finds nothing falls back to the closest product names.
+
+Everything the previous search matched is still returned. Admin product search, MySQL and SQLite installations, and applications that set `Spree.search_provider` themselves (for example to Meilisearch) are not affected.
+
+To keep the previous behavior:
+
+```ruby server/config/initializers/spree.rb
+Spree.search_provider = 'Spree::SearchProvider::Database'
+```
