@@ -6,6 +6,14 @@ module Spree
       SORT_FIELDS = %w[price best_selling manual].freeze
       PRICE_SORTS = %w[price -price].freeze
 
+      # Facts about this provider's setup for the diagnostics report. They end
+      # up in public bug reports: never a name, URL or credential.
+      #
+      # @return [Hash{String => Proc}] label => reader
+      def self.diagnostics
+        {}
+      end
+
       attr_reader :store, :audience
 
       # The customer searching, or nil for a guest. The Store API assigns it,

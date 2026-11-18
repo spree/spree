@@ -302,3 +302,22 @@ A publishable key marked as server-side lets a storefront that calls the Store A
 
 - **A storefront running on a server:** mark its key as server-side and send the header. See [Server-side storefronts](/api-reference/store-api/rate-limitting#server-side-storefronts).
 - **A key for a browser or a mobile app:** untick **Server-side key** when you create it, or pass `"server_side": false` to the Admin API. Anyone holding a server-side key can choose the address it is rate limited under.
+
+### Product search uses PostgreSQL full-text search
+
+On PostgreSQL, storefront product search now uses [full-text search](/developer/core-concepts/search-filtering#postgresql-full-text-search) by default. Nothing needs to be reindexed: the migration adds the indexes it uses.
+
+What shoppers see:
+
+- Words match in any order, and in other forms: "shirts blue" finds "Blue Shirt".
+- Product descriptions are searched, so a query can return more products than before.
+- Without a `sort`, results come back by relevance instead of in no particular order.
+- With the `pg_trgm` extension enabled, a search that finds nothing falls back to the closest product names.
+
+Everything the previous search matched is still returned. Admin product search, MySQL and SQLite installations, and applications that set `Spree.search_provider` themselves (for example to Meilisearch) are not affected.
+
+To keep the previous behavior:
+
+```ruby server/config/initializers/spree.rb
+Spree.search_provider = 'Spree::SearchProvider::Database'
+```
