@@ -21,8 +21,7 @@ module Spree
     validate :field_type_and_resource_type_must_not_change, on: :update
     validate :storefront_writable_must_be_allowed, if: :storefront_writable?
     validate :collection_condition_must_suit_field, if: :collection_condition?
-    after_commit :regenerate_custom_field_collections,
-                 if: -> { destroyed? ? collection_condition? : saved_change_to_collection_condition? }
+    after_commit :regenerate_custom_field_collections, if: :collection_rules_affected?
 
     #
     # Scopes
@@ -189,6 +188,13 @@ module Spree
     end
 
     private
+
+    # A field type change alters how a rule compares the stored values.
+    def collection_rules_affected?
+      return collection_condition? if destroyed?
+
+      saved_change_to_collection_condition? || (collection_condition? && saved_change_to_field_type?)
+    end
 
     def regenerate_custom_field_collections
       Spree::Collection.automatic.where(store_id: store_id).with_rule_types([Spree::CollectionRules::CustomField]).
