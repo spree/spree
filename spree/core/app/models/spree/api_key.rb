@@ -76,6 +76,12 @@ module Spree
     # live credential to a different channel would silently repoint every
     # client holding it; mint a new key instead.
     validate :channel_immutable, if: -> { persisted? && channel_id_changed? }
+    # A server-side key may tell the Store API which shopper it is calling for
+    # (see Api::V3::ClientIp), so anyone holding it chooses the address Spree
+    # rate limits them under. Fixed for the same reason as the channel: turning
+    # it on for a live key would hand that power to every client holding it.
+    validate :server_side_publishable_only, if: -> { server_side? && secret? }
+    validate :server_side_immutable, if: -> { persisted? && server_side_changed? }
 
     before_validation :generate_token, on: :create
     after_create_commit :notify_store_admins, if: -> { secret? && !skip_admin_notification }
@@ -202,6 +208,14 @@ module Spree
 
     def channel_immutable
       errors.add(:channel, :api_key_channel_immutable, message: I18n.t('spree.api_key_channel_immutable'))
+    end
+
+    def server_side_publishable_only
+      errors.add(:server_side, :api_key_server_side_publishable_only, message: I18n.t('spree.api_key_server_side_publishable_only'))
+    end
+
+    def server_side_immutable
+      errors.add(:server_side, :api_key_server_side_immutable, message: I18n.t('spree.api_key_server_side_immutable'))
     end
 
     # Generates the token on creation. For publishable keys, stores the raw token

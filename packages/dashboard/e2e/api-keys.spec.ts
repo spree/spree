@@ -65,6 +65,34 @@ test.describe('api keys', () => {
     await expect(page.getByText(name)).toBeVisible()
   })
 
+  // Only a publishable key can be server-side, and the warning must be read
+  // before the box is ticked, so both sit on the form itself.
+  test('creates a server-side publishable key', async ({ page }) => {
+    const creds = await login(page)
+    await gotoIndex(page, API_KEYS_PATH(creds.store_id), CTA)
+
+    await page.getByRole('button', { name: CTA }).click()
+    const sheet = page.getByRole('dialog')
+    await expect(sheet.getByText(/create api key/i)).toBeVisible()
+    await expect(sheet.getByRole('checkbox', { name: 'Server-side key' })).toHaveCount(0)
+
+    const name = `Storefront server ${Date.now()}`
+    await sheet.locator('#api-key-name').fill(name)
+    await sheet.getByText('Publishable key', { exact: true }).click()
+
+    const checkbox = sheet.getByRole('checkbox', { name: 'Server-side key' })
+    await expect(checkbox).not.toBeChecked()
+    await expect(sheet.getByText(/never in a browser or mobile app/i)).toBeVisible()
+    await checkbox.click()
+    await expect(checkbox).toBeChecked()
+
+    await sheet.getByRole('button', { name: /create key/i }).click()
+
+    const row = page.locator('tbody tr').filter({ hasText: name })
+    await expect(row).toBeVisible({ timeout: 15_000 })
+    await expect(row.getByText('Server-side', { exact: true })).toBeVisible()
+  })
+
   // The admin role may grant every scope even when the installation withholds
   // some keys from everyone, so the two catch-all choices must stay pickable.
   test('lets an admin pick read all and full access when some keys are withheld', async ({

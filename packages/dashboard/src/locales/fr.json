@@ -32,7 +32,8 @@
     "api_keys": {
       "badge": {
         "never_used": "Jamais",
-        "revoked": "Révoquée"
+        "revoked": "Révoquée",
+        "server_side": "Côté serveur"
       },
       "create_key_cta": "Créer la clé",
       "create_sheet_description": "Choisissez un type de clé, puis sélectionnez les portées qu'elle peut utiliser.",
@@ -1259,6 +1260,10 @@
         },
         "scopes": {
           "label": "Portées"
+        },
+        "server_side": {
+          "help": "Pour une boutique qui appelle Spree depuis son propre serveur. La clé peut alors envoyer l'adresse IP de chaque client dans l'en-tête X-Spree-Buyer-IP, afin que les limites de débit comptent chaque client séparément. À utiliser uniquement pour une clé conservée sur un serveur, jamais dans un navigateur ou une application mobile : quiconque détient cette clé peut choisir l'adresse sous laquelle Spree le compte. Ce réglage ne peut pas être modifié ensuite.",
+          "label": "Clé côté serveur"
         }
       },
       "catalog": {

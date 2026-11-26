@@ -1,0 +1,71 @@
+require 'spec_helper'
+
+# A storefront that calls the Store API from its own server sends every
+# shopper's request from one address. These cover the sign-in limit, the one
+# a single shopper could otherwise use to lock out the whole shop.
+RSpec.describe 'Store API rate limits by buyer IP', type: :request do
+  include_context 'API v3 Store'
+
+  let(:customer) { create(:user, password: 'password123', password_confirmation: 'password123') }
+  let(:login_limit) { Spree::Api::Config[:rate_limit_login] }
+  let(:counters) { Hash.new(0) }
+
+  # The test cache is a null store, so count in memory instead.
+  before do
+    allow(Rails.cache).to receive(:increment) { |cache_key, amount, **| counters[cache_key] += amount }
+  end
+
+  def failed_login(key, buyer_ip: nil)
+    headers = { 'X-Spree-Api-Key' => key.token }
+    headers['X-Spree-Buyer-IP'] = buyer_ip if buyer_ip
+    post '/api/v3/store/auth/login', params: { email: customer.email, password: 'wrong' }, headers: headers, as: :json
+    response
+  end
+
+  context 'with a server-side key' do
+    let(:key) { create(:api_key, :server_side, store: store) }
+
+    it 'limits each buyer separately' do
+      login_limit.times { expect(failed_login(key, buyer_ip: '203.0.113.7')).to have_http_status(:unauthorized) }
+
+      expect(failed_login(key, buyer_ip: '203.0.113.7')).to have_http_status(:too_many_requests)
+      expect(failed_login(key, buyer_ip: '198.51.100.1')).to have_http_status(:unauthorized)
+    end
+
+    it 'records the buyer address on the refresh token' do
+      post '/api/v3/store/auth/login',
+           params: { email: customer.email, password: 'password123' },
+           headers: { 'X-Spree-Api-Key' => key.token, 'X-Spree-Buyer-IP' => '203.0.113.7' },
+           as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(Spree::RefreshToken.where(user: customer).last.ip_address).to eq('203.0.113.7')
+    end
+
+    it 'counts a malformed buyer address under the connection address' do
+      login_limit.times { failed_login(key, buyer_ip: 'not-an-ip') }
+
+      expect(failed_login(key, buyer_ip: '203.0.113.7:80')).to have_http_status(:too_many_requests)
+      expect(failed_login(key, buyer_ip: '203.0.113.7')).to have_http_status(:unauthorized)
+    end
+  end
+
+  context 'with a key that is not server-side' do
+    let(:key) { api_key }
+
+    it 'ignores the header, so every buyer shares the connection address' do
+      login_limit.times { failed_login(key, buyer_ip: '203.0.113.7') }
+
+      expect(failed_login(key, buyer_ip: '198.51.100.1')).to have_http_status(:too_many_requests)
+    end
+
+    it 'records the connection address on the refresh token' do
+      post '/api/v3/store/auth/login',
+           params: { email: customer.email, password: 'password123' },
+           headers: { 'X-Spree-Api-Key' => key.token, 'X-Spree-Buyer-IP' => '203.0.113.7' },
+           as: :json
+
+      expect(Spree::RefreshToken.where(user: customer).last.ip_address).to eq('127.0.0.1')
+    end
+  end
+end

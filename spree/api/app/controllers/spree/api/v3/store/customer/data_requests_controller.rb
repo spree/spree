@@ -25,6 +25,7 @@ module Spree
                        within: Spree::Api::Config[:rate_limit_window].seconds,
                        store: Rails.cache,
                        only: :create,
+                       by: :client_ip,
                        with: RATE_LIMIT_RESPONSE
 
             request_params 'CreateDataRequestParams', action: :create do |body|

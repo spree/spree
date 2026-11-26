@@ -155,8 +155,8 @@ export class StoreClient {
     /**
      * Login with email and password
      */
-    login: (credentials: LoginCredentials): Promise<AuthTokens> =>
-      this.request<AuthTokens>('POST', '/auth/login', { body: credentials }),
+    login: (credentials: LoginCredentials, options?: RequestOptions): Promise<AuthTokens> =>
+      this.request<AuthTokens>('POST', '/auth/login', { ...options, body: credentials }),
 
     /**
      * Refresh access token using a refresh token.
@@ -961,8 +961,8 @@ export class StoreClient {
     /**
      * Register a new customer account
      */
-    create: (params: RegisterParams): Promise<AuthTokens> =>
-      this.request<AuthTokens>('POST', '/customers', { body: params }),
+    create: (params: RegisterParams, options?: RequestOptions): Promise<AuthTokens> =>
+      this.request<AuthTokens>('POST', '/customers', { ...options, body: params }),
   }
 
   // ============================================
@@ -1344,8 +1344,12 @@ export class StoreClient {
      * Request a password reset email.
      * Always succeeds (202) to prevent email enumeration.
      */
-    create: (params: RequestPasswordResetParams): Promise<{ message: string }> =>
+    create: (
+      params: RequestPasswordResetParams,
+      options?: RequestOptions,
+    ): Promise<{ message: string }> =>
       this.request<{ message: string }>('POST', '/password_resets', {
+        ...options,
         body: params,
       }),
 
@@ -1354,8 +1358,12 @@ export class StoreClient {
      * Returns a JWT token on success (auto-login).
      * @param token - Password reset token from the email
      */
-    update: (token: string, params: ResetPasswordParams): Promise<AuthTokens> =>
-      this.request<AuthTokens>('PATCH', `/password_resets/${token}`, { body: params }),
+    update: (
+      token: string,
+      params: ResetPasswordParams,
+      options?: RequestOptions,
+    ): Promise<AuthTokens> =>
+      this.request<AuthTokens>('PATCH', `/password_resets/${token}`, { ...options, body: params }),
   }
 
   // ============================================

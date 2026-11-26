@@ -32,7 +32,8 @@
     "api_keys": {
       "badge": {
         "never_used": "Nie",
-        "revoked": "Widerrufen"
+        "revoked": "Widerrufen",
+        "server_side": "Serverseitig"
       },
       "create_key_cta": "Schlüssel erstellen",
       "create_sheet_description": "Wählen Sie einen Schlüsseltyp und anschließend die Berechtigungen aus, die er verwenden darf.",
@@ -1259,6 +1260,10 @@
         },
         "scopes": {
           "label": "Geltungsbereiche"
+        },
+        "server_side": {
+          "help": "Für einen Storefront, der Spree von seinem eigenen Server aus aufruft. Der Schlüssel darf dann die IP-Adresse jedes Kunden im Header X-Spree-Buyer-IP senden, sodass Ratenlimits Kunden getrennt zählen. Nur für einen Schlüssel verwenden, der auf einem Server bleibt, niemals in einem Browser oder einer mobilen App: Wer diesen Schlüssel besitzt, kann die Adresse wählen, unter der Spree ihn zählt. Dies lässt sich später nicht ändern.",
+          "label": "Serverseitiger Schlüssel"
         }
       },
       "catalog": {

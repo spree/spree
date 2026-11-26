@@ -14,7 +14,7 @@ module Spree
           # `read_api_keys` — any key can describe itself.
           skip_scope_check! only: :current
 
-          # `key_type`, `scopes` and `channel_id` are create-only (immutability
+          # `key_type`, `scopes`, `channel_id` and `server_side` are create-only (immutability
           # lives on Spree::ApiKey), so a rename returns 200 rather than 422.
           request_params :api_key do |body|
             body.attribute :name, :string, required: true
@@ -26,6 +26,12 @@ module Spree
             body.attribute :channel_id, :id,
               only: :create,
               description: 'Binds a publishable key to one channel of the store (`ch_...`), so it rejects requests for other channels. Fixed once created; omit it for a store-wide key.'
+            body.attribute :server_side, :boolean,
+                           only: :create,
+                           description: 'Publishable keys only. Marks a key kept on a server, such as a server-rendered storefront, ' \
+                                        'which may then send each shopper\'s IP address in the `X-Spree-Buyer-IP` header so rate ' \
+                                        'limits count shoppers separately. Never set it on a key shipped to a browser or app: anyone ' \
+                                        'holding the key can choose the address they are counted under. Fixed once created.'
           end
 
           # POST /api/v3/admin/api_keys

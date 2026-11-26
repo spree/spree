@@ -8,6 +8,11 @@ FactoryBot.define do
       key_type { 'publishable' }
     end
 
+    trait :server_side do
+      key_type { 'publishable' }
+      server_side { true }
+    end
+
     trait :secret do
       key_type { 'secret' }
       scopes { ['write_all'] }

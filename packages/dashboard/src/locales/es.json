@@ -1290,6 +1290,10 @@
         },
         "scopes": {
           "label": "Alcances"
+        },
+        "server_side": {
+          "help": "Para una tienda que llama a Spree desde su propio servidor. La clave puede enviar la dirección IP de cada cliente en el encabezado X-Spree-Buyer-IP, para que los límites de frecuencia cuenten a cada cliente por separado. Úsala solo en una clave guardada en un servidor, nunca en un navegador ni en una app móvil: quien tenga esta clave puede elegir la dirección con la que Spree lo cuenta. No se puede cambiar después.",
+          "label": "Clave del lado del servidor"
         }
       },
       "catalog": {
@@ -5379,7 +5383,8 @@
     "api_keys": {
       "badge": {
         "never_used": "Nunca",
-        "revoked": "Revocada"
+        "revoked": "Revocada",
+        "server_side": "Lado del servidor"
       },
       "create_key_cta": "Crear clave",
       "create_sheet_description": "Elegí un tipo de clave y después los alcances que puede usar.",

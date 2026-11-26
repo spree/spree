@@ -358,6 +358,40 @@ RSpec.describe Spree::ApiKey, type: :model do
     end
   end
 
+  describe 'server_side' do
+    it 'is off by default' do
+      expect(build(:api_key, :publishable, store: store).server_side).to be(false)
+    end
+
+    it 'allows a server-side publishable key' do
+      expect(build(:api_key, :server_side, store: store)).to be_valid
+    end
+
+    it 'rejects the flag on secret keys' do
+      key = build(:api_key, :secret, store: store, server_side: true)
+      expect(key).not_to be_valid
+      expect(key.errors[:server_side]).to be_present
+    end
+
+    it 'cannot be turned on after creation' do
+      key = create(:api_key, :publishable, store: store)
+      key.server_side = true
+      expect(key).not_to be_valid
+      expect(key.errors[:server_side]).to be_present
+    end
+
+    it 'cannot be turned off after creation' do
+      key = create(:api_key, :server_side, store: store)
+      key.server_side = false
+      expect(key).not_to be_valid
+    end
+
+    it 'still lets a server-side key be revoked' do
+      key = create(:api_key, :server_side, store: store)
+      expect { key.revoke! }.not_to raise_error
+    end
+  end
+
   describe 'scopes (Admin API authorization)' do
     describe 'validation' do
       it 'requires scopes for secret keys' do

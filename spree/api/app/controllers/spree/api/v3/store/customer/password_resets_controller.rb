@@ -12,6 +12,7 @@ module Spree
             rate_limit to: Spree::Api::Config[:rate_limit_password_reset],
                        within: Spree::Api::Config[:rate_limit_window].seconds,
                        store: Rails.cache,
+                       by: :client_ip,
                        with: RATE_LIMIT_RESPONSE
 
             skip_before_action :authenticate_user
@@ -80,7 +81,7 @@ module Spree
                 refresh_token = Spree::RefreshToken.create_for(
                   user,
                   audience: JWT_AUDIENCE_STORE,
-                  request_env: { ip_address: request.remote_ip, user_agent: request.user_agent&.truncate(255) }
+                  request_env: { ip_address: client_ip, user_agent: request.user_agent&.truncate(255) }
                 )
                 user.publish_event('customer.password_reset')
 
