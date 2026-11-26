@@ -745,6 +745,7 @@
             "payment_session": "Sesión de pago",
             "payment_setup_session": "Sesión de configuración de pago",
             "price": "Precio",
+            "price_list_product": "Producto de lista de precios",
             "product": "Producto",
             "product_category": "Categoría de producto",
             "product_collection": "Colección de productos",

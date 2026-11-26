@@ -29,6 +29,7 @@ import type {
   PaymentSession,
   PaymentSetupSession,
   Price,
+  PriceListProduct,
   Product,
   ProductCategory,
   ProductCollection,
@@ -225,6 +226,8 @@ export interface WebhookEventMap {
   'price.created': Price
   'price.deleted': Price
   'price.updated': Price
+  'price_list_product.created': PriceListProduct
+  'price_list_product.deleted': PriceListProduct
   'product.activated': Product
   'product.approved': Product
   'product.archived': Product

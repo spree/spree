@@ -4401,6 +4401,7 @@
             "payment_session": "支付会话",
             "payment_setup_session": "支付设置会话",
             "price": "价格",
+            "price_list_product": "价格表商品",
             "product": "商品",
             "product_category": "商品分类",
             "product_collection": "商品系列",

@@ -30,6 +30,7 @@ import {
   PaymentSessionSchema,
   PaymentSetupSessionSchema,
   PriceSchema,
+  PriceListProductSchema,
   ProductSchema,
   ProductCategorySchema,
   ProductCollectionSchema,
@@ -213,6 +214,8 @@ type WebhookEventName =
   | 'price.created'
   | 'price.deleted'
   | 'price.updated'
+  | 'price_list_product.created'
+  | 'price_list_product.deleted'
   | 'product.activated'
   | 'product.approved'
   | 'product.archived'
@@ -487,6 +490,8 @@ export const webhookEventSchemas: Readonly<Record<WebhookEventName, z.ZodType>> 
   'price.created': PriceSchema,
   'price.deleted': PriceSchema,
   'price.updated': PriceSchema,
+  'price_list_product.created': PriceListProductSchema,
+  'price_list_product.deleted': PriceListProductSchema,
   'product.activated': ProductSchema,
   'product.approved': ProductSchema,
   'product.archived': ProductSchema,

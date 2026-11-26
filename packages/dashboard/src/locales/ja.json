@@ -4412,6 +4412,7 @@
             "payment_session": "支払いセッション",
             "payment_setup_session": "支払い設定のセッション",
             "price": "価格",
+            "price_list_product": "価格リストの商品",
             "product": "商品",
             "product_category": "商品カテゴリー",
             "product_collection": "商品コレクション",

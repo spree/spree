@@ -4415,6 +4415,7 @@
             "payment_session": "Session de paiement",
             "payment_setup_session": "Session de configuration de paiement",
             "price": "Prix",
+            "price_list_product": "Produit de liste de prix",
             "product": "Produit",
             "product_category": "Catégorie de produit",
             "product_collection": "Collection de produits",
