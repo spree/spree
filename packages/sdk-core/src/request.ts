@@ -28,6 +28,11 @@ export interface RequestOptions {
   country?: string
   /** Channel code (e.g., 'pos', 'wholesale') sent as X-Spree-Channel — selects which sales channel scopes the request */
   channel?: string
+  /**
+   * The shopper's IP address, sent as X-Spree-Buyer-IP so Store API rate limits count each shopper
+   * separately. Only honored for a publishable key marked as server-side; use it only from a server.
+   */
+  buyerIp?: string
   /** Idempotency key for safe retries of mutating requests (max 255 characters) */
   idempotencyKey?: string
   /** Custom headers */
@@ -165,7 +170,7 @@ export function createRequestFn(
     path: string,
     options: InternalRequestOptions = {},
   ): Promise<T> {
-    const { token, spreeToken, idempotencyKey, headers = {}, body, params } = options
+    const { token, spreeToken, buyerIp, idempotencyKey, headers = {}, body, params } = options
     warnOnRemovedRequestOptions(options)
 
     // Per-request options override client-level defaults
@@ -233,6 +238,10 @@ export function createRequestFn(
 
     if (channel) {
       requestHeaders['x-spree-channel'] = channel
+    }
+
+    if (buyerIp) {
+      requestHeaders['x-spree-buyer-ip'] = buyerIp
     }
 
     // Auto-generate idempotency key for mutating requests when retries are enabled (Stripe-style).

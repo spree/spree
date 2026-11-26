@@ -165,6 +165,14 @@ RSpec.describe Spree::Api::V3::Admin::ApiKeysController, type: :controller do
       expect(key.reload.key_type).to eq('secret')
     end
 
+    it 'ignores server_side — it is fixed for the life of a key' do
+      publishable = create(:api_key, :publishable, store: store)
+      patch :update, params: { id: publishable.prefixed_id, name: 'Still browser', server_side: true }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(publishable.reload.server_side).to be(false)
+    end
+
     it 'ignores channel_id — the binding is fixed for the life of a key' do
       channel = create(:channel, store: store)
       patch :update, params: { id: key.prefixed_id, name: 'Unbound', channel_id: channel.prefixed_id }, as: :json
@@ -197,6 +205,31 @@ RSpec.describe Spree::Api::V3::Admin::ApiKeysController, type: :controller do
 
     it 'rejects a channel on a secret key' do
       post :create, params: { name: 'Secret bound', key_type: 'secret', scopes: ['read_orders'], channel_id: channel.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+  end
+
+  describe 'POST #create — server-side keys' do
+    let(:headers) { bearer_headers }
+
+    it 'creates a server-side publishable key' do
+      post :create, params: { name: 'Storefront server', key_type: 'publishable', server_side: true }, as: :json
+
+      expect(response).to have_http_status(:created)
+      expect(json_response['server_side']).to be(true)
+      expect(Spree::ApiKey.find_by_prefix_id(json_response['id'])).to be_server_side
+    end
+
+    it 'creates a publishable key that is not server-side by default' do
+      post :create, params: { name: 'Browser storefront', key_type: 'publishable' }, as: :json
+
+      expect(response).to have_http_status(:created)
+      expect(json_response['server_side']).to be(false)
+    end
+
+    it 'rejects the flag on a secret key' do
+      post :create, params: { name: 'Secret server', key_type: 'secret', scopes: ['read_orders'], server_side: true }, as: :json
 
       expect(response).to have_http_status(:unprocessable_content)
     end

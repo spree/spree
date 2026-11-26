@@ -737,6 +737,8 @@ en:
         warning: If you don't recognize this key, revoke it now and check with the person who created it. Their account may have been compromised.
     api_key_no_current_key: No API key authenticated this request
     api_key_scopes_immutable: cannot be changed after the key is created; create a new key with the scopes you need and revoke this one
+    api_key_server_side_immutable: cannot be changed after the key is created; create a new key with the setting you need and revoke this one
+    api_key_server_side_publishable_only: can only be set on publishable keys
     apply_gift_card_on_completed_order_error: You can't apply a gift card after the order was placed
     approver: Approver
     authorized: Authorized

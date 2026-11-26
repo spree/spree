@@ -32,7 +32,8 @@
     "api_keys": {
       "badge": {
         "never_used": "Không bao giờ",
-        "revoked": "Đã thu hồi"
+        "revoked": "Đã thu hồi",
+        "server_side": "Phía máy chủ"
       },
       "create_key_cta": "Tạo khóa",
       "create_sheet_description": "Chọn loại khóa, sau đó chọn phạm vi có thể sử dụng.",
@@ -1354,6 +1355,10 @@
         },
         "scopes": {
           "label": "Phạm vi"
+        },
+        "server_side": {
+          "help": "Dành cho cửa hàng gọi Spree từ máy chủ riêng của mình. Khóa này có thể gửi địa chỉ IP của từng khách hàng trong tiêu đề X-Spree-Buyer-IP, để giới hạn tần suất đếm riêng từng khách hàng. Chỉ dùng cho khóa được giữ trên máy chủ, không bao giờ dùng trong trình duyệt hay ứng dụng di động: bất kỳ ai có khóa này đều có thể chọn địa chỉ mà Spree dùng để đếm họ. Không thể thay đổi sau này.",
+          "label": "Khóa phía máy chủ"
         }
       },
       "business_entity": {

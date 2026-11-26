@@ -32,7 +32,8 @@
     "api_keys": {
       "badge": {
         "never_used": "Never",
-        "revoked": "Revoked"
+        "revoked": "Revoked",
+        "server_side": "Server-side"
       },
       "create_key_cta": "Create key",
       "create_sheet_description": "Choose a key type, then pick the scopes it can use.",
@@ -1354,6 +1355,10 @@
         },
         "scopes": {
           "label": "Scopes"
+        },
+        "server_side": {
+          "help": "For a storefront that calls Spree from its own server. The key may then send each shopper's IP address in the X-Spree-Buyer-IP header, so rate limits count shoppers separately. Only use it for a key kept on a server, never in a browser or mobile app: anyone holding this key can choose the address Spree counts them under. This can't be changed later.",
+          "label": "Server-side key"
         }
       },
       "business_entity": {

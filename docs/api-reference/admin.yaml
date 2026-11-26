@@ -3293,6 +3293,7 @@ paths:
                   token_prefix:
                   scopes: []
                   created_by_ip_address:
+                  server_side: false
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   revoked_at:
@@ -3309,6 +3310,7 @@ paths:
                   scopes:
                   - write_all
                   created_by_ip_address:
+                  server_side: false
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   revoked_at:
@@ -3325,6 +3327,7 @@ paths:
                   scopes:
                   - write_all
                   created_by_ip_address:
+                  server_side: false
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   revoked_at:
@@ -3414,6 +3417,7 @@ paths:
                 scopes:
                 - read_orders
                 created_by_ip_address: 127.0.0.1
+                server_side: false
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 revoked_at:
@@ -3502,6 +3506,7 @@ paths:
                 token_prefix:
                 scopes: []
                 created_by_ip_address:
+                server_side: false
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 revoked_at:
@@ -3571,6 +3576,7 @@ paths:
                 scopes:
                 - write_all
                 created_by_ip_address:
+                server_side: false
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 revoked_at:
@@ -3680,6 +3686,7 @@ paths:
                 scopes:
                 - write_all
                 created_by_ip_address:
+                server_side: false
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 revoked_at:
@@ -3749,6 +3756,7 @@ paths:
                 scopes:
                 - write_all
                 created_by_ip_address:
+                server_side: false
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 revoked_at: '2026-01-15T12:00:00.000Z'
@@ -70806,6 +70814,8 @@ components:
         created_by_ip_address:
           type: string
           nullable: true
+        server_side:
+          type: boolean
         created_at:
           type: string
         updated_at:
@@ -70845,6 +70855,7 @@ components:
       - token_prefix
       - scopes
       - created_by_ip_address
+      - server_side
       - created_at
       - updated_at
       - revoked_at
@@ -93900,6 +93911,14 @@ components:
           description: Binds a publishable key to one channel of the store (`ch_...`),
             so it rejects requests for other channels. Fixed once created; omit it
             for a store-wide key.
+        server_side:
+          type: boolean
+          description: 'Publishable keys only. Marks a key kept on a server, such
+            as a server-rendered storefront, which may then send each shopper''s IP
+            address in the `X-Spree-Buyer-IP` header so rate limits count shoppers
+            separately. Never set it on a key shipped to a browser or app: anyone
+            holding the key can choose the address they are counted under. Fixed once
+            created.'
       required:
       - name
       - key_type

@@ -17,6 +17,7 @@ module Spree
         include Spree::Api::V3::SecurityHeaders
         include Spree::Api::V3::ServiceLinks
         include Spree::Api::V3::ResourceSerializer
+        include Spree::Api::V3::ClientIp
         include Spree::Api::V3::RateLimitHeaders
         include Spree::Api::V3::Idempotent
         include Pagy::Method
@@ -24,7 +25,7 @@ module Spree
         RATE_LIMIT_RESPONSE = -> { render_rate_limited }
 
         # One global budget per caller (see RateLimitHeaders for the bucket
-        # rules); the two declarations are mutually exclusive so a request
+        # rules); the three declarations are mutually exclusive so a request
         # only ever counts against one ceiling.
         rate_limit to: Spree::Api::Config[:rate_limit_per_secret_key], within: Spree::Api::Config[:rate_limit_window].seconds,
                    store: Rails.cache,
@@ -33,12 +34,19 @@ module Spree
                    with: RATE_LIMIT_RESPONSE,
                    if: :secret_key_request?
 
+        rate_limit to: Spree::Api::Config[:rate_limit_per_server_key], within: Spree::Api::Config[:rate_limit_window].seconds,
+                   store: Rails.cache,
+                   scope: RateLimitHeaders::RATE_LIMIT_SCOPE,
+                   by: :rate_limit_bucket,
+                   with: RATE_LIMIT_RESPONSE,
+                   if: :server_side_request_without_buyer?
+
         rate_limit to: Spree::Api::Config[:rate_limit_per_key], within: Spree::Api::Config[:rate_limit_window].seconds,
                    store: Rails.cache,
                    scope: RateLimitHeaders::RATE_LIMIT_SCOPE,
                    by: :rate_limit_bucket,
                    with: RATE_LIMIT_RESPONSE,
-                   unless: :secret_key_request?
+                   unless: -> { secret_key_request? || server_side_request_without_buyer? }
 
         # Cross-store leak tripwire, active in development/test only:
         # registered ahead of the authentication callbacks so resource

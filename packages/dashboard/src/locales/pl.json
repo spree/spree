@@ -32,7 +32,8 @@
     "api_keys": {
       "badge": {
         "never_used": "Nigdy",
-        "revoked": "Unieważniony"
+        "revoked": "Unieważniony",
+        "server_side": "Po stronie serwera"
       },
       "create_key_cta": "Utwórz klucz",
       "create_sheet_description": "Wybierz typ klucza, a następnie zakresy, których może używać.",
@@ -1372,6 +1373,10 @@
         },
         "scopes": {
           "label": "Zakresy"
+        },
+        "server_side": {
+          "help": "Dla sklepu, który wywołuje Spree z własnego serwera. Klucz może wtedy wysyłać adres IP każdego klienta w nagłówku X-Spree-Buyer-IP, dzięki czemu limity zapytań liczą klientów osobno. Używaj go tylko dla klucza przechowywanego na serwerze, nigdy w przeglądarce ani aplikacji mobilnej: każdy, kto ma ten klucz, może wybrać adres, pod którym Spree go liczy. Tego nie można później zmienić.",
+          "label": "Klucz po stronie serwera"
         }
       },
       "business_entity": {

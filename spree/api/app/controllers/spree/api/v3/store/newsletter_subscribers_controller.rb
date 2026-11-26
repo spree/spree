@@ -10,6 +10,7 @@ module Spree
                      within: Spree::Api::Config[:rate_limit_window].seconds,
                      store: Rails.cache,
                      only: [:create, :verify, :request_unsubscribe],
+                     by: :client_ip,
                      with: -> { render_rate_limited(limit: Spree::Api::Config[:rate_limit_register]) }
 
           request_params 'CreateNewsletterSubscriberParams', action: :create do |body|
