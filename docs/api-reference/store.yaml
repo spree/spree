@@ -571,7 +571,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 396 Lovely Street
+                  address1: 492 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -596,7 +596,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 397 Lovely Street
+                  address1: 493 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -621,7 +621,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 398 Lovely Street
+                  address1: 494 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -989,10 +989,9 @@ paths:
                     preorder_ships_at:
                     quantity: 1
                     currency: USD
-                    name: Product 369715
-                    slug: product-369715
+                    name: Product 417715
+                    slug: product-417715
                     options_text: ''
-                    gift_card: false
                     price: '10.00'
                     display_price: "$10.00"
                     total: '10.00'
@@ -1014,7 +1013,6 @@ paths:
                     thumbnail_url:
                     option_values: []
                     digital_links: []
-                    recipient:
                   fulfillments: []
                   billing_address:
                   shipping_address:
@@ -1112,10 +1110,9 @@ paths:
                     preorder_ships_at:
                     quantity: 1
                     currency: USD
-                    name: Product 3702171
-                    slug: product-3702171
+                    name: Product 4182171
+                    slug: product-4182171
                     options_text: ''
-                    gift_card: false
                     price: '10.00'
                     display_price: "$10.00"
                     total: '10.00'
@@ -1137,7 +1134,6 @@ paths:
                     thumbnail_url:
                     option_values: []
                     digital_links: []
-                    recipient:
                   fulfillments: []
                   billing_address:
                   shipping_address:
@@ -1429,7 +1425,7 @@ paths:
                 total_quantity: 0
                 warnings:
                 - code: line_item_removed
-                  message: Product 374307 was removed because it was sold out
+                  message: Product 422307 was removed because it was sold out
                   line_item_id: li_UkLWZg9DAJ
                   variant_id: variant_UkLWZg9DAJ
                 coupon_code:
@@ -1677,10 +1673,9 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 3753263
-                  slug: product-3753263
+                  name: Product 4233263
+                  slug: product-4233263
                   options_text: ''
-                  gift_card: false
                   price: '10.00'
                   display_price: "$10.00"
                   total: '10.00'
@@ -1702,7 +1697,6 @@ paths:
                   thumbnail_url:
                   option_values: []
                   digital_links: []
-                  recipient:
                 fulfillments: []
                 billing_address:
                 shipping_address:
@@ -1908,10 +1902,9 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 3778992
-                  slug: product-3778992
+                  name: Product 4258992
+                  slug: product-4258992
                   options_text: ''
-                  gift_card: false
                   price: '10.00'
                   display_price: "$10.00"
                   total: '10.00'
@@ -1933,7 +1926,6 @@ paths:
                   thumbnail_url:
                   option_values: []
                   digital_links: []
-                  recipient:
                 fulfillments: []
                 billing_address:
                   id: addr_gbHJdmfrXB
@@ -1941,7 +1933,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 418 Lovely Street
+                  address1: 514 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -1967,7 +1959,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 417 Lovely Street
+                  address1: 513 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -2163,10 +2155,9 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 3804794
-                  slug: product-3804794
+                  name: Product 4284794
+                  slug: product-4284794
                   options_text: ''
-                  gift_card: false
                   price: '10.00'
                   display_price: "$10.00"
                   total: '10.00'
@@ -2188,8 +2179,6 @@ paths:
                   thumbnail_url:
                   option_values: []
                   digital_links: []
-                  recipient:
-                  gift_cards: []
                 fulfillments:
                 - id: ful_gbHJdmfrXB
                   number: R1001-F1
@@ -2221,8 +2210,8 @@ paths:
                   deliveries: []
                   delivery_method:
                     id: dm_UkLWZg9DAJ
-                    name: UPS Ground 193
-                    code: UPS_GROUND_211
+                    name: UPS Ground 241
+                    code: UPS_GROUND_259
                     estimated_transit_business_days_min:
                     estimated_transit_business_days_max:
                     digital: false
@@ -2246,7 +2235,7 @@ paths:
                   delivery_rates:
                   - id: dr_gbHJdmfrXB
                     delivery_method_id: dm_UkLWZg9DAJ
-                    name: UPS Ground 193
+                    name: UPS Ground 241
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -2265,8 +2254,8 @@ paths:
                     display_tax_total: "$0.00"
                     delivery_method:
                       id: dm_UkLWZg9DAJ
-                      name: UPS Ground 193
-                      code: UPS_GROUND_211
+                      name: UPS Ground 241
+                      code: UPS_GROUND_259
                       estimated_transit_business_days_min:
                       estimated_transit_business_days_max:
                       digital: false
@@ -2278,7 +2267,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 424 Lovely Street
+                  address1: 520 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -2301,7 +2290,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 423 Lovely Street
+                  address1: 519 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -2501,10 +2490,9 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4132614
-                  slug: product-4132614
+                  name: Product 4612614
+                  slug: product-4612614
                   options_text: ''
-                  gift_card: false
                   price: '10.00'
                   display_price: "$10.00"
                   total: '10.00'
@@ -2526,7 +2514,6 @@ paths:
                   thumbnail_url:
                   option_values: []
                   digital_links: []
-                  recipient:
                 fulfillments: []
                 billing_address:
                 shipping_address:
@@ -2700,10 +2687,9 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4143461
-                  slug: product-4143461
+                  name: Product 4623461
+                  slug: product-4623461
                   options_text: ''
-                  gift_card: false
                   price: '10.00'
                   display_price: "$10.00"
                   total: '10.00'
@@ -2725,7 +2711,6 @@ paths:
                   thumbnail_url:
                   option_values: []
                   digital_links: []
-                  recipient:
                 fulfillments: []
                 billing_address:
                 shipping_address:
@@ -2893,10 +2878,9 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4168182
-                  slug: product-4168182
+                  name: Product 4648182
+                  slug: product-4648182
                   options_text: ''
-                  gift_card: false
                   price: '10.00'
                   display_price: "$10.00"
                   total: '10.00'
@@ -2918,7 +2902,6 @@ paths:
                   thumbnail_url:
                   option_values: []
                   digital_links: []
-                  recipient:
                 fulfillments:
                 - id: ful_UkLWZg9DAJ
                   number: cart_UkLWZg9DAJ-F1
@@ -2950,8 +2933,8 @@ paths:
                   deliveries: []
                   delivery_method:
                     id: dm_UkLWZg9DAJ
-                    name: UPS Ground 214
-                    code: UPS_GROUND_233
+                    name: UPS Ground 262
+                    code: UPS_GROUND_281
                     estimated_transit_business_days_min:
                     estimated_transit_business_days_max:
                     digital: false
@@ -2975,7 +2958,7 @@ paths:
                   delivery_rates:
                   - id: dr_gbHJdmfrXB
                     delivery_method_id: dm_UkLWZg9DAJ
-                    name: UPS Ground 214
+                    name: UPS Ground 262
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -2994,8 +2977,8 @@ paths:
                     display_tax_total: "$0.00"
                     delivery_method:
                       id: dm_UkLWZg9DAJ
-                      name: UPS Ground 214
-                      code: UPS_GROUND_233
+                      name: UPS Ground 262
+                      code: UPS_GROUND_281
                       estimated_transit_business_days_min:
                       estimated_transit_business_days_max:
                       digital: false
@@ -3008,7 +2991,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 543 Lovely Street
+                  address1: 639 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -3220,10 +3203,9 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4185702
-                  slug: product-4185702
+                  name: Product 4665702
+                  slug: product-4665702
                   options_text: ''
-                  gift_card: false
                   price: '10.00'
                   display_price: "$10.00"
                   total: '10.00'
@@ -3245,7 +3227,6 @@ paths:
                   thumbnail_url:
                   option_values: []
                   digital_links: []
-                  recipient:
                 fulfillments: []
                 billing_address:
                 shipping_address:
@@ -3469,10 +3450,9 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4229569
-                  slug: product-4229569
+                  name: Product 4709569
+                  slug: product-4709569
                   options_text: ''
-                  gift_card: false
                   price: '10.00'
                   display_price: "$10.00"
                   total: '10.00'
@@ -3494,7 +3474,6 @@ paths:
                   thumbnail_url:
                   option_values: []
                   digital_links: []
-                  recipient:
                 fulfillments: []
                 billing_address:
                 shipping_address:
@@ -3606,10 +3585,10 @@ paths:
                 total_quantity: 2
                 warnings:
                 - code: delivery_unavailable
-                  message: Product 42763 cannot be delivered to the selected address
+                  message: Product 47363 cannot be delivered to the selected address
                   line_item_id: li_UkLWZg9DAJ
                 - code: delivery_unavailable
-                  message: Product 428298 cannot be delivered to the selected address
+                  message: Product 474298 cannot be delivered to the selected address
                   line_item_id: li_gbHJdmfrXB
                 coupon_code:
                 item_total: '29.99'
@@ -3668,10 +3647,9 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 42763
-                  slug: product-42763
+                  name: Product 47363
+                  slug: product-47363
                   options_text: ''
-                  gift_card: false
                   price: '10.00'
                   display_price: "$10.00"
                   total: '10.00'
@@ -3693,7 +3671,6 @@ paths:
                   thumbnail_url:
                   option_values: []
                   digital_links: []
-                  recipient:
                 - id: li_gbHJdmfrXB
                   variant_id: variant_gbHJdmfrXB
                   seller_id:
@@ -3701,10 +3678,9 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 428298
-                  slug: product-428298
+                  name: Product 474298
+                  slug: product-474298
                   options_text: ''
-                  gift_card: false
                   price: '19.99'
                   display_price: "$19.99"
                   total: '19.99'
@@ -3726,7 +3702,6 @@ paths:
                   thumbnail_url:
                   option_values: []
                   digital_links: []
-                  recipient:
                 fulfillments: []
                 billing_address:
                 shipping_address:
@@ -3923,10 +3898,9 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4349165
-                  slug: product-4349165
+                  name: Product 4809165
+                  slug: product-4809165
                   options_text: ''
-                  gift_card: false
                   price: '10.00'
                   display_price: "$10.00"
                   total: '10.00'
@@ -3948,7 +3922,6 @@ paths:
                   thumbnail_url:
                   option_values: []
                   digital_links: []
-                  recipient:
                 fulfillments: []
                 billing_address:
                 shipping_address:
@@ -4209,7 +4182,7 @@ paths:
                 cart_id: cart_UkLWZg9DAJ
                 payment_method:
                   id: pm_UkLWZg9DAJ
-                  name: Credit Card 235
+                  name: Credit Card 291
                   description:
                   type: bogus
                   session_required: true
@@ -4300,7 +4273,7 @@ paths:
                 cart_id: cart_UkLWZg9DAJ
                 payment_method:
                   id: pm_UkLWZg9DAJ
-                  name: Credit Card 236
+                  name: Credit Card 292
                   description:
                   type: bogus
                   session_required: true
@@ -4372,7 +4345,7 @@ paths:
                 cart_id: cart_UkLWZg9DAJ
                 payment_method:
                   id: pm_UkLWZg9DAJ
-                  name: Credit Card 238
+                  name: Credit Card 294
                   description:
                   type: bogus
                   session_required: true
@@ -4477,7 +4450,7 @@ paths:
                 cart_id: cart_UkLWZg9DAJ
                 payment_method:
                   id: pm_UkLWZg9DAJ
-                  name: Credit Card 239
+                  name: Credit Card 295
                   description:
                   type: bogus
                   session_required: true
@@ -4757,10 +4730,9 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4999789
-                  slug: product-4999789
+                  name: Product 5569789
+                  slug: product-5569789
                   options_text: ''
-                  gift_card: false
                   price: '10.00'
                   display_price: "$10.00"
                   total: '10.00'
@@ -4782,7 +4754,6 @@ paths:
                   thumbnail_url:
                   option_values: []
                   digital_links: []
-                  recipient:
                 fulfillments: []
                 billing_address:
                 shipping_address:
@@ -4946,10 +4917,9 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 501179
-                  slug: product-501179
+                  name: Product 558179
+                  slug: product-558179
                   options_text: ''
-                  gift_card: false
                   price: '10.00'
                   display_price: "$10.00"
                   total: '10.00'
@@ -4971,7 +4941,6 @@ paths:
                   thumbnail_url:
                   option_values: []
                   digital_links: []
-                  recipient:
                 fulfillments: []
                 billing_address:
                 shipping_address:
@@ -5606,7 +5575,7 @@ paths:
                   first_name:
                   last_name:
                   full_name: ''
-                  address1: 453 Lovely Street
+                  address1: 549 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -5754,7 +5723,7 @@ paths:
                 first_name:
                 last_name:
                 full_name: ''
-                address1: 459 Lovely Street
+                address1: 555 Lovely Street
                 address2: Northwest
                 postal_code: '10118'
                 city: New York
@@ -5885,6 +5854,12 @@ paths:
         schema:
           type: boolean
         description: Set to `true` to apply `incomplete`.
+      - name: q[missing_invoice]
+        in: query
+        required: false
+        schema:
+          type: boolean
+        description: Set to `true` to apply `missing_invoice`.
       - name: q[partially_refunded]
         in: query
         required: false
@@ -6027,10 +6002,9 @@ paths:
                     preorder_ships_at:
                     quantity: 1
                     currency: USD
-                    name: Product 3995649
-                    slug: product-3995649
+                    name: Product 4475649
+                    slug: product-4475649
                     options_text: ''
-                    gift_card: false
                     price: '10.00'
                     display_price: "$10.00"
                     total: '10.00'
@@ -6051,8 +6025,6 @@ paths:
                     compare_at_amount:
                     thumbnail_url:
                     option_values: []
-                    recipient:
-                    gift_cards: []
                   fulfillments:
                   - id: ful_UkLWZg9DAJ
                     number: R1001-F1
@@ -6093,8 +6065,8 @@ paths:
                       delivered_at:
                     delivery_method:
                       id: dm_UkLWZg9DAJ
-                      name: UPS Ground 197
-                      code: UPS_GROUND_215
+                      name: UPS Ground 245
+                      code: UPS_GROUND_263
                       estimated_transit_business_days_min:
                       estimated_transit_business_days_max:
                       digital: false
@@ -6118,7 +6090,7 @@ paths:
                     delivery_rates:
                     - id: dr_gbHJdmfrXB
                       delivery_method_id: dm_UkLWZg9DAJ
-                      name: UPS Ground 197
+                      name: UPS Ground 245
                       selected: true
                       cost: '10.00'
                       total: '10.00'
@@ -6137,8 +6109,8 @@ paths:
                       display_tax_total: "$0.00"
                       delivery_method:
                         id: dm_UkLWZg9DAJ
-                        name: UPS Ground 197
-                        code: UPS_GROUND_215
+                        name: UPS Ground 245
+                        code: UPS_GROUND_263
                         estimated_transit_business_days_min:
                         estimated_transit_business_days_max:
                         digital: false
@@ -6150,7 +6122,7 @@ paths:
                     first_name: John
                     last_name: Doe
                     full_name: John Doe
-                    address1: 467 Lovely Street
+                    address1: 563 Lovely Street
                     address2: Northwest
                     postal_code: '10118'
                     city: New York
@@ -6173,7 +6145,7 @@ paths:
                     first_name: John
                     last_name: Doe
                     full_name: John Doe
-                    address1: 468 Lovely Street
+                    address1: 564 Lovely Street
                     address2: Northwest
                     postal_code: '10118'
                     city: New York
@@ -6587,7 +6559,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 369 Lovely Street
+                  address1: 465 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -6612,7 +6584,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 370 Lovely Street
+                  address1: 466 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -6637,7 +6609,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 371 Lovely Street
+                  address1: 467 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -6855,7 +6827,7 @@ paths:
                 first_name: John
                 last_name: Doe
                 full_name: John Doe
-                address1: 383 Lovely Street
+                address1: 479 Lovely Street
                 address2: Northwest
                 postal_code: '10118'
                 city: New York
@@ -6943,7 +6915,7 @@ paths:
                 first_name: John
                 last_name: Doe
                 full_name: John Doe
-                address1: 389 Lovely Street
+                address1: 485 Lovely Street
                 address2: Northwest
                 postal_code: '10118'
                 city: Los Angeles
@@ -7339,6 +7311,12 @@ paths:
         schema:
           type: boolean
         description: Set to `true` to apply `incomplete`.
+      - name: q[missing_invoice]
+        in: query
+        required: false
+        schema:
+          type: boolean
+        description: Set to `true` to apply `missing_invoice`.
       - name: q[partially_refunded]
         in: query
         required: false
@@ -7515,10 +7493,9 @@ paths:
                     preorder_ships_at:
                     quantity: 1
                     currency: USD
-                    name: Product 4005270
-                    slug: product-4005270
+                    name: Product 4485270
+                    slug: product-4485270
                     options_text: ''
-                    gift_card: false
                     price: '10.00'
                     display_price: "$10.00"
                     total: '10.00'
@@ -7540,8 +7517,6 @@ paths:
                     thumbnail_url:
                     option_values: []
                     digital_links: []
-                    recipient:
-                    gift_cards: []
                   fulfillments:
                   - id: ful_UkLWZg9DAJ
                     number: R1001-F1
@@ -7582,8 +7557,8 @@ paths:
                       delivered_at:
                     delivery_method:
                       id: dm_UkLWZg9DAJ
-                      name: UPS Ground 206
-                      code: UPS_GROUND_224
+                      name: UPS Ground 254
+                      code: UPS_GROUND_272
                       estimated_transit_business_days_min:
                       estimated_transit_business_days_max:
                       digital: false
@@ -7607,7 +7582,7 @@ paths:
                     delivery_rates:
                     - id: dr_gbHJdmfrXB
                       delivery_method_id: dm_UkLWZg9DAJ
-                      name: UPS Ground 206
+                      name: UPS Ground 254
                       selected: true
                       cost: '10.00'
                       total: '10.00'
@@ -7626,8 +7601,8 @@ paths:
                       display_tax_total: "$0.00"
                       delivery_method:
                         id: dm_UkLWZg9DAJ
-                        name: UPS Ground 206
-                        code: UPS_GROUND_224
+                        name: UPS Ground 254
+                        code: UPS_GROUND_272
                         estimated_transit_business_days_min:
                         estimated_transit_business_days_max:
                         digital: false
@@ -7639,7 +7614,7 @@ paths:
                     first_name: John
                     last_name: Doe
                     full_name: John Doe
-                    address1: 483 Lovely Street
+                    address1: 579 Lovely Street
                     address2: Northwest
                     postal_code: '10118'
                     city: New York
@@ -7662,7 +7637,7 @@ paths:
                     first_name: John
                     last_name: Doe
                     full_name: John Doe
-                    address1: 484 Lovely Street
+                    address1: 580 Lovely Street
                     address2: Northwest
                     postal_code: '10118'
                     city: New York
@@ -7850,10 +7825,9 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4025633
-                  slug: product-4025633
+                  name: Product 4505633
+                  slug: product-4505633
                   options_text: ''
-                  gift_card: false
                   price: '10.00'
                   display_price: "$10.00"
                   total: '10.00'
@@ -7875,8 +7849,6 @@ paths:
                   thumbnail_url:
                   option_values: []
                   digital_links: []
-                  recipient:
-                  gift_cards: []
                 fulfillments:
                 - id: ful_UkLWZg9DAJ
                   number: R1001-F1
@@ -7917,8 +7889,8 @@ paths:
                     delivered_at:
                   delivery_method:
                     id: dm_UkLWZg9DAJ
-                    name: UPS Ground 208
-                    code: UPS_GROUND_226
+                    name: UPS Ground 256
+                    code: UPS_GROUND_274
                     estimated_transit_business_days_min:
                     estimated_transit_business_days_max:
                     digital: false
@@ -7942,7 +7914,7 @@ paths:
                   delivery_rates:
                   - id: dr_gbHJdmfrXB
                     delivery_method_id: dm_UkLWZg9DAJ
-                    name: UPS Ground 208
+                    name: UPS Ground 256
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -7961,8 +7933,8 @@ paths:
                     display_tax_total: "$0.00"
                     delivery_method:
                       id: dm_UkLWZg9DAJ
-                      name: UPS Ground 208
-                      code: UPS_GROUND_226
+                      name: UPS Ground 256
+                      code: UPS_GROUND_274
                       estimated_transit_business_days_min:
                       estimated_transit_business_days_max:
                       digital: false
@@ -7974,7 +7946,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 489 Lovely Street
+                  address1: 585 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -7997,7 +7969,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 490 Lovely Street
+                  address1: 586 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8201,7 +8173,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 495 Lovely Street
+                  address1: 591 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8226,7 +8198,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 496 Lovely Street
+                  address1: 592 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8252,7 +8224,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 496 Lovely Street
+                  address1: 592 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8278,7 +8250,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 495 Lovely Street
+                  address1: 591 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8376,7 +8348,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 497 Lovely Street
+                  address1: 593 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8401,7 +8373,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 498 Lovely Street
+                  address1: 594 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8427,7 +8399,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 498 Lovely Street
+                  address1: 594 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8453,7 +8425,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 497 Lovely Street
+                  address1: 593 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8953,12 +8925,11 @@ paths:
           | `expires_at` | Date | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `gift_card_batch_id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
-          | `line_item_id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `state` | One of `active`, `partially_redeemed`, `redeemed`, `canceled` | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `status` | One of `active`, `partially_redeemed`, `redeemed`, `canceled` | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
 
-          **Sort by:** `code`, `created_at`, `created_by_id`, `currency`, `customer_id`, `expires_at`, `gift_card_batch_id`, `id`, `line_item_id`, `state`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `code`, `created_at`, `created_by_id`, `currency`, `customer_id`, `expires_at`, `gift_card_batch_id`, `id`, `state`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: GiftCard
         sortable:
@@ -8970,7 +8941,6 @@ paths:
         - expires_at
         - gift_card_batch_id
         - id
-        - line_item_id
         - state
         - status
         - updated_at
@@ -9166,7 +9136,7 @@ paths:
                 customer_id: cust_UkLWZg9DAJ
                 payment_method:
                   id: pm_UkLWZg9DAJ
-                  name: Credit Card 241
+                  name: Credit Card 297
                   description:
                   type: bogus
                   session_required: true
@@ -9262,7 +9232,7 @@ paths:
                 customer_id: cust_UkLWZg9DAJ
                 payment_method:
                   id: pm_UkLWZg9DAJ
-                  name: Credit Card 244
+                  name: Credit Card 300
                   description:
                   type: bogus
                   session_required: true
@@ -9347,7 +9317,7 @@ paths:
                 customer_id: cust_UkLWZg9DAJ
                 payment_method:
                   id: pm_UkLWZg9DAJ
-                  name: Credit Card 246
+                  name: Credit Card 302
                   description:
                   type: bogus
                   session_required: true
@@ -11053,6 +11023,523 @@ paths:
             schema:
               "$ref": "#/components/schemas/CreateClaimParams"
         required: true
+  "/api/v3/store/orders/{order_id}/invoices":
+    parameters:
+    - name: order_id
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      summary: List the order's invoices
+      tags:
+      - Orders
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: The invoices, receipts and credit notes on one of the customer's
+        orders. Accessible via JWT or the order token header for guests.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          const { data: invoices } = await client.orders.invoices.list(
+            'or_abc123',
+            {},
+            {
+              token: '<token>',
+            },
+          )
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: false
+        schema:
+          type: string
+      - name: x-spree-token
+        in: header
+        required: false
+        schema:
+          type: string
+      - name: q
+        in: query
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: object
+          additionalProperties: true
+        description: Attribute filters, as `q[<attribute>_<predicate>]=value`. See
+          Filters above for the list.
+      x-mint:
+        content: |-
+          ## Filters
+
+          Filter with `q[<attribute>_<predicate>]=value`, for example `q[number_cont]=…`. Send a list as `q[<attribute>_in][]=a&q[<attribute>_in][]=b`. [How filters work](/api-reference/store-api/querying#which-filters-an-endpoint-accepts).
+
+          | Attribute | Kind | Predicates |
+          |---|---|---|
+          | `currency` | One of the `CurrencyCode` codes | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `issued_on` | Date | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `issuer_type` | Type | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `kind` | One of `invoice`, `receipt`, `credit_note` | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `number` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
+          | `order_id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `supplied_on` | Date | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `total` | Amount | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+
+          **Sort by:** `currency`, `id`, `issued_on`, `issuer_type`, `kind`, `number`, `order_id`, `supplied_on`, `total`, `updated_at`. Prefix a field with `-` to sort descending.
+      x-spree-filters:
+        table: Invoice
+        sortable:
+        - currency
+        - id
+        - issued_on
+        - issuer_type
+        - kind
+        - number
+        - order_id
+        - supplied_on
+        - total
+        - updated_at
+      responses:
+        '200':
+          description: invoices listed
+          content:
+            application/json:
+              example:
+                data:
+                - id: invc_UkLWZg9DAJ
+                  kind: invoice
+                  number: INV-2026-0035
+                  currency: USD
+                  issued_on: '2026-01-15'
+                  supplied_on:
+                  total: '100.00'
+                  net_total: '81.30'
+                  tax_total: '18.70'
+                  original_invoice_id:
+                  issuer_type: store
+                  issuer_name: Spree Test Store
+                  file_filename: INV-2026-0035.pdf
+                  file_byte_size: 24
+                  file_content_type: application/pdf
+                  download_url: "/api/v3/store/orders/or_UkLWZg9DAJ/invoices/invc_UkLWZg9DAJ/download"
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 1
+                  pages: 1
+                  from: 1
+                  to: 1
+                  in: 1
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/Invoice"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
+        '404':
+          description: somebody else's order
+          content:
+            application/json:
+              example:
+                error:
+                  code: order_not_found
+                  message: Order not found
+  "/api/v3/store/orders/{order_id}/invoices/{id}/download":
+    parameters:
+    - name: order_id
+      in: path
+      required: true
+      schema:
+        type: string
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      summary: Download an invoice
+      tags:
+      - Orders
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: Streams the PDF to whoever owns the order.
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: false
+        schema:
+          type: string
+      - name: x-spree-token
+        in: header
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: the PDF
+  "/api/v3/store/orders/{order_id}/invoice_requests":
+    parameters:
+    - name: order_id
+      in: path
+      required: true
+      schema:
+        type: string
+    post:
+      summary: Request an invoice
+      tags:
+      - Orders
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |
+        Asks for an invoice on an order bought as a private buyer, within the store's request window and while the
+        order has no invoice. Whoever issues the order's invoices is told through the `order.invoice_requested`
+        event. Accessible via JWT or the order token header for guests.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          const invoiceRequest = await client.orders.invoiceRequests.create(
+            'or_abc123',
+            { company_name: 'Acme GmbH', tax_id: 'DE123456789' },
+            { token: '<token>' },
+          )
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: false
+        schema:
+          type: string
+      - name: x-spree-token
+        in: header
+        required: false
+        schema:
+          type: string
+      responses:
+        '201':
+          description: request recorded
+          content:
+            application/json:
+              example:
+                id: ireq_UkLWZg9DAJ
+                status: open
+                company_name: Acme GmbH
+                tax_id: DE123456789
+                order_id: or_gbHJdmfrXB
+                invoice_id:
+              schema:
+                "$ref": "#/components/schemas/InvoiceRequest"
+        '422':
+          description: the order already has an invoice
+          content:
+            application/json:
+              example:
+                error:
+                  code: processing_error
+                  message: This order already has an invoice.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/CreateInvoiceRequestParams"
+        required: true
+  "/api/v3/store/orders/{order_id}/documents":
+    parameters:
+    - name: order_id
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      summary: List the order's documents
+      tags:
+      - Orders
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: Documents the merchant made visible on the order, and those the
+        customer added.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          const { data: documents } = await client.orders.documents.list(
+            'or_abc123',
+            {},
+            {
+              token: '<token>',
+            },
+          )
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: false
+        schema:
+          type: string
+      - name: x-spree-token
+        in: header
+        required: false
+        schema:
+          type: string
+      - name: q
+        in: query
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: object
+          additionalProperties: true
+        description: Attribute filters, as `q[<attribute>_<predicate>]=value`. See
+          Filters above for the list.
+      x-mint:
+        content: |-
+          ## Filters
+
+          Filter with `q[<attribute>_<predicate>]=value`, for example `q[label_cont]=…`. Send a list as `q[<attribute>_in][]=a&q[<attribute>_in][]=b`. [How filters work](/api-reference/store-api/querying#which-filters-an-endpoint-accepts).
+
+          | Attribute | Kind | Predicates |
+          |---|---|---|
+          | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `customer_visible` | True or false | `eq` `not_eq` `in` `not_in` `true` `false` `null` |
+          | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `label` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
+          | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+
+          **Sort by:** `created_at`, `customer_visible`, `id`, `label`, `updated_at`. Prefix a field with `-` to sort descending.
+      x-spree-filters:
+        table: OrderDocument
+        sortable:
+        - created_at
+        - customer_visible
+        - id
+        - label
+        - updated_at
+      responses:
+        '200':
+          description: visible documents only
+          content:
+            application/json:
+              example:
+                data:
+                - id: odoc_UkLWZg9DAJ
+                  label: Signed purchase order
+                  uploaded_by_customer: false
+                  file_filename: po.pdf
+                  file_byte_size: 20
+                  file_content_type: application/pdf
+                  download_url: "/api/v3/store/orders/or_UkLWZg9DAJ/documents/odoc_UkLWZg9DAJ/download"
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 1
+                  pages: 1
+                  from: 1
+                  to: 1
+                  in: 1
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/OrderDocument"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
+    post:
+      summary: Add a document to the order
+      tags:
+      - Orders
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: The customer's own paperwork — a purchase order, a tax form. Always
+        visible to them, flagged as theirs for the merchant.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          declare const file: Blob
+
+          const upload = await client.orders.documents.upload('or_abc123', file, {}, { token: '<token>' })
+          const document = await client.orders.documents.create(
+            'or_abc123',
+            { label: 'Purchase order 4471', file_signed_id: upload.signed_id },
+            { token: '<token>' },
+          )
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: false
+        schema:
+          type: string
+      - name: x-spree-token
+        in: header
+        required: false
+        schema:
+          type: string
+      responses:
+        '201':
+          description: document added
+          content:
+            application/json:
+              example:
+                id: odoc_UkLWZg9DAJ
+                label: Purchase order 4471
+                uploaded_by_customer: true
+                file_filename: po.pdf
+                file_byte_size: 15
+                file_content_type: application/pdf
+                download_url: "/api/v3/store/orders/or_UkLWZg9DAJ/documents/odoc_UkLWZg9DAJ/download"
+              schema:
+                "$ref": "#/components/schemas/OrderDocument"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/CreateOrderDocumentParams"
+        required: true
+  "/api/v3/store/orders/{order_id}/documents/upload":
+    parameters:
+    - name: order_id
+      in: path
+      required: true
+      schema:
+        type: string
+    post:
+      summary: Prepare a document upload
+      tags:
+      - Orders
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |
+        Prepares a private upload for a document the customer adds to their order. Send the file's metadata,
+        `PUT` the bytes to `upload.url` with exactly `upload.headers`, then create the document with the
+        returned `signed_id`. Returns 422 when the declared size or type is not accepted.
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: false
+        schema:
+          type: string
+      - name: x-spree-token
+        in: header
+        required: false
+        schema:
+          type: string
+      responses:
+        '201':
+          description: upload target created
+          content:
+            application/json:
+              example:
+                signed_id: eyJfcmFpbHMiOnsiZGF0YSI6MiwiZXhwIjoiMjAyNi0wMS0xNlQxMjowMDowMC4wMDBaIiwicHVyIjoiYmxvYl9pZCJ9fQ==--b646517ef623c8efb4cf2b5d845c71b4ada5e323
+                filename: po.pdf
+                content_type: application/pdf
+                byte_size: 48210
+                visibility: private
+                expires_at: '2026-01-16T12:00:00.000Z'
+                upload:
+                  method: PUT
+                  url: http://www.example.com/rails/active_storage/disk/eyJfcmFpbHMiOnsiZGF0YSI6eyJrZXkiOiJ0MW1xcmtuY2t1M3V2M2h4ajlud290M2F3bGFhIiwiY29udGVudF90eXBlIjoiYXBwbGljYXRpb24vcGRmIiwiY29udGVudF9sZW5ndGgiOjQ4MjEwLCJjaGVja3N1bSI6IjloSXNseHJyQTBkcjhCWWpzSjNmMUE9PSIsInNlcnZpY2VfbmFtZSI6InRlc3QifSwiZXhwIjoiMjAyNi0wMS0xNVQxMjowNTowMC4wMDBaIiwicHVyIjoiYmxvYl90b2tlbiJ9fQ==--1e0fa8d33ecae8fc32f55a36df87652547698d3b
+                  headers:
+                    Content-Type: application/pdf
+              schema:
+                "$ref": "#/components/schemas/FileUpload"
+        '422':
+          description: a file type documents do not accept
+          content:
+            application/json:
+              example:
+                error:
+                  code: validation_error
+                  message: Content type is not included in the list
+                  details:
+                    content_type:
+                    - is not included in the list
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/CreateOrderDocumentUploadParams"
+        required: true
   "/api/v3/store/orders/{id}":
     get:
       summary: Get an order
@@ -11203,10 +11690,9 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 438496
-                  slug: product-438496
+                  name: Product 495496
+                  slug: product-495496
                   options_text: ''
-                  gift_card: false
                   price: '10.00'
                   display_price: "$10.00"
                   total: '10.00'
@@ -11228,8 +11714,6 @@ paths:
                   thumbnail_url:
                   option_values: []
                   digital_links: []
-                  recipient:
-                  gift_cards: []
                 fulfillments:
                 - id: ful_UkLWZg9DAJ
                   number: R1001-F1
@@ -11270,8 +11754,8 @@ paths:
                     delivered_at:
                   delivery_method:
                     id: dm_UkLWZg9DAJ
-                    name: UPS Ground 228
-                    code: UPS_GROUND_247
+                    name: UPS Ground 287
+                    code: UPS_GROUND_306
                     estimated_transit_business_days_min:
                     estimated_transit_business_days_max:
                     digital: false
@@ -11295,7 +11779,7 @@ paths:
                   delivery_rates:
                   - id: dr_gbHJdmfrXB
                     delivery_method_id: dm_UkLWZg9DAJ
-                    name: UPS Ground 228
+                    name: UPS Ground 287
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -11314,8 +11798,8 @@ paths:
                     display_tax_total: "$0.00"
                     delivery_method:
                       id: dm_UkLWZg9DAJ
-                      name: UPS Ground 228
-                      code: UPS_GROUND_247
+                      name: UPS Ground 287
+                      code: UPS_GROUND_306
                       estimated_transit_business_days_min:
                       estimated_transit_business_days_max:
                       digital: false
@@ -11327,7 +11811,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 601 Lovely Street
+                  address1: 735 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -11350,7 +11834,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 602 Lovely Street
+                  address1: 736 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -12421,7 +12905,6 @@ paths:
           | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `description` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `discontinue_on` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
-          | `gift_card` | True or false | `eq` `not_eq` `in` `not_in` `true` `false` `null` |
           | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `name` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `price` | Amount | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
@@ -12443,7 +12926,7 @@ paths:
 
           Also filters and sorts on the store's searchable custom fields, as `q[cf_<namespace>_<key>_<predicate>]` and `sort=cf_<namespace>_<key>`.
 
-          **Sort by:** `available_on`, `best_selling`, `created_at`, `description`, `discontinue_on`, `gift_card`, `id`, `manual`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `available_on`, `best_selling`, `created_at`, `description`, `discontinue_on`, `id`, `manual`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: Product
         sortable:
@@ -12452,7 +12935,6 @@ paths:
         - created_at
         - description
         - discontinue_on
-        - gift_card
         - id
         - manual
         - name
@@ -12470,9 +12952,8 @@ paths:
               example:
                 data:
                 - id: prod_UkLWZg9DAJ
-                  name: Product 3986979
-                  slug: product-3986979
-                  gift_card: false
+                  name: Product 4466979
+                  slug: product-4466979
                   meta_title:
                   meta_description:
                   meta_keywords:
@@ -12718,7 +13199,6 @@ paths:
           | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `description` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `discontinue_on` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
-          | `gift_card` | True or false | `eq` `not_eq` `in` `not_in` `true` `false` `null` |
           | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `name` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `price` | Amount | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
@@ -12740,7 +13220,7 @@ paths:
 
           Also filters and sorts on the store's searchable custom fields, as `q[cf_<namespace>_<key>_<predicate>]` and `sort=cf_<namespace>_<key>`.
 
-          **Sort by:** `available_on`, `best_selling`, `created_at`, `description`, `discontinue_on`, `gift_card`, `id`, `manual`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `available_on`, `best_selling`, `created_at`, `description`, `discontinue_on`, `id`, `manual`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: Product
         sortable:
@@ -12749,7 +13229,6 @@ paths:
         - created_at
         - description
         - discontinue_on
-        - gift_card
         - id
         - manual
         - name
@@ -12767,9 +13246,8 @@ paths:
               example:
                 data:
                 - id: prod_UkLWZg9DAJ
-                  name: Product 4489085
-                  slug: product-4489085
-                  gift_card: false
+                  name: Product 5059085
+                  slug: product-5059085
                   meta_title:
                   meta_description:
                   meta_keywords:
@@ -12800,9 +13278,8 @@ paths:
                   original_price:
                   seller_id:
                 - id: prod_gbHJdmfrXB
-                  name: Product 4498209
-                  slug: product-4498209
-                  gift_card: false
+                  name: Product 5068209
+                  slug: product-5068209
                   meta_title:
                   meta_description:
                   meta_keywords:
@@ -12933,9 +13410,8 @@ paths:
             application/json:
               example:
                 id: prod_UkLWZg9DAJ
-                name: Product 4766885
-                slug: product-4766885
-                gift_card: false
+                name: Product 5336885
+                slug: product-5336885
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -13147,7 +13623,6 @@ paths:
           | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `description` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `discontinue_on` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
-          | `gift_card` | True or false | `eq` `not_eq` `in` `not_in` `true` `false` `null` |
           | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `name` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `price` | Amount | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
@@ -13169,7 +13644,7 @@ paths:
 
           Also filters and sorts on the store's searchable custom fields, as `q[cf_<namespace>_<key>_<predicate>]` and `sort=cf_<namespace>_<key>`.
 
-          **Sort by:** `available_on`, `best_selling`, `created_at`, `description`, `discontinue_on`, `gift_card`, `id`, `manual`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `available_on`, `best_selling`, `created_at`, `description`, `discontinue_on`, `id`, `manual`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: Product
         sortable:
@@ -13178,7 +13653,6 @@ paths:
         - created_at
         - description
         - discontinue_on
-        - gift_card
         - id
         - manual
         - name
@@ -14008,8 +14482,7 @@ paths:
                 variant:
                   id: variant_gbHJdmfrXB
                   product_id: prod_gbHJdmfrXB
-                  gift_card: false
-                  sku: SKU-611
+                  sku: SKU-671
                   barcode:
                   options_text: ''
                   track_inventory: true
@@ -14097,8 +14570,7 @@ paths:
                 variant:
                   id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
-                  gift_card: false
-                  sku: SKU-612
+                  sku: SKU-672
                   barcode:
                   options_text: ''
                   track_inventory: true
@@ -18160,308 +18632,6 @@ components:
       - expires_at
       - created_by_id
       x-typelizer: true
-    GiftCardIssuedEvent:
-      type: object
-      properties:
-        id:
-          type: string
-        code:
-          type: string
-        status:
-          anyOf:
-          - type: string
-            enum:
-            - active
-            - partially_redeemed
-            - redeemed
-            - canceled
-            - expired
-          - type: string
-          description: The values listed are the built-in ones; extensions may add
-            more.
-        currency:
-          type: string
-          enum:
-          - AED
-          - AFN
-          - ALL
-          - AMD
-          - ANG
-          - AOA
-          - ARS
-          - AUD
-          - AWG
-          - AZN
-          - BAM
-          - BBD
-          - BDT
-          - BGN
-          - BHD
-          - BIF
-          - BMD
-          - BND
-          - BOB
-          - BRL
-          - BSD
-          - BTN
-          - BWP
-          - BYN
-          - BYR
-          - BZD
-          - CAD
-          - CDF
-          - CHF
-          - CLF
-          - CLP
-          - CNY
-          - COP
-          - CRC
-          - CUC
-          - CUP
-          - CVE
-          - CZK
-          - DJF
-          - DKK
-          - DOP
-          - DZD
-          - EEK
-          - EGP
-          - ERN
-          - ETB
-          - EUR
-          - FJD
-          - FKP
-          - GBP
-          - GEL
-          - GHS
-          - GIP
-          - GMD
-          - GNF
-          - GTQ
-          - GYD
-          - HKD
-          - HNL
-          - HRK
-          - HTG
-          - HUF
-          - IDR
-          - ILS
-          - INR
-          - IQD
-          - IRR
-          - ISK
-          - JMD
-          - JOD
-          - JPY
-          - KES
-          - KGS
-          - KHR
-          - KMF
-          - KPW
-          - KRW
-          - KWD
-          - KYD
-          - KZT
-          - LAK
-          - LBP
-          - LKR
-          - LRD
-          - LSL
-          - LTL
-          - LVL
-          - LYD
-          - MAD
-          - MDL
-          - MGA
-          - MKD
-          - MMK
-          - MNT
-          - MOP
-          - MRO
-          - MRU
-          - MTL
-          - MUR
-          - MVR
-          - MWK
-          - MXN
-          - MYR
-          - MZN
-          - NAD
-          - NGN
-          - NIO
-          - NOK
-          - NPR
-          - NZD
-          - OMR
-          - PAB
-          - PEN
-          - PGK
-          - PHP
-          - PKR
-          - PLN
-          - PYG
-          - QAR
-          - RON
-          - RSD
-          - RUB
-          - RWF
-          - SAR
-          - SBD
-          - SCR
-          - SDG
-          - SEK
-          - SGD
-          - SHP
-          - SKK
-          - SLE
-          - SLL
-          - SOS
-          - SRD
-          - SSP
-          - STD
-          - STN
-          - SVC
-          - SYP
-          - SZL
-          - THB
-          - TJS
-          - TMM
-          - TMT
-          - TND
-          - TOP
-          - TRY
-          - TTD
-          - TWD
-          - TZS
-          - UAH
-          - UGX
-          - USD
-          - UYI
-          - UYU
-          - UYW
-          - UZS
-          - VED
-          - VEF
-          - VES
-          - VND
-          - VUV
-          - WST
-          - XAF
-          - XCD
-          - XCG
-          - XOF
-          - XPF
-          - YER
-          - ZAR
-          - ZMK
-          - ZMW
-          - ZWD
-          - ZWG
-          - ZWL
-          - ZWN
-          - ZWR
-        amount:
-          type: string
-          nullable: true
-        amount_used:
-          type: string
-          nullable: true
-        amount_authorized:
-          type: string
-          nullable: true
-        amount_remaining:
-          type: string
-          nullable: true
-        display_amount:
-          type: string
-          nullable: true
-          description: "`amount` formatted with its currency symbol in the request's
-            language."
-          deprecated: true
-        display_amount_used:
-          type: string
-          nullable: true
-          description: "`amount_used` formatted with its currency symbol in the request's
-            language."
-          deprecated: true
-        display_amount_remaining:
-          type: string
-          nullable: true
-          description: "`amount_remaining` formatted with its currency symbol in the
-            request's language."
-          deprecated: true
-        expires_at:
-          type: string
-          nullable: true
-        redeemed_at:
-          type: string
-          nullable: true
-        expired:
-          type: boolean
-        active:
-          type: boolean
-        custom_fields:
-          type: array
-          items:
-            "$ref": "#/components/schemas/CustomField"
-        line_item_id:
-          type: string
-          nullable: true
-        order_id:
-          type: string
-          nullable: true
-        recipient:
-          anyOf:
-          - "$ref": "#/components/schemas/GiftCardRecipient"
-          - type: object
-            nullable: true
-            enum:
-            -
-      required:
-      - id
-      - code
-      - status
-      - currency
-      - amount
-      - amount_used
-      - amount_authorized
-      - amount_remaining
-      - display_amount
-      - display_amount_used
-      - display_amount_remaining
-      - expires_at
-      - redeemed_at
-      - expired
-      - active
-      - line_item_id
-      - order_id
-      - recipient
-      x-typelizer: true
-    GiftCardRecipient:
-      type: object
-      properties:
-        id:
-          type: string
-        email:
-          type: string
-        name:
-          type: string
-          nullable: true
-        message:
-          type: string
-          nullable: true
-        send_at:
-          type: string
-          nullable: true
-          description: When the gift card email is sent; null sends it as soon as
-            the order is paid.
-      required:
-      - id
-      - email
-      - name
-      - message
-      - send_at
-      x-typelizer: true
     GiftCard:
       type: object
       properties:
@@ -18883,6 +19053,288 @@ components:
       - expires_at
       - accepted_at
       x-typelizer: true
+    InvoiceRequest:
+      type: object
+      properties:
+        id:
+          type: string
+        status:
+          anyOf:
+          - type: string
+            enum:
+            - open
+            - fulfilled
+          - type: string
+          description: The values listed are the built-in ones; extensions may add
+            more.
+        company_name:
+          type: string
+          nullable: true
+        tax_id:
+          type: string
+          nullable: true
+        order_id:
+          type: string
+        invoice_id:
+          type: string
+          nullable: true
+      required:
+      - id
+      - status
+      - company_name
+      - tax_id
+      - order_id
+      - invoice_id
+      x-typelizer: true
+    Invoice:
+      type: object
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+          enum:
+          - invoice
+          - receipt
+          - credit_note
+        number:
+          type: string
+        currency:
+          type: string
+          enum:
+          - AED
+          - AFN
+          - ALL
+          - AMD
+          - ANG
+          - AOA
+          - ARS
+          - AUD
+          - AWG
+          - AZN
+          - BAM
+          - BBD
+          - BDT
+          - BGN
+          - BHD
+          - BIF
+          - BMD
+          - BND
+          - BOB
+          - BRL
+          - BSD
+          - BTN
+          - BWP
+          - BYN
+          - BYR
+          - BZD
+          - CAD
+          - CDF
+          - CHF
+          - CLF
+          - CLP
+          - CNY
+          - COP
+          - CRC
+          - CUC
+          - CUP
+          - CVE
+          - CZK
+          - DJF
+          - DKK
+          - DOP
+          - DZD
+          - EEK
+          - EGP
+          - ERN
+          - ETB
+          - EUR
+          - FJD
+          - FKP
+          - GBP
+          - GEL
+          - GHS
+          - GIP
+          - GMD
+          - GNF
+          - GTQ
+          - GYD
+          - HKD
+          - HNL
+          - HRK
+          - HTG
+          - HUF
+          - IDR
+          - ILS
+          - INR
+          - IQD
+          - IRR
+          - ISK
+          - JMD
+          - JOD
+          - JPY
+          - KES
+          - KGS
+          - KHR
+          - KMF
+          - KPW
+          - KRW
+          - KWD
+          - KYD
+          - KZT
+          - LAK
+          - LBP
+          - LKR
+          - LRD
+          - LSL
+          - LTL
+          - LVL
+          - LYD
+          - MAD
+          - MDL
+          - MGA
+          - MKD
+          - MMK
+          - MNT
+          - MOP
+          - MRO
+          - MRU
+          - MTL
+          - MUR
+          - MVR
+          - MWK
+          - MXN
+          - MYR
+          - MZN
+          - NAD
+          - NGN
+          - NIO
+          - NOK
+          - NPR
+          - NZD
+          - OMR
+          - PAB
+          - PEN
+          - PGK
+          - PHP
+          - PKR
+          - PLN
+          - PYG
+          - QAR
+          - RON
+          - RSD
+          - RUB
+          - RWF
+          - SAR
+          - SBD
+          - SCR
+          - SDG
+          - SEK
+          - SGD
+          - SHP
+          - SKK
+          - SLE
+          - SLL
+          - SOS
+          - SRD
+          - SSP
+          - STD
+          - STN
+          - SVC
+          - SYP
+          - SZL
+          - THB
+          - TJS
+          - TMM
+          - TMT
+          - TND
+          - TOP
+          - TRY
+          - TTD
+          - TWD
+          - TZS
+          - UAH
+          - UGX
+          - USD
+          - UYI
+          - UYU
+          - UYW
+          - UZS
+          - VED
+          - VEF
+          - VES
+          - VND
+          - VUV
+          - WST
+          - XAF
+          - XCD
+          - XCG
+          - XOF
+          - XPF
+          - YER
+          - ZAR
+          - ZMK
+          - ZMW
+          - ZWD
+          - ZWG
+          - ZWL
+          - ZWN
+          - ZWR
+        issued_on:
+          type: string
+        supplied_on:
+          type: string
+          nullable: true
+        total:
+          type: string
+          nullable: true
+        net_total:
+          type: string
+          nullable: true
+        tax_total:
+          type: string
+          nullable: true
+        original_invoice_id:
+          type: string
+          nullable: true
+        issuer_type:
+          type: string
+          enum:
+          - store
+          - seller
+        issuer_name:
+          type: string
+          nullable: true
+        file_filename:
+          type: string
+          nullable: true
+        file_byte_size:
+          type: number
+          nullable: true
+        file_content_type:
+          type: string
+          nullable: true
+        download_url:
+          type: string
+          nullable: true
+      required:
+      - id
+      - kind
+      - number
+      - currency
+      - issued_on
+      - supplied_on
+      - total
+      - net_total
+      - tax_total
+      - original_invoice_id
+      - issuer_type
+      - issuer_name
+      - file_filename
+      - file_byte_size
+      - file_content_type
+      - download_url
+      x-typelizer: true
     LineItem:
       type: object
       properties:
@@ -19087,10 +19539,6 @@ components:
           type: string
         options_text:
           type: string
-        gift_card:
-          type: boolean
-          description: True when the line buys a gift card, issued when the order
-            is paid.
         price:
           type: string
           nullable: true
@@ -19200,17 +19648,6 @@ components:
           type: array
           items:
             "$ref": "#/components/schemas/TaxLine"
-        recipient:
-          anyOf:
-          - "$ref": "#/components/schemas/GiftCardRecipient"
-          - type: object
-            nullable: true
-            enum:
-            -
-        gift_cards:
-          type: array
-          items:
-            "$ref": "#/components/schemas/GiftCard"
         custom_fields:
           type: array
           items:
@@ -19226,7 +19663,6 @@ components:
       - name
       - slug
       - options_text
-      - gift_card
       - price
       - display_price
       - total
@@ -19247,7 +19683,6 @@ components:
       - compare_at_amount
       - thumbnail_url
       - option_values
-      - recipient
       x-typelizer: true
     Locale:
       type: object
@@ -20650,6 +21085,36 @@ components:
       - previous_total
       - new_total
       - balance_delta
+      x-typelizer: true
+    OrderDocument:
+      type: object
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        uploaded_by_customer:
+          type: boolean
+        file_filename:
+          type: string
+          nullable: true
+        file_byte_size:
+          type: number
+          nullable: true
+        file_content_type:
+          type: string
+          nullable: true
+        download_url:
+          type: string
+          nullable: true
+      required:
+      - id
+      - label
+      - uploaded_by_customer
+      - file_filename
+      - file_byte_size
+      - file_content_type
+      - download_url
       x-typelizer: true
     OrderGroup:
       type: object
@@ -23077,10 +23542,6 @@ components:
           type: string
         slug:
           type: string
-        gift_card:
-          type: boolean
-          description: 'True when the product is a gift card: each variant is a denomination,
-            and buying one issues a card per unit when the order is paid.'
         meta_title:
           type: string
           nullable: true
@@ -23185,7 +23646,6 @@ components:
       - id
       - name
       - slug
-      - gift_card
       - meta_title
       - meta_description
       - meta_keywords
@@ -24505,10 +24965,6 @@ components:
           type: string
         product_id:
           type: string
-        gift_card:
-          type: boolean
-          description: True when the variant is a gift card denomination; its price
-            is the card's face value.
         sku:
           type: string
           nullable: true
@@ -24611,7 +25067,6 @@ components:
       required:
       - id
       - product_id
-      - gift_card
       - sku
       - barcode
       - options_text
@@ -25369,12 +25824,6 @@ components:
             listed on the product with `expand=line_item_fields`. An item joins a
             line of the same variant only when that line holds the same values; otherwise
             it is a line of its own. A key the product does not take is refused.
-        recipient:
-          allOf:
-          - "$ref": "#/components/schemas/GiftCardRecipientParams"
-          description: Who a gift card is for; only accepted when the variant is a
-            gift card. Without it the card is emailed to the order email. Adding the
-            same denomination for a different recipient creates a separate line.
       required:
       - variant_id
     AddressCreateParams:
@@ -25789,6 +26238,65 @@ components:
           description: The storefront page the confirmation link opens, with the token
             appended. Ignored unless it matches one of the store's allowed origins.
           example: https://myshop.com/account/data-requests/confirm
+    CreateInvoiceRequestParams:
+      type: object
+      properties:
+        company_name:
+          type: string
+          example: Acme GmbH
+          nullable: true
+        tax_id:
+          type: string
+          description: The VAT or tax number to print on the invoice.
+          example: DE123456789
+          nullable: true
+        billing_address:
+          type: object
+          properties:
+            first_name:
+              type: string
+            last_name:
+              type: string
+            company:
+              type: string
+            address1:
+              type: string
+            address2:
+              type: string
+            city:
+              type: string
+            postal_code:
+              type: string
+            phone:
+              type: string
+            country_code:
+              allOf:
+              - "$ref": "#/components/schemas/CountryCode"
+              description: ISO 3166-1 alpha-2 country code, such as `US` or `DE`.
+              example: US
+            state_code:
+              type: string
+              description: ISO 3166-2 subdivision code without the country prefix,
+                such as `CA` or `NY`.
+              example: NY
+            state_name:
+              type: string
+              description: The state name, for countries without predefined states.
+            quick_checkout:
+              type: boolean
+              description: Relaxes validation (name, phone, postal code, street),
+                for express checkouts that share a partial address.
+            country_iso:
+              type: string
+              description: 'Deprecated: Use `country_code`. Removed in 6.5.'
+              deprecated: true
+            state_abbr:
+              type: string
+              description: 'Deprecated: Use `state_code`. Removed in 6.5.'
+              deprecated: true
+          description: Where the invoice is addressed, when not the order's billing
+            address.
+          nullable: true
     CreateNewsletterSubscriberParams:
       type: object
       properties:
@@ -25805,6 +26313,37 @@ components:
           example: https://your-store.com/newsletter/confirm
       required:
       - email
+    CreateOrderDocumentParams:
+      type: object
+      properties:
+        label:
+          type: string
+          example: Purchase order 4471
+        file_signed_id:
+          type: string
+          description: A `signed_id` from `orders.documents.upload()`. PDF, image,
+            office document or CSV.
+      required:
+      - label
+      - file_signed_id
+    CreateOrderDocumentUploadParams:
+      type: object
+      properties:
+        filename:
+          type: string
+        content_type:
+          type: string
+        byte_size:
+          type: integer
+        checksum:
+          type: string
+          description: Base64-encoded MD5 digest of the file; the storage service
+            checks the bytes against it.
+      required:
+      - filename
+      - content_type
+      - byte_size
+      - checksum
     CreatePaymentParams:
       type: object
       properties:
@@ -25933,27 +26472,6 @@ components:
           example: '2026-10-12'
       required:
       - key
-    GiftCardRecipientParams:
-      type: object
-      properties:
-        email:
-          type: string
-          format: email
-          example: friend@example.com
-        name:
-          type: string
-          example: Alex
-        message:
-          type: string
-          description: At most 500 characters.
-          example: Happy birthday!
-        send_at:
-          type: string
-          format: date-time
-          description: When to email the gift card, at most 90 days ahead. Omit to
-            send it as soon as the order is paid.
-      required:
-      - email
     LineItemInputParams:
       type: object
       properties:
@@ -26247,11 +26765,6 @@ components:
           description: Values for the fields customers fill in when buying this product,
             changed on this line. Blank removes a value; fields not named keep theirs.
             A key the product does not take is refused.
-        recipient:
-          allOf:
-          - "$ref": "#/components/schemas/GiftCardRecipientParams"
-          description: Replaces who a gift card line is for. Only accepted on a gift
-            card line.
     UpdatePaymentSessionParams:
       type: object
       properties:
@@ -26467,7 +26980,6 @@ components:
         expires_at: date
         gift_card_batch_id: id
         id: id
-        line_item_id: id
         state:
           enum:
           - active
@@ -26488,6 +27000,25 @@ components:
         partially_redeemed: boolean
         redeemed: boolean
         search: text
+    Invoice:
+      attributes:
+        currency:
+          code: CurrencyCode
+        id: id
+        issued_on: date
+        issuer_type: type
+        kind:
+          enum:
+          - invoice
+          - receipt
+          - credit_note
+        number: text
+        order_id: id
+        supplied_on: date
+        total: decimal
+        updated_at: datetime
+      associations: {}
+      scopes: {}
     Order:
       attributes:
         channel_id: id
@@ -26568,8 +27099,18 @@ components:
       scopes:
         complete: boolean
         incomplete: boolean
+        missing_invoice: boolean
         partially_refunded: boolean
         refunded: boolean
+    OrderDocument:
+      attributes:
+        created_at: datetime
+        customer_visible: boolean
+        id: id
+        label: text
+        updated_at: datetime
+      associations: {}
+      scopes: {}
     Policy:
       attributes:
         created_at: datetime
@@ -26587,7 +27128,6 @@ components:
         created_at: datetime
         description: text
         discontinue_on: datetime
-        gift_card: boolean
         id: id
         name: text
         price: decimal
