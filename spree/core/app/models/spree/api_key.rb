@@ -78,13 +78,16 @@ module Spree
     validate :channel_immutable, if: -> { persisted? && channel_id_changed? }
     # A server-side key may tell the Store API which shopper it is calling for
     # (see Api::V3::ClientIp), so anyone holding it chooses the address Spree
-    # rate limits them under. Fixed for the same reason as the channel: turning
-    # it on for a live key would hand that power to every client holding it.
+    # rate limits them under. On by default for new publishable keys, since
+    # storefronts call Spree from their own servers; switch it off for a key
+    # shipped to a browser or an app.
     validate :server_side_publishable_only, if: -> { server_side? && secret? }
-    validate :server_side_immutable, if: -> { persisted? && server_side_changed? }
 
     before_validation :generate_token, on: :create
+    before_validation :default_server_side_off_for_secret_keys, on: :create
     after_create_commit :notify_store_admins, if: -> { (secret? || server_side?) && !skip_admin_notification }
+    after_update_commit -> { notify_store_admins(:server_side_key_enabled) },
+                        if: -> { saved_change_to_server_side?(to: true) && !skip_admin_notification }
 
     # Set when a key is minted as part of setting up a store (the CLI's own
     # read-only key), which is not news to anyone. Never persisted.
@@ -195,9 +198,8 @@ module Spree
     # gets around the Store API's per-IP limits, so every admin hears about a
     # new one — a key nobody recognizes is the first sign of a compromised
     # account.
-    def notify_store_admins
+    def notify_store_admins(email = secret? ? :secret_key_created : :server_side_key_created)
       notice = Spree::ApiKeyMailer.notice_for(self)
-      email = secret? ? :secret_key_created : :server_side_key_created
 
       store.users.merge(Spree::Role.admin).find_each do |admin_user|
         Spree::ApiKeyMailer.public_send(email, store, notice, admin_user).deliver_later
@@ -216,8 +218,10 @@ module Spree
       errors.add(:server_side, :api_key_server_side_publishable_only, message: I18n.t('spree.api_key_server_side_publishable_only'))
     end
 
-    def server_side_immutable
-      errors.add(:server_side, :api_key_server_side_immutable, message: I18n.t('spree.api_key_server_side_immutable'))
+    # The column defaults to true for publishable keys; a secret key never
+    # carries it unless someone asked, which the validation then refuses.
+    def default_server_side_off_for_secret_keys
+      self.server_side = false if secret? && !server_side_came_from_user?
     end
 
     # Generates the token on creation. For publishable keys, stores the raw token

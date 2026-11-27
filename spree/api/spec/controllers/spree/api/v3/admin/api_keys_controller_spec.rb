@@ -165,12 +165,20 @@ RSpec.describe Spree::Api::V3::Admin::ApiKeysController, type: :controller do
       expect(key.reload.key_type).to eq('secret')
     end
 
-    it 'ignores server_side — it is fixed for the life of a key' do
+    it 'makes an existing publishable key server-side' do
       publishable = create(:api_key, :publishable, store: store)
-      patch :update, params: { id: publishable.prefixed_id, name: 'Still browser', server_side: true }, as: :json
+      patch :update, params: { id: publishable.prefixed_id, name: publishable.name, server_side: true }, as: :json
 
       expect(response).to have_http_status(:ok)
-      expect(publishable.reload.server_side).to be(false)
+      expect(json_response['server_side']).to be(true)
+      expect(publishable.reload).to be_server_side
+    end
+
+    it 'refuses server_side on a secret key' do
+      patch :update, params: { id: key.prefixed_id, name: key.name, server_side: true }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(key.reload).not_to be_server_side
     end
 
     it 'ignores channel_id — the binding is fixed for the life of a key' do
@@ -221,8 +229,22 @@ RSpec.describe Spree::Api::V3::Admin::ApiKeysController, type: :controller do
       expect(Spree::ApiKey.find_by_prefix_id(json_response['id'])).to be_server_side
     end
 
-    it 'creates a publishable key that is not server-side by default' do
-      post :create, params: { name: 'Browser storefront', key_type: 'publishable' }, as: :json
+    it 'makes a new publishable key server-side by default' do
+      post :create, params: { name: 'Storefront', key_type: 'publishable' }, as: :json
+
+      expect(response).to have_http_status(:created)
+      expect(json_response['server_side']).to be(true)
+    end
+
+    it 'creates a browser key when asked' do
+      post :create, params: { name: 'Browser storefront', key_type: 'publishable', server_side: false }, as: :json
+
+      expect(response).to have_http_status(:created)
+      expect(json_response['server_side']).to be(false)
+    end
+
+    it 'leaves a new secret key off' do
+      post :create, params: { name: 'Integration', key_type: 'secret', scopes: ['read_orders'] }, as: :json
 
       expect(response).to have_http_status(:created)
       expect(json_response['server_side']).to be(false)

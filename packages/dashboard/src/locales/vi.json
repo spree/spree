@@ -1357,7 +1357,7 @@
           "label": "Phạm vi"
         },
         "server_side": {
-          "help": "Dành cho cửa hàng gọi Spree từ máy chủ riêng của mình. Khóa này có thể gửi địa chỉ IP của từng khách hàng trong tiêu đề X-Spree-Buyer-IP, để giới hạn tần suất đếm riêng từng khách hàng. Chỉ dùng cho khóa được giữ trên máy chủ, không bao giờ dùng trong trình duyệt hay ứng dụng di động: bất kỳ ai có khóa này đều có thể chọn địa chỉ mà Spree dùng để đếm họ. Không thể thay đổi sau này.",
+          "help": "Dành cho cửa hàng gọi Spree từ máy chủ riêng của mình, chẳng hạn cửa hàng Next.js. Khóa này có thể gửi địa chỉ IP của từng khách hàng trong tiêu đề X-Spree-Buyer-IP, để giới hạn tần suất đếm riêng từng khách hàng. Hãy tắt tùy chọn này cho khóa dùng trong trình duyệt hay ứng dụng di động: bất kỳ ai có khóa phía máy chủ đều có thể chọn địa chỉ mà Spree dùng để đếm họ.",
           "label": "Khóa phía máy chủ"
         }
       },

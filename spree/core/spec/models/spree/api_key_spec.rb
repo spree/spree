@@ -264,6 +264,24 @@ RSpec.describe Spree::ApiKey, type: :model do
         and have_enqueued_mail(Spree::ApiKeyMailer, :server_side_key_created).with(store, anything, second_admin)
     end
 
+    it 'emails every store admin when an existing key is made server-side' do
+      key = create(:api_key, store: store, name: 'Storefront')
+
+      expect {
+        key.update!(server_side: true)
+      }.to have_enqueued_mail(Spree::ApiKeyMailer, :server_side_key_enabled).with(store, hash_including('name' => 'Storefront'), admin).
+        and have_enqueued_mail(Spree::ApiKeyMailer, :server_side_key_enabled).with(store, anything, second_admin)
+    end
+
+    it 'sends nothing when a key is made browser-safe or renamed' do
+      key = create(:api_key, :server_side, store: store)
+
+      expect {
+        key.update!(server_side: false)
+        key.update!(name: 'Renamed')
+      }.not_to have_enqueued_mail(Spree::ApiKeyMailer)
+    end
+
     it 'sends nothing for a publishable key that is not server-side' do
       expect {
         create(:api_key, store: store)
@@ -372,8 +390,17 @@ RSpec.describe Spree::ApiKey, type: :model do
   end
 
   describe 'server_side' do
-    it 'is off by default' do
-      expect(build(:api_key, :publishable, store: store).server_side).to be(false)
+    it 'is on by default for a new publishable key' do
+      expect(described_class.create!(store: store, name: 'Storefront', key_type: 'publishable')).to be_server_side
+    end
+
+    it 'is off by default for a new secret key' do
+      key = described_class.create!(store: store, name: 'Integration', key_type: 'secret', scopes: %w[read_orders])
+      expect(key).not_to be_server_side
+    end
+
+    it 'can be created off for a key shipped to a browser' do
+      expect(described_class.create!(store: store, name: 'Browser', key_type: 'publishable', server_side: false)).not_to be_server_side
     end
 
     it 'allows a server-side publishable key' do
@@ -386,17 +413,20 @@ RSpec.describe Spree::ApiKey, type: :model do
       expect(key.errors[:server_side]).to be_present
     end
 
-    it 'cannot be turned on after creation' do
+    it 'can be turned on for an existing publishable key' do
       key = create(:api_key, :publishable, store: store)
-      key.server_side = true
-      expect(key).not_to be_valid
-      expect(key.errors[:server_side]).to be_present
+      expect(key.update(server_side: true)).to be(true)
     end
 
-    it 'cannot be turned off after creation' do
+    it 'can be turned off again' do
       key = create(:api_key, :server_side, store: store)
-      key.server_side = false
-      expect(key).not_to be_valid
+      expect(key.update(server_side: false)).to be(true)
+    end
+
+    it 'cannot be turned on for an existing secret key' do
+      key = create(:api_key, :secret, store: store)
+      expect(key.update(server_side: true)).to be(false)
+      expect(key.errors[:server_side]).to be_present
     end
 
     it 'still lets a server-side key be revoked' do

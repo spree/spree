@@ -34,6 +34,16 @@ module Spree
       key_created(store, notice, admin_user)
     end
 
+    # Tells one store admin that an existing publishable key was made
+    # server-side.
+    #
+    # @param store [Spree::Store] the key's store
+    # @param notice [Hash] from {.notice_for}
+    # @param admin_user [Object] the admin to notify
+    def server_side_key_enabled(store, notice, admin_user)
+      key_created(store, notice, admin_user)
+    end
+
     # Encrypted the same way as Spree::ApiKey#created_by_ip_address: only when
     # Active Record encryption keys are configured.
     def self.encrypt_ip_address(value)
