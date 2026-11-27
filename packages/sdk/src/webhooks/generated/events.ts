@@ -1,7 +1,7 @@
 // This file is auto-generated from Spree's event catalog by `rake typelizer:generate`. Do not edit directly.
 import type {
   Cart,
-  CatalogProduct,
+  Category,
   Claim,
   Collection,
   Company,
@@ -31,7 +31,6 @@ import type {
   PaymentSession,
   PaymentSetupSession,
   Price,
-  PriceListProduct,
   Product,
   ProductCategory,
   ProductCollection,
@@ -77,8 +76,8 @@ export interface WebhookEventMap {
   'catalog.created': WebhookRecordReference
   'catalog.deleted': WebhookRecordReference
   'catalog.updated': WebhookRecordReference
-  'catalog_product.created': CatalogProduct
-  'catalog_product.deleted': CatalogProduct
+  'category.published': Category
+  'category.unpublished': Category
   'claim.approved': Claim
   'claim.canceled': Claim
   'claim.created': Claim
@@ -232,8 +231,6 @@ export interface WebhookEventMap {
   'price.created': Price
   'price.deleted': Price
   'price.updated': Price
-  'price_list_product.created': PriceListProduct
-  'price_list_product.deleted': PriceListProduct
   'product.activated': Product
   'product.approved': Product
   'product.archived': Product

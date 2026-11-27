@@ -2,7 +2,7 @@
 import { z } from 'zod'
 import {
   CartSchema,
-  CatalogProductSchema,
+  CategorySchema,
   ClaimSchema,
   CollectionSchema,
   CompanySchema,
@@ -32,7 +32,6 @@ import {
   PaymentSessionSchema,
   PaymentSetupSessionSchema,
   PriceSchema,
-  PriceListProductSchema,
   ProductSchema,
   ProductCategorySchema,
   ProductCollectionSchema,
@@ -72,8 +71,8 @@ type WebhookEventName =
   | 'catalog.created'
   | 'catalog.deleted'
   | 'catalog.updated'
-  | 'catalog_product.created'
-  | 'catalog_product.deleted'
+  | 'category.published'
+  | 'category.unpublished'
   | 'claim.approved'
   | 'claim.canceled'
   | 'claim.created'
@@ -220,8 +219,6 @@ type WebhookEventName =
   | 'price.created'
   | 'price.deleted'
   | 'price.updated'
-  | 'price_list_product.created'
-  | 'price_list_product.deleted'
   | 'product.activated'
   | 'product.approved'
   | 'product.archived'
@@ -352,8 +349,8 @@ export const webhookEventSchemas: Readonly<Record<WebhookEventName, z.ZodType>> 
   'catalog.created': WebhookRecordReferenceSchema,
   'catalog.deleted': WebhookRecordReferenceSchema,
   'catalog.updated': WebhookRecordReferenceSchema,
-  'catalog_product.created': CatalogProductSchema,
-  'catalog_product.deleted': CatalogProductSchema,
+  'category.published': CategorySchema,
+  'category.unpublished': CategorySchema,
   'claim.approved': ClaimSchema,
   'claim.canceled': ClaimSchema,
   'claim.created': ClaimSchema,
@@ -500,8 +497,6 @@ export const webhookEventSchemas: Readonly<Record<WebhookEventName, z.ZodType>> 
   'price.created': PriceSchema,
   'price.deleted': PriceSchema,
   'price.updated': PriceSchema,
-  'price_list_product.created': PriceListProductSchema,
-  'price_list_product.deleted': PriceListProductSchema,
   'product.activated': ProductSchema,
   'product.approved': ProductSchema,
   'product.archived': ProductSchema,
