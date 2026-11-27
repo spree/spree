@@ -82,19 +82,29 @@ RSpec.describe Spree::PriceList, 'membership events', events: true do
     end
   end
 
-  describe 'through a catalog' do
+  describe 'through the catalog that owns the list' do
     let(:catalog) { create(:catalog, store: store, price_list: price_list) }
 
-    it 'announces the products the assortment brings to the list' do
+    it 'leaves the products the assortment brings to the catalog' do
       events = published('price_list_product.created') { catalog.add_products([product.id]) }
 
-      expect(events.size).to eq(1)
+      expect(events).to be_empty
+      expect(price_list.reload.product_ids).to eq([product.id])
     end
 
-    it 'announces the products the assortment takes away' do
+    it 'leaves the products the assortment takes away to the catalog' do
       catalog.add_products([product.id])
 
       events = published('price_list_product.deleted') { catalog.remove_products([product.id]) }
+
+      expect(events).to be_empty
+      expect(price_list.reload.product_ids).to be_empty
+    end
+
+    it 'still announces a product added to the owned list in its own right' do
+      catalog
+
+      events = published('price_list_product.created') { price_list.add_products([product.id]) }
 
       expect(events.size).to eq(1)
     end

@@ -2,6 +2,7 @@
 import { z } from 'zod'
 import {
   CartSchema,
+  CatalogProductSchema,
   ClaimSchema,
   CompanySchema,
   CompanyInvitationSchema,
@@ -70,6 +71,8 @@ type WebhookEventName =
   | 'catalog.created'
   | 'catalog.deleted'
   | 'catalog.updated'
+  | 'catalog_product.created'
+  | 'catalog_product.deleted'
   | 'claim.approved'
   | 'claim.canceled'
   | 'claim.created'
@@ -346,6 +349,8 @@ export const webhookEventSchemas: Readonly<Record<WebhookEventName, z.ZodType>> 
   'catalog.created': WebhookRecordReferenceSchema,
   'catalog.deleted': WebhookRecordReferenceSchema,
   'catalog.updated': WebhookRecordReferenceSchema,
+  'catalog_product.created': CatalogProductSchema,
+  'catalog_product.deleted': CatalogProductSchema,
   'claim.approved': ClaimSchema,
   'claim.canceled': ClaimSchema,
   'claim.created': ClaimSchema,

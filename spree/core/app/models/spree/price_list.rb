@@ -472,9 +472,6 @@ module Spree
         where(id: prices.select(:variant_id)).distinct.pluck(:product_id)
     end
 
-    # @param product_ids [Array<Integer>] raw product PKs
-    # @param action [String] `created` or `deleted`
-    # @return [void]
     def publish_membership_events(product_ids, action)
       return if product_ids.blank?
 
@@ -482,10 +479,13 @@ module Spree
 
       # verifying here as well, to avoid unnecessary iteration and building payload
       Spree::Events.catalog.verify_declared!(name)
+      # Checked here, not below because of Catalog's `Spree::Events.disable`
       return unless Spree::Events.enabled?
 
-      product_ids.each do |product_id|
-        publish_event(name, event_payload_for(name, product_id: product_id))
+      ActiveRecord.after_all_transactions_commit do
+        product_ids.each do |product_id|
+          publish_event(name, event_payload_for(name, product_id: product_id))
+        end
       end
     end
 

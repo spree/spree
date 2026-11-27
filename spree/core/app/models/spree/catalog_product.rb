@@ -3,6 +3,8 @@ module Spree
   class CatalogProduct < Spree.base_class
     has_prefix_id :catp
 
+    publishes_lifecycle_events only: %i[create delete]
+
     belongs_to :catalog, class_name: 'Spree::Catalog', touch: true, inverse_of: :catalog_products
     belongs_to :product, class_name: 'Spree::Product'
 
