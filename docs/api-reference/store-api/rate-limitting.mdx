@@ -49,12 +49,12 @@ await client.auth.login(
 Spree then counts the request against that shopper's own limits, and records that address on sign-ins, sign-ups and password resets.
 
 <Warning>
-Only mark a key as server-side if it never leaves your servers. Never use a server-side key in a browser, a mobile app or any other code you ship to shoppers. Anyone holding a server-side key can choose the address Spree counts them under, so they can get around every per-IP limit, including the sign-in limit that protects against password guessing.
+Only mark a key as server-side if it never leaves your servers. Never use a server-side key in a browser, a mobile app or any other code you ship to shoppers. Anyone holding a server-side key can choose the address Spree counts them under, so they can get around every per-IP limit, including the sign-in limit that protects against password guessing. Every store admin gets an email when a server-side key is created.
 </Warning>
 
 How Spree reads the header:
 
-- The header must hold exactly one IPv4 or IPv6 address. A list of addresses, a port, a network range or anything else is ignored, and the request is counted under the connection's address.
+- The header must hold exactly one IPv4 or IPv6 address. A list of addresses, a port, a network range or anything else is refused with a `400` and the `invalid_request` error code. A common cause is forwarding the whole `x-forwarded-for` header instead of its first address.
 - The header is ignored on a publishable key that is not server-side, and on the Admin API.
 - Requests on a server-side key that do not send the header are the storefront's own, such as cached catalog reads, sitemaps and build steps. They share one bucket per key, with a limit of 600 requests a minute (`rate_limit_per_server_key`).
 

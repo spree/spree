@@ -11,6 +11,7 @@ en:
         channel_inactive: The channel this API key is bound to is not active.
         channel_mismatch: The requested channel does not match the channel this API key is bound to.
         guest_checkout_not_allowed: You must be signed in to complete checkout.
+        invalid_buyer_ip: X-Spree-Buyer-IP must be a single IPv4 or IPv6 address, such as 203.0.113.7.
         invalid_position: new_position must be an integer
         media_in_use: This file is still in use (%{places}). Pass detach=true to remove it everywhere and delete it, or clear those places first.
         media_not_deleted: The file could not be deleted. Nothing was changed.
