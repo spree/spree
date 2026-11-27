@@ -62,7 +62,9 @@ module Spree
         cart.reload
         failure(cart, { code: 'ship_address_outside_market', message: e.message })
       rescue ActiveRecord::RecordInvalid => e
-        failure(cart, e.record.errors.full_messages.to_sentence)
+        # The errors themselves rather than their sentence, so the API can key
+        # each one to its field (`custom_fields[0].value`).
+        failure(cart, e.record.errors)
       rescue StandardError => e
         failure(cart, e.message)
       end
