@@ -71,4 +71,14 @@ describe Spree::ApiKeyMailer, type: :mailer do
       expect(body).not_to include(api_key.plaintext_token)
     end
   end
+
+  describe '#server_side_key_enabled' do
+    let(:api_key) { create(:api_key, :server_side, store: store, name: 'Storefront') }
+    let(:message) { described_class.server_side_key_enabled(store, described_class.notice_for(api_key), admin_user) }
+
+    it 'names the key and says it was made server-side' do
+      expect(message.subject).to eq("Store API key made server-side in #{store.name}")
+      expect(email_body(message)).to include('The Store API key named &quot;Storefront&quot;', 'was made server-side')
+    end
+  end
 end

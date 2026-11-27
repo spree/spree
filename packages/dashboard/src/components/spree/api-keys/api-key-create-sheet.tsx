@@ -4,7 +4,6 @@ import { API_KEY_TYPES } from '@spree/core'
 import { mapSpreeErrorsToForm } from '@spree/dashboard-core'
 import {
   Button,
-  Checkbox,
   Field,
   FieldLabel,
   RadioGroup,
@@ -26,6 +25,7 @@ import {
   ChannelBindingSelect,
   FormErrorBanner,
   KeyTypeChoice,
+  ServerSideCheckbox,
 } from './api-key-form-fields'
 import { ScopePicker } from './api-key-scope-picker'
 
@@ -54,7 +54,7 @@ const EMPTY_VALUES: CreateFormValues = {
   key_type: 'secret',
   scopes: [],
   channel_id: '',
-  server_side: false,
+  server_side: true,
 }
 
 // Create UX is a side Sheet (not a Dialog) because the scope grid makes the
@@ -174,27 +174,17 @@ export function CreateApiKeyDialog({
             )}
 
             {keyType === 'publishable' && (
-              <Field orientation="horizontal" className="items-start">
-                <Controller
-                  name="server_side"
-                  control={form.control}
-                  render={({ field }) => (
-                    <Checkbox
-                      id="api-key-server-side"
-                      checked={field.value}
-                      onCheckedChange={(checked) => field.onChange(checked === true)}
-                    />
-                  )}
-                />
-                <div className="flex min-w-0 flex-col gap-1">
-                  <FieldLabel htmlFor="api-key-server-side">
-                    {t('admin.fields.api_key.server_side.label')}
-                  </FieldLabel>
-                  <p className="text-xs text-muted-foreground">
-                    {t('admin.fields.api_key.server_side.help')}
-                  </p>
-                </div>
-              </Field>
+              <Controller
+                name="server_side"
+                control={form.control}
+                render={({ field }) => (
+                  <ServerSideCheckbox
+                    id="api-key-server-side"
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                  />
+                )}
+              />
             )}
 
             {keyType === 'secret' && (

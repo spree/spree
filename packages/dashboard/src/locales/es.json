@@ -1292,7 +1292,7 @@
           "label": "Alcances"
         },
         "server_side": {
-          "help": "Para una tienda que llama a Spree desde su propio servidor. La clave puede enviar la dirección IP de cada cliente en el encabezado X-Spree-Buyer-IP, para que los límites de frecuencia cuenten a cada cliente por separado. Úsala solo en una clave guardada en un servidor, nunca en un navegador ni en una app móvil: quien tenga esta clave puede elegir la dirección con la que Spree lo cuenta. No se puede cambiar después.",
+          "help": "Para una tienda que llama a Spree desde su propio servidor, como la tienda de Next.js. La clave puede enviar la dirección IP de cada cliente en el encabezado X-Spree-Buyer-IP, para que los límites de frecuencia cuenten a cada cliente por separado. Desactívala en una clave que se use en un navegador o en una app móvil: quien tenga una clave del lado del servidor puede elegir la dirección con la que Spree lo cuenta.",
           "label": "Clave del lado del servidor"
         }
       },

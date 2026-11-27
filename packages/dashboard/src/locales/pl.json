@@ -1280,7 +1280,7 @@
           "label": "Zakresy"
         },
         "server_side": {
-          "help": "Dla sklepu, który wywołuje Spree z własnego serwera. Klucz może wtedy wysyłać adres IP każdego klienta w nagłówku X-Spree-Buyer-IP, dzięki czemu limity zapytań liczą klientów osobno. Używaj go tylko dla klucza przechowywanego na serwerze, nigdy w przeglądarce ani aplikacji mobilnej: każdy, kto ma ten klucz, może wybrać adres, pod którym Spree go liczy. Tego nie można później zmienić.",
+          "help": "Dla sklepu, który wywołuje Spree z własnego serwera, np. sklepu Next.js. Klucz może wtedy wysyłać adres IP każdego klienta w nagłówku X-Spree-Buyer-IP, dzięki czemu limity zapytań liczą klientów osobno. Wyłącz to dla klucza używanego w przeglądarce lub aplikacji mobilnej: każdy, kto ma klucz serwerowy, może wybrać adres, pod którym Spree go liczy.",
           "label": "Klucz po stronie serwera"
         }
       },

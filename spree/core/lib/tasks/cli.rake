@@ -4,7 +4,7 @@ namespace :spree do
     task ensure_api_key: :environment do
       store = Spree::Store.default
       key = store.api_keys.active.publishable.first ||
-            store.api_keys.create!(name: 'Default', key_type: 'publishable')
+            store.api_keys.create!(name: 'Default', key_type: 'publishable', skip_admin_notification: true)
       print key.plaintext_token
     end
 

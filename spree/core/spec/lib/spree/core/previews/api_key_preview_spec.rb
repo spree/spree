@@ -16,4 +16,8 @@ describe Spree::ApiKeyPreview do
 
     expect(message.subject).to include('New server-side Store API key')
   end
+
+  it 'renders the key made server-side email' do
+    expect(described_class.new({}).server_side_key_enabled.subject).to include('made server-side')
+  end
 end

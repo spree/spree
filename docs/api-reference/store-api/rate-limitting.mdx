@@ -29,7 +29,7 @@ A storefront that calls the Store API from its own server, such as a server-rend
 
 To fix this, the server tells Spree which shopper it is calling for:
 
-1. In the admin dashboard, go to **Settings → API keys** and create a publishable key with **Server-side key** ticked. Through the Admin API, create it with `"server_side": true`. The setting can't be changed later: to change it, create a new key and revoke the old one.
+1. Use a publishable key marked as **Server-side key**. New publishable keys are server-side by default, including the ones a new store is set up with.
 2. On every request made on behalf of a shopper, send the shopper's IP address in the `X-Spree-Buyer-IP` header.
 
 ```
@@ -48,8 +48,21 @@ await client.auth.login(
 
 Spree then counts the request against that shopper's own limits, and records that address on sign-ins, sign-ups and password resets.
 
+### Moving an existing storefront
+
+Keys created before this setting existed are not server-side, because one might already be in a browser or an app. To move a storefront that runs on a server:
+
+1. In the admin dashboard, go to **Settings → API keys**, edit the storefront's publishable key and tick **Server-side key**. Through the Admin API, update the key with `"server_side": true`. The key's token does not change.
+2. Deploy a storefront version that sends `X-Spree-Buyer-IP`.
+
+You can do these in either order. Until the storefront sends the header, its requests share the key's server limit of 600 requests a minute.
+
+### Keys used in a browser or an app
+
+A key shipped to shoppers must not be server-side. When you create a publishable key for a browser or mobile app, untick **Server-side key**, or create it through the Admin API with `"server_side": false`. You can switch the setting on an existing key at any time.
+
 <Warning>
-Only mark a key as server-side if it never leaves your servers. Never use a server-side key in a browser, a mobile app or any other code you ship to shoppers. Anyone holding a server-side key can choose the address Spree counts them under, so they can get around every per-IP limit, including the sign-in limit that protects against password guessing. Every store admin gets an email when a server-side key is created.
+Only keep a key server-side if it never leaves your servers. Never use a server-side key in a browser, a mobile app or any other code you ship to shoppers. Anyone holding a server-side key can choose the address Spree counts them under, so they can get around every per-IP limit, including the sign-in limit that protects against password guessing. Every store admin gets an email when a server-side key is created, or when an existing key is made server-side.
 </Warning>
 
 How Spree reads the header:

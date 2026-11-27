@@ -2,6 +2,9 @@ FactoryBot.define do
   factory :api_key, class: Spree::ApiKey do
     sequence(:name) { |n| "API key #{n}" }
     key_type { 'publishable' }
+    # The column defaults to true; specs opt in with the :server_side trait so
+    # a plain key behaves like one shipped to a browser.
+    server_side { false }
     store
 
     trait :publishable do

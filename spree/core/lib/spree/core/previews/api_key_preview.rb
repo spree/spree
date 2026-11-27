@@ -15,6 +15,11 @@ module Spree
       Spree::ApiKeyMailer.server_side_key_created(key.store, Spree::ApiKeyMailer.notice_for(key), Spree::PreviewData.admin_user)
     end
 
+    def server_side_key_enabled
+      key = example_key(name: 'Storefront', key_type: 'publishable', token_prefix: 'pk_4Fs9mWcT', scopes: [], server_side: true)
+      Spree::ApiKeyMailer.server_side_key_enabled(key.store, Spree::ApiKeyMailer.notice_for(key), Spree::PreviewData.admin_user)
+    end
+
     private
 
     # Unsaved, so opening the preview never mints a credential.

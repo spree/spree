@@ -47,7 +47,7 @@ The channel scopes product visibility (only products published on that channel a
 
 ## Server-side Storefronts
 
-A storefront that calls Spree from its own server sends every shopper's request from the server's address. To keep rate limits per shopper, create a publishable key marked as **Server-side key** and pass each shopper's IP address as `buyerIp`. The SDK sends it as the `X-Spree-Buyer-IP` header.
+A storefront that calls Spree from its own server sends every shopper's request from the server's address. To keep rate limits per shopper, use a publishable key marked as **Server-side key**, which new publishable keys are by default, and pass each shopper's IP address as `buyerIp`. The SDK sends it as the `X-Spree-Buyer-IP` header.
 
 ```typescript
 await client.auth.login({ email, password }, { buyerIp: shopperIp })

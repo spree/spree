@@ -1262,7 +1262,7 @@
           "label": "Geltungsbereiche"
         },
         "server_side": {
-          "help": "Für einen Storefront, der Spree von seinem eigenen Server aus aufruft. Der Schlüssel darf dann die IP-Adresse jedes Kunden im Header X-Spree-Buyer-IP senden, sodass Ratenlimits Kunden getrennt zählen. Nur für einen Schlüssel verwenden, der auf einem Server bleibt, niemals in einem Browser oder einer mobilen App: Wer diesen Schlüssel besitzt, kann die Adresse wählen, unter der Spree ihn zählt. Dies lässt sich später nicht ändern.",
+          "help": "Für einen Storefront, der Spree von seinem eigenen Server aus aufruft, etwa den Next.js-Storefront. Der Schlüssel darf dann die IP-Adresse jedes Kunden im Header X-Spree-Buyer-IP senden, sodass Ratenlimits Kunden getrennt zählen. Für einen Schlüssel, der in einem Browser oder einer mobilen App verwendet wird, ausschalten: Wer einen serverseitigen Schlüssel besitzt, kann die Adresse wählen, unter der Spree ihn zählt.",
           "label": "Serverseitiger Schlüssel"
         }
       },
