@@ -48,8 +48,11 @@ RSpec.describe Spree::Api::V3::ClientIp, type: :controller do
       'localhost',
       'unknown'
     ].each do |value|
-      it "falls back to the connection address for #{value.inspect}" do
-        expect(client_ip_for(server_side_key, value)[:client_ip]).to eq('0.0.0.0')
+      it "refuses #{value.inspect}" do
+        client_ip_for(server_side_key, value)
+
+        expect(response).to have_http_status(:bad_request)
+        expect(json_response.dig(:error, :code)).to eq('invalid_request')
       end
     end
 
@@ -58,7 +61,10 @@ RSpec.describe Spree::Api::V3::ClientIp, type: :controller do
     end
 
     it 'does not treat a malformed header as a request without a buyer' do
-      expect(client_ip_for(server_side_key, 'unknown')[:without_buyer]).to be(false)
+      request.headers['X-Spree-Api-Key'] = server_side_key.token
+      request.headers['X-Spree-Buyer-IP'] = 'unknown'
+
+      expect(controller.send(:server_side_request_without_buyer?)).to be(false)
     end
   end
 

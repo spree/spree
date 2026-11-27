@@ -48,6 +48,10 @@ module Spree
                    with: RATE_LIMIT_RESPONSE,
                    unless: -> { secret_key_request? || server_side_request_without_buyer? }
 
+        # After the API-wide limits, so a malformed header still counts, but
+        # ahead of every endpoint's own limit.
+        before_action :reject_invalid_buyer_ip
+
         # Cross-store leak tripwire, active in development/test only:
         # registered ahead of the authentication callbacks so resource
         # lookups run inside the guarded window. Deliberately global lookups

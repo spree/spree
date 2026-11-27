@@ -25,8 +25,7 @@ module Spree
         private
 
         # The shopper's address from X-Spree-Buyer-IP when a server-side key
-        # sent exactly one valid IPv4 or IPv6 address, otherwise the address
-        # Rails resolved for the connection.
+        # sent one, otherwise the address Rails resolved for the connection.
         #
         # @return [String]
         def client_ip
@@ -38,6 +37,20 @@ module Spree
         # storefront's servers, so they share one bucket per key.
         def server_side_request_without_buyer?
           server_side_key_request? && request.headers[BUYER_IP_HEADER].blank?
+        end
+
+        # Refuses a server-side key's request whose X-Spree-Buyer-IP is not a
+        # single address. A storefront forwarding a whole x-forwarded-for chain
+        # would otherwise count every shopper under its own address, and one
+        # shopper's failed sign-ins would lock out the rest.
+        def reject_invalid_buyer_ip
+          return unless server_side_key_request? && request.headers[BUYER_IP_HEADER].present? && buyer_ip.nil?
+
+          render_error(
+            code: ErrorHandler::ERROR_CODES[:invalid_request],
+            message: I18n.t('spree.api.errors.invalid_buyer_ip'),
+            status: :bad_request
+          )
         end
 
         def buyer_ip

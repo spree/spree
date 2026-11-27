@@ -42,11 +42,12 @@ RSpec.describe 'Store API rate limits by buyer IP', type: :request do
       expect(Spree::RefreshToken.where(user: customer).last.ip_address).to eq('203.0.113.7')
     end
 
-    it 'counts a malformed buyer address under the connection address' do
-      login_limit.times { failed_login(key, buyer_ip: 'not-an-ip') }
+    it 'refuses a malformed buyer address without trying the password' do
+      response = failed_login(key, buyer_ip: '203.0.113.7, 10.0.0.1')
 
-      expect(failed_login(key, buyer_ip: '203.0.113.7:80')).to have_http_status(:too_many_requests)
-      expect(failed_login(key, buyer_ip: '203.0.113.7')).to have_http_status(:unauthorized)
+      expect(response).to have_http_status(:bad_request)
+      expect(response.parsed_body.dig('error', 'code')).to eq('invalid_request')
+      expect(counters.keys.grep(/:login:/)).to be_empty
     end
   end
 

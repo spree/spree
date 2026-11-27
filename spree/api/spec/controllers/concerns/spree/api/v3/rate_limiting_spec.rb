@@ -122,11 +122,12 @@ RSpec.describe 'Rate Limiting', type: :controller do
         expect(response.headers['X-RateLimit-Limit']).to eq(Spree::Api::Config[:rate_limit_per_key].to_s)
       end
 
-      it 'falls back to the connection address for a malformed buyer address' do
+      it 'counts a malformed buyer address under the connection address before refusing it' do
         request.headers['X-Spree-Buyer-IP'] = '203.0.113.7, 198.51.100.1'
 
         get :index
 
+        expect(response).to have_http_status(:bad_request)
         expect(Rails.cache).to have_received(:increment).
           with("rate-limit:api_v3:#{server_side_key.token}:0.0.0.0", 1, expires_in: 60.seconds)
       end
