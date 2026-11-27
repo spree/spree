@@ -924,6 +924,7 @@ Spree::Core::Engine.add_routes do
           resources :documents, controller: 'orders/documents', only: [:index, :show, :create, :update, :destroy] do
             get :download, on: :member
           end
+          resources :activities, controller: 'orders/activities', only: [:index, :create, :destroy]
         end
       end
 
