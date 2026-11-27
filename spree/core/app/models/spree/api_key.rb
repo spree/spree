@@ -84,7 +84,7 @@ module Spree
     validate :server_side_immutable, if: -> { persisted? && server_side_changed? }
 
     before_validation :generate_token, on: :create
-    after_create_commit :notify_store_admins, if: -> { secret? && !skip_admin_notification }
+    after_create_commit :notify_store_admins, if: -> { (secret? || server_side?) && !skip_admin_notification }
 
     # Set when a key is minted as part of setting up a store (the CLI's own
     # read-only key), which is not news to anyone. Never persisted.
@@ -191,14 +191,16 @@ module Spree
       end
     end
 
-    # A secret key can do anything its scopes allow, so every admin hears
-    # about a new one — a key nobody recognizes is the first sign of a
-    # compromised account.
+    # A secret key can do anything its scopes allow, and a server-side key
+    # gets around the Store API's per-IP limits, so every admin hears about a
+    # new one — a key nobody recognizes is the first sign of a compromised
+    # account.
     def notify_store_admins
       notice = Spree::ApiKeyMailer.notice_for(self)
+      email = secret? ? :secret_key_created : :server_side_key_created
 
       store.users.merge(Spree::Role.admin).find_each do |admin_user|
-        Spree::ApiKeyMailer.secret_key_created(store, notice, admin_user).deliver_later
+        Spree::ApiKeyMailer.public_send(email, store, notice, admin_user).deliver_later
       rescue StandardError => e
         # The key already exists; one admin's failed enqueue must neither
         # fail the request nor cost the other admins their notice.

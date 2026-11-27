@@ -257,6 +257,19 @@ RSpec.describe Spree::ApiKey, type: :model do
       }.to have_enqueued_mail(Spree::ApiKeyMailer, :secret_key_created).twice
     end
 
+    it 'emails every store admin when a server-side publishable key is created' do
+      expect {
+        create(:api_key, :server_side, store: store, name: 'Storefront')
+      }.to have_enqueued_mail(Spree::ApiKeyMailer, :server_side_key_created).with(store, hash_including('name' => 'Storefront'), admin).
+        and have_enqueued_mail(Spree::ApiKeyMailer, :server_side_key_created).with(store, anything, second_admin)
+    end
+
+    it 'sends nothing for a publishable key that is not server-side' do
+      expect {
+        create(:api_key, store: store)
+      }.not_to have_enqueued_mail(Spree::ApiKeyMailer)
+    end
+
     it 'sends nothing for a key minted while setting up the store' do
       expect {
         create(:api_key, :secret, store: store, skip_admin_notification: true)

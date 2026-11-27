@@ -53,4 +53,22 @@ describe Spree::ApiKeyMailer, type: :mailer do
       expect(body).not_to include('IP address')
     end
   end
+
+  describe '#server_side_key_created' do
+    let(:api_key) do
+      create(:api_key, :server_side, store: store, name: 'Storefront', created_by: creator, created_by_ip_address: '203.0.113.7')
+    end
+    let(:message) { described_class.server_side_key_created(store, described_class.notice_for(api_key), admin_user) }
+
+    it 'names the key and warns what it can do' do
+      body = email_body(message)
+
+      expect(message.to).to eq(['owner@example.com'])
+      expect(message.subject).to eq("New server-side Store API key created in #{store.name}")
+      expect(body).to include('Damian Smith created a new server-side Store API key named &quot;Storefront&quot;')
+      expect(body).to include('rate limits it under')
+      expect(body).to include("#{api_key.token_prefix}…", '203.0.113.7')
+      expect(body).not_to include(api_key.plaintext_token)
+    end
+  end
 end
