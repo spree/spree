@@ -1,11 +1,6 @@
-import type {
-  ListParams,
-  ListResponse,
-  PaginatedResponse,
-  RequestFn,
-  RequestOptions,
-} from '@spree/sdk-core'
+import type { ListParams, ListResponse, PaginatedResponse, RequestFn } from '@spree/sdk-core'
 import { getParams, transformListParams } from '@spree/sdk-core'
+import type { RequestOptions } from './request-options'
 import type {
   AcceptCompanyInvitationParams,
   AddCompanyMemberParams,
