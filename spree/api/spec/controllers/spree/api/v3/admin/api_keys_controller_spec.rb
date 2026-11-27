@@ -174,11 +174,12 @@ RSpec.describe Spree::Api::V3::Admin::ApiKeysController, type: :controller do
       expect(publishable.reload).to be_server_side
     end
 
-    it 'refuses server_side on a secret key' do
-      patch :update, params: { id: key.prefixed_id, name: key.name, server_side: true }, as: :json
+    it 'sends no server-side email when a secret key gets the flag' do
+      expect {
+        patch :update, params: { id: key.prefixed_id, name: key.name, server_side: true }, as: :json
+      }.not_to have_enqueued_mail(Spree::ApiKeyMailer, :server_side_key_enabled)
 
-      expect(response).to have_http_status(:unprocessable_content)
-      expect(key.reload).not_to be_server_side
+      expect(response).to have_http_status(:ok)
     end
 
     it 'ignores channel_id — the binding is fixed for the life of a key' do
@@ -241,19 +242,6 @@ RSpec.describe Spree::Api::V3::Admin::ApiKeysController, type: :controller do
 
       expect(response).to have_http_status(:created)
       expect(json_response['server_side']).to be(false)
-    end
-
-    it 'leaves a new secret key off' do
-      post :create, params: { name: 'Integration', key_type: 'secret', scopes: ['read_orders'] }, as: :json
-
-      expect(response).to have_http_status(:created)
-      expect(json_response['server_side']).to be(false)
-    end
-
-    it 'rejects the flag on a secret key' do
-      post :create, params: { name: 'Secret server', key_type: 'secret', scopes: ['read_orders'], server_side: true }, as: :json
-
-      expect(response).to have_http_status(:unprocessable_content)
     end
   end
 end

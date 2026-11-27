@@ -3,7 +3,7 @@
 export type ApiKeyUpdateParams = {
   name: string
   /**
-   * Publishable keys only. Marks a key kept on a server, such as a server-rendered storefront,
+   * Ignored on secret keys. Marks a key kept on a server, such as a server-rendered storefront,
    * which may then send each shopper's IP address in the `X-Spree-Buyer-IP` header so rate limits
    * count shoppers separately. Defaults to `true` for a new publishable key. Set it to `false` for
    * a key shipped to a browser or app: anyone holding a server-side key can choose the address they

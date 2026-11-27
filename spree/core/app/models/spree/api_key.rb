@@ -76,18 +76,16 @@ module Spree
     # live credential to a different channel would silently repoint every
     # client holding it; mint a new key instead.
     validate :channel_immutable, if: -> { persisted? && channel_id_changed? }
-    # A server-side key may tell the Store API which shopper it is calling for
-    # (see Api::V3::ClientIp), so anyone holding it chooses the address Spree
-    # rate limits them under. On by default for new publishable keys, since
-    # storefronts call Spree from their own servers; switch it off for a key
-    # shipped to a browser or an app.
-    validate :server_side_publishable_only, if: -> { server_side? && secret? }
 
     before_validation :generate_token, on: :create
-    before_validation :default_server_side_off_for_secret_keys, on: :create
+    # A server-side key may tell the Store API which shopper it is calling for
+    # (see Api::V3::ClientIp), so anyone holding it chooses the address Spree
+    # rate limits them under. On by default, since storefronts call Spree from
+    # their own servers; switch it off for a key shipped to a browser or an
+    # app. Only publishable keys are read for it, so secret keys ignore it.
     after_create_commit :notify_store_admins, if: -> { (secret? || server_side?) && !skip_admin_notification }
     after_update_commit -> { notify_store_admins(:server_side_key_enabled) },
-                        if: -> { saved_change_to_server_side?(to: true) && !skip_admin_notification }
+                        if: -> { publishable? && saved_change_to_server_side?(to: true) && !skip_admin_notification }
 
     # Set when a key is minted as part of setting up a store (the CLI's own
     # read-only key), which is not news to anyone. Never persisted.
@@ -212,16 +210,6 @@ module Spree
 
     def channel_immutable
       errors.add(:channel, :api_key_channel_immutable, message: I18n.t('spree.api_key_channel_immutable'))
-    end
-
-    def server_side_publishable_only
-      errors.add(:server_side, :api_key_server_side_publishable_only, message: I18n.t('spree.api_key_server_side_publishable_only'))
-    end
-
-    # The column defaults to true for publishable keys; a secret key never
-    # carries it unless someone asked, which the validation then refuses.
-    def default_server_side_off_for_secret_keys
-      self.server_side = false if secret? && !server_side_came_from_user?
     end
 
     # Generates the token on creation. For publishable keys, stores the raw token
