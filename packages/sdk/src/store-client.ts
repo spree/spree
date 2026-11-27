@@ -4,10 +4,10 @@ import type {
   ListResponse,
   PaginatedResponse,
   RequestFn,
-  RequestOptions,
   UploadFileOptions,
 } from '@spree/sdk-core'
 import { getParams, transformListParams, uploadFile } from '@spree/sdk-core'
+import type { RequestOptions } from './request-options'
 import type {
   AcceptCompanyInvitationParams,
   AddCompanyMemberParams,

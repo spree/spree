@@ -5,7 +5,6 @@ export type {
   Extension,
   ExtensionContext,
   RequestFn,
-  RequestOptions,
   RetryConfig,
   TimeZone,
 } from '@spree/sdk-core'
@@ -32,6 +31,7 @@ export { createClient } from './client'
 export type { StoreExtension } from './extensions'
 export { defineStoreExtension } from './extensions'
 export { isOrderGroup } from './order-group'
+export type { RequestOptions } from './request-options'
 // Store client class (for advanced use / subclassing)
 export { StoreClient } from './store-client'
 // All types
