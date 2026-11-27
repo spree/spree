@@ -27,6 +27,10 @@ RSpec.describe Spree::Api::V3::ClientIp, type: :controller do
       expect(client_ip_for(server_side_key, '2001:DB8:0:0::1')[:client_ip]).to eq('2001:db8::1')
     end
 
+    it 'folds an IPv4-mapped IPv6 address into its IPv4 form' do
+      expect(client_ip_for(server_side_key, '::ffff:203.0.113.7')[:client_ip]).to eq('203.0.113.7')
+    end
+
     it 'ignores surrounding whitespace' do
       expect(client_ip_for(server_side_key, ' 203.0.113.7 ')[:client_ip]).to eq('203.0.113.7')
     end

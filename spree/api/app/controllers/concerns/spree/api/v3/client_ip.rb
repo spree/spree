@@ -46,7 +46,8 @@ module Spree
           value = request.headers[BUYER_IP_HEADER].to_s.strip
           return unless value.match?(Resolv::IPv4::Regex) || value.match?(Resolv::IPv6::Regex)
 
-          address = IPAddr.new(value)
+          # +native+ folds ::ffff:203.0.113.7 into 203.0.113.7, so one shopper has one bucket.
+          address = IPAddr.new(value).native
           address.to_s unless address.ipv6? && address.zone_id
         rescue IPAddr::Error
           nil
