@@ -63,7 +63,7 @@ function TimelineItem({
       {...props}
     >
       <span className="flex h-6 items-center justify-center" aria-hidden>
-        <span className="size-3 rounded-[0.25rem] bg-foreground ring-4 ring-background" />
+        <span className="size-3 rounded-full border-2 border-muted-foreground/50 bg-background ring-4 ring-background" />
       </span>
       <div className="flex min-w-0 gap-2">
         {icon && (
