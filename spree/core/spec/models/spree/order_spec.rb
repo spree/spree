@@ -32,6 +32,13 @@ describe Spree::Order, type: :model do
         expect(order.errors[:email]).to be_present
       end
 
+      it 'keeps a placed order with a previously accepted email saveable' do
+        order = create(:order, store: store, email: 'buyer@example.com', status: 'placed', completed_at: Time.current)
+        order.update_column(:email, 'legacy..buyer@example.com')
+
+        expect(order.reload).to be_valid
+      end
+
       it 'rejects a malformed email when required' do
         order = create(:order, store: store, email: 'buyer@example.com')
         order.assign_attributes(email: 'not-an-email', status: 'placed', completed_at: Time.current)
