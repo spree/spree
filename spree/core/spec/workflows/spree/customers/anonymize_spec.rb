@@ -11,7 +11,7 @@ RSpec.describe Spree::Customers::Anonymize do
       result
       customer.reload
 
-      expect(customer.email).to match(/\Aanonymized-[0-9a-f-]+@invalid\z/)
+      expect(customer.email).to match(/\Aanonymized-[0-9a-f-]+@example\.invalid\z/)
       expect(customer.first_name).to eq('Redacted')
       expect(customer.last_name).to eq('Redacted')
       expect(customer.phone).to be_nil
@@ -138,6 +138,12 @@ RSpec.describe Spree::Customers::Anonymize do
       expect(order.email).to eq(customer.reload.email)
       expect(order.customer_note).to be_nil
       expect(order.last_ip_address).to be_nil
+    end
+
+    it 'leaves the retained order valid for later saves' do
+      result
+
+      expect(order.reload).to be_valid
     end
 
     it 'redacts the address snapshot but leaves the tax jurisdiction readable' do
@@ -311,6 +317,12 @@ RSpec.describe Spree::Customers::Anonymize do
       expect(cart.email).to eq(customer.reload.email)
       expect(cart.last_ip_address).to be_nil
       expect(cart.customer_note).to be_nil
+    end
+
+    it 'leaves the retained cart valid for later saves' do
+      result
+
+      expect(cart.reload).to be_valid
     end
   end
 

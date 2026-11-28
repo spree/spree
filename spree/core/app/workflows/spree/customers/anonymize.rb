@@ -29,9 +29,9 @@ module Spree
       # like a real person called Anonymized.
       REDACTED_NAME = 'Redacted'.freeze
 
-      # A reserved TLD (RFC 2606), so an anonymized address can never be
-      # delivered to and can never collide with a real one.
-      REDACTED_DOMAIN = 'invalid'.freeze
+      # A domain under a reserved TLD (RFC 2606), so anonymized addresses pass
+      # email validation without being deliverable or colliding with real ones.
+      REDACTED_DOMAIN = 'example.invalid'.freeze
 
       # @param customer [Spree::Customer] the data subject
       # @param store [Spree::Store, nil] the store the request arrived at,
