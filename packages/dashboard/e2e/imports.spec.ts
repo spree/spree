@@ -139,11 +139,7 @@ test.describe('csv import', () => {
       .getByRole('dialog')
       .locator('input[type="file"]')
       .setInputFiles(
-        csvFile([
-          'email,first_name',
-          `${goodEmail},Valid`,
-          `e2e-not-an-email-${suffix},Invalid`,
-        ]),
+        csvFile(['email,first_name', `${goodEmail},Valid`, `e2e-not-an-email-${suffix},Invalid`]),
       )
     await page.getByRole('button', { name: /^continue$/i }).click()
 
