@@ -535,6 +535,22 @@ test.describe('customers', () => {
     // The page stays — the record survives an erasure, its identity does not.
     await expect(page.getByText(/^erased$/i).first()).toBeVisible({ timeout: 15_000 })
     await expect(page.getByRole('heading', { name: email })).toHaveCount(0)
+
+    const profileCard = page
+      .locator('[data-slot="card"]')
+      .filter({ has: page.locator('[data-slot="card-title"]', { hasText: /^Profile$/ }) })
+    await profileCard.getByRole('button', { name: /^edit$/i }).click()
+    await expect(page.getByRole('heading', { name: /^edit customer$/i })).toBeVisible()
+    await page.locator('#first_name').fill('Updated')
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^save$/i })
+      .click()
+
+    await expect(page.getByRole('heading', { name: /^edit customer$/i })).toHaveCount(0)
+    await page.reload()
+    await profileCard.getByRole('button', { name: /^edit$/i }).click()
+    await expect(page.locator('#first_name')).toHaveValue('Updated')
   })
 
   test('keeps erased customers out of the list until asked for', async ({ page }) => {

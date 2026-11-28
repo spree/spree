@@ -140,6 +140,12 @@ RSpec.describe Spree::Customers::Anonymize do
       expect(order.last_ip_address).to be_nil
     end
 
+    it 'leaves the retained order valid for later saves' do
+      result
+
+      expect(order.reload).to be_valid
+    end
+
     it 'redacts the address snapshot but leaves the tax jurisdiction readable' do
       ship_address = order.ship_address
       original_state = ship_address.state_code
@@ -311,6 +317,12 @@ RSpec.describe Spree::Customers::Anonymize do
       expect(cart.email).to eq(customer.reload.email)
       expect(cart.last_ip_address).to be_nil
       expect(cart.customer_note).to be_nil
+    end
+
+    it 'leaves the retained cart valid for later saves' do
+      result
+
+      expect(cart.reload).to be_valid
     end
   end
 
