@@ -17,7 +17,10 @@ describe EmailValidator do
       'valid_email@email.com',
       'validemail_@email.com',
       'valid.email@email.com',
-      'valid.email@email.photography'
+      'valid.email@email.photography',
+      "o'brien@email.com",
+      'valid&email@email.com',
+      'valid@email.xn--p1ai'
     ]
   end
   let(:invalid_emails) do
@@ -31,7 +34,9 @@ describe EmailValidator do
       '@invalid.email@email.com',
       'invalid@email@email.com',
       'invalid.email@@email.com',
-      'invalid@emailcom'
+      'invalid@emailcom',
+      'invalid@email.123',
+      'invalid<email>@email.com'
     ]
   end
 

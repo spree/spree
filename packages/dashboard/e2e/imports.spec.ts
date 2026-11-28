@@ -152,7 +152,10 @@ test.describe('csv import', () => {
 
     await expect(page.getByText(/import completed/i)).toBeVisible({ timeout: 120_000 })
     await expect(page.getByText(/1 failed/i).first()).toBeVisible()
-    await expect(page.getByText(/email is invalid/i)).toBeVisible()
+    await expect(page.getByText(/email is invalid/i).first()).toBeVisible()
+
+    await page.getByRole('button', { name: /view customers/i }).click()
+    await expect(page.getByText(goodEmail)).toBeVisible({ timeout: 15_000 })
   })
 
   test('blocks starting until required fields are mapped', async ({ page }) => {
