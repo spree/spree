@@ -318,9 +318,10 @@ module Spree
 
     # Shared money/quantity validations live in Spree::Purchase::Validations;
     # only order-specific rules stay here.
-    validates :email, presence: true, if: :require_email
-    # Only on change, so placed orders with an address an older pattern accepted stay saveable.
-    validates :email, length: { maximum: 254 }, email: true, allow_blank: true, if: -> { require_email && will_save_change_to_email? }
+    validates :email, presence: true, unless: :draft?
+    # On change or placement only, so placed orders with an address an older pattern accepted stay saveable.
+    validates :email, length: { maximum: 254 }, email: true, allow_blank: true,
+                      if: -> { will_save_change_to_email? || will_save_change_to_status?(to: 'placed') }
     validates :payment_status,     inclusion: { in: PAYMENT_STATUSES | PAYMENT_STATES, allow_blank: true }
     validates :fulfillment_status, inclusion: { in: FULFILLMENT_STATUSES, allow_blank: true }
 
@@ -607,9 +608,8 @@ module Spree
       line_items.exists?
     end
 
-
     def email_required?
-      require_email
+      !draft?
     end
 
 
@@ -1290,10 +1290,12 @@ module Spree
       self.email = customer.email if customer
     end
 
-    # Determine if email is required (we don't want validation errors before we hit the checkout)
-    # we need to add delivery to the list for quick checkouts
+    # @deprecated Use {#email_required?} instead.
     def require_email
-      !new_record? && (completed? || placed?)
+      Spree::Deprecation.warn(
+        'Spree::Order#require_email is deprecated and will be removed in Spree 6.3. Use Spree::Order#email_required? instead.'
+      )
+      email_required?
     end
 
     def ensure_line_items_present
