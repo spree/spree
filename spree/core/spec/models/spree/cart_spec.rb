@@ -19,6 +19,13 @@ describe Spree::Cart, type: :model do
         expect(cart.errors[:email]).to be_present
       end
 
+      it 'keeps a cart with a previously accepted email saveable' do
+        cart = create(:cart, store: store, email: 'buyer@example.com')
+        cart.update_column(:email, 'legacy..buyer@example.com')
+
+        expect(cart.reload).to be_valid
+      end
+
       it 'rejects an email longer than 254 characters' do
         expect(build(:cart, store: store, email: "#{'a' * 250}@x.com")).not_to be_valid
       end

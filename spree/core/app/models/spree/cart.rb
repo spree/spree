@@ -98,7 +98,7 @@ module Spree
 
     # Shape only — email presence during checkout is a Checkout::Requirements
     # concern, never a model validation (guest carts have no email).
-    validates :email, length: { maximum: 254, allow_blank: true }, email: { allow_blank: true }
+    validates :email, length: { maximum: 254 }, email: true, allow_blank: true, if: :will_save_change_to_email?
 
     self.whitelisted_ransackable_attributes = %w[email completed_at token updated_at]
 

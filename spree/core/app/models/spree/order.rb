@@ -318,7 +318,9 @@ module Spree
 
     # Shared money/quantity validations live in Spree::Purchase::Validations;
     # only order-specific rules stay here.
-    validates :email, presence: true, length: { maximum: 254, allow_blank: true }, email: { allow_blank: true }, if: :require_email
+    validates :email, presence: true, if: :require_email
+    # Only on change, so placed orders with an address an older pattern accepted stay saveable.
+    validates :email, length: { maximum: 254 }, email: true, allow_blank: true, if: -> { require_email && will_save_change_to_email? }
     validates :payment_status,     inclusion: { in: PAYMENT_STATUSES | PAYMENT_STATES, allow_blank: true }
     validates :fulfillment_status, inclusion: { in: FULFILLMENT_STATUSES, allow_blank: true }
 

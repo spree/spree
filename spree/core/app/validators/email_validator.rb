@@ -7,19 +7,8 @@ class EmailValidator < ActiveModel::EachValidator
   EMAIL_REGEX = /\A#{ATOM}(?:\.#{ATOM})*@(?:#{LABEL}\.)+[a-z](?:[a-z\d-]{0,61}[a-z\d])?\z/i
 
   def validate_each(record, attribute, value)
-    # A saved record keeps an address it already had, so rows stored under an
-    # older, looser pattern stay saveable.
-    return if unchanged_on_persisted_record?(record, attribute)
     return if value.to_s.match?(EMAIL_REGEX)
 
     record.errors.add(attribute, :invalid, **options, value: value)
-  end
-
-  private
-
-  def unchanged_on_persisted_record?(record, attribute)
-    record.respond_to?(:persisted?) && record.persisted? &&
-      record.respond_to?(:will_save_change_to_attribute?) &&
-      !record.will_save_change_to_attribute?(attribute)
   end
 end
