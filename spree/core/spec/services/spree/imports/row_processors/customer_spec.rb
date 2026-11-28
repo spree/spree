@@ -166,4 +166,13 @@ RSpec.describe Spree::Imports::RowProcessors::Customer, type: :service do
       expect { subject.process! }.to raise_error(ArgumentError, 'Email is required')
     end
   end
+
+  context 'when email is malformed' do
+    let(:row_data) { csv_row_hash('email' => 'not-an-email') }
+
+    it 'raises a validation error without creating the customer' do
+      expect { subject.process! }.to raise_error(ActiveRecord::RecordInvalid, /Email is invalid/)
+      expect(Spree.customer_class.find_by(email: 'not-an-email')).to be_nil
+    end
+  end
 end

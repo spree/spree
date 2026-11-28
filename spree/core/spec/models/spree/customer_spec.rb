@@ -20,6 +20,27 @@ describe Spree::Customer, type: :model do
 
       expect(validator.options).to include(case_sensitive: false, scope: described_class.spree_base_uniqueness_scope)
     end
+
+    it 'rejects a malformed email' do
+      record = build(:customer, email: 'not-an-email')
+
+      expect(record).not_to be_valid
+      expect(record.errors.of_kind?(:email, :invalid)).to be(true)
+    end
+
+    it 'rejects an email longer than 254 characters' do
+      record = build(:customer, email: "#{'a' * 245}@example.com")
+
+      expect(record).not_to be_valid
+      expect(record.errors.of_kind?(:email, :too_long)).to be(true)
+    end
+
+    it 'keeps an existing malformed email saveable when the email does not change' do
+      record = create(:customer)
+      record.update_column(:email, 'legacy-invalid')
+
+      expect(record.reload.update(first_name: 'Updated')).to be(true)
+    end
   end
 
   describe 'password reset tokens' do
