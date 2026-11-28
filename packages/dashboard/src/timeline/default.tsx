@@ -9,16 +9,27 @@ import {
   useAuth,
   useMoneyLocale,
 } from '@spree/dashboard-core'
-import { Button, useConfirm } from '@spree/dashboard-ui'
+import {
+  Button,
+  CardBrandIcon,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  ExternalLink,
+  useConfirm,
+} from '@spree/dashboard-ui'
 import {
   BanIcon,
   CircleCheckIcon,
   CreditCardIcon,
+  EllipsisVerticalIcon,
   MessageSquareIcon,
   PackageCheckIcon,
   PencilIcon,
   RotateCcwIcon,
   ShoppingCartIcon,
+  Trash2Icon,
   TruckIcon,
 } from '@spree/dashboard-ui/icons'
 import type { TFunction } from 'i18next'
@@ -47,7 +58,9 @@ function KindSummary({ activity, order }: ActivityProps) {
   }
   const brand = detail(activity, 'brand')
   const last4 = detail(activity, 'last4')
-  const method = last4 ? `${brand} •••• ${last4}`.trim() : detail(activity, 'payment_method')
+  const method = detail(activity, 'payment_method')
+  const tracking = detail(activity, 'tracking')
+  const trackingUrl = detail(activity, 'tracking_url')
   const sentence = t(`admin.orders.detail.timeline.kinds.${activity.kind.replaceAll('.', '_')}`, {
     amount: money('amount'),
     total: money('total'),
@@ -55,7 +68,28 @@ function KindSummary({ activity, order }: ActivityProps) {
     defaultValue: activity.kind,
   })
 
-  return <>{[sentence, method, detail(activity, 'tracking')].filter(Boolean).join(' · ')}</>
+  return (
+    <>
+      {sentence}
+      {last4 ? (
+        <>
+          {' · '}
+          <span className="inline-flex items-center gap-1.5 align-bottom">
+            <CardBrandIcon brand={brand} />
+            •••• {last4}
+          </span>
+        </>
+      ) : (
+        method && ` · ${method}`
+      )}
+      {tracking && (
+        <>
+          {' · '}
+          {trackingUrl ? <ExternalLink href={trackingUrl}>{tracking}</ExternalLink> : tracking}
+        </>
+      )}
+    </>
+  )
 }
 
 /** Who wrote a comment and what it says; its author can delete it. */
@@ -77,25 +111,36 @@ function CommentSummary({ activity, order }: ActivityProps) {
 
   return (
     <div className="flex flex-col gap-1.5">
-      {activity.actor && (
-        <span className="font-medium">
-          <ActorLabel actor={activity.actor} />
-        </span>
-      )}
+      <div className="flex items-center justify-between gap-2">
+        {activity.actor && (
+          <span className="font-medium">
+            <ActorLabel actor={activity.actor} />
+          </span>
+        )}
+        {ownComment && (
+          <Can I="update" a={Subject.Order}>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon-xs" className="-my-1 ml-auto">
+                  <EllipsisVerticalIcon className="size-4" />
+                  <span className="sr-only">{t('admin.actions.actions_menu')}</span>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  variant="destructive"
+                  disabled={deleteComment.isPending}
+                  onClick={handleDelete}
+                >
+                  <Trash2Icon className="size-4" />
+                  {t('admin.orders.detail.timeline.delete_comment')}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </Can>
+        )}
+      </div>
       <p className="whitespace-pre-wrap rounded-lg border bg-card px-3 py-2">{activity.body}</p>
-      {ownComment && (
-        <Can I="update" a={Subject.Order}>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="self-start"
-            disabled={deleteComment.isPending}
-            onClick={handleDelete}
-          >
-            {t('admin.orders.detail.timeline.delete_comment')}
-          </Button>
-        </Can>
-      )}
     </div>
   )
 }

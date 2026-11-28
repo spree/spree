@@ -109,7 +109,8 @@ module Spree
           next unless fulfillment&.order
 
           { order: fulfillment.order,
-            details: { fulfillment_id: fulfillment.prefixed_id, number: fulfillment.number, tracking: fulfillment.tracking }.compact }
+            details: { fulfillment_id: fulfillment.prefixed_id, number: fulfillment.number,
+                       tracking: fulfillment.tracking, tracking_url: fulfillment.tracking_url }.compact }
         end
       end
     end

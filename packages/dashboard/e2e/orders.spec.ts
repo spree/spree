@@ -782,7 +782,11 @@ test.describe('placed order editing', () => {
     await timeline.getByLabel('Leave a comment…').fill('Customer asked to hold the parcel')
     await timeline.getByRole('button', { name: /^post$/i }).click()
     await expect(timeline.getByText('Customer asked to hold the parcel')).toBeVisible()
-    await timeline.getByRole('button', { name: /^delete comment$/i }).click()
+    await timeline
+      .locator('li[data-kind="comment"]')
+      .getByRole('button', { name: /^actions$/i })
+      .click()
+    await page.getByRole('menuitem', { name: /^delete comment$/i }).click()
     await page
       .getByRole('dialog')
       .getByRole('button', { name: /^delete$/i })
