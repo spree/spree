@@ -3,16 +3,11 @@ import {
   type ActivityKind,
   Can,
   formatStoreTime,
-  getInitials,
   Subject,
   useActivityKinds,
-  useAuth,
   useStore,
 } from '@spree/dashboard-core'
 import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
   Button,
   Card,
   cn,
@@ -24,6 +19,9 @@ import {
   Timeline,
   TimelineGroup,
   TimelineItem,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
 } from '@spree/dashboard-ui'
 import { ChevronDownIcon, HistoryIcon } from '@spree/dashboard-ui/icons'
 import { type FormEvent, useState } from 'react'
@@ -138,9 +136,16 @@ function TimelineEntry({
       data-kind={activity.kind}
       icon={Icon && <Icon />}
       time={
-        <time dateTime={activity.created_at}>
-          {formatStoreTime(activity.created_at, timezone, 'p')}
-        </time>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <time dateTime={activity.created_at} className="cursor-default">
+              {formatStoreTime(activity.created_at, timezone, 'p')}
+            </time>
+          </TooltipTrigger>
+          <TooltipContent>
+            {formatStoreTime(activity.created_at, timezone, 'PPpp')} ({timezone})
+          </TooltipContent>
+        </Tooltip>
       }
     >
       <div>
@@ -170,7 +175,6 @@ function TimelineEntry({
 
 function CommentForm({ orderId }: { orderId: string }) {
   const { t } = useTranslation()
-  const { user } = useAuth()
   const [body, setBody] = useState('')
   const comment = useOrderComment(orderId)
 
@@ -181,36 +185,25 @@ function CommentForm({ orderId }: { orderId: string }) {
   }
 
   return (
-    <div className="flex flex-col gap-2">
-      <Card className="gap-0 overflow-hidden p-0">
-        <form onSubmit={handleSubmit}>
-          <div className="flex items-start gap-3 p-3">
-            <Avatar className="size-8 rounded-md">
-              {user?.avatar_url && <AvatarImage src={user.avatar_url} alt="" />}
-              <AvatarFallback className="rounded-md">
-                {getInitials(user?.full_name ?? user?.email, '?')}
-              </AvatarFallback>
-            </Avatar>
-            <Textarea
-              value={body}
-              onChange={(event) => setBody(event.target.value)}
-              placeholder={t('admin.orders.detail.timeline.comment_placeholder')}
-              aria-label={t('admin.orders.detail.timeline.comment_placeholder')}
-              rows={1}
-              className="min-h-8 resize-none border-0 p-1 shadow-none focus-visible:ring-0"
-            />
-          </div>
-          <div className="flex justify-end border-t bg-muted/50 px-3 py-2">
-            <Button type="submit" size="sm" disabled={!body.trim() || comment.isPending}>
-              {t('admin.orders.detail.timeline.post_comment')}
-            </Button>
-          </div>
-        </form>
-      </Card>
-      <p className="text-right text-muted-foreground text-sm">
-        {t('admin.orders.detail.timeline.comments_staff_only')}
-      </p>
-    </div>
+    <form onSubmit={handleSubmit} className="flex flex-col gap-2">
+      <Textarea
+        value={body}
+        onChange={(event) => setBody(event.target.value)}
+        placeholder={t('admin.orders.detail.timeline.comment_placeholder')}
+        aria-label={t('admin.orders.detail.timeline.comment_placeholder')}
+        rows={2}
+      />
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-muted-foreground text-sm">
+          {t('admin.orders.detail.timeline.comments_staff_only')}
+        </p>
+        <Button type="submit" size="sm" disabled={!body.trim() || comment.isPending}>
+          {comment.isPending
+            ? t('admin.actions.saving')
+            : t('admin.orders.detail.timeline.post_comment')}
+        </Button>
+      </div>
+    </form>
   )
 }
 

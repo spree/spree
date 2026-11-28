@@ -82,6 +82,16 @@ RSpec.describe Spree::OrderActivitySubscriber, events: true do
                                                      'amount' => Spree::Money::Rounding.format(5, order.currency))
   end
 
+  it 'records a shipment with its tracking number and where to follow it' do
+    fulfillment = order.fulfillments.first
+    fulfillment.primary_delivery.update!(tracking_number: '1Z999AA10123456784', tracking_url: 'https://track.example.com/1Z999AA10123456784')
+    publish(fulfillment.reload, 'fulfillment.fulfilled')
+
+    expect(order.activities.sole.details).to include(
+      'tracking' => '1Z999AA10123456784', 'tracking_url' => 'https://track.example.com/1Z999AA10123456784'
+    )
+  end
+
   it 'records nothing for a change discarded before it was submitted' do
     change = Spree::OrderChanges::Begin.call(order: order).value
     Spree::OrderChanges::Cancel.call(order_change: change)
