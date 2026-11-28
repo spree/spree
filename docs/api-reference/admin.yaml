@@ -12260,7 +12260,7 @@ paths:
             application/json:
               example:
                 id: cust_UkLWZg9DAJ
-                email: anonymized-87c6bfa6-4803-420c-a5e2-b1c962f0f40a@invalid
+                email: anonymized-87c6bfa6-4803-420c-a5e2-b1c962f0f40a@example.invalid
                 first_name: Redacted
                 last_name: Redacted
                 phone:

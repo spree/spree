@@ -11,7 +11,7 @@ RSpec.describe Spree::Customers::Anonymize do
       result
       customer.reload
 
-      expect(customer.email).to match(/\Aanonymized-[0-9a-f-]+@invalid\z/)
+      expect(customer.email).to match(/\Aanonymized-[0-9a-f-]+@example\.invalid\z/)
       expect(customer.first_name).to eq('Redacted')
       expect(customer.last_name).to eq('Redacted')
       expect(customer.phone).to be_nil
