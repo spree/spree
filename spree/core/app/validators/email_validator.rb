@@ -1,7 +1,7 @@
 class EmailValidator < ActiveModel::EachValidator
-  # Local part takes the RFC 5322 atext characters (so o'brien@ is valid); the
-  # top-level domain may be punycode (xn--p1ai) for internationalized domains.
-  EMAIL_REGEX = %r{\A[\w!#$%&'*+/=?^`{|}~.-]+@[a-z\d-]+(\.[a-z\d-]+)*\.[a-z](?:[a-z\d-]*[a-z\d])?\z}i
+  # Local part is dot-separated RFC 5322 atoms (so o'brien@ is valid); the
+  # top-level domain may be a punycode label (xn--p1ai) of up to 63 characters.
+  EMAIL_REGEX = %r{\A[\w!#$%&'*+/=?^`{|}~-]+(\.[\w!#$%&'*+/=?^`{|}~-]+)*@[a-z\d-]+(\.[a-z\d-]+)*\.[a-z](?:[a-z\d-]{0,61}[a-z\d])?\z}i
 
   def validate_each(record, attribute, value)
     unless value =~ EMAIL_REGEX

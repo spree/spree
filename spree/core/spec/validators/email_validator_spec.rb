@@ -37,7 +37,10 @@ describe EmailValidator do
       'invalid@emailcom',
       'invalid@email.123',
       'invalid<email>@email.com',
-      'invalid@email.com-'
+      'invalid@email.com-',
+      "invalid'..email@email.com",
+      '.invalid@email.com',
+      "invalid@email.xn--#{'a' * 60}"
     ]
   end
 
