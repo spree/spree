@@ -2092,7 +2092,7 @@ paths:
                     payment_method_id: pm_gbHJdmfrXB
                   payment_method:
                     id: pm_UkLWZg9DAJ
-                    name: Check 9
+                    name: Check 15
                     description:
                     type: check
                     session_required: false
@@ -4473,7 +4473,7 @@ paths:
                 source:
                 payment_method:
                   id: pm_UkLWZg9DAJ
-                  name: Check 10
+                  name: Check 16
                   description:
                   type: check
                   session_required: false
@@ -7828,16 +7828,16 @@ paths:
               schema:
                 "$ref": "#/components/schemas/AuthResponse"
         '422':
-          description: email already taken
+          description: email already taken or malformed
           content:
             application/json:
               example:
                 error:
                   code: validation_error
-                  message: Email has already been taken
+                  message: Email is invalid
                   details:
                     email:
-                    - has already been taken
+                    - is invalid
               schema:
                 "$ref": "#/components/schemas/ErrorResponse"
       requestBody:
