@@ -158,6 +158,31 @@ module Spree
       !gift_card? && promotionable?
     end
 
+    # Whether selling this product is a supply tax applies to. A gift card is
+    # a prepayment: the tax is due on what the card later buys.
+    def taxable?
+      !gift_card?
+    end
+
+    # Whether the price paid must be the base price exactly, as for a gift
+    # card, whose price is the value it is issued with. Such a product is on
+    # no price list, is priced by no external provider and takes no manual
+    # discount.
+    def sold_at_face_value?
+      gift_card?
+    end
+
+    # Whether a gift card or store credit may pay for this product. Prepaid
+    # money does not buy more prepaid money.
+    def payable_with_balance?
+      !gift_card?
+    end
+
+    # Whether only the store itself may sell this product, never a seller.
+    def operator_only?
+      gift_card?
+    end
+
     # @deprecated Exclude products with a product or category promotion rule
     #   set to `none`. Kept until 6.5 with the Admin API field that writes it.
     def promotionable=(value)
@@ -292,7 +317,7 @@ module Spree
 
     validate :discontinue_on_must_be_later_than_make_active_at, if: -> { make_active_at && discontinue_on }
     # A gift card is the marketplace's liability, not a seller's sale.
-    validate :gift_card_must_belong_to_operator, if: :gift_card?
+    validate :gift_card_must_belong_to_operator, if: :operator_only?
     # Every order line reads the flag live, so flipping it on a product that
     # has sold would issue cards for goods, or none for cards already bought.
     validate :gift_card_fixed_once_sold, if: -> { persisted? && gift_card_changed? }

@@ -157,7 +157,7 @@ module SpreeAvalara
       if integration.nil? || taxable.empty? || owner.tax_address.nil?
         report_disconnected(owner) if integration.nil?
         sweep!(owner)
-        taxable.each { |item| reset_pre_tax_amount(item) }
+        (taxable + owner.untaxed_items).each { |item| reset_pre_tax_amount(item) }
         return
       end
 
@@ -170,6 +170,7 @@ module SpreeAvalara
       ApplicationRecord.transaction do
         sweep!(owner)
         write_lines(owner, taxable, lines)
+        owner.untaxed_items.each { |item| reset_pre_tax_amount(item) }
       end
     rescue SpreeAvalara::Error => error
       # The whole family, not just a refused request: reading the response back

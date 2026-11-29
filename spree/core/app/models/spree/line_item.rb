@@ -312,6 +312,13 @@ module Spree
       Spree::Money::Rounding.to_currency([discounted_amount, 0].max * units.to_i / quantity, currency)
     end
 
+    # Whether tax applies to the line (Spree::Product#taxable?).
+    #
+    # @return [Boolean]
+    def taxable?
+      product.nil? || product.taxable?
+    end
+
     # Returns the amount this line item is taxed on. Whole-order promotions
     # are distributed to line-item Discount rows at application time, so the
     # discounted amount already carries the line's share. Never negative.

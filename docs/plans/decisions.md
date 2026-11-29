@@ -64,6 +64,16 @@ Rejected: letting the storefront decide which products show a field, which rules
 
 **Plans amended:** `6.1-product-market-availability.md` (Key Decisions), `6.0-channel-markets.md` (Open Questions).
 
+## 2026-11-29: Code reads what a gift card product can do, never the gift card flag
+
+**Context:** A review of purchasable gift cards (#15091) against the kits plan found about twenty `gift_card?` checks spread through core. Two rules lived in the built-in providers only: Avalara taxed gift cards, and an external pricing provider could reprice one. Kits are marked on the variant, and subscriptions will be marked somewhere else, so none of those checks could serve the next special product.
+
+**Decision:** The flag stays a boolean on the product, as on Shopify and Medusa. `Spree::Product` answers one question per rule: `discountable?`, `taxable?`, `sold_at_face_value?`, `payable_with_balance?` and `operator_only?`. A purchase's `taxable_items` leaves untaxed lines out and `untaxed_items` lists them, so every tax provider skips them. A product sold at face value never reaches an external pricing provider. Rejected: a `kind` column on the product, because the kits plan makes a kit a variant with components, not a kind of product.
+
+**Consequences:** A manual discount is refused through `sold_at_face_value?`, not `discountable?`, so staff can still discount a product that only opts out of promotions. A gift card is never a kit and never a kit component; the kits plan must validate it. Lines for different recipients are still kept apart by gift card code in the cart workflows; moving that onto `Spree.line_item_comparison_hooks` is open.
+
+**Plans amended:** `6.0-6.1-loyalty-gift-cards-store-credits.md` (Key Decisions, Catalog, Constraints on Current Work).
+
 ## 2026-11-28: A kit is one line item that ships its components; a bundle offer is a promotion over separate lines
 
 **Context:** Spree has no way to sell a product made of other products with shared stock, which furniture makers and sellers need for multi-carton products, sets and modular pieces. The old `spree-product-assembly` extension patched about ten core classes to do it, never derived a kit's availability, and refunded from live prices. Other platforms split into two shapes: a sellable item made of components, and a discount over ordinary products bought together.

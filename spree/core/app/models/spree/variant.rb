@@ -135,7 +135,7 @@ module Spree
     # A gift card denomination is prepaid money, never stock, and is
     # delivered the way its product is.
     before_validation -> { assign_attributes(track_inventory: false, delivery_profile_id: nil) }, if: -> { product&.gift_card? }
-    validate -> { errors.add(:seller, :gift_card_not_allowed) }, if: -> { self[:seller_id].present? && product&.gift_card? }
+    validate -> { errors.add(:seller, :gift_card_not_allowed) }, if: -> { self[:seller_id].present? && product&.operator_only? }
 
     validates :dimensions_unit, inclusion: { in: DIMENSION_UNITS }, allow_blank: true
     validates :weight_unit, inclusion: { in: WEIGHT_UNITS }, allow_blank: true

@@ -21,13 +21,13 @@ module Spree
         Spree::StoreCredit.where(id: store_credit_ids, originator: gift_card).sum(:amount)
       end
 
-      # Whether any line buys a gift card. Such a purchase cannot be paid
-      # from a gift card or store credit, which would turn one balance into
-      # another.
+      # Whether a gift card or store credit may pay for this purchase. Not
+      # when a line buys a gift card, which would turn one balance into
+      # another (Spree::Product#payable_with_balance?).
       #
       # @return [Boolean]
-      def buys_gift_card?
-        line_items_with_variants(variant: :product).any?(&:gift_card?)
+      def payable_with_balance?
+        line_items_with_variants(variant: :product).all? { |line_item| line_item.product.payable_with_balance? }
       end
 
       def total_minus_gift_cards

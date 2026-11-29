@@ -153,16 +153,15 @@ module Spree
         raise NotImplementedError, "Please implement 'estimate' in your tax provider: #{self.class.name}"
       end
 
-      # Whether an item is a supply tax applies to. A gift card line is not:
-      # selling one is a prepayment, and the tax is due on what the card later
-      # buys. A provider asks this before taxing an item, so the rule lives in
-      # one place.
+      # Whether an item is a supply tax applies to (Spree::Product#taxable?).
+      # The purchase's own `taxable_items` already leaves the others out; a
+      # provider handed an explicit item list asks this before taxing one.
       #
       # @param item [Spree::LineItem, Spree::ExchangeLineItem, Spree::Fulfillment, Spree::Fee]
       # @return [Boolean]
       def taxable_item?(item)
         variant = item.respond_to?(:new_variant) ? item.new_variant : item.try(:variant)
-        !variant&.gift_card?
+        variant&.product.nil? || variant.product.taxable?
       end
 
       # Finalizes tax with the provider when the order is placed. No-op for a

@@ -421,7 +421,7 @@ curl -X POST 'https://api.mystore.com/api/v3/store/carts/cart_abc123/gift_cards'
 
 ### Selling Gift Cards
 
-A product with `gift_card: true` sells gift cards: each variant is a denomination, and its price is the card's face value. The flag is the single switch for everything that does not apply to prepaid money. The product skips inventory tracking, tax, promotions and price lists, moves to the store's digital delivery profile, and cannot belong to a seller. A purchase containing one cannot be paid with a gift card or store credit.
+A product with `gift_card: true` sells gift cards: each variant is a denomination, and its price is the card's face value. The flag is the single switch for everything that does not apply to prepaid money. The product skips inventory tracking, tax (with every tax provider), promotions, manual discounts and price lists, moves to the store's digital delivery profile, and cannot belong to a seller. A purchase containing one cannot be paid with a gift card or store credit.
 
 A shopper names who a card is for when adding it to the cart. The `recipient` is optional; without it the code goes to the order's email. Two adds of the same denomination for different recipients make two lines.
 

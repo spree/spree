@@ -133,7 +133,7 @@ module Spree
       # a gift card product added after the balance was applied gets past
       # them, so completion checks again.
       def gift_card_paid_with_balance?
-        @cart.buys_gift_card? && (@cart.gift_card_id.present? || @cart.using_store_credit?)
+        !@cart.payable_with_balance? && (@cart.gift_card_id.present? || @cart.using_store_credit?)
       end
 
       def gift_card_paid_with_balance_requirement
