@@ -6,6 +6,7 @@ import type {
 } from '@spree/admin-sdk'
 import {
   adminClient,
+  listEveryPage,
   useResourceKey,
   useResourceKeyBuilder,
   useResourceMutation,
@@ -14,10 +15,20 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import i18n from 'i18next'
 import { TRANSLATIONS_QUERY_RESOURCE, useInvalidateTranslations } from './use-translations'
 
+/**
+ * Every category of the store, across pages. The tree nests each category
+ * under its parent, so a missing page would show its children at the top
+ * level and a drag there would save the wrong parent. Sorted by id so pages
+ * don't overlap; the tree orders itself by `lft`.
+ */
+export function listAllCategories() {
+  return listEveryPage((page) => adminClient.categories.list({ page, limit: 100, sort: 'id' }))
+}
+
 export function useCategories() {
   return useQuery({
     queryKey: useResourceKey('categories'),
-    queryFn: () => adminClient.categories.list({ limit: 100 }),
+    queryFn: listAllCategories,
     staleTime: 1000 * 60 * 5,
   })
 }
