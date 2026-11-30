@@ -734,6 +734,13 @@
       "destination": "/user/sellers/sellers"
     }
   ],
+  "markdown": {
+    "instructions": [
+      "Spree 6 (v6.x) is the current version. Pages with /v5/ in their URL document Spree 5: use them only for a project that runs Spree 5.",
+      "The current REST APIs are the Store API (store.yaml), the Admin API (admin.yaml) and the Seller API (seller.yaml), all under /api/v3.",
+      "The specs named legacy-v2-* and the Storefront API and Platform API pages document the older API v2, used with Spree 5. Do not use them for new work."
+    ]
+  },
   "contextual": {
     "options": [
       "copy",
@@ -2016,7 +2023,7 @@
                       "api-reference/storefront/authentication"
                     ],
                     "openapi": {
-                      "source": "api-reference/storefront.yaml",
+                      "source": "api-reference/legacy-v2-storefront.yaml",
                       "directory": "api-reference/storefront"
                     }
                   },
@@ -2026,7 +2033,7 @@
                       "api-reference/platform/authentication"
                     ],
                     "openapi": {
-                      "source": "api-reference/platform.yaml",
+                      "source": "api-reference/legacy-v2-platform.yaml",
                       "directory": "api-reference/platform"
                     }
                   }
@@ -2837,7 +2844,7 @@
                   "api-reference/storefront/authentication"
                 ],
                 "openapi": {
-                  "source": "api-reference/storefront.yaml",
+                  "source": "api-reference/legacy-v2-storefront.yaml",
                   "directory": "api-reference/storefront"
                 }
               },
@@ -2847,7 +2854,7 @@
                   "api-reference/platform/authentication"
                 ],
                 "openapi": {
-                  "source": "api-reference/platform.yaml",
+                  "source": "api-reference/legacy-v2-platform.yaml",
                   "directory": "api-reference/platform"
                 }
               }
@@ -3092,8 +3099,8 @@
     },
     "openapi": [
       "api-reference/store.yaml",
-      "api-reference/storefront.yaml",
-      "api-reference/platform.yaml"
+      "api-reference/legacy-v2-storefront.yaml",
+      "api-reference/legacy-v2-platform.yaml"
     ],
     "mdx": {
       "server": [
