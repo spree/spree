@@ -738,7 +738,7 @@
     "instructions": [
       "Spree 6 (v6.x) is the current version. Pages with /v5/ in their URL document Spree 5: use them only for a project that runs Spree 5.",
       "The current REST APIs are the Store API (store.yaml), the Admin API (admin.yaml) and the Seller API (seller.yaml), all under /api/v3.",
-      "The specs named legacy-v2-*, the Storefront API and Platform API pages and their tutorials document the older API v2: use them only for a project that runs Spree 5."
+      "The specs named legacy-v2-*, the Storefront API and Platform API pages and their tutorials document the older API v2: use them only for a project that runs Spree 5 or earlier."
     ]
   },
   "contextual": {
