@@ -171,7 +171,7 @@ module Spree
     #
     # @return [void]
     def copy_catalog_price
-      context = Spree::Pricing::Context.from_order(variant, owner, quantity: quantity)
+      context = Spree::Pricing::Context.from_order(variant, owner, quantity: pricing_quantity)
       price_record = Spree::PricingProvider::Internal.new.price_for(context)
       return if price_record.blank?
 
@@ -303,6 +303,21 @@ module Spree
       Spree::Stock::Quantifier.new(variant, excluded_order: owner).can_supply?(quantity + sibling_variant_quantity)
     end
 
+    # Set on a pricing stand-in, which already carries the variant's total.
+    attr_writer :pricing_quantity
+
+    # The quantity a volume price is read at: every unit of the variant the
+    # cart holds, since customer input keeps its lines apart. A draft or
+    # placed order's lines are priced on their own.
+    #
+    # @return [Integer]
+    def pricing_quantity
+      return @pricing_quantity if @pricing_quantity
+      return quantity unless cart_id.present? && order_id.nil? && cart
+
+      quantity + cart.variant_quantity(variant_id, except: self)
+    end
+
     # How many of this line's variant the cart's other lines hold. A cart keeps
     # lines with different customer input apart, so stock is checked over the
     # variant's lines together. An order's lines are checked on their own: a
@@ -311,9 +326,6 @@ module Spree
     # @return [Integer]
     def sibling_variant_quantity
       return 0 unless cart_id.present? && order_id.nil? && cart
-      # Lines already in memory answer for free. Otherwise, without fields
-      # customers fill in per item a variant has one line, so no sum is needed.
-      return 0 unless cart.line_items.loaded? || cart.store&.line_item_custom_fields_offered?
 
       cart.variant_quantity(variant_id, except: self)
     end
@@ -347,11 +359,12 @@ module Spree
     # @param product [Spree::Product]
     # @param entries [Array<Hash>, nil] `[{ key:, value: }]`
     # @return [Hash{Integer => String}]
-    def self.storefront_custom_field_signature_for(product, entries)
+    # @param definitions [Array<Spree::CustomFieldDefinition>, nil] the product's, when the caller has them
+    def self.storefront_custom_field_signature_for(product, entries, definitions: nil)
       entries = Spree::HasCustomFields.storefront_entries(entries)
       return {} if entries.empty? || product.nil?
 
-      definitions = product.line_item_custom_field_definitions.map(&:definition).index_by(&:full_key)
+      definitions = (definitions || product.line_item_custom_field_definitions.map(&:definition)).index_by(&:full_key)
       entries.each_with_object({}) do |entry, signature|
         definition = definitions[entry[:key].to_s]
         next if definition.nil? || Spree::HasCustomFields.storefront_value_missing?(entry[:value])

@@ -15,7 +15,9 @@ module Spree
     belongs_to :custom_field_definition, class_name: 'Spree::CustomFieldDefinition'
 
     validates :custom_field_definition_id, uniqueness: { scope: :product_type_id }
-    validate :custom_field_definition_applies_to_products
+    # On create only: a listed field that later stops being one customers
+    # fill in keeps its row, which the merchant removes when they choose.
+    validate :custom_field_definition_applies_to_products, on: :create
     validate :custom_field_definition_belongs_to_same_store
 
     scope :required, -> { where(required: true) }

@@ -423,6 +423,17 @@ module Spree
         expect(cart.reload.line_items).to be_empty
       end
 
+      it "counts every entry of the batch towards a variant's quantity rules" do
+        allow(cart).to receive(:quantity_rule_violation).and_call_original
+
+        described_class.call(cart: cart, items: [
+          { variant_id: variant.prefixed_id, quantity: 2, custom_fields: engraved },
+          { variant_id: variant.prefixed_id, quantity: 2, custom_fields: [{ key: 'custom.engraving', value: 'Ben' }] }
+        ])
+
+        expect(cart).to have_received(:quantity_rule_violation).with(variant, 4).at_least(:once)
+      end
+
       it 'removes only the line an entry names' do
         plain = create(:line_item, cart: cart, order: nil, variant: variant)
         engraved_line = create(:line_item, cart: cart, order: nil, variant: variant)

@@ -48,7 +48,7 @@ module Spree
             # A :validate handler can veto a removal, leaving the line in the
             # cart. Telling the customer it was removed would be a lie, so
             # retract the message for anything that survived.
-            discard_messages_for(workflow.warnings)
+            discard_messages_for(workflow.warnings, removals)
           end
         end
 
@@ -63,15 +63,20 @@ module Spree
 
       private
 
+      # Matched by line, not variant: a variant's lines are kept apart by what
+      # the shopper wrote on them, and one surviving must not hide another's
+      # removal.
+      #
       # @param item_warnings [Array<Spree::Carts::ItemWarning>] items the upsert
       #   did not remove
-      def discard_messages_for(item_warnings)
+      # @param removals [Array<Spree::LineItem>] the lines the upsert was asked to remove, in order
+      def discard_messages_for(item_warnings, removals)
         return if item_warnings.empty?
 
-        surviving_variant_ids = item_warnings.filter_map { |warning| warning.variant&.prefixed_id }
-        return if surviving_variant_ids.empty?
+        surviving_line_ids = item_warnings.filter_map { |warning| removals[warning.item_index]&.prefixed_id }
+        return if surviving_line_ids.empty?
 
-        retracted = @warnings.select { |warning| surviving_variant_ids.include?(warning[:variant_id]) }
+        retracted = @warnings.select { |warning| surviving_line_ids.include?(warning[:line_item_id]) }
         @messages -= retracted.map { |warning| warning[:message] }
         @warnings -= retracted
       end

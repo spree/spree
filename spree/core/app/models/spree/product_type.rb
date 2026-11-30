@@ -78,24 +78,31 @@ module Spree
     # another store's id is unknown here rather than a join that fails
     # silently on save.
     def pending_custom_field_definitions_must_apply
-      @resolved_custom_field_definitions = @pending_custom_field_definitions.map do |row|
-        [store&.custom_field_definitions&.find_by_prefix_id(row[:id]), row]
-      end
+      listed_ids = product_type_custom_field_definitions.pluck(:custom_field_definition_id)
 
-      @resolved_custom_field_definitions.each do |definition, row|
+      resolved_custom_field_definitions.each do |definition, row|
         if definition.nil?
           errors.add(:custom_field_definitions, :unknown_custom_field_definition,
                      message: I18n.t('spree.errors.messages.product_type_unknown_custom_field_definition', id: row[:id]))
-        elsif !Spree::ProductTypeCustomFieldDefinition.applicable_definition?(definition)
+        # A field the type already lists stays, even after it stopped being
+        # one customers fill in, so the rest of the type can still be edited.
+        elsif !Spree::ProductTypeCustomFieldDefinition.applicable_definition?(definition) && listed_ids.exclude?(definition.id)
           errors.add(:custom_field_definitions, :custom_field_definition_not_for_product_type,
                      message: I18n.t('spree.errors.messages.product_type_custom_field_definition_not_applicable', key: definition.key))
         end
       end
     end
 
-    # Applied after save so a newly created type has an id to join against.
+    def resolved_custom_field_definitions
+      @resolved_custom_field_definitions ||= @pending_custom_field_definitions.map do |row|
+        [store&.custom_field_definitions&.find_by_prefix_id(row[:id]), row]
+      end
+    end
+
+    # Applied after save so a newly created type has an id to join against. A
+    # save that skipped validation applies only the rows that resolve.
     def apply_pending_custom_field_definitions
-      resolved = @resolved_custom_field_definitions
+      resolved = resolved_custom_field_definitions.select { |definition, _row| definition }
       @pending_custom_field_definitions = nil
       @resolved_custom_field_definitions = nil
 

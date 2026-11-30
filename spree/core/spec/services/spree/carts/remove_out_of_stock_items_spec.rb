@@ -25,9 +25,10 @@ RSpec.describe Spree::Carts::RemoveOutOfStockItems do
     let(:variant) { create(:variant) }
 
     before do
-      variant.stock_levels.update_all(count_on_hand: 3, backorderable: false)
+      variant.stock_levels.update_all(count_on_hand: 10, backorderable: false)
       create(:line_item, cart: cart, variant: variant, quantity: 2)
       create(:line_item, cart: cart, variant: variant, quantity: 2)
+      variant.stock_levels.update_all(count_on_hand: 3)
       create(:custom_field_definition, :for_line_item, store: store)
       cart.update_columns(total_quantity: 4)
     end

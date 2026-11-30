@@ -38,6 +38,16 @@ module Spree
     context 'raise error' do
       let(:other_variant) { create(:variant) }
 
+      it "takes a quantity from the variant's lines in turn, starting with the one without input" do
+        line_item.update!(quantity: 1)
+        line_item.set_custom_field(create(:custom_field_definition, :for_line_item, store: cart.store), 'Anna')
+        plain = create(:line_item, cart: cart, variant: variant, quantity: 1)
+
+        expect(described_class.call(cart: cart.reload, variant: variant, quantity: 2)).to be_success
+        expect(cart.reload.line_items).to be_empty
+        expect { plain.reload }.to raise_error(ActiveRecord::RecordNotFound)
+      end
+
       it 'finds the line of the variant though the shopper wrote on it' do
         line_item.set_custom_field(create(:custom_field_definition, :for_line_item, store: cart.store), 'Anna')
 

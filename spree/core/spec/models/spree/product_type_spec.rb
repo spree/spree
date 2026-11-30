@@ -84,6 +84,22 @@ describe Spree::ProductType, type: :model do
       expect(product_type.product_type_custom_field_definitions.find_by(custom_field_definition: engraving)).to be_required
     end
 
+    it 'applies the rows that resolve on a save that skips validation' do
+      product_type.custom_field_definitions = [{ id: incoming.prefixed_id }, { id: 'cfdef_nonexistent' }]
+      product_type.save(validate: false)
+
+      expect(product_type.reload.custom_field_definitions).to eq([incoming])
+    end
+
+    it 'keeps a listed line item field after customers stop filling it in, so the type can still be edited' do
+      engraving = create(:custom_field_definition, :for_line_item)
+      product_type.update!(custom_field_definitions: [{ id: engraving.prefixed_id }])
+      engraving.update!(storefront_writable: false)
+
+      expect(product_type.update(name: 'Renamed', custom_field_definitions: [{ id: engraving.prefixed_id, required: true }])).to be(true)
+      expect(product_type.product_type_custom_field_definitions.sole).to be_required
+    end
+
     it 'loses a row when its definition is deleted' do
       expect { existing.destroy! }.to change { product_type.product_type_custom_field_definitions.count }.from(1).to(0)
     end

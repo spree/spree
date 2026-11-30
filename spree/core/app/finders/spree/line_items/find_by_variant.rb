@@ -18,14 +18,17 @@ module Spree
                      end
         return if line_items.empty?
 
+        ActiveRecord::Associations::Preloader.new(records: line_items, associations: :custom_fields).call
+
         # A cart with no customer input on these lines needs no product read.
         if custom_fields.blank? && line_items.all? { |li| li.storefront_custom_field_signature.empty? }
           line_item = line_items.first
         else
           # Only the fields the product takes now count, so a field since
           # dropped from its type no longer keeps a line apart.
-          definition_ids = variant.product.line_item_custom_field_definitions.map(&:id)
-          signature = Spree::LineItem.storefront_custom_field_signature_for(variant.product, custom_fields)
+          definitions = variant.product.line_item_custom_field_definitions.map(&:definition)
+          definition_ids = definitions.map(&:id)
+          signature = Spree::LineItem.storefront_custom_field_signature_for(variant.product, custom_fields, definitions: definitions)
           line_item = line_items.detect { |li| li.storefront_custom_field_signature(definition_ids) == signature }
         end
 
