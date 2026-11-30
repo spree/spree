@@ -52,6 +52,18 @@ test.describe('categories management', () => {
     await expect(treeRow(page, name)).toBeVisible()
   })
 
+  test('shows the empty state when a search matches nothing', async ({ page }) => {
+    const creds = await login(page)
+    await gotoIndex(page, CATEGORIES_PATH(creds.store_id), CTA)
+
+    await page.getByPlaceholder(/search categories/i).fill(`no-match-${Date.now()}`)
+
+    await expect(page.getByText('No categories match your search.')).toBeVisible({
+      timeout: 15_000,
+    })
+    await expect(page.getByText('Try adjusting your search or filters')).toBeVisible()
+  })
+
   // Filled by the probes in src/testing/slot-probes.tsx.
   test('renders the plugin slots on the create and edit pages', async ({ page }) => {
     const creds = await login(page)

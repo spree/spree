@@ -20,22 +20,17 @@ import {
   Checkbox,
   cn,
   DragHandle,
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
   Pagination,
   type PaginationMeta,
-  Skeleton,
   Table,
   TableBody,
   TableCell,
-  TableEmpty,
+  TableEmptyState,
   TableHead,
   TableHeader,
   TableHeaderRow,
   TableRow,
+  TableSkeletonRows,
   Tabs,
   TabsList,
   TabsTrigger,
@@ -844,23 +839,15 @@ export function ResourceTable<T extends Record<string, any>>({
                       colSpan={visibleColumns.length + 1 + (rowActionsEnabled ? 1 : 0)}
                     />
                   ) : rows.length === 0 ? (
-                    <TableEmpty colSpan={visibleColumns.length + 1 + (rowActionsEnabled ? 1 : 0)}>
-                      <Empty className="border-0 p-0">
-                        <EmptyHeader>
-                          {table.emptyIcon && (
-                            <EmptyMedia variant="icon">{table.emptyIcon}</EmptyMedia>
-                          )}
-                          <EmptyTitle>
-                            {table.emptyMessage ?? t('admin.common.no_results')}
-                          </EmptyTitle>
-                          {(deferredSearch || (filters as FilterRule[]).length > 0) && (
-                            <EmptyDescription>
-                              {t('admin.common.adjust_search_or_filters')}
-                            </EmptyDescription>
-                          )}
-                        </EmptyHeader>
-                      </Empty>
-                    </TableEmpty>
+                    <TableEmptyState
+                      colSpan={visibleColumns.length + 1 + (rowActionsEnabled ? 1 : 0)}
+                      icon={table.emptyIcon}
+                      title={table.emptyMessage ?? t('admin.common.no_results')}
+                      description={
+                        (deferredSearch || (filters as FilterRule[]).length > 0) &&
+                        t('admin.common.adjust_search_or_filters')
+                      }
+                    />
                   ) : (
                     rows.map((row) => (
                       <SortableRow
@@ -1010,29 +997,19 @@ export function ResourceTable<T extends Record<string, any>>({
                     }
                   />
                 ) : rows.length === 0 ? (
-                  <TableEmpty
+                  <TableEmptyState
                     colSpan={
                       visibleColumns.length +
                       (selectionEnabled ? 1 : 0) +
                       (rowActionsEnabled ? 1 : 0)
                     }
-                  >
-                    <Empty className="border-0 p-0">
-                      <EmptyHeader>
-                        {table.emptyIcon && (
-                          <EmptyMedia variant="icon">{table.emptyIcon}</EmptyMedia>
-                        )}
-                        <EmptyTitle>
-                          {table.emptyMessage ?? t('admin.common.no_results')}
-                        </EmptyTitle>
-                        {(deferredSearch || (filters as FilterRule[]).length > 0) && (
-                          <EmptyDescription>
-                            {t('admin.common.adjust_search_or_filters')}
-                          </EmptyDescription>
-                        )}
-                      </EmptyHeader>
-                    </Empty>
-                  </TableEmpty>
+                    icon={table.emptyIcon}
+                    title={table.emptyMessage ?? t('admin.common.no_results')}
+                    description={
+                      (deferredSearch || (filters as FilterRule[]).length > 0) &&
+                      t('admin.common.adjust_search_or_filters')
+                    }
+                  />
                 ) : (
                   rows.map((row, i) => {
                     const rowId = String((row as any).id ?? i)
@@ -1090,27 +1067,6 @@ export function ResourceTable<T extends Record<string, any>>({
         <div className="h-[calc(4rem+max(0px,env(safe-area-inset-bottom)-0.75rem))]" aria-hidden />
       )}
     </div>
-  )
-}
-
-// ============================================================================
-// TableSkeletonRows — placeholder rows while the first page loads. Rows rather
-// than a "Loading…" line so the table keeps its height and the page doesn't
-// jump when data lands.
-// ============================================================================
-
-function TableSkeletonRows({ colSpan, rows = 8 }: { colSpan: number; rows?: number }) {
-  return (
-    <>
-      {Array.from({ length: rows }, (_, i) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: fixed-length placeholder list
-        <tr key={i} className="last:*:border-b-0">
-          <TableCell colSpan={colSpan}>
-            <Skeleton className="h-5 w-full" />
-          </TableCell>
-        </tr>
-      ))}
-    </>
   )
 }
 

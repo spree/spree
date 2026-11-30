@@ -10,6 +10,8 @@ import {
   useState,
 } from 'react'
 import { cn } from '../lib/utils'
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from './empty'
+import { Skeleton } from './skeleton'
 
 interface TableProps extends React.ComponentProps<'table'> {
   /**
@@ -539,4 +541,55 @@ function TableEmpty({ children, colSpan }: { children: ReactNode; colSpan: numbe
   )
 }
 
-export { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableHeaderRow, TableRow }
+/** A list page's empty row: an optional icon, a title and an optional hint. */
+function TableEmptyState({
+  colSpan,
+  icon,
+  title,
+  description,
+}: {
+  colSpan: number
+  icon?: ReactNode
+  title: ReactNode
+  description?: ReactNode
+}) {
+  return (
+    <TableEmpty colSpan={colSpan}>
+      <Empty className="border-0 p-0">
+        <EmptyHeader>
+          {icon && <EmptyMedia variant="icon">{icon}</EmptyMedia>}
+          <EmptyTitle>{title}</EmptyTitle>
+          {description && <EmptyDescription>{description}</EmptyDescription>}
+        </EmptyHeader>
+      </Empty>
+    </TableEmpty>
+  )
+}
+
+/**
+ * Placeholder rows while a table's first page loads. Rows rather than a
+ * "Loading…" line so the table keeps its height and the page doesn't jump
+ * when data lands.
+ */
+function TableSkeletonRows({ colSpan, rows = 8 }: { colSpan: number; rows?: number }) {
+  return Array.from({ length: rows }, (_, i) => (
+    <tr key={i} className="last:*:border-b-0">
+      <TableCell colSpan={colSpan}>
+        <Skeleton className="h-5 w-full" />
+      </TableCell>
+    </tr>
+  ))
+}
+
+export {
+  Table,
+  TableBody,
+  TableCell,
+  TableEmpty,
+  TableEmptyState,
+  TableHead,
+  TableHeader,
+  TableHeaderRow,
+  TableRow,
+  TableSkeletonRows,
+}
