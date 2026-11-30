@@ -57,6 +57,8 @@ end
 
 Declare secrets as `:password` preferences. Spree masks them on read and guards the round-trip on write, so an API key never leaves the server in plain text.
 
+To let merchants trace calls to the carrier, return true from `self.call_log?` and record each call with `log_call`. The integration's sheet in the dashboard then shows its latest calls, with a link to the full call log. See [Record calls to your service](/developer/how-to/custom-tax-provider#record-calls-to-your-service).
+
 ## 2. Implement the provider
 
 Implement `#estimates` — it receives a `Spree::Stock::Package` and returns an array of `Estimate` objects, one per carrier service you can quote. Every estimate becomes its own named option at checkout ("Acme Ground", "Acme Express"), and the merchant narrows, renames, or marks up individual services from the delivery method's carrier-services card. An empty array hides the method.

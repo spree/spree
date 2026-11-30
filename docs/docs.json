@@ -1017,7 +1017,8 @@
                       {
                         "group": "Tax",
                         "pages": [
-                          "integrations/tax/avalara"
+                          "integrations/tax/avalara",
+                          "developer/how-to/custom-tax-provider"
                         ]
                       },
                       {
