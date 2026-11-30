@@ -20,19 +20,20 @@ export function releaseNotes(version) {
   const changelog = fs.readFileSync(path.join(repoRoot, 'CHANGELOG.md'), 'utf8')
   const lines = []
   let inSection = false
-  // The opening fence of the code block a line is in: only the same character,
-  // at least as long and with nothing after it, closes the block, so a longer
-  // fence can hold a shorter one.
+  // The opening fence of the code block a line is in, by CommonMark's rules:
+  // a backtick fence has no backtick after it (that is inline code), and only
+  // the same character, at least as long and followed by nothing but spaces,
+  // closes the block, so a longer fence can hold a shorter one.
   let fence = null
-  for (const line of changelog.split('\n')) {
+  for (const line of changelog.split(/\r?\n/)) {
     const [, marker, rest] = line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/) ?? []
     if (fence) {
-      if (marker?.startsWith(fence) && !rest.trim()) fence = null
-    } else if (marker) {
+      if (marker?.startsWith(fence) && /^[ \t]*$/.test(rest)) fence = null
+    } else if (marker && !(marker[0] === '`' && rest.includes('`'))) {
       fence = marker
     } else if (line.startsWith('## ')) {
       if (inSection) break
-      inSection = line.match(/^## (\S+) \(\d{4}-\d{2}-\d{2}\)$/)?.[1] === version
+      inSection = line.match(/^## (\S+) \(\d{4}-\d{2}-\d{2}\)\s*$/)?.[1] === version
       continue
     }
     if (inSection) lines.push(fence ? line : line.replace(/^#(#{2,} )/, '$1'))
