@@ -30,6 +30,7 @@ catalog:
   '@dnd-kit/utilities': 3.2.2
   '@fontsource-variable/geist': 5.3.0
   '@fontsource-variable/geist-mono': 5.3.0
+  '@gglint/cli': ^0.5.1
   '@hookform/resolvers': ^7.0.7
   '@playwright/test': ^1.65.1
   '@tanstack/react-hotkeys': 0.27.0
