@@ -5610,6 +5610,35 @@
         "shipping": "Envío",
         "tax": "Impuestos"
       },
+      "logs": {
+        "columns": {
+          "operation": "Operación",
+          "code": "Estado HTTP",
+          "duration": "Duración",
+          "time": "Hora"
+        },
+        "copy_request": "Copiar solicitud",
+        "copy_response": "Copiar respuesta",
+        "detail_title": "Llamada",
+        "duration": "{{count}} ms",
+        "empty": "No hay llamadas registradas.",
+        "help": "Cada llamada al servicio mientras el registro está activado, de la más reciente a la más antigua. Las entradas se eliminan tras 30 días de forma predeterminada.",
+        "load_failed": "No se pudo cargar el registro de llamadas",
+        "metric_calls": "Llamadas",
+        "metric_failure_rate": "Tasa de fallos",
+        "no_answer": "Sin respuesta",
+        "operation_filter": "Buscar por operación",
+        "page_title": "Registro de llamadas de {{name}}",
+        "recent_help": "Las últimas llamadas al servicio mientras el registro está activado.",
+        "request": "Solicitud",
+        "response": "Respuesta",
+        "status": {
+          "succeeded": "Correcta",
+          "failed": "Fallida"
+        },
+        "title": "Registro de llamadas",
+        "view_all": "Ver todas las llamadas"
+      },
       "manage_payment_methods": "Gestionar pagos",
       "messages": {
         "connected": "Integración conectada",

@@ -20,6 +20,7 @@ import {
   useTestIntegration,
   useUpdateIntegration,
 } from '../../../hooks/use-integrations'
+import { IntegrationLogs } from './integration-logs'
 import { SetupGuideLink } from './setup-guide-link'
 
 /**
@@ -131,6 +132,8 @@ export function ConfigureIntegrationSheet({
                 result={testMutation.data}
               />
             )}
+
+            {integration && type.call_log && <IntegrationLogs integrationId={integration.id} />}
           </div>
           <SheetFooter>
             {integration && (

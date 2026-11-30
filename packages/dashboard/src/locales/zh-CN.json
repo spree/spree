@@ -2849,6 +2849,35 @@
         "shipping": "配送",
         "tax": "税务"
       },
+      "logs": {
+        "columns": {
+          "operation": "操作",
+          "code": "HTTP 状态",
+          "duration": "耗时",
+          "time": "时间"
+        },
+        "copy_request": "复制请求",
+        "copy_response": "复制响应",
+        "detail_title": "调用",
+        "duration": "{{count}} 毫秒",
+        "empty": "没有记录的调用。",
+        "help": "开启日志记录期间对该服务的每次调用，按时间从新到旧排列。条目默认在 30 天后删除。",
+        "load_failed": "无法加载调用日志",
+        "metric_calls": "调用",
+        "metric_failure_rate": "失败率",
+        "no_answer": "无响应",
+        "operation_filter": "按操作搜索",
+        "page_title": "{{name}} 调用日志",
+        "recent_help": "日志记录开启期间对该服务的最近调用。",
+        "request": "请求",
+        "response": "响应",
+        "status": {
+          "succeeded": "成功",
+          "failed": "失败"
+        },
+        "title": "调用日志",
+        "view_all": "查看所有调用"
+      },
       "manage_payment_methods": "管理付款",
       "messages": {
         "connected": "集成已连接",

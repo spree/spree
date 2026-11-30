@@ -2854,6 +2854,35 @@
         "shipping": "Versand",
         "tax": "Steuern"
       },
+      "logs": {
+        "columns": {
+          "operation": "Vorgang",
+          "code": "HTTP-Status",
+          "duration": "Dauer",
+          "time": "Zeit"
+        },
+        "copy_request": "Anfrage kopieren",
+        "copy_response": "Antwort kopieren",
+        "detail_title": "Aufruf",
+        "duration": "{{count}} ms",
+        "empty": "Keine Aufrufe protokolliert.",
+        "help": "Jeder Aufruf des Dienstes bei aktivierter Protokollierung, neueste zuerst. Einträge werden standardmäßig nach 30 Tagen gelöscht.",
+        "load_failed": "Das Aufrufprotokoll konnte nicht geladen werden",
+        "metric_calls": "Aufrufe",
+        "metric_failure_rate": "Fehlerquote",
+        "no_answer": "Keine Antwort",
+        "operation_filter": "Nach Vorgang suchen",
+        "page_title": "Aufrufprotokoll von {{name}}",
+        "recent_help": "Die letzten Aufrufe des Dienstes bei aktivierter Protokollierung.",
+        "request": "Anfrage",
+        "response": "Antwort",
+        "status": {
+          "succeeded": "Erfolgreich",
+          "failed": "Fehlgeschlagen"
+        },
+        "title": "Aufrufprotokoll",
+        "view_all": "Alle Aufrufe anzeigen"
+      },
       "manage_payment_methods": "Zahlungen verwalten",
       "messages": {
         "connected": "Integration verbunden",

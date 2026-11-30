@@ -2854,6 +2854,35 @@
         "shipping": "Vận chuyển",
         "tax": "Thuế"
       },
+      "logs": {
+        "columns": {
+          "operation": "Thao tác",
+          "code": "Trạng thái HTTP",
+          "duration": "Thời lượng",
+          "time": "Thời gian"
+        },
+        "copy_request": "Sao chép yêu cầu",
+        "copy_response": "Sao chép phản hồi",
+        "detail_title": "Cuộc gọi",
+        "duration": "{{count}} ms",
+        "empty": "Chưa có lệnh gọi nào được ghi.",
+        "help": "Mọi lệnh gọi đến dịch vụ khi bật ghi nhật ký, mới nhất trước. Mục nhập bị xóa sau 30 ngày theo mặc định.",
+        "load_failed": "Không thể tải nhật ký cuộc gọi",
+        "metric_calls": "Cuộc gọi",
+        "metric_failure_rate": "Tỷ lệ lỗi",
+        "no_answer": "Không có phản hồi",
+        "operation_filter": "Tìm theo thao tác",
+        "page_title": "Nhật ký cuộc gọi {{name}}",
+        "recent_help": "Các cuộc gọi gần nhất tới dịch vụ khi bật ghi nhật ký.",
+        "request": "Yêu cầu",
+        "response": "Phản hồi",
+        "status": {
+          "succeeded": "Thành công",
+          "failed": "Thất bại"
+        },
+        "title": "Nhật ký gọi",
+        "view_all": "Xem tất cả cuộc gọi"
+      },
       "manage_payment_methods": "Quản lý thanh toán",
       "messages": {
         "connected": "Integration connected",

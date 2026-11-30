@@ -3,8 +3,13 @@ import type {
   IntegrationCreateParams,
   IntegrationUpdateParams,
 } from '@spree/admin-sdk'
-import { adminClient, useResourceKey, useResourceMutation } from '@spree/dashboard-core'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import {
+  adminClient,
+  useResourceKey,
+  useResourceKeyBuilder,
+  useResourceMutation,
+} from '@spree/dashboard-core'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import i18n from 'i18next'
 
 /** Integrations connected to the current store, with secrets masked. */
@@ -50,10 +55,14 @@ export function useUpdateIntegration(
   id: string,
   { showValidationErrors = false }: { showValidationErrors?: boolean } = {},
 ) {
+  const queryClient = useQueryClient()
+  const resourceKey = useResourceKeyBuilder()
   return useResourceMutation<Integration, Error, IntegrationUpdateParams>({
     showValidationErrors,
     mutationFn: (params) => adminClient.integrations.update(id, params),
     invalidate: [['integrations'], ['delivery-methods']],
+    // A refused activation still records its connection check in the call log.
+    onError: () => queryClient.invalidateQueries({ queryKey: resourceKey('integrations', id) }),
     successMessage: i18n.t('admin.integrations.messages.updated'),
     errorMessage: i18n.t('admin.errors.failed_to_update'),
   })
@@ -69,10 +78,41 @@ export function useDeleteIntegration() {
   })
 }
 
+/** One integration, with its call log counts. */
+export function useIntegration(id: string) {
+  return useQuery({
+    queryKey: useResourceKey('integrations', id),
+    queryFn: () => adminClient.integrations.get(id),
+  })
+}
+
 // Plain mutation: the result is displayed inline in the sheet, not toasted —
 // a failed check is expected output, not an error condition.
 export function useTestIntegration() {
+  const queryClient = useQueryClient()
+  const resourceKey = useResourceKeyBuilder()
   return useMutation({
     mutationFn: (id: string) => adminClient.integrations.test(id),
+    // The check's own calls land in the call log and its counts.
+    onSettled: (_data, _error, id) =>
+      queryClient.invalidateQueries({ queryKey: resourceKey('integrations', id) }),
   })
 }
+
+/** The integration's most recent calls, for the preview in its sheet. */
+export function useRecentIntegrationLogs(id: string) {
+  return useQuery({
+    queryKey: useResourceKey('integrations', id, 'logs', 'recent'),
+    queryFn: () => adminClient.integrations.logs.list(id, { limit: RECENT_LOG_COUNT }),
+  })
+}
+
+/** One recorded call, with its request and response. */
+export function useIntegrationLog(id: string, logId: string) {
+  return useQuery({
+    queryKey: useResourceKey('integrations', id, 'logs', logId),
+    queryFn: () => adminClient.integrations.logs.get(id, logId),
+  })
+}
+
+const RECENT_LOG_COUNT = 5
