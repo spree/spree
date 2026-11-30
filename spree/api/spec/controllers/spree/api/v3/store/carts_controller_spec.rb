@@ -731,6 +731,22 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       end
     end
 
+    it "refuses a shipping address outside the cart's market" do
+      germany = create(:country, iso: 'DE', name: 'Germany')
+      create(:market, :eu, store: store, countries: [germany])
+
+      patch :update, params: {
+        id: order.prefixed_id,
+        shipping_address: { first_name: 'Anna', last_name: 'Schmidt', address1: 'Unter den Linden 1', city: 'Berlin',
+                            postal_code: '10117', country_code: 'DE', phone: '555-1234' }
+      }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['message']).to include('Germany')
+      expect(json_response['error']['details']).to include('code' => 'ship_address_outside_market')
+      expect(order.reload.ship_address).to be_nil
+    end
+
     it 'accepts shipping_address_id to use an existing address' do
       order.update!(email: 'customer@example.com')
       existing_address = user.addresses.first || create(:address, customer: user, country: country, state: us_state)

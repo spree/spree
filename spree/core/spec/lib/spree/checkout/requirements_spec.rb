@@ -317,6 +317,33 @@ RSpec.describe Spree::Checkout::Requirements do
     end
   end
 
+  # Carts::Update refuses a new address outside the market, so this is the
+  # cart that came to hold one some other way.
+  describe 'ship address outside the market requirement' do
+    let(:germany) { create(:country, iso: 'DE', name: 'Germany') }
+    let(:cart) { create(:cart, store: store, market: store.default_market) }
+
+    it 'names an address the market does not sell to, and holds completion back' do
+      cart.update_columns(ship_address_id: create(:address, country: germany).id)
+
+      expect(described_class.new(cart.reload).call).to include(
+        a_hash_including(step: 'address', field: 'ship_address', code: 'ship_address_outside_market',
+                         message: include('Germany'))
+      )
+      expect(described_class.new(cart).met?).to be false
+    end
+
+    it 'passes an address inside the market' do
+      cart.update_columns(ship_address_id: create(:address).id)
+
+      expect(described_class.new(cart.reload).call).not_to include(a_hash_including(code: 'ship_address_outside_market'))
+    end
+
+    it 'passes a cart with no address yet' do
+      expect(described_class.new(cart).call).not_to include(a_hash_including(code: 'ship_address_outside_market'))
+    end
+  end
+
   describe 'market availability requirement' do
     let(:europe) { create(:market, store: store, name: 'Europe') }
     let(:australia) { create(:market, store: store, name: 'Australia') }
@@ -328,7 +355,7 @@ RSpec.describe Spree::Checkout::Requirements do
       create(:line_item, cart: cart, order: nil, variant: excluded.default_variant)
     end
 
-    # A market can change with the address after the line was added, so the
+    # A market can change with the country after the line was added, so the
     # line is kept and the buyer is told before payment, not only at the end.
     it 'flags the line as soon as the market excludes it' do
       cart.update_columns(market_id: europe.id)

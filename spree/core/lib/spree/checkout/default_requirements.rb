@@ -38,6 +38,7 @@ module Spree
           r << req('cart', 'line_items', I18n.t('spree.checkout_requirements.line_items_required')) unless @cart.line_items.any?
           r << req('address', 'email', I18n.t('spree.checkout_requirements.email_required')) unless @cart.email.present?
           r << req('address', 'ship_address', I18n.t('spree.checkout_requirements.ship_address_required')) if @cart.shipping_address_required? && @cart.ship_address.blank?
+          r << ship_address_outside_market_requirement unless @cart.market_serves_address?(@cart.ship_address)
           r << req('delivery', 'delivery_method', I18n.t('spree.checkout_requirements.delivery_method_required')) if delivery_step_required? && !delivery_method_selected?
           r.concat(undeliverable_errors)
           r.concat(market_exclusion_errors)
@@ -81,7 +82,16 @@ module Spree
         end
       end
 
-      # Advisory, so a buyer whose market changed with their address reads it
+      # Carts::Update refuses a new address outside the market, but a cart can
+      # come to hold one without anyone writing it: the merchant took the
+      # country out of the market, or the address was set before the rule.
+      def ship_address_outside_market_requirement
+        req('address', 'ship_address',
+            I18n.t('spree.checkout_requirements.ship_address_outside_market', country: @cart.ship_address.country_name),
+            code: 'ship_address_outside_market')
+      end
+
+      # Advisory, so a buyer whose market changed with their country reads it
       # while they can still switch back or remove the line; the line is kept
       # rather than dropped, since switching back makes it sellable again.
       # Staff orders are held to it too: an exclusion is a distribution right,

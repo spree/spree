@@ -24,6 +24,17 @@ module Spree
         resolved = store.markets.find_by(currency: currency)
         self.market = resolved if resolved
       end
+
+      # Whether the purchase's market sells to the address's country. With no
+      # market, or no country to compare, there is nothing to hold it to.
+      #
+      # @param address [Spree::Address, nil]
+      # @return [Boolean]
+      def market_serves_address?(address)
+        return true if market.nil? || address&.country_code.blank?
+
+        market.market_countries.any? { |market_country| market_country.country_code == address.country_code }
+      end
     end
   end
 end

@@ -170,7 +170,7 @@ module Spree
       # Fills any blank bill/ship address from the customer's valid saved
       # defaults. The ship address is skipped when no physical delivery is
       # required, so shipping-address validations never fire on digital-only
-      # purchases.
+      # purchases, and when the market does not sell to its country.
       #
       # @return [void]
       def assign_default_addresses!
@@ -180,7 +180,10 @@ module Spree
         # Skip the ship address only for all-digital records to avoid
         # triggering shipping-address validations (an empty record still
         # gets one — items usually arrive after the address).
-        self.ship_address = customer.ship_address if !ship_address_id && customer.ship_address&.valid? && !digital?
+        return if ship_address_id || digital?
+
+        default = customer.ship_address
+        self.ship_address = default if default&.valid? && market_serves_address?(default)
       end
 
       # Copies the ship address onto the bill address and promotes it to the
