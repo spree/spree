@@ -45,8 +45,12 @@ export function OrderLineItemCustomFields({
   const { permissions } = usePermissions()
   const [open, setOpen] = useState(false)
   const fields = lineItem.custom_fields ?? []
+  // A line with no values yet still gets the edit action while the store has
+  // fields to fill in, so staff can add a missing answer or restore one.
+  const { data: definitionsResponse } = useCustomFieldDefinitions('line_item')
+  const canAdd = (definitionsResponse?.data ?? []).length > 0
 
-  if (fields.length === 0) return null
+  if (fields.length === 0 && !canAdd) return null
 
   return (
     <div className="flex items-start gap-2">

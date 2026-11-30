@@ -105,8 +105,8 @@ module Spree
       # at the surviving cart, its custom fields with it. Absorbed items are
       # deleted only after the +after_items_moved+ hook.
       def move_line_items
-        # Matching reads each line's customer input and the fields its product takes.
-        other_line_items = other_cart.line_items.reload.includes(Spree::Checkout::DefaultRequirements::LINE_ITEM_FIELD_ASSOCIATIONS).to_a
+        # Matching reads each line's customer input.
+        other_line_items = other_cart.line_items.reload.includes(:custom_fields).to_a
         ActiveRecord::Associations::Preloader.new(records: cart.line_items.to_a, associations: :custom_fields).call
 
         @line_item_map = other_line_items.index_with do |other_line_item|
@@ -135,12 +135,10 @@ module Spree
       # fields, with an options-aware comparison (gift wrapping) on top and a
       # fallback to those two when a custom comparer raises.
       def matching_line_item(other_line_item)
-        definition_ids = other_line_item.product&.line_item_custom_field_definitions&.map(&:id) || []
-        signature = other_line_item.storefront_custom_field_signature(definition_ids)
+        signature = other_line_item.storefront_custom_field_signature
 
         cart.line_items.detect do |line_item|
-          same_line = line_item.variant_id == other_line_item.variant_id &&
-                      line_item.storefront_custom_field_signature(definition_ids) == signature
+          same_line = line_item.variant_id == other_line_item.variant_id && line_item.storefront_custom_field_signature == signature
           begin
             same_line && Spree::Dependencies.cart_compare_line_items_service.constantize.call(
               order: cart, line_item: line_item, options: {}

@@ -22,6 +22,10 @@ module Spree
 
     scope :required, -> { where(required: true) }
 
+    # The type's products show the fields customers fill in, so a change here
+    # is a change to them: storefront caches revalidate.
+    after_commit :touch_products, if: :line_item_field?
+
     # Whether a type can list a definition: a product's own field, or a line
     # item field customers fill in when buying the type's products.
     #
@@ -48,6 +52,10 @@ module Spree
     end
 
     private
+
+    def touch_products
+      Spree::Product.where(product_type_id: product_type_id).touch_all
+    end
 
     # A type describes products, so a definition scoped to another resource
     # (Order, Customer) would render a field the product form can never fill.

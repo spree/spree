@@ -446,6 +446,34 @@ module Spree
         expect(cart.reload.line_items.map(&:quantity)).to eq([2])
       end
 
+      it "removes a line named twice once, and leaves the variant's other lines" do
+        plain = create(:line_item, cart: cart, order: nil, variant: variant)
+        engraved_line = create(:line_item, cart: cart, order: nil, variant: variant)
+        engraved_line.set_custom_field(engraving, 'Anna')
+
+        described_class.call(cart: cart, items: [{ line_item_id: plain.id, quantity: 0 }, { line_item_id: plain.id, quantity: 0 }])
+
+        expect(cart.reload.line_items).to eq([engraved_line])
+      end
+
+      it 'asks the stock check about what a batch leaves, removals applied first' do
+        allow(cart.store).to receive(:internal_inventory?).and_return(false)
+        asked = nil
+        stub_const('Spree::Carts::CheckAvailability', Class.new do
+          define_singleton_method(:call) do |items:, **|
+            asked = items
+            Spree::ServiceModule::Result.new(true, [], nil)
+          end
+        end)
+
+        described_class.call(cart: cart, items: [
+          { variant_id: variant.prefixed_id, quantity: 5 },
+          { variant_id: variant.prefixed_id, quantity: 0 }
+        ])
+
+        expect(asked).to eq([{ variant: variant, quantity: 5 }])
+      end
+
       it 'moves units between two lines of a variant within its stock' do
         variant.stock_levels.first.update!(count_on_hand: 5)
         engraved_line = create(:line_item, cart: cart, order: nil, variant: variant, quantity: 4)

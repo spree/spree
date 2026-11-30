@@ -28,7 +28,7 @@ Rejected: a log table owned by `spree_avalara`, which the generic dashboard coul
 
 **Decision:** An upsert entry can name its line with `line_item_id`, and every caller that acts on a known line does. An entry naming only a variant lands on the variant's line holding the same `custom_fields`, or adds one. A refused custom field in an entry refuses the whole batch with 422, keyed to the entry, instead of becoming a per-item warning.
 
-**Consequences:** Extensions that remove or re-set a line through the upsert workflow should pass `line_item_id`; passing only the variant still works for a variant with one line. Stock checks on a cart total a variant's lines.
+**Consequences:** Extensions that change or remove one line through the upsert workflow should pass `line_item_id`. A removal naming only the variant removes every line of it, and a quantity naming only the variant lands on the line with no customer input. Stock checks, quantity rules and free-gift promotions count a variant over its lines; volume prices read each line on its own.
 
 **Plans amended:** `6.0-6.1-custom-fields-roadmap.md` (Line item fields, settled while building Part 9).
 ## 2026-11-30: Shoppers write line item custom fields; product types say which products take them

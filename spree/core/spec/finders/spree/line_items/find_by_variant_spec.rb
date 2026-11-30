@@ -31,11 +31,10 @@ RSpec.describe Spree::LineItems::FindByVariant do
     expect(find([{ key: 'custom.engraving', value: 'Ben' }])).to be_nil
   end
 
-  it "matches a line whose field the product's type no longer lists" do
+  it "keeps a line holding a field the product's type no longer lists apart from a plain add" do
     product_type.product_type_custom_field_definitions.delete_all
 
-    expect(find).to eq(plain_line).or eq(engraved_line)
-    expect(find([{ key: 'custom.engraving', value: 'Anna' }])).not_to be_nil
+    expect(find).to eq(plain_line)
   end
 
   it 'reads lines already loaded on the cart' do

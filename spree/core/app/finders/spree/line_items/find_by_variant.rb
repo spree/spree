@@ -24,12 +24,10 @@ module Spree
         if custom_fields.blank? && line_items.all? { |li| li.storefront_custom_field_signature.empty? }
           line_item = line_items.first
         else
-          # Only the fields the product takes now count, so a field since
-          # dropped from its type no longer keeps a line apart.
-          definitions = variant.product.line_item_custom_field_definitions.map(&:definition)
-          definition_ids = definitions.map(&:id)
-          signature = Spree::LineItem.storefront_custom_field_signature_for(variant.product, custom_fields, definitions: definitions)
-          line_item = line_items.detect { |li| li.storefront_custom_field_signature(definition_ids) == signature }
+          # Every value the shopper wrote counts, a field since dropped from
+          # the product's type included: lines whose values differ never merge.
+          signature = Spree::LineItem.storefront_custom_field_signature_for(variant.product, custom_fields)
+          line_item = line_items.detect { |li| li.storefront_custom_field_signature == signature }
         end
 
         if line_item

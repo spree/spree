@@ -22,6 +22,10 @@ module Spree
     validate :field_type_must_be_available
     validate :field_type_and_resource_type_must_not_change, on: :update
     validate :storefront_writable_must_be_allowed, if: :storefront_writable?
+
+    # Products show the line item fields their types list, so an edit to one
+    # is an edit to them: storefront caches revalidate.
+    after_update_commit :touch_products_taking_field, if: -> { resource_type == 'Spree::LineItem' }
     validate :collection_condition_must_suit_field, if: :collection_condition?
     after_commit :regenerate_custom_field_collections, if: :collection_rules_affected?
 
@@ -209,6 +213,10 @@ module Spree
       return if resource_type == 'Spree::Product' && field_type.in?(%w[short_text long_text number boolean])
 
       errors.add(:collection_condition, :invalid)
+    end
+
+    def touch_products_taking_field
+      Spree::Product.where(product_type_id: product_type_custom_field_definitions.select(:product_type_id)).touch_all
     end
 
     def valid_available_types

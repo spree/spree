@@ -437,7 +437,7 @@ curl -X POST 'https://api.mystore.com/api/v3/store/carts/cart_xxx/items' \
 
 - The rules above apply: unknown keys are refused, values are checked and capped, a blank value removes a field.
 - A field the product's type does not list is refused with `422`, under `custom_fields.` and its `full_key`. Removing a field from a type stops new values; values already on lines stay.
-- Items whose values differ are separate lines. An add joins a line of the same variant only when that line holds the same values, so a cart can hold several lines of one variant. Updating a line by its id changes its values in place.
+- Items whose values differ are separate lines. An add joins a line of the same variant only when that line holds the same values, so a cart can hold several lines of one variant. Updating a line by its id changes its values in place. An `items` entry with quantity `0` and only a `variant_id` removes every line of the variant.
 - A refused value in `items` refuses the whole request, reported under the item's place: `items[0].custom_fields.custom.engraving`.
 - Read the values back with `expand: ['items.custom_fields']` on the cart or the order.
 - A required field a line has no value for is a `custom_field_required` checkout requirement on the `cart` step. It names the line in `line_item_id`, beside the field's `full_key`. Adding the product to the cart is never refused for it.

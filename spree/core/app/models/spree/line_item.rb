@@ -316,16 +316,13 @@ module Spree
     end
 
     # The fields a shopper wrote on this line, as `definition id => value`.
-    # Two lines of one variant are the same line only when these match.
+    # Two lines of one variant are the same line only when these match, a
+    # field since dropped from the product's type included.
     #
-    # @param definition_ids [Array<Integer>, nil] only these fields: the ones
-    #   the product takes now, so a field since dropped from its type no longer
-    #   keeps the line apart
     # @return [Hash{Integer => String}]
-    def storefront_custom_field_signature(definition_ids = nil)
-      written = custom_fields.select { |field| field.custom_field_definition&.storefront_writable? }
-      written = written.select { |field| definition_ids.include?(field.custom_field_definition_id) } if definition_ids
-      written.to_h { |field| [field.custom_field_definition_id, field.value] }
+    def storefront_custom_field_signature
+      custom_fields.select { |field| field.custom_field_definition&.storefront_writable? }.
+        to_h { |field| [field.custom_field_definition_id, field.value] }
     end
 
     # Copies each line's custom field values onto the line copied from it.
@@ -344,12 +341,11 @@ module Spree
     # @param product [Spree::Product]
     # @param entries [Array<Hash>, nil] `[{ key:, value: }]`
     # @return [Hash{Integer => String}]
-    # @param definitions [Array<Spree::CustomFieldDefinition>, nil] the product's, when the caller has them
-    def self.storefront_custom_field_signature_for(product, entries, definitions: nil)
+    def self.storefront_custom_field_signature_for(product, entries)
       entries = Spree::HasCustomFields.storefront_entries(entries)
       return {} if entries.empty? || product.nil?
 
-      definitions = (definitions || product.line_item_custom_field_definitions.map(&:definition)).index_by(&:full_key)
+      definitions = product.line_item_custom_field_definitions.map(&:definition).index_by(&:full_key)
       entries.each_with_object({}) do |entry, signature|
         definition = definitions[entry[:key].to_s]
         next if definition.nil? || Spree::HasCustomFields.storefront_value_missing?(entry[:value])

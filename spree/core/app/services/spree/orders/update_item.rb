@@ -103,8 +103,10 @@ module Spree
       # answer (no catalog price in this currency) leaves the amount as it
       # stands — only the marker is guaranteed to clear.
       def revert_manual_price(order, line_item, attributes)
+        # Custom fields are written as they are assigned, so they wait for the
+        # update inside the savepoint.
         line_item.assign_attributes(
-          attributes.merge(price_source: nil, price_list_id: nil)
+          attributes.except(:custom_fields).merge(price_source: nil, price_list_id: nil)
         )
 
         result = Spree::Carts::PriceItems.new.call(cart: order, line_items: [line_item])

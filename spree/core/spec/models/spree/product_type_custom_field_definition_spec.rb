@@ -13,6 +13,15 @@ RSpec.describe Spree::ProductTypeCustomFieldDefinition, type: :model do
         to include('must be a custom field definition for products, or a line item field customers fill in')
     end
 
+    it "touches the type's products when a line item field joins or leaves it" do
+      product = create(:product, product_type: product_type)
+      product.update_columns(updated_at: 1.day.ago)
+      line_item_definition = create(:custom_field_definition, :for_line_item, store: product_type.store)
+
+      expect { product_type.product_type_custom_field_definitions.create!(custom_field_definition: line_item_definition) }.
+        to(change { product.reload.updated_at })
+    end
+
     it 'takes a line item field customers fill in, and no other line item field' do
       line_item_definition = create(:custom_field_definition, :for_line_item, store: product_type.store)
       join = build(:product_type_custom_field_definition, product_type: product_type, custom_field_definition: line_item_definition)

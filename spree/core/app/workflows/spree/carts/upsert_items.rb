@@ -302,10 +302,14 @@ module Spree
         # Lines that shrink go first, so a batch moving units between two lines
         # of a variant is checked for stock against what it frees up. Each
         # entry keeps its own index for any warning it raises.
-        ordered = resolved_items.each_with_index.sort_by { |item, index| [shrinks_line?(item) ? 0 : 1, index] }
-        ordered.each do |item, index|
+        applied_order.each do |item, index|
           # Again, for a line an earlier entry of this batch added or removed.
-          item.line_item = nil if item.line_item&.destroyed?
+          if item.line_item&.destroyed?
+            # A removal of a line an earlier entry already removed has nothing left to do.
+            next if item.remove?
+
+            item.line_item = nil
+          end
           item.line_item ||= matching_line_item(item) unless variant_only_removal?(item)
           next unless validated?(item, index)
 
@@ -462,6 +466,13 @@ module Spree
         cart.line_items.select { |line_item| line_item.variant_id == item.variant.id && line_item.persisted? }
       end
 
+      # The entries with their request index, in the order they are applied:
+      # lines that shrink first. The stock check reads the batch in this order
+      # too, so it asks about what the batch leaves behind.
+      def applied_order
+        @applied_order ||= resolved_items.each_with_index.sort_by { |item, index| [shrinks_line?(item) ? 0 : 1, index] }
+      end
+
       def shrinks_line?(item)
         item.remove? || (item.line_item.present? && item.quantity < item.line_item.quantity)
       end
@@ -482,7 +493,7 @@ module Spree
       # lines no entry touches. Lines are kept apart by what the shopper wrote
       # on them, but stock counts the variant.
       def batch_variant_quantity(variant)
-        entries = resolved_items.select { |item| item.variant.id == variant.id }
+        entries = applied_order.map(&:first).select { |item| item.variant.id == variant.id }
         # A removal naming only the variant empties it: only later entries count.
         cleared = entries.rindex { |item| variant_only_removal?(item) }
         entries = entries.drop(cleared + 1) if cleared
