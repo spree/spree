@@ -34,18 +34,6 @@
   },
   "redirects": [
     {
-      "source": "/api-reference/storefront.yaml",
-      "destination": "/api-reference/legacy-v2-storefront.yaml"
-    },
-    {
-      "source": "/api-reference/platform.yaml",
-      "destination": "/api-reference/legacy-v2-platform.yaml"
-    },
-    {
-      "source": "/api-reference/oauth.yml",
-      "destination": "/api-reference/legacy-v2-oauth.yml"
-    },
-    {
       "source": "/api-reference/admin-api/delivery/:slug*",
       "destination": "/api-reference/admin-api/delivery-settings/:slug*"
     },
