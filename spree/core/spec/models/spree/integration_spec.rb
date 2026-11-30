@@ -101,4 +101,145 @@ RSpec.describe Spree::Integration, type: :model do
       integration.update!(updated_at: Time.current)
     end
   end
+  describe '.call_log?' do
+    it 'is false unless an integration records its calls' do
+      expect(described_class.call_log?).to be(false)
+    end
+  end
+
+  describe '#log_call' do
+    let!(:integration) { create(:integration) }
+    let(:entry) do
+      { operation: :create_transaction, status: 201, duration_ms: 87,
+        request: { 'code' => 'R1' }, response: { 'totalTax' => 1.5 } }
+    end
+
+    it 'writes one row at once outside a transaction' do
+      integration.log_call(**entry)
+
+      log = integration.logs.sole
+      expect(log).to have_attributes(operation: 'create_transaction', status: 201, duration_ms: 87, error: nil,
+                                     request: { 'code' => 'R1' }, response: { 'totalTax' => 1.5 })
+    end
+
+    it 'records a call nothing answered' do
+      integration.log_call(**entry, status: nil, response: nil, error: 'Faraday::TimeoutError')
+
+      expect(integration.logs.sole).to have_attributes(status: nil, response: nil, error: 'Faraday::TimeoutError')
+    end
+
+    it 'cuts a long error to the width of its column' do
+      integration.log_call(**entry, status: nil, response: nil, error: 'x' * 400)
+
+      expect(integration.logs.sole.error.length).to eq(255)
+    end
+
+    it 'waits for the transaction around it to commit' do
+      ApplicationRecord.transaction do
+        integration.log_call(**entry)
+
+        expect(Spree::IntegrationLog.count).to eq(0)
+      end
+
+      expect(Spree::IntegrationLog.count).to eq(1)
+    end
+
+    it 'keeps the record of a call whose transaction rolls back' do
+      ApplicationRecord.transaction do
+        integration.log_call(**entry)
+        raise ActiveRecord::Rollback
+      end
+
+      expect(integration.logs.count).to eq(1)
+    end
+
+    it 'waits for the outermost transaction when a savepoint rolls back' do
+      ApplicationRecord.transaction do
+        ApplicationRecord.transaction(requires_new: true) do
+          integration.log_call(**entry)
+          raise ActiveRecord::Rollback
+        end
+
+        expect(Spree::IntegrationLog.count).to eq(0)
+      end
+
+      expect(Spree::IntegrationLog.count).to eq(1)
+    end
+
+    it 'writes once when a nested transaction commits inside one that rolls back' do
+      ApplicationRecord.transaction do
+        ApplicationRecord.transaction(requires_new: true) { integration.log_call(**entry) }
+        raise ActiveRecord::Rollback
+      end
+
+      expect(Spree::IntegrationLog.count).to eq(1)
+    end
+
+    it 'keeps the calls a new integration makes while it is being saved' do
+      fresh = build(:integration, store: create(:store))
+      fresh.define_singleton_method(:can_connect?) do
+        log_call(operation: :ping, status: 200, duration_ms: 5, request: nil, response: {})
+        true
+      end
+
+      fresh.save!
+
+      expect(fresh.logs.sole.operation).to eq('ping')
+    end
+
+    it 'drops the calls of an integration that was never saved, without reporting them' do
+      fresh = build(:integration, store: create(:store))
+      fresh.define_singleton_method(:can_connect?) do
+        log_call(operation: :ping, status: 401, duration_ms: 5, request: nil, response: {})
+        self.connection_error_message = 'Invalid credentials'
+        false
+      end
+      allow(Rails.error).to receive(:report)
+
+      expect(fresh.save).to be(false)
+      expect(Spree::IntegrationLog.count).to eq(0)
+      expect(Rails.error).not_to have_received(:report)
+    end
+
+    it 'cuts a body past the limit to the start of its JSON' do
+      codes = Array.new(2_000) { |index| { 'taxCode' => "PC#{index}", 'description' => 'Clothing and related products' } }
+
+      integration.log_call(**entry, response: { 'value' => codes })
+
+      response = integration.logs.sole.response
+      expect(response).to include('truncated' => true, 'bytes' => { 'value' => codes }.to_json.bytesize)
+      expect(response['preview'].bytesize).to eq(described_class::LOG_BODY_LIMIT)
+      expect(response['preview']).to start_with('{"value":[{"taxCode":"PC0"')
+    end
+
+    it 'records a call with no duration as taking none' do
+      integration.log_call(**entry, duration_ms: nil)
+
+      expect(integration.logs.sole.duration_ms).to eq(0)
+    end
+
+    it 'reports a body it cannot encode instead of raising' do
+      allow(Rails.error).to receive(:report)
+
+      expect { integration.log_call(**entry, response: "\xFF<html>Bad Gateway</html>".b) }.not_to raise_error
+      expect(Rails.error).to have_received(:report).with(an_instance_of(Encoding::UndefinedConversionError).
+        or(an_instance_of(JSON::GeneratorError)), hash_including(handled: true, source: 'spree.core'))
+      expect(Spree::IntegrationLog.count).to eq(0)
+    end
+
+    it 'reports a failed write instead of raising' do
+      allow(Spree::IntegrationLog).to receive(:create!).and_raise(ActiveRecord::StatementInvalid, 'disk full')
+      allow(Rails.error).to receive(:report)
+
+      expect { integration.log_call(**entry) }.not_to raise_error
+      expect(Rails.error).to have_received(:report).with(an_instance_of(ActiveRecord::StatementInvalid),
+                                                         hash_including(handled: true, source: 'spree.core'))
+    end
+
+    it 'deletes its rows with the integration' do
+      integration.log_call(**entry)
+
+      expect { integration.destroy }.to change(Spree::IntegrationLog, :count).by(-1)
+    end
+  end
 end

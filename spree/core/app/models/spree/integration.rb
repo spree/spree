@@ -8,6 +8,10 @@ module Spree
     # retrying forever.
     WebhookSignatureError = Class.new(StandardError)
 
+    # The most of a request or response body one call log row keeps. A tax
+    # code search can answer a thousand records, and the log is for reading.
+    LOG_BODY_LIMIT = 32.kilobytes
+
     include Spree::SingleStoreResource
     include Spree::PreferenceSchema
     include Spree::SecretPreferences
@@ -33,6 +37,7 @@ module Spree
     # Associations
     #
     belongs_to :store, class_name: 'Spree::Store', touch: true
+    has_many :logs, class_name: 'Spree::IntegrationLog', dependent: :delete_all
 
     #
     # Validations
@@ -107,6 +112,14 @@ module Spree
       name.demodulize.titleize.strip
     end
 
+    # Whether this integration records its calls with {#log_call}, so the
+    # admin offers its log.
+    #
+    # @return [Boolean]
+    def self.call_log?
+      false
+    end
+
     # Wire shorthand for the admin API. Provider gems follow the
     # `SpreeEasyPost::Integration` convention, where demodulizing collapses
     # every gem to 'integration' — so classes named exactly `Integration`
@@ -152,7 +165,77 @@ module Spree
       true
     end
 
+    # Records one call to the third-party service.
+    #
+    # Written once the caller's transaction is over, committed or rolled
+    # back: a failed call usually raises out of the transaction it was made
+    # in, and a row written inside it would vanish with exactly the calls a
+    # merchant opens the log to find. Never on a second connection, which on
+    # SQLite would wait for the caller's write lock.
+    #
+    # A failure to write is reported and swallowed, so the log never fails
+    # the call it records.
+    #
+    # @param operation [String, Symbol] what was called
+    # @param status [Integer, nil] the HTTP status, nil when nothing answered
+    # @param duration_ms [Integer]
+    # @param request [Hash, Array, String, nil] the body sent
+    # @param response [Hash, Array, String, nil] the body received
+    # @param error [String, nil] what failed when nothing answered
+    # @return [void]
+    def log_call(operation:, status:, duration_ms:, request:, response:, error: nil)
+      attributes = {
+        operation: operation.to_s, status: status, duration_ms: duration_ms.to_i,
+        # Cut to the string column's width, which MySQL enforces.
+        error: error&.to_s&.truncate(255),
+        request: loggable_body(request), response: loggable_body(response)
+      }
+
+      # The id is read once the transaction is over: activation makes its
+      # calls while validating, before a new integration is inserted. One
+      # that was never saved has nowhere to keep them.
+      after_transaction { write_log(attributes) if persisted? }
+    rescue StandardError => error
+      # A body that cannot be encoded, for one.
+      report_log_failure(error)
+    end
+
     private
+
+    # Runs the block when no joinable transaction is open, re-checking after
+    # each one ends: a savepoint rolled back inside a still-open transaction
+    # defers again to the one around it. A test suite's own transaction is
+    # not joinable, so it counts as none.
+    def after_transaction(&block)
+      transaction = Spree::IntegrationLog.with_connection(&:current_transaction)
+      return yield unless transaction.joinable?
+
+      # A transaction ends in exactly one of the two, and a committed savepoint
+      # hands both to the one around it, so the block runs once.
+      rerun = -> { after_transaction(&block) }
+      transaction.after_commit(&rerun)
+      transaction.after_rollback(&rerun)
+    end
+
+    # A body past the limit is kept as the start of its JSON, marked as cut.
+    def loggable_body(body)
+      return body if body.nil?
+
+      json = body.to_json
+      return body if json.bytesize <= LOG_BODY_LIMIT
+
+      { 'truncated' => true, 'bytes' => json.bytesize, 'preview' => json.byteslice(0, LOG_BODY_LIMIT).scrub('') }
+    end
+
+    def write_log(attributes)
+      Spree::IntegrationLog.create!(attributes.merge(integration: self))
+    rescue StandardError => error
+      report_log_failure(error)
+    end
+
+    def report_log_failure(error)
+      Rails.error.report(error, handled: true, context: { integration_id: id }, source: 'spree.core')
+    end
 
     def type_must_be_registered
       return if type.blank?
