@@ -154,6 +154,19 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       expect(response).to have_http_status(:created)
     end
 
+    it "names the reason when the shipping address is outside the cart's market" do
+      create(:market, :eu, store: store, countries: [create(:country, iso: 'DE', name: 'Germany')])
+
+      post :create, params: {
+        shipping_address: { first_name: 'Anna', last_name: 'Schmidt', address1: 'Unter den Linden 1', city: 'Berlin',
+                            postal_code: '10117', country_code: 'DE', phone: '555-1234' }
+      }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['message']).to include('Germany')
+      expect(json_response['error']['details']).to include('code' => 'ship_address_outside_market')
+    end
+
     it 'creates a new cart' do
       expect do
         post :create
@@ -745,6 +758,36 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       expect(json_response['error']['message']).to include('Germany')
       expect(json_response['error']['details']).to include('code' => 'ship_address_outside_market')
       expect(order.reload.ship_address).to be_nil
+    end
+
+    # The request holds the cart's row lock, so the update runs inside a
+    # transaction that still commits after the refusal.
+    context 'when a refused shipping address was already written' do
+      let(:german_address) do
+        { first_name: 'Anna', last_name: 'Schmidt', address1: 'Unter den Linden 1', city: 'Berlin',
+          postal_code: '10117', country_code: 'DE', phone: '555-1234' }
+      end
+
+      before { create(:market, :eu, store: store, countries: [create(:country, iso: 'DE', name: 'Germany')]) }
+
+      it "adds nothing to the customer's address book" do
+        expect { patch :update, params: { id: order.prefixed_id, shipping_address: german_address }, as: :json }.
+          not_to change(Spree::Address, :count)
+
+        expect(response).to have_http_status(:unprocessable_content)
+      end
+
+      it "leaves a guest's address as it was" do
+        guest_cart = create(:cart_with_line_items, store: store, customer: nil, bill_address: nil,
+                                                   ship_address: create(:address, country: country, state: us_state))
+        request.headers['Authorization'] = nil
+        request.headers['X-Spree-Token'] = guest_cart.token
+
+        patch :update, params: { id: guest_cart.prefixed_id, shipping_address: german_address }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(guest_cart.reload.ship_address.country_code).to eq('US')
+      end
     end
 
     it 'accepts shipping_address_id to use an existing address' do

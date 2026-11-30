@@ -1349,13 +1349,10 @@ export function CategorizationCard({ form }: FormCardProps) {
  */
 function MarketAvailabilityFields({ form }: FormCardProps) {
   const { t } = useTranslation()
-  const client = getApiClient()
   const { data: marketsData } = useMarkets()
   const markets = useMemo(() => marketsData?.data ?? [], [marketsData])
   const mode = useWatch({ control: form.control, name: 'market_availability' }) ?? 'all'
   const { errors } = useFormState({ control: form.control, name: 'market_ids' })
-
-  if (!client.markets) return null
 
   return (
     <div className="flex flex-col gap-3">

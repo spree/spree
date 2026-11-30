@@ -1,5 +1,11 @@
 import { expect, type Page, test } from '@playwright/test'
-import { createShippedOrder, FIXTURE_PROMO_PRODUCT, login } from './helpers'
+import {
+  adminRequest,
+  createShippedOrder,
+  FIXTURE_PROMO_PRODUCT,
+  login,
+  seedRecord,
+} from './helpers'
 
 /** One of the order page's cards, found by its title. */
 function card(page: Page, title: RegExp) {
@@ -176,6 +182,66 @@ test.describe('post-sale', () => {
     await submit.click()
 
     await expect(claims.getByText(/^resolved$/i)).toBeVisible({ timeout: 15_000 })
+  })
+
+  // The replacement picker searches every variant, so the refusal is what
+  // keeps a product out of a market that may not buy it
+  // (docs/plans/6.1-product-market-availability.md).
+  test("refuses an exchange for a product the order's market may not buy", async ({ page }) => {
+    const creds = await login(page)
+    const order = await createShippedOrder(page, creds.accessToken)
+    const markets = await adminRequest<{ data: { id: string; default: boolean }[] }>(
+      page,
+      creds,
+      'get',
+      '/markets',
+    )
+    const locations = await adminRequest<{ data: { id: string }[] }>(
+      page,
+      creds,
+      'get',
+      '/stock_locations',
+    )
+    const stamp = Date.now()
+    const name = `E2E Region Locked ${stamp}`
+    await seedRecord(page, creds, '/products', {
+      name,
+      status: 'active',
+      prices: [{ amount: '10.00', currency: 'USD' }],
+      market_availability: 'all_except',
+      market_ids: [markets.data.find((market) => market.default)?.id],
+      variants: [
+        {
+          options: [],
+          sku: `E2E-LOCKED-${stamp}`,
+          track_inventory: true,
+          stock_levels: [{ stock_location_id: locations.data[0].id, count_on_hand: 5 }],
+        },
+      ],
+    })
+
+    await page.goto(`/${creds.store_id}/orders/${order.id}`)
+    const exchanges = card(page, /^exchanges/i)
+    await expect(exchanges.getByText(/no exchanges for this order/i)).toBeVisible({
+      timeout: 15_000,
+    })
+    await exchanges.getByRole('button', { name: /new exchange/i }).click()
+
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByRole('heading', { name: /new exchange/i })).toBeVisible()
+    await dialog.getByRole('spinbutton').first().fill('1')
+    await dialog.getByRole('combobox').first().click()
+    await page.getByRole('combobox').last().fill(name)
+    await page.getByRole('option', { name: new RegExp(name) }).click()
+    await dialog.getByRole('button', { name: /new exchange/i }).click()
+
+    await expect(page.getByText(new RegExp(`${name} is not available`, 'i'))).toBeVisible({
+      timeout: 15_000,
+    })
+    await page.reload()
+    await expect(card(page, /^exchanges/i).getByText(/no exchanges for this order/i)).toBeVisible({
+      timeout: 15_000,
+    })
   })
 
   test('lists exchanges store-wide', async ({ page }) => {

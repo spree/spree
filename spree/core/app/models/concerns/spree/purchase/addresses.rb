@@ -208,6 +208,28 @@ module Spree
         true
       end
 
+      # Whether the purchase's market sells to the address's country. With no
+      # market (an order group has none), or no country to compare, there is
+      # nothing to hold it to.
+      #
+      # @param address [Spree::Address, nil]
+      # @return [Boolean]
+      def market_serves_address?(address)
+        market = try(:market)
+        return true if market.nil? || address&.country_code.blank?
+
+        market.market_countries.any? { |market_country| market_country.country_code == address.country_code }
+      end
+
+      # What the purchase is told when its ship address is outside its market.
+      # A code the country list does not know stands in for the missing name.
+      #
+      # @return [String]
+      def ship_address_outside_market_message
+        I18n.t('spree.checkout_requirements.ship_address_outside_market',
+               country: ship_address.country_name || ship_address.country_code)
+      end
+
       # Ownership-guarded writer: the id is applied only when the address is
       # one this purchase may ship to — the buyer's own book, or the book of
       # the company it is for. Anything else, including any id on a guest

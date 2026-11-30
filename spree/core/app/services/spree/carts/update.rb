@@ -10,7 +10,10 @@ module Spree
         @params = params.to_h.deep_symbolize_keys
         was_in_checkout = cart.in_checkout?
 
-        ApplicationRecord.transaction do
+        # A transaction of its own, because the API calls this holding the
+        # cart's row lock: joined to that one, a refusal below would be
+        # rescued here and the address rows it had written would still commit.
+        ApplicationRecord.transaction(requires_new: true) do
           assign_cart_attributes
           resolve_market_from_currency
           clear_shipping_address_if_outside_market
@@ -242,9 +245,12 @@ module Spree
       end
 
       # The cart resolves its market from a new currency when it saves. Doing
-      # it now lets the address checks below read the market the save will keep.
+      # it now lets the address checks below read the market the save will
+      # keep. A currency the cart already has counts too: a cart created with
+      # one market's currency and another market's country is moved to the
+      # market it is priced in, so naming the currency with an address works.
       def resolve_market_from_currency
-        cart.resolve_market_from_currency if cart.currency_changed? && !cart.skip_market_resolution
+        cart.resolve_market_from_currency if params[:currency].present? && !cart.skip_market_resolution
       end
 
       # When the market changes, clear the shipping address if its country

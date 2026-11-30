@@ -383,6 +383,16 @@ module Spree
           expect(cart.ship_address.country_code).to eq('DE')
         end
 
+        it "moves a cart priced in another market's currency to that market" do
+          cart.update_columns(currency: 'EUR')
+
+          result = described_class.call(cart: cart, params: { currency: 'EUR', shipping_address: german_address })
+
+          expect(result).to be_success
+          expect(cart.reload.market).to eq(eu_market)
+          expect(cart.ship_address.country_code).to eq('DE')
+        end
+
         # Its checkout requirements name the address; refusing every other
         # edit would leave the buyer unable to fix it.
         it 'still updates a cart that already holds one' do
