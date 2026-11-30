@@ -24051,6 +24051,8 @@ paths:
                   preferences:
                     api_key: "•••••cret"
                     account_number: '42'
+                  call_log_count:
+                  failed_call_log_count:
                 meta:
                   page: 1
                   limit: 25
@@ -24129,6 +24131,8 @@ paths:
                 preferences:
                   api_key: "•••••cret"
                   account_number:
+                call_log_count:
+                failed_call_log_count:
               schema:
                 "$ref": "#/components/schemas/Integration"
       requestBody:
@@ -24188,6 +24192,7 @@ paths:
                   description:
                   logo_url:
                   docs_url:
+                  call_log: false
                   schema:
                     type: object
                     properties:
@@ -24272,6 +24277,8 @@ paths:
                 preferences:
                   api_key: "•••••cret"
                   account_number: demo-0001
+                call_log_count:
+                failed_call_log_count:
               schema:
                 "$ref": "#/components/schemas/Integration"
       requestBody:
@@ -24289,7 +24296,7 @@ paths:
       - api_key: []
         bearer_auth: []
       description: |-
-        Runs a live connection check against the provider. Nothing is persisted; a failed check reports the seller error message.
+        Runs a live connection check against the provider. It saves no settings, though a type with a call log records the check's calls; a failed check reports the seller error message.
 
         **Required scope:** `write_integrations` (for API-key authentication).
       x-codeSamples:
@@ -24333,6 +24340,233 @@ paths:
                 error_message:
               schema:
                 "$ref": "#/components/schemas/IntegrationConnectionResult"
+  "/api/v3/admin/integrations/{integration_id}/logs":
+    get:
+      summary: List integration call logs
+      tags:
+      - Integrations
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        The calls an integration made to its service, newest first: what was
+        called, the HTTP status (or the error when nothing answered) and how long
+        it took. Fetch one call for its request and response bodies. Only
+        integrations with
+        `call_log: true` on `GET /integrations/types` record calls, and only while
+        their own logging is switched on. Entries are kept for
+        `Spree::Config.integration_log_retention_days` (30 by default).
+
+
+        **Required scope:** `read_integrations` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const { data: logs } = await client.integrations.logs.list('int_UkLWZg9DAJ', {
+            failed: true,
+          })
+      - lang: bash
+        label: Spree CLI
+        source: spree api get /integrations/{integration_id}/logs -d '{"failed":"true"}'
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: integration_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: q[failed]
+        in: query
+        required: false
+        schema:
+          type: boolean
+        description: true for calls the service refused (status 400 or above) or
+          that nothing answered; false for the rest.
+      - name: q
+        in: query
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: object
+          additionalProperties: true
+        description: Attribute filters, as `q[<attribute>_<predicate>]=value`. See
+          Filters above for the list.
+      x-mint:
+        content: |-
+          ## Filters
+
+          Filter with `q[<attribute>_<predicate>]=value`, for example `q[operation_cont]=…`. Send a list as `q[<attribute>_in][]=a&q[<attribute>_in][]=b`. [How filters work](/api-reference/admin-api/querying#which-filters-an-endpoint-accepts).
+
+          | Attribute | Kind | Predicates |
+          |---|---|---|
+          | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `operation` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
+          | `status` | Number | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+
+          **Sort by:** `created_at`, `id`, `operation`, `status`. Prefix a field with `-` to sort descending.
+      x-spree-filters:
+        table: IntegrationLog
+        sortable:
+        - created_at
+        - id
+        - operation
+        - status
+      responses:
+        '200':
+          description: call logs filtered to failures
+          content:
+            application/json:
+              example:
+                data:
+                - id: intlog_EfhxLZ9ck8
+                  operation: create_transaction
+                  status:
+                  error: Faraday::TimeoutError
+                  duration_ms: 120
+                  created_at: '2026-01-15T11:00:00.000Z'
+                - id: intlog_gbHJdmfrXB
+                  operation: create_transaction
+                  status: 400
+                  error:
+                  duration_ms: 120
+                  created_at: '2026-01-15T10:00:00.000Z'
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 2
+                  pages: 1
+                  from: 1
+                  to: 2
+                  in: 2
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/IntegrationLog"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
+        '404':
+          description: integration not found
+          content:
+            application/json:
+              example:
+                error:
+                  code: record_not_found
+                  message: Integration not found
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        '401':
+          description: unauthorized
+          content:
+            application/json:
+              example:
+                error:
+                  code: authentication_required
+                  message: Authentication required
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+  "/api/v3/admin/integrations/{integration_id}/logs/{id}":
+    get:
+      summary: Get an integration call log
+      tags:
+      - Integrations
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        One call an integration made to its service, with the request and response bodies it recorded.
+
+        **Required scope:** `read_integrations` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const log = await client.integrations.logs.get('int_UkLWZg9DAJ', 'intlog_UkLWZg9DAJ')
+      - lang: bash
+        label: Spree CLI
+        source: spree api get /integrations/{integration_id}/logs/{id}
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: integration_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: call log found
+          content:
+            application/json:
+              example:
+                id: intlog_UkLWZg9DAJ
+                operation: create_transaction
+                status: 201
+                error:
+                duration_ms: 120
+                created_at: '2026-01-15T10:00:00.000Z'
+                request:
+                  code: R123456789
+                response:
+                  totalTax: 8.88
+              schema:
+                "$ref": "#/components/schemas/IntegrationLog"
+        '404':
+          description: call log of another integration
+          content:
+            application/json:
+              example:
+                error:
+                  code: record_not_found
+                  message: Integration log not found
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
   "/api/v3/admin/maintenance_task_runs":
     get:
       summary: List maintenance task runs
@@ -71456,6 +71690,15 @@ components:
           nullable: true
         preferences:
           "$ref": "#/components/schemas/IntegrationPreferences"
+        call_log_count:
+          type: number
+          nullable: true
+          description: Calls in its call log; null when its type keeps none
+        failed_call_log_count:
+          type: number
+          nullable: true
+          description: Logged calls the service refused or nothing answered; null
+            when its type keeps none
       required:
       - id
       - name
@@ -71465,6 +71708,40 @@ components:
       - type
       - group
       - preferences
+      - call_log_count
+      - failed_call_log_count
+      x-typelizer: true
+    IntegrationLog:
+      type: object
+      properties:
+        id:
+          type: string
+        operation:
+          type: string
+          description: What the integration called, in its own words
+        status:
+          type: number
+          nullable: true
+          description: The HTTP status answered; null when nothing answered
+        error:
+          type: string
+          nullable: true
+          description: What failed when nothing answered
+        duration_ms:
+          type: number
+        created_at:
+          type: string
+        request:
+          description: The body sent; only when one call is fetched
+        response:
+          description: The body received; only when one call is fetched
+      required:
+      - id
+      - operation
+      - status
+      - error
+      - duration_ms
+      - created_at
       x-typelizer: true
     IntegrationTypeDefinition:
       type: object
@@ -71489,6 +71766,9 @@ components:
           type: string
           nullable: true
           description: Absolute URL of the integration's setup guide
+        call_log:
+          type: boolean
+          description: Whether the integration records its calls, listed at GET /integrations/{id}/logs
         schema:
           allOf:
           - "$ref": "#/components/schemas/PreferenceSchema"
@@ -71500,6 +71780,7 @@ components:
       - description
       - logo_url
       - docs_url
+      - call_log
       - schema
       x-typelizer: true
     InvitationAcceptanceLink:
@@ -94907,6 +95188,15 @@ components:
         updated_at: datetime
       associations: {}
       scopes: {}
+    IntegrationLog:
+      attributes:
+        created_at: datetime
+        id: id
+        operation: text
+        status: integer
+      associations: {}
+      scopes:
+        failed: boolean
     Invitation:
       attributes:
         created_at: datetime

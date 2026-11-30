@@ -71,6 +71,41 @@ RSpec.describe Spree::Api::V3::Admin::IntegrationsController, type: :controller 
     end
   end
 
+  describe 'call log counts' do
+    let(:logging_class) do
+      Class.new(Spree::Integration) do
+        def self.name = 'TestIntegrations::TaxService'
+        def self.call_log? = true
+      end
+    end
+
+    before do
+      stub_const('TestIntegrations::TaxService', logging_class)
+      Spree.integrations << 'TestIntegrations::TaxService'
+    end
+
+    after { Spree.integrations.delete('TestIntegrations::TaxService') }
+
+    it 'counts the calls and the failed calls of an integration that keeps a call log' do
+      integration = TestIntegrations::TaxService.create!(store: store)
+      create(:integration_log, integration: integration, status: 201)
+      create(:integration_log, integration: integration, status: 400)
+      create(:integration_log, integration: integration, status: nil, error: 'Faraday::TimeoutError')
+
+      get :show, params: { id: integration.prefixed_id }, as: :json
+
+      expect(json_response).to include('call_log_count' => 3, 'failed_call_log_count' => 2)
+    end
+
+    it 'answers null for an integration whose type keeps none' do
+      integration = TestIntegrations::Carrier.create!(store: store)
+
+      get :show, params: { id: integration.prefixed_id }, as: :json
+
+      expect(json_response).to include('call_log_count' => nil, 'failed_call_log_count' => nil)
+    end
+  end
+
   describe 'POST #create' do
     it 'creates from the wire shorthand with typed preferences' do
       post :create, params: { type: 'carrier', preferences: { api_key: 'valid-key', account_number: '123' } }, as: :json

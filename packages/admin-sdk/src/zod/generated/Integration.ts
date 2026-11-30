@@ -10,6 +10,8 @@ export const IntegrationSchema = z.object({
   type: z.string(),
   group: z.string().nullable(),
   preferences: z.record(z.string(), z.unknown()),
+  call_log_count: z.number().nullable(),
+  failed_call_log_count: z.number().nullable(),
 });
 
 export type Integration = z.infer<typeof IntegrationSchema>;

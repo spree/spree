@@ -15,9 +15,10 @@ module Spree
                    description: [:string, nullable: true],
                    logo_url: [:string, nullable: true, comment: 'Gallery logo: an absolute URL or a `data:` URI'],
                    docs_url: [:string, nullable: true, comment: "Absolute URL of the integration's setup guide"],
+                   call_log: [:boolean, comment: 'Whether the integration records its calls, listed at GET /integrations/{id}/logs'],
                    schema: [:PreferenceSchema, comment: "JSON Schema of the type's `preferences`"]
 
-          attributes :type, :name, :group, :description, :logo_url, :docs_url, :schema
+          attributes :type, :name, :group, :description, :logo_url, :docs_url, :call_log, :schema
         end
       end
     end

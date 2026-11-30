@@ -1,0 +1,67 @@
+require 'spec_helper'
+
+RSpec.describe Spree::Api::V3::Admin::Integrations::LogsController, type: :controller do
+  render_views
+
+  include_context 'API v3 Admin'
+
+  let(:integration_class) do
+    Class.new(Spree::Integration) do
+      def self.name = 'TestIntegrations::Logged'
+      def self.call_log? = true
+    end
+  end
+  let(:integration) { TestIntegrations::Logged.create!(store: store) }
+  let(:log) do
+    Spree::IntegrationLog.create!(integration: integration, operation: 'quote', status: 200, duration_ms: 12,
+                                  request: { 'lines' => 1 }, response: { 'tax' => 1 })
+  end
+
+  before do
+    stub_const('TestIntegrations::Logged', integration_class)
+    Spree.integrations << 'TestIntegrations::Logged'
+    log
+    request.headers['Authorization'] = "Bearer #{jwt_token}"
+  end
+
+  after { Spree.integrations.delete('TestIntegrations::Logged') }
+
+  def staffer_with(*permissions)
+    create(:admin_user, :without_admin_role).tap do |user|
+      create(:role_user, user: user, role: create(:role, name: "role-#{permissions.join}", permissions: permissions, resource: store))
+    end
+  end
+
+  def jwt_for(user)
+    Spree::Api::V3::TestingSupport.generate_jwt(user, audience: Spree::Api::V3::JwtAuthentication::JWT_AUDIENCE_ADMIN)
+  end
+
+  context 'as a staffer whose role grants read_integrations' do
+    let(:jwt_token) { jwt_for(staffer_with('read_integrations')) }
+
+    it 'lists the calls' do
+      get :index, params: { integration_id: integration.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(JSON.parse(response.body)['data'].pluck('id')).to eq([log.prefixed_id])
+    end
+
+    it 'opens a call with its bodies' do
+      get :show, params: { integration_id: integration.prefixed_id, id: log.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(JSON.parse(response.body)).to include('id' => log.prefixed_id, 'request' => { 'lines' => 1 })
+    end
+  end
+
+  context 'as a staffer whose role lacks it' do
+    let(:jwt_token) { jwt_for(staffer_with('read_orders')) }
+
+    # The integration itself is out of reach, so its calls are not found.
+    it 'cannot open a call' do
+      get :show, params: { integration_id: integration.prefixed_id, id: log.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:not_found)
+    end
+  end
+end

@@ -9,7 +9,10 @@ module Spree
                    name: :string,
                    group: [:string, nullable: true],
                    active: :boolean,
-                   preferences: 'Record<string, unknown>'
+                   preferences: 'Record<string, unknown>',
+                   call_log_count: [:number, nullable: true, comment: 'Calls in its call log; null when its type keeps none'],
+                   failed_call_log_count: [:number, nullable: true,
+                                           comment: 'Logged calls the service refused or nothing answered; null when its type keeps none']
 
           attributes :name, :active,
                      created_at: :iso8601, updated_at: :iso8601
@@ -23,6 +26,14 @@ module Spree
           end
 
           attribute :preferences, &:serialized_preferences
+
+          attribute :call_log_count do |integration|
+            integration.logs.count if integration.class.call_log?
+          end
+
+          attribute :failed_call_log_count do |integration|
+            integration.logs.failed.count if integration.class.call_log?
+          end
         end
       end
     end

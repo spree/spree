@@ -206,6 +206,11 @@ export type ImportRowFields = Filter.RangeFilters<'created_at' | 'updated_at'>
 export type IntegrationFields = Filter.RangeFilters<'created_at' | 'updated_at'>
   & Filter.IdFilters<'id'>
 
+export type IntegrationLogFields = Filter.RangeFilters<'created_at'>
+  & Filter.IdFilters<'id'>
+  & Filter.TextFilters<'operation'>
+  & Filter.RangeFilters<'status', number>
+
 export type InvitationFields = Filter.RangeFilters<'created_at' | 'updated_at'>
   & Filter.IdFilters<'id'>
 
@@ -1447,6 +1452,29 @@ export type IntegrationFilters = IntegrationFields
   & IntegrationFilterExtensions
 
 export type IntegrationSort = Filter.SortKey<'created_at' | 'id' | 'updated_at' | (keyof IntegrationSortExtensions & string)>
+
+/**
+ * Filters your app adds to IntegrationLog lists. Generate them with `spree filters types`,
+ * or declare them by hand in a file that has an `export`:
+ *
+ *     export {}
+ *     declare module '@spree/admin-sdk' {
+ *       interface IntegrationLogFilterExtensions { erp_id_eq?: string }
+ *     }
+ */
+export interface IntegrationLogFilterExtensions {}
+
+/** Sort fields your app adds to IntegrationLog lists, as keys: `{ erp_id: true }`. */
+export interface IntegrationLogSortExtensions {}
+
+export type IntegrationLogFilters = IntegrationLogFields
+  & {
+    failed?: boolean
+  }
+  & Filter.OrFilters
+  & IntegrationLogFilterExtensions
+
+export type IntegrationLogSort = Filter.SortKey<'created_at' | 'id' | 'operation' | 'status' | (keyof IntegrationLogSortExtensions & string)>
 
 /**
  * Filters your app adds to Invitation lists. Generate them with `spree filters types`,

@@ -39,7 +39,7 @@ module Spree
           end
 
           # POST /api/v3/admin/integrations/:id/test
-          # Live connection check; nothing is persisted.
+          # Live connection check; saves no settings, though a type with a call log records the check's calls.
           def test
             @resource = find_resource
             authorize_resource!(@resource, :update)

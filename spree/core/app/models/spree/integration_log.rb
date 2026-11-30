@@ -10,8 +10,24 @@ module Spree
     validates :operation, presence: true
 
     scope :newest_first, -> { order(created_at: :desc, id: :desc) }
+    # A call the service refused, or one nothing answered. Two-state (see
+    # Spree::Base.ransack_flag): the false side is the calls it answered
+    # below 400.
+    scope :failed, lambda { |*values|
+      case Spree::Base.ransack_flag(*values)
+      when true then where(status: nil).or(where(status: 400..))
+      when false then where(status: ...400)
+      else all
+      end
+    }
 
     self.whitelisted_ransackable_attributes = %w[operation status created_at]
+    self.whitelisted_ransackable_scopes = %w[failed]
+    self.ransackable_scope_types = { 'failed' => 'boolean' }
+
+    def self.ransackable_scopes_skip_sanitize_args
+      %i[failed]
+    end
 
     def readonly?
       persisted?

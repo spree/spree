@@ -91,6 +91,8 @@ import type {
   ImportRowSort,
   ImportSort,
   IntegrationFilters,
+  IntegrationLogFilters,
+  IntegrationLogSort,
   IntegrationSort,
   InvitationFilters,
   InvitationSort,
@@ -668,6 +670,7 @@ import type {
   ImportRow,
   Integration,
   IntegrationConnectionResult,
+  IntegrationLog,
   IntegrationTypeDefinition,
   Invitation,
   InvitationAcceptanceLink,
@@ -3080,9 +3083,31 @@ export class AdminClient {
     types: (options?: RequestOptions): Promise<{ data: IntegrationTypeDefinition[] }> =>
       this.request<{ data: IntegrationTypeDefinition[] }>('GET', '/integrations/types', options),
 
-    /** Live connection check; nothing is persisted. */
+    /** Live connection check; saves no settings, though a type with a call log records the check's calls. */
     test: (id: string, options?: RequestOptions): Promise<IntegrationConnectionResult> =>
       this.request<IntegrationConnectionResult>('POST', `/integrations/${id}/test`, options),
+
+    /**
+     * The calls an integration recorded to its service, newest first, and one
+     * call with its request and response. Calls are recorded only while its
+     * type has `call_log: true` and its logging is on.
+     */
+    logs: {
+      /** A page of calls, without their bodies. */
+      list: (
+        id: string,
+        params?: ListParams<IntegrationLogFilters, IntegrationLogSort>,
+        options?: RequestOptions,
+      ): Promise<PaginatedResponse<IntegrationLog>> =>
+        this.request<PaginatedResponse<IntegrationLog>>('GET', `/integrations/${id}/logs`, {
+          ...options,
+          params: params ? transformListParams(params) : undefined,
+        }),
+
+      /** One call, with the request and response bodies it recorded. */
+      get: (id: string, logId: string, options?: RequestOptions): Promise<IntegrationLog> =>
+        this.request<IntegrationLog>('GET', `/integrations/${id}/logs/${logId}`, options),
+    },
   }
 
   // ============================================

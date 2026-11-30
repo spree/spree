@@ -19,4 +19,24 @@ RSpec.describe Spree::IntegrationLog, type: :model do
 
     expect(integration.logs.newest_first).to eq([newer, older])
   end
+
+  it 'counts refused and unanswered calls as failed' do
+    ok = create(:integration_log, integration: integration, status: 201)
+    refused = create(:integration_log, integration: integration, status: 400)
+    unanswered = create(:integration_log, integration: integration, status: nil, error: 'Faraday::TimeoutError')
+
+    expect(described_class.failed).to contain_exactly(refused, unanswered)
+    expect(described_class.failed).not_to include(ok)
+  end
+
+  it 'filters either side through Ransack' do
+    ok = create(:integration_log, integration: integration, status: 201)
+    refused = create(:integration_log, integration: integration, status: 400)
+    unanswered = create(:integration_log, integration: integration, status: nil, error: 'Faraday::TimeoutError')
+
+    expect(described_class.ransack(failed: 'true').result).to contain_exactly(refused, unanswered)
+    expect(described_class.ransack(failed: 'false').result).to contain_exactly(ok)
+    expect(described_class.ransack(failed: ['true']).result).to contain_exactly(refused, unanswered)
+    expect(described_class.ransack(failed: %w[true false]).result).to contain_exactly(ok, refused, unanswered)
+  end
 end
