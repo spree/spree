@@ -364,6 +364,23 @@ RSpec.describe Spree::Export, :job, type: :model do
       expect(malicious_row[0]).to eq('\'=HYPERLINK("https://evil.example","Click")')
       expect(malicious_row[1]).to eq("'+1-555-EVIL")
     end
+
+    it 'prefixes a formula a shopper typed into a checkout custom field' do
+      gift_message = create(:custom_field_definition, :for_order, store: store, namespace: 'checkout', key: 'gift_message',
+                                                                  storefront_writable: true)
+      order = create(:completed_order_with_totals, store: store)
+      order.update!(storefront_custom_field_values: [{ key: 'checkout.gift_message', value: '=HYPERLINK("https://evil.example","Open")' }])
+
+      order_export = build(:order_export, store: store, user: user, format: 'csv')
+      order_export.save!
+      order_export.generate
+
+      rows = CSV.parse(order_export.attachment.download, headers: true)
+      cells = rows.filter_map { |row| row["custom_field.#{gift_message.full_key}"] }
+
+      expect(cells).to all(eq('\'=HYPERLINK("https://evil.example","Open")'))
+      expect(cells).not_to be_empty
+    end
   end
 
   describe '#normalize_search_params' do

@@ -1,3 +1,14 @@
+## 2026-11-30: Shoppers write line item custom fields; product types say which products take them
+
+**Context:** The custom fields roadmap let shoppers write order and customer fields and left per-line input (an engraving, a monogram) to line item `metadata`. A check of the code showed `metadata` does not serve it: two adds of one variant with different text merge into one line and the second text wins, the Store API never returns line metadata, neither the dashboard nor the seller order line shows it, and nothing validates it. Shopify, Medusa, Saleor and Vendure all keep differing lines apart and show the value to staff.
+
+**Decision:** Line item definitions can be `storefront_writable` (Part 9 of the roadmap, 6.1). A product type's custom field list also takes these definitions, and a line accepts a field only when its product's type lists it. A required field is a `custom_field_required` checkout requirement naming the line; adding to the cart is never refused for it. Lines whose shopper-written values differ are separate lines. A field never changes a price. Line item `metadata` stays write-only on the Store API.
+
+Rejected: letting the storefront decide which products show a field, which rules out a server-side `required` and lets any client attach a field to any product. Also rejected: a field list on each product, a new table that does not scale over a catalog. Also rejected: refusing an add to cart that lacks a required value, which breaks quick add, reorder and agents. Also rejected: a surcharge on a field, which touches pricing, tax, promotions and refunds.
+
+**Consequences:** A cart or an order can hold several lines of one variant, so no code may assume one line per variant; quantity rules and stock checks total across lines. A product without a type takes no line item fields. A requirement gains an optional `line_item_id`. Product types gain a second kind of field, enforced where product fields are advisory, and still have no Store API resource.
+
+**Plans amended:** `6.0-6.1-custom-fields-roadmap.md` (Line item fields, Part 9, Constraints), `6.0-product-types.md` (amendment note).
 ## 2026-11-30: A cart ships only to the countries of its own market
 
 **Context:** Product market availability is checked against the cart's market, which the buyer picks through `x-spree-country` or `market_id`. Nothing tied the shipping address to that market: only the saved-address picker and a `market_id` change looked at the market's countries. A cart in a market that sells a product could ship it to a country whose market excludes it.
@@ -21,6 +32,16 @@ Rejected: component lines tied by a group record, because every cart mutation, p
 **Amended 2026-11-29:** A bundle offer follows the promotion exclusions from #15285: a product that is never discounted cannot be an item, and an excluded line counts towards no set. The offer's promotion always requires all of its rules. A variant appears once in a kit, as a fixed component or as an option of one slot, so derived availability stays exact. A variant becomes a kit only when it holds no stock and no reservations.
 
 **Plans amended:** none. New: `6.3-kits.md`, `6.3-bundle-offers.md`.
+
+## 2026-11-27: Shopper custom field writes — where required is enforced, and what the first pull request covers
+
+**Context:** Part 3 of the custom fields roadmap lets shoppers write order and customer fields. Three flows create a customer account (Store self-registration, the checkout account box and company invitation acceptance), and only one of them renders the fields. The plan also listed the storefront checkout with the API work, but the storefront lives in its own repository.
+
+**Decision:** Only `POST /store/customers` refuses a missing required storefront-writable customer field. The other two flows create the account without the fields, and an account update cannot blank a required one. The Part 3 pull request ships the API, the SDKs, the admin dashboard and the seller panel (a read-only list of the fields on the seller order page); the storefront form follows in spree/storefront.
+
+**Consequences:** An account created from checkout or an invitation can lack a required customer field until the shopper fills it in. Shoppers cannot fill fields in on the reference storefront until its follow-up ships, though the API and the SDK support it.
+
+**Plans amended:** `6.0-6.1-custom-fields-roadmap.md` (Shopper writes).
 
 ## 2026-11-27: Custom field text definitions take a regex rule
 

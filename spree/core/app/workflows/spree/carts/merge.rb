@@ -46,6 +46,7 @@ module Spree
           run_hooks :after_items_moved
           step :destroy_absorbed_line_items
           step :associate_customer
+          step :carry_custom_fields
           step :destroy_drained_cart
         end
 
@@ -141,6 +142,22 @@ module Spree
 
       def associate_customer
         cart.associate_customer!(customer) if customer && cart.customer.blank?
+      end
+
+      # What the shopper filled in on a cart about to be destroyed moves with
+      # them. Where both carts answer a field the newer answer wins: the cart
+      # folded in is usually the one they were just typing into.
+      def carry_custom_fields
+        return unless other_cart.line_items.reload.empty?
+
+        kept = cart.custom_fields.unscope(:includes).pluck(:custom_field_definition_id, :updated_at).to_h
+        moving = other_cart.custom_fields.unscope(:includes).pluck(:id, :custom_field_definition_id, :updated_at).
+                 select { |_id, definition_id, updated_at| kept[definition_id].nil? || updated_at > kept[definition_id] }
+        return if moving.empty?
+
+        cart.custom_fields.unscope(:includes).where(custom_field_definition_id: moving.map(&:second)).delete_all
+        Spree::CustomField.where(id: moving.map(&:first)).update_all(resource_id: cart.id)
+        cart.reset_custom_fields
       end
 
       def destroy_drained_cart

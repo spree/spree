@@ -602,6 +602,8 @@
         "set_up": "设置自定义字段",
         "values_save_partial_failed": "部分自定义字段无法保存：{{fields}}",
         "values_saved": "自定义字段已保存",
+        "customer_input": "由顾客填写",
+        "customer_input_hint": "由顾客在店面填写",
         "required_field_hint": "必填",
         "values_invalid": "保存前请修正以下自定义字段：{{fields}}",
         "definitions_check_failed": "无法检查自定义字段。请重新保存。",
@@ -1520,6 +1522,11 @@
         "storefront_visible": {
           "column_label": "网店",
           "label": "在网店中显示"
+        },
+        "storefront_writable": {
+          "help_customer": "在注册时和顾客账户中填写。该字段必须在店面中可见。",
+          "help_order": "在结账时填写，并随订单保存。该字段必须在店面中可见。",
+          "label": "由顾客填写"
         },
         "validations": {
           "title": "验证",

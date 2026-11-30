@@ -68,6 +68,44 @@ test.describe('custom field definitions', () => {
     await expect(rowButton(page, updated)).toBeVisible({ timeout: 15_000 })
   })
 
+  test('lets customers fill in an order field, only while it is visible on the storefront', async ({
+    page,
+  }) => {
+    const creds = await login(page)
+    await gotoIndex(page, PATH(creds.store_id), CTA)
+
+    const suffix = Date.now()
+    const label = `E2E Checkout Field ${suffix}`
+
+    await page.getByRole('button', { name: CTA }).click()
+    // A product field has no shopper input.
+    await expect(page.getByRole('switch', { name: /customers fill this in/i })).toHaveCount(0)
+
+    await page.locator('#cfd-resource-type').click()
+    await page.getByRole('option', { name: /^orders$/i }).click()
+    const writable = page.getByRole('switch', { name: /customers fill this in/i })
+    await expect(writable).toBeDisabled()
+
+    const visible = page.getByRole('switch', { name: /visible on storefront/i })
+    await visible.click()
+    await writable.click()
+    await expect(writable).toBeChecked()
+    // Hiding the field from the storefront takes shopper input away with it.
+    await visible.click()
+    await expect(writable).not.toBeChecked()
+    await visible.click()
+    await writable.click()
+
+    await page.getByLabel(/^label$/i).fill(label)
+    await page.getByLabel(/^key$/i).fill(`checkout_${suffix}`)
+    await page.getByRole('button', { name: /create custom field/i }).click()
+    await expect(rowButton(page, label)).toBeVisible({ timeout: 15_000 })
+
+    await rowButton(page, label).click()
+    await expect(page.getByRole('heading', { name: label })).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole('switch', { name: /customers fill this in/i })).toBeChecked()
+  })
+
   test('deletes a definition', async ({ page }) => {
     const creds = await login(page)
     await gotoIndex(page, PATH(creds.store_id), CTA)
@@ -196,6 +234,58 @@ test.describe('custom field definitions', () => {
     await page.reload()
     await expandCustomFieldsCard(page)
     await expect(customFields.getByText('Gold')).toBeVisible({ timeout: 15_000 })
+  })
+
+  test('a field customers fill in is marked on the customer, and a staff field is not', async ({
+    page,
+  }) => {
+    const creds = await login(page)
+    await gotoIndex(page, PATH(creds.store_id), CTA)
+
+    const suffix = Date.now()
+    const staffLabel = `E2E Staff Note ${suffix}`
+    await createDefinition(page, {
+      label: staffLabel,
+      key: `staff_note_${suffix}`,
+      appliesTo: /^customers$/i,
+    })
+    await expect(rowButton(page, staffLabel)).toBeVisible({ timeout: 15_000 })
+
+    const customerLabel = `E2E Birthday ${suffix}`
+    await page.getByRole('button', { name: CTA }).click()
+    await page.locator('#cfd-resource-type').click()
+    await page.getByRole('option', { name: /^customers$/i }).click()
+    await page.getByRole('switch', { name: /visible on storefront/i }).click()
+    await page.getByRole('switch', { name: /customers fill this in/i }).click()
+    await page.getByLabel(/^label$/i).fill(customerLabel)
+    await page.getByLabel(/^key$/i).fill(`birthday_${suffix}`)
+    await page.getByRole('button', { name: /create custom field/i }).click()
+    await expect(rowButton(page, customerLabel)).toBeVisible({ timeout: 15_000 })
+
+    const email = `e2e-cf-from-customer-${suffix}@example.com`
+    await page.goto(`/${creds.store_id}/customers`)
+    await page.getByRole('button', { name: /new customer/i }).click()
+    await page.locator('#email').fill(email)
+    await page.getByRole('button', { name: /^create customer$/i }).click()
+    await expect(page.getByRole('heading', { name: email })).toBeVisible({ timeout: 15_000 })
+
+    await expandCustomFieldsCard(page)
+    const customFields = page
+      .locator('[data-slot="card"]')
+      .filter({ has: page.locator('[data-slot="card-title"]', { hasText: /^custom fields$/i }) })
+    const row = (label: string) => customFields.locator('dt').filter({ hasText: label })
+    await expect(row(customerLabel).getByText(/^from customer$/i)).toBeVisible({ timeout: 15_000 })
+    await row(customerLabel)
+      .getByRole('button', { name: /^from customer$/i })
+      .hover()
+    await expect(page.getByText(/the customer fills this in on the storefront/i)).toBeVisible()
+    await expect(row(staffLabel)).toBeVisible()
+    await expect(row(staffLabel).getByText(/^from customer$/i)).toHaveCount(0)
+
+    // The mark stays beside the field while staff edit it, without renaming the input.
+    await customFields.getByRole('button', { name: /^edit$/i }).click()
+    await expect(customFields.getByLabel(new RegExp(`^${customerLabel}$`, 'i'))).toBeVisible()
+    await expect(customFields.getByText(/^from customer$/i)).toHaveCount(1)
   })
 
   test('a choice field and a length rule are offered on a customer and checked before saving', async ({

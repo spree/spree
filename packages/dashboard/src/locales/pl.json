@@ -614,6 +614,8 @@
         "set_up": "Skonfiguruj pola niestandardowe",
         "values_save_partial_failed": "Niektórych pól niestandardowych nie udało się zapisać: {{fields}}",
         "values_saved": "Pola niestandardowe zapisane",
+        "customer_input": "Od klienta",
+        "customer_input_hint": "Klient wypełnia to pole w sklepie",
         "required_field_hint": "Wymagane",
         "values_invalid": "Popraw te pola niestandardowe przed zapisem: {{fields}}",
         "definitions_check_failed": "Nie udało się sprawdzić pól niestandardowych. Spróbuj zapisać ponownie.",
@@ -1543,6 +1545,11 @@
         "storefront_visible": {
           "column_label": "Sklep",
           "label": "Widoczne w sklepie"
+        },
+        "storefront_writable": {
+          "help_customer": "Pytamy o nie przy rejestracji i na koncie klienta. Pole musi być widoczne w sklepie.",
+          "help_order": "Pytamy o nie przy składaniu zamówienia i zapisujemy w zamówieniu. Pole musi być widoczne w sklepie.",
+          "label": "Wypełniane przez klientów"
         },
         "validations": {
           "title": "Walidacja",

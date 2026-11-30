@@ -604,6 +604,8 @@
         "set_up": "カスタムフィールドを設定",
         "values_save_partial_failed": "一部のカスタムフィールドを保存できませんでした: {{fields}}",
         "values_saved": "カスタムフィールドを保存しました",
+        "customer_input": "顧客が入力",
+        "customer_input_hint": "顧客がストアフロントで入力する項目です",
         "required_field_hint": "必須",
         "values_invalid": "保存する前に次のカスタムフィールドを修正してください: {{fields}}",
         "definitions_check_failed": "カスタムフィールドを確認できませんでした。もう一度保存してください。",
@@ -1525,6 +1527,11 @@
         "storefront_visible": {
           "column_label": "ストア",
           "label": "ストアに表示"
+        },
+        "storefront_writable": {
+          "help_customer": "登録時と顧客アカウントで入力を求めます。ストアフロントで表示されるフィールドである必要があります。",
+          "help_order": "チェックアウト時に入力を求め、注文に保存されます。ストアフロントで表示されるフィールドである必要があります。",
+          "label": "顧客が入力"
         },
         "validations": {
           "title": "検証",
