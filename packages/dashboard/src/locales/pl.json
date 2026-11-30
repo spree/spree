@@ -6457,6 +6457,7 @@
     },
     "tax_providers": {
       "limitations_title": "{{name}} nie obsługuje",
+      "setup_issues_title": "{{name}} nie obliczy podatku, dopóki tego nie poprawisz",
       "unavailable_option": "{{name}} (nieskonfigurowany)",
       "use_default": "Użyj domyślnego mechanizmu",
       "use_default_named": "Domyślny ({{name}})"

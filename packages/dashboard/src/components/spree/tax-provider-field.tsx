@@ -1,3 +1,4 @@
+import type { TaxProviderNotice } from '@spree/admin-sdk'
 import {
   Alert,
   AlertDescription,
@@ -54,6 +55,7 @@ export function TaxProviderField<T extends TaxProviderFormShape>({
         // whose limits apply.
         const effective = selected ?? defaultProvider
         const unsupported = effective?.unsupported_capabilities ?? []
+        const setupIssues = effective?.setup_issues ?? []
 
         return (
           <Field>
@@ -87,27 +89,62 @@ export function TaxProviderField<T extends TaxProviderFormShape>({
             </Select>
             <FieldDescription>{t('admin.fields.market.tax_provider.help')}</FieldDescription>
 
-            {unsupported.length > 0 && (
-              <Alert variant="warning" className="mt-1">
-                <TriangleAlertIcon />
-                <AlertTitle>
-                  {t('admin.tax_providers.limitations_title', { name: effective?.name ?? '' })}
-                </AlertTitle>
-                <AlertDescription>
-                  <ul className="flex list-disc flex-col gap-1 pl-4">
-                    {unsupported.map((capability) => (
-                      <li key={capability.key}>
-                        {capability.label}
-                        {capability.description ? ` — ${capability.description}` : ''}
-                      </li>
-                    ))}
-                  </ul>
-                </AlertDescription>
-              </Alert>
-            )}
+            <NoticeAlert
+              title={t('admin.tax_providers.limitations_title', { name: effective?.name ?? '' })}
+              notices={unsupported}
+            />
+            <NoticeAlert
+              title={t('admin.tax_providers.setup_issues_title', { name: effective?.name ?? '' })}
+              notices={setupIssues}
+            />
           </Field>
         )
       }}
     />
   )
+}
+
+/** A warning listing what the chosen engine reports; nothing when it reports nothing. */
+function NoticeAlert({ title, notices }: { title: string; notices: TaxProviderNotice[] }) {
+  if (notices.length === 0) return null
+
+  return (
+    <Alert variant="warning" className="mt-1">
+      <TriangleAlertIcon />
+      <AlertTitle>{title}</AlertTitle>
+      <AlertDescription>
+        <ul className="flex list-disc flex-col gap-1 pl-4">
+          {notices.map((notice) => (
+            <li key={notice.key}>
+              <HighlightedLabel label={notice.label} highlights={notice.highlights} />
+              {notice.description ? ` — ${notice.description}` : ''}
+            </li>
+          ))}
+        </ul>
+      </AlertDescription>
+    </Alert>
+  )
+}
+
+/** Each highlight's first occurrence in bold, so a name that is also a word of the sentence stays plain there. */
+function HighlightedLabel({ label, highlights }: { label: string; highlights?: string[] }) {
+  // Longest first, so one name inside another stays whole.
+  const parts = [...new Set(highlights?.filter(Boolean) ?? [])].sort((a, b) => b.length - a.length)
+  if (parts.length === 0) return label
+
+  const pattern = new RegExp(`(${parts.map(escapeRegExp).join('|')})`)
+  const bolded = new Set<string>()
+  let offset = 0
+  return label.split(pattern).map((piece) => {
+    const start = offset
+    offset += piece.length
+    if (!parts.includes(piece) || bolded.has(piece)) return piece
+
+    bolded.add(piece)
+    return <strong key={start}>{piece}</strong>
+  })
+}
+
+function escapeRegExp(text: string) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }

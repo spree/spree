@@ -6389,6 +6389,7 @@
     },
     "tax_providers": {
       "limitations_title": "{{name}} deckt Folgendes nicht ab",
+      "setup_issues_title": "{{name}} kann erst Steuern berechnen, wenn dies behoben ist",
       "unavailable_option": "{{name}} (nicht eingerichtet)",
       "use_default": "Standardberechnung verwenden",
       "use_default_named": "Standard ({{name}})"

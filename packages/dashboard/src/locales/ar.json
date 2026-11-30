@@ -6434,6 +6434,7 @@
     },
     "tax_providers": {
       "limitations_title": "{{name}} لا يغطي",
+      "setup_issues_title": "لا يمكن لـ {{name}} حساب الضريبة حتى يتم إصلاح ذلك",
       "unavailable_option": "{{name}} (غير مُعد)",
       "use_default": "استخدام المحرك الافتراضي",
       "use_default_named": "الافتراضي ({{name}})"
