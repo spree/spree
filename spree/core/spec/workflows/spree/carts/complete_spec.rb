@@ -585,6 +585,16 @@ module Spree
 
         expect(order.reload.get_custom_field('checkout.gift_message').value).to eq('Happy birthday')
       end
+
+      it "carries what the shopper wrote on each line onto the order's copy of it" do
+        definition = create(:custom_field_definition, :for_line_item, store: ready_cart.store, namespace: 'custom')
+        ready_cart.line_items.first.set_custom_field(definition, 'Anna')
+
+        order = described_class.call(cart: ready_cart).value
+
+        expect(order.reload.line_items.first.get_custom_field('custom.engraving').value).to eq('Anna')
+        expect(ready_cart.line_items.first.custom_fields.count).to eq(1)
+      end
     end
 
     describe 'the buyer purchase order' do

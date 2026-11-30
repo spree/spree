@@ -9,6 +9,8 @@ module Spree
     # Associations
     #
     has_many :custom_fields, class_name: 'Spree::CustomField', dependent: :destroy
+    # A deleted field leaves the product types that listed it.
+    has_many :product_type_custom_field_definitions, class_name: 'Spree::ProductTypeCustomFieldDefinition', dependent: :destroy
 
     #
     # Validations
@@ -156,11 +158,12 @@ module Spree
     end
 
     # What shoppers may write: an order's fields at checkout, a customer's at
-    # registration and from their account.
+    # registration and from their account, and a line item's when they buy a
+    # product whose type lists the field.
     #
     # @return [Array<String>] class names
     def self.storefront_writable_resource_types
-      ['Spree::Order', Spree.customer_class.to_s]
+      ['Spree::Order', Spree.customer_class.to_s, 'Spree::LineItem']
     end
 
     # Returns the full key with namespace

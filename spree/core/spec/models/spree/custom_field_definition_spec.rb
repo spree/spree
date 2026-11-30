@@ -168,9 +168,11 @@ RSpec.describe Spree::CustomFieldDefinition, type: :model do
       expect(described_class.new.storefront_writable).to be(false)
     end
 
-    it 'is allowed on order and customer fields that shoppers can see' do
+    it 'is allowed on order, customer and line item fields that shoppers can see' do
       expect(build(:custom_field_definition, :for_order, storefront_writable: true)).to be_valid
       expect(build(:custom_field_definition, :for_user, storefront_writable: true)).to be_valid
+      expect(build(:custom_field_definition, :for_line_item)).to be_valid
+      expect(described_class.enabled_resource_types).to include(a_hash_including(resource_type: 'line_item', storefront_writable: true))
     end
 
     it 'is refused on other resources' do

@@ -28534,6 +28534,10 @@ components:
         thumbnail_url:
           type: string
           nullable: true
+        custom_fields:
+          type: array
+          items:
+            "$ref": "#/components/schemas/CustomField"
       required:
       - id
       - name

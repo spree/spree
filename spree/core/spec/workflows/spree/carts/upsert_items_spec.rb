@@ -360,6 +360,71 @@ module Spree
       end
     end
 
+    describe 'fields customers fill in' do
+      let(:product_type) { create(:product_type, store: store) }
+      let!(:engraving) { create(:custom_field_definition, :for_line_item, store: store, namespace: 'custom') }
+      let(:engraved) { [{ key: 'custom.engraving', value: 'Anna' }] }
+
+      before do
+        product_type.product_type_custom_field_definitions.create!(custom_field_definition: engraving)
+        variant.product.update!(product_type: product_type)
+      end
+
+      it "sets the quantity of the variant's line holding the same values, and adds a line for others" do
+        line = create(:line_item, cart: cart, order: nil, variant: variant)
+        line.set_custom_field(engraving, 'Anna')
+
+        result = described_class.call(cart: cart, items: [
+          { variant_id: variant.prefixed_id, quantity: 3, custom_fields: engraved },
+          { variant_id: variant.prefixed_id, quantity: 1, custom_fields: [{ key: 'custom.engraving', value: 'Ben' }] }
+        ])
+
+        expect(result).to be_success
+        expect(line.reload.quantity).to eq(3)
+        expect(cart.reload.line_items.count).to eq(2)
+      end
+
+      it 'changes the values of the line an entry names in place' do
+        line = create(:line_item, cart: cart, order: nil, variant: variant)
+        create(:line_item, cart: cart, order: nil, variant: variant).set_custom_field(engraving, 'Anna')
+
+        result = described_class.call(cart: cart, items: [{ line_item_id: line.id, quantity: 2, custom_fields: engraved }])
+
+        expect(result).to be_success
+        expect(line.reload.quantity).to eq(2)
+        expect(line.get_custom_field('custom.engraving').value).to eq('Anna')
+        expect(cart.reload.line_items.count).to eq(2)
+      end
+
+      it 'refuses the batch over a field the product does not take, keyed to the entry' do
+        result = described_class.call(cart: cart, items: [
+          { variant_id: variant2.prefixed_id, quantity: 1 },
+          { variant_id: variant2.prefixed_id, quantity: 1, custom_fields: engraved }
+        ])
+
+        expect(result).to be_failure
+        expect(result.error.value.details[:'items[1].custom_fields.custom.engraving']).to include(a_hash_including(error: :not_taken_by_product))
+      end
+
+      it "counts the variant's other lines towards its quantity rules" do
+        create(:line_item, cart: cart, order: nil, variant: variant, quantity: 2).set_custom_field(engraving, 'Anna')
+        allow(cart).to receive(:quantity_rule_violation).and_call_original
+
+        described_class.call(cart: cart, items: [{ variant_id: variant.prefixed_id, quantity: 3 }])
+
+        expect(cart).to have_received(:quantity_rule_violation).with(variant, 5)
+      end
+
+      it 'removes only the line an entry names' do
+        plain = create(:line_item, cart: cart, order: nil, variant: variant)
+        engraved_line = create(:line_item, cart: cart, order: nil, variant: variant)
+        engraved_line.set_custom_field(engraving, 'Anna')
+
+        expect(described_class.call(cart: cart, items: [{ line_item_id: engraved_line.id, quantity: 0 }])).to be_success
+        expect(cart.reload.line_items).to eq([plain])
+      end
+    end
+
     # Emptying a cart the gateway already took money for left it unable to
     # complete, so the payment webhook could never place the order and the
     # buyer stayed charged without one (SANDBOX-V2-1Y).

@@ -1,7 +1,7 @@
 module Spree
   module Orders
-    # Draft-order line item update: quantity, metadata and the negotiated
-    # unit price in one place. Recalculates the order only when money moved —
+    # Draft-order line item update: quantity, metadata, custom fields and the
+    # negotiated unit price in one place. Recalculates the order only when money moved —
     # metadata-only edits carry no money impact. Unlike the cart side
     # (Carts::SetQuantity), drafts hold no checkout stock reservations, so
     # there is nothing to re-reserve here.
@@ -17,7 +17,9 @@ module Spree
       # Distinguishes "price not passed" from the explicit +price: nil+ revert.
       PRICE_NOT_PROVIDED = Object.new.freeze
 
-      def call(order:, line_item:, quantity: nil, metadata: nil, price: PRICE_NOT_PROVIDED)
+      # @param custom_fields [Array<Hash>, nil] `[{ custom_field_definition_id:, value: }]`, written
+      #   with staff rules: any of the line item's fields, `required` advisory. A blank value removes one.
+      def call(order:, line_item:, quantity: nil, metadata: nil, price: PRICE_NOT_PROVIDED, custom_fields: nil)
         price_provided = !price.equal?(PRICE_NOT_PROVIDED)
 
         if price_provided && order.completed?
@@ -27,6 +29,7 @@ module Spree
         attributes = {}
         attributes[:quantity] = quantity unless quantity.nil?
         attributes[:metadata] = metadata unless metadata.nil?
+        attributes[:custom_fields] = custom_fields unless custom_fields.nil?
 
         if price_provided && !price.nil?
           manual_price = parse_manual_price(price)
@@ -54,6 +57,11 @@ module Spree
         end
 
         success(line_item)
+      rescue ActiveRecord::RecordInvalid => e
+        # A refused custom field, reported on the line under its place in the request.
+        raise unless e.record == line_item
+
+        failure(line_item)
       end
 
       private

@@ -148,6 +148,15 @@ module Spree
 
         expandable_custom_fields
 
+        # What customers fill in when buying this product (an engraving, a
+        # gift note), in the order its type lists them. `required` in each
+        # field's rules says whether this product requires it.
+        typelize line_item_fields: [:CustomFieldDefinition, multi: true, comment: 'What a customer fills in per line, sent as `custom_fields` on add']
+        many :line_item_fields,
+             source: proc { line_item_custom_field_definitions },
+             resource: proc { Spree.api.custom_field_definition_serializer },
+             if: proc { expand?('line_item_fields') }
+
         typelize prior_price: ['PriceHistory', nullable: true],
                  seller_id: [:string, nullable: true]
 

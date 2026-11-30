@@ -262,8 +262,13 @@ module Spree
         # Custom fields on their purchases go too: what the shopper typed at
         # checkout is about them, and so can be what staff wrote beside it.
         # Before the scrub, which changes the email a guest purchase is found by.
-        [Spree::Order, Spree::Cart].each do |model|
-          Spree::CustomField.where(resource_type: model.polymorphic_name, resource_id: owned_purchases(model).select(:id)).delete_all
+        # Their lines stay, for the order history, but lose what was typed on
+        # them: an engraving is often a name.
+        { Spree::Order => :order_id, Spree::Cart => :cart_id }.each do |model, line_item_owner_column|
+          purchase_ids = owned_purchases(model).select(:id)
+          Spree::CustomField.where(resource_type: model.polymorphic_name, resource_id: purchase_ids).delete_all
+          line_item_ids = Spree::LineItem.where(line_item_owner_column => purchase_ids).select(:id)
+          Spree::CustomField.where(resource_type: Spree::LineItem.polymorphic_name, resource_id: line_item_ids).delete_all
         end
 
         # Orders carry a staff-written note that carts have no column for, so

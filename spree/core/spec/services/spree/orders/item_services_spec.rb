@@ -27,6 +27,31 @@ RSpec.describe 'draft order item services' do
     expect(line_item.quantity).to eq(3)
   end
 
+  it "corrects a line's custom fields with staff rules, and reports a refused value on the line" do
+    Spree::Orders::AddItem.call(order: order, variant: variant, quantity: 1)
+    line_item = order.line_items.sole
+    engraving = create(:custom_field_definition, :for_line_item, store: order.store, validations: { required: true, max: 5 })
+    staff_note = create(:custom_field_definition, store: order.store, resource_type: 'Spree::LineItem', key: 'packing_note')
+
+    result = Spree::Orders::UpdateItem.call(order: order, line_item: line_item, custom_fields: [
+      { custom_field_definition_id: engraving.prefixed_id, value: 'Anna' },
+      { custom_field_definition_id: staff_note.prefixed_id, value: 'Gift box' }
+    ])
+    expect(result).to be_success
+    expect(line_item.reload.custom_fields.map(&:value)).to contain_exactly('Anna', 'Gift box')
+
+    blanked = Spree::Orders::UpdateItem.call(
+      order: order, line_item: line_item, custom_fields: [{ custom_field_definition_id: engraving.prefixed_id, value: '' }]
+    )
+    expect(blanked).to be_success
+
+    refused = Spree::Orders::UpdateItem.call(
+      order: order, line_item: line_item, custom_fields: [{ custom_field_definition_id: engraving.prefixed_id, value: 'Annabelle' }]
+    )
+    expect(refused).to be_failure
+    expect(line_item.errors.attribute_names).to include(:'custom_fields[0].value')
+  end
+
   it 'adds items to a draft order' do
     result = Spree::Orders::AddItem.call(order: order, variant: variant, quantity: 2)
 

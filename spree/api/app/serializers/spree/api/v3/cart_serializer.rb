@@ -85,7 +85,8 @@ module Spree
         typelize({ step: [:string, comment: 'Checkout step this requirement belongs to, e.g. payment'],
                    field: [:string, comment: 'Field that needs to be satisfied'],
                    code: [:string, comment: 'Machine-readable requirement code, e.g. order_minimum_not_met'],
-                   message: [:string, comment: 'Human-readable requirement message'] },
+                   message: [:string, comment: 'Human-readable requirement message'],
+                   line_item_id: [:string, optional: true, comment: 'The line this requirement is about, when it is about one line'] },
                  multi: true, comment: 'What is still missing before the cart can be completed')
         attribute :requirements do |order|
           # 5.6 storefronts matched the delivery requirement by its field, so

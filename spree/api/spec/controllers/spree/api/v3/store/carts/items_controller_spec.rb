@@ -317,6 +317,83 @@ RSpec.describe Spree::Api::V3::Store::Carts::ItemsController, type: :controller 
     end
   end
 
+  describe 'fields customers fill in' do
+    let(:product_type) { create(:product_type, store: store) }
+    let(:product) { create(:product, store: store, product_type: product_type, name: 'Signet ring') }
+    let!(:engraving) { create(:custom_field_definition, :for_line_item, store: store, namespace: 'custom', validations: { max: 12 }) }
+
+    before { product_type.product_type_custom_field_definitions.create!(custom_field_definition: engraving, required: true) }
+
+    def add(value)
+      post :create, params: { cart_id: order.prefixed_id, variant_id: variant.prefixed_id, quantity: 1,
+                              custom_fields: [{ key: 'custom.engraving', value: value }], expand: 'items.custom_fields' }
+    end
+
+    it 'keeps two engravings of one variant on two lines and reads them back' do
+      add('Anna')
+      add('Ben')
+
+      expect(response).to have_http_status(:created)
+      values = json_response['items'].map { |item| item['custom_fields'].map { |field| field['value'] } }
+      expect(values).to contain_exactly(['Anna'], ['Ben'])
+    end
+
+    it 'names a line that still lacks a field its product requires' do
+      post :create, params: { cart_id: order.prefixed_id, variant_id: variant.prefixed_id, quantity: 1 }
+
+      line_item = order.reload.line_items.sole
+      expect(json_response['requirements']).to include(
+        a_hash_including('field' => 'custom.engraving', 'code' => 'custom_field_required', 'line_item_id' => line_item.prefixed_id)
+      )
+    end
+
+    it "refuses a value that breaks the field's rules, naming the field" do
+      add('A' * 13)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['details']).to have_key('custom_fields.custom.engraving')
+      expect(json_response['error']['message']).to include('Engraving is too long')
+      expect(order.reload.line_items).to be_empty
+    end
+
+    it 'refuses a field the product does not take' do
+      post :create, params: { cart_id: order.prefixed_id, variant_id: create(:variant).prefixed_id, quantity: 1,
+                              custom_fields: [{ key: 'custom.engraving', value: 'Anna' }] }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['details']).to have_key('custom_fields.custom.engraving')
+    end
+
+    it 'changes the values of the line it names, in place' do
+      add('Anna')
+      line_item = order.reload.line_items.sole
+
+      patch :update, params: { cart_id: order.prefixed_id, id: line_item.prefixed_id,
+                               custom_fields: [{ key: 'custom.engraving', value: 'Ben' }] }
+
+      expect(response).to have_http_status(:ok)
+      expect(line_item.reload.get_custom_field('custom.engraving').value).to eq('Ben')
+
+      patch :update, params: { cart_id: order.prefixed_id, id: line_item.prefixed_id, quantity: 2,
+                               custom_fields: [{ key: 'custom.engraving', value: 'A' * 13 }] }
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(line_item.reload.quantity).to eq(1)
+    end
+
+    it 'changes the quantity of, and removes, only the line it names' do
+      add('Anna')
+      add('Ben')
+      anna, ben = order.reload.line_items.sort_by(&:id)
+
+      patch :update, params: { cart_id: order.prefixed_id, id: ben.prefixed_id, quantity: 3 }
+      expect(ben.reload.quantity).to eq(3)
+      expect(anna.reload.quantity).to eq(1)
+
+      delete :destroy, params: { cart_id: order.prefixed_id, id: ben.prefixed_id }
+      expect(order.reload.line_items).to eq([anna])
+    end
+  end
+
   describe 'a validate hook vetoing an item' do
     let!(:line_item) { create(:line_item, order: order, variant: variant, quantity: 1) }
 

@@ -5,6 +5,19 @@ module Spree
     # The most a shopper may write into one field, in characters.
     STOREFRONT_VALUE_MAX_LENGTH = 5_000
 
+    # A shopper's `[{ key:, value: }]` list as hashes. A form-encoded list
+    # arrives keyed by position, and a lone entry is a list of one.
+    #
+    # @param entries [Array, Hash, ActionController::Parameters, nil]
+    # @return [Array<ActiveSupport::HashWithIndifferentAccess>]
+    def self.storefront_entries(entries)
+      if entries.respond_to?(:to_h) && !entries.is_a?(Array)
+        entries = entries.to_h.with_indifferent_access
+        entries = entries.key?(:key) ? [entries] : entries.values
+      end
+      Array(entries).map { |entry| entry.respond_to?(:to_h) ? entry.to_h.with_indifferent_access : {}.with_indifferent_access }
+    end
+
     module ClassMethods
       # @param key_with_namespace [String] the dotted `"namespace.key"` form
       # @param store [Spree::Store, nil] the store the definition belongs to;
@@ -21,11 +34,16 @@ module Spree
 
       # An error on a field a shopper filled in reads with the field's label
       # ("Delivery date must be a date"), not with the key it is reported under.
+      # On a cart, `items[0].custom_fields.<key>` names a field of the line the
+      # request's first item wrote.
       #
       # @return [String]
       def human_attribute_name(attribute, options = {})
-        key = attribute.to_s
-        label = options[:base].try(:storefront_custom_field_label, key.delete_prefix('custom_fields.')) if key.start_with?('custom_fields.')
+        match = /\A(?<item>items\[\d+\]\.)?custom_fields\.(?<key>.+)\z/.match(attribute.to_s)
+        if match
+          reader = match[:item] ? :storefront_line_item_custom_field_label : :storefront_custom_field_label
+          label = options[:base].try(reader, match[:key])
+        end
         label.presence || super
       end
 
@@ -123,12 +141,7 @@ module Spree
       #
       # @param entries [Array<Hash>, nil]
       def storefront_custom_field_values=(entries)
-        # A form-encoded list arrives keyed by position; a lone entry is a list of one.
-        if entries.respond_to?(:to_h) && !entries.is_a?(Array)
-          entries = entries.to_h.with_indifferent_access
-          entries = entries.key?(:key) ? [entries] : entries.values
-        end
-        @storefront_custom_field_entries = Array(entries)
+        @storefront_custom_field_entries = Spree::HasCustomFields.storefront_entries(entries)
       end
 
       # @param key [String] a field's `namespace.key`
@@ -386,14 +399,12 @@ module Spree
         @resolved_storefront_custom_fields = []
         named = []
 
-        @storefront_custom_field_entries.each_with_index do |raw, index|
-          entry = raw.respond_to?(:to_h) ? raw.to_h.with_indifferent_access : {}
+        @storefront_custom_field_entries.each_with_index do |entry, index|
           definition = definitions[entry[:key].to_s]
           named << definition
 
           if definition.nil?
-            errors.add("custom_fields[#{index}].key", :not_storefront_writable,
-                       message: I18n.t('spree.errors.messages.custom_field_not_storefront_writable'))
+            refuse_storefront_custom_field_key(index, entry[:key])
           elsif @resolved_storefront_custom_fields.any? { |resolved, _value| resolved == definition }
             # One entry per field, so a request writes each field once at most.
             add_storefront_custom_field_error(definition, :named_twice)
@@ -419,6 +430,13 @@ module Spree
         (definitions.values - named).select(&:required?).each do |definition|
           add_storefront_custom_field_error(definition, :blank)
         end
+      end
+
+      # A key that names no field a shopper can fill in on this record has
+      # only its place in the request to go by.
+      def refuse_storefront_custom_field_key(index, _key)
+        errors.add("custom_fields[#{index}].key", :not_storefront_writable,
+                   message: I18n.t('spree.errors.messages.custom_field_not_storefront_writable'))
       end
 
       # What the field's own rules refuse about a value. Checked on a value

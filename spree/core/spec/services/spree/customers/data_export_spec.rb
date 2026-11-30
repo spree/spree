@@ -43,6 +43,13 @@ RSpec.describe Spree::Customers::DataExport do
       expect(exported[:line_items]).to be_present
     end
 
+    it 'includes what the shopper wrote on each line' do
+      definition = create(:custom_field_definition, :for_line_item, store: store, namespace: 'custom')
+      order.line_items.first.set_custom_field(definition, 'Sam')
+
+      expect(payload[:orders].first[:line_items].first[:custom_fields]).to eq([{ key: 'engraving', value: 'Sam' }])
+    end
+
     it 'leaves incomplete carts out' do
       create(:order, customer: customer, store: store)
 
@@ -328,6 +335,14 @@ RSpec.describe Spree::Customers::DataExport do
       cart.set_custom_field(definition, 'Happy birthday, Sam')
 
       expect(payload[:carts].first[:custom_fields]).to eq([{ key: 'gift_message', value: 'Happy birthday, Sam' }])
+    end
+
+    it "discloses what the shopper wrote on the cart's lines" do
+      cart = create(:cart, customer: customer, store: store)
+      definition = create(:custom_field_definition, :for_line_item, store: store, namespace: 'custom')
+      create(:line_item, cart: cart).set_custom_field(definition, 'Sam')
+
+      expect(payload[:carts].first[:line_items].first[:custom_fields]).to eq([{ key: 'engraving', value: 'Sam' }])
     end
   end
 end

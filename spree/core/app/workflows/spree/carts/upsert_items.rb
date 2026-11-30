@@ -28,7 +28,10 @@ module Spree
 
       # @param cart [Spree::Cart, Spree::Order]
       # @param items [Array<Hash>] :variant_id (prefixed or raw), :quantity,
-      #   :metadata, :price. Quantity defaults to 1; zero or less removes.
+      #   :metadata, :price, :custom_fields, :line_item_id. Quantity defaults
+      #   to 1; zero or less removes. An entry lands on the line of the variant
+      #   holding the same :custom_fields (`[{ key:, value: }]`), or on the line
+      #   :line_item_id names, whose custom fields it then changes in place.
       #   :price is tri-state — absent leaves pricing to the resolver, an
       #   amount negotiates the line (+price_source: 'manual'+), an explicit
       #   nil reverts a negotiated line to catalog pricing. Admin surface
@@ -140,17 +143,26 @@ module Spree
 
         @resolved_items = requested_items.filter_map do |item_params|
           quantity = (item_params[:quantity] || 1).to_i
-          variant = resolve_variant(store, item_params[:variant_id], removing: quantity <= 0)
+          line_item = named_line_item(item_params[:line_item_id])
+          variant = line_item&.variant || resolve_variant(store, item_params[:variant_id], removing: quantity <= 0)
           next if variant.nil?
 
           Spree::Carts::ResolvedItem.new(
             variant: variant,
+            line_item: line_item,
             quantity: quantity,
             metadata: item_params[:metadata].to_h,
+            custom_fields: item_params[:custom_fields].presence,
             price_provided: item_params.key?(:price),
             price: parse_manual_price(item_params[:price])
           )
         end
+
+        # The line each entry lands on, known before the stock and quantity
+        # checks, which count the variant's other lines. Matching reads what
+        # the shopper wrote on the variant's lines.
+        ActiveRecord::Associations::Preloader.new(records: cart.line_items.to_a, associations: :custom_fields).call
+        @resolved_items.each { |item| item.line_item ||= matching_line_item(item) }
 
         # Price overrides are pre-placement only. reject! rather than
         # failure(cart, message), which would drop the message.
@@ -195,7 +207,7 @@ module Spree
         return if additions.empty?
 
         result = Spree::Carts::CheckAvailability.call(
-          cart: cart, items: additions.map { |item| { variant: item.variant, quantity: item.quantity } }
+          cart: cart, items: additions.map { |item| { variant: item.variant, quantity: item.quantity + other_lines_quantity(item) } }
         )
         failure(cart, result.error) if result.failure?
 
@@ -278,9 +290,11 @@ module Spree
 
       def apply_items
         resolved_items.each_with_index do |item, index|
+          # Again, for a line an earlier entry of this batch added.
+          item.line_item ||= matching_line_item(item)
           next unless validated?(item, index)
 
-          line_item = Spree.line_item_by_variant_finder.new.execute(owner: cart, variant: item.variant)
+          line_item = item.line_item
 
           if item.remove?
             line_item&.destroy!
@@ -341,10 +355,11 @@ module Spree
         bind_current_item(nil)
       end
 
-      # This workflow SETS the quantity, so the submitted number is already
-      # the resulting one — no increment to add on.
+      # This workflow SETS the line's quantity, so the submitted number is
+      # already the line's resulting one; the variant's other lines, kept
+      # apart by what the shopper wrote on them, count towards the rule too.
       def check_quantity_rules(item)
-        message = cart.quantity_rule_violation(item.variant, item.quantity)
+        message = cart.quantity_rule_violation(item.variant, item.quantity + other_lines_quantity(item))
         return if message.nil?
 
         # A symbolic type rather than a bare string, so the warning this
@@ -373,6 +388,8 @@ module Spree
           line_item.metadata = item.metadata if item.metadata.present?
         end
 
+        line_item.storefront_custom_field_values = item.custom_fields if item.custom_fields
+
         created = line_item.new_record?
         # Before the save, so the resolved price rides the same write and the
         # quantity-change callback sees the line as already priced.
@@ -384,6 +401,7 @@ module Spree
         # would roll back every other line, which is exactly what a customer
         # restoring a saved cart must not lose.
         unless line_item.save
+          refuse_custom_fields(line_item, index)
           failure(line_item) unless partial_success?
 
           warn(index, item, line_item.errors.details.values.flatten.first&.dig(:error) || :invalid,
@@ -404,6 +422,39 @@ module Spree
       def handle_stock_reservations
         result = Spree::StockReservations::Reserve.call(cart: cart)
         failure(cart, result.error) if result.failure?
+      end
+
+      # A refused field is the request's mistake, not a line gone stale, so it
+      # fails the batch rather than becoming a warning. Each error is reported
+      # under the entry it came from (`items[0].custom_fields.custom.engraving`).
+      def refuse_custom_fields(line_item, index)
+        refused = line_item.errors.select { |error| error.attribute.to_s.start_with?('custom_fields') }
+        return if refused.empty?
+
+        refused.each { |error| errors.import(error, attribute: "items[#{index}].#{error.attribute}") }
+        failure(cart, errors)
+      end
+
+      # The variant's line holding the entry's custom field values, or nil.
+      def matching_line_item(item)
+        custom_field_arguments = item.custom_fields ? { custom_fields: item.custom_fields } : {}
+        Spree.line_item_by_variant_finder.new.execute(owner: cart, variant: item.variant, **custom_field_arguments)
+      end
+
+      # What the variant's other lines hold: they are kept apart by what the
+      # shopper wrote on them, but stock and quantity rules count the variant.
+      def other_lines_quantity(item)
+        cart.line_items.select { |line_item| line_item.variant_id == item.variant.id && line_item != item.line_item && !line_item.destroyed? }.
+          sum(&:quantity)
+      end
+
+      # A line of this cart the entry names by id: the line whose quantity or
+      # custom fields it changes. Never another cart's line.
+      def named_line_item(line_item_id)
+        return if line_item_id.blank?
+
+        cart.line_items.detect { |line_item| line_item.id.to_s == line_item_id.to_s || line_item.prefixed_id == line_item_id.to_s } ||
+          raise(ActiveRecord::RecordNotFound.new("Line item '#{line_item_id}' not found in this cart", 'Spree::LineItem', 'id', line_item_id))
       end
 
       # Adds resolve through the store, so a variant belonging to another

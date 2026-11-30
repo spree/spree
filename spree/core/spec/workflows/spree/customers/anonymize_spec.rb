@@ -117,6 +117,16 @@ RSpec.describe Spree::Customers::Anonymize do
       order.update_columns(email: 'buyer@example.com', customer_note: 'leave with neighbour', last_ip_address: '203.0.113.4')
     end
 
+    it 'erases what the shopper wrote on the order lines, which stay' do
+      definition = create(:custom_field_definition, :for_line_item, store: store, namespace: 'custom')
+      line_item = order.line_items.first
+      line_item.set_custom_field(definition, 'Sam')
+
+      result
+
+      expect(line_item.reload.custom_fields).to be_empty
+    end
+
     it 'keeps the financial record intact' do
       original_total = order.total
       original_item_total = order.item_total
@@ -332,6 +342,16 @@ RSpec.describe Spree::Customers::Anonymize do
       result
 
       expect(cart.reload.custom_fields).to be_empty
+    end
+
+    it 'erases what the shopper wrote on its lines and keeps the lines' do
+      definition = create(:custom_field_definition, :for_line_item, store: store, namespace: 'custom')
+      line_item = create(:line_item, cart: cart)
+      line_item.set_custom_field(definition, 'Sam')
+
+      result
+
+      expect(line_item.reload.custom_fields).to be_empty
     end
   end
 

@@ -31,6 +31,7 @@ module Spree
     # invalidate its type-driven data, so types in use cannot be deleted
     has_many :products, class_name: 'Spree::Product', dependent: :restrict_with_error
 
+    validate :pending_custom_field_definitions_must_apply, if: -> { @pending_custom_field_definitions }
     after_save :apply_pending_custom_field_definitions, if: -> { @pending_custom_field_definitions }
 
     validates :name, presence: true, uniqueness: { case_sensitive: false, scope: :store_id }
@@ -67,33 +68,43 @@ module Spree
 
     private
 
-    # Applied after save so a newly created type has an id to join against.
-    # Ids arrive prefixed from the API and raw from console/importer callers, so
-    # each row is resolved once here and carried through both passes.
-    def apply_pending_custom_field_definitions
-      rows = @pending_custom_field_definitions
-      @pending_custom_field_definitions = nil
-
-      # Resolved through the type's own store: definitions are store-owned, so
-      # another store's id is unknown here rather than a join that fails
-      # silently on save.
-      resolved = rows.map do |row|
-        [store.custom_field_definitions.find_by_prefix_id(row[:id]), row]
+    # Resolved and checked before the save, so a row the type cannot take
+    # refuses the whole write with the type's errors rather than being dropped
+    # after the save has already answered. Ids arrive prefixed from the API and
+    # raw from console/importer callers, so each row is resolved once here and
+    # carried through to the apply step.
+    #
+    # Resolved through the type's own store: definitions are store-owned, so
+    # another store's id is unknown here rather than a join that fails
+    # silently on save.
+    def pending_custom_field_definitions_must_apply
+      @resolved_custom_field_definitions = @pending_custom_field_definitions.map do |row|
+        [store&.custom_field_definitions&.find_by_prefix_id(row[:id]), row]
       end
 
-      # Validate the whole payload before touching anything. This runs inside
-      # the save's own transaction, so a rollback raised partway through would
-      # be swallowed — the only safe point to refuse is before the delete.
-      invalid = resolved.reject { |definition, _row| definition&.resource_type == 'Spree::Product' }
-      if invalid.any?
-        invalid.each do |definition, row|
-          errors.add(
-            :custom_field_definitions,
-            definition.nil? ? "unknown definition: #{row[:id]}" : "#{definition.key} is not a product custom field"
-          )
+      @resolved_custom_field_definitions.each do |definition, row|
+        if definition.nil?
+          errors.add(:custom_field_definitions, :unknown_custom_field_definition,
+                     message: I18n.t('spree.errors.messages.product_type_unknown_custom_field_definition', id: row[:id]))
+        elsif !type_takes_custom_field_definition?(definition)
+          errors.add(:custom_field_definitions, :custom_field_definition_not_for_product_type,
+                     message: I18n.t('spree.errors.messages.product_type_custom_field_definition_not_applicable', key: definition.key))
         end
-        return
       end
+    end
+
+    # A product's own field, or a line item field customers fill in when
+    # buying the type's products (the rule Spree::ProductTypeCustomFieldDefinition keeps).
+    def type_takes_custom_field_definition?(definition)
+      definition.resource_type == 'Spree::Product' ||
+        (definition.resource_type == 'Spree::LineItem' && definition.storefront_writable?)
+    end
+
+    # Applied after save so a newly created type has an id to join against.
+    def apply_pending_custom_field_definitions
+      resolved = @resolved_custom_field_definitions
+      @pending_custom_field_definitions = nil
+      @resolved_custom_field_definitions = nil
 
       definition_ids = resolved.map { |definition, _row| definition.id }
       product_type_custom_field_definitions.
@@ -104,7 +115,7 @@ module Spree
       resolved.each_with_index do |(definition, row), index|
         join = existing_joins[definition.id] ||
                product_type_custom_field_definitions.build(custom_field_definition_id: definition.id)
-        join.required = row[:required]
+        join.required = ActiveModel::Type::Boolean.new.cast(row[:required]) || false
         join.sort_order = row[:sort_order] || index
         join.save
       end

@@ -14,12 +14,15 @@ module Spree
       # @param price [BigDecimal, String, nil] negotiated unit price — stamps the
       #   line +price_source: 'manual'+ so repricing leaves it alone. Admin
       #   surface only (draft orders); refused once the order is placed.
-      def perform(variant:, cart: nil, order: nil, quantity: nil, metadata: {}, options: {}, price: nil)
+      # @param custom_fields [Array<Hash>, nil] the shopper's `[{ key:, value: }]`
+      #   for the fields the product's type lists. The add joins a line of the
+      #   variant only when that line holds the same values.
+      def perform(variant:, cart: nil, order: nil, quantity: nil, metadata: {}, options: {}, price: nil, custom_fields: nil)
         if order
           Spree::Deprecation.warn('Calling Spree::Carts::AddItem with order: is deprecated and will be removed in Spree 6.3. Pass cart: instead.')
           cart ||= order
         end
-        super(cart: cart, variant: variant, quantity: quantity, metadata: metadata, options: options, price: price)
+        super(cart: cart, variant: variant, quantity: quantity, metadata: metadata, options: options, price: price, custom_fields: custom_fields)
 
         # First, before anything is priced or reserved: a cart whose
         # completion is in flight (or retained behind a payment-covered draft
@@ -128,11 +131,12 @@ module Spree
         failure(cart, errors)
       end
 
-      # Checked against the quantity the line will END UP at, not the
+      # Checked against the quantity the cart will END UP holding, not the
       # increment: adding 24 to an existing 24 is an order of 48, which a
-      # 48/24 rule allows even though neither 24 does on its own.
+      # 48/24 rule allows even though neither 24 does on its own. Every line
+      # of the variant counts, whatever the shopper wrote on it.
       def validate_quantity_rules
-        message = cart.quantity_rule_violation(variant, resulting_quantity)
+        message = cart.quantity_rule_violation(variant, resulting_variant_quantity)
         return if message.nil?
 
         # A symbolic type rather than a bare string, so callers reading
@@ -183,6 +187,9 @@ module Spree
         @line_item.target_fulfillment = target if target
 
         @line_item.metadata = metadata.to_h if metadata.present?
+        # Checked on the save, on a matched line too, so a key the product
+        # does not take is refused rather than ignored.
+        @line_item.storefront_custom_field_values = custom_fields if custom_fields.present?
 
         # Before the save, so the resolved price rides the same write and the
         # quantity-change callback sees the line as already priced.
@@ -205,7 +212,7 @@ module Spree
         return if cart.store.nil? || cart.store.internal_inventory?
 
         result = Spree::Carts::CheckAvailability.call(
-          cart: cart, items: [{ variant: variant, quantity: resulting_quantity }]
+          cart: cart, items: [{ variant: variant, quantity: resulting_variant_quantity }]
         )
         failure(variant, result.error) if result.failure?
 
@@ -267,13 +274,25 @@ module Spree
         existing_line_item&.quantity.to_i + (quantity.presence || 1).to_i
       end
 
+      # What the cart will hold of the variant across all its lines, for the
+      # rules and stock checks that count the variant rather than the line.
+      def resulting_variant_quantity
+        held = if cart.line_items.loaded?
+                 cart.line_items.select { |line_item| line_item.variant_id == variant.id && line_item.persisted? }.sum(&:quantity)
+               else
+                 cart.line_items.where(variant_id: variant.id).sum(:quantity)
+               end
+        held + (quantity.presence || 1).to_i
+      end
+
       # Memoized because the price and availability steps ask for it before
       # the transaction, and +add_to_line_item+ needs the same row inside it.
       def existing_line_item
         return @existing_line_item if defined?(@existing_line_item)
 
+        custom_field_arguments = custom_fields.present? ? { custom_fields: custom_fields } : {}
         @existing_line_item = Spree.line_item_by_variant_finder.new.
-          execute(cart: cart, variant: variant, options: options || {})
+                              execute(cart: cart, variant: variant, options: options || {}, **custom_field_arguments)
       end
 
       def handle_stock_reservations

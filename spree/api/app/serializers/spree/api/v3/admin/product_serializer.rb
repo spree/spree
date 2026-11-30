@@ -134,6 +134,9 @@ module Spree
 
           expandable_custom_fields admin: true
 
+          # A storefront reads these to collect line item input; the back office edits them on the product type.
+          _attributes.delete(:line_item_fields)
+
           many :publications,
                resource: proc { Spree.api.admin_product_publication_serializer },
                if: proc { expand?('publications') }

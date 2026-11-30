@@ -53,6 +53,15 @@ module Spree
       raise ArgumentError, "A cart cannot create custom field definitions: define #{key_with_namespace.inspect} for orders instead"
     end
 
+    # @param key [String] a line item field's `namespace.key`
+    # @return [String, nil] its label, for an error on a line the request wrote
+    def storefront_line_item_custom_field_label(key)
+      return if store.nil?
+
+      namespace, field_key = self.class.extract_namespace_and_key(key)
+      store.custom_field_definitions.storefront_writable.for_resource_type('Spree::LineItem').find_by(namespace: namespace, key: field_key)&.label
+    end
+
     # Concurrency is manual (the API's OrderLock semantics — compare
     # client-sent version, 409 on mismatch); Rails auto-locking must not
     # raise on internal saves.
