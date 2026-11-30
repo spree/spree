@@ -363,6 +363,23 @@ describe('rewriteLinks', () => {
     expect(result).toBe('[Admin](../admin/navigation.md)')
   })
 
+  it('sends links to pages the package does not ship to the docs site', () => {
+    const input = '[legacy API](/api-reference/v2/introduction#paging)'
+    const result = rewriteLinks(input, 'api-reference/store-api', () => false)
+    expect(result).toBe(
+      '[legacy API](https://spreecommerce.org/docs/api-reference/v2/introduction#paging)',
+    )
+  })
+
+  it('keeps links to shipped pages local', () => {
+    const shipped = new Set(['developer/core-concepts/products'])
+    const input = '[Products](/developer/core-concepts/products) and [Guides](/developer/upgrades)'
+    const result = rewriteLinks(input, 'developer/core-concepts', (page) => shipped.has(page))
+    expect(result).toBe(
+      '[Products](products.md) and [Guides](https://spreecommerce.org/docs/developer/upgrades)',
+    )
+  })
+
   it('does not rewrite external links', () => {
     const input = '[GitHub](https://github.com/spree/spree)'
     const result = rewriteLinks(input, 'developer/core-concepts')

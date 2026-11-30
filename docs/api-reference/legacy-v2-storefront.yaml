@@ -10,7 +10,7 @@ info:
   description: |-
     Storefront API is a modern REST API based on the [JSON API spec](https://jsonapi.org/) which provides you with all the necessary endpoints to build amazing user interfaces either in JavaScript frameworks or native mobile libraries.
 
-    Import to [Postman](https://raw.githubusercontent.com/spree/spree/main/docs/api-reference/storefront.yaml)
+    Import to [Postman](https://raw.githubusercontent.com/spree/spree/main/docs/api-reference/legacy-v2-storefront.yaml)
   contact:
     name: Vendo Connect Inc.
     url: "https://spreecommerce.org"
