@@ -39,6 +39,20 @@ RSpec.describe 'Store API rate limits by buyer IP', type: :request do
       expect(response.headers['X-RateLimit-Limit']).to eq(Spree::Api::Config[:rate_limit_per_key].to_s)
     end
 
+    it 'caps guessing discount and gift card codes across every buyer address' do
+      %w[discount_codes gift_cards].each do |resource|
+        headers = { 'X-Spree-Api-Key' => key.token, 'X-Spree-Buyer-IP' => '198.51.100.1' }
+        path = "/api/v3/store/carts/cart_missing/#{resource}"
+
+        post path, params: { code: 'GUESS' }, headers: headers, as: :json
+        expect(response).not_to have_http_status(:too_many_requests)
+
+        counters["rate-limit:spree/api/v3/store/carts/#{resource}:#{resource.singularize}-server-key:#{key.id}"] = Spree::Api::Config[:rate_limit_per_key]
+        post path, params: { code: 'GUESS' }, headers: headers, as: :json
+        expect(response).to have_http_status(:too_many_requests)
+      end
+    end
+
     it 'leaves the cap alone for its own requests that name no buyer' do
       failed_login(key)
 

@@ -273,6 +273,12 @@ RSpec.describe Spree::ApiKey, type: :model do
         and have_enqueued_mail(Spree::ApiKeyMailer, :server_side_key_enabled).with(store, anything, second_admin)
     end
 
+    it 'sends nothing when a revoked key is made server-side' do
+      key = create(:api_key, :revoked, store: store)
+
+      expect { key.update!(server_side: true) }.not_to have_enqueued_mail(Spree::ApiKeyMailer)
+    end
+
     it 'sends nothing when a key is made browser-safe or renamed' do
       key = create(:api_key, :server_side, store: store)
 

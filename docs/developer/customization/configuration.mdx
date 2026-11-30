@@ -108,7 +108,7 @@ boot rather than silently reverting to the default.
 | Variable | Default | What it does |
 |---|---|---|
 | `SPREE_RATE_LIMIT_WINDOW` | `60` | Length of the rate-limit window, in seconds. |
-| `SPREE_RATE_LIMIT_PER_KEY` | `300` | Requests per window for each publishable key + client IP pair, and for keyless traffic per IP. Across the whole API, not per endpoint. Also caps a server-side key's sign-ins, sign-ups, newsletter requests and password resets per endpoint, across every shopper it names. |
+| `SPREE_RATE_LIMIT_PER_KEY` | `300` | Requests per window for each publishable key + client IP pair, and for keyless traffic per IP. Across the whole API, not per endpoint. Also caps a server-side key's sign-ins, sign-ups, newsletter requests, password resets and discount code and gift card attempts per endpoint, across every shopper it names. |
 | `SPREE_RATE_LIMIT_PER_SECRET_KEY` | `600` | Requests per secret API key per window, across the whole API. |
 | `SPREE_RATE_LIMIT_PER_SERVER_KEY` | `600` | Requests per window on a server-side publishable key that name no shopper, per key. |
 | `SPREE_RATE_LIMIT_LOGIN` | `5` | Sign-in attempts allowed per IP per window. |

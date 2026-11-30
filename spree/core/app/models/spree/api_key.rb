@@ -85,7 +85,7 @@ module Spree
     # app. Only publishable keys are read for it, so secret keys ignore it.
     after_create_commit :notify_store_admins, if: -> { (secret? || server_side?) && !skip_admin_notification }
     after_update_commit -> { notify_store_admins(:server_side_key_enabled) },
-                        if: -> { publishable? && saved_change_to_server_side?(to: true) && !skip_admin_notification }
+                        if: -> { publishable? && active? && saved_change_to_server_side?(to: true) && !skip_admin_notification }
 
     # Set when a key is minted as part of setting up a store (the CLI's own
     # read-only key), which is not news to anyone. Never persisted.
