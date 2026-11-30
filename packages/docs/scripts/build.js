@@ -62,7 +62,7 @@ function resolveSnippet(importPath) {
 // File processing
 // ---------------------------------------------------------------------------
 
-function processFile(filePath) {
+function processFile(filePath, isShipped) {
   const content = readFileSync(filePath, 'utf-8')
 
   const { frontmatter, body } = extractFrontmatter(content)
@@ -71,7 +71,7 @@ function processFile(filePath) {
   let processed = body
   processed = resolveImports(processed, resolveSnippet)
   processed = convertContent(processed)
-  processed = rewriteLinks(processed, fileRelDir, EXCLUDE_PATHS)
+  processed = rewriteLinks(processed, fileRelDir, isShipped)
 
   if (frontmatter) {
     processed = frontmatter + '\n' + processed.trim() + '\n'
@@ -101,7 +101,7 @@ function walkDir(dir, fileList = []) {
 // A page removed from the docs must not linger in dist/ and ship.
 rmSync(DIST_DIR, { recursive: true, force: true })
 
-let totalFiles = 0
+const pages = []
 
 for (const dir of INCLUDE_DIRS) {
   const sourceDir = join(DOCS_DIR, dir)
@@ -110,20 +110,24 @@ for (const dir of INCLUDE_DIRS) {
     continue
   }
 
-  const files = walkDir(sourceDir)
-
-  for (const file of files) {
+  for (const file of walkDir(sourceDir)) {
     const rel = relative(DOCS_DIR, file)
     if (EXCLUDE_PATHS.some((ex) => rel.startsWith(ex))) continue
-    const outPath = join(DIST_DIR, rel.replace(/\.mdx$/, '.md'))
-
-    mkdirSync(dirname(outPath), { recursive: true })
-
-    const converted = processFile(file)
-    writeFileSync(outPath, converted)
-    totalFiles++
+    pages.push({ file, rel })
   }
 }
+
+const shipped = new Set(pages.map(({ rel }) => rel.replace(/\.mdx?$/, '')))
+const isShipped = (page) => shipped.has(page)
+
+for (const { file, rel } of pages) {
+  const outPath = join(DIST_DIR, rel.replace(/\.mdx$/, '.md'))
+
+  mkdirSync(dirname(outPath), { recursive: true })
+  writeFileSync(outPath, processFile(file, isShipped))
+}
+
+const totalFiles = pages.length
 
 // ---------------------------------------------------------------------------
 // Copy OpenAPI specs
@@ -137,9 +141,10 @@ const OPENAPI_FILES = [
 
 for (const file of OPENAPI_FILES) {
   const src = join(DOCS_DIR, file)
+  // The README and every scaffolded AGENTS.md send agents to these files.
   if (!existsSync(src)) {
-    console.warn(`Skipping OpenAPI spec: ${file} not found`)
-    continue
+    console.error(`@spree/docs: OpenAPI spec ${file} not found`)
+    process.exit(1)
   }
   const dest = join(DIST_DIR, file)
   mkdirSync(dirname(dest), { recursive: true })
