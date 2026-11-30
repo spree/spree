@@ -24,7 +24,10 @@ module Spree
 
     # The type's products show the fields customers fill in, so a change here
     # is a change to them: storefront caches revalidate.
-    after_commit :touch_products, if: :line_item_field?
+    after_commit :touch_products, if: -> { line_item_field? && !skip_product_touch }
+
+    # Set while a type replaces its whole list, which touches its products once.
+    attr_accessor :skip_product_touch
 
     # Whether a type can list a definition: a product's own field, or a line
     # item field customers fill in when buying the type's products.

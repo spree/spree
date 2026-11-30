@@ -187,8 +187,12 @@ function useLineItemCustomFieldsDraft(orderId: string, lineItem: LineItem): Cust
       )
       // Only the values this save sent: an edit made while it ran stays, and
       // the sheet stays open for it.
+      // Drafts that match what is now stored (the values sent, over the saved
+      // ones) are not unsaved changes either.
+      const stored: Record<string, unknown> = { ...saved, ...Object.fromEntries(changed) }
       const remaining = { ...draftsRef.current }
-      for (const [id, value] of changed) if (valuesEqual(remaining[id], value)) delete remaining[id]
+      for (const [id, value] of Object.entries(remaining))
+        if (valuesEqual(value ?? null, stored[id] ?? null)) delete remaining[id]
       setDrafts(remaining)
       return Object.keys(remaining).length === 0
     } catch {

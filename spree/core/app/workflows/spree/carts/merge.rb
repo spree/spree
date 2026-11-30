@@ -143,7 +143,8 @@ module Spree
             same_line && Spree::Dependencies.cart_compare_line_items_service.constantize.call(
               order: cart, line_item: line_item, options: {}
             ).value
-          rescue StandardError
+          rescue StandardError => e
+            Rails.error.report(e, source: 'spree.carts.merge')
             same_line
           end
         end

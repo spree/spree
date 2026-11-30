@@ -100,6 +100,25 @@ describe Spree::ProductType, type: :model do
       expect(product_type.product_type_custom_field_definitions.sole).to be_required
     end
 
+    it 'saves a new assignment after an earlier one was refused' do
+      expect(product_type.update(custom_field_definitions: [{ id: 'cfdef_nonexistent' }])).to be(false)
+
+      product_type.custom_field_definitions = []
+      expect(product_type.save).to be(true)
+    end
+
+    it "touches the type's products once when its line item fields are replaced" do
+      create(:product, product_type: product_type)
+      engraving = create(:custom_field_definition, :for_line_item)
+      gift_note = create(:custom_field_definition, :for_line_item, key: 'gift_note')
+      allow(Spree::Product).to receive(:where).and_call_original
+
+      expect do
+        product_type.update!(custom_field_definitions: [{ id: engraving.prefixed_id }, { id: gift_note.prefixed_id }])
+      end.to(change { product_type.products.first.reload.updated_at })
+      expect(Spree::Product).not_to have_received(:where).with(product_type_id: product_type.id)
+    end
+
     it 'loses a row when its definition is deleted' do
       expect { existing.destroy! }.to change { product_type.product_type_custom_field_definitions.count }.from(1).to(0)
     end

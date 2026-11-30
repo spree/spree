@@ -49,9 +49,11 @@ module Spree
     # @param rows [Array<Hash>, nil]
     # @return [void]
     def custom_field_definitions=(rows)
+      # A new assignment replaces whatever an earlier, refused one left pending.
+      @resolved_custom_field_definitions = nil
+      @pending_custom_field_definitions = nil
       return super if rows.blank? || rows.first.is_a?(Spree::CustomFieldDefinition)
 
-      @resolved_custom_field_definitions = nil
       @pending_custom_field_definitions = Array(rows).map { |row| row.to_h.with_indifferent_access }
     end
 
@@ -111,19 +113,23 @@ module Spree
       @resolved_custom_field_definitions = nil
 
       definition_ids = resolved.map { |definition, _row| definition.id }
-      product_type_custom_field_definitions.
-        where.not(custom_field_definition_id: definition_ids).destroy_all
+      # The type's products are touched once below, not once per row.
+      removed = product_type_custom_field_definitions.where.not(custom_field_definition_id: definition_ids).to_a
+      removed.each { |join| join.skip_product_touch = true }.each(&:destroy)
 
       existing_joins = product_type_custom_field_definitions.index_by(&:custom_field_definition_id)
 
-      resolved.each_with_index do |(definition, row), index|
+      written = resolved.each_with_index.map do |(definition, row), index|
         join = existing_joins[definition.id] ||
                product_type_custom_field_definitions.build(custom_field_definition_id: definition.id)
         join.required = ActiveModel::Type::Boolean.new.cast(row[:required]) || false
         join.sort_order = row[:sort_order] || index
+        join.skip_product_touch = true
         join.save
+        join
       end
 
+      products.touch_all if (removed + written).any?(&:line_item_field?)
       product_type_custom_field_definitions.reset
     end
 
