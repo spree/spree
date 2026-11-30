@@ -15125,6 +15125,20 @@ components:
       - gift_card
       - market
       x-typelizer: true
+    CatalogProduct:
+      type: object
+      properties:
+        id:
+          type: string
+        catalog_id:
+          type: string
+        product_id:
+          type: string
+      required:
+      - id
+      - catalog_id
+      - product_id
+      x-typelizer: true
     CategoryPublication:
       type: object
       properties:
@@ -21495,6 +21509,17 @@ components:
       - display_amount
       - recorded_at
       x-typelizer: true
+    PriceListProduct:
+      type: object
+      properties:
+        price_list_id:
+          type: string
+        product_id:
+          type: string
+      required:
+      - price_list_id
+      - product_id
+      x-typelizer: true
     Price:
       type: object
       properties:
@@ -21729,10 +21754,8 @@ components:
           type: string
         product_id:
           type: string
-          nullable: true
         category_id:
           type: string
-          nullable: true
       required:
       - id
       - product_id
@@ -21745,10 +21768,8 @@ components:
           type: string
         product_id:
           type: string
-          nullable: true
         collection_id:
           type: string
-          nullable: true
       required:
       - id
       - product_id

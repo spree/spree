@@ -62192,6 +62192,18 @@ paths:
                   credential: false
                   deprecated: false
                   replaced_by:
+                - name: catalog_product.created
+                  group: catalog_product
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
+                - name: catalog_product.deleted
+                  group: catalog_product
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
                 - name: category.published
                   group: category
                   credential_permission:
@@ -63080,6 +63092,18 @@ paths:
                   credential: false
                   deprecated: false
                   replaced_by:
+                - name: price_list_product.created
+                  group: price_list_product
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
+                - name: price_list_product.deleted
+                  group: price_list_product
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
                 - name: product.activated
                   group: product
                   credential_permission:
@@ -63814,12 +63838,12 @@ paths:
                   replaced_by:
                 meta:
                   page: 1
-                  limit: 277
-                  count: 277
+                  limit: 281
+                  count: 281
                   pages: 1
                   from: 1
-                  to: 277
-                  in: 277
+                  to: 281
+                  in: 281
                   previous:
                   next:
               schema:
