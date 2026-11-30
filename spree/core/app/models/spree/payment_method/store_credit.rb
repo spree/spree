@@ -102,8 +102,10 @@ module Spree
       if !store_credit_event || !store_credit
         handle_action(nil, :cancel, false)
       else
+        # A refund may have given part or all of the capture back already.
         action = lambda do |store_credit|
-          store_credit.credit(store_credit_event.amount, auth_code, store_credit.currency)
+          creditable = store_credit.creditable_amount(auth_code)
+          !creditable.positive? || store_credit.credit(creditable, auth_code, store_credit.currency)
         end
         handle_action(action, :cancel, auth_code)
       end

@@ -233,6 +233,114 @@ module Spree
       end
     end
 
+    # A gift card pays through store credit drawn from it. Cancelling the order
+    # gives that money back to the card itself, so it can be spent again.
+    describe 'an order paid by a gift card' do
+      let(:store) { @default_store }
+      let(:customer) { create(:user) }
+      let(:cart) { create(:cart_ready_for_delivery, store: store, line_items_count: 1, customer: customer) }
+      let(:gift_card) { create(:gift_card, store: store, amount: cart.total + 56) }
+      let(:order) { place_order_with_gift_card(cart) }
+
+      before do
+        create(:store_credit_payment_method, store: store) unless Spree::PaymentMethod::StoreCredit.exists?
+        cart.recalculate_totals!
+      end
+
+      def place_order_with_gift_card(cart)
+        expect(cart.apply_gift_card(gift_card)).to be_success
+        Spree::Carts::Complete.call(cart: cart.reload).value
+      end
+
+      def store_credit_for(order)
+        order.payments.store_credits.first.source.reload
+      end
+
+      shared_examples 'returns the money to the card' do
+        it 'restores the whole balance on the card' do
+          spent = order.total
+          expect(gift_card.reload.amount_used).to eq(spent)
+
+          expect(subject.call(order: order, canceler: user)).to be_success
+
+          gift_card.reload
+          expect(gift_card.amount_used).to eq(0)
+          expect(gift_card.amount_remaining).to eq(gift_card.amount)
+          expect(gift_card.status).to eq('active')
+          expect(gift_card.redeemed_at).to be_nil
+          expect(gift_card.spendable_amount).to eq(gift_card.amount)
+        end
+
+        # The store credit only carried the card's money; what it gives back
+        # is the card's, never a second balance the customer can spend.
+        it 'releases the store credit made from the card without crediting the customer' do
+          subject.call(order: order, canceler: user)
+
+          expect(store_credit_for(order).amount_used).to eq(0)
+          expect(order.payments.store_credits.reload).to all(be_void)
+          expect(customer.total_available_store_credit(order.currency, store)).to eq(0) if customer
+        end
+
+        it 'gives the money back once when the order is cancelled again' do
+          subject.call(order: order, canceler: user)
+          subject.call(order: order.reload, canceler: user)
+
+          expect(gift_card.reload.amount_used).to eq(0)
+        end
+      end
+
+      context 'for a signed-in customer' do
+        it_behaves_like 'returns the money to the card'
+      end
+
+      context 'for a guest' do
+        let(:customer) { nil }
+
+        it_behaves_like 'returns the money to the card'
+      end
+
+      context 'when the card was only authorized at checkout' do
+        before { Spree::PaymentMethod::StoreCredit.first.update!(capture_method: 'manual') }
+
+        it 'releases the authorization back to the card' do
+          expect(order.payments.store_credits.first).to be_pending
+
+          subject.call(order: order, canceler: user)
+
+          expect(gift_card.reload.amount_used).to eq(0)
+          expect(store_credit_for(order).amount_authorized).to eq(0)
+          expect(order.payments.store_credits.reload).to all(be_void)
+        end
+      end
+
+      context 'when another order still holds part of the card' do
+        let(:other_cart) { create(:cart_ready_for_delivery, store: store, line_items_count: 1, customer: customer) }
+        let(:gift_card) { create(:gift_card, store: store, amount: cart.total + other_cart.total + 10) }
+
+        it 'gives back only this order and keeps the card partly redeemed' do
+          other_cart.recalculate_totals!
+          other_order = place_order_with_gift_card(other_cart)
+
+          subject.call(order: order, canceler: user)
+
+          gift_card.reload
+          expect(gift_card.amount_used).to eq(other_order.total)
+          expect(gift_card.status).to eq('partially_redeemed')
+        end
+      end
+
+      it 'gives the money back once when the payment is refunded before the order is cancelled' do
+        payment = order.payments.store_credits.first
+        Spree.refund_create_workflow.call(payment: payment, amount: payment.amount, reason: create(:refund_reason))
+
+        expect(gift_card.reload.amount_used).to eq(0)
+
+        subject.call(order: order.reload, canceler: user)
+
+        expect(gift_card.reload.amount_used).to eq(0)
+      end
+    end
+
     describe 'a payment waiting on its provider' do
       let(:order) { create(:completed_order_with_totals) }
       let!(:payment) { create(:payment, order: order, amount: order.total, status: 'requested') }

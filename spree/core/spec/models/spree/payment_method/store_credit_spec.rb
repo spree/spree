@@ -281,6 +281,20 @@ describe Spree::PaymentMethod::StoreCredit do
         expect(subject.message).to include I18n.t('spree.store_credit_payment_method.successful_action',
                                                    action: Spree::StoreCredit::CANCEL_ACTION)
       end
+
+      it 'credits only what a refund has not given back already' do
+        store_credit.credit(4.0, auth_code, store_credit.currency)
+
+        expect(subject.success?).to be true
+        expect(store_credit.reload.amount_used).to eq(0)
+      end
+
+      it 'succeeds without crediting again once the whole capture was refunded' do
+        store_credit.credit(captured_amount, auth_code, store_credit.currency)
+
+        expect(subject.success?).to be true
+        expect(store_credit.reload.amount_used).to eq(0)
+      end
     end
 
     context 'store credit event not found' do

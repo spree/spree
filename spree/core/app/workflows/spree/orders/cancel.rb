@@ -159,24 +159,19 @@ module Spree
         end
       end
 
-      # Gateway I/O. Payments fully covered by a gift card are only voided,
-      # never refunded; everything else releases what was never drawn and,
-      # when the caller asked for it, gives back what was.
+      # Gateway I/O. Releases what was never drawn and, when the caller asked
+      # for it, gives back what was. Store credit, including the credit a gift
+      # card pays through, always goes back to where it came from.
       def settle_payments
         return settle_grouped_payments if order.grouped?
 
-        if order.gift_card.present? && order.covered_by_store_credit?
-          order.payments.completed.store_credits.each(&:void!)
-        else
-          settle_completed_payments
-          order.payments.incomplete.not_store_credits.each do |payment|
-            # Failed and invalid payments hold nothing to release.
-            next unless payment.can_void?
+        settle_completed_payments
+        order.payments.incomplete.each do |payment|
+          # Failed and invalid payments hold nothing to release.
+          next unless payment.can_void?
 
-            result = Spree.payment_void_workflow.call(payment: payment)
-            raise Spree::Core::GatewayError, result.error.value.to_s if result.failure?
-          end
-          order.payments.store_credits.pending.each(&:void!)
+          result = Spree.payment_void_workflow.call(payment: payment)
+          raise Spree::Core::GatewayError, result.error.value.to_s if result.failure?
         end
       end
 
