@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import { EmailAddressSchema } from './EmailAddress';
 import { EmailAmountLineSchema } from './EmailAmountLine';
+import { EmailCustomFieldSchema } from './EmailCustomField';
 import { EmailFulfillmentGroupSchema } from './EmailFulfillmentGroup';
 import { EmailLineItemSchema } from './EmailLineItem';
 import { EmailPaymentSchema } from './EmailPayment';
@@ -37,6 +38,7 @@ export const EmailOrderGroupSchema = z.object({
   fee_lines: z.array(EmailAmountLineSchema),
   po_number: z.string().nullable(),
   order_count: z.number(),
+  custom_fields: z.array(EmailCustomFieldSchema),
   fulfillment_groups: z.array(EmailFulfillmentGroupSchema),
   unfulfilled_items: z.array(EmailLineItemSchema),
   delivery_lines: z.array(EmailAmountLineSchema),

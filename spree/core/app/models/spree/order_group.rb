@@ -139,6 +139,17 @@ module Spree
       orders.first&.po_number
     end
 
+    # The custom fields the shopper filled in at checkout. The split copies
+    # them onto every child order; a field only some children carry still
+    # counts, and the first child's value wins where they differ.
+    #
+    # @return [Array<Spree::CustomField>] storefront-visible values only
+    def storefront_custom_fields
+      Spree::CustomField.storefront_visible.includes(:custom_field_definition).
+        where(resource_type: Spree::Order.polymorphic_name, resource_id: orders.select(:id)).
+        order(:custom_field_definition_id, :resource_id).to_a.uniq(&:custom_field_definition_id)
+    end
+
     # Who to address the purchase to, read off the addresses the checkout
     # copied onto the group — the same answer +Spree::Order#name+ gives, so a
     # customer-facing document greets them identically either way.

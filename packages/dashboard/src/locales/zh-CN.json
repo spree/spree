@@ -6895,7 +6895,8 @@
         "shared_order_summary": "订单摘要",
         "shared_purchase_totals": "合计",
         "shared_fulfillment_group": "包裹",
-        "shared_summary_row": "摘要行"
+        "shared_summary_row": "摘要行",
+        "shared_custom_fields": "自定义字段"
       },
       "badges": {
         "customized": "已自定义",

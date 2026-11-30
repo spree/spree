@@ -6912,7 +6912,8 @@
         "shared_order_summary": "Resumen del pedido",
         "shared_purchase_totals": "Totales",
         "shared_fulfillment_group": "Envío",
-        "shared_summary_row": "Fila de resumen"
+        "shared_summary_row": "Fila de resumen",
+        "shared_custom_fields": "Campos personalizados"
       },
       "badges": {
         "customized": "Personalizada",

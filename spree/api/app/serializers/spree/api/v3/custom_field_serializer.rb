@@ -9,6 +9,7 @@ module Spree
                  field_type: Spree::CustomField::FIELD_TYPE_TOKENS,
                  value: :any,
                  display_value: [:string, comment: 'The value as plain text to show: the chosen labels of a choice field, ' \
+                                                   'Yes or No for a boolean in the request language, ' \
                                                    'rich text without its markup. Dates stay ISO 8601.']
 
         attributes :label, :field_type

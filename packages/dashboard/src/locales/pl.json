@@ -6980,7 +6980,8 @@
         "shared_order_summary": "Podsumowanie zamówienia",
         "shared_purchase_totals": "Sumy",
         "shared_fulfillment_group": "Przesyłka",
-        "shared_summary_row": "Wiersz podsumowania"
+        "shared_summary_row": "Wiersz podsumowania",
+        "shared_custom_fields": "Pola niestandardowe"
       },
       "badges": {
         "customized": "Dostosowany",

@@ -24994,7 +24994,8 @@ components:
         display_value:
           type: string
           description: 'The value as plain text to show: the chosen labels of a choice
-            field, rich text without its markup. Dates stay ISO 8601.'
+            field, Yes or No for a boolean in the request language, rich text without
+            its markup. Dates stay ISO 8601.'
       required:
       - id
       - label
