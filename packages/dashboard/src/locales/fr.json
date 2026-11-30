@@ -604,6 +604,8 @@
         "set_up": "Configurer les champs personnalisés",
         "values_save_partial_failed": "Certains champs personnalisés n’ont pas pu être enregistrés : {{fields}}",
         "values_saved": "Champs personnalisés enregistrés",
+        "customer_input": "Du client",
+        "customer_input_hint": "Le client remplit ce champ sur la boutique",
         "required_field_hint": "Obligatoire",
         "values_invalid": "Corrigez ces champs personnalisés avant d'enregistrer : {{fields}}",
         "definitions_check_failed": "Impossible de vérifier les champs personnalisés. Réessayez d’enregistrer.",

@@ -604,6 +604,8 @@
         "set_up": "カスタムフィールドを設定",
         "values_save_partial_failed": "一部のカスタムフィールドを保存できませんでした: {{fields}}",
         "values_saved": "カスタムフィールドを保存しました",
+        "customer_input": "顧客が入力",
+        "customer_input_hint": "顧客がストアフロントで入力する項目です",
         "required_field_hint": "必須",
         "values_invalid": "保存する前に次のカスタムフィールドを修正してください: {{fields}}",
         "definitions_check_failed": "カスタムフィールドを確認できませんでした。もう一度保存してください。",

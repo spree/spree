@@ -5944,6 +5944,8 @@
         "set_up": "Configurar campos personalizados",
         "values_save_partial_failed": "Algunos campos personalizados no se pudieron guardar: {{fields}}",
         "values_saved": "Campos personalizados guardados",
+        "customer_input": "Del cliente",
+        "customer_input_hint": "El cliente completa este campo en la tienda",
         "required_field_hint": "Obligatorio",
         "values_invalid": "Corrige estos campos personalizados antes de guardar: {{fields}}",
         "definitions_check_failed": "No se pudieron comprobar los campos personalizados. Vuelve a guardar.",

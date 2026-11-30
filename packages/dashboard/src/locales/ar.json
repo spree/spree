@@ -611,6 +611,8 @@
         "set_up": "إعداد الحقول المخصصة",
         "values_save_partial_failed": "تعذّر حفظ بعض الحقول المخصصة: {{fields}}",
         "values_saved": "تم حفظ الحقول المخصصة",
+        "customer_input": "من العميل",
+        "customer_input_hint": "يملأ العميل هذا الحقل في المتجر",
         "required_field_hint": "مطلوب",
         "values_invalid": "صحّح هذه الحقول المخصصة قبل الحفظ: {{fields}}",
         "definitions_check_failed": "تعذّر التحقق من الحقول المخصصة. حاول الحفظ مرة أخرى.",

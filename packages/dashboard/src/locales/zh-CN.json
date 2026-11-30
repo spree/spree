@@ -602,6 +602,8 @@
         "set_up": "设置自定义字段",
         "values_save_partial_failed": "部分自定义字段无法保存：{{fields}}",
         "values_saved": "自定义字段已保存",
+        "customer_input": "由顾客填写",
+        "customer_input_hint": "由顾客在店面填写",
         "required_field_hint": "必填",
         "values_invalid": "保存前请修正以下自定义字段：{{fields}}",
         "definitions_check_failed": "无法检查自定义字段。请重新保存。",
