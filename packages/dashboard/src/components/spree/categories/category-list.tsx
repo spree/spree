@@ -63,7 +63,7 @@ export function CategoryList({
         ) : categories.length === 0 ? (
           <CategoryTableEmpty
             colSpan={3}
-            icon={<SearchIcon />}
+            icon={<SearchIcon className="size-8 text-muted-foreground" />}
             title={t('admin.categories.no_results')}
             description={t('admin.common.adjust_search_or_filters')}
           />

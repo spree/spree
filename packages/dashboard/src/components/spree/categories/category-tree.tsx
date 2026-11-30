@@ -157,7 +157,7 @@ export function CategoryTree({
           ) : flattened.length === 0 ? (
             <CategoryTableEmpty
               colSpan={4}
-              icon={<FolderTreeIcon />}
+              icon={<FolderTreeIcon className="size-8 text-muted-foreground" />}
               title={t('admin.categories.empty')}
             />
           ) : (
