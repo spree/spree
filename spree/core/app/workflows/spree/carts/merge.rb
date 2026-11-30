@@ -145,13 +145,18 @@ module Spree
       end
 
       # What the shopper filled in on a cart about to be destroyed moves with
-      # them, unless the surviving cart already answers the same field.
+      # them. Where both carts answer a field the newer answer wins: the cart
+      # folded in is usually the one they were just typing into.
       def carry_custom_fields
         return unless other_cart.line_items.reload.empty?
 
-        answered = cart.custom_fields.unscope(:includes).pluck(:custom_field_definition_id)
-        other_cart.custom_fields.unscope(:includes).where.not(custom_field_definition_id: answered).
-          update_all(resource_id: cart.id, updated_at: Time.current)
+        kept = cart.custom_fields.unscope(:includes).pluck(:custom_field_definition_id, :updated_at).to_h
+        moving = other_cart.custom_fields.unscope(:includes).pluck(:id, :custom_field_definition_id, :updated_at).
+                 select { |_id, definition_id, updated_at| kept[definition_id].nil? || updated_at > kept[definition_id] }
+        return if moving.empty?
+
+        cart.custom_fields.unscope(:includes).where(custom_field_definition_id: moving.map(&:second)).delete_all
+        Spree::CustomField.where(id: moving.map(&:first)).update_all(resource_id: cart.id, updated_at: Time.current)
         cart.reset_custom_fields
       end
 

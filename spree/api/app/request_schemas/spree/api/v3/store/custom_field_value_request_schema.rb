@@ -2,8 +2,6 @@ module Spree
   module Api
     module V3
       module Store
-        # A value a shopper fills in, named by the field's key. Used by carts
-        # (order fields) and customers (account fields).
         class CustomFieldValueRequestSchema < Spree::Api::V3::RequestSchema
           publishes 'CustomFieldEntryParams'
 

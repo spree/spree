@@ -111,8 +111,11 @@ module Spree
       #
       # @param entries [Array<Hash>, nil]
       def storefront_custom_field_values=(entries)
-        # A form-encoded list arrives keyed by position.
-        entries = entries.to_h.values if entries.respond_to?(:to_h) && !entries.is_a?(Array)
+        # A form-encoded list arrives keyed by position; a lone entry is a list of one.
+        if entries.respond_to?(:to_h) && !entries.is_a?(Array)
+          entries = entries.to_h.with_indifferent_access
+          entries = entries.key?(:key) ? [entries] : entries.values
+        end
         @storefront_custom_field_entries = Array(entries)
       end
 
@@ -189,8 +192,10 @@ module Spree
         custom_field = custom_fields.find_or_initialize_by(custom_field_definition_id: definition_id)
         # An empty list is a value for JSON, but no choice at all for a choice field.
         if value_blank?(value) || (value == [] && custom_field.is_a?(Spree::CustomFields::Choice))
-          # Through the association, so a loaded list drops the row too.
-          custom_fields.destroy(custom_field) if custom_field.persisted?
+          # Through the association, so the list drops the row too: a stored one
+          # is deleted, and one only built for this lookup is forgotten rather
+          # than left for the owner's next save to refuse as blank.
+          custom_fields.destroy(custom_field)
           return nil
         end
 
@@ -345,10 +350,12 @@ module Spree
       def storefront_custom_field_values_must_be_writable
         definitions = storefront_writable_custom_field_definitions.index_by(&:full_key)
         @resolved_storefront_custom_fields = []
+        named = []
 
         @storefront_custom_field_entries.each_with_index do |raw, index|
           entry = raw.respond_to?(:to_h) ? raw.to_h.with_indifferent_access : {}
           definition = definitions[entry[:key].to_s]
+          named << definition
 
           # Messages rather than error types: generating a message from a type
           # reads the attribute, and these entries are no attribute of the record.
@@ -359,6 +366,8 @@ module Spree
             errors.add("custom_fields[#{index}].key", I18n.t('spree.errors.messages.custom_field_named_twice'))
           elsif definition.required? && enforce_required_storefront_custom_fields? && storefront_value_missing?(entry[:value])
             errors.add("custom_fields[#{index}].value", I18n.t('spree.errors.messages.custom_field_blank'))
+          elsif storefront_value_misshapen?(definition, entry[:value])
+            errors.add("custom_fields[#{index}].value", I18n.t('spree.errors.messages.custom_field_wrong_shape'))
           elsif storefront_value_length(entry[:value]) > STOREFRONT_VALUE_MAX_LENGTH
             # Anyone with the publishable key can write here, so a value is
             # capped whatever rules the merchant set.
@@ -369,14 +378,15 @@ module Spree
           end
         end
 
-        add_missing_required_storefront_custom_field_errors(definitions.values) if new_record? && enforce_required_storefront_custom_fields?
+        return unless new_record? && enforce_required_storefront_custom_fields?
+
+        add_missing_required_storefront_custom_field_errors(definitions.values - named)
       end
 
       # A new record has no values yet, so every required field must be named.
-      def add_missing_required_storefront_custom_field_errors(definitions)
-        named = @resolved_storefront_custom_fields.filter_map { |_index, definition, value| definition unless storefront_value_missing?(value) }
-
-        (definitions.select(&:required?) - named).each do |definition|
+      # One the request named is either written or already refused above.
+      def add_missing_required_storefront_custom_field_errors(unnamed_definitions)
+        unnamed_definitions.select(&:required?).each do |definition|
           message = I18n.t('spree.errors.messages.custom_field_required_missing', label: definition.label)
           errors.add(:custom_fields, :required_missing, label: definition.label, message: message)
         end
@@ -385,6 +395,12 @@ module Spree
       # Characters of text, or of the list a multiple choice sends.
       def storefront_value_length(value)
         value.is_a?(String) ? value.length : value.to_json.length
+      end
+
+      # A list answers only a choice field and an object answers none; a text
+      # field would store either as Ruby prints it.
+      def storefront_value_misshapen?(definition, value)
+        value.is_a?(Hash) || (value.is_a?(Array) && definition.field_type != 'choice')
       end
 
       # An empty list is no choice at all, which a required field cannot keep.

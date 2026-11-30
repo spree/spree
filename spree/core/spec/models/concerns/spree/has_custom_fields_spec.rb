@@ -362,12 +362,36 @@ RSpec.describe Spree::HasCustomFields, type: :concern do
       expect(customer.reload.get_custom_field('profile.gender').value).to eq('female')
     end
 
+    it 'reads a lone entry as a list of one' do
+      customer.update!(storefront_custom_field_values: { key: 'profile.gender', value: 'female' })
+
+      expect(customer.reload.get_custom_field('profile.gender').value).to eq('female')
+    end
+
     it 'removes a field written blank' do
       customer.set_custom_field(gender, 'female')
 
       customer.update!(storefront_custom_field_values: [{ key: 'profile.gender', value: '' }])
 
       expect(customer.reload.has_custom_field?('profile.gender')).to be(false)
+    end
+
+    it 'leaves the record saveable after a blank write to a field it never held' do
+      customer.custom_fields.load
+      customer.update!(storefront_custom_field_values: [{ key: 'profile.gender', value: '' }])
+
+      expect(customer.filled_custom_field_definition_ids).to be_empty
+      expect(customer.update(first_name: 'Zed')).to be(true)
+    end
+
+    it 'refuses a list or an object where the field takes neither' do
+      [%w[a b], { a: 1 }].each do |value|
+        customer.storefront_custom_field_values = [{ key: 'profile.gender', value: value }]
+
+        expect(customer.save).to be(false)
+        expect(customer.errors[:'custom_fields[0].value']).to include('is not a value this field accepts')
+      end
+      expect(customer.reload.custom_fields).to be_empty
     end
 
     it 'refuses a key that is unknown, not writable or for another resource, and creates no definition' do
@@ -415,6 +439,14 @@ RSpec.describe Spree::HasCustomFields, type: :concern do
 
         expect { expect(new_customer.save).to be(false) }.not_to change(Spree.customer_class, :count)
         expect(new_customer.errors.details[:custom_fields]).to include(a_hash_including(error: :required_missing))
+      end
+
+      it 'reports a required field sent blank once, against its entry' do
+        new_customer = build(:user, storefront_custom_field_values: [{ key: 'profile.gender', value: '' }])
+
+        expect(new_customer.save).to be(false)
+        expect(new_customer.errors[:'custom_fields[0].value']).to include("can't be blank")
+        expect(new_customer.errors[:custom_fields]).to be_empty
       end
 
       it 'refuses blanking it on an existing record' do

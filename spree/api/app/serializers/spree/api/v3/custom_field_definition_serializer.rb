@@ -1,7 +1,6 @@
 module Spree
   module Api
     module V3
-      # A custom field a shopper fills in: its type, label and rules.
       class CustomFieldDefinitionSerializer < BaseSerializer
         typelize namespace: :string,
                  key: :string,

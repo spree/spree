@@ -1,7 +1,6 @@
 module Spree
   module Api
     module V3
-      # One option of a `choice` custom field.
       class CustomFieldChoiceSerializer < BaseSerializer
         _attributes.delete(:id)
 

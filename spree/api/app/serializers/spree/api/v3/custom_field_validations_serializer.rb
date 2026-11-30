@@ -1,8 +1,6 @@
 module Spree
   module Api
     module V3
-      # The rules a custom field's values must follow, so a form can check
-      # them before sending.
       class CustomFieldValidationsSerializer < BaseSerializer
         _attributes.delete(:id)
 
