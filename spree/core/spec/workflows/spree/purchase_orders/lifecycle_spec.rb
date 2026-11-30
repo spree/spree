@@ -206,6 +206,53 @@ describe 'purchase order lifecycle', type: :model do
       expect(on_hand).to eq(110)
     end
 
+    # Over-receipt closes the order, so a line still short of its promise is
+    # no longer awaited: nothing will be delivered against a closed order.
+    it 'stops expecting a short line once an over-shipment on another line closes the order' do
+      over_variant = create(:variant)
+      short_variant = create(:variant)
+      order = Spree::PurchaseOrders::Create.call(
+        store: store, supplier: supplier, destination_location: destination,
+        items: [{ variant: over_variant, quantity_ordered: 10, unit_cost: 5 }, { variant: short_variant, quantity_ordered: 10, unit_cost: 5 }]
+      ).value
+      Spree::PurchaseOrders::MarkOrdered.call(purchase_order: order)
+      lines = order.reload.items.index_by(&:variant_id)
+
+      result = Spree::PurchaseOrders::Receive.call(
+        purchase_order: order,
+        items: [{ item: lines[over_variant.id], quantity_accepted: 11 }, { item: lines[short_variant.id], quantity_accepted: 4 }]
+      )
+
+      expect(result).to be_success
+      expect(order.reload).to be_over_received
+      expect(lines[short_variant.id].reload.outstanding).to eq(6)
+      expect(destination.stock_level(over_variant.id)).to have_attributes(count_on_hand: 11, incoming_count: 0)
+      expect(destination.stock_level(short_variant.id)).to have_attributes(count_on_hand: 4, incoming_count: 0)
+      expect(Spree::StockLevels::Recount.call.value).to be_empty
+    end
+
+    # Lines the closing delivery did not mention are released too, and their
+    # levels are read with the rest rather than one by one.
+    it 'releases the lines a closing delivery did not mention' do
+      over_variant = create(:variant)
+      untouched = create_list(:variant, 2)
+      order = Spree::PurchaseOrders::Create.call(
+        store: store, supplier: supplier, destination_location: destination,
+        items: [over_variant, *untouched].map { |variant| { variant: variant, quantity_ordered: 5, unit_cost: 5 } }
+      ).value
+      Spree::PurchaseOrders::MarkOrdered.call(purchase_order: order)
+      over_line = order.reload.items.find_by(variant_id: over_variant.id)
+
+      result = Spree::PurchaseOrders::Receive.call(purchase_order: order, items: [{ item: over_line, quantity_accepted: 6 }])
+
+      expect(result).to be_success
+      expect(order.reload).to be_over_received
+      untouched.each do |variant|
+        expect(destination.stock_level(variant.id)).to have_attributes(count_on_hand: 0, incoming_count: 0)
+      end
+      expect(Spree::StockLevels::Recount.call.value).to be_empty
+    end
+
     it 'refuses a delivery that counts nothing' do
       result = receive([{ item: line, quantity_accepted: 0, quantity_rejected: 0 }])
 
