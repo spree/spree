@@ -121,7 +121,7 @@ release's, in exactly this shape. `scripts/release/changelog.mjs` turns it
 into the GitHub release body: the same text one heading level up, under a
 `# Spree <version>` title. The dashboard's notifications panel renders that
 body in every merchant's admin, so keep it plain GitHub markdown. The file
-also ships in `spree_core` and `@spree/docs`, where an agent working on a
+also ships in the `spree` gem and `@spree/docs`, where an agent working on a
 project reads it.
 
 ````markdown

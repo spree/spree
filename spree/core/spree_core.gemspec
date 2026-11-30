@@ -23,9 +23,7 @@ Gem::Specification.new do |s|
   s.required_ruby_version     = '>= 3.2'
   s.required_rubygems_version = '>= 1.8.23'
 
-  s.files = Dir[
-    '{app,config,db,lib}/**/*', 'spec/fixtures/**/*', 'Rakefile', 'LICENSE', 'README.md', 'CHANGELOG.md'
-  ].reject { |f| f.match(/^spec/) && !f.match(%r{^spec/fixtures}) }
+  s.files        = Dir["{app,config,db,lib}/**/*", "spec/fixtures/**/*", "Rakefile", "LICENSE", "README.md"].reject { |f| f.match(/^spec/) && !f.match(/^spec\/fixtures/) }
   s.require_path = 'lib'
 
   # Only used by the spec that replays the pre-6.0 seeded state list and fails

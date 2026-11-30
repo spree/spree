@@ -65,7 +65,7 @@ workflow npm Trusted Publishing checks.
 3. Add the release's section, `## <version> (<YYYY-MM-DD>)`, to the top of the
    root `CHANGELOG.md`. The GitHub release is created from it (`node
    scripts/release/changelog.mjs <version>` prints it), and the file ships in
-   `spree_core` and `@spree/docs`.
+   the `spree` gem and `@spree/docs`.
 4. Merge. For a patch release, `release-on-merge.yml` does the rest. For any
    other release, push the Spree tag, plus a tag for each tool whose version
    changed: `git push origin v6.0.0.rc7 @spree/cli@3.5.0`.

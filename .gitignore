@@ -22,7 +22,7 @@ spree/Gemfile.lock
 spree/*/Gemfile.lock
 spree/providers/*/Gemfile.lock
 # Copied from the root when the gems are built (spree/Rakefile)
-spree/core/CHANGELOG.md
+spree/CHANGELOG.md
 log/*.log
 pkg
 public/assets
