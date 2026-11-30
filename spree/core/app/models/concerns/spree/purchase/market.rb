@@ -35,6 +35,15 @@ module Spree
 
         market.market_countries.any? { |market_country| market_country.country_code == address.country_code }
       end
+
+      # What the purchase is told when its ship address is outside its market.
+      # A code the country list does not know stands in for the missing name.
+      #
+      # @return [String]
+      def ship_address_outside_market_message
+        I18n.t('spree.checkout_requirements.ship_address_outside_market',
+               country: ship_address.country_name || ship_address.country_code)
+      end
     end
   end
 end

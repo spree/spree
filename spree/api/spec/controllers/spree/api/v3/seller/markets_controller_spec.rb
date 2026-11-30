@@ -38,6 +38,14 @@ RSpec.describe Spree::Api::V3::Seller::MarketsController, type: :controller do
       expect(json_response['data'].pluck('id')).not_to include(elsewhere.prefixed_id)
     end
 
+    it 'expands countries in the shape the rest of the Seller API sends' do
+      get :index, params: { expand: 'countries' }, as: :json
+
+      country = json_response['data'].find { |market| market['id'] == europe.prefixed_id }['countries'].first
+      expect(country).to include('iso')
+      expect(country).not_to include('name')
+    end
+
     it_behaves_like 'a list without N+1 queries' do
       subject { get :index, as: :json }
     end

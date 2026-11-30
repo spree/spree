@@ -262,13 +262,14 @@ module Spree
       # would deliver a product to a country it is not sold in
       # (docs/plans/6.1-product-market-availability.md). Only an address this
       # request wrote is refused: a cart already holding one is told through
-      # its checkout requirements, and can still be edited.
+      # its checkout requirements, and can still be edited. An address that
+      # failed its own validation is left to the save, which says what is
+      # wrong with it.
       def refuse_shipping_address_outside_market
-        return unless @shipping_address_written
+        return unless @shipping_address_written && cart.ship_address&.errors&.none?
         return if cart.market_serves_address?(cart.ship_address)
 
-        raise ShippingAddressOutsideMarket,
-              I18n.t('spree.checkout_requirements.ship_address_outside_market', country: cart.ship_address.country_name)
+        raise ShippingAddressOutsideMarket, cart.ship_address_outside_market_message
       end
 
       # Three ways an external service can leave a sale unpriced, and a

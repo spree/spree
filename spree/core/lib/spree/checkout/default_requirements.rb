@@ -86,9 +86,7 @@ module Spree
       # come to hold one without anyone writing it: the merchant took the
       # country out of the market, or the address was set before the rule.
       def ship_address_outside_market_requirement
-        req('address', 'ship_address',
-            I18n.t('spree.checkout_requirements.ship_address_outside_market', country: @cart.ship_address.country_name),
-            code: 'ship_address_outside_market')
+        req('address', 'ship_address', @cart.ship_address_outside_market_message, code: 'ship_address_outside_market')
       end
 
       # Advisory, so a buyer whose market changed with their country reads it

@@ -360,6 +360,13 @@ module Spree
           expect(cart.reload.ship_address).to be_nil
         end
 
+        it 'leaves a country code it does not know to the address validation' do
+          result = described_class.call(cart: cart, params: { shipping_address: german_address.merge(country_code: 'ZZ') })
+
+          expect(result).to be_failure
+          expect(result.error.to_s).to include('country code is invalid')
+        end
+
         it 'accepts it when the same request moves the cart to that market' do
           result = described_class.call(cart: cart, params: { market_id: eu_market.prefixed_id, shipping_address: german_address })
 

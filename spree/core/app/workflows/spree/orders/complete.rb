@@ -99,7 +99,7 @@ module Spree
       def ensure_ships_inside_market
         return if order.market_serves_address?(order.ship_address)
 
-        failure(order, I18n.t('spree.checkout_requirements.ship_address_outside_market', country: order.ship_address.country_name))
+        failure(order, order.ship_address_outside_market_message)
       end
 
       # Checkout's requirements already refused these; a staff draft reaches
