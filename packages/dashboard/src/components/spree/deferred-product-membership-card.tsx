@@ -74,6 +74,7 @@ export function DeferredProductMembershipCard<TMember extends ProductMembershipM
   onReorder,
   translationNamespace,
   description,
+  isRemovable,
   extraColumns,
   renderSubRows,
   headerActions,
@@ -91,6 +92,11 @@ export function DeferredProductMembershipCard<TMember extends ProductMembershipM
   translationNamespace: string
   /** Rendered under the title while nothing is staged. */
   description?: string
+  /**
+   * False for a member the parent's remove leaves in place — a product a
+   * collection's rules matched. Its row offers no remove and no checkbox.
+   */
+  isRemovable?: (member: TMember) => boolean
   /**
    * Extra per-row columns, for a parent whose membership carries data of its
    * own — a catalog's quantity terms, or what its agreement charges.
@@ -170,9 +176,10 @@ export function DeferredProductMembershipCard<TMember extends ProductMembershipM
         name: product.name,
         thumbnailUrl: product.thumbnail_url,
         pending: pendingRemoveSet.has(product.id) ? ('removed' as const) : undefined,
+        locked: isRemovable ? !isRemovable(product) : false,
       })),
     ],
-    [pendingAdds, serverProducts, pendingRemoveSet],
+    [pendingAdds, serverProducts, pendingRemoveSet, isRemovable],
   )
 
   // Drop stale selections when rows leave the list.

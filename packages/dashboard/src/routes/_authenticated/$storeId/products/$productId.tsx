@@ -370,7 +370,7 @@ function ProductForm({ product }: { product: Product }) {
               />
               <PublishingCard
                 form={form}
-                name="product_publications"
+                name="publications"
                 statusField="status"
                 notice={<MissingPriceAlert form={form} />}
               />

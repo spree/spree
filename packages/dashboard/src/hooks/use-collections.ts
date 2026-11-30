@@ -10,7 +10,7 @@ import {
 } from '@spree/dashboard-core'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import i18n from 'i18next'
-import { useCallback, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import type { Resolver } from 'react-hook-form'
 import { type CollectionFormValues, collectionFormSchema } from '../schemas/collection'
 import { TRANSLATIONS_QUERY_RESOURCE, useInvalidateTranslations } from './use-translations'
@@ -195,6 +195,29 @@ export function useRemoveCollectionProducts(collectionId: string) {
     successMessage: false,
     errorMessage: i18n.t('admin.errors.failed_to_update'),
   })
+}
+
+const CATCH_UP_DELAYS_MS = [1_000, 2_500, 5_000, 10_000]
+
+/**
+ * A rule change, a lifted exclusion and a removed hand-pick regenerate
+ * membership in a background job. The returned function reads the products
+ * list again a few times, so it catches up without a reload.
+ */
+export function useCollectionProductsCatchUp(collectionId: string) {
+  const queryClient = useQueryClient()
+  const productsKey = useRef<readonly unknown[]>([])
+  productsKey.current = useResourceKey('collections', collectionId, 'products')
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([])
+
+  useEffect(() => () => timers.current.forEach(clearTimeout), [])
+
+  return useCallback(() => {
+    timers.current.forEach(clearTimeout)
+    timers.current = CATCH_UP_DELAYS_MS.map((delay) =>
+      setTimeout(() => queryClient.invalidateQueries({ queryKey: productsKey.current }), delay),
+    )
+  }, [queryClient])
 }
 
 export function useRepositionCollectionProduct(collectionId: string) {

@@ -298,6 +298,36 @@ test.describe('categories management', () => {
   })
 })
 
+test.describe('category under an unpublished parent', () => {
+  test.afterEach(({ page }) => deleteSeededRecords(page))
+
+  test('reads as hidden on the channel and links to the parent', async ({ page }) => {
+    const session = await login(page)
+    const stamp = Date.now()
+    const parentName = `E2E Hidden Parent ${stamp}`
+    const parent = await seedRecord(page, session, '/categories', { name: parentName })
+    const child = await adminRequest<{ id: string }>(page, session, 'post', '/categories', {
+      name: `E2E Hidden Child ${stamp}`,
+      parent_id: parent.id,
+    })
+    // Both start on every active channel; taking the parent off hides the child.
+    await adminRequest(page, session, 'patch', `/categories/${parent.id}`, { publications: [] })
+
+    await page.goto(`${CATEGORIES_PATH(session.store_id)}/${child.id}`)
+
+    await expect(
+      page.getByText(/a parent category is not published on this channel/i).first(),
+    ).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByText(/visible to customers now/i)).toHaveCount(0)
+
+    await page
+      .getByRole('link', { name: /^view parent category$/i })
+      .first()
+      .click()
+    await expect(page.locator('#category-name')).toHaveValue(parentName, { timeout: 15_000 })
+  })
+})
+
 test.describe('category tree past one page', () => {
   test.afterEach(({ page }) => deleteSeededRecords(page))
 

@@ -66,16 +66,17 @@ const collectionRuleFields = z.object({
   type: z.string().min(1),
   value: z.string(),
   match_policy: z.enum(COLLECTION_RULE_MATCH_POLICIES),
-  /** Price and sale rules: the currency they evaluate in; null is the store's default. */
-  currency: z.string().nullable(),
-  /** Per-type settings, e.g. `include_descendants`, `custom_field_definition_id`. */
+  /**
+   * Per-type settings, e.g. `include_descendants`, `custom_field_definition_id`,
+   * or the `currency` a price or sale rule reads prices in (null is the store's default).
+   */
   preferences: z.record(z.string(), z.unknown()),
 })
 
 /**
  * @param valuelessTypes rule types the types endpoint lists with
- *   `value_required: false` (in stock), which take no value; null while
- *   the types load, when no rule needs one
+ *   `value_required: false` (in stock, on sale), which take no value; null
+ *   while the types load, when no rule needs one
  */
 function collectionRuleSchema(valuelessTypes: readonly string[] | null) {
   return collectionRuleFields.superRefine((rule, ctx) => {
@@ -159,7 +160,6 @@ export function blankCollectionRule(): CollectionRuleFormValues {
     type: DEFAULT_RULE_TYPE,
     value: '',
     match_policy: 'is_equal_to',
-    currency: null,
     preferences: {},
   }
 }
@@ -183,7 +183,6 @@ export function collectionToForm(collection: Collection): CollectionFormValues {
         type: rule.type,
         value: rule.value ?? '',
         match_policy: knownMatchPolicy(rule.match_policy),
-        currency: rule.currency ?? null,
         preferences: rule.preferences ?? {},
       })) ?? [],
     publications: publicationsToForm(collection.publications),

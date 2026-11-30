@@ -468,7 +468,7 @@ async function seedTwoLineDraftOrder(page: Page, session: E2ELoginSession) {
       name: line.name,
       status: 'active',
       prices: [{ amount: line.amount, currency: 'USD' }],
-      product_publications: [{ channel_id: channelId }],
+      publications: [{ channel_id: channelId }],
       variants: [
         {
           options: [],
@@ -572,7 +572,7 @@ test.describe('cancelling a backordered order', () => {
       name: `Backordered ${stamp}`,
       status: 'active',
       prices: [{ amount: '10.00', currency: 'USD' }],
-      product_publications: [{ channel_id: defaultChannel?.id }],
+      publications: [{ channel_id: defaultChannel?.id }],
       variants: [
         {
           options: [],

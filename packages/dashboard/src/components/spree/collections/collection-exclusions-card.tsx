@@ -17,13 +17,14 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   useCollectionExclusions,
+  useCollectionProductsCatchUp,
   useRemoveCollectionExclusion,
 } from '../../../hooks/use-collections'
 
 /**
- * Products kept out of the collection whatever its rules match or a merchant
- * picked. Lifting an exclusion writes at once and brings the product back if
- * the rules match it; the card stays hidden while there is nothing excluded.
+ * Products the collection's rules may not match. Lifting an exclusion writes
+ * at once and brings the product back if the rules match it; the card stays
+ * hidden while there is nothing excluded.
  */
 export function CollectionExclusionsCard({ collectionId }: { collectionId: string }) {
   const { t } = useTranslation()
@@ -33,6 +34,7 @@ export function CollectionExclusionsCard({ collectionId }: { collectionId: strin
   const [page, setPage] = useState(1)
   const { data } = useCollectionExclusions(collectionId, page)
   const removeExclusion = useRemoveCollectionExclusion(collectionId)
+  const catchUpProducts = useCollectionProductsCatchUp(collectionId)
   const confirm = useConfirm()
   const exclusions = data?.data ?? []
 
@@ -44,7 +46,9 @@ export function CollectionExclusionsCard({ collectionId }: { collectionId: strin
       message: t('admin.collections.exclusions.remove_confirm_message', { name }),
       confirmLabel: t('admin.collections.exclusions.remove'),
     })
-    if (confirmed) await removeExclusion.mutateAsync(exclusionId)
+    if (!confirmed) return
+    await removeExclusion.mutateAsync(exclusionId)
+    catchUpProducts()
   }
 
   return (

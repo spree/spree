@@ -317,7 +317,9 @@
       "products_count_other": "{{count}} produits",
       "publishing": {
         "empty": "Pas encore publiée sur un canal de vente.",
-        "manage_description": "Choisissez les canaux de vente dont les vitrines affichent cette catégorie. La retirer d'un canal y masque aussi ses sous-catégories."
+        "hidden_by_parent": "Une catégorie parente n'est pas publiée sur ce canal, donc celle-ci y est masquée aussi.",
+        "manage_description": "Choisissez les canaux de vente dont les vitrines affichent cette catégorie. La retirer d'un canal y masque aussi ses sous-catégories.",
+        "view_parent": "Voir la catégorie parente"
       },
       "search_placeholder": "Rechercher des catégories…",
       "seo": {
@@ -413,7 +415,7 @@
         "remove": "Retirer de la collection",
         "remove_selected": "Retirer",
         "restore": "Restaurer",
-        "rules_hint": "Un produit correspondant aux règles revient après son retrait. Excluez-le pour le tenir à l'écart.",
+        "rules_hint": "Les produits correspondant aux règles ne peuvent pas être retirés ici. Excluez-en un pour le tenir à l'écart.",
         "search_placeholder": "Rechercher des produits…",
         "select_all": "Tout sélectionner",
         "select_row": "Sélectionner le produit",
@@ -444,6 +446,7 @@
         "custom_field_placeholder": "Choisissez un champ personnalisé…",
         "description": "Les règles choisissent les produits automatiquement. Les produits ajoutés à la main restent à leurs côtés.",
         "include_descendants": "Inclure les sous-catégories",
+        "inert_notice": "Ces règles ne sont pas encore appliquées. Enregistrez la collection pour les appliquer.",
         "remove": "Supprimer la règle",
         "title": "Composition",
         "on_sale": "En promotion",
@@ -5381,6 +5384,10 @@
             "any": {
               "description": "La commande doit contenir un produit d'au moins l'une d'elles.",
               "label": "N'importe laquelle de ces collections"
+            },
+            "none": {
+              "description": "Les produits de ces collections ne sont jamais remisés. Les autres produits éligibles peuvent l'être.",
+              "label": "Aucune de ces collections"
             }
           },
           "search_placeholder": "Rechercher des collections…"

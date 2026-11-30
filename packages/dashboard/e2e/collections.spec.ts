@@ -283,8 +283,15 @@ test.describe('collections management', () => {
       await expect(pickedRow).toBeVisible({ timeout: 15_000 })
       await expect(ruleRow).toBeVisible()
 
-      // Only the rule-matched row offers Exclude, and says what it does.
+      // Only the rule-matched row offers Exclude, and says what it does;
+      // only the hand-picked one can be removed.
       await expect(pickedRow.getByRole('button', { name: /^exclude/i })).toHaveCount(0)
+      await expect(
+        pickedRow.getByRole('button', { name: /^remove from collection$/i }),
+      ).toHaveCount(1)
+      await expect(ruleRow.getByRole('button', { name: /^remove from collection$/i })).toHaveCount(
+        0,
+      )
       await ruleRow.getByRole('button', { name: /^exclude/i }).hover()
       await expect(
         page.getByText(/keeps it out, even when the rules match it again/i),
@@ -307,7 +314,8 @@ test.describe('collections management', () => {
         page.getByRole('button', { name: new RegExp(`^exclude .*${FIXTURE_PROMO_PRODUCT}`, 'i') }),
       ).toHaveCount(0)
 
-      // Lifting the exclusion empties the list.
+      // Lifting the exclusion empties the list, and the rules bring the
+      // product back without a reload.
       await page.getByRole('button', { name: /^remove exclusion of/i }).click()
       await page
         .getByRole('alertdialog')
@@ -315,6 +323,7 @@ test.describe('collections management', () => {
         .getByRole('button', { name: /^remove exclusion$/i })
         .click()
       await expect(page.getByText(/^excluded products/i)).toHaveCount(0, { timeout: 15_000 })
+      await expect(ruleRow).toBeVisible({ timeout: 20_000 })
     } finally {
       await deleteCatalogPickerProducts(page, creds.store_id, creds.accessToken, productIds)
     }
@@ -341,11 +350,21 @@ test.describe('collections management', () => {
     const tags = page.getByPlaceholder(/pick tags/i)
     await tags.fill('summer')
     await tags.press('Enter')
+
+    // An "On sale" rule is its switch and a currency: it saves without a value.
+    await page.getByRole('button', { name: /add rule/i }).click()
+    await page
+      .getByRole('combobox', { name: /^rule$/i })
+      .nth(1)
+      .click()
+    await page.getByRole('option', { name: /on sale/i }).click()
+    await expect(page.getByText(/^currency$/i)).toBeVisible()
     await page.getByRole('button', { name: /^save$/i }).click()
     await expect(page.getByRole('button', { name: /^save$/i })).toBeDisabled({ timeout: 15_000 })
 
     await page.reload()
     await expect(page.getByText('summer', { exact: true })).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole('switch', { name: /^on sale$/i })).toBeChecked()
   })
 
   test('refuses a price rule without an amount', async ({ page }) => {

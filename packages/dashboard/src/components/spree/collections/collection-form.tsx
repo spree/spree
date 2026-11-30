@@ -87,14 +87,14 @@ export function CollectionMain({
         </CardContent>
       </Card>
 
-      <CollectionRulesCard form={form} />
+      <CollectionRulesCard
+        form={form}
+        inert={!!collection && !collection.automatic && (collection.rules?.length ?? 0) > 0}
+      />
 
       {collection && (
         <>
-          <CollectionProductsCard
-            collectionId={collection.id}
-            hasRules={(collection.rules?.length ?? 0) > 0}
-          />
+          <CollectionProductsCard collectionId={collection.id} hasRules={collection.automatic} />
           <CollectionExclusionsCard collectionId={collection.id} />
           <ResourceTranslationsCard resourceType="collection" resourceId={collection.id} />
           <FormBackedCustomFieldsProvider form={form} resourceType="collection">

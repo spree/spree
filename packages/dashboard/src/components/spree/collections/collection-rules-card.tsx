@@ -9,6 +9,8 @@ import {
   useTenantId,
 } from '@spree/dashboard-core'
 import {
+  Alert,
+  AlertDescription,
   Button,
   Card,
   CardContent,
@@ -94,11 +96,8 @@ const RECORD_PICKERS = {
   seller: sellerAutocompleteProps,
 } as const
 
-/**
- * Where a new rule of these kinds starts. The server ignores an "On sale"
- * rule's value but requires one; "Recently published" counts days back.
- */
-const RULE_SEED_VALUES: Record<string, string> = { sale: 'true', available_on: '30' }
+/** Where a new rule of these kinds starts: "Recently published" counts days back. */
+const RULE_SEED_VALUES: Record<string, string> = { available_on: '30' }
 
 /** Kinds whose control replaces the condition: a switch, or a number of days only "is equal to" reads. */
 const NO_CONDITION_TYPES = new Set(['sale', 'available_on'])
@@ -116,7 +115,14 @@ const customFieldDefinitionPicker = customFieldDefinitionAutocompleteProps('prod
  * The rules array is a sync setter server-side — what's rendered here is the
  * complete desired state, so removing a row deletes that rule on save.
  */
-export function CollectionRulesCard({ form }: { form: UseFormReturn<CollectionFormValues> }) {
+export function CollectionRulesCard({
+  form,
+  inert = false,
+}: {
+  form: UseFormReturn<CollectionFormValues>
+  /** The saved rules are not applied: left on a collection that was manual before 6.1. */
+  inert?: boolean
+}) {
   const { t } = useTranslation()
   const { errors } = form.formState
 
@@ -154,6 +160,11 @@ export function CollectionRulesCard({ form }: { form: UseFormReturn<CollectionFo
         <CardDescription>{t('admin.collections.rules.description')}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
+        {inert && (
+          <Alert variant="warning">
+            <AlertDescription>{t('admin.collections.rules.inert_notice')}</AlertDescription>
+          </Alert>
+        )}
         {rules.fields.length > 1 && (
           <Field>
             <Controller
@@ -322,8 +333,7 @@ function RuleRow({
           </Field>
         )}
 
-        {/* The switch is the whole of an "On sale" rule; its value is always `true`. */}
-        {ruleType?.value_required !== false && type !== 'sale' && (
+        {ruleType?.value_required !== false && (
           <div className="flex-1">
             <RuleValueField form={form} index={index} type={type} />
           </div>
@@ -344,7 +354,7 @@ function RuleRow({
         form={form}
         index={index}
         type={type}
-        usesCurrency={!!ruleType?.uses_currency}
+        usesCurrency={!!ruleType?.schema?.properties?.currency}
       />
     </div>
   )
@@ -436,7 +446,9 @@ function RuleValueField({
   }
 
   if (type === 'price') {
-    const currency = form.watch(`rules.${index}.currency`) || defaultCurrency
+    const currency =
+      (form.watch(`rules.${index}.preferences`)?.currency as string | null | undefined) ||
+      defaultCurrency
     return (
       <Field>
         {label}
@@ -645,27 +657,26 @@ function RuleSettings({
   }
 
   if (usesCurrency) {
+    const preferences = form.watch(`rules.${index}.preferences`)
     const currencyId = `collection-rule-currency-${index}`
     return (
       <Field orientation="horizontal" className="items-center">
         <FieldLabel htmlFor={currencyId} className="font-normal">
           {t('admin.collections.rules.currency_label')}
         </FieldLabel>
-        <Controller
-          control={form.control}
-          name={`rules.${index}.currency`}
-          render={({ field }) => (
-            <CurrencySelect
-              id={currencyId}
-              triggerSize="sm"
-              value={field.value ?? ''}
-              // The store's default is sent as null, so the rule follows the
-              // store if its default currency changes.
-              onChange={(currency) =>
-                field.onChange(currency === defaultCurrency ? null : currency)
-              }
-            />
-          )}
+        <CurrencySelect
+          id={currencyId}
+          triggerSize="sm"
+          value={(preferences?.currency as string | null | undefined) ?? ''}
+          // The store's default is sent as null, so the rule follows the
+          // store if its default currency changes.
+          onChange={(currency) =>
+            form.setValue(
+              `rules.${index}.preferences`,
+              { ...preferences, currency: currency === defaultCurrency ? null : currency },
+              { shouldDirty: true },
+            )
+          }
         />
       </Field>
     )

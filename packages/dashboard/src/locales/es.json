@@ -3944,6 +3944,10 @@
             "any": {
               "description": "El pedido debe contener un producto de al menos una.",
               "label": "Cualquiera de estas colecciones"
+            },
+            "none": {
+              "description": "Los productos de estas colecciones nunca tienen descuento. Otros productos elegibles pueden tenerlo.",
+              "label": "Ninguna de estas colecciones"
             }
           },
           "search_placeholder": "Buscar colecciones…"
@@ -4476,7 +4480,7 @@
         "remove": "Quitar de la colección",
         "remove_selected": "Quitar",
         "restore": "Restaurar",
-        "rules_hint": "Un producto que cumple las reglas vuelve tras quitarlo. Exclúyelo para dejarlo fuera.",
+        "rules_hint": "Los productos que cumplen las reglas no se pueden quitar aquí. Excluye uno para dejarlo fuera.",
         "search_placeholder": "Buscar productos…",
         "select_all": "Seleccionar todo",
         "select_row": "Seleccionar producto",
@@ -4507,6 +4511,7 @@
         "custom_field_placeholder": "Elige un campo personalizado…",
         "description": "Las reglas eligen productos automáticamente. Los productos que añades a mano se mantienen junto a ellos.",
         "include_descendants": "Incluir subcategorías",
+        "inert_notice": "Estas reglas aún no se aplican. Guarda la colección para aplicarlas.",
         "remove": "Quitar regla",
         "title": "Integrantes",
         "on_sale": "En oferta",
@@ -4923,7 +4928,9 @@
       "products_count_other": "{{count}} productos",
       "publishing": {
         "empty": "Aún no se ha publicado en ningún canal de venta.",
-        "manage_description": "Elige los canales de venta cuyas tiendas muestran esta categoría. Si la retiras de un canal, sus subcategorías también se ocultan allí."
+        "hidden_by_parent": "Una categoría superior no está publicada en este canal, así que esta también queda oculta allí.",
+        "manage_description": "Elige los canales de venta cuyas tiendas muestran esta categoría. Si la retiras de un canal, sus subcategorías también se ocultan allí.",
+        "view_parent": "Ver la categoría superior"
       },
       "search_placeholder": "Buscar categorías…",
       "seo": {

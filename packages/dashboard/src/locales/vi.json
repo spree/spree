@@ -317,7 +317,9 @@
       "products_count_other": "{{count}} sản phẩm",
       "publishing": {
         "empty": "Chưa được xuất bản trên kênh bán hàng nào.",
-        "manage_description": "Chọn các kênh bán hàng có cửa hàng hiển thị danh mục này. Gỡ xuất bản trên một kênh cũng ẩn các danh mục con của nó ở đó."
+        "hidden_by_parent": "Một danh mục cha chưa được xuất bản trên kênh này, nên danh mục này cũng bị ẩn ở đó.",
+        "manage_description": "Chọn các kênh bán hàng có cửa hàng hiển thị danh mục này. Gỡ xuất bản trên một kênh cũng ẩn các danh mục con của nó ở đó.",
+        "view_parent": "Xem danh mục cha"
       },
       "search_placeholder": "Tìm kiếm danh mục…",
       "seo": {
@@ -413,7 +415,7 @@
         "remove": "Xóa khỏi bộ sưu tập",
         "remove_selected": "Xóa",
         "restore": "Khôi phục",
-        "rules_hint": "Sản phẩm khớp quy tắc sẽ quay lại sau khi bạn xóa. Hãy loại trừ để giữ nó ngoài.",
+        "rules_hint": "Không thể xóa sản phẩm khớp quy tắc tại đây. Hãy loại trừ để giữ nó ngoài.",
         "search_placeholder": "Tìm kiếm sản phẩm…",
         "select_all": "Chọn tất cả",
         "select_row": "Chọn sản phẩm",
@@ -444,6 +446,7 @@
         "custom_field_placeholder": "Chọn trường tùy chỉnh…",
         "description": "Quy tắc tự động chọn sản phẩm. Sản phẩm bạn thêm thủ công vẫn được giữ cùng.",
         "include_descendants": "Bao gồm danh mục con",
+        "inert_notice": "Các quy tắc này chưa được áp dụng. Hãy lưu bộ sưu tập để áp dụng.",
         "remove": "Xóa quy tắc",
         "title": "Tư cách thành viên",
         "on_sale": "Đang giảm giá",
@@ -5345,6 +5348,10 @@
             "any": {
               "description": "Đơn hàng phải có sản phẩm từ ít nhất một bộ sưu tập.",
               "label": "Bất kỳ bộ sưu tập nào"
+            },
+            "none": {
+              "description": "Sản phẩm trong các bộ sưu tập này không bao giờ được giảm giá. Các sản phẩm đủ điều kiện khác vẫn có thể được giảm.",
+              "label": "Không có bộ sưu tập nào trong số này"
             }
           },
           "search_placeholder": "Tìm bộ sưu tập…"

@@ -45,8 +45,8 @@ interface PublicationValue {
 }
 
 /**
- * Where the card reads and writes. `name` is the record's publications array
- * (`product_publications`, `publications`); `statusField` names a status
+ * Where the card reads and writes. `name` is the record's publications
+ * array; `statusField` names a status
  * that gates visibility on top of the channel windows (a product's Draft or
  * Archived status); `seed` fills an untouched new form once channels load.
  */
@@ -60,6 +60,12 @@ interface PublishingTarget<T extends FieldValues> {
   translationNamespace?: string
   /** Shown above the channels while the record is on at least one. */
   notice?: ReactNode
+  /**
+   * What else hides the record on a channel whatever its window says (a
+   * category under a parent that is not published there). The row then reads
+   * as hidden, with this under it.
+   */
+  hiddenReason?: (channelId: string) => ReactNode
 }
 
 // `not_available` short-circuits when the record's status (a Draft or Archived
@@ -86,6 +92,7 @@ export function PublishingCard<T extends FieldValues>({
   seed,
   translationNamespace = 'admin.pages.products',
   notice,
+  hiddenReason,
 }: PublishingTarget<T>) {
   const { t } = useTranslation()
   const [manageOpen, setManageOpen] = useState(false)
@@ -203,6 +210,7 @@ export function PublishingCard<T extends FieldValues>({
               path={`${name}.${index}`}
               statusField={statusField}
               channelName={channelName(row.channel_id)}
+              hiddenReason={hiddenReason?.(row.channel_id)}
               onEdit={() => setEditingIndex(index)}
             />
           ),
@@ -241,12 +249,14 @@ function PublicationRow<T extends FieldValues>({
   path,
   statusField,
   channelName,
+  hiddenReason,
   onEdit,
 }: {
   form: UseFormReturn<T>
   path: string
   statusField?: Path<T>
   channelName: string
+  hiddenReason?: ReactNode
   onEdit: () => void
 }) {
   const { t } = useTranslation()
@@ -256,7 +266,9 @@ function PublicationRow<T extends FieldValues>({
     `${path}.unpublished_at` as Path<T>,
   ]) as [string | null | undefined, string | null | undefined]
   const recordStatus = statusField ? (form.watch(statusField) as string | undefined) : undefined
-  const status = scheduleStatus(recordStatus, Boolean(statusField), publishedAt, unpublishedAt)
+  const status = hiddenReason
+    ? 'hidden'
+    : scheduleStatus(recordStatus, Boolean(statusField), publishedAt, unpublishedAt)
 
   const caption = (() => {
     const start = publishedAt ? formatStoreDateTime(publishedAt, timezone) : null
@@ -281,23 +293,27 @@ function PublicationRow<T extends FieldValues>({
   })()
 
   return (
-    <button
-      type="button"
-      onClick={onEdit}
-      className="group flex w-full items-start justify-between gap-3 rounded-md px-2 py-2 text-left hover:bg-accent cursor-pointer"
-    >
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <div className="flex items-center gap-2">
-          <span className="truncate text-base font-medium">{channelName}</span>
-          <span className="flex items-center gap-1 text-xs text-muted-foreground">
-            <StatusDot status={status} />
-            {t(`admin.pages.products.publishing.status_${status}`)}
-          </span>
+    <div className="flex flex-col">
+      <button
+        type="button"
+        onClick={onEdit}
+        className="group flex w-full items-start justify-between gap-3 rounded-md px-2 py-2 text-left hover:bg-accent cursor-pointer"
+      >
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <div className="flex items-center gap-2">
+            <span className="truncate text-base font-medium">{channelName}</span>
+            <span className="flex items-center gap-1 text-xs text-muted-foreground">
+              <StatusDot status={status} />
+              {t(`admin.pages.products.publishing.status_${status}`)}
+            </span>
+          </div>
+          {!hiddenReason && <span className="text-xs text-muted-foreground">{caption}</span>}
         </div>
-        <span className="text-xs text-muted-foreground">{caption}</span>
-      </div>
-      <PencilIcon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
-    </button>
+        <PencilIcon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+      </button>
+      {/* Outside the button: the reason may carry a link. */}
+      {hiddenReason && <p className="px-2 pb-2 text-xs text-muted-foreground">{hiddenReason}</p>}
+    </div>
   )
 }
 

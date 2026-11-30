@@ -33,6 +33,7 @@ import {
   useAddCollectionProducts,
   useCollection,
   useCollectionFormResolver,
+  useCollectionProductsCatchUp,
   useDeleteCollection,
   useRemoveCollectionProducts,
   useUpdateCollection,
@@ -79,6 +80,7 @@ function CollectionDetail({ collectionId, storeId }: { collectionId: string; sto
   const productsKey = useResourceKey('collections', collectionId, 'products')
   const addProducts = useAddCollectionProducts(collectionId)
   const removeProducts = useRemoveCollectionProducts(collectionId)
+  const catchUpProducts = useCollectionProductsCatchUp(collectionId)
 
   const form = useForm<CollectionFormValues>({
     resolver: useCollectionFormResolver(),
@@ -112,6 +114,8 @@ function CollectionDetail({ collectionId, storeId }: { collectionId: string; sto
         queryClient,
         productsKey,
       })
+      // Rules, before or after this save, mean a background regeneration.
+      if (values.rules.length > 0 || (collection?.rules?.length ?? 0) > 0) catchUpProducts()
       // Re-baseline so isDirty flips false before the refetch lands; drop the
       // consumed signed_ids + clear flags so a second save can't re-send a
       // stale upload/purge (the refetch hydrates the persisted image state).

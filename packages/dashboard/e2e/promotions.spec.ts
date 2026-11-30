@@ -502,6 +502,8 @@ test.describe('promotions', () => {
     await expect(page.getByRole('heading', { name: /^collections$/i })).toBeVisible({
       timeout: 5_000,
     })
+    // The same three policies as the Category rule.
+    await expect(page.getByText(/^none of these collections$/i)).toBeVisible()
     await page.getByText(/^any of these collections$/i).click()
     await pickAutocompleteOption(page, /search collections/i, collectionName)
     await saveEditor(page)

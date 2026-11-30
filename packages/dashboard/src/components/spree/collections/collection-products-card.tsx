@@ -18,23 +18,26 @@ import {
 } from '../../../hooks/use-collections'
 import { DeferredProductMembershipCard } from '../deferred-product-membership-card'
 
+function isHandPicked(product: { membership_source?: string | null }) {
+  return product.membership_source !== 'rule'
+}
+
 /**
  * Product membership for a collection: the products its rules matched and
  * the ones picked by hand. Adds and removes stage into the collection form
  * and persist on its Save, while reordering writes through on drop, since a
  * collection's position drives storefront display order.
  *
- * Removing a product the rules still match brings it back on the next
- * regeneration, so a rule-matched row can also exclude its product, which
- * takes it out at once and keeps it out. A hand-picked product never comes
- * back on its own, so removing it is enough.
+ * Removing takes out hand-picked products only, so a hand-picked row offers
+ * Remove and a rule-matched row offers Exclude, which takes its product out
+ * at once and keeps it out.
  */
 export function CollectionProductsCard({
   collectionId,
   hasRules,
 }: {
   collectionId: string
-  /** Whether the collection has rules, which is when a removed product can come back. */
+  /** Whether the collection's rules apply, which is when rows can be rule-matched. */
   hasRules: boolean
 }) {
   const { t } = useTranslation()
@@ -64,6 +67,7 @@ export function CollectionProductsCard({
       onReorder={(productId, new_position) => reposition.mutateAsync({ productId, new_position })}
       translationNamespace="admin.collections"
       description={hasRules ? t('admin.collections.products.rules_hint') : undefined}
+      isRemovable={isHandPicked}
       extraColumns={(products) => {
         const ruleMatched = new Set(
           products
@@ -78,8 +82,7 @@ export function CollectionProductsCard({
               <span className="sr-only">{t('admin.collections.exclusions.exclude')}</span>
             </TableHead>
           ),
-          // Only a rule-matched member comes back after a remove. A staged
-          // addition is never in the set: it isn't a member yet.
+          // A staged addition is never in the set: it isn't a member yet.
           renderCells: (row) => (
             <TableCell>
               {ruleMatched.has(row.id) && (

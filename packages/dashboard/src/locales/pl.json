@@ -325,7 +325,9 @@
       "products_count_other": "{{count}} produktów",
       "publishing": {
         "empty": "Jeszcze nieopublikowana w żadnym kanale sprzedaży.",
-        "manage_description": "Wybierz kanały sprzedaży, których sklepy pokazują tę kategorię. Wycofanie jej z kanału ukrywa tam także jej podkategorie."
+        "hidden_by_parent": "Kategoria nadrzędna nie jest opublikowana w tym kanale, więc ta kategoria też jest tam ukryta.",
+        "manage_description": "Wybierz kanały sprzedaży, których sklepy pokazują tę kategorię. Wycofanie jej z kanału ukrywa tam także jej podkategorie.",
+        "view_parent": "Zobacz kategorię nadrzędną"
       },
       "search_placeholder": "Szukaj kategorii…",
       "seo": {
@@ -421,7 +423,7 @@
         "remove": "Usuń z kolekcji",
         "remove_selected": "Usuń",
         "restore": "Przywróć",
-        "rules_hint": "Produkt pasujący do reguł wraca po usunięciu. Wyklucz go, aby trzymać go z dala.",
+        "rules_hint": "Produktów pasujących do reguł nie można tu usunąć. Wyklucz produkt, aby trzymać go z dala.",
         "search_placeholder": "Szukaj produktów…",
         "select_all": "Zaznacz wszystko",
         "select_row": "Zaznacz produkt",
@@ -452,6 +454,7 @@
         "custom_field_placeholder": "Wybierz pole niestandardowe…",
         "description": "Reguły dobierają produkty automatycznie. Produkty dodane ręcznie pozostają obok nich.",
         "include_descendants": "Uwzględnij podkategorie",
+        "inert_notice": "Te reguły nie są jeszcze stosowane. Zapisz kolekcję, aby zaczęły działać.",
         "remove": "Usuń regułę",
         "title": "Przypisanie",
         "on_sale": "W promocji",
@@ -5445,6 +5448,10 @@
             "any": {
               "description": "Zamówienie musi zawierać produkt z co najmniej jednej.",
               "label": "Dowolna z tych kolekcji"
+            },
+            "none": {
+              "description": "Produkty z tych kolekcji nigdy nie są objęte rabatem. Inne kwalifikujące się produkty mogą być.",
+              "label": "Żadna z tych kolekcji"
             }
           },
           "search_placeholder": "Szukaj kolekcji…"

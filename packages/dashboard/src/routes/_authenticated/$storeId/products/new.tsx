@@ -253,7 +253,7 @@ function NewProductPage() {
               <StatusCard form={form} />
               <PublishingCard
                 form={form}
-                name="product_publications"
+                name="publications"
                 statusField="status"
                 seed="default"
                 notice={<MissingPriceAlert form={form} />}

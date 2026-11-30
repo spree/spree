@@ -54,6 +54,11 @@ export interface ProductMembershipRow {
    * their remove button becomes a restore.
    */
   pending?: 'added' | 'removed'
+  /**
+   * A member the parent keeps by itself (a product a collection's rules
+   * matched): no checkbox and no remove button.
+   */
+  locked?: boolean
 }
 
 /** All user-visible copy, so the component stays free of locale namespaces. */
@@ -178,9 +183,10 @@ export function ProductMembershipList({
     [order, filtering, trimmedQuery],
   )
 
-  // Rows a checkbox makes sense for — pending removals restore instead.
+  // Rows a checkbox makes sense for — pending removals restore instead, and
+  // locked rows cannot be removed.
   const selectableIds = useMemo(
-    () => visible.filter((row) => row.pending !== 'removed').map((row) => row.id),
+    () => visible.filter((row) => row.pending !== 'removed' && !row.locked).map((row) => row.id),
     [visible],
   )
   const selectedSet = useMemo(() => new Set(selected), [selected])
@@ -391,7 +397,7 @@ function MembershipRow({
       >
         {curatable && (
           <TableCell>
-            {!removed && (
+            {!removed && !row.locked && (
               <Checkbox
                 checked={selected}
                 onCheckedChange={onToggleSelected}
@@ -435,7 +441,8 @@ function MembershipRow({
                     <Undo2Icon className="size-4" />
                   </Button>
                 )
-              : onRemove && (
+              : onRemove &&
+                !row.locked && (
                   <Button
                     type="button"
                     variant="destructive-ghost"

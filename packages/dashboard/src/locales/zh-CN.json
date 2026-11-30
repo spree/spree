@@ -316,7 +316,9 @@
       "products_count_other": "{{count}} 个商品",
       "publishing": {
         "empty": "尚未在任何销售渠道发布。",
-        "manage_description": "选择在其店面中显示此类别的销售渠道。在某个渠道取消发布后，其子类别在该渠道也会隐藏。"
+        "hidden_by_parent": "上级类别未在此渠道发布，因此此类别在该渠道也会隐藏。",
+        "manage_description": "选择在其店面中显示此类别的销售渠道。在某个渠道取消发布后，其子类别在该渠道也会隐藏。",
+        "view_parent": "查看上级类别"
       },
       "search_placeholder": "搜索分类…",
       "seo": {
@@ -412,7 +414,7 @@
         "remove": "从系列中移除",
         "remove_selected": "移除",
         "restore": "恢复",
-        "rules_hint": "符合规则的商品在移除后会重新出现。排除它即可使其不再加入。",
+        "rules_hint": "符合规则的商品无法在此移除。排除它即可使其不再加入。",
         "search_placeholder": "搜索商品…",
         "select_all": "全选",
         "select_row": "选择商品",
@@ -443,6 +445,7 @@
         "custom_field_placeholder": "选择自定义字段…",
         "description": "规则会自动挑选商品。手动添加的商品会一并保留。",
         "include_descendants": "包含子分类",
+        "inert_notice": "这些规则尚未生效。保存系列即可应用。",
         "remove": "删除规则",
         "title": "商品来源",
         "on_sale": "促销中",
@@ -5366,6 +5369,10 @@
             "any": {
               "description": "订单必须至少包含其中一个系列的商品。",
               "label": "任一系列"
+            },
+            "none": {
+              "description": "这些系列中的商品从不打折，其他符合条件的商品仍可打折。",
+              "label": "这些系列都不包含"
             }
           },
           "search_placeholder": "搜索系列…"

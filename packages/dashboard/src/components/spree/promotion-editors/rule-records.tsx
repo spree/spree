@@ -117,11 +117,11 @@ const collectionPicker = collectionAutocompleteProps('promotion-rule-collections
 /**
  * Collections an order's products must belong to. Membership is the
  * collections' own (rule-matched and hand-picked alike); item-level actions
- * discount only their members.
+ * discount only their members, or under `none` everything but them.
  */
 const COLLECTION_RULE: RecordRuleConfig<Collection> = {
   kind: 'collection',
-  matchPolicies: ['any', 'all'],
+  matchPolicies: ['any', 'all', 'none'],
   idsKey: 'collection_ids',
   recordsKey: 'collections',
   queryKey: collectionPicker.queryKey,

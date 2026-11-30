@@ -317,7 +317,9 @@
       "products_count_other": "{{count}} products",
       "publishing": {
         "empty": "Not published on any sales channel yet.",
-        "manage_description": "Pick the sales channels whose storefronts show this category. Unpublishing it hides its subcategories there too."
+        "hidden_by_parent": "A parent category is not published on this channel, so this one is hidden there too.",
+        "manage_description": "Pick the sales channels whose storefronts show this category. Unpublishing it hides its subcategories there too.",
+        "view_parent": "View parent category"
       },
       "search_placeholder": "Search categories…",
       "seo": {
@@ -413,7 +415,7 @@
         "remove": "Remove from collection",
         "remove_selected": "Remove",
         "restore": "Restore",
-        "rules_hint": "A product the rules match comes back after you remove it. Exclude it to keep it out.",
+        "rules_hint": "Products the rules match can't be removed here. Exclude one to keep it out.",
         "search_placeholder": "Search products…",
         "select_all": "Select all",
         "select_row": "Select product",
@@ -444,6 +446,7 @@
         "custom_field_placeholder": "Pick a custom field…",
         "description": "Rules pick products automatically. Products you add by hand stay alongside them.",
         "include_descendants": "Include subcategories",
+        "inert_notice": "These rules are not applied yet. Save the collection to apply them.",
         "remove": "Remove rule",
         "title": "Membership",
         "on_sale": "On sale",
@@ -5379,6 +5382,10 @@
             "any": {
               "description": "Order must contain a product from at least one.",
               "label": "Any of these collections"
+            },
+            "none": {
+              "description": "Products in these collections are never discounted. Other eligible products can still be.",
+              "label": "None of these collections"
             }
           },
           "search_placeholder": "Search collections…"

@@ -157,7 +157,7 @@ export function productToFormValues(
         value: cf.value,
       })) ?? [],
     media: media?.map((m, i) => mediaToFormValues(m, i, formKey)) ?? [],
-    product_publications: (product.product_publications ?? []).map((l) => ({
+    publications: (product.publications ?? []).map((l) => ({
       id: l.id,
       channel_id: l.channel_id,
       published_at: l.published_at ?? null,

@@ -243,7 +243,7 @@ export const productFormSchema = z.object({
   // empty there.
   digital_assets: z.array(digitalFileFormSchema).optional(),
 
-  product_publications: z.array(productPublicationFormSchema).optional(),
+  publications: z.array(productPublicationFormSchema).optional(),
 
   market_availability: z.enum(PRODUCT_MARKET_AVAILABILITIES).optional(),
   market_ids: z.array(z.string()).optional(),
@@ -292,7 +292,7 @@ export function newProductFormDefaults(): ProductFormValues {
     media: [],
     removed_media_ids: [],
     digital_assets: [],
-    product_publications: [],
+    publications: [],
     market_availability: 'all',
     market_ids: [],
   }
