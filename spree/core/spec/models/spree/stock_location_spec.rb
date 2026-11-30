@@ -358,6 +358,14 @@ module Spree
         expect(StockMovement.for_store(subject.store)).to include(movement)
       end
 
+      it 'still lists its movements through its own association once deleted' do
+        movement = subject.restock(variant, 5)
+
+        subject.destroy
+
+        expect(described_class.with_deleted.find(subject.id).stock_movements).to include(movement)
+      end
+
       it 'touches the variants it stocked' do
         variant
         travel(1.minute) do

@@ -26,7 +26,10 @@ module Spree
     # written at them outlive the shelf.
     has_many :stock_levels, class_name: 'Spree::StockLevel', dependent: nil, inverse_of: :stock_location
     has_many :variants, through: :stock_levels
-    has_many :stock_movements, through: :stock_levels
+    # The ledger outlives the shelf: a deleted location's movements are still
+    # read through its soft-deleted levels.
+    has_many :stock_levels_with_deleted, -> { with_deleted }, class_name: 'Spree::StockLevel', dependent: nil, inverse_of: false
+    has_many :stock_movements, through: :stock_levels_with_deleted, source: :stock_movements
 
     has_iso_geography
 

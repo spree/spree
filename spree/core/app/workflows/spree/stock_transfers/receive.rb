@@ -43,10 +43,12 @@ module Spree
         'stock_transfer'
       end
 
-      # A deleted destination has no shelf left to count the units onto.
+      # A deleted destination has no shelf left to count the units onto. Runs
+      # under the document lock; the location row is locked after it, so a
+      # deletion in progress either commits first and is seen, or waits.
       def ensure_receivable
         failure(stock_transfer, I18n.t('spree.stock_transfer.errors.not_in_transit')) unless stock_transfer.in_flight?
-        return unless stock_transfer.destination_location.deleted?
+        return unless stock_transfer.destination_location.lock!.deleted?
 
         failure(stock_transfer, I18n.t('spree.stock_transfer.errors.destination_location_deleted'))
       end
