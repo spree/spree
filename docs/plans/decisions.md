@@ -1,3 +1,15 @@
+## 2026-11-30: Tax providers report setup issues beside their limits
+
+**Context:** A stock location without an address reaches Avalara as an incomplete ship-from, and the shopper is shown "The address value was incomplete", which only the merchant can fix (found in review on V-3536). Nothing in the admin warned about it.
+
+**Decision:** `Spree::TaxProvider::Base.setup_issues(store)` returns problems in the store's own setup that stop a provider calculating, `[]` by default, each `{ key:, label:, description:, highlights: }`, where `highlights` are the parts of the label the admin shows in bold. `to_api_hash(store)` carries them as `setup_issues` next to `unsupported_capabilities`, and the market form's tax provider field warns about them. They are worked out from the store on every request, so a fixed location clears the warning at once.
+
+Rejected: folding them into `unsupported_capabilities`, which describes what a provider can never do rather than what this store has left undone. Also rejected: checking the origin before each call and changing what the shopper sees, which still leaves checkout blocked and was left out by the plan.
+
+**Consequences:** Core and its strings name no vendor; a provider gem supplies the checks and their wording. The warning appears where a merchant picks the provider, not when a location is later edited.
+
+**Plans amended:** `6.0-avalara-provider-gem.md` (Phase 9.5).
+
 ## 2026-11-30: Integrations keep a call log in core
 
 **Context:** Avalara's Sales Tax Badge requires client-side logging that an end user or admin can retrieve. `spree_avalara` writes each call to the host's Rails log, which an admin cannot reach from Spree. The certified Solidus extension kept its own file with a download button, which breaks down on hosts with several servers or containers that lose their disk on deploy. Any provider gem that calls a third party has the same need, and the dashboard must not name a vendor.

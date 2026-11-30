@@ -52,6 +52,15 @@ export interface StorePayoutProvider {
   default: boolean
 }
 
+/** Something a tax engine tells a merchant choosing it: a limit, or a setup problem. */
+export interface TaxProviderNotice {
+  key: string
+  label: string
+  description?: string
+  /** Parts of `label` to show in bold, such as the locations a setup issue names. */
+  highlights?: string[]
+}
+
 /** One tax engine a market can calculate through, from `taxProviders.list()`. */
 export interface TaxProviderOption {
   /** The engine's shorthand (`internal`, `avalara`) — what a market's `tax_provider` takes. */
@@ -62,7 +71,12 @@ export interface TaxProviderOption {
   /** True for the engine used when a market names none. */
   default: boolean
   /** Tax domains this engine cannot handle, with what each costs the merchant. */
-  unsupported_capabilities: Array<{ key: string; label: string; description?: string }>
+  unsupported_capabilities: TaxProviderNotice[]
+  /**
+   * Problems in this store's own setup that stop this engine calculating, such
+   * as a location it ships from without an address. Empty when there are none.
+   */
+  setup_issues: TaxProviderNotice[]
   /**
    * The exemption reason codes this engine reads, to offer when a merchant adds
    * a tax exemption reason; null when any code will do.
