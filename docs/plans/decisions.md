@@ -1,3 +1,17 @@
+## 2026-11-28: A kit is one line item that ships its components; a bundle offer is a promotion over separate lines
+
+**Context:** Spree has no way to sell a product made of other products with shared stock, which furniture makers and sellers need for multi-carton products, sets and modular pieces. The old `spree-product-assembly` extension patched about ten core classes to do it, never derived a kit's availability, and refunded from live prices. Other platforms split into two shapes: a sellable item made of components, and a discount over ordinary products bought together.
+
+**Decision:** Core gets both, as two separate things with two names. A **kit** is an ordinary variant with component variants. It is sold as one line item at one price, never reads its own stock levels, and its availability is derived in `Spree::Stock::Quantifier` from its components. `Spree::LineItem#stock_demand` becomes the one place that says which variants a line takes off the shelf, and the line item snapshots its components with their share of the price. A **bundle offer** is a record that owns an automatic promotion; the products stay as separate lines and only complete sets are discounted.
+
+Rejected: component lines tied by a group record, because every cart mutation, promotion and API consumer would have to understand groups, and fulfilment items already give per-component fulfilment and returns. Also rejected: a parent line with child lines, which double-counts totals. Also rejected: splitting the variant from its inventory item, which would rewrite the stock layer. Also rejected: a stored stock number on the kit kept in step by a job.
+
+**Consequences:** Stock, routing, reservation and fulfilment code must not read `line_item.variant` to decide what ships. Two lines of one variant cannot always merge, because a kit line also has a selection. A computed kit price is written to the kit's price rows by a background job, so it trails a component price change briefly, and a component's price-list price does not flow into it. A promotion action may discount only some of a line's units. "Bundle" names the offer only; the catalogue primitive is a kit in code, API and docs.
+
+**Amended 2026-11-29:** A bundle offer follows the promotion exclusions from #15285: a product that is never discounted cannot be an item, and an excluded line counts towards no set. The offer's promotion always requires all of its rules. A variant appears once in a kit, as a fixed component or as an option of one slot, so derived availability stays exact. A variant becomes a kit only when it holds no stock and no reservations.
+
+**Plans amended:** none. New: `6.3-kits.md`, `6.3-bundle-offers.md`.
+
 ## 2026-11-27: Custom field text definitions take a regex rule
 
 **Context:** The custom fields roadmap ruled out regular-expression rules on 2026-10-06, because a merchant's pattern could backtrack catastrophically on every write. Merchants still need formats a length or a choice list cannot express, and Shopify's metafields offer a regex rule.
