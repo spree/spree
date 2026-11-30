@@ -22,14 +22,20 @@ import {
   Table,
   TableBody,
   TableCell,
-  TableEmpty,
   TableHead,
   TableHeader,
+  TableHeaderRow,
   TableRow,
 } from '@spree/dashboard-ui'
-import { ChevronDownIcon, ChevronRightIcon, LanguagesIcon } from '@spree/dashboard-ui/icons'
+import {
+  ChevronDownIcon,
+  ChevronRightIcon,
+  FolderTreeIcon,
+  LanguagesIcon,
+} from '@spree/dashboard-ui/icons'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { CategoryTableEmpty, CategoryTableSkeleton } from './category-list'
 import {
   buildForest,
   collapsibleIds,
@@ -48,6 +54,7 @@ interface CategoryTreeProps {
   /** Move `id` under `parentId` (null = top level) at the given sibling index. */
   onReorder: (id: string, parentId: string | null, position: number) => void
   deleting?: boolean
+  loading?: boolean
 }
 
 /**
@@ -64,6 +71,7 @@ export function CategoryTree({
   onDelete,
   onReorder,
   deleting,
+  loading,
 }: CategoryTreeProps) {
   const { t } = useTranslation()
   const { permissions } = usePermissions()
@@ -132,20 +140,26 @@ export function CategoryTree({
       onDragEnd={handleDragEnd}
       onDragCancel={reset}
     >
-      <Table roundedTop roundedBottom>
+      <Table stickyHeader band>
         <TableHeader>
-          <TableRow>
+          <TableHeaderRow>
             <TableHead className="w-8" />
             <TableHead>{t('admin.categories.columns.name')}</TableHead>
             <TableHead className="w-28 text-right">
               {t('admin.categories.columns.products')}
             </TableHead>
             <TableHead className="w-12" />
-          </TableRow>
+          </TableHeaderRow>
         </TableHeader>
-        <TableBody>
-          {flattened.length === 0 ? (
-            <TableEmpty colSpan={4}>{t('admin.categories.empty')}</TableEmpty>
+        <TableBody className="bg-card">
+          {loading ? (
+            <CategoryTableSkeleton colSpan={4} />
+          ) : flattened.length === 0 ? (
+            <CategoryTableEmpty
+              colSpan={4}
+              icon={<FolderTreeIcon />}
+              title={t('admin.categories.empty')}
+            />
           ) : (
             <SortableContext
               items={flattened.map((n) => n.id)}

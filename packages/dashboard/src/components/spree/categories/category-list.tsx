@@ -1,16 +1,24 @@
 import type { Category } from '@spree/admin-sdk'
 import { Subject, usePermissions } from '@spree/dashboard-core'
 import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
   RowActions,
+  Skeleton,
   Table,
   TableBody,
   TableCell,
   TableEmpty,
   TableHead,
   TableHeader,
+  TableHeaderRow,
   TableRow,
 } from '@spree/dashboard-ui'
-import { TagIcon } from '@spree/dashboard-ui/icons'
+import { SearchIcon, TagIcon } from '@spree/dashboard-ui/icons'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 interface CategoryListProps {
@@ -19,6 +27,7 @@ interface CategoryListProps {
   onTranslate: (category: Category) => void
   onDelete: (category: Category) => void
   deleting?: boolean
+  loading?: boolean
 }
 
 /**
@@ -32,24 +41,32 @@ export function CategoryList({
   onTranslate,
   onDelete,
   deleting,
+  loading,
 }: CategoryListProps) {
   const { t } = useTranslation()
   const { permissions } = usePermissions()
 
   return (
-    <Table roundedTop roundedBottom>
+    <Table stickyHeader band>
       <TableHeader>
-        <TableRow>
+        <TableHeaderRow>
           <TableHead>{t('admin.categories.columns.name')}</TableHead>
           <TableHead className="w-28 text-right">
             {t('admin.categories.columns.products')}
           </TableHead>
           <TableHead className="w-12" />
-        </TableRow>
+        </TableHeaderRow>
       </TableHeader>
-      <TableBody>
-        {categories.length === 0 ? (
-          <TableEmpty colSpan={3}>{t('admin.categories.no_results')}</TableEmpty>
+      <TableBody className="bg-card">
+        {loading ? (
+          <CategoryTableSkeleton colSpan={3} />
+        ) : categories.length === 0 ? (
+          <CategoryTableEmpty
+            colSpan={3}
+            icon={<SearchIcon />}
+            title={t('admin.categories.no_results')}
+            description={t('admin.common.adjust_search_or_filters')}
+          />
         ) : (
           categories.map((category) => (
             <TableRow key={category.id}>
@@ -94,4 +111,40 @@ export function CategoryList({
       </TableBody>
     </Table>
   )
+}
+
+/** The empty state `ResourceTable` shows, shared by the tree and the search list. */
+export function CategoryTableEmpty({
+  colSpan,
+  icon,
+  title,
+  description,
+}: {
+  colSpan: number
+  icon: ReactNode
+  title: string
+  description?: string
+}) {
+  return (
+    <TableEmpty colSpan={colSpan}>
+      <Empty className="border-0 p-0">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">{icon}</EmptyMedia>
+          <EmptyTitle>{title}</EmptyTitle>
+          {description && <EmptyDescription>{description}</EmptyDescription>}
+        </EmptyHeader>
+      </Empty>
+    </TableEmpty>
+  )
+}
+
+export function CategoryTableSkeleton({ colSpan }: { colSpan: number }) {
+  return Array.from({ length: 8 }, (_, i) => (
+    // biome-ignore lint/suspicious/noArrayIndexKey: fixed-length placeholder list
+    <tr key={i} className="last:*:border-b-0">
+      <TableCell colSpan={colSpan}>
+        <Skeleton className="h-5 w-full" />
+      </TableCell>
+    </tr>
+  ))
 }
