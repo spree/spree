@@ -30,6 +30,24 @@ module Spree
       expect(collection.product_collections.order(:position).pluck(:position)).to eq([1, 2])
     end
 
+    it 'leaves a product the rules matched, which only an exclusion keeps out' do
+      matched = create(:product)
+      create(:product_collection, :rule, collection: collection, product: matched, position: 4)
+
+      described_class.call(collections: [collection], products: [matched, products.first])
+
+      expect(collection.reload.products).to match_array([matched, products.second, products.third])
+    end
+
+    it 'removes what the rules matched when an exclusion asks for it' do
+      matched = create(:product)
+      create(:product_collection, :rule, collection: collection, product: matched, position: 4)
+
+      described_class.call(collections: [collection], products: [matched, products.first], source: 'rule')
+
+      expect(collection.reload.products).to match_array(products)
+    end
+
     it 'updates counter caches' do
       expect {
         described_class.call(collections: [collection], products: [products.second])

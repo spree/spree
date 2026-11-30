@@ -60,15 +60,44 @@ module Spree
         to eq([[other_product.id, 1], [matching_product.id, 2]])
     end
 
-    it 'removes an excluded product even when it was hand-picked' do
-      create(:product_collection, collection: collection, product: other_product, position: 1)
+    it 'removes a rule row whose product was excluded meanwhile' do
+      described_class.call(collection: collection)
       # Inserted without callbacks: an exclusion made while a regeneration was running.
-      Spree::CollectionExclusion.insert_all([{ collection_id: collection.id, product_id: other_product.id,
+      Spree::CollectionExclusion.insert_all([{ collection_id: collection.id, product_id: matching_product.id,
                                                created_at: Time.current, updated_at: Time.current }])
 
       described_class.call(collection: collection)
 
-      expect(collection.reload.products).not_to include(other_product)
+      expect(collection.reload.products).to be_empty
+    end
+
+    it 'writes nothing when membership already matches the rules' do
+      described_class.call(collection: collection)
+
+      expect { described_class.call(collection: collection) }.not_to(change { collection.reload.updated_at })
+    end
+
+    context 'narrowed to some products' do
+      let!(:untouched) { create(:product, tags: [tag]) }
+
+      it 'adds and removes only their rule rows' do
+        create(:product_collection, :rule, collection: collection, product: other_product, position: 1)
+        stale = create(:product)
+        create(:product_collection, :rule, collection: collection, product: stale, position: 2)
+
+        described_class.call(collection: collection, product_ids: [matching_product.id, other_product.id])
+
+        expect(collection.reload.products).to contain_exactly(matching_product, stale)
+      end
+    end
+
+    it 'appends in batches without skipping a position' do
+      stub_const("#{described_class}::INSERT_BATCH_SIZE", 2)
+      create_list(:product, 4, tags: [tag])
+
+      described_class.call(collection: collection)
+
+      expect(collection.product_collections.order(:position).pluck(:position)).to eq((1..5).to_a)
     end
 
     it 'leaves excluded products out' do

@@ -5,6 +5,7 @@ module Spree
       include RecordValue
 
       self.value_association = :sellers
+      reads :seller
 
       def apply(scope)
         match(scope, Spree::Product.where(seller_id: value))

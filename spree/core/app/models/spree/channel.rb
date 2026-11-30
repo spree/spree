@@ -76,16 +76,19 @@ module Spree
     # @param record_ids [Array<Integer>, Integer]
     # @param published_at [Time, nil] when the publications go live; nil means immediately
     # @param unpublished_at [Time, nil] when the publications come down; nil means never
-    # @param publish_events [Boolean] whether each new publication sends `<record>.published`
+    # @param publish_events [Boolean] false to tell nobody, as a backfill does
     # @return [Integer] the number of publications created or updated
     def self.publish_records(model_class, record_ids, published_at: nil, unpublished_at: nil, publish_events: true)
       record_ids = Array(record_ids).map(&:to_s).uniq
       channels = all.to_a
       return 0 if record_ids.empty? || channels.empty?
 
+      reflection = model_class.reflect_on_association(model_class.publications_association)
       count = channels.sum do |channel|
-        channel.send(:upsert_publications, model_class, record_ids, published_at, unpublished_at, publish_events)
+        channel.send(:upsert_publication_rows, reflection.klass, reflection.foreign_key.to_sym, record_ids, published_at, unpublished_at)
       end
+      channel_ids = channels.map(&:id)
+      announce_publications(reflection.klass.where(channel_id: channel_ids, reflection.foreign_key => record_ids), channel_ids, publish_events)
       model_class.refresh_after_publishing(record_ids)
       channels.each(&:touch)
       count
@@ -108,6 +111,20 @@ module Spree
       channels.select { |channel| emptied_channel_ids.include?(channel.id) }.each(&:touch)
       removed.size
     end
+
+    # The bulk upsert skips the publication callbacks, so a job announces the
+    # rows once the caller's transaction commits: an event carries its
+    # record's whole payload, too much to build per row in a request. Without
+    # events they are recorded as announced: a backfill tells nobody.
+    def self.announce_publications(publications, channel_ids, publish_events)
+      if publish_events
+        ActiveRecord.after_all_transactions_commit { Spree::Publications::AnnounceJob.perform_later(publications.klass.name, channel_ids) }
+      else
+        publications.published.update_all(announced: true)
+        publications.not_published.update_all(announced: false)
+      end
+    end
+    private_class_method :announce_publications
 
     # Publishes the given products on every channel in the current scope.
     # @param product_ids [Array<Integer>, Integer]
@@ -193,25 +210,6 @@ module Spree
 
     private
 
-    # The bulk upsert skips the publication callbacks, so the events for the
-    # newly created rows are sent here.
-    def upsert_publications(model_class, record_ids, published_at, unpublished_at, publish_events)
-      reflection = model_class.reflect_on_association(model_class.publications_association)
-      publish_events &&= model_class.channel_publication_events
-      existing_ids = if publish_events
-                       reflection.klass.where(channel_id: id, reflection.foreign_key => record_ids).pluck(reflection.foreign_key).map(&:to_s)
-                     else
-                       []
-                     end
-      count = upsert_publication_rows(reflection.klass, reflection.foreign_key.to_sym, record_ids, published_at, unpublished_at)
-      return count unless publish_events
-
-      model_class.where(store_id: store_id, id: record_ids - existing_ids).find_each do |record|
-        record.publish_event("#{record.event_prefix}.published", nil, { channel_id: prefixed_id })
-      end
-      count
-    end
-
     def upsert_publication_rows(publication_class, foreign_key, record_ids, published_at, unpublished_at)
       now = Time.current
       # Only include window columns in the upsert payload when the caller
@@ -220,7 +218,7 @@ module Spree
       # :update+ + +update_only+ would rewrite scheduled +published_at+ /
       # +unpublished_at+ to NULL whenever the bulk action re-runs without
       # dates.
-      base = { channel_id: id, created_at: now, updated_at: now }
+      base = { channel_id: id, announced: false, created_at: now, updated_at: now }
       base[:published_at] = published_at unless published_at.nil?
       base[:unpublished_at] = unpublished_at unless unpublished_at.nil?
 

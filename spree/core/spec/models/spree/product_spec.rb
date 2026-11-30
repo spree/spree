@@ -1302,13 +1302,26 @@ describe Spree::Product, type: :model do
         not_to have_enqueued_job(Spree::Products::AutoMatchCollectionsJob)
     end
 
-    it 'only enqueues for rule types a collection of the store uses' do
+    it 'only enqueues when a collection of the store has a rule that reads what changed' do
       create(:tag_collection_rule, collection: create(:automatic_collection, store: store), value: 'sale')
 
-      expect { product.auto_match_collections(rule_types: [Spree::CollectionRules::Price]) }.
+      expect { product.auto_match_collections(changed: [:prices]) }.
         not_to have_enqueued_job(Spree::Products::AutoMatchCollectionsJob)
-      expect { product.auto_match_collections(rule_types: [Spree::CollectionRules::Tag]) }.
-        to have_enqueued_job(Spree::Products::AutoMatchCollectionsJob)
+      expect { product.auto_match_collections(changed: [:tags]) }.
+        to have_enqueued_job(Spree::Products::AutoMatchCollectionsJob).with(product.id, ['tags'])
+    end
+
+    it 'names what a save changed' do
+      create(:title_collection_rule, collection: create(:automatic_collection, store: store), value: 'Mug')
+
+      expect { product.update!(name: 'Mug') }.to have_enqueued_job(Spree::Products::AutoMatchCollectionsJob).with(product.id, ['name'])
+      expect { product.update!(meta_title: 'Mug') }.not_to have_enqueued_job(Spree::Products::AutoMatchCollectionsJob)
+    end
+
+    it 'is enqueued for an archived product, whose rule memberships the job removes' do
+      create(:automatic_collection, store: store)
+
+      expect { product.update!(status: 'archived') }.to have_enqueued_job(Spree::Products::AutoMatchCollectionsJob).with(product.id)
     end
 
     it 'enqueues once while a job is pending' do
@@ -1323,7 +1336,7 @@ describe Spree::Product, type: :model do
       create(:price_collection_rule, collection: create(:automatic_collection, store: store))
 
       expect { Spree::Price.find_by(variant: product.default_variant, currency: 'USD').update!(amount: 77) }.
-        to have_enqueued_job(Spree::Products::AutoMatchCollectionsJob).with(product.id)
+        to have_enqueued_job(Spree::Products::AutoMatchCollectionsJob).with(product.id, ['prices'])
     end
 
     it 'still enqueues when the cache is unreachable' do
@@ -1340,7 +1353,7 @@ describe Spree::Product, type: :model do
       level.update_columns(count_on_hand: 1, allocated_count: 0, backorderable: false)
 
       expect { level.reload.adjust_allocated_count(1) }.
-        to have_enqueued_job(Spree::Products::AutoMatchCollectionsJob).with(product.id)
+        to have_enqueued_job(Spree::Products::AutoMatchCollectionsJob).with(product.id, ['stock'])
     end
 
     it 'is not enqueued when stock moves without crossing zero' do
@@ -1358,7 +1371,7 @@ describe Spree::Product, type: :model do
       level.update_columns(count_on_hand: 0, allocated_count: 0, backorderable: false)
 
       expect { level.reload.update!(count_on_hand: 7) }.
-        to have_enqueued_job(Spree::Products::AutoMatchCollectionsJob).with(product.id)
+        to have_enqueued_job(Spree::Products::AutoMatchCollectionsJob).with(product.id, ['stock'])
     end
   end
 
@@ -2417,19 +2430,17 @@ describe Spree::Product, type: :model do
 
       context 'with hash params' do
         it 'creates new publications keyed by channel_id' do
-          product.product_publications = [
+          product.update!(product_publications: [
             { id: publication.prefixed_id, published_at: target },
             { channel_id: pos_channel.prefixed_id, published_at: target }
-          ]
+          ])
 
           expect(product.product_publications.count).to eq(2)
           expect(product.product_publications.find_by(channel: pos_channel).published_at).to eq(target)
         end
 
         it 'updates existing publications by prefixed id' do
-          product.product_publications = [
-            { id: publication.prefixed_id, published_at: target }
-          ]
+          product.update!(product_publications: [{ id: publication.prefixed_id, published_at: target }])
 
           expect(publication.reload.published_at).to eq(target)
         end
@@ -2438,7 +2449,7 @@ describe Spree::Product, type: :model do
           # Add a second publication on pos_channel, then submit a payload that
           # only mentions the original — the pos one should be destroyed.
           product.product_publications.create!(channel: pos_channel)
-          product.product_publications = [{ id: publication.prefixed_id }]
+          product.update!(product_publications: [{ id: publication.prefixed_id }])
 
           expect(product.product_publications.reload.pluck(:id)).to eq([publication.id])
         end
@@ -2463,16 +2474,14 @@ describe Spree::Product, type: :model do
       end
 
       context 'cross-store isolation' do
-        it "ignores a channel that belongs to another store" do
+        it 'raises for a channel that belongs to another store and changes nothing' do
           foreign_channel = create(:channel, store: create(:store), code: 'foreign')
 
-          product.product_publications = [
-            { channel_id: pos_channel.prefixed_id },
-            { channel_id: foreign_channel.prefixed_id }
-          ]
+          expect do
+            product.update(product_publications: [{ channel_id: pos_channel.prefixed_id }, { channel_id: foreign_channel.prefixed_id }])
+          end.to raise_error(ActiveRecord::RecordNotFound)
 
-          expect(product.reload.channels).to include(pos_channel)
-          expect(product.reload.channels).not_to include(foreign_channel)
+          expect(product.reload.channels).not_to include(pos_channel, foreign_channel)
         end
       end
 
@@ -2481,7 +2490,7 @@ describe Spree::Product, type: :model do
           existing = product.product_publications.create!(channel: pos_channel)
 
           expect {
-            product.product_publications = [{ channel_id: pos_channel.prefixed_id }]
+            product.update!(product_publications: [{ channel_id: pos_channel.prefixed_id }])
           }.not_to raise_error
 
           expect(product.product_publications.where(channel_id: pos_channel.id).pluck(:id)).to eq([existing.id])
@@ -2490,9 +2499,24 @@ describe Spree::Product, type: :model do
         it 'detaches every channel when given an empty array' do
           product.product_publications.create!(channel: pos_channel)
 
-          product.product_publications = []
+          product.update!(product_publications: [])
 
           expect(product.product_publications.reload).to be_empty
+        end
+
+        it 'changes nothing until the product saves, and nothing when the save fails' do
+          product.product_publications = []
+          expect(Spree::ProductPublication.where(product_id: product.id)).not_to be_empty
+
+          product.name = ''
+          expect(product.save).to be(false)
+          expect(Spree::ProductPublication.where(product_id: product.id)).not_to be_empty
+        end
+
+        it 'is also written as `publications`, the name categories and collections use' do
+          product.update!(publications: [{ channel_id: pos_channel.prefixed_id }])
+
+          expect(product.reload.publications.map(&:channel)).to contain_exactly(pos_channel)
         end
       end
     end

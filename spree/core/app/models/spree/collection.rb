@@ -62,10 +62,10 @@ module Spree
     has_many :product_collections, class_name: 'Spree::ProductCollection', dependent: :destroy_async, inverse_of: :collection
     has_many :products, through: :product_collections
 
-    has_many :publications, class_name: 'Spree::CollectionPublication', dependent: :destroy, inverse_of: :collection
+    has_many :publications, class_name: 'Spree::CollectionPublication', dependent: :destroy, inverse_of: :collection, autosave: true
     include Spree::ChannelPublishable
 
-    publishable_on_channels :publications, events: true
+    publishable_on_channels :publications
 
     has_many :promotion_rule_collections, class_name: 'Spree::PromotionRuleCollection', dependent: :delete_all
     has_many :exclusions, class_name: 'Spree::CollectionExclusion', dependent: :delete_all, inverse_of: :collection
@@ -117,13 +117,15 @@ module Spree
     #
     # Automatic (rule-based) membership
     #
-    after_commit :regenerate_products, on: [:update], if: -> { saved_change_to_rules_match_policy? && rules.exists? }
+    before_save :apply_assigned_rules, if: -> { @rules_assigned }
+    after_save :regenerate_after_commit, if: -> { saved_change_to_rules_match_policy? && automatic? }
     attribute :marked_for_regenerate_products, :boolean, default: true
 
-    # `automatic` means "has rules": saving or removing a rule keeps the
-    # column in step. Membership mixes rule-matched and hand-picked products
-    # either way. Rules left on a collection that was manual before 6.1 stay
-    # inert until a rule is saved on it.
+    # `automatic` means "its rules apply": the column follows the rules, in
+    # the transaction that changes them. Membership mixes rule-matched and
+    # hand-picked products either way. Rules left on a collection that was
+    # manual before 6.1 stay inert until its rules are next written, changed
+    # or not.
     def manual?
       !automatic?
     end
@@ -181,6 +183,23 @@ module Spree
       Spree::Collections::RegenerateProductsJob.perform_later(id) if automatic?
     end
 
+    # Regenerates in the background once the open transaction commits: one
+    # job however many of the collection's rules it changed, and none if it
+    # rolls back. Also after the last rule goes, to remove what it matched.
+    #
+    # @return [void]
+    def regenerate_after_commit
+      return if @regeneration_pending || !marked_for_regenerate_products?
+
+      @regeneration_pending = true
+      transaction = self.class.current_transaction
+      transaction.after_rollback { @regeneration_pending = false }
+      transaction.after_commit do
+        @regeneration_pending = false
+        Spree::Collections::RegenerateProductsJob.perform_later(id) unless destroyed?
+      end
+    end
+
     # Products matching the automatic rules (mirrors Spree::Category#products_matching_rules).
     # Pass `product_ids:` to evaluate only those products.
     #
@@ -199,12 +218,11 @@ module Spree
       products = any_rules_match_policy ? Spree::Product.none : all_products
 
       rules.each do |rule|
-        if any_rules_match_policy
-          product_ids = rule.apply(all_products).ids
-          products = products.or(all_products.where(id: product_ids)) if product_ids.any?
-        else
-          products = rule.apply(products)
-        end
+        products = if any_rules_match_policy
+                     products.or(all_products.where(id: rule.apply(all_products).reselect(:id)))
+                   else
+                     rule.apply(products)
+                   end
       end
 
       products
@@ -243,8 +261,12 @@ module Spree
     # @param rules_params [Array<Hash>] array of rule attribute hashes
     # @return [void]
     def rules=(rules_params)
-      return super if rules_params.blank? || rules_params.first.is_a?(Spree::CollectionRule)
+      if rules_params.nil? || rules_params.first.is_a?(Spree::CollectionRule)
+        super
+        return
+      end
 
+      @rules_assigned = true
       existing_by_id = rules.to_a.index_by(&:id)
       retained_ids = []
 
@@ -278,6 +300,18 @@ module Spree
       existing_by_id.each_value do |existing|
         existing.mark_for_destruction unless retained_ids.include?(existing.id)
       end
+    end
+
+    # A written rule set applies from this save on, also when it repeats the
+    # rules a collection that was manual before 6.1 already had.
+    def apply_assigned_rules
+      @rules_assigned = false
+      has_rules = rules.any? { |rule| !rule.marked_for_destruction? }
+      return if automatic? == has_rules
+
+      claim_unknown_membership_sources! if persisted?
+      self.automatic = has_rules
+      regenerate_after_commit
     end
 
     # Slug generation, flat (no parent hierarchy). Mirrors Spree::Category's dual set_permalink:

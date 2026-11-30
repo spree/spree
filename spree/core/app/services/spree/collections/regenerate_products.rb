@@ -1,68 +1,69 @@
 module Spree
   module Collections
+    # The one place rule-derived membership is written. Brings a collection's
+    # rule rows up to date: rows the rules no longer match are removed and
+    # newly matched products are appended. Hand-picked rows are never
+    # touched, and an excluded product is never matched. Surviving rows keep
+    # their order, so a manual sort covers rule-derived and hand-picked
+    # products alike.
+    #
+    # Only the difference is read: a run that changes nothing costs two
+    # queries and writes nothing.
     class RegenerateProducts
       prepend ::Spree::ServiceModule::Base
 
-      # Brings a collection's rule-derived membership up to date. Rows the
-      # rules no longer match are removed and newly matched products are
-      # appended; hand-picked rows are never touched, and excluded products
-      # never stay. Surviving rows keep their positions, so a manual sort
-      # order covers rule-derived and hand-picked products alike.
-      #
+      INSERT_BATCH_SIZE = 1_000
+
       # @param collection [Spree::Collection]
+      # @param product_ids [Array<Integer>, nil] only these products, when a
+      #   change to them is what prompted the run; nil for the whole collection
       # @return [Spree::ServiceModule::Base::Result]
-      def call(collection:)
+      def call(collection:, product_ids: nil)
         return if collection.nil?
         return if collection.destroyed?
 
         collection.claim_unknown_membership_sources!
         memberships = Spree::ProductCollection.where(collection_id: collection.id)
-        sources = memberships.order(:position).pluck(:product_id, :source).to_h
+        considered = product_ids ? memberships.where(product_id: product_ids) : memberships
+        excluded = collection.exclusions.select(:product_id)
+        matching = collection.products_matching_rules(**{ product_ids: product_ids }.compact).where.not(id: excluded)
 
-        excluded_ids = collection.exclusions.pluck(:product_id)
-        matched_ids = collection.products_matching_rules.where.not(id: excluded_ids).ids
-        rule_ids = sources.reject { |_, source| source == 'manual' }.keys
-
-        stale_ids = (rule_ids - matched_ids) | (sources.keys & excluded_ids)
-        new_ids = matched_ids - sources.keys
+        stale_ids = considered.where.not(source: 'manual').where.not(product_id: matching.reselect(:id)).ids
+        new_product_ids = matching.where.not(id: memberships.select(:product_id)).ids.uniq
+        return success(collection) if stale_ids.empty? && new_product_ids.empty?
 
         removed = []
         # Counters and touches commit with the membership, so a run that fails
         # rolls back whole and its retry sees the same changes again.
         ApplicationRecord.transaction do
-          removed = remove(memberships, stale_ids, excluded_ids)
-          append(collection, memberships, new_ids)
-          refresh(collection, stale_ids + new_ids)
+          removed = remove(memberships, stale_ids)
+          # Read again: a product excluded since the difference was taken stays out.
+          new_product_ids -= collection.exclusions.where(product_id: new_product_ids).pluck(:product_id)
+          append(collection, memberships, new_product_ids)
+          # No lock on the collection: every other writer takes a membership
+          # row first and the collection after, and taking them the other way
+          # round here would deadlock with it. Renumbering closes the gaps a
+          # removal left and settles positions two runs handed out at once.
+          Spree::ProductCollection.repack_positions(collection.id)
+          refresh(collection, removed.map(&:product_id) + new_product_ids)
         end
 
-        Spree::Product.where(id: stale_ids + new_ids).find_each(&:enqueue_search_index)
+        changed_product_ids = removed.map(&:product_id) + new_product_ids
+        Spree::Product.where(id: changed_product_ids).find_each(&:enqueue_search_index)
         publish_events(removed, 'deleted')
-        publish_events(memberships.where(product_id: new_ids), 'created') if new_ids.any?
+        publish_events(memberships.where(product_id: new_product_ids), 'created') if new_product_ids.any?
         success(collection)
       end
 
       private
 
-      # Deletes the rows and closes the gaps they leave in the positions.
-      # Excluded products go whatever their source; other stale rows only if
-      # they are still rule rows, so a hand-pick made meanwhile survives.
-      # Returns the deleted rows, held for their events.
-      def remove(memberships, product_ids, excluded_ids)
-        return [] if product_ids.empty?
+      # Read again under lock: a row hand-picked since the difference was
+      # taken stays. Returns the deleted rows, held for their events.
+      def remove(memberships, stale_ids)
+        return [] if stale_ids.empty?
 
-        removed = memberships.where(product_id: product_ids & excluded_ids).
-                  or(memberships.where(product_id: product_ids - excluded_ids).where.not(source: 'manual')).
-                  order(:id).lock.to_a
+        removed = memberships.where(id: stale_ids).where.not(source: 'manual').order(:id).lock.to_a
         Spree::ProductCollection.where(id: removed.map(&:id)).delete_all
-        now = Time.current
-        # Locked so a row deleted meanwhile is not re-inserted by the upsert.
-        remaining = memberships.order(:id).lock.pluck(:position, :collection_id, :product_id, :source).sort_by(&:first).map { |row| row.drop(1) }
-        return removed if remaining.empty?
-
-        rows = remaining.map.with_index(1) do |(collection_id, product_id, source), position|
-          { collection_id: collection_id, product_id: product_id, source: source, position: position, created_at: now, updated_at: now }
-        end
-        Spree::ProductCollection.upsert_all(rows, unique_by: (%i[collection_id product_id] unless Spree.mysql?), update_only: %i[position])
         removed
       end
 
@@ -72,19 +73,22 @@ module Spree
         position = memberships.maximum(:position).to_i
         now = Time.current
 
-        Spree::ProductCollection.insert_all(
-          product_ids.map do |product_id|
-            {
-              collection_id: collection.id, product_id: product_id, source: 'rule',
-              position: (position += 1), created_at: now, updated_at: now
-            }
-          end
-        )
+        product_ids.each_slice(INSERT_BATCH_SIZE) do |batch|
+          Spree::ProductCollection.insert_all(
+            batch.map do |product_id|
+              {
+                collection_id: collection.id, product_id: product_id, source: 'rule',
+                position: (position += 1), created_at: now, updated_at: now
+              }
+            end
+          )
+        end
       end
 
       # Bulk writes skip the counter caches and touches, so they happen here.
       def refresh(collection, changed_product_ids)
         Spree::Collection.reset_counters(collection.id, :product_collections)
+        Spree::Collection.where(id: collection.id).touch_all
         return if changed_product_ids.empty?
 
         Spree::Product.reset_counters_in_bulk(changed_product_ids, :product_collections)

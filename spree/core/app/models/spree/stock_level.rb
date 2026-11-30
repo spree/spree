@@ -35,7 +35,7 @@ module Spree
     delegate :product, to: :variant
 
     after_save(if: :saved_changes?) { variant.touch }
-    after_commit -> { variant&.product&.auto_match_collections(rule_types: [Spree::CollectionRules::InStock]) },
+    after_commit -> { variant&.product&.auto_match_collections(changed: [:stock]) },
                  if: -> { destroyed? || sellability_changed? }
     after_touch { variant.touch }
     after_destroy { variant.touch }
@@ -194,7 +194,7 @@ module Spree
       was_sellable = in_stock? || backorderable?
       value.negative? ? decrement!(:allocated_count, value.abs) : increment!(:allocated_count, value)
       touch
-      variant&.product&.auto_match_collections(rule_types: [Spree::CollectionRules::InStock]) if was_sellable != (in_stock? || backorderable?)
+      variant&.product&.auto_match_collections(changed: [:stock]) if was_sellable != (in_stock? || backorderable?)
     end
 
     # Withdraws up to +units+ of promise. Only a promise that exists can be

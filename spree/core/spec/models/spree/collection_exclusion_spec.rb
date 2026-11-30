@@ -5,13 +5,23 @@ RSpec.describe Spree::CollectionExclusion, type: :model do
   let(:collection) { create(:automatic_collection, store: store) }
   let(:product) { create(:product, store: store) }
 
-  it 'removes the product from the collection, whatever its source' do
-    create(:product_collection, collection: collection, product: product)
+  it 'removes the membership the rules made' do
+    create(:product_collection, collection: collection, product: product, source: 'rule')
 
     create(:collection_exclusion, collection: collection, product: product)
 
     expect(collection.reload.products).to be_empty
     expect(collection.products_count).to eq(0)
+  end
+
+  it 'refuses a hand-picked product and leaves it in the collection' do
+    create(:product_collection, collection: collection, product: product, source: 'manual')
+
+    exclusion = build(:collection_exclusion, collection: collection, product: product)
+
+    expect(exclusion).not_to be_valid
+    expect(exclusion.errors.details[:product]).to include(error: :hand_picked)
+    expect(collection.reload.products).to contain_exactly(product)
   end
 
   it 'regenerates the collection when lifted' do

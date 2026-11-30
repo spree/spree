@@ -2,44 +2,43 @@ module Spree
   # A record merchants publish per sales channel: a product, category or
   # collection. Its publications are written as one set, a row per channel
   # (+channel_id+, optional +published_at+ / +unpublished_at+, or the +id+ of
-  # an existing publication). Channels left out are unpublished; another
-  # store's channels are ignored. A saved record applies the set at once; a
-  # new one applies it after create, once it has an id. The publication side
-  # is Spree::ChannelPublication.
+  # an existing publication). Channels left out are unpublished. The set is
+  # saved with the record, in its transaction, so a save that fails changes
+  # nothing; a row naming a publication or channel the record's store does
+  # not have raises ActiveRecord::RecordNotFound. The publication side is
+  # Spree::ChannelPublication.
   module ChannelPublishable
     extend ActiveSupport::Concern
 
     included do
       class_attribute :publications_association, instance_writer: false
-      class_attribute :channel_publication_events, instance_writer: false, default: false
 
-      after_create :apply_pending_publications, if: -> { @pending_publications }
-      validate :publications_set_applies
+      # Twice so a save that skips validation still writes the set.
+      before_validation :assign_pending_publications
+      before_save :assign_pending_publications
+      validate { errors.add(publications_association, :blank) if @publication_row_unnamed }
     end
 
     class_methods do
       # Makes a record publishable per channel. The model declares the
-      # publications association itself; this adds the channels through it
-      # and its set writer.
+      # publications association itself, with +autosave: true+; this adds the
+      # channels through it, its set writer, and the `<record>.published` and
+      # `<record>.unpublished` events its publications send.
       #
-      # @param name [Symbol] the publications association, as the API names it
-      # @param events [Boolean] whether publishing sends `<record>.published`
-      #   and unpublishing `<record>.unpublished`, with the channel id
+      # @param name [Symbol] the publications association
       # @return [void]
-      def publishable_on_channels(name, events: false)
+      def publishable_on_channels(name)
         has_many :channels, -> { distinct }, through: name, class_name: 'Spree::Channel'
 
         self.publications_association = name
-        self.channel_publication_events = events
-        publishes_events :published, :unpublished if events
+        publishes_events :published, :unpublished
 
         define_method(:"#{name}=") do |rows|
           if rows.nil? || rows.first.is_a?(Spree::Base)
             super(rows)
           else
-            @publications_assigned = true
+            @publication_row_unnamed = false
             @pending_publications = rows.map { |row| row.to_h.with_indifferent_access }
-            apply_publications_now if persisted?
           end
         end
       end
@@ -87,9 +86,9 @@ module Spree
       end
     end
 
-    # @return [Boolean] whether the save carries a publications set
+    # @return [Boolean] whether a publications set was assigned
     def publications_assigned?
-      @publications_assigned == true
+      @publications_assigned == true || !@pending_publications.nil?
     end
 
     # The publication on the channel, or nil when the record isn't published there.
@@ -109,56 +108,59 @@ module Spree
 
     private
 
-    # A set that fails to apply on a saved record is rolled back and reported
-    # when the record is next validated, so `update` answers false.
-    def apply_publications_now
-      @publications_set_errors = nil
-      ApplicationRecord.transaction { apply_pending_publications }
-    rescue ActiveRecord::RecordInvalid
-      @publications_set_errors = errors[publications_association].dup
-    end
-
-    def publications_set_applies
-      @publications_set_errors&.each { |message| errors.add(publications_association, message) }
-    end
-
-    def apply_pending_publications
+    # Turns the assigned rows into changes on the association, which autosave
+    # validates and writes with the record. Deferred from assignment because a
+    # record built through its store has no store yet while its attributes
+    # are assigned.
+    def assign_pending_publications
       rows = @pending_publications
+      return if rows.nil?
+
       @pending_publications = nil
+      @publications_assigned = true
       publications = public_send(publications_association)
       existing = publications.to_a
-      channels_by_id = store.channels.where(id: rows.filter_map { |row| decode_publication_channel_id(row[:channel_id]) }).
+      channels_by_id = publications_store.channels.where(id: rows.filter_map { |row| decode_publication_channel_id(row[:channel_id]) }).
                        index_by { |channel| channel.id.to_s }
 
       kept = rows.filter_map do |row|
         publication = publication_for_row(row, existing, channels_by_id, publications)
-        next unless publication
+        next if publication.nil?
 
-        save_publication!(publication, row.slice(:published_at, :unpublished_at))
+        # Marked by an earlier set that never saved; this one keeps it.
+        publication.reload if publication.marked_for_destruction?
+        publication.assign_attributes(row.slice(:published_at, :unpublished_at))
+        publication
       end
 
-      (existing - kept).each(&:destroy!)
+      (existing - kept).each(&:mark_for_destruction)
     end
 
     # A row names an existing publication by id, or a channel. The channel of
     # an existing publication cannot change.
     def publication_for_row(row, existing, channels_by_id, publications)
       if row[:id].present?
-        existing.find { |publication| [publication.id.to_s, publication.prefixed_id].include?(row[:id].to_s) }
+        existing.find { |publication| [publication.id.to_s, publication.prefixed_id].include?(row[:id].to_s) } ||
+          raise(publication_row_not_found(publications.klass, row[:id]))
       elsif row[:channel_id].present?
-        channel = channels_by_id[decode_publication_channel_id(row[:channel_id]).to_s]
-        channel && (existing.find { |publication| publication.channel_id == channel.id } || publications.build(channel: channel))
+        channel = channels_by_id[decode_publication_channel_id(row[:channel_id]).to_s] ||
+                  raise(publication_row_not_found(Spree::Channel, row[:channel_id]))
+        # Added to the list, so a second row for the channel reads the first one's.
+        existing.find { |publication| publication.channel_id == channel.id } || publications.build(channel: channel).tap { |built| existing << built }
       else
-        errors.add(publications_association, :blank)
-        raise ActiveRecord::RecordInvalid, self
+        # Kept for every later validation of the record, not only this one.
+        @publication_row_unnamed = true
+        nil
       end
     end
 
-    def save_publication!(publication, window)
-      return publication if publication.update(window)
+    # The store whose channels the record may be published on.
+    def publications_store
+      store
+    end
 
-      publication.errors.each { |error| errors.add(publications_association, error.full_message) }
-      raise ActiveRecord::RecordInvalid, self
+    def publication_row_not_found(model, id)
+      ActiveRecord::RecordNotFound.new("Couldn't find #{model.name} with param=#{id}", model.name)
     end
 
     def decode_publication_channel_id(value)

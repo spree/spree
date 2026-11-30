@@ -38,6 +38,6 @@ steps:
       and records which is which so regeneration leaves hand-picked products
       alone. Memberships created before 6.1 have no source yet: this step
       marks those of automatic collections as rule-matched and the rest as
-      hand-picked. Spree 6.2 makes the column required.
+      hand-picked. Spree 6.4 makes the column required.
 
       Idempotent: only memberships without a source are touched.

@@ -51,6 +51,29 @@ RSpec.describe Spree::Promotion::Rules::Collection, type: :model do
     expect(rule.actionable?(build(:line_item, product: in_winter))).to be(false)
   end
 
+  context 'with the none policy' do
+    before { rule.update!(preferred_match_policy: 'none') }
+
+    let(:excluding) { described_class.find(rule.id) }
+    let(:summer_line) { build(:line_item, product: in_summer) }
+    let(:winter_line) { build(:line_item, product: in_winter) }
+
+    it 'keeps the discount off collection members and on everything else' do
+      expect(excluding.actionable?(summer_line)).to be(false)
+      expect(excluding.excludes?(summer_line)).to be(true)
+      expect(excluding.actionable?(winter_line)).to be(true)
+      expect(excluding.excludes?(winter_line)).to be(false)
+    end
+
+    it 'is eligible unless every line is a collection member' do
+      allow(order).to receive(:line_items).and_return([summer_line, winter_line])
+      expect(excluding).to be_eligible(order)
+
+      allow(order).to receive(:line_items).and_return([summer_line])
+      expect(described_class.find(rule.id)).not_to be_eligible(order)
+    end
+  end
+
   it 'refuses a collection of another store' do
     foreign = create(:collection, store: create(:store))
 

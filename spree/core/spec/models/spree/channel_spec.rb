@@ -230,8 +230,13 @@ RSpec.describe Spree::Channel, type: :model do
         before { Spree::Events.reset! }
         after { Spree::Events.reset! }
 
+        # A bulk publish announces its rows in a job.
+        around { |example| perform_enqueued_jobs(only: Spree::Publications::AnnounceJob) { example.run } }
+
+        attr_reader :published
+
         def published_events(name)
-          published = []
+          @published = []
           Spree::Events.subscribe(name, async: false) { |event| published << event }
           Spree::Events.activate!
           yield
@@ -249,12 +254,23 @@ RSpec.describe Spree::Channel, type: :model do
           expect(events.first.metadata['channel_id']).to eq(channel.prefixed_id)
         end
 
-        it 'stays silent when asked to' do
+        it 'stays silent when asked to, and leaves nothing for the sweep to announce' do
           events = published_events("#{event_prefix}.published") do
             channel.publish_records(model_class, [record.id], publish_events: false)
+            record.publications.klass.announce_changes
           end
 
           expect(events).to be_empty
+        end
+
+        it 'announces a publication scheduled for later only when its window opens' do
+          events = published_events("#{event_prefix}.published") do
+            channel.publish_records(model_class, [record.id], published_at: 1.hour.from_now)
+            expect(published.size).to eq(0)
+            travel_to(2.hours.from_now) { record.publications.klass.announce_changes(expired_only: true) }
+          end
+
+          expect(events.size).to eq(1)
         end
 
         it 'announces each removed publication' do

@@ -93,14 +93,52 @@ RSpec.describe Spree::Collection, type: :model do
     let(:collection) { create(:collection, :unpublished, store: store) }
     let!(:pos) { create(:channel, store: store, name: 'POS', code: 'pos') }
 
-    it 'replaces the publication set and ignores channels of another store' do
+    it 'replaces the publication set' do
       collection.update!(publications: [{ channel_id: store.default_channel.prefixed_id }])
-      foreign = create(:channel, store: create(:store))
 
-      collection.update!(publications: [{ channel_id: pos.prefixed_id, published_at: 1.day.from_now }, { channel_id: foreign.prefixed_id }])
+      collection.update!(publications: [{ channel_id: pos.prefixed_id, published_at: 1.day.from_now }])
 
       expect(collection.reload.channels).to contain_exactly(pos)
       expect(collection.publications.published).to be_empty
+    end
+
+    it 'raises for a channel of another store and keeps the set as it was' do
+      collection.update!(publications: [{ channel_id: store.default_channel.prefixed_id }])
+      foreign = create(:channel, store: create(:store))
+
+      expect { collection.update(publications: [{ channel_id: foreign.prefixed_id }]) }.to raise_error(ActiveRecord::RecordNotFound)
+      expect(collection.reload.channels).to contain_exactly(store.default_channel)
+    end
+
+    it 'raises for a publication id the collection does not have' do
+      collection.update!(publications: [{ channel_id: store.default_channel.prefixed_id }])
+
+      expect { collection.update(publications: [{ id: 'cpub_missing' }]) }.to raise_error(ActiveRecord::RecordNotFound)
+      expect(collection.reload.channels).to contain_exactly(store.default_channel)
+    end
+
+    it 'reads two rows for one channel as one publication, the later window winning' do
+      opens = 1.day.from_now.change(usec: 0)
+
+      collection.update!(publications: [{ channel_id: pos.prefixed_id }, { channel_id: pos.prefixed_id, published_at: opens }])
+
+      expect(collection.reload.publications.map { |publication| [publication.channel, publication.published_at] }).to eq([[pos, opens]])
+    end
+
+    it 'keeps a publication a set names after an earlier set that never saved left it out' do
+      collection.update!(publications: [{ channel_id: store.default_channel.prefixed_id }])
+
+      expect(collection.update(name: '', publications: [])).to be(false)
+      collection.update!(name: 'Summer', publications: [{ channel_id: store.default_channel.prefixed_id }])
+
+      expect(collection.reload.channels).to contain_exactly(store.default_channel)
+    end
+
+    it 'changes nothing when the save fails' do
+      collection.update!(publications: [{ channel_id: store.default_channel.prefixed_id }])
+
+      expect(collection.update(name: '', publications: [])).to be(false)
+      expect(collection.reload.channels).to contain_exactly(store.default_channel)
     end
   end
 
@@ -118,7 +156,8 @@ RSpec.describe Spree::Collection, type: :model do
                                                published_at: 2.days.from_now, unpublished_at: 1.day.from_now }])
 
     expect(saved).to be(false)
-    expect(collection.errors[:publications]).to be_present
+    expect(collection.errors[:'publications.unpublished_at']).to be_present
+    expect(collection.reload.publications).to be_empty
   end
 
   it 'drops its promotion rule links when destroyed' do
@@ -195,17 +234,22 @@ RSpec.describe Spree::Collection, type: :model do
 
     before { create(:tag_collection_rule, collection: collection, value: 'sale') }
 
-    it 'regenerates products when the match policy changes' do
-      expect(collection).to receive(:regenerate_products)
+    it 'regenerates products in the background when the match policy changes' do
+      expect { collection.update!(rules_match_policy: 'any') }.
+        to have_enqueued_job(Spree::Collections::RegenerateProductsJob).with(collection.id).once
+    end
 
-      collection.update!(rules_match_policy: 'any')
+    it 'queues one regeneration however many rules a save changes' do
+      expect do
+        Spree::Collection.find(collection.id).update!(rules: [{ type: 'tag', value: 'a', match_policy: 'is_equal_to' },
+                                                              { type: 'tag', value: 'b', match_policy: 'is_equal_to' }])
+      end.to have_enqueued_job(Spree::Collections::RegenerateProductsJob).once
     end
 
     it 'does not regenerate a manual collection on an unrelated change' do
       manual = create(:collection)
-      expect(manual).not_to receive(:regenerate_products)
 
-      manual.update!(name: 'Renamed')
+      expect { manual.update!(name: 'Renamed') }.not_to have_enqueued_job(Spree::Collections::RegenerateProductsJob)
     end
   end
 
@@ -349,6 +393,31 @@ RSpec.describe Spree::Collection, type: :model do
     let(:collection) { create(:automatic_collection) }
 
     subject(:reloaded_collection) { Spree::Collection.find(collection.id) }
+
+    # Regeneration runs in the background; these examples read its result.
+    around { |example| perform_enqueued_jobs(only: Spree::Collections::RegenerateProductsJob) { example.run } }
+
+    it 'applies rules left on a collection that was manual before 6.1 once they are written again, unchanged' do
+      rule = create(:tag_collection_rule, :is_equal_to, collection: collection, value: 'coffee')
+      coffee = create(:product, tag_list: 'coffee')
+      collection.update_columns(automatic: false)
+
+      reloaded_collection.update!(rules: [{ id: rule.prefixed_id, value: 'coffee', match_policy: 'is_equal_to' }])
+
+      expect(collection.reload).to be_automatic
+      expect(collection.products).to contain_exactly(coffee)
+    end
+
+    it 'removes every rule with an empty set, in the save and not before it' do
+      create(:tag_collection_rule, :is_equal_to, collection: collection, value: 'coffee')
+
+      reloaded_collection.rules = []
+      expect(collection.reload.rules).not_to be_empty
+
+      reloaded_collection.save!
+      expect(collection.reload.rules).to be_empty
+      expect(collection).not_to be_automatic
+    end
 
     it 'builds new rules from attribute hashes, selecting the STI subclass by type' do
       reloaded_collection.rules = [{ type: 'tag', value: 'sale', match_policy: 'is_equal_to' }]

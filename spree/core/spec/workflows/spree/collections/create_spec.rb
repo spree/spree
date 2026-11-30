@@ -19,7 +19,7 @@ RSpec.describe Spree::Collections::Create do
       events = []
       allow_any_instance_of(Spree::Collection).to receive(:publish_event) { |_collection, name, _payload, metadata| events << [name, metadata[:channel_id]] }
 
-      result
+      perform_enqueued_jobs(only: Spree::Publications::AnnounceJob) { result }
 
       expect(events).to contain_exactly(['collection.published', store.default_channel.prefixed_id], ['collection.published', pos.prefixed_id])
     end

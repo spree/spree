@@ -15,19 +15,38 @@ module Spree
     validates :type, presence: true
     validates :value, presence: true, if: -> { self.class.value_required? }
     validates :match_policy, presence: true, inclusion: { in: ->(rule) { rule.class.match_policies } }
-    validates :currency, inclusion: { in: ->(rule) { rule.store.supported_currencies_list.map(&:iso_code) } },
-                         allow_blank: true, if: :collection
 
-    normalizes :currency, with: ->(currency) { currency.to_s.upcase.presence }
-
-    after_commit :regenerate_collection_products,
-                 if: -> { destroyed? || saved_changes.keys.intersect?(%w[type value match_policy currency preferences]) }
+    # In the rule's transaction, so the flag and the rules never disagree.
+    # Not when the collection takes its rules with it.
+    after_destroy :collection_rules_changed, unless: :destroyed_by_association
+    after_save :collection_rules_changed, if: -> { saved_changes.keys.intersect?(%w[type value match_policy preferences]) }
 
     delegate :store, to: :collection
 
     validate :type_must_be_registered
 
     registers_subclasses_via { Rails.application.config.spree.collection_rules }
+
+    # What a rule type reads about a product (`:tags`, `:prices`, `:stock`).
+    # A write that changes one of these names it to
+    # Spree::Product#auto_match_collections, which re-checks the collections
+    # using a rule type that reads it. A write path never names a rule type,
+    # and a new rule type only declares what it reads. A type that declares
+    # nothing is re-checked on every change, as all were before 6.1.
+    class_attribute :product_facts, instance_writer: false, default: [].freeze
+
+    # @param facts [Array<Symbol>]
+    # @return [void]
+    def self.reads(*facts)
+      self.product_facts = facts.freeze
+    end
+
+    # @param facts [Array<Symbol, String>]
+    # @return [Array<Class>] the registered rule types that read any of the facts
+    def self.reading(facts)
+      facts = Array(facts).map(&:to_sym)
+      registered_subclasses.select { |rule_type| rule_type.product_facts.empty? || rule_type.product_facts.intersect?(facts) }
+    end
 
     # The relations this rule type accepts. Subclasses narrow it; the
     # dashboard offers only these, and saving any other is refused.
@@ -42,11 +61,6 @@ module Spree
       true
     end
 
-    # @return [Boolean] true for a rule type that reads `currency` (price, sale)
-    def self.uses_currency?
-      false
-    end
-
     # What the `/collection_rules/types` endpoint lists for each type,
     # beside its label and preference schema.
     #
@@ -54,15 +68,8 @@ module Spree
     def self.types_listing
       subclasses_with_preference_schema.map do |entry|
         klass = registered_subclasses.find { |subclass| subclass.api_type == entry[:type] }
-        entry.merge(match_policies: klass.match_policies, value_required: klass.value_required?, uses_currency: klass.uses_currency?)
+        entry.merge(match_policies: klass.match_policies, value_required: klass.value_required?)
       end
-    end
-
-    # The currency a price or sale rule evaluates in.
-    #
-    # @return [String]
-    def rule_currency
-      currency.presence || store.default_currency
     end
 
     # The value as the API reads and writes it. Rule types whose value names
@@ -94,7 +101,7 @@ module Spree
 
     # Applies a positive condition, or its negation, to the scope.
     def match(scope, matching)
-      negated? ? scope.where.not(id: matching.select(:id)) : scope.where(id: matching.select(:id))
+      negated? ? scope.where.not(id: matching.reselect(:id)) : scope.where(id: matching.reselect(:id))
     end
 
     # Guards against an arbitrary class name reaching the STI `type` column
@@ -106,14 +113,9 @@ module Spree
       errors.add(:type, :invalid_collection_rule, message: I18n.t('spree.errors.messages.invalid_collection_rule'))
     end
 
-    # The flag first: regeneration reads it to tell the rules apply.
-    def regenerate_collection_products
-      # A rule whose type changed in place is still loaded as its old class.
-      # Reload on every rule's commit: with only_once, the first rule to commit
-      # regenerates, and that may not be the retyped one.
-      collection.rules.reset
+    def collection_rules_changed
       collection.sync_automatic!
-      collection.regenerate_products(only_once: true)
+      collection.regenerate_after_commit
     end
   end
 end

@@ -72,8 +72,8 @@ describe Spree::Price, type: :model do
           end
 
           context 'and is still discounted' do
-            it 're-matches only for price rules' do
-              expect_any_instance_of(Spree::Product).to receive(:auto_match_collections).with(rule_types: [Spree::CollectionRules::Price])
+            it 're-matches the collections whose rules read prices' do
+              expect_any_instance_of(Spree::Product).to receive(:auto_match_collections).with(changed: [:prices])
               price.reload.update(amount: 15)
             end
           end
@@ -101,14 +101,13 @@ describe Spree::Price, type: :model do
           end
 
           context 'and is still not discounted' do
-            it 're-matches only for price rules' do
-              expect_any_instance_of(Spree::Product).to receive(:auto_match_collections).with(rule_types: [Spree::CollectionRules::Price])
+            it 're-matches the collections whose rules read prices' do
+              expect_any_instance_of(Spree::Product).to receive(:auto_match_collections).with(changed: [:prices])
               price.reload.update(amount: 15)
             end
 
-            it 're-matches price and sale rules when only the currency changes' do
-              expect_any_instance_of(Spree::Product).to receive(:auto_match_collections).
-                with(rule_types: [Spree::CollectionRules::Price, Spree::CollectionRules::Sale])
+            it 're-matches when only the currency changes' do
+              expect_any_instance_of(Spree::Product).to receive(:auto_match_collections).with(changed: [:prices])
               price.reload.update(currency: 'EUR')
             end
           end

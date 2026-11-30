@@ -76,6 +76,26 @@ module Spree
       expect(collection.reload.products).not_to include(product)
     end
 
+    it 'checks only the collections with a rule that reads what changed' do
+      product = create(:product, tags: [ActsAsTaggableOn::Tag.create(name: 'sale')])
+
+      described_class.call(product: product, changed: [:stock])
+      expect(collection.reload.products).not_to include(product)
+
+      described_class.call(product: product, changed: %w[tags])
+      expect(collection.reload.products).to include(product)
+    end
+
+    it 'takes an archived product out of the collections its rules matched' do
+      product = create(:product, tags: [ActsAsTaggableOn::Tag.create(name: 'sale')])
+      described_class.call(product: product)
+
+      product.update_columns(status: 'archived')
+      described_class.call(product: product)
+
+      expect(collection.reload.products).not_to include(product)
+    end
+
     context 'events', events: true do
       before { Spree::Events.reset! }
       after { Spree::Events.reset! }

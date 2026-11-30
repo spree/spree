@@ -197,7 +197,7 @@ module Spree
     end
 
     def regenerate_custom_field_collections
-      Spree::Collection.automatic.where(store_id: store_id).with_rule_types([Spree::CollectionRules::CustomField]).
+      Spree::Collection.automatic.where(store_id: store_id).with_rule_types(Spree::CollectionRule.reading(:custom_fields)).
         find_each(&:enqueue_regenerate_products)
     end
 

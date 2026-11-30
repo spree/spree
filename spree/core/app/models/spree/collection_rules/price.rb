@@ -1,12 +1,9 @@
 module Spree
   module CollectionRules
-    # Products with a variant priced above or below an amount, in the rule's
-    # currency (the store's default when blank). Base prices only: a price
-    # list is what one audience pays, not the shelf price.
+    # Products with a variant priced above or below an amount. Base prices
+    # only: a price list is what one audience pays, not the shelf price.
     class Price < Spree::CollectionRule
-      def self.uses_currency?
-        true
-      end
+      include PricedInCurrency
 
       validate :value_must_be_an_amount, if: -> { value.present? }
 

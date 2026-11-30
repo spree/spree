@@ -45,6 +45,7 @@ end
 - Use `Model.table_name`, never a hardcoded table name. Bulk writes use `insert_all` / `upsert_all` (MySQL needs special handling).
 - Options and configuration are [model preferences](../docs/developer/customization/model-preferences.mdx).
 - Workflows and services write behaviour inline as named steps; they don't delegate to model business methods.
+- A write that changes what a collection rule reads about a product (its price, stock, tags, categories) calls `product.auto_match_collections(changed: [:prices])`, or `Spree::Product.bulk_auto_match_collections` when it skips callbacks. Rule types declare what they read with `reads`; never name a rule class at the write (`docs/plans/6.1-collections-merchandising.md`).
 
 ## Migrations
 

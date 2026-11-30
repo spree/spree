@@ -256,19 +256,15 @@ module Spree
 
     private
 
-    # A sale flip can move the product in or out of any rule-based collection;
-    # a base price change only matters to price rules. A row moved onto or off
-    # a price list was or became a base price, so it counts too.
+    # A sale flip counts on any row; an amount or currency only on a base
+    # price, which is what price rules read. A row moved onto or off a price
+    # list was or became a base price.
     def auto_match_product_collections
-      if eligible_for_collection_matching?
-        variant&.product&.auto_match_collections
-      elsif saved_change_to_price_list_id? ||
-            (price_list_id.nil? && (destroyed? || saved_change_to_amount? || saved_change_to_currency?))
-        rule_types = [Spree::CollectionRules::Price]
-        # Sale rules read the price in their own currency too.
-        rule_types << Spree::CollectionRules::Sale if price_list_id.nil? && saved_change_to_currency?
-        variant&.product&.auto_match_collections(rule_types: rule_types)
-      end
+      base_price_changed = saved_change_to_price_list_id? ||
+                           (price_list_id.nil? && (destroyed? || saved_change_to_amount? || saved_change_to_currency?))
+      return unless eligible_for_collection_matching? || base_price_changed
+
+      variant&.product&.auto_match_collections(changed: [:prices])
     end
 
     # Base prices are what a shopper is quoted on a product page, and a

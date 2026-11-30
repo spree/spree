@@ -58,6 +58,10 @@ module Spree
 
     ALL_STATUSES = (STATUSES + REVIEW_STATUSES).freeze
 
+    # What a change to each column tells collection rules (Spree::CollectionRule.reads).
+    COLLECTION_FACTS_BY_COLUMN = { 'available_on' => :available_on, 'name' => :name, 'product_type_id' => :product_type,
+                                   'seller_id' => :seller }.freeze
+
     TRANSLATABLE_FIELDS = %i[name description slug meta_description meta_title].freeze
     RICH_TEXT_TRANSLATABLE_FIELDS = %i[description].freeze
     translates(*TRANSLATABLE_FIELDS, column_fallback: Spree.mobility_column_fallback)
@@ -85,6 +89,11 @@ module Spree
                                                                   dependent: :destroy, inverse_of: :product
     has_many :categories, through: :product_categories, class_name: 'Spree::Category', source: :category,
                           dependent: :destroy
+    # The categories the current channel shows. Store API filters on a
+    # product's categories (`q[categories_name_cont]`) read these, so a
+    # category the channel hides cannot be probed through a filter.
+    has_many :storefront_categories, -> { where(id: Spree::Category.published_on(Spree::Current.channel).select(:id)) },
+             through: :product_categories, class_name: 'Spree::Category', source: :category
     has_many :taxonomies, through: :categories, deprecated: true
 
     # @deprecated The classification_count column was renamed to categories_count in 6.0.
@@ -265,9 +274,8 @@ module Spree
 
     after_save :auto_promote_default_variant
 
-    after_commit :auto_match_collections, if: :eligible_for_collection_matching?
+    after_commit :auto_match_collections_after_save, on: %i[create update]
     after_commit :apply_collection_picks, if: -> { @picked_collection_ids }
-    after_commit :auto_match_category_collections, if: -> { @category_ids_assigned }
 
     with_options length: { maximum: 255 }, allow_blank: true do
       validates :meta_keywords
@@ -421,10 +429,12 @@ module Spree
     # The storefront filters by tag, category and collection; every other hop
     # (variants, prices, channels) reaches back-office data, and variants lead
     # back to the product, which lets one filter chain joins without end.
-    # Not collections: the Store API filters by collection through the
+    # Category predicates read `storefront_categories`: only what the channel
+    # shows. Not collections: the Store API filters by collection through the
     # `in_collection` scope, which checks the collection is published on the
     # channel; a Ransack predicate on the association would skip that check.
     self.storefront_ransackable_associations = %w[tags categories]
+    self.storefront_ransackable_association_aliases = { 'categories' => 'storefront_categories' }
     self.whitelisted_ransackable_scopes = %w[not_discontinued search_by_name in_taxon in_category in_categories in_collection price_between
                                              price_lte price_gte
                                              search in_stock out_of_stock with_option_value_ids
@@ -482,17 +492,18 @@ module Spree
       run_status_workflow(Spree.product_draft_workflow)
     end
 
-    # @param rule_types [Array<Class>, nil] only when a collection uses one of
-    #   these rule types; nil for any collection with rules
-    def self.bulk_auto_match_collections(store, product_ids, rule_types: nil)
+    # @param changed [Array<Symbol>, nil] what changed about the products (see
+    #   Spree::CollectionRule.reads); nil for everything
+    def self.bulk_auto_match_collections(store, product_ids, changed: nil)
       collections = store.collections.automatic
-      collections = collections.with_rule_types(rule_types) if rule_types
+      collections = collections.with_rule_types(Spree::CollectionRule.reading(changed)) if changed
       return if collections.none?
 
       products_to_auto_match_ids = store.products.not_deleted.not_archived.where(id: product_ids).ids
+      changed = changed&.map(&:to_s)&.sort
 
       auto_match_collections_jobs = products_to_auto_match_ids.map do |product_id|
-        Spree::Products::AutoMatchCollectionsJob.new(product_id).tap { |job| job.scheduled_at = 30.seconds.from_now }
+        Spree::Products::AutoMatchCollectionsJob.new(*[product_id, changed].compact).tap { |job| job.scheduled_at = 30.seconds.from_now }
       end
 
       ActiveJob.perform_all_later(auto_match_collections_jobs)
@@ -886,32 +897,34 @@ module Spree
     end
 
     # Re-matches the product against its store's collection rules in the
-    # background. Writes landing within the wait share one job.
+    # background. Writes of the same kind landing within the wait share one job.
     #
-    # @param rule_types [Array<Class>, nil] only when a collection uses one of
-    #   these rule types; nil for any collection with rules
+    # @param changed [Array<Symbol>, nil] what changed about the product (see
+    #   Spree::CollectionRule.reads): only collections with a rule that reads
+    #   it are re-evaluated. nil for every collection with rules
     # @return [void]
-    def auto_match_collections(rule_types: nil)
+    def auto_match_collections(changed: nil)
       return if deleted?
-      return if archived?
       return if store.nil?
 
+      changed = changed&.map(&:to_s)&.sort
+      pending_key = self.class.auto_match_collections_pending_key(store_id, id, changed)
       # Fails open: an unreachable cache reads as no pending job.
-      return if Rails.cache.read(self.class.auto_match_collections_pending_key(store_id, id))
+      return if Rails.cache.read(pending_key)
 
       collections = store.collections.automatic
-      collections = collections.with_rule_types(rule_types) if rule_types
+      collections = collections.with_rule_types(Spree::CollectionRule.reading(changed)) if changed
       return unless collections.exists?
 
-      Spree::Products::AutoMatchCollectionsJob.set(wait: 30.seconds).perform_later(id)
-      Rails.cache.write(self.class.auto_match_collections_pending_key(store_id, id), true, expires_in: 30.seconds)
+      Spree::Products::AutoMatchCollectionsJob.set(wait: 30.seconds).perform_later(*[id, changed].compact)
+      Rails.cache.write(pending_key, true, expires_in: 30.seconds)
     end
 
     # Marks a queued re-match job; the job clears it before reading the
     # product, so an edit made after that read queues a job of its own.
     # @return [String]
-    def self.auto_match_collections_pending_key(store_id, product_id)
-      "spree/auto_match_collections/#{store_id}/#{product_id}"
+    def self.auto_match_collections_pending_key(store_id, product_id, changed = nil)
+      "spree/auto_match_collections/#{store_id}/#{product_id}/#{changed ? Array(changed).join('+') : 'all'}"
     end
 
     # @param seller [Spree::Seller, nil] the seller exporting their own
@@ -1122,20 +1135,24 @@ module Spree
       true
     end
 
-    def auto_match_category_collections
-      @category_ids_assigned = nil
-      auto_match_collections(rule_types: [Spree::CollectionRules::Category])
-    end
-
     def apply_collection_picks
       Spree::CollectionExclusion.where(product_id: id, collection_id: @picked_collection_ids).delete_all if @picked_collection_ids.any?
       Spree::Collection.automatic.where(id: @dropped_collection_ids).find_each(&:enqueue_regenerate_products) if @dropped_collection_ids.any?
       @picked_collection_ids = @dropped_collection_ids = nil
     end
 
-    def eligible_for_collection_matching?
-      previously_new_record? || tag_list_previously_changed? ||
-        saved_changes.keys.intersect?(%w[available_on name product_type_id seller_id])
+    # Names what this save changed that a collection rule can read. A new
+    # product, and one entering or leaving the archive, is matched against
+    # every rule: archived products belong to no rule-based collection.
+    def auto_match_collections_after_save
+      category_ids_assigned = @category_ids_assigned
+      @category_ids_assigned = nil
+      return auto_match_collections if previously_new_record? || saved_change_to_status&.include?('archived')
+
+      changed = COLLECTION_FACTS_BY_COLUMN.values_at(*saved_changes.keys).compact
+      changed << :tags if tag_list_previously_changed?
+      changed << :categories if category_ids_assigned
+      auto_match_collections(changed: changed) if changed.any?
     end
   end
 end

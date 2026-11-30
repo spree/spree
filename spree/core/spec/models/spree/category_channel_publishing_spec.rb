@@ -22,6 +22,28 @@ RSpec.describe Spree::Category, 'channel publishing', type: :model do
       expect(described_class.published_on(pos)).to include(parent, child, grandchild)
     end
 
+    it 'names the nearest ancestor that hides a category, for each channel' do
+      parent.update!(publications: [{ channel_id: pos.prefixed_id }])
+      on_channel = grandchild.publication_for(channel)
+      on_pos = grandchild.publication_for(pos)
+
+      expect(on_channel.hidden_by_ancestor_id).to eq(parent.prefixed_id)
+      expect(on_pos.hidden_by_ancestor_id).to be_nil
+      expect(parent.publication_for(pos).hidden_by_ancestor_id).to be_nil
+
+      child.reload.update!(publications: [{ channel_id: pos.prefixed_id }])
+      expect(described_class.find(grandchild.id).publication_for(channel).hidden_by_ancestor_id).to eq(child.prefixed_id)
+    end
+
+    it 'gives a version that changes with the set of categories a channel shows' do
+      before = described_class.where(store_id: store.id).published_on_version(channel)
+
+      child.update!(publications: [{ channel_id: pos.prefixed_id }])
+
+      expect(described_class.where(store_id: store.id).published_on_version(channel)).not_to eq(before)
+      expect(described_class.where(store_id: store.id).published_on_version(nil)).to eq('0-0-')
+    end
+
     it 'hides the subtree while an ancestor is scheduled' do
       parent.update!(publications: [{ channel_id: channel.prefixed_id, published_at: 1.day.from_now }])
 
@@ -34,6 +56,20 @@ RSpec.describe Spree::Category, 'channel publishing', type: :model do
     end
   end
 
+  describe 'moving a category' do
+    it 'regenerates the collections whose rules read categories' do
+      parent = create(:category, store: store)
+      child = create(:category, store: store)
+      by_category = create(:automatic_collection, store: store)
+      create(:category_collection_rule, collection: by_category, value: parent.prefixed_id, preferred_include_descendants: true)
+      by_tag = create(:automatic_collection, store: store)
+      create(:tag_collection_rule, collection: by_tag, value: 'sale')
+
+      expect { child.move_to_child_of(parent) }.
+        to have_enqueued_job(Spree::Collections::RegenerateProductsJob).with(by_category.id).once
+    end
+  end
+
   describe '#publications=' do
     let(:category) { create(:category, store: store) }
 
@@ -43,10 +79,16 @@ RSpec.describe Spree::Category, 'channel publishing', type: :model do
       expect(category.reload.channels).to contain_exactly(pos)
     end
 
-    it 'ignores a channel of another store' do
-      category.update!(publications: [{ channel_id: create(:channel, store: create(:store)).prefixed_id }])
+    it 'raises for a channel of another store and keeps the publications' do
+      foreign = create(:channel, store: create(:store))
 
-      expect(category.reload.publications).to be_empty
+      expect { category.update(publications: [{ channel_id: foreign.prefixed_id }]) }.to raise_error(ActiveRecord::RecordNotFound)
+      expect(category.reload.channels).to contain_exactly(channel, pos)
+    end
+
+    it 'changes nothing when the save fails' do
+      expect(category.update(name: '', publications: [])).to be(false)
+      expect(category.reload.channels).to contain_exactly(channel, pos)
     end
 
     it 'refuses a row without a channel and keeps the publications' do

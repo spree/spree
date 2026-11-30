@@ -20,7 +20,7 @@ RSpec.describe Spree::CollectionRules::Price, type: :model do
     allow(store).to receive(:supported_currencies_list).and_return([Money::Currency.find('USD'), Money::Currency.find('EUR')])
     create(:price, variant: dear.default_variant, currency: 'EUR', amount: 10)
 
-    expect(rule(currency: 'eur').apply(store.products)).to contain_exactly(dear)
+    expect(rule(preferred_currency: 'eur').apply(store.products)).to contain_exactly(dear)
   end
 
   it 'ignores price list prices' do
@@ -32,7 +32,7 @@ RSpec.describe Spree::CollectionRules::Price, type: :model do
 
   it 'requires a decimal amount and a supported currency' do
     expect(rule(value: 'cheap')).not_to be_valid
-    expect(rule(currency: 'XYZ')).not_to be_valid
+    expect(rule(preferred_currency: 'XYZ')).not_to be_valid
     expect(rule(match_policy: 'is_equal_to')).not_to be_valid
   end
 end

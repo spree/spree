@@ -7,6 +7,9 @@ module Spree
       TEXT_POLICIES = %w[is_equal_to is_not_equal_to contains does_not_contain starts_with ends_with].freeze
       NUMBER_POLICIES = %w[is_equal_to is_not_equal_to greater_than less_than].freeze
       BOOLEAN_POLICIES = %w[is_equal_to is_not_equal_to].freeze
+      PLAIN_DECIMAL = '^-?[0-9]+([.][0-9]+)?$'.freeze
+
+      reads :custom_fields
 
       preference :custom_field_definition_id, :string
 
@@ -35,29 +38,32 @@ module Spree
         return scope.none if definition.nil?
 
         fields = Spree::CustomField.where(resource_type: 'Spree::Product', custom_field_definition_id: definition.id)
-        product_ids = if definition.field_type == 'number'
-                        number_matches(fields.where(resource_id: scope.select(:id)))
-                      else
-                        fields.where(value_condition).select(:resource_id)
-                      end
-        match(scope, Spree::Product.where(id: product_ids))
+        match(scope, Spree::Product.where(id: fields.where(value_condition).select(:resource_id)))
       end
 
       private
 
-      # Stored values are text, and a blank or stale one would make a SQL cast
-      # fail for every row, so numbers are compared here.
-      def number_matches(fields)
+      # Stored values are text. A blank or stale one would make a bare cast
+      # fail for every row, so only plain decimals are cast and compared.
+      def number_condition
         target = decimal(value)
-        return [] if target.nil?
+        return '1 = 0' if target.nil?
 
-        fields.pluck(:resource_id, :value).filter_map do |product_id, stored|
-          number = decimal(stored)
-          next if number.nil?
+        operator = { 'greater_than' => '>', 'less_than' => '<' }.fetch(match_policy, '=')
+        # Named: the pattern in the SQL holds question marks of its own.
+        ["#{plain_decimal("#{Spree::CustomField.quoted_table_name}.value")} #{operator} :target", { target: target }]
+      end
 
-          product_id if (match_policy == 'greater_than' && number > target) ||
-                        (match_policy == 'less_than' && number < target) ||
-                        (match_policy.in?(%w[is_equal_to is_not_equal_to]) && number == target)
+      # The column as a number where it holds a plain decimal, else NULL.
+      def plain_decimal(column)
+        case Spree::CustomField.connection.adapter_name
+        when /mysql|trilogy/i
+          "CASE WHEN #{column} REGEXP '#{PLAIN_DECIMAL}' THEN CAST(#{column} AS DECIMAL(65, 30)) END"
+        when /sqlite/i
+          # No regular expressions: digits, a dot and a minus sign is as close as GLOB gets.
+          "CASE WHEN #{column} <> '' AND #{column} NOT GLOB '*[^0-9.-]*' THEN CAST(#{column} AS REAL) END"
+        else
+          "CASE WHEN #{column} ~ '#{PLAIN_DECIMAL}' THEN CAST(#{column} AS numeric) END"
         end
       end
 
@@ -71,6 +77,8 @@ module Spree
         column = Spree::CustomField.arel_table[:value]
 
         case definition.field_type
+        when 'number'
+          number_condition
         when 'boolean'
           column.eq(ActiveModel::Type::Boolean.new.cast(value).to_s)
         else

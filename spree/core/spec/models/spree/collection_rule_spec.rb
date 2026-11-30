@@ -20,6 +20,16 @@ RSpec.describe Spree::CollectionRule, type: :model do
       rule.destroy!
       expect(manual.reload).not_to be_automatic
     end
+
+    it 'changes inside the transaction that changes the rules' do
+      ApplicationRecord.transaction do
+        rule = create(:tag_collection_rule, collection: manual, value: 'sale')
+        expect(Spree::Collection.find(manual.id)).to be_automatic
+
+        rule.destroy!
+        expect(Spree::Collection.find(manual.id)).not_to be_automatic
+      end
+    end
   end
 
   describe '.types_listing' do
@@ -32,10 +42,24 @@ RSpec.describe Spree::CollectionRule, type: :model do
     end
   end
 
-  describe '#rule_currency' do
-    it 'falls back to the store default currency' do
-      expect(build(:sale_collection_rule, collection: collection).rule_currency).to eq(store.default_currency)
-      expect(build(:sale_collection_rule, collection: collection, currency: 'eur').rule_currency).to eq('EUR')
+  describe '.reading' do
+    it 'finds the rule types that read what changed about a product' do
+      expect(described_class.reading(:prices)).to contain_exactly(Spree::CollectionRules::Price, Spree::CollectionRules::Sale)
+      expect(described_class.reading(%w[stock tags])).to contain_exactly(Spree::CollectionRules::InStock, Spree::CollectionRules::Tag)
+      expect(described_class.reading(:nothing_a_rule_reads)).to be_empty
+    end
+
+    it 'has every built-in rule type say what it reads' do
+      undeclared = Rails.application.config.spree.collection_rules.select { |rule_type| rule_type.product_facts.empty? }
+
+      expect(undeclared).to be_empty
+    end
+
+    it 'takes a rule type that declares nothing as reading everything' do
+      custom = Class.new(Spree::CollectionRule)
+      allow(Rails.application.config.spree).to receive(:collection_rules).and_return([Spree::CollectionRules::Tag, custom])
+
+      expect(described_class.reading(:stock)).to eq([custom])
     end
   end
 
@@ -48,29 +72,22 @@ RSpec.describe Spree::CollectionRule, type: :model do
     end
   end
 
-  # Assert the callback reaches the collection's regeneration; stub only the
-  # effect (the 1c service that fulfills it).
-  describe 'regeneration callback' do
-    before { allow(collection).to receive(:regenerate_products) }
-
-    it 'regenerates the collection products when a rule is created' do
-      expect(collection).to receive(:regenerate_products).with(only_once: true)
-
-      create(:tag_collection_rule, :is_equal_to, collection: collection, value: 'sale')
+  describe 'regeneration' do
+    it 'is queued once the rule commits, when a rule is created, changed or destroyed' do
+      rule = nil
+      expect { rule = create(:tag_collection_rule, :is_equal_to, collection: collection, value: 'sale') }.
+        to have_enqueued_job(Spree::Collections::RegenerateProductsJob).with(collection.id).once
+      expect { rule.update!(value: 'new-sale') }.to have_enqueued_job(Spree::Collections::RegenerateProductsJob).once
+      expect { rule.destroy! }.to have_enqueued_job(Spree::Collections::RegenerateProductsJob).once
     end
 
-    it 'regenerates when the value changes' do
-      rule = create(:tag_collection_rule, :is_equal_to, collection: collection, value: 'sale')
-
-      expect(collection).to receive(:regenerate_products).with(only_once: true)
-      rule.update!(value: 'new-sale')
-    end
-
-    it 'regenerates when the rule is destroyed' do
-      rule = create(:tag_collection_rule, :is_equal_to, collection: collection, value: 'sale')
-
-      expect(collection).to receive(:regenerate_products).with(only_once: true)
-      rule.destroy!
+    it 'is not queued when the rule rolls back' do
+      expect do
+        ApplicationRecord.transaction do
+          create(:tag_collection_rule, :is_equal_to, collection: collection, value: 'sale')
+          raise ActiveRecord::Rollback
+        end
+      end.not_to have_enqueued_job(Spree::Collections::RegenerateProductsJob)
     end
   end
 end

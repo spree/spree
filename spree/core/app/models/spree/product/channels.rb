@@ -23,6 +23,9 @@ module Spree
         has_many :product_publications, class_name: 'Spree::ProductPublication',
                                         inverse_of: :product, autosave: true
         publishable_on_channels :product_publications
+        # The name categories and collections give theirs, and the API's.
+        alias_method :publications, :product_publications
+        alias_method :publications=, :product_publications=
 
         # Publishing changes what a product's listings and search documents show.
         def self.refresh_after_publishing(ids)
@@ -87,6 +90,12 @@ module Spree
       # products whose `store` hasn't been assigned.
       def assignable_store
         store || Spree::Current.store || Spree::Store.default
+      end
+
+      # A product built without a store gets one while it validates, after
+      # its publications are read.
+      def publications_store
+        assignable_store
       end
 
       # Prefixed or raw ids of +klass+ records, kept to the assignable store's.

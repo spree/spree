@@ -27,7 +27,6 @@ module Spree
           step :publish_on_active_channels
           run_hooks :after_create
         end
-        announce_publications
 
         success(category)
       end

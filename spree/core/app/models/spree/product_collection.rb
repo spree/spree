@@ -21,7 +21,7 @@ module Spree
 
     SOURCES = %w[manual rule].freeze
 
-    # Nullable in the database until 6.2 (docs/plans/6.1-collections-merchandising.md):
+    # Nullable in the database until 6.4 (docs/plans/6.1-collections-merchandising.md):
     # every new row names it, and rows from before 6.1 still save until the
     # upgrade step fills theirs.
     validates :source, inclusion: { in: SOURCES }, on: :create
@@ -57,6 +57,27 @@ module Spree
     def self.hand_pick(collection_ids:, product_ids:)
       where(collection_id: collection_ids, product_id: product_ids, source: [nil, 'rule']).
         update_all(source: 'manual', updated_at: Time.current)
+    end
+
+    # Renumbers the collections' memberships from 1 in their current order,
+    # in one statement that writes only the rows whose position changes.
+    #
+    # @param collection_ids [Array<Integer>, Integer]
+    # @return [void]
+    def self.repack_positions(collection_ids)
+      table = quoted_table_name
+      row_number = "ROW_NUMBER() OVER (PARTITION BY #{table}.collection_id ORDER BY #{table}.position, #{table}.id)"
+      ranked = where(collection_id: collection_ids).select(:id, Arel.sql("#{row_number} AS packed_position")).to_sql
+      moved = "#{table}.position IS NULL OR #{table}.position <> ranked.packed_position"
+
+      # MySQL joins the ranking into the update; PostgreSQL and SQLite read it from a FROM clause.
+      connection.exec_update(
+        if Spree.mysql?
+          "UPDATE #{table} INNER JOIN (#{ranked}) ranked ON ranked.id = #{table}.id SET #{table}.position = ranked.packed_position WHERE #{moved}"
+        else
+          "UPDATE #{table} SET position = ranked.packed_position FROM (#{ranked}) ranked WHERE ranked.id = #{table}.id AND (#{moved})"
+        end
+      )
     end
 
     self.whitelisted_ransackable_attributes = %w[collection_id product_id source]

@@ -5,6 +5,7 @@ module Spree
       include RecordValue
 
       self.value_association = :categories
+      reads :categories
 
       preference :include_descendants, :boolean, default: false
 

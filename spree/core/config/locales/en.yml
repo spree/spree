@@ -294,6 +294,10 @@ en:
           attributes:
             taxon_id:
               already_linked: is already linked to this product
+        spree/collection_exclusion:
+          attributes:
+            product:
+              hand_picked: is hand-picked into this collection. Remove it from the collection instead.
         spree/collection_publication:
           attributes:
             unpublished_at:

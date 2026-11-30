@@ -57,10 +57,10 @@ module Spree
 
     has_many :promotion_rule_categories, class_name: 'Spree::PromotionRuleCategory', dependent: :destroy
 
-    has_many :publications, class_name: 'Spree::CategoryPublication', dependent: :destroy, inverse_of: :category
+    has_many :publications, class_name: 'Spree::CategoryPublication', dependent: :destroy, inverse_of: :category, autosave: true
     include Spree::ChannelPublishable
 
-    publishable_on_channels :publications, events: true
+    publishable_on_channels :publications
     has_many :promotion_rules, through: :promotion_rule_categories, class_name: 'Spree::PromotionRule'
 
     #
@@ -114,6 +114,7 @@ module Spree
     # A move changes the subtree's ancestor set (indexed category_ids) and its
     # per-grouping positions, so refresh the moved subtree's products in search.
     after_move :reindex_products_after_move
+    after_move :regenerate_collections_after_move
     # Destroying a category drops its subtree's products from every ancestor's
     # inclusive count. Recompute the ancestors here (while the doomed subtree's
     # rows still exist) excluding that subtree, since the ProductCategory destroy
@@ -184,6 +185,32 @@ module Spree
                          where.not('ancestors.id' => Spree::CategoryPublication.published.where(channel_id: channel&.id).select(:category_id))
 
       super.where.not(hidden_ancestors.arel.exists)
+    end
+
+    # A value that changes when the set of categories a channel shows does,
+    # for cache keys: one aggregate rather than the ids themselves.
+    #
+    # @param channel [Spree::Channel, nil]
+    # @return [String]
+    def self.published_on_version(channel)
+      table = quoted_table_name
+      published_on(channel).
+        pick(Arel.sql('COUNT(*)'), Arel.sql("COALESCE(SUM(#{table}.id), 0)"), Arel.sql("MAX(#{table}.updated_at)")).
+        then { |count, id_sum, updated_at| "#{count}-#{id_sum}-#{updated_at&.to_i}" }
+    end
+
+    # The nearest ancestor with no open publication on the channel. Read
+    # once for all channels: the publications of one category ask in turn.
+    #
+    # @param channel_id [Integer]
+    # @return [Integer, nil]
+    def hiding_ancestor_id_on(channel_id)
+      return if parent_id.nil?
+
+      @ancestor_ids_nearest_first ||= ancestors.reorder(lft: :desc).ids
+      @live_ancestor_publications ||= Spree::CategoryPublication.published.where(category_id: @ancestor_ids_nearest_first).
+                                      pluck(:channel_id, :category_id).to_set
+      @ancestor_ids_nearest_first.find { |ancestor_id| @live_ancestor_publications.exclude?([channel_id, ancestor_id]) }
     end
 
     def manual?
@@ -472,6 +499,12 @@ module Spree
       return candidate unless permalink_taken.call(candidate)
 
       (2..).lazy.map { |suffix| "#{candidate}-#{suffix}" }.find { |option| !permalink_taken.call(option) }
+    end
+
+    # A move changes which products a category rule that includes
+    # subcategories reaches.
+    def regenerate_collections_after_move
+      store.collections.automatic.with_rule_types(Spree::CollectionRule.reading(:categories)).find_each(&:regenerate_after_commit)
     end
 
     # Refresh the moved subtree's products in the search index (their ancestor
