@@ -2,8 +2,7 @@ module Spree
   module Api
     module V3
       class CatalogProductSerializer < BaseSerializer
-        typelize catalog_id: [:string, nullable: true],
-                 product_id: [:string, nullable: true]
+        typelize catalog_id: :string, product_id: :string
 
         attribute :catalog_id do |catalog_product|
           Spree::Catalog.prefixed_id_for(catalog_product.catalog_id)

@@ -5,8 +5,7 @@ module Spree
         # A pair, not a record — it has no id of its own.
         _attributes.delete(:id)
 
-        typelize price_list_id: [:string, nullable: true],
-                 product_id: [:string, nullable: true]
+        typelize price_list_id: :string, product_id: :string
 
         attribute :price_list_id do |price_list|
           Spree::PriceList.prefixed_id_for(price_list.id)
