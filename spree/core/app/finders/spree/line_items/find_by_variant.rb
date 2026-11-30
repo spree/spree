@@ -18,8 +18,16 @@ module Spree
                      end
         return if line_items.empty?
 
-        signature = custom_fields.present? ? Spree::LineItem.storefront_custom_field_signature_for(variant.product, custom_fields) : {}
-        line_item = line_items.detect { |li| li.storefront_custom_field_signature == signature }
+        # A cart with no customer input on these lines needs no product read.
+        if custom_fields.blank? && line_items.all? { |li| li.storefront_custom_field_signature.empty? }
+          line_item = line_items.first
+        else
+          # Only the fields the product takes now count, so a field since
+          # dropped from its type no longer keeps a line apart.
+          definition_ids = variant.product.line_item_custom_field_definitions.map(&:id)
+          signature = Spree::LineItem.storefront_custom_field_signature_for(variant.product, custom_fields)
+          line_item = line_items.detect { |li| li.storefront_custom_field_signature(definition_ids) == signature }
+        end
 
         if line_item
           Spree.cart_compare_line_items_service.call(order: owner, line_item: line_item, options: options).value

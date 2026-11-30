@@ -25,6 +25,8 @@ RSpec.describe Spree::Carts::Merge do
 
     it 'folds a line in only when it holds the same customer input, and moves the others with theirs' do
       engraving = create(:custom_field_definition, :for_line_item, store: store, namespace: 'custom')
+      product_type = create(:product_type, store: store, custom_field_definitions: [{ id: engraving.prefixed_id }])
+      variant.product.update!(product_type: product_type)
       cart.line_items.create!(variant: variant, quantity: 1, currency: cart.currency).set_custom_field(engraving, 'Anna')
       other_cart.line_items.create!(variant: variant, quantity: 2, currency: other_cart.currency).set_custom_field(engraving, 'Anna')
       other_cart.line_items.create!(variant: variant, quantity: 1, currency: other_cart.currency).set_custom_field(engraving, 'Ben')

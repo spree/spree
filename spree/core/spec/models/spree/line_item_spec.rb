@@ -937,7 +937,7 @@ describe Spree::LineItem, type: :model do
       cart_line.set_custom_field(engraving, 'Anna')
       order_line = create(:line_item, variant: product.default_variant)
 
-      expect { described_class.copy_custom_fields!(cart_line => order_line) }.to change(Spree::CustomField, :count).by(1)
+      expect { described_class.copy_custom_fields!(described_class, { cart_line.id => order_line.id }) }.to change(Spree::CustomField, :count).by(1)
       expect(order_line.reload.get_custom_field('custom.engraving').value).to eq('Anna')
     end
 
@@ -945,7 +945,7 @@ describe Spree::LineItem, type: :model do
       cart_line.update!(quantity: 2)
       sibling = create(:line_item, cart: cart, variant: product.default_variant, quantity: 3)
 
-      expect(sibling.sibling_variant_quantity).to eq(2)
+      expect(sibling.reload.sibling_variant_quantity).to eq(2)
       expect(order.line_items.first.sibling_variant_quantity).to eq(0)
     end
   end

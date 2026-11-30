@@ -310,41 +310,23 @@ module Spree
     #
     # @return [Integer]
     def sibling_variant_quantity
-      return 0 unless cart_id.present? && order_id.nil? && cart
+      # Without fields customers fill in per item, a variant has one line.
+      return 0 unless cart_id.present? && order_id.nil? && cart&.store&.line_item_custom_fields_offered?
 
-      siblings = if cart.line_items.loaded?
-                   cart.line_items.select { |line_item| line_item.variant_id == variant_id && line_item.persisted? && line_item.id != id }.
-                     sum(&:quantity)
-                 else
-                   cart.line_items.where(variant_id: variant_id).where.not(id: id).sum(:quantity)
-                 end
-      siblings.to_i
+      cart.variant_quantity(variant_id, except: self)
     end
 
     # The fields a shopper wrote on this line, as `definition id => value`.
     # Two lines of one variant are the same line only when these match.
     #
+    # @param definition_ids [Array<Integer>, nil] only these fields: the ones
+    #   the product takes now, so a field since dropped from its type no longer
+    #   keeps the line apart
     # @return [Hash{Integer => String}]
-    def storefront_custom_field_signature
-      custom_fields.select { |field| field.custom_field_definition&.storefront_writable? }.
-        to_h { |field| [field.custom_field_definition_id, field.value] }
-    end
-
-    # Copies each line's custom field values onto the line copied from it,
-    # in one insert. A copy is not a new write, so rules changed since are
-    # not applied.
-    #
-    # @param line_item_map [Hash{Spree::LineItem => Spree::LineItem}] source line → its copy
-    # @return [void]
-    def self.copy_custom_fields!(line_item_map)
-      targets = line_item_map.to_h { |source, target| [source.id, target.id] }
-      return if targets.empty?
-
-      rows = Spree::CustomField.where(resource_type: polymorphic_name, resource_id: targets.keys).
-             pluck(:type, :custom_field_definition_id, :value, :resource_id).map do |type, definition_id, value, source_id|
-        { type: type, custom_field_definition_id: definition_id, value: value, resource_type: polymorphic_name, resource_id: targets[source_id] }
-      end
-      Spree::CustomField.insert_all!(rows) if rows.any?
+    def storefront_custom_field_signature(definition_ids = nil)
+      written = custom_fields.select { |field| field.custom_field_definition&.storefront_writable? }
+      written = written.select { |field| definition_ids.include?(field.custom_field_definition_id) } if definition_ids
+      written.to_h { |field| [field.custom_field_definition_id, field.value] }
     end
 
     # The fields a shopper sends for a line of +product+, as they would be

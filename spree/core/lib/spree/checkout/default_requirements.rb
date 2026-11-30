@@ -269,7 +269,7 @@ module Spree
         return [] if keyed_in_by_staff?
 
         line_items = @cart.line_items.to_a
-        return [] if line_items.empty? || !line_item_fields_offered?
+        return [] if line_items.empty? || !@cart.store&.line_item_custom_fields_offered?
 
         ActiveRecord::Associations::Preloader.new(records: line_items, associations: LINE_ITEM_FIELD_ASSOCIATIONS).call
 
@@ -281,12 +281,6 @@ module Spree
             req('cart', definition.full_key, message, code: 'custom_field_required').merge(line_item_id: line_item.prefixed_id)
           end
         end
-      end
-
-      # Whether the store has any field customers fill in per item, so a cart
-      # in a store without one reads none of its lines' product types.
-      def line_item_fields_offered?
-        @cart.store.custom_field_definitions.storefront_writable.for_resource_type('Spree::LineItem').exists?
       end
 
       # The last step before completion, where storefronts collect order

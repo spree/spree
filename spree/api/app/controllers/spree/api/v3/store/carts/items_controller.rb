@@ -60,45 +60,43 @@ module Spree
               with_order_lock do
                 @line_item = @cart.line_items.find_by_prefix_id!(params[:id])
 
-                if permitted_params[:quantity].present?
-                  # Zero and negatives remove the row in the upsert vocabulary,
-                  # but this endpoint documents `quantity >= 1` and DELETE is
-                  # how a client removes an item. Deleting on a PATCH the
-                  # schema forbids would be a surprising 200.
-                  if permitted_params[:quantity].to_i < 1
-                    return render_error(
-                      code: ERROR_CODES[:invalid_quantity],
-                      message: I18n.t('spree.cart_line_item.quantity_must_be_positive'),
-                      status: :unprocessable_content
-                    )
-                  end
-
-                  result = Spree.cart_upsert_items_workflow.call(
-                    cart: @cart,
-                    items: [{
-                      line_item_id: @line_item.id,
-                      quantity: permitted_params[:quantity],
-                      metadata: permitted_params[:metadata],
-                      custom_fields: permitted_params[:custom_fields]
-                    }]
+                # Zero and negatives remove the row in the upsert vocabulary,
+                # but this endpoint documents `quantity >= 1` and DELETE is
+                # how a client removes an item. Deleting on a PATCH the
+                # schema forbids would be a surprising 200.
+                if permitted_params[:quantity].present? && permitted_params[:quantity].to_i < 1
+                  return render_error(
+                    code: ERROR_CODES[:invalid_quantity],
+                    message: I18n.t('spree.cart_line_item.quantity_must_be_positive'),
+                    status: :unprocessable_content
                   )
+                end
 
-                  if result.success?
-                    sweep_unavailable_coupon_code!
-                    render_cart
-                  else
-                    render_result_error(result)
-                  end
-                else
-                  # Metadata and custom fields only — no quantity change, so no
-                  # item rules to run and nothing for the cart to recalculate.
+                result = nil
+                # A savepoint, so a refused quantity takes the line's new
+                # metadata and custom fields back with it.
+                ActiveRecord::Base.transaction(requires_new: true) do
+                  # Metadata and custom fields change the line in place, and a
+                  # refused field is reported on the line whether or not a
+                  # quantity came with it.
                   @line_item.metadata = @line_item.metadata.merge(permitted_params[:metadata].to_h) if permitted_params[:metadata].present?
                   @line_item.storefront_custom_field_values = permitted_params[:custom_fields] if permitted_params[:custom_fields].present?
-                  return render_validation_error(@line_item.errors) unless @line_item.save
+                  needs_save = @line_item.changed? || permitted_params[:custom_fields].present?
+                  raise ActiveRecord::Rollback if needs_save && !@line_item.save
 
-                  sweep_unavailable_coupon_code!
-                  render_cart
+                  next if permitted_params[:quantity].blank?
+
+                  result = Spree.cart_upsert_items_workflow.call(
+                    cart: @cart, items: [{ line_item_id: @line_item.id, quantity: permitted_params[:quantity] }]
+                  )
+                  raise ActiveRecord::Rollback if result.failure?
                 end
+
+                return render_validation_error(@line_item.errors) if @line_item.errors.any?
+                return render_result_error(result) if result&.failure?
+
+                sweep_unavailable_coupon_code!
+                render_cart
               end
             end
 

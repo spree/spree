@@ -52,6 +52,22 @@ RSpec.describe 'draft order item services' do
     expect(line_item.errors.attribute_names).to include(:'custom_fields[0].value')
   end
 
+  it 'takes custom fields back when the rest of the update is refused' do
+    Spree::Orders::AddItem.call(order: order, variant: variant, quantity: 1)
+    line_item = order.line_items.sole
+    engraving = create(:custom_field_definition, :for_line_item, store: order.store)
+    # The fields are written as they are assigned; the save then fails.
+    allow(line_item).to(receive(:update).and_wrap_original { |original, attributes| original.call(attributes) && false })
+
+    result = ActiveRecord::Base.transaction do
+      Spree::Orders::UpdateItem.call(order: order, line_item: line_item,
+                                     custom_fields: [{ custom_field_definition_id: engraving.prefixed_id, value: 'Ben' }])
+    end
+
+    expect(result).to be_failure
+    expect(Spree::CustomField.where(resource: line_item)).to be_empty
+  end
+
   it 'adds items to a draft order' do
     result = Spree::Orders::AddItem.call(order: order, variant: variant, quantity: 2)
 

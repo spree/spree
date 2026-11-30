@@ -134,10 +134,12 @@ module Spree
       # fields, with an options-aware comparison (gift wrapping) on top and a
       # fallback to those two when a custom comparer raises.
       def matching_line_item(other_line_item)
-        signature = other_line_item.storefront_custom_field_signature
+        definition_ids = other_line_item.product&.line_item_custom_field_definitions&.map(&:id) || []
+        signature = other_line_item.storefront_custom_field_signature(definition_ids)
 
         cart.line_items.detect do |line_item|
-          same_line = line_item.variant_id == other_line_item.variant_id && line_item.storefront_custom_field_signature == signature
+          same_line = line_item.variant_id == other_line_item.variant_id &&
+                      line_item.storefront_custom_field_signature(definition_ids) == signature
           begin
             same_line && Spree::Dependencies.cart_compare_line_items_service.constantize.call(
               order: cart, line_item: line_item, options: {}

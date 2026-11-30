@@ -54,6 +54,23 @@ module Spree
         name
       end
 
+      # Copies custom field values from records of +source_class+ onto records
+      # of this class, in one insert. A copy is not a new write, so rules
+      # changed since are not applied.
+      #
+      # @param source_class [Class] the records the values are on
+      # @param target_ids [Hash{Integer => Integer}] source id → id of its copy
+      # @return [void]
+      def copy_custom_fields!(source_class, target_ids)
+        return if target_ids.empty?
+
+        rows = Spree::CustomField.where(resource_type: source_class.polymorphic_name, resource_id: target_ids.keys).
+               pluck(:type, :custom_field_definition_id, :value, :resource_id).map do |type, definition_id, value, source_id|
+          { type: type, custom_field_definition_id: definition_id, value: value, resource_type: polymorphic_name, resource_id: target_ids[source_id] }
+        end
+        Spree::CustomField.insert_all!(rows) if rows.any?
+      end
+
       def extract_namespace_and_key(key_with_namespace)
         namespace = key_with_namespace.to_s.split('.').first
         key = key_with_namespace.to_s.split('.').last
@@ -251,12 +268,7 @@ module Spree
       # @param source [Spree::HasCustomFields] a cart completing into this order, or a sibling order
       # @return [void]
       def copy_custom_fields_from!(source)
-        rows = source.custom_fields.unscope(:includes).pluck(:type, :custom_field_definition_id, :value).map do |type, definition_id, value|
-          { type: type, custom_field_definition_id: definition_id, value: value, resource_type: self.class.polymorphic_name, resource_id: id }
-        end
-        return if rows.empty?
-
-        Spree::CustomField.insert_all!(rows)
+        self.class.copy_custom_fields!(source.class, { source.id => id })
         reset_custom_fields
       end
 

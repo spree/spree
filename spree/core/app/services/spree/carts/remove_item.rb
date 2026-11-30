@@ -23,7 +23,10 @@ module Spree
       private
 
       def remove_from_line_item(cart:, variant:, quantity:, options:)
-        line_item = Spree.line_item_by_variant_finder.new.execute(cart: cart, variant: variant, options: options)
+        # A line holding customer input still counts: a promotion taking its
+        # gift back names only the variant.
+        line_item = Spree.line_item_by_variant_finder.new.execute(cart: cart, variant: variant, options: options) ||
+                    cart.find_line_item_by_variant(variant, options)
 
         raise ActiveRecord::RecordNotFound if line_item.nil?
 

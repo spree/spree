@@ -10,12 +10,17 @@ module Spree
           )
           cart ||= order
         end
+        @cart = cart
         @messages = []
         @warnings = []
 
         return success([cart, @messages, @warnings]) if cart.total_quantity.zero? || cart.line_items.none?
 
-        line_items = cart.line_items.includes(variant: [:product, :stock_locations, { stock_levels: [:stock_location, :active_stock_reservations] }])
+        line_items = cart.line_items.includes(variant: [:product, :stock_locations, { stock_levels: [:stock_location, :active_stock_reservations] }]).
+                     order(:id)
+        # Units already kept per variant: lines of one variant draw on the same
+        # stock in turn, so only the lines it cannot cover are removed.
+        @kept_quantities = Hash.new(0)
 
         removal_error = nil
 
@@ -88,7 +93,10 @@ module Spree
       end
 
       def stock_available?(line_item)
-        if line_item.insufficient_stock?
+        wanted = @kept_quantities[line_item.variant_id] + line_item.quantity
+        if Spree::Stock::Quantifier.new(line_item.variant, excluded_order: @cart).can_supply?(wanted)
+          @kept_quantities[line_item.variant_id] = wanted
+        else
           message = I18n.t('spree.cart_line_item.out_of_stock', li_name: line_item.name)
           @messages << message
           @warnings << {

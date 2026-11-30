@@ -327,7 +327,7 @@ module Spree
           # Copied lines validate against the new order, so its own holds must already belong to it.
           cart.stock_reservations.update_all(order_id: order.id, cart_id: nil)
           line_item_map = copy_line_items!(cart, order)
-          Spree::LineItem.copy_custom_fields!(line_item_map)
+          Spree::LineItem.copy_custom_fields!(Spree::LineItem, line_item_map.to_h { |source, copy| [source.id, copy.id] })
           @copied_line_items = line_item_map
           repoint_reservation_lines!(order, line_item_map)
           fulfillment_map = copy_fulfillments!(cart, order, line_item_map)

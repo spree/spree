@@ -37,6 +37,13 @@ module Spree
 
     context 'raise error' do
       let(:other_variant) { create(:variant) }
+
+      it 'finds the line of the variant though the shopper wrote on it' do
+        line_item.set_custom_field(create(:custom_field_definition, :for_line_item, store: cart.store), 'Anna')
+
+        expect(described_class.call(cart: cart.reload, variant: variant)).to be_success
+        expect(cart.reload.line_items).to be_empty
+      end
       let(:execute) { subject.call cart: cart, variant: other_variant }
 
       it 'when trying to remove a non-existing item' do

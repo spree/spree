@@ -31,7 +31,8 @@ module Spree
       #   :metadata, :price, :custom_fields, :line_item_id. Quantity defaults
       #   to 1; zero or less removes. An entry lands on the line of the variant
       #   holding the same :custom_fields (`[{ key:, value: }]`), or on the line
-      #   :line_item_id names, whose custom fields it then changes in place.
+      #   :line_item_id names, whose custom fields it then changes in place. A
+      #   removal naming only the variant removes every line of it.
       #   :price is tri-state — absent leaves pricing to the resolver, an
       #   amount negotiates the line (+price_source: 'manual'+), an explicit
       #   nil reverts a negotiated line to catalog pricing. Admin surface
@@ -162,7 +163,7 @@ module Spree
         # checks, which count the variant's other lines. Matching reads what
         # the shopper wrote on the variant's lines.
         ActiveRecord::Associations::Preloader.new(records: cart.line_items.to_a, associations: :custom_fields).call
-        @resolved_items.each { |item| item.line_item ||= matching_line_item(item) }
+        @resolved_items.each { |item| item.line_item ||= matching_line_item(item) unless variant_only_removal?(item) }
 
         # Price overrides are pre-placement only. reject! rather than
         # failure(cart, message), which would drop the message.
@@ -225,7 +226,7 @@ module Spree
         return if priceable.empty?
 
         probes = priceable.map do |item|
-          Spree::Carts::PriceItems.probe(cart: cart, variant: item.variant, quantity: item.quantity)
+          Spree::Carts::PriceItems.probe(cart: cart, variant: item.variant, quantity: item.quantity + other_lines_quantity(item))
         end
 
         result = Spree::Carts::PriceItems.new.call(cart: cart, line_items: probes)
@@ -291,13 +292,13 @@ module Spree
       def apply_items
         resolved_items.each_with_index do |item, index|
           # Again, for a line an earlier entry of this batch added.
-          item.line_item ||= matching_line_item(item)
+          item.line_item ||= matching_line_item(item) unless variant_only_removal?(item)
           next unless validated?(item, index)
 
           line_item = item.line_item
 
           if item.remove?
-            line_item&.destroy!
+            lines_to_remove(item).each(&:destroy!)
             next
           end
 
@@ -435,6 +436,19 @@ module Spree
         failure(cart, errors)
       end
 
+      # A removal naming only the variant removes every line of it, whatever
+      # the shopper wrote on them; one naming a line or its custom fields
+      # removes that line.
+      def lines_to_remove(item)
+        return Array(item.line_item) unless variant_only_removal?(item)
+
+        cart.line_items.select { |line_item| line_item.variant_id == item.variant.id && line_item.persisted? }
+      end
+
+      def variant_only_removal?(item)
+        item.remove? && item.line_item.nil? && item.custom_fields.nil?
+      end
+
       # The variant's line holding the entry's custom field values, or nil.
       def matching_line_item(item)
         custom_field_arguments = item.custom_fields ? { custom_fields: item.custom_fields } : {}
@@ -444,8 +458,7 @@ module Spree
       # What the variant's other lines hold: they are kept apart by what the
       # shopper wrote on them, but stock and quantity rules count the variant.
       def other_lines_quantity(item)
-        cart.line_items.select { |line_item| line_item.variant_id == item.variant.id && line_item != item.line_item && !line_item.destroyed? }.
-          sum(&:quantity)
+        cart.variant_quantity(item.variant.id, except: item.line_item)
       end
 
       # A line of this cart the entry names by id: the line whose quantity or

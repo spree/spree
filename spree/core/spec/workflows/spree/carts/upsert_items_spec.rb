@@ -415,6 +415,14 @@ module Spree
         expect(cart).to have_received(:quantity_rule_violation).with(variant, 5)
       end
 
+      it 'removes every line of a variant when an entry names only the variant' do
+        create(:line_item, cart: cart, order: nil, variant: variant)
+        create(:line_item, cart: cart, order: nil, variant: variant).set_custom_field(engraving, 'Anna')
+
+        expect(described_class.call(cart: cart, items: [{ variant_id: variant.prefixed_id, quantity: 0 }])).to be_success
+        expect(cart.reload.line_items).to be_empty
+      end
+
       it 'removes only the line an entry names' do
         plain = create(:line_item, cart: cart, order: nil, variant: variant)
         engraved_line = create(:line_item, cart: cart, order: nil, variant: variant)

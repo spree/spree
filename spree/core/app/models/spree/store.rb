@@ -795,6 +795,16 @@ module Spree
       end
     end
 
+    # Whether customers fill in any field per item here (an engraving), which
+    # is the only way a cart comes to hold several lines of one variant. Not
+    # memoized: a store instance can outlive a merchant adding a field, and a
+    # request's query cache answers repeats.
+    #
+    # @return [Boolean]
+    def line_item_custom_fields_offered?
+      custom_field_definitions.storefront_writable.for_resource_type('Spree::LineItem').exists?
+    end
+
     private
 
     # A store's events belong to it, whichever store the caller is working in,

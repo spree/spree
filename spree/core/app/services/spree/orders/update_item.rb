@@ -47,14 +47,21 @@ module Spree
         # external-pricing store — so it runs before the transaction opens.
         revert_manual_price(order, line_item, attributes) if reverting
 
-        ActiveRecord::Base.transaction do
-          return failure(line_item) unless line_item.update(attributes)
+        # A savepoint of its own: custom fields are written as they are
+        # assigned, so a refused update must take them back with it rather than
+        # leave them to the caller's transaction (the API's order lock).
+        updated = false
+        ActiveRecord::Base.transaction(requires_new: true) do
+          raise ActiveRecord::Rollback unless line_item.update(attributes)
+
+          updated = true
 
           if quantity_changing || price_provided
             Spree::Orders::Recalculate.call(order: order, line_item: line_item)
             order.update_statuses!
           end
         end
+        return failure(line_item) unless updated
 
         success(line_item)
       rescue ActiveRecord::RecordInvalid => e

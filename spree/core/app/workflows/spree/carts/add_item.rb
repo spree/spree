@@ -222,8 +222,9 @@ module Spree
       end
 
       # Asked before the item exists, so the context carries the quantity the
-      # line will end up at — a volume price must reflect the whole line, not
-      # the increment.
+      # cart will end up holding of the variant — a volume price must reflect
+      # every unit, not the increment, nor one of the lines customer input
+      # keeps apart.
       def resolve_price
         result = Spree::Carts::PriceItems.new.call(cart: cart, line_items: [pricing_probe_line_item])
         failure(variant, result.error) if result.failure?
@@ -235,7 +236,7 @@ module Spree
       # the answer arrives against a stand-in and is transferred onto the real
       # row once it does.
       def pricing_probe_line_item
-        Spree::Carts::PriceItems.probe(cart: cart, variant: variant, quantity: resulting_quantity)
+        Spree::Carts::PriceItems.probe(cart: cart, variant: variant, quantity: resulting_variant_quantity)
       end
 
       # The amount the pricing step actually resolved, or nil when nothing
@@ -267,26 +268,16 @@ module Spree
         @line_item.price_resolved = true
       end
 
-      # What the line will hold once this add is applied. Volume pricing and
-      # the availability check both care about the whole line, not the
-      # increment. +to_i+ because quantity arrives off a request as a string.
-      def resulting_quantity
-        existing_line_item&.quantity.to_i + (quantity.presence || 1).to_i
-      end
-
-      # What the cart will hold of the variant across all its lines, for the
-      # rules and stock checks that count the variant rather than the line.
+      # What the cart will hold of the variant once this add is applied, over
+      # all its lines: pricing, quantity rules and stock count the variant, not
+      # the increment nor one line. +to_i+ because quantity arrives off a
+      # request as a string.
       def resulting_variant_quantity
-        held = if cart.line_items.loaded?
-                 cart.line_items.select { |line_item| line_item.variant_id == variant.id && line_item.persisted? }.sum(&:quantity)
-               else
-                 cart.line_items.where(variant_id: variant.id).sum(:quantity)
-               end
-        held + (quantity.presence || 1).to_i
+        cart.variant_quantity(variant.id) + (quantity.presence || 1).to_i
       end
 
-      # Memoized because the price and availability steps ask for it before
-      # the transaction, and +add_to_line_item+ needs the same row inside it.
+      # The line of the variant holding the same customer input, which this
+      # add joins, or nil for a line of its own.
       def existing_line_item
         return @existing_line_item if defined?(@existing_line_item)
 

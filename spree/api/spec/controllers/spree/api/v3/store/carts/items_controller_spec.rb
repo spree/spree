@@ -377,6 +377,8 @@ RSpec.describe Spree::Api::V3::Store::Carts::ItemsController, type: :controller 
       patch :update, params: { cart_id: order.prefixed_id, id: line_item.prefixed_id, quantity: 2,
                                custom_fields: [{ key: 'custom.engraving', value: 'A' * 13 }] }
       expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['details']).to have_key('custom_fields.custom.engraving')
+      expect(json_response['error']['message']).to include('Engraving is too long')
       expect(line_item.reload.quantity).to eq(1)
     end
 
