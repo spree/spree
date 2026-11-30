@@ -1,6 +1,6 @@
 <p>
   <a href="https://spreecommerce.org">
-    <img src="https://cdn.sanity.io/images/bf8853mr/production/0d355ab44df05c22d0656c1d40514a97c7d15b47-127x51.svg" alt="Spree Commerce open source headless eCommerce platform for B2B, Multi-seller Marketplace, cross-border eCommerce, multi-tenant eCommerce" width="250" />
+    <img src="docs/images/readme/spree-logo.svg" alt="Spree Commerce open source headless eCommerce platform for B2B, Multi-seller Marketplace, cross-border eCommerce, multi-tenant eCommerce" width="250" />
   </a>
 </p>
 
@@ -52,9 +52,9 @@ The [Next.js storefront](https://github.com/spree/storefront) is one such surfac
 
 <table>
   <tr>
-    <td><a href="https://demo.spreecommerce.org/"><img src="https://cdn.sanity.io/images/bf8853mr/production/3fcafd3e23e6916611e8506ec5b84941b234f823-2080x1828.webp?w=800" alt="Spree Commerce - Next.js Storefront - Home" width="400" /></a></td>
-    <td><a href="https://demo.spreecommerce.org/"><img src="https://cdn.sanity.io/images/bf8853mr/production/684016ff400b1d3e44d836cfc617358c15909af9-2028x1830.webp?w=800" alt="Spree Commerce - Next.js Storefront - Product" width="400" /></a></td>
-    <td><a href="https://demo.spreecommerce.org/"><img src="https://cdn.sanity.io/images/bf8853mr/production/535142d98306ac61af10f8f64c803a7dd702fd75-2048x1818.webp?w=800" alt="Spree Commerce - Next.js Storefront - Lighthouse" width="400" /></a></td>
+    <td><a href="https://demo.spreecommerce.org/"><img src="docs/images/readme/storefront-home.webp" alt="Spree Commerce - Next.js Storefront - Home" width="400" /></a></td>
+    <td><a href="https://demo.spreecommerce.org/"><img src="docs/images/readme/storefront-product.webp" alt="Spree Commerce - Next.js Storefront - Product" width="400" /></a></td>
+    <td><a href="https://demo.spreecommerce.org/"><img src="docs/images/readme/storefront-lighthouse.webp" alt="Spree Commerce - Next.js Storefront - Lighthouse" width="400" /></a></td>
   </tr>
 </table>
 
@@ -62,7 +62,7 @@ The [Next.js storefront](https://github.com/spree/storefront) is one such surfac
 
 [Markets](https://spreecommerce.org/docs/developer/core-concepts/markets) bundle currency, language, payment methods and shipping per region, so each customer sees a localized storefront from a single platform. [Translations](https://spreecommerce.org/docs/developer/core-concepts/translations) for product content, EU Omnibus price history and customs duties are built in.
 
-<img alt="Spree Commerce - Cross-border eCommerce" src="https://cdn.sanity.io/images/bf8853mr/production/33bb159ab525e8479d741b00157f1103af48d7c0-1024x575.webp" width="600" >
+<img alt="Spree Commerce - Cross-border eCommerce" src="docs/images/readme/cross-border-multi-region.webp" width="600" >
 
 ### [Multi-tenant SaaS](https://spreecommerce.org/docs/developer/multi-tenant/quickstart) <sup>Enterprise</sup>
 
