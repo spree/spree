@@ -287,7 +287,9 @@ module Spree
     def delivery_rates_stale?
       return false if completed?
 
-      quoted_at = Spree::Fulfillment.where(cart_id: id).select(Spree::Fulfillment.arel_table[:created_at].minimum)
+      # Rates are written when a quote is made, so the oldest one dates it.
+      quoted_at = Spree::DeliveryRate.where(fulfillment_id: Spree::Fulfillment.where(cart_id: id).select(:id)).
+                  select(Spree::DeliveryRate.arel_table[:created_at].minimum)
       updated_at = Spree::DeliveryMethod.arel_table[:updated_at]
 
       # A timestamp ahead of this clock (another server's skew, an import)

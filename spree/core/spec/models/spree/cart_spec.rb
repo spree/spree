@@ -640,7 +640,7 @@ describe Spree::Cart, type: :model do
       # Backdated rather than travelled: only the order of the two moments matters.
       def quoted_a_while_ago
         Spree::DeliveryMethod.with_deleted.update_all(updated_at: 2.hours.ago)
-        cart.fulfillments.update_all(created_at: 1.hour.ago)
+        Spree::DeliveryRate.where(fulfillment: cart.fulfillments).update_all(created_at: 1.hour.ago)
       end
 
       def offered_methods

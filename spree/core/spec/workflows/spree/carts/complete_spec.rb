@@ -998,7 +998,7 @@ module Spree
         ready_cart
         create(:delivery_method, store: store, name: 'Express').calculator.update!(preferred_amount: 25, preferred_currency: 'USD')
         Spree::DeliveryMethod.update_all(updated_at: 2.hours.ago)
-        ready_cart.fulfillments.update_all(created_at: 1.hour.ago)
+        Spree::DeliveryRate.where(fulfillment: ready_cart.fulfillments).update_all(created_at: 1.hour.ago)
       end
 
       it 'completes at the chosen delivery when it is still offered as it was' do
