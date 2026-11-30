@@ -22,6 +22,15 @@ Rejected: a log table owned by `spree_avalara`, which the generic dashboard coul
 
 **Plans amended:** `6.0-avalara-provider-gem.md` (Key Decision "Sales Tax Badge certification follow-up", Phase 9.1).
 
+## 2026-11-30: Cart item changes name the line they change
+
+**Context:** With line item custom fields (roadmap Part 9), a cart can hold several lines of one variant. Every internal path that changed or removed one line (the Store item update and delete, the out-of-stock sweep, the line removal job) did it through `Carts::UpsertItems` by naming the variant, which now matches only the line with no shopper-written values.
+
+**Decision:** An upsert entry can name its line with `line_item_id`, and every caller that acts on a known line does. An entry naming only a variant lands on the variant's line holding the same `custom_fields`, or adds one. A refused custom field in an entry refuses the whole batch with 422, keyed to the entry, instead of becoming a per-item warning.
+
+**Consequences:** Extensions that remove or re-set a line through the upsert workflow should pass `line_item_id`; passing only the variant still works for a variant with one line. Stock checks on a cart total a variant's lines.
+
+**Plans amended:** `6.0-6.1-custom-fields-roadmap.md` (Line item fields, settled while building Part 9).
 ## 2026-11-30: Shoppers write line item custom fields; product types say which products take them
 
 **Context:** The custom fields roadmap let shoppers write order and customer fields and left per-line input (an engraving, a monogram) to line item `metadata`. A check of the code showed `metadata` does not serve it: two adds of one variant with different text merge into one line and the second text wins, the Store API never returns line metadata, neither the dashboard nor the seller order line shows it, and nothing validates it. Shopify, Medusa, Saleor and Vendure all keep differing lines apart and show the value to staff.
