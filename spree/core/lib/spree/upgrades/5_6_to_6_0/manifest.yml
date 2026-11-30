@@ -531,13 +531,21 @@ steps:
     name: "Convert incomplete orders to carts"
     task: "spree:migrate_incomplete_orders_to_carts"
     notes: |
-      The final flip: every order that never completed nor canceled becomes a
-      Spree::Cart with the same token, binding, addresses and totals. Line
+      The final flip: every legacy order that never completed nor canceled
+      becomes a Spree::Cart with the same token, binding, addresses and totals. Line
       items, payments, payment sessions, reservations, coupon codes, applied
       promotions and typed adjustment rows are re-owned onto the cart and the
       hollow order row is deleted. Orders holding payment sessions convert
       last. Completed and canceled orders are untouched. Run AFTER
       migrate_adjustments_to_typed_rows so the typed rows exist to re-own.
+
+      Idempotent — converted orders are gone, and 6.0 draft orders stay
+      orders: those created at checkout or by staff, and every order created
+      after 6.0 took its first checkout, after this step first succeeded or
+      after 6.0 was recorded. A store installed on 6.0 converts nothing. A
+      legacy order that failed to convert is retried on the next run. Run
+      this step before backfill_actor_types, which would make legacy carts
+      with a creator look like staff drafts.
 
   - id: migrate_calculator_bounds_to_delivery_method_rules
     name: "Convert calculator eligibility bounds to delivery method rules"
