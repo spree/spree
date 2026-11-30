@@ -241,8 +241,8 @@ module Spree
           on_hand = item.available_count
           on_hand = 0 if on_hand < 0
           # A pre-order oversells like a backorder: the shortfall becomes
-          # backordered inventory units (the backorder_limit cap is enforced
-          # upstream by Stock::Quantifier#can_supply?).
+          # backordered inventory units. The backorder_limit cap is applied by
+          # Stock::Packer, per location, not here.
           backordered = item.backorderable? || variant.preorder? ? (quantity - on_hand) : 0
         end
 

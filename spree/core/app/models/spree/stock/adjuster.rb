@@ -40,7 +40,9 @@ module Spree
         if fulfilled?
           backorder_package.remove_item backorder_item
         elsif backorder_item.present?
-          backorder_item.quantity = remaining_quantity
+          # Never past what was packed there: the packer caps a backorder at
+          # the variant's backorder limit for that location.
+          backorder_item.quantity = [remaining_quantity, backorder_item.quantity].min
         end
       end
 

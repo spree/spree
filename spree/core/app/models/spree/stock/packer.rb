@@ -60,6 +60,7 @@ module Spree
             next if stock_level.nil?
 
             on_hand, backordered = stock_location.fill_status(variant, units.sum(&:quantity), stock_level: stock_level)
+            backordered = [backordered, backorder_room(variant, stock_level, on_hand)].min
             # Two lines of one variant draw on one shelf, so it is split
             # between them in order rather than offered to each in full.
             units.each do |unit|
@@ -90,6 +91,16 @@ module Spree
       end
 
       private
+
+      # How many units this location may backorder under the variant's
+      # backorder limit, counting units already backordered here. The
+      # variant-wide stock check also counts other locations' shelves, which
+      # may not be able to reach the address this location serves.
+      def backorder_room(variant, stock_level, on_hand)
+        return BigDecimal::INFINITY if variant.backorder_limit.nil?
+
+        [stock_level.available_count + variant.backorder_limit, 0].max - on_hand
+      end
 
       # The units' own variants when they carry them, so a cart's variants are
       # read once however many locations are packed.

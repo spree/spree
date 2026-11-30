@@ -61,8 +61,9 @@ module Spree
       end
 
       # Ordering alone loses to the Adjuster, which takes stock on hand anywhere
-      # over a backorder; a unit the capable origins cannot cover stays, so it is
-      # still reported as undeliverable rather than lost.
+      # over a backorder. What the capable origins cover is withdrawn from the
+      # others; only the shortfall stays, so it is still reported as
+      # undeliverable rather than lost.
       def withdraw_covered_items
         return if @undeliverable_packages.blank? || @undeliverable_packages.size == packages.size
 
@@ -70,15 +71,30 @@ module Spree
 
         @undeliverable_packages.each do |package|
           package.contents.each do |item|
-            package.remove_item(item) if supplied[hash_item(item)] >= item.inventory_unit.required_quantity
+            shortfall = item.inventory_unit.required_quantity - supplied[hash_item(item)]
+            if shortfall <= 0
+              package.remove_item(item)
+            elsif item.quantity > shortfall
+              item.quantity = shortfall
+            end
           end
         end
       end
 
+      # As the Adjuster counts them: every unit on hand, and only the first
+      # backorder, since that one package takes all of a unit's backorders.
       def supplied_quantities(packages)
-        packages.flat_map(&:contents).each_with_object(Hash.new(0)) do |item, supplied|
-          supplied[hash_item(item)] += item.quantity
+        first_backorders = {}
+        supplied = Hash.new(0)
+        packages.flat_map(&:contents).each do |item|
+          if item.backordered?
+            first_backorders[hash_item(item)] ||= item.quantity
+          else
+            supplied[hash_item(item)] += item.quantity
+          end
         end
+        first_backorders.each { |key, quantity| supplied[key] += quantity }
+        supplied
       end
 
       def prune_packages
