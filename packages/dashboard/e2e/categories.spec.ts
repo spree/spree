@@ -1,5 +1,12 @@
 import { expect, type Page, test } from '@playwright/test'
-import { FIXTURE_PROMO_PRODUCT, gotoIndex, login } from './helpers'
+import {
+  adminRequest,
+  deleteSeededRecords,
+  FIXTURE_PROMO_PRODUCT,
+  gotoIndex,
+  login,
+  seedRecord,
+} from './helpers'
 
 const CATEGORIES_PATH = (storeId: string) => `/${storeId}/products/categories`
 const CTA = /new category/i
@@ -227,5 +234,51 @@ test.describe('categories management', () => {
       expect(boxA && boxB).toBeTruthy()
       expect((boxB as { y: number }).y).toBeLessThan((boxA as { y: number }).y)
     }).toPass({ timeout: 15_000 })
+  })
+})
+
+test.describe('category tree past one page', () => {
+  test.afterEach(({ page }) => deleteSeededRecords(page))
+
+  // The Admin API returns at most 100 categories per page. The child is
+  // created first and the parent after more than 100 others, then the child is
+  // moved under it, so by id they land on different pages.
+  test('nests a child under a parent that loads on a later page', async ({ page }) => {
+    test.setTimeout(180_000)
+    const session = await login(page)
+    const stamp = Date.now()
+    const childName = `E2E Paged Child ${stamp}`
+    const parentName = `E2E Paged Parent ${stamp}`
+
+    const child = await seedRecord(page, session, '/categories', { name: childName })
+    // Deleting the filler root removes its children with it.
+    const fillerRoot = await seedRecord(page, session, '/categories', {
+      name: `E2E Paged Filler ${stamp}`,
+    })
+    for (let index = 0; index < 100; index += 1) {
+      await adminRequest(page, session, 'post', '/categories', {
+        name: `E2E Paged Filler ${stamp} ${index}`,
+        parent_id: fillerRoot.id,
+      })
+    }
+    const parent = await seedRecord(page, session, '/categories', { name: parentName })
+    await adminRequest(page, session, 'patch', `/categories/${child.id}/reposition`, {
+      new_parent_id: parent.id,
+      new_position: 0,
+    })
+
+    await gotoIndex(page, CATEGORIES_PATH(session.store_id), CTA)
+
+    // The parent shows collapsed with its child hidden, not the child at the top level.
+    const parentRow = page.getByRole('row').filter({ has: treeRow(page, parentName) })
+    await expect(parentRow).toBeVisible({ timeout: 15_000 })
+    await expect(treeRow(page, childName)).toHaveCount(0)
+
+    await parentRow.getByRole('button', { name: /^expand$/i }).click()
+    await expect(treeRow(page, childName)).toBeVisible()
+
+    const parentBox = await treeRow(page, parentName).boundingBox()
+    const childBox = await treeRow(page, childName).boundingBox()
+    expect(childBox?.x ?? 0).toBeGreaterThan(parentBox?.x ?? 0)
   })
 })
