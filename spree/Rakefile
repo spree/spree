@@ -95,6 +95,9 @@ namespace :gem do
     pkgdir = File.expand_path("../pkg", __FILE__)
     FileUtils.mkdir_p pkgdir
 
+    # The changelog covers every gem and sits outside all of them, so the main gem carries it.
+    cp File.expand_path('../CHANGELOG.md', __dir__), 'CHANGELOG.md'
+
     SPREE_CORE_GEMS.each do |gem_name|
       Dir.chdir(gem_name) do
         sh "gem build spree_#{gem_name}.gemspec"

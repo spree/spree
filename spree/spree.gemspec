@@ -21,7 +21,7 @@ Gem::Specification.new do |s|
 
   s.required_ruby_version = '>= 3.2'
 
-  s.files        = Dir['LICENSE', 'README.md', 'lib/**/*']
+  s.files        = Dir['LICENSE', 'README.md', 'CHANGELOG.md', 'lib/**/*']
   s.require_path = 'lib'
   s.requirements << 'none'
 

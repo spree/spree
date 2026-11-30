@@ -8,7 +8,7 @@
 // In order, it tags the merge commit `v<version>` and runs release.yml on the
 // tag, waits for `@spree/docs` on npm, then tags and releases `@spree/cli` and
 // `create-spree-app` when their versions are not on npm yet, creates the GitHub
-// release from the notes in the pull request's description, and starts
+// release from the version's section of CHANGELOG.md, and starts
 // discord-release.yml. Tags made with the workflow's token start no workflow,
 // so it starts release.yml itself; that keeps release.yml the workflow npm and
 // RubyGems see, which Trusted Publishing needs. Every step skips what already
@@ -24,6 +24,7 @@ import {
   workspacePackages,
 } from '../publish-packages.mjs'
 import { gemVersion, npmVersion } from '../version-packages.mjs'
+import { releaseNotes } from './changelog.mjs'
 import { read, repoRoot, retry, run } from './lib.mjs'
 
 const { GITHUB_REPOSITORY: repo, SHA: sha, CI_RUN_ID: ciRunId, SUBJECT: subject } = process.env
@@ -141,32 +142,6 @@ function checkBackendRan() {
   }
 }
 
-/** The release notes between the markers in the pull request's description. */
-function releaseNotes(number, version) {
-  const pr = api(`repos/${repo}/pulls/${number}`)
-  if (!pr.merged_at || pr.merge_commit_sha !== sha) {
-    throw new Error(`Pull request #${number} did not merge as ${sha}.`)
-  }
-  // A description edited on github.com comes back with CRLF line endings.
-  const lines = (pr.body ?? '').replaceAll('\r', '').split('\n')
-  const start = lines.indexOf('<!-- release-notes -->')
-  const end = lines.indexOf('<!-- /release-notes -->', start)
-  const notes =
-    start === -1 || end === -1
-      ? ''
-      : lines
-          .slice(start + 1, end)
-          .join('\n')
-          .trim()
-  if (!notes.startsWith(`# Spree ${version}\n`) || !/\*\*Full Changelog:\*\*.*$/.test(notes)) {
-    throw new Error(
-      `Pull request #${number} has no release notes between <!-- release-notes --> markers that start ` +
-        `with "# Spree ${version}" and end with the **Full Changelog** line.`,
-    )
-  }
-  return notes
-}
-
 function createRelease(tag, notes) {
   if (apiOrNull(`repos/${repo}/releases/tags/${tag}`)) {
     return console.log(`The GitHub release ${tag} already exists.`)
@@ -209,9 +184,8 @@ function postToDiscord(tag) {
 }
 
 function main() {
-  const match = subject?.split('\n')[0].match(/^Released Spree (\S+) \(#(\d+)\)$/)
-  if (!match) throw new Error(`Not a release pull request's merge commit: ${subject}`)
-  const [, version, number] = match
+  const version = subject?.split('\n')[0].match(/^Released Spree (\S+) \(#\d+\)$/)?.[1]
+  if (!version) throw new Error(`Not a release pull request's merge commit: ${subject}`)
   if (version !== gemVersion()) {
     throw new Error(`The commit names Spree ${version}, but Spree::VERSION is ${gemVersion()}.`)
   }
@@ -223,7 +197,7 @@ function main() {
 
   checkBackendRan()
   // Read before anything is tagged, so a problem with the notes stops the release while nothing has happened.
-  const notes = releaseNotes(number, version)
+  const notes = releaseNotes(version)
   const tag = `v${version}`
 
   ensureTag(tag)

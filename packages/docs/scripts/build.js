@@ -135,6 +135,9 @@ for (const file of OPENAPI_FILES) {
   writeFileSync(dest, readFileSync(src, 'utf-8'))
 }
 
+// What each Spree release changed, for a project checking an upgrade offline.
+writeFileSync(join(DIST_DIR, 'CHANGELOG.md'), readFileSync(join(ROOT, 'CHANGELOG.md'), 'utf-8'))
+
 console.log(`@spree/docs: converted ${totalFiles} pages to ${DIST_DIR}`)
 
 // Source directories that go missing are only warned about above, so a build
