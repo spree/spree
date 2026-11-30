@@ -94,7 +94,14 @@ test.describe('categories management', () => {
 
     const renamed = `${original} Renamed`
     await page.locator('#category-name').fill(renamed)
+    // Navigating away while the save is in flight aborts it, so wait for it.
+    const saved = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'PATCH' &&
+        /\/api\/v3\/admin\/categories\//.test(response.url()),
+    )
     await page.getByRole('button', { name: /^save$/i }).click()
+    expect((await saved).ok()).toBeTruthy()
 
     // Back to the tree — the renamed row is present, the old name is gone.
     await page.goto(CATEGORIES_PATH(creds.store_id))
@@ -224,6 +231,10 @@ test.describe('categories management', () => {
     const rowB = treeRow(page, second)
     await expect(rowA).toBeVisible()
     await expect(rowB).toBeVisible()
+
+    // Rows near the viewport's edge scroll the page as the pointer nears it,
+    // dropping B onto A instead of above it, so the pair is centred first.
+    await rowA.evaluate((element) => element.scrollIntoView({ block: 'center' }))
 
     // Drag B above A. dnd-kit's PointerSensor has `activationConstraint:
     // { distance: 5 }`, so move past the threshold before settling on the
