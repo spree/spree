@@ -434,6 +434,31 @@ module Spree
         expect(cart).to have_received(:quantity_rule_violation).with(variant, 4).at_least(:once)
       end
 
+      it 'adds a variant back after an earlier entry of the batch removed it' do
+        create(:line_item, cart: cart, order: nil, variant: variant)
+
+        result = described_class.call(cart: cart, items: [
+          { variant_id: variant.prefixed_id, quantity: 0 },
+          { variant_id: variant.prefixed_id, quantity: 2 }
+        ])
+
+        expect(result).to be_success
+        expect(cart.reload.line_items.map(&:quantity)).to eq([2])
+      end
+
+      it 'moves units between two lines of a variant within its stock' do
+        variant.stock_levels.first.update!(count_on_hand: 5)
+        engraved_line = create(:line_item, cart: cart, order: nil, variant: variant, quantity: 4)
+        engraved_line.set_custom_field(engraving, 'Anna')
+        plain = create(:line_item, cart: cart, order: nil, variant: variant, quantity: 1)
+
+        result = described_class.call(cart: cart, items: [{ line_item_id: plain.id, quantity: 4 }, { line_item_id: engraved_line.id, quantity: 1 }])
+
+        expect(result).to be_success
+        expect(cart.reload.warnings).to be_blank
+        expect([plain.reload.quantity, engraved_line.reload.quantity]).to eq([4, 1])
+      end
+
       it 'removes only the line an entry names' do
         plain = create(:line_item, cart: cart, order: nil, variant: variant)
         engraved_line = create(:line_item, cart: cart, order: nil, variant: variant)

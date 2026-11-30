@@ -128,8 +128,9 @@ module Spree
 
           # A variant's lines are kept apart by what the shopper wrote on them,
           # so the gift goes to them in turn and is given once in all.
-          earlier = line_item.owner&.line_items.to_a.
-                    select { |other| other.variant_id == line_item.variant_id && other.id.to_i < line_item.id.to_i }.sum(&:quantity)
+          earlier = Array(line_item.owner&.line_items).
+                    select { |other| other.variant_id == line_item.variant_id && other.id.to_i < line_item.id.to_i }.
+                    sum { |other| other.quantity.to_i }
           (gifted.quantity.to_i - earlier).clamp(0, [line_item.quantity.to_i, 0].max)
         end
 

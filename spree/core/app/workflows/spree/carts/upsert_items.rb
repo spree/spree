@@ -238,7 +238,8 @@ module Spree
         result = Spree::Carts::PriceItems.new.call(cart: cart, line_items: probes)
         failure(cart, result.error) if result.failure?
 
-        @resolved_prices = Array(result.value).index_by { |probe, _price| probe.variant_id }
+        # Keyed by quantity too: a variant's lines are priced on their own quantity.
+        @resolved_prices = Array(result.value).index_by { |probe, _price| [probe.variant_id, probe.quantity] }
       end
 
       def additions
@@ -248,7 +249,9 @@ module Spree
       def keeps_saved_price?(item)
         return false if item.price_provided
 
-        line_item = cart.line_items.detect { |line| line.variant_id == item.variant.id }
+        # The entry's own line: a variant's lines are kept apart by what the
+        # shopper wrote on them.
+        line_item = item.line_item
         line_item.present? && !line_item.should_update_price?
       end
 
@@ -258,7 +261,7 @@ module Spree
       def apply_resolved_price(line_item)
         return unless line_item.new_record? || line_item.should_update_price?
 
-        resolution = resolved_prices[line_item.variant_id]
+        resolution = resolved_prices[[line_item.variant_id, line_item.quantity]]
         return if resolution.blank?
 
         _probe, price = resolution
@@ -296,8 +299,13 @@ module Spree
       end
 
       def apply_items
-        resolved_items.each_with_index do |item, index|
-          # Again, for a line an earlier entry of this batch added.
+        # Lines that shrink go first, so a batch moving units between two lines
+        # of a variant is checked for stock against what it frees up. Each
+        # entry keeps its own index for any warning it raises.
+        ordered = resolved_items.each_with_index.sort_by { |item, index| [shrinks_line?(item) ? 0 : 1, index] }
+        ordered.each do |item, index|
+          # Again, for a line an earlier entry of this batch added or removed.
+          item.line_item = nil if item.line_item&.destroyed?
           item.line_item ||= matching_line_item(item) unless variant_only_removal?(item)
           next unless validated?(item, index)
 
@@ -313,8 +321,9 @@ module Spree
           # external system can be the only source for a currency. A
           # negotiated price is a quote too, made by the merchant, and so is
           # the price a saved line keeps.
+          resolved_price = resolved_prices[[item.variant.id, item.quantity]]&.at(1)
           if !item.manual_price? && !keeps_saved_price?(item) &&
-             resolved_prices[item.variant.id]&.at(1)&.amount.nil? && item.variant.amount_in(cart.currency).nil?
+             resolved_price&.amount.nil? && item.variant.amount_in(cart.currency).nil?
             message = I18n.t('spree.cart_line_item.currency_unavailable', li_name: item.variant.name, currency: cart.currency)
             failure(item.variant, message) unless partial_success?
 
@@ -453,6 +462,10 @@ module Spree
         cart.line_items.select { |line_item| line_item.variant_id == item.variant.id && line_item.persisted? }
       end
 
+      def shrinks_line?(item)
+        item.remove? || (item.line_item.present? && item.quantity < item.line_item.quantity)
+      end
+
       def variant_only_removal?(item)
         item.remove? && item.line_item.nil? && item.custom_fields.nil?
       end
@@ -470,12 +483,14 @@ module Spree
       # on them, but stock counts the variant.
       def batch_variant_quantity(variant)
         entries = resolved_items.select { |item| item.variant.id == variant.id }
-        return 0 if entries.any? { |item| variant_only_removal?(item) }
+        # A removal naming only the variant empties it: only later entries count.
+        cleared = entries.rindex { |item| variant_only_removal?(item) }
+        entries = entries.drop(cleared + 1) if cleared
 
-        final = entries.index_by { |item| item.line_item&.id || [:new, item.custom_fields.to_a.map(&:to_h)] }.values
+        final = entries.index_by { |item| item.line_item&.id || [:new, Spree::HasCustomFields.storefront_entries(item.custom_fields)] }.values
         targeted = entries.filter_map(&:line_item)
-        untouched = cart.line_items.select { |line| line.variant_id == variant.id && line.persisted? && targeted.exclude?(line) }.sum(&:quantity)
-        final.reject(&:remove?).sum(&:quantity) + untouched
+        untouched = cleared ? [] : cart.line_items.select { |line| line.variant_id == variant.id && line.persisted? && targeted.exclude?(line) }
+        final.reject(&:remove?).sum(&:quantity) + untouched.sum(&:quantity)
       end
 
       # A line of this cart the entry names by id: the line whose quantity or

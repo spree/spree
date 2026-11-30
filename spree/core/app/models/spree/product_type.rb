@@ -51,6 +51,7 @@ module Spree
     def custom_field_definitions=(rows)
       return super if rows.blank? || rows.first.is_a?(Spree::CustomFieldDefinition)
 
+      @resolved_custom_field_definitions = nil
       @pending_custom_field_definitions = Array(rows).map { |row| row.to_h.with_indifferent_access }
     end
 

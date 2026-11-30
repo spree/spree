@@ -26,6 +26,7 @@ module Spree
         # Taken from the variant's lines without customer input, in turn: a
         # promotion taking its gift back names only the variant, and what a
         # shopper wrote on a line is theirs, not the gift's.
+        ActiveRecord::Associations::Preloader.new(records: cart.line_items.to_a, associations: :custom_fields).call
         lines = cart.line_items.select do |line|
           line.variant_id == variant.id && line.persisted? && line.storefront_custom_field_signature.empty? &&
             Spree.cart_compare_line_items_service.new.call(order: cart, line_item: line, options: options).value
