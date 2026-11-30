@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { EmailAddressSchema } from './EmailAddress';
 import { EmailAmountLineSchema } from './EmailAmountLine';
 import { EmailAppliedPromotionSchema } from './EmailAppliedPromotion';
+import { EmailCustomFieldSchema } from './EmailCustomField';
 import { EmailFeeSchema } from './EmailFee';
 import { EmailFulfillmentSchema } from './EmailFulfillment';
 import { EmailGiftCardSchema } from './EmailGiftCard';
@@ -55,6 +56,7 @@ export const EmailOrderSchema = z.object({
   shipping_address: EmailAddressSchema.nullable(),
   gift_card: EmailGiftCardSchema.nullable(),
   market: EmailMarketSchema.nullable(),
+  custom_fields: z.array(EmailCustomFieldSchema),
   customer_name: z.string(),
   total_minus_store_credits: z.string(),
   promotion_discounts: z.array(EmailAmountLineSchema),

@@ -111,5 +111,23 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldSerializer do
         expect(Spree::Api::V3::Admin.const_get("#{name}Serializer")._attributes).to have_key(:custom_fields), name
       end
     end
+
+    # Webhooks carry the Store payload, so an admin-only value never leaves the back office.
+    it 'is sent in every order, order group and customer event payload, storefront visible values only' do
+      order = create(:order, store: store)
+      customer = create(:user)
+      group = create(:order_group, :with_orders, store: store)
+      { order => 'Spree::Order', group.orders.first => 'Spree::Order', customer => Spree.customer_class.name }.each do |record, resource_type|
+        visible = create(:custom_field_definition, store: store, resource_type: resource_type)
+        admin_only = create(:custom_field_definition, :admin_only, store: store, resource_type: resource_type)
+        create(:custom_field, resource: record, custom_field_definition: visible, value: 'public')
+        create(:custom_field, resource: record, custom_field_definition: admin_only, value: 'private')
+      end
+
+      expect(order.reload.event_payload_for('order.updated')['custom_fields'].pluck('value')).to eq(['public'])
+      expect(customer.reload.event_payload_for('user.updated')['custom_fields'].pluck('value')).to eq(['public'])
+      group_orders = group.reload.event_payload_for('order_group.completed')['orders']
+      expect(group_orders.flat_map { |child| child['custom_fields'] }.pluck('value')).to eq(['public'])
+    end
   end
 end

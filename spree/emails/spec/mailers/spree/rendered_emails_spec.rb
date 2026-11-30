@@ -81,6 +81,32 @@ describe 'rendered emails', type: :mailer do
     expect(emails['order confirmation'].html_part.decoded).to include('&lt;a href=&quot;https://evil.test&quot;&gt;')
   end
 
+  it "prints a purchase's storefront-visible custom fields by label, escaped, and never an admin-only one" do
+    gift_wrap = create(:custom_field_definition, :choice_field, :for_order, store: store, key: 'gift_wrap', label: 'Gift wrap')
+    gift_note = create(:custom_field_definition, :for_order, store: store, key: 'gift_note', label: 'Gift note')
+    fraud_score = create(:custom_field_definition, :for_order, :admin_only, store: store, key: 'fraud_score', label: 'Fraud score')
+    insured = create(:custom_field_definition, :boolean_field, :for_order, store: store, key: 'insured', label: 'Insured')
+    deliver_at = create(:custom_field_definition, :date_time_field, :for_order, store: store, key: 'deliver_at', label: 'Deliver at')
+    directions = create(:custom_field_definition, :long_text_field, :for_order, store: store, key: 'directions', label: 'Directions')
+    allow_any_instance_of(Spree::Store).to receive(:preferred_timezone).and_return('Europe/Warsaw')
+    [order, *order_group.orders].each do |purchase|
+      purchase.set_custom_field(gift_wrap, 'b')
+      purchase.set_custom_field(gift_note, payload)
+      purchase.set_custom_field(fraud_score, '97')
+      purchase.set_custom_field(insured, true)
+      purchase.set_custom_field(deliver_at, '2026-12-05T13:00:00Z')
+      purchase.set_custom_field(directions, "Gate code 1234\nLeave at the back door")
+    end
+
+    ['order confirmation', 'new order notification', 'purchase confirmation', 'new purchase notification'].each do |name|
+      html = emails.fetch(name).html_part.decoded
+
+      expect(html).to include('Gift wrap: Zone B', 'Gift note: &lt;a href=&quot;https://evil.test&quot;&gt;', 'Insured: Yes',
+                              'Deliver at: December 05, 2026 14:00', 'Gate code 1234<br />'), name
+      expect(html).not_to include('Fraud score'), name
+    end
+  end
+
   it 'names the pickup location on a pickup order, escaping what the merchant typed' do
     instructions = '<b onclick="steal()">Ask at the pickup desk</b>'
     location = create(:stock_location, store: store, name: 'Pickup counter', pickup_enabled: true,

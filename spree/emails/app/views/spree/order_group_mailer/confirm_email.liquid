@@ -13,10 +13,13 @@ subject: "{% if resend %}[{{ 'resend' | t }}] {% endif %}{{ store.name }} {{ 'or
     {% endif %}
   </mj-column>
 </mj-section>
-{% if order_group.po_number != blank %}
+{% if order_group.po_number != blank or order_group.custom_fields.size > 0 %}
 <mj-section padding="48px 0 0">
   <mj-column>
-    <mj-text mj-class="body" padding="0">{{ 'order_mailer.po_number' | t: number: order_group.po_number }}</mj-text>
+    {%- if order_group.po_number != blank -%}
+      <mj-text mj-class="body" padding="0 0 16px">{{ 'order_mailer.po_number' | t: number: order_group.po_number }}</mj-text>
+    {%- endif -%}
+    {% render 'spree/shared/custom_fields', fields: order_group.custom_fields %}
   </mj-column>
 </mj-section>
 {% endif %}

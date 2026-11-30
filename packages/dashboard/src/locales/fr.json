@@ -6912,7 +6912,8 @@
         "shared_order_summary": "Récapitulatif de commande",
         "shared_purchase_totals": "Totaux",
         "shared_fulfillment_group": "Expédition",
-        "shared_summary_row": "Ligne de récapitulatif"
+        "shared_summary_row": "Ligne de récapitulatif",
+        "shared_custom_fields": "Champs personnalisés"
       },
       "badges": {
         "customized": "Personnalisé",

@@ -6876,7 +6876,8 @@
         "shared_order_summary": "Tóm tắt đơn hàng",
         "shared_purchase_totals": "Tổng số",
         "shared_fulfillment_group": "Lô hàng",
-        "shared_summary_row": "Hàng tóm tắt"
+        "shared_summary_row": "Hàng tóm tắt",
+        "shared_custom_fields": "Trường tùy chỉnh"
       },
       "badges": {
         "customized": "Tùy chỉnh",

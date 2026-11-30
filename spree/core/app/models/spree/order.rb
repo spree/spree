@@ -59,6 +59,7 @@ module Spree
                      :resend_confirmation_email, :resend_digital_links_email
     publishes_event :completed, deprecated_alias_of: 'order.placed'
     publishes_event :shipped, deprecated_alias_of: 'order.fulfilled'
+    self.event_payload_expands = %w[custom_fields]
     include Spree::HasCustomFields
     # What the shopper filled in at checkout: the fields a seller sees on their order.
     has_many :storefront_writable_custom_fields, -> { includes(:custom_field_definition).storefront_writable.storefront_visible },
