@@ -56,6 +56,13 @@ RSpec.describe 'Spree::Exchanges workflows' do
       expect(create_exchange).to be_failure
     end
 
+    it "refuses a replacement the order's market may not buy" do
+      replacement.product.update!(market_availability: 'all_except', market_ids: [order.market.id])
+
+      expect(create_exchange).to be_failure
+      expect(order.reload.exchanges).to be_empty
+    end
+
     it 'refuses an order that was never completed' do
       cart_order = create(:order, store: store)
 

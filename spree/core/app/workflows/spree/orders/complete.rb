@@ -88,8 +88,18 @@ module Spree
       # it waits for the outcome. Rejecting rolls the lock back before any
       # payment is processed.
       def validate_order
+        ensure_ships_inside_market
         ensure_available_in_market
         run_hooks :validate
+      end
+
+      # A cart refuses such an address when it is written. A staff draft takes
+      # any address, and shipped outside its market it would deliver a product
+      # to a country that market's exclusions never looked at.
+      def ensure_ships_inside_market
+        return if order.market_serves_address?(order.ship_address)
+
+        failure(order, I18n.t('spree.checkout_requirements.ship_address_outside_market', country: order.ship_address.country_name))
       end
 
       # Checkout's requirements already refused these; a staff draft reaches

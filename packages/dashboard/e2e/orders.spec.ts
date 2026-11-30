@@ -683,6 +683,53 @@ test.describe('order addresses', () => {
     await expect(page.getByText(/^same as shipping address$/i)).toBeVisible()
     await expect(page.getByText(street)).toHaveCount(1)
   })
+
+  // What a market may buy is decided per market, so a draft in one market
+  // cannot be placed with an address in another's country
+  // (docs/plans/6.1-product-market-availability.md). The seeded "Europe"
+  // market sells to Germany only (see global-setup.ts).
+  test('refuses to complete a draft that ships outside its market', async ({ page }) => {
+    const creds = await login(page)
+    const markets = await adminRequest<{ data: { id: string; name: string }[] }>(
+      page,
+      creds,
+      'get',
+      '/markets',
+    )
+    const europe = markets.data.find((market) => market.name === 'Europe')
+    expect(europe).toBeTruthy()
+    const order = await adminRequest<{ id: string }>(page, creds, 'post', '/orders', {
+      email: `e2e-order-outside-market-${Date.now()}@example.com`,
+      market_id: europe?.id,
+      shipping_address: {
+        first_name: 'Ada',
+        last_name: 'Lovelace',
+        address1: `${Date.now()} Market Street`,
+        city: 'Los Angeles',
+        country_code: 'US',
+        state_code: 'CA',
+        postal_code: '90001',
+        phone: '5555555555',
+      },
+    })
+
+    await page.goto(`${ORDERS_PATH(creds.store_id)}/${order.id}`)
+    const complete = page.getByRole('button', { name: /^complete order$/i })
+    await expect(complete).toBeVisible({ timeout: 15_000 })
+    await complete.click()
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^complete order$/i })
+      .click()
+
+    await expect(page.getByText(/cannot be shipped to United States/i)).toBeVisible({
+      timeout: 15_000,
+    })
+    await page.reload()
+    await expect(page.getByRole('button', { name: /^complete order$/i })).toBeVisible({
+      timeout: 15_000,
+    })
+  })
 })
 
 test.describe('order customer', () => {
