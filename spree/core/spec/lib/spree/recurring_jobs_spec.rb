@@ -26,32 +26,48 @@ RSpec.describe Spree::RecurringJobs do
   end
 
   describe '.missing_from' do
-    it 'lists the jobs a schedule does not mention' do
+    it 'lists the jobs a text does not mention' do
       schedule = described_class.add_to('', described_class.list - [announce, prune])
 
       expect(described_class.missing_from(schedule)).to contain_exactly(announce, prune)
-    end
-
-    it 'takes a job left in a comment as scheduled, so commenting one out keeps it out' do
-      schedule = "production:\n  # announce_publications:\n  #   class: Spree::Publications::AnnounceJob\n"
-
-      expect(described_class.missing_from(schedule)).not_to include(announce)
     end
   end
 
   describe '.unscheduled_in' do
     let(:entry) { "  announce_publications:\n    class: Spree::Publications::AnnounceJob\n    schedule: every 5 minutes\n" }
+    let(:ping) { "  ping:\n    class: PingJob\n    schedule: every hour\n" }
 
-    it 'does not take a job another environment runs as scheduled in production' do
-      schedule = "production:\n  ping:\n    class: PingJob\n    schedule: every hour\n\nstaging:\n#{entry}"
-
-      expect(described_class.unscheduled_in(schedule)).to include(announce)
-      expect(described_class.unscheduled_in("production:\n#{entry}\nstaging:\n  ping:\n    class: PingJob\n")).not_to include(announce)
+    it 'reads the tasks of the production section' do
+      expect(described_class.unscheduled_in("production:\n#{entry}")).not_to include(announce)
+      expect(described_class.unscheduled_in("production:\n#{ping}")).to include(announce)
     end
 
-    it 'reads the whole file when production has no section of its own or borrows its tasks' do
+    it 'does not take a job another environment runs as scheduled in production' do
+      expect(described_class.unscheduled_in("production:\n#{ping}\nstaging:\n#{entry}")).to include(announce)
+      expect(described_class.unscheduled_in("development:\n#{entry}")).to include(announce)
+    end
+
+    it 'follows the aliases production borrows its tasks through, and no further' do
+      borrowed = "default: &default\n#{entry}\nproduction:\n  <<: *default\n"
+      elsewhere = "default: &default\n#{ping}\nproduction:\n  <<: *default\n\nstaging:\n#{entry}"
+
+      expect(described_class.unscheduled_in(borrowed)).not_to include(announce)
+      expect(described_class.unscheduled_in(elsewhere)).to include(announce)
+    end
+
+    it 'reads a file with no sections as one list of tasks' do
       expect(described_class.unscheduled_in(entry.gsub(/^  /, ''))).not_to include(announce)
-      expect(described_class.unscheduled_in("default: &default\n#{entry}\nproduction:\n  <<: *default\n")).not_to include(announce)
+    end
+
+    it 'takes a job left as a comment in the production section as scheduled, so commenting one out keeps it out' do
+      commented = "  # announce_publications:\n  #   class: Spree::Publications::AnnounceJob\n"
+
+      expect(described_class.unscheduled_in("production:\n#{ping}#{commented}")).not_to include(announce)
+      expect(described_class.unscheduled_in("production:\n#{ping}\nstaging:\n#{commented}#{ping}")).to include(announce)
+    end
+
+    it 'finds a command by what it runs' do
+      expect(described_class.unscheduled_in(described_class.add_to('', [prune]))).not_to include(prune)
     end
   end
 
@@ -67,11 +83,14 @@ RSpec.describe Spree::RecurringJobs do
     end
 
     it 'reads another scheduler\'s file for the jobs and never offers a file to write' do
-      # Rails generates config/recurring.yml for every new application, whatever runs its jobs.
-      @config.join('recurring.yml').write("production:\n  ping:\n    class: PingJob\n    schedule: every hour\n")
+      # A config/recurring.yml left beside it is not what runs, however complete.
+      @config.join('recurring.yml').write(complete)
       @config.join('schedule.yml').write(complete.sub('Spree::Publications::AnnounceJob', 'OtherJob'))
 
       expect(described_class.survey(@config)).to eq(missing: [announce], path: nil, checked: true)
+
+      @config.join('schedule.yml').write(complete)
+      expect(described_class.survey(@config)).to eq(missing: [], path: nil, checked: true)
     end
 
     it 'says so when there is no schedule to read' do

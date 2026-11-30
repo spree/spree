@@ -42,19 +42,26 @@ module Spree
         list.reject { |job| text.include?(signature(job)) }
       end
 
-      # The jobs a config/recurring.yml does not schedule in production: a
-      # job another environment's section runs is still missing there.
+      # The jobs a config/recurring.yml does not schedule in production,
+      # read the way Solid Queue reads it: the tasks of the production
+      # section with its aliases resolved, or of a file that has no sections.
+      # A job another environment's section runs is still missing. A job
+      # named in a comment of that section counts as scheduled, which is how
+      # an operator keeps one out.
       #
       # @param schedule [String] the text of the file
       # @return [Array<Hash>]
       def unscheduled_in(schedule)
-        missing_from(production_text(schedule))
+        tasks = production_tasks(schedule).values.grep(Hash)
+        comments = production_comments(schedule)
+
+        list.reject { |job| tasks.any? { |task| runs?(task, job) } || comments.include?(signature(job)) }
       end
 
       # What an application's schedule lacks, and whether config/recurring.yml
-      # is the file to complete. An application on another scheduler keeps
-      # its schedule in a file of that scheduler, which is read for mentions
-      # but never written.
+      # is the file to complete. An application with another scheduler's file
+      # schedules there: that file is read for mentions and never written,
+      # and a config/recurring.yml left beside it is not what runs.
       #
       # @param config_dir [Pathname] the application's config directory
       # @return [Hash] `:missing` jobs; `:path` of config/recurring.yml when
@@ -63,14 +70,12 @@ module Spree
       def survey(config_dir)
         path = config_dir.join('recurring.yml')
         others = OTHER_SCHEDULES.map { |name| config_dir.join(name) }.select(&:exist?)
-        elsewhere = others.map(&:read).join("\n")
-        unscheduled = path.exist? ? unscheduled_in(path.read) : list
-        solid_queue = others.empty? && (path.exist? || defined?(::SolidQueue).present?)
+        return { missing: missing_from(others.map(&:read).join("\n")), path: nil, checked: true } if others.any?
 
         {
-          missing: unscheduled.reject { |job| elsewhere.include?(signature(job)) },
-          path: (path if solid_queue),
-          checked: path.exist? || others.any?
+          missing: path.exist? ? unscheduled_in(path.read) : list,
+          path: (path if path.exist? || defined?(::SolidQueue).present?),
+          checked: path.exist?
         }
       end
 
@@ -106,7 +111,7 @@ module Spree
         lines = schedule.lines
         existing = production_tasks(schedule)
         entries = jobs.map { |job| entry(job, existing.keys) }.join("\n")
-        section = lines.index { |line| line.match?(/\A#{ENVIRONMENT}:\s*(&\S+\s*)?(#.*)?$/) }
+        section = section_start(lines)
         # Solid Queue reads a file with no section for the environment as one list of tasks.
         flat = section.nil? && existing.any? && !schedule.match?(/^["']?#{ENVIRONMENT}["']?\s*:/)
         return "#{schedule.rstrip}\n\n#{entries.gsub(/^  /, '')}" if flat
@@ -124,28 +129,45 @@ module Spree
       # The line after the section's last task. Blank lines and unindented
       # comments above the next top-level key belong to that key.
       def section_end(lines, section)
-        stop = ((section + 1)...lines.size).find { |index| lines[index].match?(/\A[^\s#]/) } || lines.size
-        stop -= 1 while stop > section + 1 && lines[stop - 1].match?(/\A(#.*)?\s*$/)
+        stop = next_key(lines, section)
+        stop -= 1 while stop > section + 1 && (lines[stop - 1].strip.empty? || lines[stop - 1].start_with?('#'))
         stop
+      end
+
+      def section_start(lines)
+        lines.index { |line| line.match?(/\A#{ENVIRONMENT}:\s*(&\S+\s*)?(#.*)?$/) }
+      end
+
+      # The line of the top-level key after the section, or the end of the file.
+      def next_key(lines, section)
+        ((section + 1)...lines.size).find { |index| lines[index].match?(/\A[^\s#]/) } || lines.size
+      end
+
+      def runs?(task, job)
+        job[:class] ? task['class'] == job[:class] : task['command'].to_s.include?(job[:mentions])
       end
 
       # Solid Queue renders the file as ERB before reading it. The tags are
       # taken out rather than run: completing a schedule must not execute it.
       def parse(schedule)
-        YAML.safe_load(schedule.gsub(/<%.*?%>/m, ''), aliases: true, permitted_classes: [Symbol, Date, Time])
+        head, *tagged = schedule.split('<%', -1)
+        text = head.to_s + tagged.map { |chunk| chunk.partition('%>').last }.join
+
+        YAML.safe_load(text, aliases: true, permitted_classes: [Symbol, Date, Time])
       end
 
-      # The text that decides what production runs: its section, comments
-      # included, or the whole file when it has no section or the section
-      # borrows tasks from another through an alias.
-      def production_text(schedule)
+      # The comments that can keep a job out of production: those of its
+      # section, or of the whole file when it lists tasks without sections.
+      def production_comments(schedule)
         lines = schedule.lines
-        section = lines.index { |line| line.match?(/\A#{ENVIRONMENT}:/) }
-        return schedule if section.nil?
+        section = section_start(lines)
+        sectionless = section.nil? && (schedule.strip.empty? || production_tasks(schedule).any?)
+        scope = if section then lines[section...next_key(lines, section)]
+                elsif sectionless then lines
+                else []
+                end
 
-        stop = ((section + 1)...lines.size).find { |index| lines[index].match?(/\A[^\s#]/) } || lines.size
-        text = lines[section...stop].join
-        text.match?(/(<<:|:)\s*\*\S/) ? schedule : text
+        scope.select { |line| line.lstrip.start_with?('#') }.join
       end
 
       # The tasks production runs, the way Solid Queue reads them: the
