@@ -108,7 +108,9 @@ module Spree
               @cart = result.value
               render_cart(status: :created)
             else
-              render_result_failure(result, code: ERROR_CODES[:processing_error])
+              # A refused field is a validation error, as it is on update.
+              invalid = result.error.value.is_a?(ActiveModel::Errors)
+              render_result_failure(result, code: ERROR_CODES[invalid ? :validation_error : :processing_error])
             end
           end
 

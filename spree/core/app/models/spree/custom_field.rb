@@ -210,7 +210,11 @@ module Spree
     end
 
     def add_value_error(type, bound)
-      errors.add(:value, type, bound: bound, message: I18n.t("spree.errors.messages.custom_field_#{type}", bound: bound))
+      values = { bound: bound }
+      # Rails' own length codes read their limit as `count`, the name a client
+      # translating the code interpolates.
+      values[:count] = bound if %i[too_long too_short].include?(type)
+      errors.add(:value, type, **values, message: I18n.t("spree.errors.messages.custom_field_#{type}", bound: bound))
     end
 
     def set_type_from_custom_field_definition

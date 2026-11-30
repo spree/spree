@@ -389,7 +389,7 @@ RSpec.describe Spree::HasCustomFields, type: :concern do
         customer.storefront_custom_field_values = [{ key: 'profile.gender', value: value }]
 
         expect(customer.save).to be(false)
-        expect(customer.errors[:'custom_fields[0].value']).to include('is not a value this field accepts')
+        expect(customer.errors[:'custom_fields.profile.gender']).to include('is not a value this field accepts')
       end
       expect(customer.reload.custom_fields).to be_empty
     end
@@ -413,22 +413,60 @@ RSpec.describe Spree::HasCustomFields, type: :concern do
       customer.storefront_custom_field_values = [{ key: 'profile.gender', value: 'x' * 5_001 }]
 
       expect(customer.save).to be(false)
-      expect(customer.errors.attribute_names).to include(:'custom_fields[0].value')
+      expect(customer.errors.details[:'custom_fields.profile.gender']).to include(a_hash_including(error: :too_long, bound: 5_000))
     end
 
     it 'refuses a field named twice in one write' do
       customer.storefront_custom_field_values = [{ key: 'profile.gender', value: 'x' }, { key: 'profile.gender', value: 'y' }]
 
       expect(customer.save).to be(false)
-      expect(customer.errors.attribute_names).to include(:'custom_fields[1].key')
+      expect(customer.errors[:'custom_fields.profile.gender']).to eq(['was given more than once in this request'])
     end
 
-    it 'reports a value its rules refuse against the entry' do
+    it "reports a value its rules refuse under the field's key, with its code" do
       customer.storefront_custom_field_values = [{ key: 'profile.gender', value: 'x' }, { key: 'profile.birthday', value: 'soon' }]
 
       expect(customer.save).to be(false)
-      expect(customer.errors.attribute_names).to include(:'custom_fields[1].value')
+      expect(customer.errors.attribute_names).to eq([:'custom_fields.profile.birthday'])
+      expect(customer.errors.details[:'custom_fields.profile.birthday']).to include(a_hash_including(error: :invalid_date))
       expect(customer.reload.custom_fields).to be_empty
+    end
+
+    it 'reports every value its rules refuse in one write, each by its label' do
+      gender.update!(label: 'Gender', validations: { max: 3 })
+      birthday.update!(label: 'Date of birth')
+      customer.storefront_custom_field_values = [{ key: 'profile.gender', value: 'female' }, { key: 'profile.birthday', value: 'soon' }]
+
+      expect(customer.save).to be(false)
+      expect(customer.errors.to_hash).to eq(
+        'custom_fields.profile.gender': ['is too long (maximum is 3 characters)'],
+        'custom_fields.profile.birthday': ['must be a date in the YYYY-MM-DD format']
+      )
+      expect(customer.errors.full_messages).to contain_exactly(
+        'Gender is too long (maximum is 3 characters)', 'Date of birth must be a date in the YYYY-MM-DD format'
+      )
+      expect(customer.reload.custom_fields).to be_empty
+    end
+
+    it 'reports an unknown key, a missing required field and a refused value together' do
+      gender.update!(validations: { required: true })
+      customer.storefront_custom_field_values = [
+        { key: 'profile.unknown', value: 'x' }, { key: 'profile.gender', value: '' }, { key: 'profile.birthday', value: 'soon' }
+      ]
+
+      expect(customer.save).to be(false)
+      expect(customer.errors.attribute_names).to contain_exactly(
+        :'custom_fields[0].key', :'custom_fields.profile.gender', :'custom_fields.profile.birthday'
+      )
+    end
+
+    it 'checks a value without leaving it on the record' do
+      customer.storefront_custom_field_values = [{ key: 'profile.birthday', value: 'soon' }]
+      customer.save
+
+      expect(customer.custom_fields).to be_empty
+      expect(customer.update(storefront_custom_field_values: [{ key: 'profile.birthday', value: '1990-01-01' }])).to be(true)
+      expect(customer.reload.custom_fields.map(&:value)).to eq(['1990-01-01'])
     end
 
     context 'with a required field' do
@@ -438,15 +476,15 @@ RSpec.describe Spree::HasCustomFields, type: :concern do
         new_customer = build(:user, storefront_custom_field_values: [{ key: 'profile.birthday', value: '1990-01-01' }])
 
         expect { expect(new_customer.save).to be(false) }.not_to change(Spree.customer_class, :count)
-        expect(new_customer.errors.details[:custom_fields]).to include(a_hash_including(error: :required_missing))
+        expect(new_customer.errors.details[:'custom_fields.profile.gender']).to include(a_hash_including(error: :blank))
+        expect(new_customer.errors.full_messages).to include("#{gender.label} can't be blank")
       end
 
       it 'reports a required field sent blank once, against its entry' do
         new_customer = build(:user, storefront_custom_field_values: [{ key: 'profile.gender', value: '' }])
 
         expect(new_customer.save).to be(false)
-        expect(new_customer.errors[:'custom_fields[0].value']).to include("can't be blank")
-        expect(new_customer.errors[:custom_fields]).to be_empty
+        expect(new_customer.errors[:'custom_fields.profile.gender']).to eq(["can't be blank"])
       end
 
       it 'refuses blanking it on an existing record' do
@@ -455,7 +493,7 @@ RSpec.describe Spree::HasCustomFields, type: :concern do
         customer.storefront_custom_field_values = [{ key: 'profile.gender', value: nil }]
 
         expect(customer.save).to be(false)
-        expect(customer.errors[:'custom_fields[0].value']).to include("can't be blank")
+        expect(customer.errors[:'custom_fields.profile.gender']).to include("can't be blank")
       end
 
       it 'does not ask an existing record for a field the write does not name' do

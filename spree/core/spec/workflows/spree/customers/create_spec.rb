@@ -104,7 +104,7 @@ RSpec.describe Spree::Customers::Create do
 
       expect { result = register([]) }.not_to change(Spree.customer_class, :count)
       expect(result).to be_failure
-      expect(result.value.errors.details[:custom_fields]).to include(a_hash_including(error: :required_missing))
+      expect(result.value.errors.attribute_names.map(&:to_s)).to include(a_string_starting_with('custom_fields.'))
     end
 
     it 'leaves no account behind when a value is refused' do

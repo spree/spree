@@ -166,6 +166,25 @@ RSpec.describe Spree::Api::V3::Admin::ValidationDetails, type: :controller do
         expect(details_of(duplicate)['custom_field_definition_id'].first).to include('code' => 'taken', 'value' => definition.prefixed_id)
       end
 
+      it "keeps a custom field value's code when its error is reported on the record that owns it" do
+        length = create(:custom_field_definition, :short_text_field, key: 'code', validations: { max: 3 })
+        choice = create(:custom_field_definition, :choice_field, key: 'grade')
+        refused = lambda do |definition, value|
+          product = create(:product)
+          expect { product.update(custom_fields: [{ custom_field_definition_id: definition.prefixed_id, value: value }]) }.
+            to raise_error(ActiveRecord::RecordInvalid)
+          details_of(product)
+        end
+        length_details = refused.call(length, 'too long')
+        choice_details = refused.call(choice, 'not offered')
+
+        # `too_long` is a Rails code the dashboard translates, so it carries the `count` that translation reads.
+        expect(length_details['custom_fields[0].value'].first).to include(
+          'code' => 'too_long', 'count' => 3, 'message' => 'is too long (maximum is 3 characters)', 'specific' => false
+        )
+        expect(choice_details['custom_fields[0].value'].first).to include('code' => 'choice_not_offered', 'value' => 'not offered')
+      end
+
       it 'reports both halves of a polymorphic reference the way the API writes them' do
         custom_field.errors.add(:resource_id, :taken, value: custom_field.resource_id)
         custom_field.errors.add(:resource_type, :inclusion, value: custom_field.resource_type)

@@ -19,6 +19,16 @@ module Spree
         )
       end
 
+      # An error on a field a shopper filled in reads with the field's label
+      # ("Delivery date must be a date"), not with the key it is reported under.
+      #
+      # @return [String]
+      def human_attribute_name(attribute, options = {})
+        key = attribute.to_s
+        label = options[:base].try(:storefront_custom_field_label, key.delete_prefix('custom_fields.')) if key.start_with?('custom_fields.')
+        label.presence || super
+      end
+
       # The resource type this model's definitions are declared under.
       #
       # @return [String]
@@ -117,6 +127,20 @@ module Spree
           entries = entries.key?(:key) ? [entries] : entries.values
         end
         @storefront_custom_field_entries = Array(entries)
+      end
+
+      # @param key [String] a field's `namespace.key`
+      # @return [String, nil] the label of a field a shopper can fill in on this
+      #   record, known once a shopper write has been checked
+      def storefront_custom_field_label(key)
+        @storefront_custom_field_labels&.[](key)
+      end
+
+      # A custom field error is reported under a name that is no attribute
+      # (`custom_fields.checkout.gift_message`, `custom_fields[0].value`), so
+      # there is no value for its message to read.
+      def read_attribute_for_validation(attribute)
+        attribute.to_s.start_with?('custom_fields.', 'custom_fields[') ? nil : super
       end
 
       validate :storefront_custom_field_values_must_be_writable, unless: -> { @storefront_custom_field_entries.nil? }
@@ -340,15 +364,21 @@ module Spree
       rescue ActiveRecord::RecordInvalid => e
         # A value that breaks its definition's rules is reported on this
         # record, since `save` swallows the custom field's own error when
-        # it is raised from the after_save replay.
-        e.record.errors.each { |error| errors.add("custom_fields[#{index}].#{error.attribute}", error.message) }
+        # it is raised from the after_save replay. Its code comes along.
+        e.record.errors.each do |error|
+          errors.add("custom_fields[#{index}].#{error.attribute}", error.raw_type, **error.options.except(:message), message: error.message)
+        end
         raise ActiveRecord::RecordInvalid, self
       end
 
       # Resolves the shopper's keys before anything is saved, so an unknown
-      # key or a missing required value refuses the whole write.
+      # key or a missing required value refuses the whole write. An error is
+      # reported under the field's key (`custom_fields.checkout.gift_message`),
+      # so a form can show it beside that field. An entry that names no field
+      # a shopper can fill in has only its place in the request to go by.
       def storefront_custom_field_values_must_be_writable
         definitions = storefront_writable_custom_field_definitions.index_by(&:full_key)
+        @storefront_custom_field_labels = definitions.transform_values(&:label)
         @resolved_storefront_custom_fields = []
         named = []
 
@@ -357,39 +387,58 @@ module Spree
           definition = definitions[entry[:key].to_s]
           named << definition
 
-          # Messages rather than error types: generating a message from a type
-          # reads the attribute, and these entries are no attribute of the record.
           if definition.nil?
-            errors.add("custom_fields[#{index}].key", I18n.t('spree.errors.messages.custom_field_not_storefront_writable'))
-          elsif @resolved_storefront_custom_fields.any? { |_index, resolved, _value| resolved == definition }
+            errors.add("custom_fields[#{index}].key", :not_storefront_writable,
+                       message: I18n.t('spree.errors.messages.custom_field_not_storefront_writable'))
+          elsif @resolved_storefront_custom_fields.any? { |resolved, _value| resolved == definition }
             # One entry per field, so a request writes each field once at most.
-            errors.add("custom_fields[#{index}].key", I18n.t('spree.errors.messages.custom_field_named_twice'))
+            add_storefront_custom_field_error(definition, :named_twice)
           elsif definition.required? && enforce_required_storefront_custom_fields? && storefront_value_missing?(entry[:value])
-            errors.add("custom_fields[#{index}].value", I18n.t('spree.errors.messages.custom_field_blank'))
+            add_storefront_custom_field_error(definition, :blank)
           elsif storefront_value_misshapen?(definition, entry[:value])
-            errors.add("custom_fields[#{index}].value", I18n.t('spree.errors.messages.custom_field_wrong_shape'))
+            add_storefront_custom_field_error(definition, :wrong_shape)
           elsif storefront_value_length(entry[:value]) > STOREFRONT_VALUE_MAX_LENGTH
             # Anyone with the publishable key can write here, so a value is
             # capped whatever rules the merchant set.
-            errors.add("custom_fields[#{index}].value",
-                       I18n.t('spree.errors.messages.custom_field_too_long', bound: STOREFRONT_VALUE_MAX_LENGTH))
+            add_storefront_custom_field_error(definition, :too_long, bound: STOREFRONT_VALUE_MAX_LENGTH)
           else
-            @resolved_storefront_custom_fields << [index, definition, entry[:value]]
+            rule_errors = storefront_value_rule_errors(definition, entry[:value])
+            rule_errors.each { |error| copy_storefront_value_error(definition, error) }
+            @resolved_storefront_custom_fields << [definition, entry[:value]] if rule_errors.empty?
           end
         end
 
         return unless new_record? && enforce_required_storefront_custom_fields?
 
-        add_missing_required_storefront_custom_field_errors(definitions.values - named)
+        # A new record has no values yet, so every required field must be named.
+        # One the request named is either written or already refused above.
+        (definitions.values - named).select(&:required?).each do |definition|
+          add_storefront_custom_field_error(definition, :blank)
+        end
       end
 
-      # A new record has no values yet, so every required field must be named.
-      # One the request named is either written or already refused above.
-      def add_missing_required_storefront_custom_field_errors(unnamed_definitions)
-        unnamed_definitions.select(&:required?).each do |definition|
-          message = I18n.t('spree.errors.messages.custom_field_required_missing', label: definition.label)
-          errors.add(:custom_fields, :required_missing, label: definition.label, message: message)
-        end
+      # What the field's own rules refuse about a value. Checked on a value
+      # that is never saved, so one response can name every refused field
+      # beside the unknown keys and missing required ones.
+      #
+      # @return [Array<ActiveModel::Error>]
+      def storefront_value_rule_errors(definition, value)
+        return [] if storefront_value_missing?(value)
+
+        probe = definition.field_type_class.new(custom_field_definition: definition, value: value)
+        probe.validate
+        probe.errors.where(:value)
+      end
+
+      def copy_storefront_value_error(definition, error)
+        add_storefront_custom_field_error(definition, error.raw_type, message: error.message, **error.options.except(:message))
+      end
+
+      # Under the field's key, with a code beside the text
+      # (docs/plans/6.0-admin-ui-owns-its-copy.md).
+      def add_storefront_custom_field_error(definition, type, message: nil, **values)
+        message ||= I18n.t("spree.errors.messages.custom_field_#{type}", **values)
+        errors.add("custom_fields.#{definition.full_key}", type, **values, message: message)
       end
 
       # Characters of text, or of the list a multiple choice sends.
@@ -408,12 +457,21 @@ module Spree
         value_blank?(value) || value == []
       end
 
+      # The values were checked before the save, so a refusal here means a rule
+      # changed in between. It still writes every field before refusing, and
+      # the caller's transaction takes the valid ones back with the rest.
       def apply_storefront_custom_field_values
         resolved = @resolved_storefront_custom_fields || []
         @storefront_custom_field_entries = nil
         @resolved_storefront_custom_fields = nil
 
-        resolved.each { |index, definition, value| write_custom_field_at!(index, definition, value) }
+        resolved.each do |definition, value|
+          set_custom_field(definition, value)
+        rescue ActiveRecord::RecordInvalid => e
+          e.record.errors.each { |error| copy_storefront_value_error(definition, error) }
+        end
+
+        raise ActiveRecord::RecordInvalid, self if errors.any?
       end
 
       # Whether a shopper's write must keep this record's required fields.

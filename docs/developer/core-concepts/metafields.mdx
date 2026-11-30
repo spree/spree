@@ -349,6 +349,23 @@ curl -X PATCH 'https://api.mystore.com/api/v3/store/carts/cart_xxx' \
 
 Staff and Admin API writes treat `required` as advisory, as everywhere else.
 
+A refused write returns `422` and saves nothing. One response names every field that was refused, each under `custom_fields.` followed by the field's `full_key`, so a form can show the text beside the right input. The `message` reads with each field's label:
+
+```json
+{
+  "error": {
+    "code": "validation_error",
+    "message": "Delivery date must be a date in the YYYY-MM-DD format and Gift message is too long (maximum is 200 characters)",
+    "details": {
+      "custom_fields.checkout.delivery_date": ["must be a date in the YYYY-MM-DD format"],
+      "custom_fields.checkout.gift_message": ["is too long (maximum is 200 characters)"]
+    }
+  }
+}
+```
+
+A key that names no field a shopper can fill in has no field to point at, so it is reported by its place in the request, as `custom_fields[0].key`. The texts come in the request's locale, like every other Store API validation error.
+
 ## Searching, sorting and filtering
 
 A custom field can take part in product listings — but only if you ask, because indexing everything by default would be wasteful.

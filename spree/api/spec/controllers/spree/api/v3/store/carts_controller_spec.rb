@@ -748,7 +748,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
         patch :update, params: { id: order.prefixed_id, custom_fields: [{ key: 'checkout.delivery_date', value: 'next week' }] }, as: :json
 
         expect(response).to have_http_status(:unprocessable_content)
-        expect(json_response.dig('error', 'details', 'custom_fields[0].value')).to be_present
+        expect(json_response.dig('error', 'details', 'custom_fields.checkout.delivery_date')).to eq(['must be a date in the YYYY-MM-DD format'])
         expect(order.reload.custom_fields).to be_empty
       end
 
@@ -758,17 +758,51 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
                                                  { key: 'checkout.delivery_date', value: 'next week' }] }, as: :json
 
         expect(response).to have_http_status(:unprocessable_content)
-        expect(json_response.dig('error', 'details', 'custom_fields[1].value')).to be_present
+        expect(json_response.dig('error', 'details').keys).to eq(['custom_fields.checkout.delivery_date'])
         expect(order.reload.custom_fields).to be_empty
         expect(order.customer_note).to be_nil
       end
 
-      it 'creates no cart when the fields are refused' do
+      it "names every refused field in one response, by its label and under the field's key" do
+        delivery_date.update!(label: 'Delivery date')
+        gift_message.update!(label: 'Gift message', validations: { max: 10 })
+
+        patch :update, params: { id: order.prefixed_id,
+                                 custom_fields: [{ key: 'checkout.delivery_date', value: 'next week' },
+                                                 { key: 'checkout.gift_message', value: 'Happy birthday, Anna!' }] }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']).to eq(
+          'code' => 'validation_error',
+          'message' => 'Delivery date must be a date in the YYYY-MM-DD format and Gift message is too long (maximum is 10 characters)',
+          'details' => {
+            'custom_fields.checkout.delivery_date' => ['must be a date in the YYYY-MM-DD format'],
+            'custom_fields.checkout.gift_message' => ['is too long (maximum is 10 characters)']
+          }
+        )
+        expect(order.reload.custom_fields).to be_empty
+      end
+
+      it 'reports a standard field and a custom field together' do
+        patch :update, params: { id: order.prefixed_id, email: 'not-an-email',
+                                 custom_fields: [{ key: 'checkout.delivery_date', value: 'next week' }] }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response.dig('error', 'details').keys).to contain_exactly('email', 'custom_fields.checkout.delivery_date')
+      end
+
+      it 'creates no cart when the fields are refused, and answers as an update does' do
         expect do
-          post :create, params: { custom_fields: [{ key: 'checkout.unknown', value: 'x' }] }, as: :json
+          post :create, params: { custom_fields: [{ key: 'checkout.unknown', value: 'x' }, { key: 'checkout.delivery_date', value: 'soon' }] },
+                        as: :json
         end.not_to change(Spree::Cart, :count)
 
         expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response.dig('error', 'code')).to eq('validation_error')
+        expect(json_response.dig('error', 'details')).to eq(
+          'custom_fields[0].key' => ['is not a custom field you can fill in'],
+          'custom_fields.checkout.delivery_date' => ['must be a date in the YYYY-MM-DD format']
+        )
       end
 
       it 'lists a required field the cart lacks as a checkout requirement' do
