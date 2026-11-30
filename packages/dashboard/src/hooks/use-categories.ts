@@ -33,6 +33,15 @@ export function useCategories() {
   })
 }
 
+/** The first 100 categories by name, offered by pickers before anything is typed. */
+export function useCategorySuggestions() {
+  return useQuery({
+    queryKey: useResourceKey('categories', 'suggestions'),
+    queryFn: () => adminClient.categories.list({ limit: 100, sort: 'pretty_name' }),
+    staleTime: 1000 * 60 * 5,
+  })
+}
+
 /** Flat name search — used by the search mode of the categories page. */
 export function useCategorySearch(query: string) {
   const trimmed = query.trim()

@@ -46,7 +46,7 @@ import {
   importWizardSearchSchema,
   useImportWizardSearch,
 } from '../../../../components/spree/imports/import-wizard-search'
-import { categoryAutocompleteProps, useCategories } from '../../../../hooks/use-categories'
+import { categoryAutocompleteProps, useCategorySuggestions } from '../../../../hooks/use-categories'
 import { channelAutocompleteProps, useChannels } from '../../../../hooks/use-channels'
 import { collectionAutocompleteProps, useCollections } from '../../../../hooks/use-collections'
 import { useDeleteProduct } from '../../../../hooks/use-product'
@@ -518,9 +518,8 @@ function CategoryPickerSheet({
   const { t } = useTranslation()
   const [categoryIds, setCategoryIds] = useState<string[]>([])
   // Surface the store's categories on focus so the merchant doesn't have to
-  // type to discover them. The list is small and already cached by
-  // +useCategories+ (5-min stale time).
-  const { data: categoriesData } = useCategories()
+  // type to discover them.
+  const { data: categoriesData } = useCategorySuggestions()
 
   return (
     <BulkDialog
