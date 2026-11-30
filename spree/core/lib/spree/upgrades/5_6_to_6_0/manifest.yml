@@ -10,6 +10,8 @@
 #     wrapper for local development.
 #   - Cron scheduling, optional tunings, and human-readable behavior changes
 #     live in the upgrade doc at docs/developer/upgrades/5.6-to-6.0.mdx.
+#     (From 6.1 a manifest's last step completes the job schedule itself:
+#     spree:install:recurring_jobs.)
 #
 # This manifest is the machine-runnable shape — what `bin/rake spree:upgrade`
 # (in production) and `spree upgrade` (in dev) execute. Every step must be

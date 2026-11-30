@@ -1,0 +1,87 @@
+# The jobs a Spree application runs on a schedule: the list
+# `spree:install:recurring_jobs` reads to complete an application's
+# config/recurring.yml, and the one docs/developer/deployment/background_jobs.mdx
+# describes. Add a job here in the release that adds its class.
+#
+# key       the task's name in config/recurring.yml
+# class     the job class; or `command`, Ruby that Solid Queue evaluates
+# mentions  for a command: the text that shows a schedule already runs it
+# schedule  in Solid Queue's wording; `cron` says the same for other schedulers
+- key: expire_stock_reservations
+  class: Spree::StockReservations::ExpireJob
+  schedule: every minute
+  cron: "* * * * *"
+  description: >-
+    Release checkout stock reservations whose hold expired, so inventory
+    returns to sellable stock promptly.
+
+- key: finalize_stale_draft_orders
+  class: Spree::Orders::FinalizeStaleDraftsJob
+  schedule: every 5 minutes
+  cron: "*/5 * * * *"
+  description: >-
+    Completion recovery: retries finalizing draft orders whose payment
+    succeeded but whose completion never committed (e.g. a crash after
+    capture). Only picks up drafts older than 10 minutes; never refunds.
+
+- key: reap_expired_carts
+  class: Spree::Carts::ReapExpiredJob
+  schedule: every hour at minute 7
+  cron: "7 * * * *"
+  description: >-
+    Delete abandoned carts past their expiry (SPREE_EMPTY_CART_EXPIRY_HOURS,
+    SPREE_GUEST_CART_EXPIRY_DAYS, SPREE_CUSTOMER_CART_EXPIRY_DAYS). Carts
+    with a live payment session or payment are never reaped.
+
+- key: regenerate_time_based_collections
+  class: Spree::Collections::RegenerateTimeBasedJob
+  schedule: every hour at minute 17
+  cron: "17 * * * *"
+  description: >-
+    Re-evaluate automatic collections with time-relative rules (e.g.
+    "available on"), which product-save events alone can't keep fresh.
+
+- key: regenerate_all_collections
+  class: Spree::Collections::RegenerateAllJob
+  schedule: at 2:30am every day
+  cron: "30 2 * * *"
+  description: >-
+    Rebuild the rule-based membership of every collection, so a product
+    change that skipped the usual triggers (a script, a failed job) never
+    leaves a collection wrong for more than a day.
+
+- key: announce_publications
+  class: Spree::Publications::AnnounceJob
+  schedule: every 5 minutes
+  cron: "*/5 * * * *"
+  description: >-
+    Send the published / unpublished events of products, categories and
+    collections whose publishing window opened or closed on schedule. No
+    write happens at that moment, so nothing else sends them.
+
+- key: prune_price_history
+  command: "require 'rake'; Rails.application.load_tasks unless Rake::Task.task_defined?('spree:price_history:prune'); Rake::Task['spree:price_history:prune'].tap(&:reenable).invoke"
+  mentions: spree:price_history:prune
+  schedule: at 4am every day
+  cron: "0 4 * * *"
+  description: >-
+    Prune EU Omnibus price history past each store's retention period
+    (the store's price_history_retention_days, default 30). Runs the
+    spree:price_history:prune task, which prunes per store so one store's
+    shorter window never deletes another's Omnibus evidence.
+
+- key: sweep_due_seller_payouts
+  class: Spree::SellerPayouts::SweepDueJob
+  schedule: at 3am every day
+  cron: "0 3 * * *"
+  description: >-
+    Marketplace payouts. The sweep hands every approved seller to a job of
+    its own, which decides whether that seller is actually due. A cheap
+    no-op on a store with no sellers, so it is safe to leave enabled.
+
+- key: execute_pending_seller_transfers
+  class: Spree::SellerTransfers::ExecutePendingDueJob
+  schedule: every hour at minute 27
+  cron: "27 * * * *"
+  description: >-
+    Retries earnings a payout provider refused, usually a passing failure.

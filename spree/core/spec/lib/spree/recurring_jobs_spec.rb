@@ -1,0 +1,122 @@
+require 'spec_helper'
+require 'tmpdir'
+
+RSpec.describe Spree::RecurringJobs do
+  let(:announce) { described_class.list.find { |job| job[:key] == 'announce_publications' } }
+  let(:prune) { described_class.list.find { |job| job[:key] == 'prune_price_history' } }
+
+  describe '.list' do
+    it 'names a job class that exists, or a command, and a schedule for every job' do
+      described_class.list.each do |job|
+        expect(job[:class].present? ^ job[:command].present?).to be(true), "#{job[:key]} needs a class or a command"
+        expect(job[:class].constantize).to be < ActiveJob::Base if job[:class]
+        expect(job.values_at(:schedule, :cron, :description)).to all(be_present)
+        expect(described_class.signature(job)).to be_present
+      end
+    end
+
+    it 'is what the background jobs guide describes' do
+      guide = File.expand_path('../../../../../docs/developer/deployment/background_jobs.mdx', __dir__)
+      skip 'docs are not checked out' unless File.exist?(guide)
+
+      undocumented = described_class.missing_from(File.read(guide))
+
+      expect(undocumented.pluck(:key)).to be_empty
+    end
+  end
+
+  describe '.missing_from' do
+    it 'lists the jobs a schedule does not mention' do
+      schedule = described_class.add_to('', described_class.list - [announce, prune])
+
+      expect(described_class.missing_from(schedule)).to contain_exactly(announce, prune)
+    end
+
+    it 'takes a job left in a comment as scheduled, so commenting one out keeps it out' do
+      schedule = "production:\n  # announce_publications:\n  #   class: Spree::Publications::AnnounceJob\n"
+
+      expect(described_class.missing_from(schedule)).not_to include(announce)
+    end
+  end
+
+  describe '.add_to' do
+    def tasks(schedule, environment = 'production')
+      YAML.safe_load(schedule, aliases: true).fetch(environment)
+    end
+
+    it 'adds the jobs at the end of the production section, with their comment' do
+      schedule = "# Mine\nproduction:\n  nightly_report:\n    class: MyReportJob\n    schedule: at 5am every day\n"
+
+      completed = described_class.add_to(schedule, [announce])
+
+      expect(completed).to start_with(schedule)
+      expect(completed).to include("\n\n  # Send the published / unpublished events")
+      expect(tasks(completed)).to eq(
+        'nightly_report' => { 'class' => 'MyReportJob', 'schedule' => 'at 5am every day' },
+        'announce_publications' => { 'class' => 'Spree::Publications::AnnounceJob', 'schedule' => 'every 5 minutes' }
+      )
+    end
+
+    it 'stays inside the production section when another section follows' do
+      schedule = <<~YAML
+        production:
+          nightly_report:
+            class: MyReportJob
+            schedule: at 5am every day
+
+        # Staging runs less.
+        staging:
+          nightly_report:
+            class: MyReportJob
+            schedule: at 6am every day
+      YAML
+
+      completed = described_class.add_to(schedule, [announce])
+
+      expect(tasks(completed).keys).to eq(%w[nightly_report announce_publications])
+      expect(tasks(completed, 'staging').keys).to eq(%w[nightly_report])
+      expect(completed).to include("    schedule: every 5 minutes\n\n# Staging runs less.\nstaging:")
+    end
+
+    it 'starts a production section in a file that has none' do
+      expect(tasks(described_class.add_to('', [announce])).keys).to eq(%w[announce_publications])
+      expect(tasks(described_class.add_to("development:\n  ping:\n    class: PingJob\n    schedule: every hour\n", [announce])).keys).
+        to eq(%w[announce_publications])
+    end
+
+    it 'writes a command the way Solid Queue reads it' do
+      expect(tasks(described_class.add_to('', [prune]))['prune_price_history']['command']).to eq(prune[:command])
+    end
+
+    it 'gives a job another name when the application already uses its key' do
+      schedule = "production:\n  announce_publications:\n    class: MyAnnouncementsJob\n    schedule: every hour\n"
+
+      expect(tasks(described_class.add_to(schedule, [announce])).keys).to eq(%w[announce_publications spree_announce_publications])
+    end
+  end
+
+  describe '.install' do
+    around { |example| Dir.mktmpdir { |dir| @path = File.join(dir, 'recurring.yml') and example.run } }
+
+    it 'adds what the file lacks, once' do
+      File.write(@path, described_class.add_to('', described_class.list - [announce]))
+
+      expect(described_class.install(@path)).to eq([announce])
+      expect(described_class.install(@path)).to be_empty
+      expect(described_class.missing_from(File.read(@path))).to be_empty
+    end
+
+    it 'creates the file with every job when there is none' do
+      expect(described_class.install(@path)).to eq(described_class.list)
+      expect(YAML.safe_load_file(@path)['production'].size).to eq(described_class.list.size)
+    end
+
+    it 'leaves a file it cannot extend into valid YAML as it was' do
+      broken = "production:\n  nightly_report: [unclosed\n"
+      File.write(@path, broken)
+
+      expect { described_class.install(@path) }.to raise_error(Psych::SyntaxError)
+      expect(File.read(@path)).to eq(broken)
+    end
+  end
+end
