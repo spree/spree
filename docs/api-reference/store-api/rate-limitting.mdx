@@ -70,7 +70,7 @@ How Spree reads the header:
 - The header must hold exactly one IPv4 or IPv6 address. A list of addresses, a port, a network range or anything else is refused with a `400` and the `invalid_request` error code. A common cause is forwarding the whole `x-forwarded-for` header instead of its first address.
 - The header is ignored on a publishable key that is not server-side, and on the Admin API.
 - Requests on a server-side key that do not send the header are the storefront's own, such as cached catalog reads, sitemaps and build steps. They share one bucket per key, with a limit of 600 requests a minute (`rate_limit_per_server_key`).
-- Sign-in, sign-up, newsletter and password reset requests that name a shopper also count against a limit for the whole key, across every shopper: 300 a minute for each of those endpoints, the same number as `rate_limit_per_key`. A leaked key can't get around the per-IP limits by naming a new address on each request. If your store has more sign-ins than that at its busiest, raise the limit.
+- Sign-in, sign-up, newsletter and password reset requests that name a shopper also count against a limit for the whole key, across every shopper: 300 a minute for each of those four, the same number as `rate_limit_per_key`. The three newsletter endpoints share one count, and so do the two password reset endpoints. A leaked key can't get around those limits by naming a new address on each request. If your store has more sign-ins than that at its busiest, raise the limit.
 
 Take the shopper's address from your hosting platform, not from a header the shopper can set. On Vercel, for example, use the first address in `x-forwarded-for`, which Vercel's edge sets itself.
 

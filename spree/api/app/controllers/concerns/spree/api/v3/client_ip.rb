@@ -72,6 +72,12 @@ module Spree
         end
 
         def buyer_ip
+          return @buyer_ip if defined?(@buyer_ip)
+
+          @buyer_ip = parse_buyer_ip
+        end
+
+        def parse_buyer_ip
           return unless server_side_key_request?
 
           value = request.headers[BUYER_IP_HEADER].to_s.strip
