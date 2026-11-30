@@ -1,3 +1,15 @@
+## 2026-11-30: Integrations keep a call log in core
+
+**Context:** Avalara's Sales Tax Badge requires client-side logging that an end user or admin can retrieve. `spree_avalara` writes each call to the host's Rails log, which an admin cannot reach from Spree. The certified Solidus extension kept its own file with a download button, which breaks down on hosts with several servers or containers that lose their disk on deploy. Any provider gem that calls a third party has the same need, and the dashboard must not name a vendor.
+
+**Decision:** Core gains `Spree::IntegrationLog` (`spree_integration_logs`): one row per outbound call with operation, status, error, duration and the request and response bodies, written by `Spree::Integration#log_call` after the outermost open transaction ends, on commit or rollback alike, so a call that fails inside a transaction which then rolls back is still recorded. An integration opts in with `call_log?`, and keeps deciding itself when to log (`spree_avalara` only while its logging preference is on). Rows older than `Spree::Config.integration_log_retention_days` (default 30, one setting for every integration) are deleted by `Spree::Integrations::PurgeLogsJob`, scheduled daily by the host app. The Admin API lists them at `GET /api/v3/admin/integrations/:id/logs`, and the dashboard shows them on the integration's sheet.
+
+Rejected: a log table owned by `spree_avalara`, which the generic dashboard could not read without naming the vendor and which every other provider gem would duplicate. Also rejected: a log file with a download button, which shows one server's calls only. Also rejected: writing on a second database connection, which on SQLite waits for the caller's write lock until it times out. Also rejected: retention per integration, which puts the same field on every integration's form for a choice nobody has asked to vary.
+
+**Consequences:** `spree_avalara` still ships no schema of its own. Its `Rails.logger` line is replaced by rows. The purge job is in Spree's list of scheduled jobs (`recurring_jobs.yml`), so the 6.0 → 6.1 upgrade adds it to the host's `config/recurring.yml`.
+
+**Plans amended:** `6.0-avalara-provider-gem.md` (Key Decision "Sales Tax Badge certification follow-up", Phase 9.1).
+
 ## 2026-11-30: Shoppers write line item custom fields; product types say which products take them
 
 **Context:** The custom fields roadmap let shoppers write order and customer fields and left per-line input (an engraving, a monogram) to line item `metadata`. A check of the code showed `metadata` does not serve it: two adds of one variant with different text merge into one line and the second text wins, the Store API never returns line metadata, neither the dashboard nor the seller order line shows it, and nothing validates it. Shopify, Medusa, Saleor and Vendure all keep differing lines apart and show the value to staff.
