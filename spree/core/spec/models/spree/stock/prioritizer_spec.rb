@@ -95,6 +95,26 @@ module Spree
           expect(undeliverable.contents.map(&:inventory_unit)).to eq [uncovered]
         end
 
+        it 'leaves only the shortfall at an origin that cannot deliver, across the pieces a splitter cut' do
+          line_item = build(:line_item, quantity: 5)
+          backorder = build(:fulfillment_item, variant: variant, fulfillment: nil, line_item: line_item, quantity: 3)
+          first_piece = backorder.dup.tap { |unit| unit.quantity = 2 }
+          second_piece = backorder.dup.tap { |unit| unit.quantity = 3 }
+
+          deliverable = Package.new(other_location).tap { |package| package.add backorder, :backordered }
+          undeliverable = pack do |package|
+            package.add first_piece
+            package.add second_piece
+          end
+
+          packages = Prioritizer.new([undeliverable, deliverable],
+                                     estimator: deliverable_only(deliverable)).prioritized_packages
+
+          expect(deliverable.quantity(:backordered)).to eq 3
+          expect(undeliverable.quantity(:on_hand)).to eq 2
+          expect(packages).to eq [deliverable, undeliverable]
+        end
+
         it 'keeps the order it was given between origins that can both deliver' do
           2.times { build_inventory_unit }
 

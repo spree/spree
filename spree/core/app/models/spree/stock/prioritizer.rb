@@ -68,14 +68,18 @@ module Spree
         return if @undeliverable_packages.blank? || @undeliverable_packages.size == packages.size
 
         supplied = supplied_quantities(packages - @undeliverable_packages)
+        # Shared by every piece of a unit, so pieces a splitter cut keep the shortfall between them, not each.
+        uncovered = {}
 
         @undeliverable_packages.each do |package|
           package.contents.each do |item|
-            shortfall = item.inventory_unit.required_quantity - supplied[hash_item(item)]
-            if shortfall <= 0
+            key = hash_item(item)
+            uncovered[key] ||= item.inventory_unit.required_quantity - supplied[key]
+            if uncovered[key] <= 0
               package.remove_item(item)
-            elsif item.quantity > shortfall
-              item.quantity = shortfall
+            else
+              item.quantity = [item.quantity, uncovered[key]].min
+              uncovered[key] -= item.quantity
             end
           end
         end
