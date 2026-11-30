@@ -14,6 +14,9 @@ module Spree
     WIDTH = 78
     # Where other schedulers keep theirs: sidekiq-cron, sidekiq-scheduler, whenever.
     OTHER_SCHEDULES = %w[schedule.yml sidekiq.yml schedule.rb].freeze
+    # What a Solid Queue task is described by. ERB may write these values;
+    # anything else it writes could be a task this cannot see.
+    TASK_ATTRIBUTES = %w[class command schedule args queue_name priority description].freeze
 
     # Raised when adding the jobs as text would change a task the schedule already runs.
     class UnsupportedSchedule < StandardError; end
@@ -94,8 +97,8 @@ module Spree
         missing = unscheduled_in(schedule)
         return [] if missing.empty?
 
-        if rendered_keys?(schedule)
-          raise UnsupportedSchedule, "#{path} names tasks through ERB, which is not run here, so an added job could repeat one of them. " \
+        if renders_tasks?(schedule)
+          raise UnsupportedSchedule, "#{path} writes tasks through ERB, which is not run here, so an added job could repeat one of them. " \
                                      "Add them by hand: #{missing.map { |job| signature(job) }.to_sentence}."
         end
 
@@ -149,12 +152,15 @@ module Spree
         ((section + 1)...lines.size).find { |index| lines[index].match?(/\A[^\s#]/) } || lines.size
       end
 
-      # Whether ERB writes a task's name, or whole tasks: an output tag that
-      # comes before any colon on its line. A value written by ERB comes after one.
-      def rendered_keys?(schedule)
+      # Whether ERB may write a task's name or whole tasks: an output tag
+      # anywhere but in the value of a task's own attribute.
+      def renders_tasks?(schedule)
         schedule.each_line.any? do |line|
           tag = line.index('<%=')
-          tag && tag < (line.index(':') || line.length)
+          next false if tag.nil?
+
+          colon = line.index(':')
+          !(colon && colon < tag && TASK_ATTRIBUTES.include?(line[0...colon].strip))
         end
       end
 
@@ -175,7 +181,8 @@ module Spree
       # section, or of the whole file when it lists tasks without sections.
       def production_comments(schedule)
         lines = schedule.lines
-        section = section_start(lines)
+        # Looser than where jobs are added: `production: *tasks` is a section too.
+        section = lines.index { |line| line.start_with?("#{ENVIRONMENT}:") }
         sectionless = section.nil? && (schedule.strip.empty? || production_tasks(schedule).any?)
         scope = if section then lines[section...next_key(lines, section)]
                 elsif sectionless then lines
