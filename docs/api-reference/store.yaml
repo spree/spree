@@ -1191,6 +1191,16 @@ paths:
           const cartWithItems = await client.carts.create({
             items: [{ variant_id: 'variant_abc123', quantity: 2 }],
           })
+
+          // Create a cart with custom fields the shopper filled in. Each key is the
+          // `full_key` of a definition from `client.customFieldDefinitions.list()`.
+          const cartWithCustomFields = await client.carts.create({
+            items: [{ variant_id: 'variant_abc123', quantity: 1 }],
+            custom_fields: [
+              { key: 'checkout.delivery_date', value: '2026-12-18' },
+              { key: 'checkout.gift_message', value: 'Happy birthday, Anna!' },
+            ],
+          })
       parameters:
       - name: x-spree-api-key
         in: header
@@ -1521,6 +1531,9 @@ paths:
                 country_code: 'US',
                 state_abbr: 'NY',
               },
+              // What the shopper filled in at checkout. A blank value removes a field,
+              // and fields not named here are left as they are.
+              custom_fields: [{ key: 'checkout.delivery_date', value: '2026-12-18' }],
             },
             {
               spreeToken: '<cart-token>',
@@ -6240,8 +6253,15 @@ paths:
           })
 
           // The fields to ask for at checkout, with their type, label and rules.
+          // They are order fields: the cart holds them until checkout completes, then
+          // they move to the order. There is no separate `cart` type to ask for.
           const checkoutFields = await client.customFieldDefinitions.list({
             resource_type_eq: 'order',
+          })
+
+          // The fields to ask for at registration and in the customer's account.
+          const accountFields = await client.customFieldDefinitions.list({
+            resource_type_eq: 'customer',
           })
       parameters:
       - name: x-spree-api-key
@@ -7899,6 +7919,12 @@ paths:
             phone: '+1234567890',
             accepts_email_marketing: true,
             metadata: { source: 'storefront' },
+            // Fields the customer filled in at registration. Each key is the `full_key`
+            // of a definition from `client.customFieldDefinitions.list()`.
+            custom_fields: [
+              { key: 'profile.birthday', value: '1990-05-14' },
+              { key: 'profile.preferred_contact', value: 'email' },
+            ],
           })
       parameters:
       - name: x-spree-api-key
