@@ -1,11 +1,6 @@
 import type { Channel } from '@spree/admin-sdk'
 import type { ProductFormValues } from '@spree/dashboard-core'
-import {
-  formatStoreDateTime,
-  MarketAvailabilitySection,
-  StoreDatePicker,
-  useStore,
-} from '@spree/dashboard-core'
+import { formatStoreDateTime, StoreDatePicker, useStore } from '@spree/dashboard-core'
 import {
   Alert,
   AlertDescription,
@@ -31,7 +26,12 @@ import {
   SheetTitle,
   Skeleton,
 } from '@spree/dashboard-ui'
-import { GlobeIcon, PencilIcon, SettingsIcon, TriangleAlertIcon } from '@spree/dashboard-ui/icons'
+import {
+  PencilIcon,
+  RadioTowerIcon,
+  SettingsIcon,
+  TriangleAlertIcon,
+} from '@spree/dashboard-ui/icons'
 import { parseISO } from 'date-fns'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Controller, type UseFormReturn, useFieldArray, useWatch } from 'react-hook-form'
@@ -144,7 +144,7 @@ export function PublishingCard({
     <Card>
       <CardHeader className="flex flex-row items-center justify-between gap-2">
         <CardTitle>
-          <GlobeIcon className="size-4" />
+          <RadioTowerIcon className="size-4" />
           {t('admin.pages.products.publishing.title')}
         </CardTitle>
         <Button
@@ -184,9 +184,6 @@ export function PublishingCard({
             />
           ),
         )}
-        <div className="mt-3 border-t pt-4">
-          <MarketAvailabilitySection form={form} />
-        </div>
       </CardContent>
       <ManageChannelsSheet
         open={manageOpen}

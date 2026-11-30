@@ -80,8 +80,8 @@ module Spree
     def orderable_variants
       @orderable_variants ||= Spree::Variant.for_products(
         Spree.products_for_context_service.call(
-          store: store, channel: channel, customer: customer, company: company,
-          base: store.products.not_discontinued_on(channel).available_in_market(market)
+          store: store, channel: channel, market: market, customer: customer, company: company,
+          base: store.products.not_discontinued_on(channel)
         ).value
       )
     end

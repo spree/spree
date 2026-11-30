@@ -1,3 +1,13 @@
+## 2026-11-30: A cart ships only to the countries of its own market
+
+**Context:** Product market availability is checked against the cart's market, which the buyer picks through `x-spree-country` or `market_id`. Nothing tied the shipping address to that market: only the saved-address picker and a `market_id` change looked at the market's countries. A cart in a market that sells a product could ship it to a country whose market excludes it.
+
+**Decision:** `Carts::Update` refuses a shipping address in a country the cart's market does not sell to, with the reason `ship_address_outside_market`. The market does not follow the address; the client moves the cart to the right market first, or in the same request. A market change through the currency clears an address outside the new market, as a `market_id` change already did. A saved default address outside the market is not filled in. The checkout requirements report the same code for a cart that came to hold such an address another way, and completion waits on it.
+
+**Consequences:** A storefront must offer only the market's countries at checkout (`/store/markets/:id/countries`) and send `market_id` when two markets share a currency, or the customer cannot enter an address after switching between them. A staff draft takes any address while it is edited and is refused at completion when it ships outside its market, so an integration that creates orders through the Admin API has to name the market its address belongs to. Rejecting a market the channel does not serve stays open in `6.0-channel-markets.md`.
+
+**Plans amended:** `6.1-product-market-availability.md` (Key Decisions), `6.0-channel-markets.md` (Open Questions).
+
 ## 2026-11-28: A kit is one line item that ships its components; a bundle offer is a promotion over separate lines
 
 **Context:** Spree has no way to sell a product made of other products with shared stock, which furniture makers and sellers need for multi-carton products, sets and modular pieces. The old `spree-product-assembly` extension patched about ten core classes to do it, never derived a kit's availability, and refunded from live prices. Other platforms split into two shapes: a sellable item made of components, and a discount over ordinary products bought together.

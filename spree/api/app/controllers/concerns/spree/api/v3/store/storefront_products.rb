@@ -20,9 +20,9 @@ module Spree
             Spree.products_for_context_service.call(
               store: current_store,
               channel: current_channel,
+              market: Spree::Current.market,
               customer: current_user,
-              base: base.available(Time.current, Spree::Current.currency, include_preorderable: true).
-                    available_in_market(Spree::Current.market)
+              base: base.available(Time.current, Spree::Current.currency, include_preorderable: true)
             ).value
           end
 

@@ -163,7 +163,7 @@ module Spree
         def add_missing_line_items(order)
           added_results = giftable_items.map do |item|
             missing = item.quantity.to_i - order.quantity_of(item.variant)
-            next false unless missing.positive? && item_available?(item, missing)
+            next false unless missing.positive? && item_available?(item, missing) && sold_in_market?(item, order)
 
             add_service = order.is_a?(Spree::Cart) ? Spree.cart_add_item_workflow : Spree.order_add_item_service
             result = add_service.call(**{ (order.is_a?(Spree::Cart) ? :cart : :order) => order },
@@ -175,6 +175,13 @@ module Spree
           order.line_items.reload if added_results.any?
 
           added_results.any?
+        end
+
+        # A gift the order's market may not buy is left out, like one that is
+        # out of stock: added, it would hold checkout back over a line the
+        # shopper never chose (docs/plans/6.1-product-market-availability.md).
+        def sold_in_market?(item, order)
+          item.variant.product.available_in_market?(order.market)
         end
 
         def promotion_variants_scope

@@ -155,6 +155,26 @@ curl 'https://api.mystore.com/api/v3/store/markets/mkt_k5nR8xLq/countries/US?exp
 
 </CodeGroup>
 
+### Shipping addresses stay inside the market
+
+A cart ships only to the countries of its own market. Saving a shipping address in any other country fails with `422` and the reason `ship_address_outside_market` in the error's `details.code`. To ship there, move the cart to the market that sells to that country: send `market_id` (or that market's `currency`) in the same update as the address, or before it.
+
+```json Response
+{
+  "error": {
+    "code": "validation_error",
+    "message": "This order cannot be shipped to Germany. Choose another shipping address.",
+    "details": { "code": "ship_address_outside_market" }
+  }
+}
+```
+
+When a cart moves to another market, a shipping address the new market does not sell to is removed, and the customer enters a new one. A customer's saved default address is filled in only when the market sells to its country.
+
+A cart can still come to hold an address outside its market, for example when a country is taken out of the market later. Its [requirements](/developer/core-concepts/carts#checkout-requirements) then report `ship_address_outside_market`, and checkout cannot complete until the address is replaced.
+
+A draft order created by staff accepts any address while it is being edited, and is refused when it is completed if the address is outside its market. When you create orders through the Admin API, send the `market_id` of the market that sells to the shipping country.
+
 You can also fetch countries flat (across all markets) or include the market on a country:
 
 <CodeGroup>
@@ -262,9 +282,11 @@ A market added later needs nothing: `all_except` already includes it, and `only`
 
 A market that excludes a product hides it completely. Listings, search, collections, product feeds and the product's own URL all leave it out, and a cart in that market cannot add it. Availability works together with [channel publishing](/developer/core-concepts/channels#product-visibility): a customer sees a product only when it is published on their channel **and** their market may buy it.
 
-If a cart's market changes after a product was added, for example because the customer entered an address in another country, the line stays in the cart. The cart's requirements report it with the code `not_available_in_market`, and checkout cannot complete until the customer removes it or changes the market back. Orders placed by staff follow the same rule. Orders that were already placed are not changed.
+If a cart's market changes after a product was added, for example because the customer switched country, the line stays in the cart. The cart's requirements report it with the code `not_available_in_market`, and checkout cannot complete until the customer removes it or changes the market back. Orders placed by staff follow the same rule. Orders that were already placed are not changed. Because a cart [ships only inside its market](#shipping-addresses-stay-inside-the-market), a customer cannot pick a market that sells the product and have it delivered to one that does not.
 
-In the dashboard, set it in the **Publishing** card on the product page, below the sales channels. Through the API, write both fields together:
+The same rule covers the other ways a product reaches an order. A promotion that adds a free gift leaves the gift out in a market that may not buy it, and an exchange cannot swap an item for a product the order's market excludes.
+
+In the dashboard, set it in the **Markets** card on the product page, below the Publishing card. Through the API, write both fields together:
 
 <CodeGroup>
 
