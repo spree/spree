@@ -21,12 +21,13 @@ export function releaseNotes(version) {
   const lines = []
   let inSection = false
   // The opening fence of the code block a line is in: only the same character,
-  // at least as long, closes it, so a longer fence can hold a shorter one.
+  // at least as long and with nothing after it, closes the block, so a longer
+  // fence can hold a shorter one.
   let fence = null
   for (const line of changelog.split('\n')) {
-    const marker = line.match(/^ {0,3}(`{3,}|~{3,})/)?.[1]
+    const [, marker, rest] = line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/) ?? []
     if (fence) {
-      if (marker?.startsWith(fence)) fence = null
+      if (marker?.startsWith(fence) && !rest.trim()) fence = null
     } else if (marker) {
       fence = marker
     } else if (line.startsWith('## ')) {
