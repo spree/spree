@@ -160,13 +160,15 @@ module Spree
         tax_failure(e)
       end
 
-      # A carrier method quotes one rate per service, so the service is part
-      # of the choice.
+      # Per origin, since each ships its own parcel; and with the service,
+      # since a carrier method quotes one rate per service.
       #
-      # @return [Array<Array>] the delivery method, carrier, service and cost of each selected rate
+      # @return [Array<Array>] the origin, delivery method, carrier, service and cost of each selected rate
       def chosen_deliveries
-        Spree::DeliveryRate.where(fulfillment_id: Spree::Fulfillment.where(cart_id: cart.id).select(:id), selected: true).
-          pluck(:delivery_method_id, :carrier, :service_level, :cost).sort_by { |row| row.map(&:to_s) }
+        Spree::DeliveryRate.joins(:fulfillment).
+          where(Spree::Fulfillment.table_name => { cart_id: cart.id }, selected: true).
+          pluck(Spree::Fulfillment.arel_table[:stock_location_id], :delivery_method_id, :carrier, :service_level, :cost).
+          sort_by { |row| row.map(&:to_s) }
       end
 
       # In-lock recalculation — the totals about to be charged are computed
