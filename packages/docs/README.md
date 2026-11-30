@@ -28,7 +28,8 @@ node_modules/@spree/docs/dist/
 │   └── tutorial/          # Step-by-step tutorials
 ├── api-reference/
 │   └── store-api/         # Store API reference
-└── integrations/          # Third-party integration guides
+├── integrations/          # Third-party integration guides
+└── CHANGELOG.md           # What each Spree release changed
 ```
 
 ### For AI Agents
