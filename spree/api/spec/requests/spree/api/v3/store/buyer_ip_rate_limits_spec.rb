@@ -32,6 +32,19 @@ RSpec.describe 'Store API rate limits by buyer IP', type: :request do
       expect(failed_login(key, buyer_ip: '198.51.100.1')).to have_http_status(:unauthorized)
     end
 
+    it 'caps the key across every buyer address' do
+      counters["rate-limit:spree/api/v3/store/auth:login-server-key:#{key.id}"] = Spree::Api::Config[:rate_limit_per_key]
+
+      expect(failed_login(key, buyer_ip: '198.51.100.1')).to have_http_status(:too_many_requests)
+      expect(response.headers['X-RateLimit-Limit']).to eq(Spree::Api::Config[:rate_limit_per_key].to_s)
+    end
+
+    it 'leaves the cap alone for its own requests that name no buyer' do
+      failed_login(key)
+
+      expect(counters.keys.grep(/login-server-key/)).to be_empty
+    end
+
     it 'records the buyer address on the refresh token' do
       post '/api/v3/store/auth/login',
            params: { email: customer.email, password: 'password123' },
@@ -58,6 +71,12 @@ RSpec.describe 'Store API rate limits by buyer IP', type: :request do
       login_limit.times { failed_login(key, buyer_ip: '203.0.113.7') }
 
       expect(failed_login(key, buyer_ip: '198.51.100.1')).to have_http_status(:too_many_requests)
+    end
+
+    it 'is not capped across buyer addresses' do
+      failed_login(key, buyer_ip: '203.0.113.7')
+
+      expect(counters.keys.grep(/login-server-key/)).to be_empty
     end
 
     it 'records the connection address on the refresh token' do

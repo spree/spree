@@ -22,6 +22,24 @@ module Spree
           class_attribute :accepts_buyer_ip, instance_writer: false, default: false
         end
 
+        class_methods do
+          # Caps a server-side key's shopper-named requests to an endpoint
+          # across every buyer IP. The per-IP limit alone would let whoever
+          # holds the key name a new address on each request and try
+          # passwords or send emails without end. Shares rate_limit_per_key,
+          # which otherwise counts per key and IP.
+          def rate_limit_per_server_key(name, **options)
+            limit = Spree::Api::Config[:rate_limit_per_key]
+
+            rate_limit to: limit, within: Spree::Api::Config[:rate_limit_window].seconds,
+                       store: Rails.cache, name: "#{name}-server-key",
+                       by: -> { publishable_api_key.id },
+                       if: :buyer_named_request?,
+                       with: -> { render_rate_limited(limit: limit) },
+                       **options
+          end
+        end
+
         private
 
         # The shopper's address from X-Spree-Buyer-IP when a server-side key
@@ -64,6 +82,10 @@ module Spree
           address.to_s unless address.ipv6? && address.zone_id
         rescue IPAddr::Error
           nil
+        end
+
+        def buyer_named_request?
+          buyer_ip.present?
         end
 
         def server_side_key_request?

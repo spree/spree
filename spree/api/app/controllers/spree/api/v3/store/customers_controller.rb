@@ -10,6 +10,7 @@ module Spree
                      within: Spree::Api::Config[:rate_limit_window].seconds,
                      store: Rails.cache, only: :create, by: :client_ip,
                      with: -> { render_rate_limited(limit: Spree::Api::Config[:rate_limit_register]) }
+          rate_limit_per_server_key 'register', only: :create
 
           skip_before_action :authenticate_user, only: [:create]
           prepend_before_action :require_authentication!, only: [:show, :update]

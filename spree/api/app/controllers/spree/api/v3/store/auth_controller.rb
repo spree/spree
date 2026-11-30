@@ -14,6 +14,7 @@ module Spree
                      within: Spree::Api::Config[:rate_limit_window].seconds,
                      store: Rails.cache, only: :create, name: 'login', by: :client_ip,
                      with: -> { render_rate_limited(limit: Spree::Api::Config[:rate_limit_login]) }
+          rate_limit_per_server_key 'login', only: :create
           rate_limit to: Spree::Api::Config[:rate_limit_refresh],
                      within: Spree::Api::Config[:rate_limit_window].seconds,
                      store: Rails.cache, only: :refresh, name: 'refresh', by: :client_ip,

@@ -14,6 +14,7 @@ module Spree
                        store: Rails.cache,
                        by: :client_ip,
                        with: RATE_LIMIT_RESPONSE
+            rate_limit_per_server_key 'password_reset'
 
             skip_before_action :authenticate_user
 
