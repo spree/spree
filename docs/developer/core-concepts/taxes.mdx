@@ -199,6 +199,8 @@ Spree's built-in rate tables are fine when the rules are simple — one country,
 
 For those, connect a real tax service. **The provider is chosen per [Market](/developer/core-concepts/markets)**, which means one store can use its own rates in a simple market and an external service in a complicated one.
 
+Spree ships one: [Avalara AvaTax](/integrations/tax/avalara), installed with the `spree_avalara` gem, which calculates US sales tax, VAT and GST and files every order with Avalara.
+
 <CodeGroup>
 
 ```typescript Admin SDK
