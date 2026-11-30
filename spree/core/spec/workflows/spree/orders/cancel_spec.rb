@@ -329,6 +329,19 @@ module Spree
         end
       end
 
+      # Older data can hold a completed payment with no store credit record
+      # behind its code. The cancellation still finishes rather than stopping
+      # after the order was marked canceled.
+      it 'finishes the cancellation when the payment has no store credit record' do
+        payment = order.payments.store_credits.first
+        payment.update_column(:response_code, 'LEGACY-CODE')
+        allow(Rails.error).to receive(:report)
+
+        expect(subject.call(order: order, canceler: user)).to be_success
+        expect(payment.reload).to be_void
+        expect(Rails.error).to have_received(:report).with(an_instance_of(Spree::Core::GatewayError), hash_including(handled: true))
+      end
+
       it 'gives the money back once when the payment is refunded before the order is cancelled' do
         payment = order.payments.store_credits.first
         Spree.refund_create_workflow.call(payment: payment, amount: payment.amount, reason: create(:refund_reason))

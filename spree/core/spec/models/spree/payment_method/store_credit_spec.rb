@@ -297,13 +297,34 @@ describe Spree::PaymentMethod::StoreCredit do
       end
     end
 
+    context 'when the capture authorized less than it held' do
+      let(:gift_card) { create(:gift_card, :redeemed, amount: 100, store: store) }
+      let(:store_credit) do
+        create(:store_credit, store: store, customer: nil, amount: 100, amount_used: captured_amount,
+                              amount_authorized: 100 - captured_amount, originator: gift_card)
+      end
+
+      before { create(:store_credit_auth_event, store_credit: store_credit, authorization_code: auth_code, amount: 100) }
+
+      it 'releases the rest of the authorization back to the gift card too' do
+        expect(subject.success?).to be true
+        expect(store_credit.reload.amount_authorized).to eq(0)
+        expect(store_credit.amount_used).to eq(0)
+        expect(gift_card.reload.amount_used).to eq(0)
+      end
+    end
+
+    # Cancelling an order must not stop halfway over a payment whose record is
+    # missing: the payment is voided and the gap reported for staff.
     context 'store credit event not found' do
       subject do
         described_class.new.cancel('INVALID')
       end
 
-      it 'returns an error response' do
-        expect(subject.success?).to be false
+      it 'succeeds and reports the missing store credit' do
+        expect(Rails.error).to receive(:report).with(an_instance_of(Spree::Core::GatewayError), hash_including(handled: true))
+
+        expect(subject.success?).to be true
       end
     end
   end

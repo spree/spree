@@ -185,6 +185,10 @@ module Spree
 
     def void(authorization_code, options = {})
       if auth_event = store_credit_events.find_by(action: AUTHORIZE_ACTION, authorization_code: authorization_code)
+        # Already released: a second void must not free the authorization, or
+        # hand a gift card its money, twice.
+        return true if store_credit_events.exists?(action: VOID_ACTION, authorization_code: authorization_code)
+
         transaction do
           update!(
             action: VOID_ACTION,
@@ -275,6 +279,30 @@ module Spree
       credited = Spree::StoreCreditEvent.where(action: CREDIT_ACTION, authorization_code: authorization_code).sum(:amount)
 
       captured - credited
+    end
+
+    # Releases what an authorization still holds once its captures and voids
+    # are counted — a capture for less than was authorized leaves the rest
+    # held otherwise. Gift card money released this way returns to the card.
+    #
+    # @param authorization_code [String]
+    # @return [void]
+    def release_uncaptured(authorization_code)
+      events = store_credit_events.where(authorization_code: authorization_code)
+      held = events.where(action: AUTHORIZE_ACTION).sum(:amount) -
+             events.where(action: [CAPTURE_ACTION, VOID_ACTION]).sum(:amount)
+      held = [held, amount_authorized].min
+      return unless held.positive?
+
+      transaction do
+        update!(
+          action: VOID_ACTION,
+          action_amount: held,
+          action_authorization_code: authorization_code,
+          amount_authorized: amount_authorized - held
+        )
+        return_to_gift_card(held)
+      end
     end
 
     # Store credit issued by Spree::GiftCards::Apply to spend a gift card. Its

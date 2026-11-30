@@ -210,8 +210,10 @@ module Spree
       #
       # Store credit and gift cards are refunded like any other share rather
       # than voided: a void releases a whole payment, which on a shared one is
-      # the siblings' money too. The credit comes back to the customer either
-      # way, and the refund path is the one that can return a part.
+      # the siblings' money too. The refund path is the one that can return a
+      # part. Their share always comes back, whatever `refund_payments` says,
+      # exactly as the ungrouped path releases them: the money was never
+      # taken from a card, so returning it is a release, not a refund.
       def settle_grouped_payments
         remaining = @amount_to_refund
 
@@ -230,11 +232,12 @@ module Spree
           # the release or finds nothing left.
           split.with_lock { split.update!(authorized_amount: split.captured_amount) }
 
-          # Give money back only when the caller asked for it, and only up to
-          # what they asked for, exactly as the ungrouped path does.
-          next unless refund_payments
+          # Give other money back only when the caller asked for it, and only
+          # up to what they asked for, exactly as the ungrouped path does.
+          released_regardless = split.payment.store_credit? && !refund_payments
+          next unless refund_payments || released_regardless
 
-          refundable = [split.net_captured_amount, remaining].compact.min
+          refundable = released_regardless ? split.net_captured_amount : [split.net_captured_amount, remaining].compact.min
           next if refundable <= 0
 
           result = Spree.refund_create_workflow.call(
@@ -242,7 +245,7 @@ module Spree
           )
           raise Spree::Core::GatewayError, result.error.value.to_s if result.failure?
 
-          remaining -= refundable if remaining
+          remaining -= refundable if remaining && !released_regardless
         end
       end
 

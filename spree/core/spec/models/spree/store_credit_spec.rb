@@ -519,6 +519,14 @@ describe Spree::StoreCredit, type: :model do
           expect(gift_card.reload.amount_used).to eq(0)
           expect(gift_card.status).to eq('active')
         end
+
+        it 'returns the money to the card only once when voided again' do
+          store_credit.void(auth_code)
+
+          expect(subject).to be true
+          expect(store_credit.reload.amount_authorized).to eq(0)
+          expect(gift_card.reload.amount_used).to eq(0)
+        end
       end
     end
   end

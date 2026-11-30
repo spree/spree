@@ -85,6 +85,32 @@ RSpec.describe Spree::Orders::Cancel, 'an order placed in a split checkout' do
     end
   end
 
+  # Store credit, and the gift card it is made from, goes back however the
+  # order is cancelled — as on the ungrouped path.
+  context 'when the shared payment is a gift card' do
+    let(:gift_card) { create(:gift_card, :redeemed, store: store, amount: 100) }
+    let(:store_credit) { create(:store_credit, store: store, customer: nil, amount: 100, amount_used: 100, originator: gift_card) }
+    let(:payment) do
+      # A split checkout carries the card on its cart, not on the group.
+      allow_any_instance_of(Spree::PaymentMethod::StoreCredit).to receive(:available_for_order?).and_return(true)
+      create(:store_credit_payment, order: nil, cart: nil, order_group: group, source: store_credit, amount: 100,
+                                    status: 'completed', response_code: '1-SC-20141111111111')
+    end
+
+    before do
+      create(:store_credit_auth_event, store_credit: store_credit, action: Spree::StoreCredit::CAPTURE_ACTION,
+                                       amount: 100, authorization_code: payment.response_code)
+    end
+
+    it 'returns this order’s share to the card without refund_payments' do
+      described_class.call(order: seller_order)
+
+      expect(gift_card.reload.amount_used).to eq(60)
+      expect(gift_card.status).to eq('partially_redeemed')
+      expect(first_party_split.reload.captured_amount).to eq(60)
+    end
+  end
+
   context 'with refund_payments' do
     it 'gives back what this order was actually paid' do
       described_class.call(order: seller_order, refund_payments: true)
