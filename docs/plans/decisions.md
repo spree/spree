@@ -1,3 +1,14 @@
+## 2026-11-30: Shoppers write line item custom fields; product types say which products take them
+
+**Context:** The custom fields roadmap let shoppers write order and customer fields and left per-line input (an engraving, a monogram) to line item `metadata`. A check of the code showed `metadata` does not serve it: two adds of one variant with different text merge into one line and the second text wins, the Store API never returns line metadata, neither the dashboard nor the seller order line shows it, and nothing validates it. Shopify, Medusa, Saleor and Vendure all keep differing lines apart and show the value to staff.
+
+**Decision:** Line item definitions can be `storefront_writable` (Part 9 of the roadmap, 6.1). A product type's custom field list also takes these definitions, and a line accepts a field only when its product's type lists it. A required field is a `custom_field_required` checkout requirement naming the line; adding to the cart is never refused for it. Lines whose shopper-written values differ are separate lines. A field never changes a price. Line item `metadata` stays write-only on the Store API.
+
+Rejected: letting the storefront decide which products show a field, which rules out a server-side `required` and lets any client attach a field to any product. Also rejected: a field list on each product, a new table that does not scale over a catalog. Also rejected: refusing an add to cart that lacks a required value, which breaks quick add, reorder and agents. Also rejected: a surcharge on a field, which touches pricing, tax, promotions and refunds.
+
+**Consequences:** A cart or an order can hold several lines of one variant, so no code may assume one line per variant; quantity rules and stock checks total across lines. A product without a type takes no line item fields. A requirement gains an optional `line_item_id`. Product types gain a second kind of field, enforced where product fields are advisory, and still have no Store API resource.
+
+**Plans amended:** `6.0-6.1-custom-fields-roadmap.md` (Line item fields, Part 9, Constraints), `6.0-product-types.md` (amendment note).
 ## 2026-11-30: A cart ships only to the countries of its own market
 
 **Context:** Product market availability is checked against the cart's market, which the buyer picks through `x-spree-country` or `market_id`. Nothing tied the shipping address to that market: only the saved-address picker and a `market_id` change looked at the market's countries. A cart in a market that sells a product could ship it to a country whose market excludes it.
