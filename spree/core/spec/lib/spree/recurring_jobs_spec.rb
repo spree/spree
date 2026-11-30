@@ -66,6 +66,12 @@ RSpec.describe Spree::RecurringJobs do
       expect(described_class.unscheduled_in("production:\n#{ping}\nstaging:\n#{commented}#{ping}")).to include(announce)
     end
 
+    it 'does not count an entry with no schedule, which Solid Queue never runs' do
+      unscheduled = "production:\n  announce_publications:\n    class: Spree::Publications::AnnounceJob\n"
+
+      expect(described_class.unscheduled_in(unscheduled)).to include(announce)
+    end
+
     it 'finds a command by what it runs' do
       expect(described_class.unscheduled_in(described_class.add_to('', [prune]))).not_to include(prune)
     end
@@ -189,6 +195,14 @@ RSpec.describe Spree::RecurringJobs do
 
       expect(described_class.install(@path)).to eq(described_class.list)
       expect(File.read(@path)).to include("<% raise 'not run' if true %>")
+    end
+
+    it 'refuses a schedule whose task names ERB writes, since an added job could repeat one' do
+      keyed = "production:\n  \"<%= ENV.fetch('ANNOUNCE_KEY') %>\":\n    class: PingJob\n    schedule: every hour\n"
+      File.write(@path, keyed)
+
+      expect { described_class.install(@path) }.to raise_error(described_class::UnsupportedSchedule, /names tasks through ERB/)
+      expect(File.read(@path)).to eq(keyed)
     end
 
     it 'leaves a file it cannot extend into valid YAML as it was' do

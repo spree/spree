@@ -52,7 +52,8 @@ module Spree
       # @param schedule [String] the text of the file
       # @return [Array<Hash>]
       def unscheduled_in(schedule)
-        tasks = production_tasks(schedule).values.grep(Hash)
+        # Solid Queue runs an entry only when it has a schedule.
+        tasks = production_tasks(schedule).values.select { |task| task.is_a?(Hash) && task.key?('schedule') }
         comments = production_comments(schedule)
 
         list.reject { |job| tasks.any? { |task| runs?(task, job) } || comments.include?(signature(job)) }
@@ -81,8 +82,8 @@ module Spree
 
       # Adds the jobs the file lacks to its production section, keeping the
       # rest of the file as it is, comments included. Creates the file when
-      # there is none. Writes nothing when the result would not parse, or
-      # would change a task production already runs.
+      # there is none. Writes nothing when the result would not parse, would
+      # change a task production already runs, or when ERB names the tasks.
       #
       # @param path [String, Pathname] the application's config/recurring.yml
       # @return [Array<Hash>] the jobs added
@@ -92,6 +93,11 @@ module Spree
         schedule = File.exist?(path) ? File.read(path) : ''
         missing = unscheduled_in(schedule)
         return [] if missing.empty?
+
+        if rendered_keys?(schedule)
+          raise UnsupportedSchedule, "#{path} names tasks through ERB, which is not run here, so an added job could repeat one of them. " \
+                                     "Add them by hand: #{missing.map { |job| signature(job) }.to_sentence}."
+        end
 
         completed = add_to(schedule, missing)
         changed = (production_tasks(schedule).to_a - production_tasks(parse(completed)).to_a).map(&:first)
@@ -141,6 +147,15 @@ module Spree
       # The line of the top-level key after the section, or the end of the file.
       def next_key(lines, section)
         ((section + 1)...lines.size).find { |index| lines[index].match?(/\A[^\s#]/) } || lines.size
+      end
+
+      # Whether ERB writes a task's name, or whole tasks: an output tag that
+      # comes before any colon on its line. A value written by ERB comes after one.
+      def rendered_keys?(schedule)
+        schedule.each_line.any? do |line|
+          tag = line.index('<%=')
+          tag && tag < (line.index(':') || line.length)
+        end
       end
 
       def runs?(task, job)
