@@ -79,6 +79,8 @@ module Spree
     # another store's id is unknown here rather than a join that fails
     # silently on save.
     def pending_custom_field_definitions_must_apply
+      # Resolved afresh on every validation, so a retry sees a definition fixed since.
+      @resolved_custom_field_definitions = nil
       listed_ids = nil
 
       resolved_custom_field_definitions.each do |definition, row|

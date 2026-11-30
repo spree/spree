@@ -17,7 +17,7 @@ import {
   SheetTitle,
 } from '@spree/dashboard-ui'
 import { PencilIcon } from '@spree/dashboard-ui/icons'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useUpdateLineItemCustomFields } from '../../../hooks/use-order'
 import {
@@ -135,7 +135,7 @@ function LineItemCustomFieldsSheet({
 function useLineItemCustomFieldsDraft(orderId: string, lineItem: LineItem): CustomFieldsDraft {
   const { t } = useTranslation()
   const { permissions } = usePermissions()
-  const { data: definitionsResponse, isLoading } = useCustomFieldDefinitions('line_item')
+  const { data: definitionsResponse, isLoading, isError } = useCustomFieldDefinitions('line_item')
   const update = useUpdateLineItemCustomFields(orderId, lineItem.id)
   const definitions = useMemo(() => definitionsResponse?.data ?? [], [definitionsResponse?.data])
   const [drafts, setDrafts] = useState<Record<string, unknown>>({})
@@ -152,6 +152,10 @@ function useLineItemCustomFieldsDraft(orderId: string, lineItem: LineItem): Cust
       ),
     [drafts, saved],
   )
+
+  // The latest drafts, read once a save returns, to see whether staff kept typing.
+  const draftsRef = useRef(drafts)
+  draftsRef.current = drafts
 
   const setValue = useCallback((definitionId: string, value: unknown) => {
     setDrafts((previous) => ({ ...previous, [definitionId]: value }))
@@ -181,8 +185,12 @@ function useLineItemCustomFieldsDraft(orderId: string, lineItem: LineItem): Cust
           value: isBlankCustomFieldValue(value) ? '' : value,
         })),
       )
-      setDrafts({})
-      return true
+      // Only the values this save sent: an edit made while it ran stays, and
+      // the sheet stays open for it.
+      const remaining = { ...draftsRef.current }
+      for (const [id, value] of changed) if (valuesEqual(remaining[id], value)) delete remaining[id]
+      setDrafts(remaining)
+      return Object.keys(remaining).length === 0
     } catch {
       // The mutation toasts the refusal; the edits stay for a retry.
       return false
@@ -196,7 +204,7 @@ function useLineItemCustomFieldsDraft(orderId: string, lineItem: LineItem): Cust
       definitions,
       isLoading,
       canEdit: permissions.can('update', Subject.Order),
-      loadFailed: false,
+      loadFailed: isError,
       values: { ...saved, ...drafts },
       setValue,
       isDirty: changed.length > 0,
@@ -204,6 +212,6 @@ function useLineItemCustomFieldsDraft(orderId: string, lineItem: LineItem): Cust
       reset,
       save,
     }),
-    [definitions, isLoading, permissions, saved, drafts, setValue, changed, reset, save],
+    [definitions, isLoading, isError, permissions, saved, drafts, setValue, changed, reset, save],
   )
 }

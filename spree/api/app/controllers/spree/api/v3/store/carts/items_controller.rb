@@ -76,6 +76,17 @@ module Spree
                 # A savepoint, so a refused quantity takes the line's new
                 # metadata and custom fields back with it.
                 ActiveRecord::Base.transaction(requires_new: true) do
+                  # The quantity first, so the line's own save below checks
+                  # stock at the quantity asked for.
+                  if permitted_params[:quantity].present?
+                    result = Spree.cart_upsert_items_workflow.call(
+                      cart: @cart, items: [{ line_item_id: @line_item.id, quantity: permitted_params[:quantity] }]
+                    )
+                    raise ActiveRecord::Rollback if result.failure?
+
+                    @line_item.reload
+                  end
+
                   # Metadata and custom fields change the line in place, and a
                   # refused field is reported on the line whether or not a
                   # quantity came with it.
@@ -83,13 +94,6 @@ module Spree
                   @line_item.storefront_custom_field_values = permitted_params[:custom_fields] if permitted_params[:custom_fields].present?
                   needs_save = @line_item.changed? || permitted_params[:custom_fields].present?
                   raise ActiveRecord::Rollback if needs_save && !@line_item.save
-
-                  next if permitted_params[:quantity].blank?
-
-                  result = Spree.cart_upsert_items_workflow.call(
-                    cart: @cart, items: [{ line_item_id: @line_item.id, quantity: permitted_params[:quantity] }]
-                  )
-                  raise ActiveRecord::Rollback if result.failure?
                 end
 
                 return render_validation_error(@line_item.errors) if @line_item.errors.any?

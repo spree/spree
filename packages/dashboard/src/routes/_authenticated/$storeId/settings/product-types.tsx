@@ -558,24 +558,22 @@ function CustomFieldDefinitionsEditor({
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   )
 
-  // One index over the pool — this list re-renders on every drag frame. Only
-  // line item fields customers can fill in belong on a type.
+  // One index over the pool — this list re-renders on every drag frame. It
+  // keeps every definition, so a listed field that customers no longer fill
+  // in still shows its label.
   const definitionsById = useMemo(
-    () =>
-      new Map(
-        (definitions?.data ?? [])
-          .filter((definition) => !forLines || definition.storefront_writable)
-          .map((definition) => [definition.id, definition]),
-      ),
-    [definitions?.data, forLines],
+    () => new Map((definitions?.data ?? []).map((definition) => [definition.id, definition])),
+    [definitions?.data],
   )
   // `fieldArray.fields[].id` is React Hook Form's own row key, NOT our
   // definition id — it overwrites any `id` in the row value. Read the
   // definition ids from form state and keep the RHF key for React/dnd identity.
   const rows = (form.watch(name) ?? []) as ProductTypeFormValues[typeof name]
   const selectedIdSet = new Set(rows.map((row) => row.id))
+  // Only line item fields customers can fill in can be added to a type.
   const available = [...definitionsById.values()].filter(
-    (definition) => !selectedIdSet.has(definition.id),
+    (definition) =>
+      !selectedIdSet.has(definition.id) && (!forLines || definition.storefront_writable),
   )
   const labelFor = (definitionId: string) => {
     const definition = definitionsById.get(definitionId)

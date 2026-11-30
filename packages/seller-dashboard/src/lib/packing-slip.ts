@@ -35,7 +35,7 @@ function lineDetails(order: Order, lineItemId: string | null, timezone: string):
   return (line?.custom_fields ?? [])
     .map(
       (field) =>
-        `<div class="muted">${escapeHtml(field.label)}: ${escapeHtml(formatCustomFieldDisplayValue(field, timezone))}</div>`,
+        `<div class="muted custom-field">${escapeHtml(field.label)}: ${escapeHtml(formatCustomFieldDisplayValue(field, timezone))}</div>`,
     )
     .join('')
 }
@@ -81,6 +81,7 @@ export function printPackingSlip(
   body { font-family: -apple-system, system-ui, sans-serif; margin: 40px; color: #111; }
   h1 { font-size: 20px; margin: 0 0 4px; }
   .muted { color: #666; font-size: 12px; }
+  .custom-field { white-space: pre-line; }
   .columns { display: flex; gap: 48px; margin: 24px 0; }
   h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: #666; margin: 0 0 6px; }
   table { width: 100%; border-collapse: collapse; margin-top: 8px; }
