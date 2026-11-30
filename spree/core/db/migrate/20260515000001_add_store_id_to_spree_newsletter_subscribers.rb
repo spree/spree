@@ -8,9 +8,12 @@ class AddStoreIdToSpreeNewsletterSubscribers < ActiveRecord::Migration[7.2]
     # Read without the models: Spree::Store expects its columns (preferences,
     # metadata) in the format later migrations convert them to, so loading a
     # store here crashes on a database upgraded from an earlier release.
+    # Ordered like Spree::Store.default, so a database with two default stores
+    # backfills the oldest one.
     stores = Arel::Table.new(:spree_stores)
     default_store_id = connection.select_value(
-      stores.project(stores[:id]).where(stores[:deleted_at].eq(nil).and(stores[:default].eq(true))).take(1)
+      stores.project(stores[:id]).where(stores[:deleted_at].eq(nil).and(stores[:default].eq(true))).
+        order(stores[:created_at].asc, stores[:id].asc).take(1)
     )
     if default_store_id.present?
       subscribers = Arel::Table.new(:spree_newsletter_subscribers)
