@@ -9,6 +9,11 @@
 # Completed and canceled orders are untouched (their cart_id stays nil).
 # Orders holding payment sessions convert last so an interrupted run leaves
 # the riskiest rows for the retry. Idempotent — converted orders are gone.
+#
+# Once a 6.0 (or later) boundary is stamped the task does nothing: every
+# legacy order was converted before the stamp, and any incomplete order after
+# it is a 6.0 draft order (admin-created, status 'draft'), which must stay an
+# order. FORCE=1 converts anyway — including those drafts.
 namespace :spree do
   desc 'Detach cart-phase fulfillment items from orders they never belonged to'
   # Early 6.0 builds wrote the cart's id into fulfillment_items.order_id during
@@ -25,6 +30,13 @@ namespace :spree do
 
   desc 'Convert incomplete legacy orders into Spree::Cart rows'
   task migrate_incomplete_orders_to_carts: :environment do
+    upgraded = Spree::UpgradeRecord.pluck(:version).any? { |version| Spree::Upgrade.compare(version, '6.0') >= 0 }
+    if upgraded && ENV['FORCE'] != '1'
+      puts 'Spree 6.0 upgrade already recorded; skipping so 6.0 draft orders stay orders. ' \
+           'Run with FORCE=1 to convert incomplete orders anyway (6.0 draft orders included).'
+      next
+    end
+
     batch_size = ENV.fetch('BATCH_SIZE', 250).to_i
     stats = Hash.new(0)
 

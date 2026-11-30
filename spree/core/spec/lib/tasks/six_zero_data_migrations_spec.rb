@@ -599,6 +599,33 @@ describe '6.0 data migration tasks' do
       run_task('spree:migrate_incomplete_orders_to_carts')
       expect { run_task('spree:migrate_incomplete_orders_to_carts') }.not_to change(Spree::Cart, :count)
     end
+
+    context 'when the 6.0 boundary has already been stamped' do
+      before { Spree::UpgradeRecord.stamp!('6.0', source: 'walk') }
+
+      it 'leaves 6.0 draft orders as orders' do
+        expect { run_task('spree:migrate_incomplete_orders_to_carts') }.not_to change(Spree::Cart, :count)
+
+        expect(Spree::Order.unscoped.exists?(incomplete_order.id)).to be(true)
+      end
+
+      it 'converts them when forced' do
+        ENV['FORCE'] = '1'
+        run_task('spree:migrate_incomplete_orders_to_carts')
+
+        expect(Spree::Order.unscoped.exists?(incomplete_order.id)).to be(false)
+      ensure
+        ENV.delete('FORCE')
+      end
+    end
+
+    it 'still converts when only an earlier boundary has been stamped' do
+      Spree::UpgradeRecord.stamp!('5.6', source: 'walk')
+
+      run_task('spree:migrate_incomplete_orders_to_carts')
+
+      expect(Spree::Order.unscoped.exists?(incomplete_order.id)).to be(false)
+    end
   end
 
   describe 'spree:markets:migrate_checkout_zones' do

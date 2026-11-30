@@ -143,6 +143,8 @@ bundle exec rake spree:migrate_incomplete_orders_to_carts
 
 Every order that never completed and was never canceled becomes a `Spree::Cart` with the same token, so in-flight guest and customer checkouts survive the deploy. The cart re-owns the order's line items, fulfillments, payments, payment sessions, reservations and coupon codes; the hollow order row is deleted. Completed and canceled orders are untouched. Orders holding payment sessions convert last, so an interrupted run leaves the riskiest rows for the retry.
 
+Once the 6.0 upgrade is recorded (a completed `spree:upgrade` walk, or a fresh 6.0 install) the task does nothing, so running `spree:upgrade` again on later deploys never turns 6.0 draft orders into carts. If an earlier run reported errors for some orders, fix them and run the task with `FORCE=1`; note that this also converts any draft orders created since the upgrade.
+
 ### Convert legacy adjustments into typed rows
 
 ```bash
