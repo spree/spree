@@ -604,6 +604,8 @@
         "set_up": "Set up custom fields",
         "values_save_partial_failed": "Some custom fields could not be saved: {{fields}}",
         "values_saved": "Custom fields saved",
+        "customer_input": "From customer",
+        "customer_input_hint": "The customer fills this in on the storefront",
         "required_field_hint": "Required",
         "values_invalid": "Fix these custom fields before saving: {{fields}}",
         "definitions_check_failed": "Custom fields could not be checked. Try saving again.",
@@ -1525,6 +1527,11 @@
         "storefront_visible": {
           "column_label": "Storefront",
           "label": "Visible on storefront"
+        },
+        "storefront_writable": {
+          "help_customer": "Asked at registration and in the customer's account. Requires the field to be visible on the storefront.",
+          "help_order": "Asked at checkout, and kept with the order. Requires the field to be visible on the storefront.",
+          "label": "Customers fill this in"
         },
         "validations": {
           "title": "Validation",
