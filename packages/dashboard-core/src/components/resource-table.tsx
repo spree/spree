@@ -279,6 +279,12 @@ interface ResourceTableProps<T> {
    * from the table's columns and filters, so any typed SDK list method fits.
    */
   queryFn: (params: never) => Promise<{ data: T[]; meta: PaginationMeta }>
+  /**
+   * How long a fetched page stays fresh, in milliseconds. Fresh pages are
+   * served from cache without a request, so returning to a table — or
+   * refocusing the window — costs nothing until it elapses.
+   */
+  staleTime?: number
   /** Current search params from the route */
   searchParams: ResourceSearch
   /**
@@ -375,6 +381,7 @@ export function ResourceTable<T extends Record<string, any>>({
   tableKey,
   queryKey,
   queryFn,
+  staleTime,
   searchParams,
   onSearchChange,
   title,
@@ -553,6 +560,7 @@ export function ResourceTable<T extends Record<string, any>>({
       return queryFn(runtimeListParams(params))
     },
     enabled: !!token,
+    staleTime,
   })
 
   const fetchedRows = data?.data ?? []
