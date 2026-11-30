@@ -20,16 +20,21 @@ export function releaseNotes(version) {
   const changelog = fs.readFileSync(path.join(repoRoot, 'CHANGELOG.md'), 'utf8')
   const lines = []
   let inSection = false
-  let inFence = false
+  // The opening fence of the code block a line is in: only the same character,
+  // at least as long, closes it, so a longer fence can hold a shorter one.
+  let fence = null
   for (const line of changelog.split('\n')) {
-    if (/^ {0,3}(```|~~~)/.test(line)) {
-      inFence = !inFence
-    } else if (!inFence && line.startsWith('## ')) {
+    const marker = line.match(/^ {0,3}(`{3,}|~{3,})/)?.[1]
+    if (fence) {
+      if (marker?.startsWith(fence)) fence = null
+    } else if (marker) {
+      fence = marker
+    } else if (line.startsWith('## ')) {
       if (inSection) break
       inSection = line.match(/^## (\S+) \(\d{4}-\d{2}-\d{2}\)$/)?.[1] === version
       continue
     }
-    if (inSection) lines.push(inFence ? line : line.replace(/^#(#{2,} )/, '$1'))
+    if (inSection) lines.push(fence ? line : line.replace(/^#(#{2,} )/, '$1'))
   }
   const notes = lines.join('\n').trim()
   if (!/\*\*Full Changelog:\*\* \S+$/.test(notes)) {
