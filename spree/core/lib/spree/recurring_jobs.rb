@@ -85,7 +85,7 @@ module Spree
       # Adds the jobs the file lacks to its production section, keeping the
       # rest of the file as it is, comments included. Creates the file when
       # there is none. Writes nothing when the result would not parse, would
-      # change a task production already runs, or when ERB prints part of the file.
+      # change a task production already runs, or when the file uses ERB.
       #
       # @param path [String, Pathname] the application's config/recurring.yml
       # @return [Array<Hash>] the jobs added
@@ -96,10 +96,10 @@ module Spree
         missing = unscheduled_in(schedule)
         return [] if missing.empty?
 
-        # ERB is not run here, and what it prints can be a task: one this
-        # cannot see, which an added job could repeat.
-        if schedule.include?('<%=')
-          raise UnsupportedSchedule, "#{path} prints part of the schedule through ERB, so it cannot be completed safely. " \
+        # ERB is not run here, and any tag can write a task: one this cannot
+        # see, which an added job could repeat.
+        if schedule.include?('<%')
+          raise UnsupportedSchedule, "#{path} is written with ERB, so it cannot be completed safely. " \
                                      "Add these jobs by hand: #{missing.map { |job| signature(job) }.to_sentence}."
         end
 
@@ -158,7 +158,7 @@ module Spree
       end
 
       # Solid Queue renders the file as ERB before reading it. The tags are
-      # taken out rather than run: completing a schedule must not execute it.
+      # taken out rather than run: checking a schedule must not execute it.
       def parse(schedule)
         head, *tagged = schedule.split('<%', -1)
         text = head.to_s + tagged.map { |chunk| chunk.partition('%>').last }.join

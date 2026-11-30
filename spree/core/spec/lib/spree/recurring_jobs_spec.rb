@@ -199,24 +199,24 @@ RSpec.describe Spree::RecurringJobs do
       expect(YAML.safe_load_file(@path)['production'].size).to eq(described_class.list.size)
     end
 
-    it 'completes a schedule that branches with ERB, without running it' do
-      File.write(@path, "production:\n<% if raise('not run') %>\n  ping:\n    class: PingJob\n    schedule: every hour\n<% end %>\n")
-
-      expect(described_class.install(@path)).to eq(described_class.list)
-      expect(File.read(@path)).to include("<% if raise('not run') %>")
-    end
-
-    it 'refuses a schedule ERB prints part of, since what it prints can be a task an added job repeats' do
+    it 'refuses a schedule written with ERB, since any tag can write a task an added job repeats' do
       [
         "production:\n  \"<%= ENV.fetch('ANNOUNCE_KEY') %>\":\n    class: PingJob\n    schedule: every hour\n",
         "production: <%= MySchedule.tasks.to_json %>\n",
-        "production:\n  ping:\n    class: PingJob\n    schedule: <%= MySchedule.rest_of_the_file %>\n"
+        "production:\n  ping:\n    class: PingJob\n    schedule: <%= MySchedule.rest_of_the_file %>\n",
+        "production:\n<% _erbout << MySchedule.tasks %>\n  ping:\n    class: PingJob\n    schedule: every hour\n"
       ].each do |schedule|
         File.write(@path, schedule)
 
-        expect { described_class.install(@path) }.to raise_error(described_class::UnsupportedSchedule, /through ERB/)
+        expect { described_class.install(@path) }.to raise_error(described_class::UnsupportedSchedule, /written with ERB/)
         expect(File.read(@path)).to eq(schedule)
       end
+    end
+
+    it 'still reads what a schedule written with ERB runs, without running the ERB' do
+      branched = "production:\n<% if raise('not run') %>\n#{described_class.add_to('', described_class.list).lines.drop(1).join}<% end %>\n"
+
+      expect(described_class.unscheduled_in(branched)).to be_empty
     end
 
     it 'leaves a file it cannot extend into valid YAML as it was' do
