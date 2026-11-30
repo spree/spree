@@ -7,35 +7,36 @@ namespace :spree do
 
       In development it adds the entries the file lacks. Anywhere else it only
       checks, and fails naming what is missing: a deployed file is not the one
-      to edit. A job the file mentions, even in a comment, counts as scheduled.
-      DRY_RUN=1 lists what is missing and changes nothing.
+      to edit. An application on another scheduler (config/schedule.yml,
+      config/sidekiq.yml, config/schedule.rb) is checked there and never
+      written to. A job a schedule mentions, even in a comment, counts as
+      scheduled. DRY_RUN=1 lists what is missing and changes nothing.
     DESC
     task recurring_jobs: :environment do
-      path = Rails.root.join('config/recurring.yml')
-      schedule = File.exist?(path) ? File.read(path) : ''
-      missing = Spree::RecurringJobs.missing_from(schedule)
+      survey = Spree::RecurringJobs.survey(Rails.root.join('config'))
+      missing = survey[:missing]
       list = ->(jobs, timing) { jobs.each { |job| puts "    #{Spree::RecurringJobs.signature(job)} (#{job[timing]})" } }
+      guide = 'https://spreecommerce.org/docs/developer/deployment/background_jobs#recurring-jobs'
 
       if missing.empty?
-        puts '  config/recurring.yml schedules every Spree job.'
-      elsif !File.exist?(path) && Rails.application.config.active_job.queue_adapter.to_s != 'solid_queue'
-        # Another scheduler (sidekiq-cron, whenever) keeps its schedule elsewhere, in a form this cannot read.
-        puts '  This application has no config/recurring.yml. Make sure the scheduler it uses runs these jobs:'
-        list.call(missing, :cron)
-        puts '  See https://spreecommerce.org/docs/developer/deployment/background_jobs#recurring-jobs'
+        puts '  The schedule runs every Spree job.'
       elsif ENV['DRY_RUN'].present?
-        puts "  config/recurring.yml lacks #{missing.size} scheduled job(s):"
-        list.call(missing, :schedule)
-      elsif Rails.env.local?
-        added = Spree::RecurringJobs.install(path)
+        puts "  The schedule lacks #{missing.size} job(s):"
+        list.call(missing, survey[:path] ? :schedule : :cron)
+      elsif Rails.env.local? && survey[:path]
+        added = Spree::RecurringJobs.install(survey[:path])
         puts "  Added #{added.size} scheduled job(s) to config/recurring.yml:"
         list.call(added, :schedule)
         puts '  Review the file and commit it.'
+      elsif survey[:path].nil? && (Rails.env.local? || !survey[:checked])
+        # Another scheduler, in a form this cannot write, or in no file it can read.
+        puts "  Add these jobs to the scheduler this application uses, then run this again. See #{guide}"
+        list.call(missing, :cron)
       else
-        puts "  config/recurring.yml lacks #{missing.size} scheduled job(s):"
-        list.call(missing, :schedule)
-        abort "config/recurring.yml lacks #{missing.pluck(:key).to_sentence}. Run `bin/rails spree:install:recurring_jobs` " \
-              'in development, commit the file and deploy.'
+        puts "  The schedule lacks #{missing.size} job(s):"
+        list.call(missing, survey[:path] ? :schedule : :cron)
+        fix = survey[:path] ? 'Run `bin/rails spree:install:recurring_jobs` in development, commit config/recurring.yml' : 'Add them to its schedule'
+        abort "This application does not schedule #{missing.pluck(:key).to_sentence}. #{fix} and deploy."
       end
     end
   end

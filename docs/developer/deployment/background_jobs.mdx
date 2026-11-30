@@ -41,9 +41,18 @@ The marketplace jobs do nothing on a store with no sellers, so keep them enabled
 
 A Spree release can add a job to this list. [`spree upgrade`](/developer/upgrades/quickstart) adds the entries your `config/recurring.yml` lacks, and you can do the same at any time:
 
-```bash
-spree task install:recurring_jobs
-```
+<Tabs>
+  <Tab title="Spree CLI">
+    ```bash
+    spree task install:recurring_jobs
+    ```
+  </Tab>
+  <Tab title="Without CLI">
+    ```bash
+    bin/rails spree:install:recurring_jobs
+    ```
+  </Tab>
+</Tabs>
 
 It only adds, at the end of the `production:` section, and it only writes in development. A job you left in the file as a comment stays out.
 

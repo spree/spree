@@ -181,6 +181,8 @@ describe('scheduledJobsAdvisory', () => {
     expect(scheduledJobsAdvisory(dir, current)).toMatch(/^Review/)
     expect(scheduledJobsAdvisory(dir, { packages: [], version: '6.1.0-rc.1' })).toMatch(/^Review/)
     expect(scheduledJobsAdvisory(dir, { packages: [], version: '6.0.7' })).toMatch(/^Compare/)
+    // After a single step the server's version is not known, so nothing is claimed.
+    expect(scheduledJobsAdvisory(dir)).toMatch(/^Compare/)
   })
 })
 

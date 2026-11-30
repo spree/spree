@@ -39,6 +39,48 @@ RSpec.describe Spree::RecurringJobs do
     end
   end
 
+  describe '.unscheduled_in' do
+    let(:entry) { "  announce_publications:\n    class: Spree::Publications::AnnounceJob\n    schedule: every 5 minutes\n" }
+
+    it 'does not take a job another environment runs as scheduled in production' do
+      schedule = "production:\n  ping:\n    class: PingJob\n    schedule: every hour\n\nstaging:\n#{entry}"
+
+      expect(described_class.unscheduled_in(schedule)).to include(announce)
+      expect(described_class.unscheduled_in("production:\n#{entry}\nstaging:\n  ping:\n    class: PingJob\n")).not_to include(announce)
+    end
+
+    it 'reads the whole file when production has no section of its own or borrows its tasks' do
+      expect(described_class.unscheduled_in(entry.gsub(/^  /, ''))).not_to include(announce)
+      expect(described_class.unscheduled_in("default: &default\n#{entry}\nproduction:\n  <<: *default\n")).not_to include(announce)
+    end
+  end
+
+  describe '.survey' do
+    around { |example| Dir.mktmpdir { |dir| @config = Pathname.new(dir) and example.run } }
+
+    let(:complete) { described_class.add_to('', described_class.list) }
+
+    it 'names config/recurring.yml as the schedule to complete when it is the only one' do
+      @config.join('recurring.yml').write(described_class.add_to('', described_class.list - [announce]))
+
+      expect(described_class.survey(@config)).to eq(missing: [announce], path: @config.join('recurring.yml'), checked: true)
+    end
+
+    it 'reads another scheduler\'s file for the jobs and never offers a file to write' do
+      # Rails generates config/recurring.yml for every new application, whatever runs its jobs.
+      @config.join('recurring.yml').write("production:\n  ping:\n    class: PingJob\n    schedule: every hour\n")
+      @config.join('schedule.yml').write(complete.sub('Spree::Publications::AnnounceJob', 'OtherJob'))
+
+      expect(described_class.survey(@config)).to eq(missing: [announce], path: nil, checked: true)
+    end
+
+    it 'says so when there is no schedule to read' do
+      hide_const('SolidQueue')
+
+      expect(described_class.survey(@config)).to eq(missing: described_class.list, path: nil, checked: false)
+    end
+  end
+
   describe '.add_to' do
     def tasks(schedule, environment = 'production')
       YAML.safe_load(schedule, aliases: true).fetch(environment)
@@ -84,6 +126,18 @@ RSpec.describe Spree::RecurringJobs do
         to eq(%w[announce_publications])
     end
 
+    it 'adds to a production section that carries an anchor' do
+      schedule = "production: &tasks\n  ping:\n    class: PingJob\n    schedule: every hour\nstaging: *tasks\n"
+
+      expect(tasks(described_class.add_to(schedule, [announce])).keys).to eq(%w[ping announce_publications])
+    end
+
+    it 'adds to the top of a file that lists its tasks without environments' do
+      schedule = "ping:\n  class: PingJob\n  schedule: every hour\n"
+
+      expect(YAML.safe_load(described_class.add_to(schedule, [announce])).keys).to eq(%w[ping announce_publications])
+    end
+
     it 'writes a command the way Solid Queue reads it' do
       expect(tasks(described_class.add_to('', [prune]))['prune_price_history']['command']).to eq(prune[:command])
     end
@@ -111,12 +165,27 @@ RSpec.describe Spree::RecurringJobs do
       expect(YAML.safe_load_file(@path)['production'].size).to eq(described_class.list.size)
     end
 
+    it 'completes a schedule that uses ERB, without running it' do
+      File.write(@path, "production:\n<% raise 'not run' if true %>\n  ping:\n    class: PingJob\n    schedule: <%= 'every hour' %>\n")
+
+      expect(described_class.install(@path)).to eq(described_class.list)
+      expect(File.read(@path)).to include("<% raise 'not run' if true %>")
+    end
+
     it 'leaves a file it cannot extend into valid YAML as it was' do
       broken = "production:\n  nightly_report: [unclosed\n"
       File.write(@path, broken)
 
       expect { described_class.install(@path) }.to raise_error(Psych::SyntaxError)
       expect(File.read(@path)).to eq(broken)
+    end
+
+    it 'leaves a file whose production tasks it would replace as it was' do
+      aliased = "default: &default\n  ping:\n    class: PingJob\n    schedule: every hour\nproduction: *default\n"
+      File.write(@path, aliased)
+
+      expect { described_class.install(@path) }.to raise_error(described_class::UnsupportedSchedule, /would change ping/)
+      expect(File.read(@path)).to eq(aliased)
     end
   end
 end

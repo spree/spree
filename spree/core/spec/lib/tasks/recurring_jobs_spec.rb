@@ -36,7 +36,7 @@ describe 'spree:install:recurring_jobs' do
   it 'says so when nothing is missing' do
     File.write(path, Spree::RecurringJobs.add_to('', Spree::RecurringJobs.list))
 
-    expect { task.invoke }.to output(/schedules every Spree job/).to_stdout
+    expect { task.invoke }.to output(/runs every Spree job/).to_stdout
   end
 
   it 'only lists what it would add on a dry run' do
@@ -44,7 +44,7 @@ describe 'spree:install:recurring_jobs' do
 
     stub_const('ENV', ENV.to_h.merge('DRY_RUN' => '1'))
 
-    expect { task.invoke }.to output(/lacks 1 scheduled job/).to_stdout
+    expect { task.invoke }.to output(/lacks 1 job/).to_stdout
     expect(File.read(path)).not_to include('Spree::Publications::AnnounceJob')
   end
 
@@ -53,8 +53,8 @@ describe 'spree:install:recurring_jobs' do
     allow(Rails.env).to receive(:local?).and_return(false)
 
     expect { task.invoke }.to raise_error(SystemExit).
-      and output(/lacks 1 scheduled job/).to_stdout.
-      and output(/lacks announce_publications.*in development, commit the file and deploy/).to_stderr
+      and output(/lacks 1 job/).to_stdout.
+      and output(%r{does not schedule announce_publications.*in development, commit config/recurring\.yml and deploy}).to_stderr
     expect(File.read(path)).not_to include('Spree::Publications::AnnounceJob')
   end
 
@@ -62,13 +62,37 @@ describe 'spree:install:recurring_jobs' do
     File.write(path, Spree::RecurringJobs.add_to('', Spree::RecurringJobs.list))
     allow(Rails.env).to receive(:local?).and_return(false)
 
-    expect { task.invoke }.to output(/schedules every Spree job/).to_stdout
+    expect { task.invoke }.to output(/runs every Spree job/).to_stdout
   end
 
-  it 'lists the jobs with their cron lines for an application on another scheduler' do
-    allow(Rails.application.config.active_job).to receive(:queue_adapter).and_return(:sidekiq)
+  context 'on another scheduler' do
+    before { File.write(@root.join('config', 'schedule.yml'), "ping:\n  cron: '* * * * *'\n  class: PingJob\n") }
 
-    expect { task.invoke }.to output(%r{no config/recurring\.yml.*Spree::Publications::AnnounceJob \(\*/5 \* \* \* \*\)}m).to_stdout
-    expect(path).not_to exist
+    it 'lists the jobs with their cron lines in development and writes nothing' do
+      expect { task.invoke }.to output(%r{Add these jobs to the scheduler.*Spree::Publications::AnnounceJob \(\*/5 \* \* \* \*\)}m).to_stdout
+      expect(path).not_to exist
+    end
+
+    it 'fails on a deployed server while its schedule lacks a job' do
+      allow(Rails.env).to receive(:local?).and_return(false)
+
+      expect { task.invoke }.to raise_error(SystemExit).
+        and output(/lacks/).to_stdout.
+        and output(/Add them to its schedule and deploy/).to_stderr
+    end
+
+    it 'passes once its schedule mentions every job' do
+      File.write(@root.join('config', 'schedule.yml'), Spree::RecurringJobs.add_to('', Spree::RecurringJobs.list))
+      allow(Rails.env).to receive(:local?).and_return(false)
+
+      expect { task.invoke }.to output(/runs every Spree job/).to_stdout
+    end
+  end
+
+  it 'lists the jobs and passes when there is no schedule it can read' do
+    hide_const('SolidQueue')
+    allow(Rails.env).to receive(:local?).and_return(false)
+
+    expect { task.invoke }.to output(/Add these jobs to the scheduler.*Spree::Publications::AnnounceJob/m).to_stdout
   end
 end

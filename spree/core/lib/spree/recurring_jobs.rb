@@ -12,6 +12,11 @@ module Spree
   module RecurringJobs
     ENVIRONMENT = 'production'.freeze
     WIDTH = 78
+    # Where other schedulers keep theirs: sidekiq-cron, sidekiq-scheduler, whenever.
+    OTHER_SCHEDULES = %w[schedule.yml sidekiq.yml schedule.rb].freeze
+
+    # Raised when adding the jobs as text would change a task the schedule already runs.
+    class UnsupportedSchedule < StandardError; end
 
     class << self
       # @return [Array<Hash>] every scheduled job, keyed by symbol
@@ -28,29 +33,68 @@ module Spree
         job[:class] || job[:mentions]
       end
 
-      # The jobs a schedule does not mention. A job left in the file as a
+      # The jobs a text does not mention. A job left in a schedule as a
       # comment counts as mentioned, so commenting one out keeps it out.
       #
-      # @param schedule [String] the text of a schedule file
+      # @param text [String]
       # @return [Array<Hash>]
-      def missing_from(schedule)
-        list.reject { |job| schedule.include?(signature(job)) }
+      def missing_from(text)
+        list.reject { |job| text.include?(signature(job)) }
+      end
+
+      # The jobs a config/recurring.yml does not schedule in production: a
+      # job another environment's section runs is still missing there.
+      #
+      # @param schedule [String] the text of the file
+      # @return [Array<Hash>]
+      def unscheduled_in(schedule)
+        missing_from(production_text(schedule))
+      end
+
+      # What an application's schedule lacks, and whether config/recurring.yml
+      # is the file to complete. An application on another scheduler keeps
+      # its schedule in a file of that scheduler, which is read for mentions
+      # but never written.
+      #
+      # @param config_dir [Pathname] the application's config directory
+      # @return [Hash] `:missing` jobs; `:path` of config/recurring.yml when
+      #   it is the schedule to complete, else nil; `:checked`, whether there
+      #   was any schedule to read
+      def survey(config_dir)
+        path = config_dir.join('recurring.yml')
+        others = OTHER_SCHEDULES.map { |name| config_dir.join(name) }.select(&:exist?)
+        elsewhere = others.map(&:read).join("\n")
+        unscheduled = path.exist? ? unscheduled_in(path.read) : list
+        solid_queue = others.empty? && (path.exist? || defined?(::SolidQueue).present?)
+
+        {
+          missing: unscheduled.reject { |job| elsewhere.include?(signature(job)) },
+          path: (path if solid_queue),
+          checked: path.exist? || others.any?
+        }
       end
 
       # Adds the jobs the file lacks to its production section, keeping the
       # rest of the file as it is, comments included. Creates the file when
-      # there is none. Writes nothing when the result would not parse.
+      # there is none. Writes nothing when the result would not parse, or
+      # would change a task production already runs.
       #
       # @param path [String, Pathname] the application's config/recurring.yml
       # @return [Array<Hash>] the jobs added
       # @raise [Psych::SyntaxError] when the file, with the jobs added, is not valid YAML
+      # @raise [UnsupportedSchedule] when the file's production section is not one text can be added to
       def install(path)
         schedule = File.exist?(path) ? File.read(path) : ''
-        missing = missing_from(schedule)
+        missing = unscheduled_in(schedule)
         return [] if missing.empty?
 
         completed = add_to(schedule, missing)
-        YAML.safe_load(completed, aliases: true)
+        changed = (production_tasks(schedule).to_a - production_tasks(parse(completed)).to_a).map(&:first)
+        if changed.any?
+          raise UnsupportedSchedule, "Adding the jobs to #{path} would change #{changed.to_sentence}. " \
+                                     "Add them by hand: #{missing.map { |job| signature(job) }.to_sentence}."
+        end
+
         File.write(path, completed)
         missing
       end
@@ -60,9 +104,12 @@ module Spree
       # @return [String] the schedule with the jobs at the end of its production section
       def add_to(schedule, jobs)
         lines = schedule.lines
-        taken = taken_keys(schedule)
-        entries = jobs.map { |job| entry(job, taken) }.join("\n")
-        section = lines.index { |line| line.match?(/\A#{ENVIRONMENT}:\s*(#.*)?$/) }
+        existing = production_tasks(schedule)
+        entries = jobs.map { |job| entry(job, existing.keys) }.join("\n")
+        section = lines.index { |line| line.match?(/\A#{ENVIRONMENT}:\s*(&\S+\s*)?(#.*)?$/) }
+        # Solid Queue reads a file with no section for the environment as one list of tasks.
+        flat = section.nil? && existing.any? && !schedule.match?(/^["']?#{ENVIRONMENT}["']?\s*:/)
+        return "#{schedule.rstrip}\n\n#{entries.gsub(/^  /, '')}" if flat
         return "#{schedule.rstrip}\n\n#{ENVIRONMENT}:\n#{entries}".lstrip if section.nil?
 
         stop = section_end(lines, section)
@@ -82,11 +129,35 @@ module Spree
         stop
       end
 
-      def taken_keys(schedule)
-        parsed = YAML.safe_load(schedule, aliases: true)
-        parsed.is_a?(Hash) && parsed[ENVIRONMENT].is_a?(Hash) ? parsed[ENVIRONMENT].keys : []
-      rescue Psych::SyntaxError
-        []
+      # Solid Queue renders the file as ERB before reading it. The tags are
+      # taken out rather than run: completing a schedule must not execute it.
+      def parse(schedule)
+        YAML.safe_load(schedule.gsub(/<%.*?%>/m, ''), aliases: true, permitted_classes: [Symbol, Date, Time])
+      end
+
+      # The text that decides what production runs: its section, comments
+      # included, or the whole file when it has no section or the section
+      # borrows tasks from another through an alias.
+      def production_text(schedule)
+        lines = schedule.lines
+        section = lines.index { |line| line.match?(/\A#{ENVIRONMENT}:/) }
+        return schedule if section.nil?
+
+        stop = ((section + 1)...lines.size).find { |index| lines[index].match?(/\A[^\s#]/) } || lines.size
+        text = lines[section...stop].join
+        text.match?(/(<<:|:)\s*\*\S/) ? schedule : text
+      end
+
+      # The tasks production runs, the way Solid Queue reads them: the
+      # production section, or the tasks at the top of a file that has none.
+      def production_tasks(schedule)
+        parsed = schedule.is_a?(String) ? parse(schedule) : schedule
+        return {} unless parsed.is_a?(Hash)
+
+        tasks = parsed.key?(ENVIRONMENT) ? parsed[ENVIRONMENT] : parsed.select { |_key, task| task.is_a?(Hash) && task.key?('schedule') }
+        tasks.is_a?(Hash) ? tasks : {}
+      rescue Psych::Exception
+        {}
       end
 
       def entry(job, taken)
@@ -97,8 +168,8 @@ module Spree
       end
 
       def comment(description)
-        description.split.each_with_object(['  #']) do |word, wrapped|
-          wrapped << '  #' if wrapped.last.length + word.length + 1 > WIDTH
+        description.split.each_with_object([+'  #']) do |word, wrapped|
+          wrapped << +'  #' if wrapped.last.length + word.length + 1 > WIDTH
           wrapped.last << " #{word}"
         end
       end
