@@ -7,6 +7,7 @@ import {
   extensionSubmitValues,
   GeneralCard,
   InventoryCard,
+  MarketAvailabilityCard,
   MediaCard,
   mapSpreeErrorsToForm,
   mediaToFormValues,
@@ -367,6 +368,7 @@ function ProductForm({ product }: { product: Product }) {
                 }
               />
               <PublishingCard form={form} />
+              <MarketAvailabilityCard form={form} />
               <CategorizationCard form={form} />
               <TaxCard form={form} />
               <SEOCard form={form} product={product} />

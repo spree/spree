@@ -8,6 +8,7 @@ import {
   GeneralCard,
   InventoryCard,
   isPlaceholderDefaultVariant,
+  MarketAvailabilityCard,
   MediaCard,
   mapSpreeErrorsToForm,
   newProductFormDefaults,
@@ -250,6 +251,7 @@ function NewProductPage() {
             <>
               <StatusCard form={form} />
               <PublishingCard form={form} seedDefaultChannel />
+              <MarketAvailabilityCard form={form} />
               <CategorizationCard form={form} />
               <TaxCard form={form} />
               <SEOCard form={form} />

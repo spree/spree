@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test'
 import { gotoIndex, login } from './helpers'
-import { PRODUCTS_PATH, publishingCard } from './products-helpers'
+import { marketsCard, PRODUCTS_PATH } from './products-helpers'
 
 // The seeded store has a EUR market named "Europe" beside its default US one
 // (see global-setup.ts).
@@ -16,7 +16,7 @@ async function createProduct(page: Page, storeId: string, name: string): Promise
 }
 
 async function chooseMode(page: Page, mode: RegExp): Promise<void> {
-  await publishingCard(page)
+  await marketsCard(page)
     .getByRole('combobox', { name: /^sold in$/i })
     .click()
   await page.getByRole('option', { name: mode }).click()
@@ -27,7 +27,7 @@ test.describe('product market availability', () => {
     const creds = await login(page)
     await createProduct(page, creds.store_id, `E2E Market Exclusion ${Date.now()}`)
 
-    const card = publishingCard(page)
+    const card = marketsCard(page)
     await expect(card.getByText(/customers in every market can see and buy/i)).toBeVisible()
 
     await chooseMode(page, /^all markets except/i)
@@ -39,7 +39,7 @@ test.describe('product market availability', () => {
     })
 
     await page.reload()
-    const reloaded = publishingCard(page)
+    const reloaded = marketsCard(page)
     await expect(reloaded.getByRole('combobox', { name: /^sold in$/i })).toHaveText(
       /all markets except/i,
       { timeout: 15_000 },
@@ -53,11 +53,11 @@ test.describe('product market availability', () => {
 
     await chooseMode(page, /^only in/i)
     await page.getByRole('button', { name: /save product/i }).click()
-    await expect(publishingCard(page).getByText(/must name at least one market/i)).toBeVisible()
+    await expect(marketsCard(page).getByText(/must name at least one market/i)).toBeVisible()
 
     // Nothing was saved: the product still sells everywhere.
     await page.reload()
-    await expect(publishingCard(page).getByRole('combobox', { name: /^sold in$/i })).toHaveText(
+    await expect(marketsCard(page).getByRole('combobox', { name: /^sold in$/i })).toHaveText(
       /^all markets$/i,
       { timeout: 15_000 },
     )

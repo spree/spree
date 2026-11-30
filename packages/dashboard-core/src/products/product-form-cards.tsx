@@ -1346,12 +1346,8 @@ export function CategorizationCard({ form }: FormCardProps) {
  * other two modes name markets to leave out or keep to. A market that
  * excludes the product hides it everywhere, its own page included
  * (docs/plans/6.1-product-market-availability.md).
- *
- * A section rather than a card, so the operator's dashboard can show it in
- * one Availability card beside channel publishing. Renders nothing for a
- * panel whose client registers no markets.
  */
-export function MarketAvailabilitySection({ form }: FormCardProps) {
+function MarketAvailabilityFields({ form }: FormCardProps) {
   const { t } = useTranslation()
   const client = getApiClient()
   const { data: marketsData } = useMarkets()
@@ -1424,7 +1420,10 @@ export function MarketAvailabilitySection({ form }: FormCardProps) {
   )
 }
 
-/** The Markets section on a card of its own, for a panel with no channel publishing. */
+/**
+ * The Markets card, shared by the operator's dashboard and the seller panel.
+ * Renders nothing for a panel whose client registers no markets.
+ */
 export function MarketAvailabilityCard({ form }: FormCardProps) {
   const { t } = useTranslation()
   const client = getApiClient()
@@ -1439,7 +1438,7 @@ export function MarketAvailabilityCard({ form }: FormCardProps) {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <MarketAvailabilitySection form={form} />
+        <MarketAvailabilityFields form={form} />
       </CardContent>
     </Card>
   )

@@ -185,6 +185,7 @@ export const customFieldsCard = (page: Page) => card(page, /^Custom fields$/)
 export const inventoryCard = (page: Page) => card(page, /^Inventory$/)
 export const pricesCard = (page: Page) => card(page, /^Prices$/)
 export const publishingCard = (page: Page) => card(page, /^Publishing$/)
+export const marketsCard = (page: Page) => card(page, /^Markets$/)
 
 /**
  * DataGrid `<MoneyCell>` and `<NumberCell>` render `<input readonly>` until
