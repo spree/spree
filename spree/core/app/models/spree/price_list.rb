@@ -11,6 +11,12 @@ module Spree
 
     canonical_decimals :price_adjustment_percentage, places: 3
 
+    # Membership events, declared here because a price list has no join model
+    # to declare them on: it prices a product when it carries price rows for
+    # that product's variants.
+    publishes_events 'price_list_product.created', 'price_list_product.deleted',
+                     serializer: 'Spree::Api::V3::PriceListProductSerializer'
+
     MATCH_POLICIES = %w[all any].freeze
 
     # The owning agreement, or nil for a standalone list. An owned list is
@@ -358,10 +364,13 @@ module Spree
 
       return if prices_to_insert.empty?
 
+      members_before = member_product_ids(product_ids)
+
       # Use upsert_all with on_duplicate: :skip to handle race conditions.
       # Placeholders charge nothing, so the variants are not touched.
       Spree::Price.upsert_all(prices_to_insert, on_duplicate: :skip)
       touch
+      publish_membership_events(member_product_ids(product_ids) - members_before, 'created')
     end
 
     # Removes products from the list. Hard-deletes their prices so the
@@ -382,11 +391,14 @@ module Spree
       removed_prices = prices.where(variant_id: variant_ids)
       priced_variant_ids = removed_prices.where.not(amount: nil).distinct.pluck(:variant_id)
 
+      removed_product_ids = member_product_ids(product_ids)
+
       # Use delete_all for hard delete - this bypasses acts_as_paranoid
       # which is required for the unique index to work when re-adding products
       removed_prices.delete_all
       touch_variants(priced_variant_ids)
       touch
+      publish_membership_events(removed_product_ids, 'deleted')
     end
 
     # Bulk update prices using upsert_all for performance
@@ -451,6 +463,31 @@ module Spree
     end
 
     private
+
+    # Which of the given products this list prices
+    # @param product_ids [Array<Integer>] raw product PKs
+    # @return [Array<Integer>]
+    def member_product_ids(product_ids)
+      Spree::Variant.where(product_id: product_ids).
+        where(id: prices.select(:variant_id)).distinct.pluck(:product_id)
+    end
+
+    def publish_membership_events(product_ids, action)
+      return if product_ids.blank?
+
+      name = "price_list_product.#{action}"
+
+      # verifying here as well, to avoid unnecessary iteration and building payload
+      Spree::Events.catalog.verify_declared!(name)
+      # Checked here, not below because of Catalog's `Spree::Events.disable`
+      return unless Spree::Events.enabled?
+
+      ActiveRecord.after_all_transactions_commit do
+        product_ids.each do |product_id|
+          publish_event(name, event_payload_for(name, product_id: product_id))
+        end
+      end
+    end
 
     # The deepest band this quantity reaches, or nil when it reaches none.
     # Read off the loaded association so pricing a page of variants against
