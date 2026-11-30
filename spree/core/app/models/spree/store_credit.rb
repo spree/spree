@@ -184,21 +184,8 @@ module Spree
     end
 
     def void(authorization_code, options = {})
-      if auth_event = store_credit_events.find_by(action: AUTHORIZE_ACTION, authorization_code: authorization_code)
-        # Already released: a second void must not free the authorization, or
-        # hand a gift card its money, twice.
-        return true if store_credit_events.exists?(action: VOID_ACTION, authorization_code: authorization_code)
-
-        transaction do
-          update!(
-            action: VOID_ACTION,
-            action_amount: auth_event.amount,
-            action_authorization_code: authorization_code,
-            action_originator: options[:action_originator],
-            amount_authorized: amount_authorized - auth_event.amount
-          )
-          return_to_gift_card(auth_event.amount)
-        end
+      if store_credit_events.exists?(action: AUTHORIZE_ACTION, authorization_code: authorization_code)
+        release_uncaptured(authorization_code, action_originator: options[:action_originator])
         true
       else
         errors.add(:base, :unable_to_void, auth_code: authorization_code,
@@ -281,28 +268,34 @@ module Spree
       captured - credited
     end
 
-    # Releases what an authorization still holds once its captures and voids
-    # are counted — a capture for less than was authorized leaves the rest
-    # held otherwise. Gift card money released this way returns to the card.
+    # Releases what an authorization still holds once its captures and earlier
+    # releases are counted — so a second void, or a void after a capture for
+    # less than was authorized, frees only what is really still held. Gift
+    # card money released this way returns to the card.
     #
     # @param authorization_code [String]
-    # @return [void]
-    def release_uncaptured(authorization_code)
+    # @param up_to [BigDecimal, nil] release at most this much — one order's
+    #   share of an authorization shared by a split checkout
+    # @param action_originator [Object, nil]
+    # @return [BigDecimal] the amount released
+    def release_uncaptured(authorization_code, up_to: nil, action_originator: nil)
       events = store_credit_events.where(authorization_code: authorization_code)
       held = events.where(action: AUTHORIZE_ACTION).sum(:amount) -
              events.where(action: [CAPTURE_ACTION, VOID_ACTION]).sum(:amount)
-      held = [held, amount_authorized].min
-      return unless held.positive?
+      released = [held, amount_authorized, up_to].compact.min
+      return BigDecimal('0') unless released.positive?
 
       transaction do
         update!(
           action: VOID_ACTION,
-          action_amount: held,
+          action_amount: released,
           action_authorization_code: authorization_code,
-          amount_authorized: amount_authorized - held
+          action_originator: action_originator,
+          amount_authorized: amount_authorized - released
         )
-        return_to_gift_card(held)
+        return_to_gift_card(released)
       end
+      released
     end
 
     # Store credit issued by Spree::GiftCards::Apply to spend a gift card. Its

@@ -102,6 +102,34 @@ RSpec.describe Spree::Orders::Cancel, 'an order placed in a split checkout' do
                                        amount: 100, authorization_code: payment.response_code)
     end
 
+    context 'when the shares were only authorized' do
+      let(:store_credit) do
+        create(:store_credit, store: store, customer: nil, amount: 100, amount_authorized: 100, originator: gift_card)
+      end
+      let(:payment) do
+        allow_any_instance_of(Spree::PaymentMethod::StoreCredit).to receive(:available_for_order?).and_return(true)
+        create(:store_credit_payment, order: nil, cart: nil, order_group: group, source: store_credit, amount: 100,
+                                      status: 'pending', response_code: '1-SC-20141111111111')
+      end
+      let!(:seller_split) { create(:payment_split, payment: payment, order: seller_order, authorized_amount: 40, captured_amount: 0) }
+      let!(:first_party_split) do
+        create(:payment_split, payment: payment, order: first_party_order, authorized_amount: 60, captured_amount: 0)
+      end
+
+      before do
+        Spree::StoreCreditEvent.where(store_credit: store_credit).delete_all
+        create(:store_credit_auth_event, store_credit: store_credit, amount: 100, authorization_code: payment.response_code)
+      end
+
+      it 'releases only this order’s part of the hold, back to the card' do
+        described_class.call(order: seller_order)
+
+        expect(store_credit.reload.amount_authorized).to eq(60)
+        expect(gift_card.reload.amount_used).to eq(60)
+        expect(payment.reload).to be_pending
+      end
+    end
+
     it 'returns this order’s share to the card without refund_payments' do
       described_class.call(order: seller_order)
 
@@ -123,6 +151,15 @@ RSpec.describe Spree::Orders::Cancel, 'an order placed in a split checkout' do
 
       expect(Spree::Refund.where(order_id: first_party_order.id)).to be_empty
       expect(first_party_split.reload.captured_amount).to eq(60)
+    end
+
+    # A refund still waiting on the provider already holds part of the share.
+    it 'gives back only what a refund waiting on the provider has not claimed' do
+      create(:refund, :requested, payment: payment, order: seller_order, amount: 10)
+
+      described_class.call(order: seller_order, refund_payments: true)
+
+      expect(Spree::Refund.where(order_id: seller_order.id).not_failed.sum(:amount)).to eq(40)
     end
 
     it 'honours an explicit smaller amount' do

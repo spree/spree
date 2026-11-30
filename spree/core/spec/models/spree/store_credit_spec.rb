@@ -447,7 +447,7 @@ describe Spree::StoreCredit, type: :model do
     end
 
     let(:auth_code) { '1-SC-20141111111111' }
-    let(:store_credit) { create(:store_credit, amount_used: 150.0) }
+    let(:store_credit) { create(:store_credit, amount_used: 140.0, amount_authorized: 10.0) }
     let(:originator) { nil }
 
     context 'no event found for auth_code' do

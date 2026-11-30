@@ -289,6 +289,16 @@ describe Spree::PaymentMethod::StoreCredit do
         expect(store_credit.reload.amount_used).to eq(0)
       end
 
+      # A credit to a new allocation records its event under the same code;
+      # the cancel must still find the store credit that was captured.
+      it 'gives back the rest of a capture partly refunded to a new allocation' do
+        Spree::Config[:credit_to_new_allocation] = true
+        store_credit.credit(4.0, auth_code, store_credit.currency)
+
+        expect(subject.success?).to be true
+        expect(Spree::StoreCredit.where.not(id: store_credit.id).sum(:amount)).to eq(captured_amount)
+      end
+
       it 'succeeds without crediting again once the whole capture was refunded' do
         store_credit.credit(captured_amount, auth_code, store_credit.currency)
 
