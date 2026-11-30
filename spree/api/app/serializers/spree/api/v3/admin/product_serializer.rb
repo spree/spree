@@ -18,16 +18,22 @@ module Spree
                    delivery_profile_id: [:string, nullable: true],
                    seller_name: [:string, nullable: true],
                    total_on_hand: [:number, nullable: true],
+                   market_availability: [:string, enum: Spree::Product::MARKET_AVAILABILITY_MODES, enum_type_name: 'ProductMarketAvailability'],
+                   market_ids: [:string, multi: true],
                    price: ['Price', nullable: true],
                    deleted_at: [:string, nullable: true],
                    metadata: 'Record<string, unknown>',
-                   submission: ['ProductSubmission', nullable: true]
+                   submission: ['ProductSubmission', nullable: true],
+                   collection_ids: [:string, multi: true, comment: 'Collections the product is hand-picked into; rule memberships are left out.']
 
           attributes :status,
                      :metadata, deleted_at: :iso8601,
                      created_at: :iso8601, updated_at: :iso8601
 
           prefixed_id_attributes :delivery_profile
+
+          attribute :market_availability, &:market_availability_mode
+          attribute :market_ids, &:market_availability_prefixed_market_ids
 
           # The live row in the review trail: who submitted, who decided,
           # when, and what the seller was told. Expanded rather than always
@@ -116,8 +122,17 @@ module Spree
                resource: proc { Spree.api.admin_collection_serializer },
                if: proc { expand?('collections') }
 
+          attribute :collection_ids do |product|
+            product.hand_picked_collection_ids.map { |id| Spree::Collection.prefixed_id_for(id) }
+          end
+
           expandable_custom_fields admin: true
 
+          many :publications,
+               resource: proc { Spree.api.admin_product_publication_serializer },
+               if: proc { expand?('publications') }
+
+          typelize product_publications: ['ProductPublication', multi: true, optional: true, deprecated: 'Use `publications`. Removed in 6.6.']
           many :product_publications,
                resource: proc { Spree.api.admin_product_publication_serializer },
                if: proc { expand?('product_publications') }

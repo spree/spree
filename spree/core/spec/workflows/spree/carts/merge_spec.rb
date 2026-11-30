@@ -23,6 +23,37 @@ RSpec.describe Spree::Carts::Merge do
       expect { other_cart.reload }.to raise_error(ActiveRecord::RecordNotFound)
     end
 
+    it "carries the drained cart's checkout answers, and the newer answer to the same field wins" do
+      delivery_date = create(:custom_field_definition, :for_order, store: store, key: 'delivery_date', storefront_writable: true)
+      gift_message = create(:custom_field_definition, :for_order, store: store, key: 'gift_message', storefront_writable: true)
+      delivery_slot = create(:custom_field_definition, :for_order, store: store, key: 'delivery_slot', storefront_writable: true)
+      cart.set_custom_field(delivery_date, 'Friday').update_columns(updated_at: 2.weeks.ago)
+      cart.set_custom_field(delivery_slot, 'Morning')
+      other_cart.set_custom_field(delivery_date, 'Monday')
+      other_cart.set_custom_field(delivery_slot, 'Evening').update_columns(updated_at: 2.weeks.ago)
+      other_cart.set_custom_field(gift_message, 'Happy birthday')
+      other_cart.line_items.create!(variant: variant, quantity: 1, currency: other_cart.currency)
+
+      described_class.call(cart: cart, other_cart: other_cart)
+
+      values = cart.reload.custom_fields.to_h { |field| [field.key, field.value] }
+      expect(values).to eq('delivery_date' => 'Monday', 'delivery_slot' => 'Morning', 'gift_message' => 'Happy birthday')
+    end
+
+    it 'keeps when a carried answer was given, so a later merge still keeps the newer one' do
+      delivery_date = create(:custom_field_definition, :for_order, store: store, key: 'delivery_date', storefront_writable: true)
+      other_cart.set_custom_field(delivery_date, 'Friday').update_columns(updated_at: 2.weeks.ago)
+      other_cart.line_items.create!(variant: variant, quantity: 1, currency: other_cart.currency)
+      third_cart = create(:cart, store: store)
+      third_cart.set_custom_field(delivery_date, 'Monday').update_columns(updated_at: 1.week.ago)
+      third_cart.line_items.create!(variant: variant, quantity: 1, currency: third_cart.currency)
+
+      described_class.call(cart: cart, other_cart: other_cart)
+      described_class.call(cart: cart.reload, other_cart: third_cart)
+
+      expect(cart.reload.custom_fields.to_h { |field| [field.key, field.value] }).to eq('delivery_date' => 'Monday')
+    end
+
     it 'moves a non-matching item across' do
       other_variant = create(:variant)
       cart.line_items.create!(variant: variant, quantity: 1, currency: cart.currency)

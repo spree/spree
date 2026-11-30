@@ -3,7 +3,7 @@ require 'spec_helper'
 RSpec.describe Spree::Api::V3::ProductCollectionSerializer do
   let(:product) { create(:product) }
   let(:collection) { create(:collection) }
-  let(:product_collection) { Spree::ProductCollection.create!(product: product, collection: collection) }
+  let(:product_collection) { Spree::ProductCollection.create!(product: product, collection: collection, source: 'manual') }
 
   subject(:payload) { described_class.new(product_collection).to_h }
 
@@ -27,12 +27,5 @@ RSpec.describe Spree::Api::V3::ProductCollectionSerializer do
 
     expect(payload['product_id']).to eq(product.prefixed_id)
     expect(payload['collection_id']).to eq(collection.prefixed_id)
-  end
-
-  it 'leaves an id nil when the column holds nothing' do
-    payload = described_class.new(Spree::ProductCollection.new).to_h
-
-    expect(payload['product_id']).to be_nil
-    expect(payload['collection_id']).to be_nil
   end
 end

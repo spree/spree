@@ -242,7 +242,7 @@ module Spree
         def category_filter
           return nil if @category.nil?
 
-          children = @category.children.order(:lft).to_a
+          children = @category.children.published_on(Spree::Current.channel).order(:lft).to_a
           return nil if children.empty?
 
           counts = product_counts_by_child_category(children)

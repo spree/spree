@@ -148,6 +148,7 @@ en:
         discontinue_on: Discontinue On
         less_than: Less than
         make_active_at: Make Active At
+        market_ids: Markets
         master_price: Master Price
         more_than: More than
         name: Name
@@ -285,10 +286,22 @@ en:
           attributes:
             parent:
               must_belong_to_same_store: must belong to the same store
+        spree/category_publication:
+          attributes:
+            unpublished_at:
+              must_be_after_published_at: must be after published date
         spree/classification:
           attributes:
             taxon_id:
               already_linked: is already linked to this product
+        spree/collection_exclusion:
+          attributes:
+            product:
+              hand_picked: is hand-picked into this collection. Remove it from the collection instead.
+        spree/collection_publication:
+          attributes:
+            unpublished_at:
+              must_be_after_published_at: must be after published date
         spree/company:
           attributes:
             base:
@@ -406,6 +419,8 @@ en:
               status_decided_by_review: A product in review changes status by being approved or sent back, not by editing it.
             discontinue_on:
               invalid_date_range: must be later than available date
+            market_ids:
+              market_required: must name at least one market when the product is not sold in all markets
         spree/product_publication:
           attributes:
             unpublished_at:
@@ -719,6 +734,7 @@ en:
       delivery_unavailable: "%{li_name} cannot be delivered to the selected address"
       discontinued: "%{li_name} was removed because it was discontinued"
       invalid_price: Price must be a non-negative number
+      not_available_in_market: "%{li_name} is not available in %{market}. Remove it to continue."
       not_orderable: "%{li_name} is not available to order. Remove it to continue."
       out_of_stock: "%{li_name} was removed because it was sold out"
       price_override_not_allowed: Prices cannot be changed on a placed order — use fees or discounts instead
@@ -735,6 +751,7 @@ en:
     channels: Sales channels
     checkout: Checkout
     checkout_requirements:
+      custom_field_required: "%{label} is required"
       delivery_method_required: Select a delivery method for all fulfillments
       email_required: Email address is required
       line_items_required: Add at least one item to your cart
@@ -742,18 +759,40 @@ en:
       payment_method_unavailable: "%{name} is no longer available for this order. Choose another payment method"
       payment_required: Add a payment method
       po_number_required: A purchase order number is required for this account
+      ship_address_outside_market: This order cannot be shipped to %{country}. Choose another shipping address.
       ship_address_required: Shipping address is required
     city: City
     collection_rule_types:
       available_on:
         description: Products published within the last N days
         name: Recently published
+      category:
+        description: Products in a category, optionally including its subcategories
+        name: Category
+      custom_field:
+        description: Products whose custom field matches a value
+        name: Custom field
+      in_stock:
+        description: Products with a variant that can be sold now
+        name: In stock
+      price:
+        description: Products with a variant priced above or below an amount
+        name: Price
+      product_type:
+        description: Products of a product type
+        name: Product type
       sale:
         description: Products currently discounted below their compare-at price
         name: On sale
+      seller:
+        description: Products a marketplace seller lists
+        name: Seller
       tag:
         description: Products carrying a matching tag
         name: Tag
+      title:
+        description: Products whose name matches a text
+        name: Title
     color_code: Color Code
     commission_rule_types:
       category_rule:
@@ -860,10 +899,12 @@ en:
         item_total_more_than: This coupon code can't be applied to orders higher than %{amount}.
         item_total_more_than_or_equal: This coupon code can't be applied to orders higher than or equal to %{amount}.
         limit_once_per_user: This coupon code can only be used once per user.
+        missing_collection: You need to add a product from all applicable collections before applying this coupon code.
         missing_product: This coupon code can't be applied because you don't have all of the necessary products in your cart.
         missing_taxon: You need to add a product from all applicable categories before applying this coupon code.
         no_applicable_products: You need to add an applicable product before applying this coupon code.
         no_matching_channel: This coupon code is not eligible for this sales channel.
+        no_matching_collections: You need to add a product from an applicable collection before applying this coupon code.
         no_matching_market: This coupon code is not eligible in your market.
         no_matching_taxons: You need to add a product from an applicable category before applying this coupon code.
         no_user_or_email_specified: You need to login or provide your email before applying this coupon code.
@@ -895,18 +936,23 @@ en:
         coupon_code_frozen_after_completion: coupon codes cannot be changed on a completed order — add a manual discount instead
         custom_field_after_max: must be on or before %{bound}
         custom_field_before_min: must be on or after %{bound}
+        custom_field_blank: can't be blank
         custom_field_choice_not_offered: includes %{value}, which is not one of this field's choices
         custom_field_definition_mismatch: must match custom field definition
         custom_field_greater_than_max: must be less than or equal to %{bound}
         custom_field_invalid_date: must be a date in the YYYY-MM-DD format
         custom_field_invalid_date_time: must be a date and time in the ISO 8601 format
         custom_field_less_than_min: must be greater than or equal to %{bound}
+        custom_field_named_twice: was given more than once in this request
+        custom_field_not_storefront_writable: is not a custom field you can fill in
         custom_field_regex_mismatch: does not match the required format
+        custom_field_resource_not_storefront_writable: is available only for order and customer fields
         custom_field_single_choice_only: allows only one choice
         custom_field_sortable_single_choice_only: is not supported for a choice field that allows several values
         custom_field_too_long: is too long (maximum is %{bound} characters)
         custom_field_too_short: is too short (minimum is %{bound} characters)
         custom_field_type_cannot_change: cannot be changed once the custom field definition is created — create a new definition instead
+        custom_field_type_not_storefront_writable: is not available for JSON and rich text fields
         custom_field_validation_choices_invalid: must be a list of choices, each with a value and a label
         custom_field_validation_choices_not_unique: must not repeat a choice value
         custom_field_validation_choices_required: must list at least one choice
@@ -917,6 +963,8 @@ en:
         custom_field_validation_not_a_boolean: "%{rule} must be true or false"
         custom_field_validation_unknown_rule: "%{rules} does not apply to this field type"
         custom_field_validations_not_an_object: must be an object of rules
+        custom_field_writable_requires_visible: requires the field to be visible on the storefront
+        custom_field_wrong_shape: is not a value this field accepts
         delivery_zone_not_in_origin_group: must belong to the delivery method's origin group
         delivery_zone_not_in_profile: must belong to the delivery method's delivery profile
         delivery_zone_postal_definition_required: postal code member requires a prefix or a from/to range
@@ -1303,6 +1351,9 @@ en:
       channel:
         description: Limit to orders placed through specified channel(s)
         name: Channel(s)
+      collection:
+        description: Order includes products in specified collections
+        name: Collections
       country:
         description: Limit to orders with shipping address in a specific country
         name: Country
@@ -1341,6 +1392,7 @@ en:
       errors:
         already_closed: This purchase order has already been received or cancelled
         already_receiving: A delivery has already been booked against this purchase order, so it cannot go back to draft
+        destination_location_deleted: The destination warehouse has been deleted — cancel the purchase order instead
         invalid_receipt_quantity: The quantities for %{variant} cannot be negative
         item_not_on_document: One of the lines does not belong to this purchase order
         must_have_variant: You must add at least one variant
@@ -1841,6 +1893,7 @@ en:
     stock_transfer:
       errors:
         already_closed: This transfer has already been completed or cancelled
+        destination_location_deleted: The destination warehouse has been deleted — cancel the transfer instead
         in_transit_resolution_required: Choose whether the units come back to the source warehouse or are written off
         invalid_receipt_quantity: The quantities for %{variant} cannot be negative
         item_not_on_document: One of the lines does not belong to this transfer
@@ -1856,6 +1909,8 @@ en:
         only_draft_can_be_deleted: Only a draft transfer can be deleted — cancel it instead
         repeated_item: "%{variant} was listed more than once. Send one entry per line, with what this delivery brought"
         same_location: cannot be the same as the destination location
+        source_location_deleted: The source warehouse has been deleted — write the units off instead
+        source_location_deleted_before_shipping: The source warehouse has been deleted — cancel the transfer instead
         variants_unavailable: Some variants are not available on %{stock}
     store: Store
     store_credit:

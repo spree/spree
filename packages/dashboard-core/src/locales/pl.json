@@ -637,6 +637,11 @@
       "code": {
         "label": "Kod"
       },
+      "collection_rule": {
+        "value": {
+          "label": "Wartość"
+        }
+      },
       "company": {
         "label": "Firma"
       },
@@ -908,6 +913,23 @@
         },
         "make_active_at": {
           "label": "Aktywuj o"
+        },
+        "market_availability": {
+          "help": {
+            "all": "Klienci na wszystkich rynkach mogą zobaczyć i kupić ten produkt.",
+            "all_except": "Ukryty wszędzie dla klientów z poniższych rynków, także na własnej stronie produktu.",
+            "only": "Tylko klienci z poniższych rynków mogą zobaczyć i kupić ten produkt."
+          },
+          "label": "Sprzedawany w",
+          "options": {
+            "all": "Wszystkie rynki",
+            "all_except": "Wszystkie rynki oprócz…",
+            "only": "Tylko w…"
+          }
+        },
+        "market_ids": {
+          "label": "Rynki",
+          "placeholder": "Wybierz rynki"
         },
         "name": {
           "label": "Nazwa",
@@ -1326,6 +1348,9 @@
           "in_stock_short": "W magazynie",
           "on_backorder": "Na zamówienie",
           "out_of_stock": "Brak w magazynie"
+        },
+        "market_availability": {
+          "title": "Rynki"
         },
         "media_empty": "Brak multimediów.",
         "media_upload": "Prześlij multimedia",
@@ -2014,6 +2039,34 @@
         "tag": {
           "name": "Tag",
           "description": "Produkty z pasującym tagiem"
+        },
+        "category": {
+          "name": "Kategoria",
+          "description": "Produkty z kategorii, opcjonalnie z podkategoriami"
+        },
+        "product_type": {
+          "name": "Typ produktu",
+          "description": "Produkty danego typu"
+        },
+        "price": {
+          "name": "Cena",
+          "description": "Produkty z wariantem droższym lub tańszym niż kwota"
+        },
+        "in_stock": {
+          "name": "Na stanie",
+          "description": "Produkty z wariantem dostępnym do sprzedaży"
+        },
+        "title": {
+          "name": "Tytuł",
+          "description": "Produkty, których nazwa pasuje do tekstu"
+        },
+        "seller": {
+          "name": "Sprzedawca",
+          "description": "Produkty wystawione przez sprzedawcę"
+        },
+        "custom_field": {
+          "name": "Pole niestandardowe",
+          "description": "Produkty, których pole niestandardowe pasuje do wartości"
         }
       },
       "commission_rule": {
@@ -2192,6 +2245,10 @@
         "product": {
           "name": "Produkt(y)",
           "description": "Zamówienie zawiera określone produkty"
+        },
+        "collection": {
+          "name": "Kolekcje",
+          "description": "Zamówienie zawiera produkty z wybranych kolekcji"
         }
       },
       "seller_requirement": {

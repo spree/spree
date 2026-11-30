@@ -634,6 +634,11 @@
       "code": {
         "label": "Code"
       },
+      "collection_rule": {
+        "value": {
+          "label": "Value"
+        }
+      },
       "company": {
         "label": "Company"
       },
@@ -905,6 +910,23 @@
         },
         "make_active_at": {
           "label": "Make active at"
+        },
+        "market_availability": {
+          "help": {
+            "all": "Customers in every market can see and buy this product.",
+            "all_except": "Hidden from customers in the markets below, everywhere — including its own page.",
+            "only": "Only customers in the markets below can see and buy this product."
+          },
+          "label": "Sold in",
+          "options": {
+            "all": "All markets",
+            "all_except": "All markets except…",
+            "only": "Only in…"
+          }
+        },
+        "market_ids": {
+          "label": "Markets",
+          "placeholder": "Choose markets"
         },
         "name": {
           "label": "Name",
@@ -1323,6 +1345,9 @@
           "in_stock_short": "In stock",
           "on_backorder": "On backorder",
           "out_of_stock": "Out of stock"
+        },
+        "market_availability": {
+          "title": "Markets"
         },
         "media_empty": "No media yet.",
         "media_upload": "Upload media",
@@ -1983,6 +2008,34 @@
         "tag": {
           "name": "Tag",
           "description": "Products carrying a matching tag"
+        },
+        "category": {
+          "name": "Category",
+          "description": "Products in a category, optionally including its subcategories"
+        },
+        "product_type": {
+          "name": "Product type",
+          "description": "Products of a product type"
+        },
+        "price": {
+          "name": "Price",
+          "description": "Products with a variant priced above or below an amount"
+        },
+        "in_stock": {
+          "name": "In stock",
+          "description": "Products with a variant that can be sold now"
+        },
+        "title": {
+          "name": "Title",
+          "description": "Products whose name matches a text"
+        },
+        "seller": {
+          "name": "Seller",
+          "description": "Products a marketplace seller lists"
+        },
+        "custom_field": {
+          "name": "Custom field",
+          "description": "Products whose custom field matches a value"
         }
       },
       "commission_rule": {
@@ -2161,6 +2214,10 @@
         "product": {
           "name": "Product(s)",
           "description": "Order includes specified product(s)"
+        },
+        "collection": {
+          "name": "Collections",
+          "description": "Order includes products in specified collections"
         }
       },
       "seller_requirement": {

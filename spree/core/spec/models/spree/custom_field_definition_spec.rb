@@ -50,6 +50,18 @@ RSpec.describe Spree::CustomFieldDefinition, type: :model do
     end
   end
 
+  describe 'collection_condition validation' do
+    it 'allows product text, number and boolean fields' do
+      expect(build(:custom_field_definition, :number_field, collection_condition: true)).to be_valid
+      expect(build(:custom_field_definition, :boolean_field, collection_condition: true)).to be_valid
+    end
+
+    it 'refuses other field types and resources' do
+      expect(build(:custom_field_definition, :json_field, collection_condition: true)).not_to be_valid
+      expect(build(:custom_field_definition, resource_type: 'Spree::Customer', collection_condition: true)).not_to be_valid
+    end
+  end
+
   describe 'searchable / sortable validations' do
     it 'allows searchable on short_text' do
       definition = build(:custom_field_definition, :short_text_field, searchable: true)
@@ -148,6 +160,38 @@ RSpec.describe Spree::CustomFieldDefinition, type: :model do
   describe 'storefront_visible default' do
     it 'is hidden from the storefront unless the merchant asks' do
       expect(described_class.new.storefront_visible).to be(false)
+    end
+  end
+
+  describe 'storefront_writable' do
+    it 'defaults to false' do
+      expect(described_class.new.storefront_writable).to be(false)
+    end
+
+    it 'is allowed on order and customer fields that shoppers can see' do
+      expect(build(:custom_field_definition, :for_order, storefront_writable: true)).to be_valid
+      expect(build(:custom_field_definition, :for_user, storefront_writable: true)).to be_valid
+    end
+
+    it 'is refused on other resources' do
+      definition = build(:custom_field_definition, storefront_writable: true)
+
+      expect(definition).not_to be_valid
+      expect(definition.errors.details[:storefront_writable]).to include(error: :resource_not_storefront_writable)
+    end
+
+    it 'is refused on JSON and rich text fields' do
+      definition = build(:custom_field_definition, :for_order, :json_field, storefront_writable: true)
+
+      expect(definition).not_to be_valid
+      expect(definition.errors.details[:storefront_writable]).to include(error: :field_type_not_storefront_writable)
+    end
+
+    it 'is refused on an admin-only field' do
+      definition = build(:custom_field_definition, :for_order, :admin_only, storefront_writable: true)
+
+      expect(definition).not_to be_valid
+      expect(definition.errors.details[:storefront_writable]).to include(error: :requires_storefront_visible)
     end
   end
 

@@ -77,6 +77,14 @@ describe Spree::Promotion::Actions::CreateLineItems, type: :model do
       expect(cart.line_items.reload.find_by(variant_id: mug.id).quantity).to eq(2)
     end
 
+    # Added anyway, it would hold checkout back over a line nobody chose.
+    it "leaves out a gift the cart's market may not buy" do
+      mug.product.update!(market_availability: 'all_except', market_ids: [cart.market.id])
+
+      expect(action.perform(order: cart)).to be(false)
+      expect(cart.line_items.reload.find_by(variant_id: mug.id)).to be_nil
+    end
+
     it 'takes the gift back when the promotion stops applying' do
       # Through `activate` rather than `perform`, because it is `activate` that
       # joins the promotion to the cart — which is what marks the gift as ours.

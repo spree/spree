@@ -1,4 +1,4 @@
-import type { CountryCode, CurrencyCode } from '@spree/core'
+import type { CountryCode, CurrencyCode, ProductMarketAvailability } from '@spree/core'
 
 /**
  * What the shared product form reads off a product, its variants and its
@@ -110,13 +110,15 @@ export interface PanelProduct {
   media?: PanelMedia[]
   custom_fields?: Array<{ id?: string; custom_field_definition_id: string; value?: unknown }>
   /** Operator-only surfaces; absent on a seller's serializer. */
-  product_publications?: Array<{
+  publications?: Array<{
     id?: string
     channel_id: string
     published_at?: string | null
     unpublished_at?: string | null
   }>
   tax_category_id?: string | null
+  market_availability?: ProductMarketAvailability
+  market_ids?: string[]
   /** Both panels: a seller picks a profile from the marketplace's list. */
   delivery_profile_id?: string | null
 }

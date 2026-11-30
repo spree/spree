@@ -1,3 +1,48 @@
+## 2026-11-30: Shoppers write line item custom fields; product types say which products take them
+
+**Context:** The custom fields roadmap let shoppers write order and customer fields and left per-line input (an engraving, a monogram) to line item `metadata`. A check of the code showed `metadata` does not serve it: two adds of one variant with different text merge into one line and the second text wins, the Store API never returns line metadata, neither the dashboard nor the seller order line shows it, and nothing validates it. Shopify, Medusa, Saleor and Vendure all keep differing lines apart and show the value to staff.
+
+**Decision:** Line item definitions can be `storefront_writable` (Part 9 of the roadmap, 6.1). A product type's custom field list also takes these definitions, and a line accepts a field only when its product's type lists it. A required field is a `custom_field_required` checkout requirement naming the line; adding to the cart is never refused for it. Lines whose shopper-written values differ are separate lines. A field never changes a price. Line item `metadata` stays write-only on the Store API.
+
+Rejected: letting the storefront decide which products show a field, which rules out a server-side `required` and lets any client attach a field to any product. Also rejected: a field list on each product, a new table that does not scale over a catalog. Also rejected: refusing an add to cart that lacks a required value, which breaks quick add, reorder and agents. Also rejected: a surcharge on a field, which touches pricing, tax, promotions and refunds.
+
+**Consequences:** A cart or an order can hold several lines of one variant, so no code may assume one line per variant; quantity rules and stock checks total across lines. A product without a type takes no line item fields. A requirement gains an optional `line_item_id`. Product types gain a second kind of field, enforced where product fields are advisory, and still have no Store API resource.
+
+**Plans amended:** `6.0-6.1-custom-fields-roadmap.md` (Line item fields, Part 9, Constraints), `6.0-product-types.md` (amendment note).
+## 2026-11-30: A cart ships only to the countries of its own market
+
+**Context:** Product market availability is checked against the cart's market, which the buyer picks through `x-spree-country` or `market_id`. Nothing tied the shipping address to that market: only the saved-address picker and a `market_id` change looked at the market's countries. A cart in a market that sells a product could ship it to a country whose market excludes it.
+
+**Decision:** `Carts::Update` refuses a shipping address in a country the cart's market does not sell to, with the reason `ship_address_outside_market`. The market does not follow the address; the client moves the cart to the right market first, or in the same request. A market change through the currency clears an address outside the new market, as a `market_id` change already did. A saved default address outside the market is not filled in. The checkout requirements report the same code for a cart that came to hold such an address another way, and completion waits on it.
+
+**Consequences:** A storefront must offer only the market's countries at checkout (`/store/markets/:id/countries`) and send `market_id` when two markets share a currency, or the customer cannot enter an address after switching between them. A staff draft takes any address while it is edited and is refused at completion when it ships outside its market, so an integration that creates orders through the Admin API has to name the market its address belongs to. Rejecting a market the channel does not serve stays open in `6.0-channel-markets.md`.
+
+**Plans amended:** `6.1-product-market-availability.md` (Key Decisions), `6.0-channel-markets.md` (Open Questions).
+
+## 2026-11-28: A kit is one line item that ships its components; a bundle offer is a promotion over separate lines
+
+**Context:** Spree has no way to sell a product made of other products with shared stock, which furniture makers and sellers need for multi-carton products, sets and modular pieces. The old `spree-product-assembly` extension patched about ten core classes to do it, never derived a kit's availability, and refunded from live prices. Other platforms split into two shapes: a sellable item made of components, and a discount over ordinary products bought together.
+
+**Decision:** Core gets both, as two separate things with two names. A **kit** is an ordinary variant with component variants. It is sold as one line item at one price, never reads its own stock levels, and its availability is derived in `Spree::Stock::Quantifier` from its components. `Spree::LineItem#stock_demand` becomes the one place that says which variants a line takes off the shelf, and the line item snapshots its components with their share of the price. A **bundle offer** is a record that owns an automatic promotion; the products stay as separate lines and only complete sets are discounted.
+
+Rejected: component lines tied by a group record, because every cart mutation, promotion and API consumer would have to understand groups, and fulfilment items already give per-component fulfilment and returns. Also rejected: a parent line with child lines, which double-counts totals. Also rejected: splitting the variant from its inventory item, which would rewrite the stock layer. Also rejected: a stored stock number on the kit kept in step by a job.
+
+**Consequences:** Stock, routing, reservation and fulfilment code must not read `line_item.variant` to decide what ships. Two lines of one variant cannot always merge, because a kit line also has a selection. A computed kit price is written to the kit's price rows by a background job, so it trails a component price change briefly, and a component's price-list price does not flow into it. A promotion action may discount only some of a line's units. "Bundle" names the offer only; the catalogue primitive is a kit in code, API and docs.
+
+**Amended 2026-11-29:** A bundle offer follows the promotion exclusions from #15285: a product that is never discounted cannot be an item, and an excluded line counts towards no set. The offer's promotion always requires all of its rules. A variant appears once in a kit, as a fixed component or as an option of one slot, so derived availability stays exact. A variant becomes a kit only when it holds no stock and no reservations.
+
+**Plans amended:** none. New: `6.3-kits.md`, `6.3-bundle-offers.md`.
+
+## 2026-11-27: Shopper custom field writes — where required is enforced, and what the first pull request covers
+
+**Context:** Part 3 of the custom fields roadmap lets shoppers write order and customer fields. Three flows create a customer account (Store self-registration, the checkout account box and company invitation acceptance), and only one of them renders the fields. The plan also listed the storefront checkout with the API work, but the storefront lives in its own repository.
+
+**Decision:** Only `POST /store/customers` refuses a missing required storefront-writable customer field. The other two flows create the account without the fields, and an account update cannot blank a required one. The Part 3 pull request ships the API, the SDKs, the admin dashboard and the seller panel (a read-only list of the fields on the seller order page); the storefront form follows in spree/storefront.
+
+**Consequences:** An account created from checkout or an invitation can lack a required customer field until the shopper fills it in. Shoppers cannot fill fields in on the reference storefront until its follow-up ships, though the API and the SDK support it.
+
+**Plans amended:** `6.0-6.1-custom-fields-roadmap.md` (Shopper writes).
+
 ## 2026-11-27: Custom field text definitions take a regex rule
 
 **Context:** The custom fields roadmap ruled out regular-expression rules on 2026-10-06, because a merchant's pattern could backtrack catastrophically on every write. Merchants still need formats a length or a choice list cannot express, and Shopify's metafields offer a regex rule.
@@ -61,6 +106,16 @@ Rejected: the storefront record, which only earns its place when a store has sev
 **Decision:** No 6.0.x patch. The first 6.1 pull request merges once `main` targets 6.1 and rejects a type change with 422 directly. 6.1 ships in several pull requests: the first covers fixed definition types, the hidden-by-default storefront visibility, the `date`, `date_time` and `choice` types, and validation rules. Shopper writes, emails and webhooks, translations and cleanup follow. Media external URLs move from the `external.url` custom field to an `external_url` column, not to metadata.
 
 **Consequences:** On 6.0.x, a definition's type can still be changed through the Admin API; the dashboard has never offered it. Amends the 2026-10-06 entry's 6.0.x rollout. See `6.0-6.1-custom-fields-roadmap.md`.
+
+## 2026-11-03: Market exclusions keep the cart line, bind staff orders and are open to sellers
+
+**Context:** Building `6.1-product-market-availability.md` raised four calls the plan left open: what a cart does with a line its new market excludes, whether staff orders are exempt, the API field names, and who may set an exclusion on a marketplace.
+
+**Decision:** A line the cart's market excludes stays in the cart, is reported as `not_available_in_market` in the checkout requirements as soon as the market changes, and blocks completion, the way Saleor reports checkout problems and Spree reports `not_orderable`. Staff orders are bound too: territory is a distribution right, so unlike catalogs there is no staff exemption (Shopify exempts draft orders; Saleor and Vendure enforce through the channel). The Admin and Seller APIs read and write `market_availability` (`all`, `all_except`, `only`; `all` is stored as NULL) and `market_ids`. Sellers manage exclusions on their own products.
+
+**Consequences:** Any new path that admits a line into a cart or an order resolves through `Spree::Products::ForContext` with the market, or it leaks an excluded product. A restricted mode needs at least one market. The visible-but-unpurchasable display mode stays deferred.
+
+**Plan amended:** `6.1-product-market-availability.md`.
 
 ## 2026-11-02: Payment method rules retarget to 6.1; multiple accounts of one provider are records scoped by rules
 
@@ -6884,6 +6939,15 @@ which loads them on demand.
 
 **Plan:** `6.1-collections-merchandising.md`.
 
+## 2026-11-05 — Collection membership rows name their source; `automatic` is derived
+
+**Context:** Collections gain mixed membership: rules, hand-picked products and exclusions in one collection. Each `spree_product_collections` row now records whether it came from a rule or by hand, so regeneration can leave hand-picked rows alone. Existing rows need that value filled by an upgrade step before the column can be NOT NULL.
+
+**Decision:** `spree_product_collections.source` (`manual` or `rule`) ships nullable in 6.1 and becomes NOT NULL in 6.2, after `spree:collections:backfill_membership_sources` has had a release to run. The model requires a source and every writer, bulk inserts included, names one. `Collection#automatic` becomes "has rules": the Admin API still accepts the field but ignores it and marks it deprecated.
+
+**Consequences:** Any code or extension that inserts collection memberships must pass `source`. Clients that sent `automatic: false` to switch a collection to hand-picking now send `rules: []` to drop its rules; hand-picking works on every collection.
+
+**Plan:** `6.1-collections-merchandising.md`.
 
 ## 2026-11-11 — One anonymised diagnostics report for bug reports
 
@@ -6935,3 +6999,23 @@ A session payment's `response_code` stays its Adyen session id, and the PSP refe
 **Consequences:** Any tax provider can offer a lookup by implementing one class method. The Avalara gem's `commit_transaction_enabled` preference becomes a three-way `document_recording` choice, translated by the upgrade task. A workflow failure carrying a hash renders its messages in the Admin and Store APIs instead of the hash printed as text.
 
 **Plan:** `6.0-avalara-provider-gem.md` (Key Decision "Sales Tax Badge certification scope", Phase 8).
+
+## 2026-11-27 — Categories are published per channel; one publishing implementation for products, categories and collections
+
+**Context:** 6.1 publishes collections per channel. Categories were still public on every channel, and product and collection publishing were two copies of the same code: a sync setter on each model and a publish/unpublish pair per resource on `Channel`.
+
+**Decision:** Categories get `Spree::CategoryPublication`, a table of their own like products and collections. A category shows on a channel only while it and every ancestor are published there, so hiding a category hides its subtree. Its products stay visible: the category leaves navigation, category filters, a product's `categories` and the category facet. The three record types share one implementation: `Spree::ChannelPublication` (publication models), `Spree::ChannelPublishable` (records) and `Channel#publish_records` / `#unpublish_records`. New categories and collections publish on every active channel through their create workflows (a new `Spree.category_create_workflow`), the way products are created through theirs; the Admin API, CSV import and sample data run them. An upgrade step backfills existing categories.
+
+**Consequences:** `Channel#add_collections` / `#remove_collections` and `Spree::Api::V3::Store::StorefrontCollections` are replaced before release (`StorefrontVisibility`). Store API reads of categories go through `storefront_categories`. Ransack predicates on the product `categories` association still match hidden categories.
+
+**Plan:** `6.1-collections-merchandising.md` (Key Decisions, Constraints on Current Work).
+
+## 2026-11-30 — Collections review: sets save with their record, events follow visibility, one membership engine
+
+**Context:** An architecture review of the 6.1 collections work, before release, found four behaviours that produced wrong results and several places where two parts of the design disagreed. A `publications` set was written when assigned, so a save that failed had already changed publishing, and a row with a mistyped id unpublished the record everywhere. `published` events described rows, so a publication scheduled for next week announced itself today. Rule membership was written by two services with different behaviour, refreshed by callbacks that each named rule classes, and left stale by bulk price writes and category moves, while the new Collection promotion rule discounts from that membership.
+
+**Decision:** A publications set is turned into changes on the autosaved association and saved in the record's transaction; unknown ids raise `RecordNotFound`. Products use the same `publications` name, nested endpoint and events as categories and collections (`product_publications` deprecated until 6.6). A publication remembers the last event it sent (`announced`), sends `published` / `unpublished` when it becomes or stops being live, and `Spree::Publications::AnnounceJob` sends the events of windows the clock opened or closed. `Collections::RegenerateProducts` is the one writer of rule membership; rule types declare what they read (`reads :prices`) and writes name what changed; a rule change regenerates in a background job; `Spree::Collections::RegenerateAllJob` rebuilds everything daily. An exclusion keeps the rules from matching a product and is refused for a hand-picked one; removing touches hand-picks only. `automatic` on requests is removed in 6.6 and `source` becomes NOT NULL in 6.4, both moved from 6.2 to follow the deprecation schedules.
+
+**Consequences:** Host apps add two scheduled jobs. Regeneration takes no lock on the collection row, since every other writer locks a membership row first; renumbering positions after each change settles what two concurrent runs handed out. Ruby code that assigned a product's publications without saving must save. API clients that write a collection's rules see its products change a moment later, not in the response. A custom collection rule type that declares no `reads` is re-checked on every product change. Reverses two rulings of 2026-11-05 and 2026-11-27: "exclusion wins over both", and "Ransack predicates on the product `categories` association still match hidden categories" (they now read only what the channel shows, under the same name).
+
+**Plan:** `6.1-collections-merchandising.md` (Key Decisions, §3, Constraints on Current Work).

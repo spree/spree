@@ -246,6 +246,17 @@ module Spree
             expect(cart.reload.market).to eq(us_market)
           end
 
+          it 'clears a shipping address the new market does not sell to' do
+            us_address = create(:address, country: us_country, state: Spree::State.resolve('US', 'NY'))
+            cart.update!(ship_address: us_address, email: 'buyer@example.com')
+
+            result = described_class.call(cart: cart, params: { currency: 'EUR' })
+
+            expect(result).to be_success
+            expect(cart.reload.market).to eq(eu_market)
+            expect(cart.ship_address).to be_nil
+          end
+
           it 'keeps the current market when no market exists for the currency' do
             # GBP is store-supported via the legacy column; without a GBP
             # market the cart keeps its current market.
@@ -311,6 +322,95 @@ module Spree
             expect(subject).to be_success
             expect(cart.reload.ship_address).to eq(de_address)
           end
+        end
+      end
+
+      # What a market may buy is decided per market, so an address in another
+      # market's country would deliver a product where it is not sold.
+      describe 'a shipping address outside the market' do
+        let(:de_country) { create(:country, iso: 'DE', name: 'Germany') }
+        let!(:us_market) { store.default_market }
+        let!(:eu_market) { create(:market, :eu, store: store, countries: [de_country]) }
+        let(:cart) { create(:cart_with_line_items, customer: user, store: store, market: us_market, currency: 'USD') }
+        let(:german_address) do
+          { first_name: 'Anna', last_name: 'Schmidt', address1: 'Unter den Linden 1', city: 'Berlin',
+            postal_code: '10117', country_code: 'DE', phone: '555-1234' }
+        end
+
+        it 'refuses a typed address and keeps nothing of it' do
+          result = nil
+
+          expect { result = described_class.call(cart: cart, params: { shipping_address: german_address }) }.
+            not_to change(Spree::Address, :count)
+
+          expect(result).to be_failure
+          expect(result.error.code).to eq('ship_address_outside_market')
+          expect(result.error.to_s).to include('Germany')
+          expect(cart.reload.ship_address).to be_nil
+          expect(user.reload.ship_address).to be_nil
+        end
+
+        it 'refuses a saved address' do
+          saved = create(:address, customer: user, country: de_country)
+
+          result = described_class.call(cart: cart, params: { shipping_address_id: saved.prefixed_id })
+
+          expect(result).to be_failure
+          expect(result.error.code).to eq('ship_address_outside_market')
+          expect(cart.reload.ship_address).to be_nil
+        end
+
+        it 'leaves a country code it does not know to the address validation' do
+          result = described_class.call(cart: cart, params: { shipping_address: german_address.merge(country_code: 'ZZ') })
+
+          expect(result).to be_failure
+          expect(result.error.to_s).to include('country code is invalid')
+        end
+
+        it 'accepts it when the same request moves the cart to that market' do
+          result = described_class.call(cart: cart, params: { market_id: eu_market.prefixed_id, shipping_address: german_address })
+
+          expect(result).to be_success
+          expect(cart.reload.market).to eq(eu_market)
+          expect(cart.ship_address.country_code).to eq('DE')
+        end
+
+        it "accepts it when the same request switches to that market's currency" do
+          result = described_class.call(cart: cart, params: { currency: 'EUR', shipping_address: german_address })
+
+          expect(result).to be_success
+          expect(cart.reload.market).to eq(eu_market)
+          expect(cart.ship_address.country_code).to eq('DE')
+        end
+
+        it "moves a cart priced in another market's currency to that market" do
+          cart.update_columns(currency: 'EUR')
+
+          result = described_class.call(cart: cart, params: { currency: 'EUR', shipping_address: german_address })
+
+          expect(result).to be_success
+          expect(cart.reload.market).to eq(eu_market)
+          expect(cart.ship_address.country_code).to eq('DE')
+        end
+
+        # Its checkout requirements name the address; refusing every other
+        # edit would leave the buyer unable to fix it.
+        it 'still updates a cart that already holds one' do
+          cart.update_columns(ship_address_id: create(:address, country: de_country).id)
+
+          result = described_class.call(cart: cart, params: { customer_note: 'Leave at the door' })
+
+          expect(result).to be_success
+          expect(cart.reload.customer_note).to eq('Leave at the door')
+        end
+
+        it 'does not fill in a saved default from another market' do
+          user.update!(ship_address: create(:address, customer: user, country: de_country))
+
+          result = described_class.call(cart: cart, params: { email: 'buyer@example.com' })
+
+          expect(result).to be_success
+          expect(cart.reload.ship_address).to be_nil
         end
       end
 

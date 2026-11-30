@@ -161,12 +161,20 @@ module Spree
 
         # @return [Hash{String => FilterTable}]
         def associations
-          @associations ||= model.ransackable_associations(audience).sort.each_with_object({}) do |name, tables|
+          @associations ||= model.ransackable_associations(audience).each_with_object({}) do |name, tables|
             reflection = model.reflect_on_association(name.to_sym)
             next if reflection.nil? || reflection.polymorphic?
 
-            tables[name.to_s] = self.class.for_model(reflection.klass, audience)
-          end
+            tables[public_association_name(name)] = self.class.for_model(reflection.klass, audience)
+          end.sort.to_h
+        end
+
+        # The name the Store API filters an association under, when it reads
+        # it through another (Spree::RansackableAttributes).
+        def public_association_name(name)
+          return name.to_s unless audience&.to_sym == :store && model.respond_to?(:storefront_ransackable_association_aliases)
+
+          model.storefront_ransackable_association_aliases.key(name.to_s) || name.to_s
         end
 
         # @return [Hash{String => String, Array, Hash}] scope => argument type:

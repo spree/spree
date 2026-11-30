@@ -15,6 +15,12 @@ const auth = await client.customers.create({
   phone: '+1234567890',
   accepts_email_marketing: true,
   metadata: { source: 'storefront' },
+  // Fields the customer filled in at registration. Each key is the `full_key`
+  // of a definition from `client.customFieldDefinitions.list()`.
+  custom_fields: [
+    { key: 'profile.birthday', value: '1990-05-14' },
+    { key: 'profile.preferred_contact', value: 'email' },
+  ],
 })
 
 // endregion:example

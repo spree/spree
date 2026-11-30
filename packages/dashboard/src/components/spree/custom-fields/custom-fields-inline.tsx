@@ -40,6 +40,7 @@ import {
   useUpdateCustomField,
 } from '@spree/dashboard-core'
 import {
+  Badge,
   Button,
   Card,
   CardContent,
@@ -80,6 +81,9 @@ import {
   Skeleton,
   Switch,
   Textarea,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
   toastManager,
   useComboboxAnchor,
 } from '@spree/dashboard-ui'
@@ -1043,8 +1047,9 @@ function CustomFieldDisplayRow({
 
   return (
     <>
-      <dt className="font-medium text-muted-foreground" title={technicalKey}>
-        {friendlyLabel}
+      <dt className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium text-muted-foreground">
+        <span title={technicalKey}>{friendlyLabel}</span>
+        {definition.storefront_writable && <CustomerInputBadge />}
       </dt>
       <dd className="break-words text-foreground/90">
         {formatCustomFieldValue(value, definition, timezone)}
@@ -1201,6 +1206,24 @@ function RequiredMarker({ byType }: { byType?: boolean }) {
   )
 }
 
+// Marks a field the customer fills in at checkout, at registration or in
+// their account. Staff can still change the value, so it names where the
+// field is filled in, not who wrote the current value.
+function CustomerInputBadge() {
+  const { t } = useTranslation()
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        {/* Focusable, so the explanation opens on focus as well as hover. */}
+        <button type="button" className="cursor-help rounded-sm">
+          <Badge variant="outline">{t('admin.components.custom_fields.customer_input')}</Badge>
+        </button>
+      </TooltipTrigger>
+      <TooltipContent>{t('admin.components.custom_fields.customer_input_hint')}</TooltipContent>
+    </Tooltip>
+  )
+}
+
 function CustomFieldRow({
   definition,
   requiredByType,
@@ -1243,6 +1266,7 @@ function CustomFieldRow({
     <RequiredMarker byType={!definition.validations?.required} />
   )
   const errorMessage = error && <FieldError>{error}</FieldError>
+  const customerInput = definition.storefront_writable && <CustomerInputBadge />
 
   // Booleans read as a horizontal label-left / switch-right row (matching the
   // definition form and Shopify/Saleor). The vertical `Field` layout forces
@@ -1252,10 +1276,13 @@ function CustomFieldRow({
     return (
       <Field>
         <div className="flex items-center justify-between gap-4">
-          <FieldLabel htmlFor={inputId} title={technicalKey} className="cursor-pointer">
-            {friendlyLabel}
-            {marker}
-          </FieldLabel>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <FieldLabel htmlFor={inputId} title={technicalKey} className="cursor-pointer">
+              {friendlyLabel}
+              {marker}
+            </FieldLabel>
+            {customerInput}
+          </div>
           {widget}
         </div>
         {errorMessage}
@@ -1265,10 +1292,13 @@ function CustomFieldRow({
 
   return (
     <Field>
-      <FieldLabel htmlFor={inputId} title={technicalKey}>
-        {friendlyLabel}
-        {marker}
-      </FieldLabel>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <FieldLabel htmlFor={inputId} title={technicalKey}>
+          {friendlyLabel}
+          {marker}
+        </FieldLabel>
+        {customerInput}
+      </div>
       {widget}
       {errorMessage}
     </Field>

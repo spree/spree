@@ -25,6 +25,11 @@ module Spree
               When false, the definition is admin-only and never exposed in the Store API.
               Defaults to false on create; an update without it keeps the stored value.
             TEXT
+            body.attribute :storefront_writable, :boolean, description: <<~TEXT.squish
+              Shoppers fill the field in through the Store API: an order field at checkout, a customer field at registration
+              and from their account. Only order and customer fields take it, and the field must also be `storefront_visible`.
+              Not available for `json` and `rich_text` fields. Defaults to false.
+            TEXT
             body.attribute :searchable, :boolean, description: <<~TEXT.squish
               Include values in storefront product text search.
               Supported for `short_text`, `long_text`, `number`, `date`, `date_time` and `choice` fields; other types are refused.
@@ -38,7 +43,9 @@ module Spree
               so existing values stay readable after a rule changes. Replaces the stored rules; send null to remove every rule.
             TEXT
               rules.attribute :required, :boolean, description: <<~TEXT.squish
-                The value cannot be blank. Marked and checked by the forms that edit the value; the API accepts a blank value.
+                The value cannot be blank. Marked and checked by the forms that edit the value, and the Admin API accepts a
+                blank value. Where shoppers fill a `storefront_writable` field in, it is enforced: a required order field
+                holds up checkout, and a required customer field must be given at registration.
               TEXT
               rules.attribute :min, :any, description: <<~TEXT.squish
                 Inclusive lower bound: a character count for `short_text` and `long_text`, a number for `number`,
@@ -57,6 +64,8 @@ module Spree
               end
               rules.attribute :multiple, :boolean, description: 'For `choice` fields: several values may be chosen, and the value is a list.'
             end
+            body.attribute :collection_condition, :boolean,
+                           description: 'Offer this field in collection rules. Product short text, long text, number and boolean fields only.'
           end
 
           # GET /api/v3/admin/custom_field_definitions/resource_types

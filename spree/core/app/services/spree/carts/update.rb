@@ -3,15 +3,22 @@ module Spree
     class Update
       prepend Spree::ServiceModule::Base
 
+      class ShippingAddressOutsideMarket < StandardError; end
+
       def call(cart:, params:)
         @cart = cart
         @params = params.to_h.deep_symbolize_keys
         was_in_checkout = cart.in_checkout?
 
-        ApplicationRecord.transaction do
+        # A transaction of its own, because the API calls this holding the
+        # cart's row lock: joined to that one, a refusal below would be
+        # rescued here and the address rows it had written would still commit.
+        ApplicationRecord.transaction(requires_new: true) do
           assign_cart_attributes
+          resolve_market_from_currency
           clear_shipping_address_if_outside_market
           assign_address(:shipping_address)
+          refuse_shipping_address_outside_market
           assign_address(:billing_address)
           assign_default_addresses
 
@@ -50,8 +57,14 @@ module Spree
         cart.warnings |= warnings if warnings.present?
 
         failure(cart, { code: unavailable_code_for(e), message: unavailable_message_for(e) })
+      rescue ShippingAddressOutsideMarket => e
+        # The cart in memory still points at the address the rollback refused.
+        cart.reload
+        failure(cart, { code: 'ship_address_outside_market', message: e.message })
       rescue ActiveRecord::RecordInvalid => e
-        failure(cart, e.record.errors.full_messages.to_sentence)
+        # The errors themselves rather than their sentence, so the API can key
+        # each one to its field (`custom_fields[0].value`).
+        failure(cart, e.record.errors)
       rescue StandardError => e
         failure(cart, e.message)
       end
@@ -60,7 +73,7 @@ module Spree
       # reroute them through a plain assignment.
       CORE_ATTRIBUTES = %i[
         email customer_note po_number market_id currency locale metadata use_shipping
-        preferred_stock_location_id company_id po_document_signed_id
+        preferred_stock_location_id company_id po_document_signed_id custom_fields
       ].freeze
 
       private
@@ -99,6 +112,7 @@ module Spree
         assign_preferred_stock_location if params.key?(:preferred_stock_location_id)
         assign_company if params.key?(:company_id)
         assign_po_document if params.key?(:po_document_signed_id)
+        cart.storefront_custom_field_values = params[:custom_fields] if params[:custom_fields].present?
       end
 
       # Columns an extension made writable with
@@ -200,6 +214,7 @@ module Spree
         # Shipping changes always affect delivery proposals; billing changes only
         # matter when they shift which address computes tax.
         @address_invalidated = true if address_type == :shipping_address || cart.tax_address != tax_address_was
+        @shipping_address_written = true if address_type == :shipping_address
       end
 
       def process_items
@@ -232,16 +247,38 @@ module Spree
         cart.skip_market_resolution = true
       end
 
+      # The cart resolves its market from a new currency when it saves. Doing
+      # it now lets the address checks below read the market the save will
+      # keep. A currency the cart already has counts too: a cart created with
+      # one market's currency and another market's country is moved to the
+      # market it is priced in, so naming the currency with an address works.
+      def resolve_market_from_currency
+        cart.resolve_market_from_currency if params[:currency].present? && !cart.skip_market_resolution
+      end
+
       # When the market changes, clear the shipping address if its country
       # is not part of the new market. The market dictates which countries
       # are available for checkout.
       def clear_shipping_address_if_outside_market
         return unless cart.market_id_changed? && cart.ship_address&.country_code.present?
+        return if cart.market_serves_address?(cart.ship_address)
 
-        unless cart.market.country_codes.include?(cart.ship_address.country_code)
-          cart.ship_address = nil
-          @address_invalidated = true
-        end
+        cart.ship_address = nil
+        @address_invalidated = true
+      end
+
+      # What a market may buy is decided per market, so an address outside it
+      # would deliver a product to a country it is not sold in
+      # (docs/plans/6.1-product-market-availability.md). Only an address this
+      # request wrote is refused: a cart already holding one is told through
+      # its checkout requirements, and can still be edited. An address that
+      # failed its own validation is left to the save, which says what is
+      # wrong with it.
+      def refuse_shipping_address_outside_market
+        return unless @shipping_address_written && cart.ship_address&.errors&.none?
+        return if cart.market_serves_address?(cart.ship_address)
+
+        raise ShippingAddressOutsideMarket, cart.ship_address_outside_market_message
       end
 
       # Three ways an external service can leave a sale unpriced, and a

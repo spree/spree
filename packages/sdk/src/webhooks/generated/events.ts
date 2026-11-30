@@ -1,7 +1,10 @@
 // This file is auto-generated from Spree's event catalog by `rake typelizer:generate`. Do not edit directly.
 import type {
   Cart,
+  CatalogProduct,
+  Category,
   Claim,
+  Collection,
   Company,
   CompanyInvitation,
   Customer,
@@ -29,6 +32,7 @@ import type {
   PaymentSession,
   PaymentSetupSession,
   Price,
+  PriceListProduct,
   Product,
   ProductCategory,
   ProductCollection,
@@ -74,6 +78,10 @@ export interface WebhookEventMap {
   'catalog.created': WebhookRecordReference
   'catalog.deleted': WebhookRecordReference
   'catalog.updated': WebhookRecordReference
+  'catalog_product.created': CatalogProduct
+  'catalog_product.deleted': CatalogProduct
+  'category.published': Category
+  'category.unpublished': Category
   'claim.approved': Claim
   'claim.canceled': Claim
   'claim.created': Claim
@@ -82,6 +90,8 @@ export interface WebhookEventMap {
   'claim.opened': Claim
   'claim.resolved': Claim
   'claim.updated': Claim
+  'collection.published': Collection
+  'collection.unpublished': Collection
   'company.created': Company
   'company.deleted': Company
   'company.updated': Company
@@ -225,6 +235,8 @@ export interface WebhookEventMap {
   'price.created': Price
   'price.deleted': Price
   'price.updated': Price
+  'price_list_product.created': PriceListProduct
+  'price_list_product.deleted': PriceListProduct
   'product.activated': Product
   'product.approved': Product
   'product.archived': Product
@@ -234,7 +246,9 @@ export interface WebhookEventMap {
   'product.drafted': Product
   'product.out_of_stock': Product
   'product.proposed': Product
+  'product.published': Product
   'product.rejected': Product
+  'product.unpublished': Product
   'product.updated': Product
   'product_category.created': ProductCategory
   'product_category.deleted': ProductCategory

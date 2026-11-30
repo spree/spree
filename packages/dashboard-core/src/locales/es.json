@@ -445,6 +445,9 @@
           "on_backorder": "En contrarreserva",
           "out_of_stock": "Sin stock"
         },
+        "market_availability": {
+          "title": "Mercados"
+        },
         "media_empty": "Todavía no hay multimedia.",
         "media_upload": "Subir multimedia",
         "new": {
@@ -653,6 +656,11 @@
       },
       "code": {
         "label": "Código"
+      },
+      "collection_rule": {
+        "value": {
+          "label": "Valor"
+        }
       },
       "company": {
         "label": "Empresa"
@@ -925,6 +933,23 @@
         },
         "make_active_at": {
           "label": "Activar el"
+        },
+        "market_availability": {
+          "help": {
+            "all": "Los clientes de todos los mercados pueden ver y comprar este producto.",
+            "all_except": "Oculto para los clientes de los mercados indicados abajo en todas partes, incluida su propia página.",
+            "only": "Solo los clientes de los mercados indicados abajo pueden ver y comprar este producto."
+          },
+          "label": "Se vende en",
+          "options": {
+            "all": "Todos los mercados",
+            "all_except": "Todos los mercados excepto…",
+            "only": "Solo en…"
+          }
+        },
+        "market_ids": {
+          "label": "Mercados",
+          "placeholder": "Elegir mercados"
         },
         "name": {
           "label": "Nombre",
@@ -1305,6 +1330,34 @@
         "tag": {
           "name": "Etiqueta",
           "description": "Productos que llevan una etiqueta que coincide"
+        },
+        "category": {
+          "name": "Categoría",
+          "description": "Productos de una categoría, opcionalmente con sus subcategorías"
+        },
+        "product_type": {
+          "name": "Tipo de producto",
+          "description": "Productos de un tipo de producto"
+        },
+        "price": {
+          "name": "Precio",
+          "description": "Productos con una variante por encima o por debajo de un importe"
+        },
+        "in_stock": {
+          "name": "En stock",
+          "description": "Productos con una variante que se puede vender ya"
+        },
+        "title": {
+          "name": "Título",
+          "description": "Productos cuyo nombre coincide con un texto"
+        },
+        "seller": {
+          "name": "Vendedor",
+          "description": "Productos que publica un vendedor del marketplace"
+        },
+        "custom_field": {
+          "name": "Campo personalizado",
+          "description": "Productos cuyo campo personalizado coincide con un valor"
         }
       },
       "commission_rule": {
@@ -1483,6 +1536,10 @@
         "product": {
           "name": "Producto(s)",
           "description": "El pedido incluye los productos especificados"
+        },
+        "collection": {
+          "name": "Colecciones",
+          "description": "El pedido incluye productos de colecciones concretas"
         }
       },
       "seller_requirement": {

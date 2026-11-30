@@ -269,6 +269,57 @@ RSpec.describe Spree::Checkout::Requirements do
     end
   end
 
+  describe 'custom field requirement' do
+    let!(:definition) do
+      create(:custom_field_definition, :for_order, store: store, namespace: 'checkout', key: 'delivery_date',
+                                                   label: 'Delivery date', storefront_writable: true, validations: { required: true })
+    end
+
+    it 'asks for a required field shoppers fill in' do
+      expect(subject).to include(
+        a_hash_including(step: 'payment', field: 'checkout.delivery_date', code: 'custom_field_required', message: 'Delivery date is required')
+      )
+    end
+
+    it 'stops asking once the field has a value' do
+      order.set_custom_field(definition, 'Friday')
+
+      expect(subject).not_to include(a_hash_including(code: 'custom_field_required'))
+    end
+
+    it 'does not ask for a field that is optional or admin-only' do
+      definition.update!(validations: nil)
+      create(:custom_field_definition, :for_order, :admin_only, store: store, key: 'internal', validations: { required: true })
+
+      expect(subject).not_to include(a_hash_including(code: 'custom_field_required'))
+    end
+
+    it 'asks of a cart, whose values are held for the order' do
+      cart = create(:cart, store: store)
+
+      expect(described_class.new(cart).call).to include(a_hash_including(field: 'checkout.delivery_date'))
+
+      cart.set_custom_field(definition, 'Friday')
+      expect(described_class.new(cart.reload).call).not_to include(a_hash_including(field: 'checkout.delivery_date'))
+    end
+
+    it 'reports against a step that survives on a cart owing nothing' do
+      cart = create(:cart, store: store)
+      allow(cart).to receive(:payment_required?).and_return(false)
+
+      requirement = described_class.new(cart).call.find { |entry| entry[:code] == 'custom_field_required' }
+
+      expect(cart.checkout_steps).to include(requirement[:step])
+    end
+
+    it 'does not ask of staff keying the order in' do
+      order.update_columns(created_by_id: create(:admin_user).id)
+      order.reload
+
+      expect(subject).not_to include(a_hash_including(code: 'custom_field_required'))
+    end
+  end
+
   describe 'assortment requirement' do
     let(:customer) { create(:user) }
     let(:company) { create(:company, store: store) }
@@ -314,6 +365,90 @@ RSpec.describe Spree::Checkout::Requirements do
       create(:line_item, order: order, variant: hidden.default_variant)
 
       expect(described_class.new(order.reload).call(completion: true)).not_to include(a_hash_including(code: 'not_orderable'))
+    end
+  end
+
+  # Carts::Update refuses a new address outside the market, so this is the
+  # cart that came to hold one some other way.
+  describe 'ship address outside the market requirement' do
+    let(:germany) { create(:country, iso: 'DE', name: 'Germany') }
+    let(:cart) { create(:cart, store: store, market: store.default_market) }
+
+    it 'names an address the market does not sell to, and holds completion back' do
+      cart.update_columns(ship_address_id: create(:address, country: germany).id)
+
+      expect(described_class.new(cart.reload).call).to include(
+        a_hash_including(step: 'address', field: 'ship_address', code: 'ship_address_outside_market',
+                         message: include('Germany'))
+      )
+      expect(described_class.new(cart).met?).to be false
+    end
+
+    it 'passes an address inside the market' do
+      cart.update_columns(ship_address_id: create(:address).id)
+
+      expect(described_class.new(cart.reload).call).not_to include(a_hash_including(code: 'ship_address_outside_market'))
+    end
+
+    it 'passes a cart with no address yet' do
+      expect(described_class.new(cart).call).not_to include(a_hash_including(code: 'ship_address_outside_market'))
+    end
+  end
+
+  describe 'market availability requirement' do
+    let(:europe) { create(:market, store: store, name: 'Europe') }
+    let(:australia) { create(:market, store: store, name: 'Australia') }
+    let(:excluded) { create(:product, store: store, name: 'Licensed Kettle') }
+    let(:cart) { create(:cart, store: store, market: australia) }
+
+    before do
+      excluded.update!(market_availability: 'all_except', market_ids: [europe.prefixed_id])
+      create(:line_item, cart: cart, order: nil, variant: excluded.default_variant)
+    end
+
+    # A market can change with the country after the line was added, so the
+    # line is kept and the buyer is told before payment, not only at the end.
+    it 'flags the line as soon as the market excludes it' do
+      cart.update_columns(market_id: europe.id)
+
+      expect(described_class.new(cart.reload).call).to include(
+        a_hash_including(step: 'cart', field: 'line_items', code: 'not_available_in_market',
+                         message: include('Licensed Kettle', 'Europe'))
+      )
+      expect(cart.line_items.count).to eq(1)
+    end
+
+    it 'reports it once at completion rather than also as not orderable' do
+      cart.update_columns(market_id: europe.id)
+
+      codes = described_class.new(cart.reload).call(completion: true).pluck(:code)
+
+      expect(codes.count('not_available_in_market')).to eq(1)
+      expect(codes).not_to include('not_orderable')
+    end
+
+    it 'leaves a discontinued line to its own requirement' do
+      cart.update_columns(market_id: europe.id)
+      excluded.update_column(:discontinue_on, 1.day.ago)
+
+      codes = described_class.new(cart.reload).call(completion: true).pluck(:code)
+
+      expect(codes).to include('discontinued')
+      expect(codes).not_to include('not_available_in_market')
+    end
+
+    it 'clears once the market includes the product again' do
+      expect(described_class.new(cart.reload).call(completion: true)).not_to include(
+        a_hash_including(code: 'not_available_in_market')
+      )
+    end
+
+    # Territory is a distribution right, so staff's orders are bound too.
+    it "holds back staff's order in an excluded market" do
+      order.update_columns(market_id: europe.id)
+      create(:line_item, order: order, variant: excluded.default_variant)
+
+      expect(described_class.new(order.reload).call).to include(a_hash_including(code: 'not_available_in_market'))
     end
   end
 

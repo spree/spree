@@ -90,6 +90,13 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldDefinitionsController, type: :c
       expect(defn.sortable).to eq(true)
     end
 
+    it 'persists collection_condition' do
+      post :create, params: create_params.merge(collection_condition: true, key: 'weave'), as: :json
+
+      expect(response).to have_http_status(:created)
+      expect(json_response['collection_condition']).to eq(true)
+    end
+
     context 'with storefront_visible: false' do
       it 'persists storefront_visible as false' do
         post :create, params: create_params.merge(storefront_visible: false), as: :json
@@ -99,6 +106,22 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldDefinitionsController, type: :c
 
         defn = Spree::CustomFieldDefinition.find_by_prefix_id(json_response['id'])
         expect(defn.storefront_visible).to be(false)
+      end
+    end
+
+    context 'with storefront_writable' do
+      it 'lets shoppers write an order field' do
+        post :create, params: create_params.merge(resource_type: 'order', storefront_writable: true), as: :json
+
+        expect(response).to have_http_status(:created)
+        expect(json_response['storefront_writable']).to eq(true)
+      end
+
+      it 'refuses it on a product field' do
+        post :create, params: create_params.merge(storefront_writable: true), as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response.dig('error', 'details', 'storefront_writable')).to be_present
       end
     end
 

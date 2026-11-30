@@ -34,6 +34,7 @@ module Spree
     include Spree::Searchable
     include Spree::Product::Slugs
     include Spree::Product::Channels
+    include Spree::Product::MarketAvailability
     include Spree::SearchIndexable
     include Spree::StorePreferences
 
@@ -56,6 +57,10 @@ module Spree
     REVIEW_STATUSES = %w[proposed rejected].freeze
 
     ALL_STATUSES = (STATUSES + REVIEW_STATUSES).freeze
+
+    # What a change to each column tells collection rules (Spree::CollectionRule.reads).
+    COLLECTION_FACTS_BY_COLUMN = { 'available_on' => :available_on, 'name' => :name, 'product_type_id' => :product_type,
+                                   'seller_id' => :seller }.freeze
 
     TRANSLATABLE_FIELDS = %i[name description slug meta_description meta_title].freeze
     RICH_TEXT_TRANSLATABLE_FIELDS = %i[description].freeze
@@ -84,6 +89,11 @@ module Spree
                                                                   dependent: :destroy, inverse_of: :product
     has_many :categories, through: :product_categories, class_name: 'Spree::Category', source: :category,
                           dependent: :destroy
+    # The categories the current channel shows. Store API filters on a
+    # product's categories (`q[categories_name_cont]`) read these, so a
+    # category the channel hides cannot be probed through a filter.
+    has_many :storefront_categories, -> { where(id: Spree::Category.published_on(Spree::Current.channel).select(:id)) },
+             through: :product_categories, class_name: 'Spree::Category', source: :category
     has_many :taxonomies, through: :categories, deprecated: true
 
     # @deprecated The classification_count column was renamed to categories_count in 6.0.
@@ -159,8 +169,9 @@ module Spree
       super
     end
 
-    has_many :product_collections, class_name: 'Spree::ProductCollection', dependent: :destroy, inverse_of: :product
+    has_many :product_collections, class_name: 'Spree::ProductCollection', dependent: :destroy, inverse_of: :product, autosave: true
     has_many :collections, through: :product_collections, dependent: :destroy
+    has_many :collection_exclusions, class_name: 'Spree::CollectionExclusion', dependent: :delete_all
     has_many :catalog_products, class_name: 'Spree::CatalogProduct', dependent: :destroy_async, inverse_of: :product
     has_many :catalogs, through: :catalog_products
 
@@ -263,7 +274,8 @@ module Spree
 
     after_save :auto_promote_default_variant
 
-    after_commit :auto_match_collections, if: :eligible_for_collection_matching?
+    after_commit :auto_match_collections_after_save, on: %i[create update]
+    after_commit :apply_collection_picks, if: -> { @picked_collection_ids }
 
     with_options length: { maximum: 255 }, allow_blank: true do
       validates :meta_keywords
@@ -359,29 +371,42 @@ module Spree
     # preventing cross-store category attachment. Decodes prefixed IDs, then calls
     # the generated setter via super.
     def category_ids=(ids)
-      decoded_ids = Array(ids).filter_map do |id|
-        id.to_s.include?('_') ? Spree::Category.decode_prefixed_id(id) : id
-      end
-      super(Spree::Category.for_store(assignable_store).where(id: decoded_ids).ids)
+      super(assignable_ids(Spree::Category, ids))
+      @category_ids_assigned = true
     end
 
-    # Accepts both prefixed IDs and raw integer IDs. Only collections belonging
-    # to the product's own store are assigned; this overrides the generated
-    # setter and calls super.
-    #
-    # This is a replace setter, so it governs manual membership only. Automatic
-    # collections are materialized from their rules, which means they must
-    # survive a write that doesn't mention them (otherwise saving a product
-    # would wipe rule-derived membership until the next regeneration) and must
-    # not be assignable by hand (a hand-set member would vanish at that
-    # regeneration). So incoming automatic ids are ignored, and the product's
-    # existing automatic memberships are carried over untouched.
+    # @return [Array<Integer>] the collections this product is hand-picked into
+    def hand_picked_collection_ids
+      product_collections.select(&:hand_picked?).map(&:collection_id)
+    end
+
+    # The collections this product is hand-picked into, as prefixed or raw
+    # ids of its own store's collections. Memberships the collections' rules
+    # created are kept: naming one makes it hand-picked, leaving it out leaves
+    # it to the rules. Hand-picking lifts an exclusion; dropping a hand-pick
+    # regenerates the collection, which brings the product back if its rules
+    # still match.
     def collection_ids=(ids)
-      decoded_ids = Array(ids).filter_map do |id|
-        id.to_s.include?('_') ? Spree::Collection.decode_prefixed_id(id) : id
+      picked_ids = assignable_ids(Spree::Collection, ids)
+      @dropped_collection_ids = []
+
+      product_collections.to_a.each do |membership|
+        if picked_ids.include?(membership.collection_id)
+          membership.reload if membership.marked_for_destruction?
+          membership.source = 'manual'
+        elsif membership.new_record?
+          # Never saved, so there is nothing to destroy: drop it, and a later pick builds it again.
+          product_collections.delete(membership)
+        elsif membership.hand_picked?
+          membership.mark_for_destruction
+          @dropped_collection_ids << membership.collection_id
+        end
       end
-      manual_ids = Spree::Collection.for_store(assignable_store).manual.where(id: decoded_ids).ids
-      super(manual_ids | collections.automatic.ids)
+
+      (picked_ids - product_collections.map(&:collection_id)).each do |collection_id|
+        product_collections.build(collection_id: collection_id, source: 'manual')
+      end
+      @picked_collection_ids = picked_ids
     end
 
     self.whitelisted_ransackable_attributes = %w[description name slug discontinue_on status available_on created_at updated_at seller_id price]
@@ -404,7 +429,12 @@ module Spree
     # The storefront filters by tag, category and collection; every other hop
     # (variants, prices, channels) reaches back-office data, and variants lead
     # back to the product, which lets one filter chain joins without end.
-    self.storefront_ransackable_associations = %w[tags categories collections]
+    # Category predicates read `storefront_categories`: only what the channel
+    # shows. Not collections: the Store API filters by collection through the
+    # `in_collection` scope, which checks the collection is published on the
+    # channel; a Ransack predicate on the association would skip that check.
+    self.storefront_ransackable_associations = %w[tags categories]
+    self.storefront_ransackable_association_aliases = { 'categories' => 'storefront_categories' }
     self.whitelisted_ransackable_scopes = %w[not_discontinued search_by_name in_taxon in_category in_categories in_collection price_between
                                              price_lte price_gte
                                              search in_stock out_of_stock with_option_value_ids
@@ -462,13 +492,18 @@ module Spree
       run_status_workflow(Spree.product_draft_workflow)
     end
 
-    def self.bulk_auto_match_collections(store, product_ids)
-      return if store.collections.automatic.none?
+    # @param changed [Array<Symbol>, nil] what changed about the products (see
+    #   Spree::CollectionRule.reads); nil for everything
+    def self.bulk_auto_match_collections(store, product_ids, changed: nil)
+      collections = store.collections.automatic
+      collections = collections.with_rule_types(Spree::CollectionRule.reading(changed)) if changed
+      return if collections.none?
 
       products_to_auto_match_ids = store.products.not_deleted.not_archived.where(id: product_ids).ids
+      changed = changed&.map(&:to_s)&.sort
 
       auto_match_collections_jobs = products_to_auto_match_ids.map do |product_id|
-        Spree::Products::AutoMatchCollectionsJob.new(product_id).tap { |job| job.scheduled_at = 30.seconds.from_now }
+        Spree::Products::AutoMatchCollectionsJob.new(*[product_id, changed].compact).tap { |job| job.scheduled_at = 30.seconds.from_now }
       end
 
       ActiveJob.perform_all_later(auto_match_collections_jobs)
@@ -861,12 +896,34 @@ module Spree
       @resolved_delivery_profile = delivery_profile || (store && Spree::DeliveryProfile.default_for(store))
     end
 
-    def auto_match_collections
+    # Re-matches the product against its store's collection rules in the
+    # background. Writes of the same kind landing within the wait share one job.
+    #
+    # @param changed [Array<Symbol>, nil] what changed about the product (see
+    #   Spree::CollectionRule.reads): only collections with a rule that reads
+    #   it are re-evaluated. nil for every collection with rules
+    # @return [void]
+    def auto_match_collections(changed: nil)
       return if deleted?
-      return if archived?
-      return if store.nil? || store.collections.automatic.none?
+      return if store.nil?
 
-      Spree::Products::AutoMatchCollectionsJob.set(wait: 30.seconds).perform_later(id)
+      changed = changed&.map(&:to_s)&.sort
+      # Fails open: an unreachable cache reads as no pending job.
+      return if Rails.cache.read(self.class.auto_match_collections_pending_key(store_id, id, changed))
+
+      collections = store.collections.automatic
+      collections = collections.with_rule_types(Spree::CollectionRule.reading(changed)) if changed
+      return unless collections.exists?
+
+      Spree::Products::AutoMatchCollectionsJob.set(wait: 30.seconds).perform_later(*[id, changed].compact)
+      Rails.cache.write(self.class.auto_match_collections_pending_key(store_id, id, changed), true, expires_in: 30.seconds)
+    end
+
+    # Marks a queued re-match job; the job clears it before reading the
+    # product, so an edit made after that read queues a job of its own.
+    # @return [String]
+    def self.auto_match_collections_pending_key(store_id, product_id, changed = nil)
+      "spree/auto_match_collections/#{store_id}/#{product_id}/#{changed ? Array(changed).join('+') : 'all'}"
     end
 
     # @param seller [Spree::Seller, nil] the seller exporting their own
@@ -1077,8 +1134,24 @@ module Spree
       true
     end
 
-    def eligible_for_collection_matching?
-      previously_new_record? || tag_list_previously_changed? || available_on_previously_changed?
+    def apply_collection_picks
+      Spree::CollectionExclusion.where(product_id: id, collection_id: @picked_collection_ids).delete_all if @picked_collection_ids.any?
+      Spree::Collection.automatic.where(id: @dropped_collection_ids).find_each(&:enqueue_regenerate_products) if @dropped_collection_ids.any?
+      @picked_collection_ids = @dropped_collection_ids = nil
+    end
+
+    # Names what this save changed that a collection rule can read. A new
+    # product, and one entering or leaving the archive, is matched against
+    # every rule: archived products belong to no rule-based collection.
+    def auto_match_collections_after_save
+      category_ids_assigned = @category_ids_assigned
+      @category_ids_assigned = nil
+      return auto_match_collections if previously_new_record? || saved_change_to_status&.include?('archived')
+
+      changed = COLLECTION_FACTS_BY_COLUMN.values_at(*saved_changes.keys).compact
+      changed << :tags if tag_list_previously_changed?
+      changed << :categories if category_ids_assigned
+      auto_match_collections(changed: changed) if changed.any?
     end
   end
 end

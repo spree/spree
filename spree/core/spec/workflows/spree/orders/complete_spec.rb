@@ -186,6 +186,41 @@ module Spree
       expect(described_class.call(order: order)).to be_failure
     end
 
+    describe 'market availability' do
+      let(:draft) { create(:order_with_line_items, store: store, line_items_count: 1) }
+      let(:market) { create(:market, store: store, name: 'Europe') }
+
+      before { draft.update_columns(market_id: market.id) }
+
+      context 'when the draft ships inside the market' do
+        before { draft.ship_address.update_columns(country_code: market.market_countries.first.country_code) }
+
+        it 'refuses to place a staff draft holding a product its market excludes' do
+          draft.line_items.first.product.update!(market_availability: 'all_except', market_ids: [market.id])
+
+          result = described_class.call(order: draft, payment_pending: true)
+
+          expect(result).to be_failure
+          expect(result.error.to_s).to include('is not available in Europe')
+          expect(draft.reload).to be_draft
+        end
+
+        it 'places it when every product is sold in its market' do
+          expect(described_class.call(order: draft, payment_pending: true)).to be_success
+        end
+      end
+
+      # Otherwise staff could pick a market that sells the product and ship
+      # it into one that does not.
+      it 'refuses to place a staff draft shipping outside its market' do
+        result = described_class.call(order: draft, payment_pending: true)
+
+        expect(result).to be_failure
+        expect(result.error.to_s).to include('cannot be shipped to United States')
+        expect(draft.reload).to be_draft
+      end
+    end
+
     describe 'the validate hook' do
       let(:order) { create(:order_with_line_items, store: store) }
 
