@@ -34,6 +34,25 @@ description: Guide to upgrading a Spree 6.0 application to Spree 6.1
 | `spree:categories:backfill_publications` | Does the same for categories. |
 | `spree:collections:backfill_membership_sources` | Records where each existing collection membership came from: rule-matched on automatic collections, hand-picked on the others. |
 
+## Scheduled jobs
+
+Add two jobs to your scheduler (`config/recurring.yml` for Solid Queue, `config/schedule.yml` for sidekiq-cron). The [background jobs guide](/developer/deployment/background_jobs#recurring-jobs) lists every scheduled job.
+
+| Schedule | Job | Why |
+|---|---|---|
+| Every 5 minutes | `Spree::Publications::AnnounceJob` | Sends the `published` and `unpublished` events of publications whose window opens or closes on a schedule. Without it those events are never sent. |
+| Daily | `Spree::Collections::RegenerateAllJob` | Rebuilds rule-based collection membership, so a change that skipped the usual triggers (a script, a failed job) never leaves a collection wrong for more than a day. |
+
+```yaml config/recurring.yml
+production:
+  announce_publications:
+    class: Spree::Publications::AnnounceJob
+    schedule: every 5 minutes
+  regenerate_all_collections:
+    class: Spree::Collections::RegenerateAllJob
+    schedule: every day at 2:30am
+```
+
 ## Behavior changes
 
 ### Categories and collections are published per channel
@@ -50,18 +69,36 @@ category = result.value
 store.channels.active.publish_records(Spree::Category, category_ids)
 ```
 
-A channel created after the upgrade starts with none. Publish them from the channel with `channel.publish_records(Spree::Category, ids)`.
+A channel created after the upgrade starts with none. Publish them from the channel: `POST /api/v3/admin/channels/:id/add_categories` and `add_collections` take a list of ids, or in Ruby `channel.publish_records(Spree::Category, ids)`.
 
-The Store API also stops filtering products by a hidden category: `q[in_category]` and `q[in_categories]` skip categories that are not published on the channel, and a product's `categories` leave them out.
+`category.published`, `category.unpublished`, `collection.published` and `collection.unpublished` are new events. They are sent when a record becomes visible on a channel or stops being visible there, so a publication scheduled for next week sends `published` next week. Publishing in bulk (`add_products`, `bulk_add_to_channels`, the create workflows) sends them from a background job. Products gain `product.published` and `product.unpublished` on the same terms.
+
+The Store API also stops filtering products by a hidden category: `q[in_category]` and `q[in_categories]` skip categories that are not published on the channel, a product's `categories` leave them out, and conditions on the `categories` association (`q[categories_name_cont]` and similar) match only the categories the channel shows.
+
+### Publications are saved with the record
+
+A `publications` set on a product, category or collection is now written when the record saves, in the same transaction. Before, a product's set was written the moment it was assigned, so a save that failed validation had already changed where the product was published.
+
+- Ruby code that assigns `product.product_publications = [...]` on a saved product must now call `save`.
+- A row naming a publication or a channel the store does not have raises `ActiveRecord::RecordNotFound` (a 404 from the Admin API). It used to be skipped, which unpublished the record from every channel the request left out.
+- On products the field is now `publications`, the name categories and collections use. `product_publications` still works on reads and writes and is removed in Spree 6.6. Products also gain the nested `/products/:id/publications` endpoints.
 
 ### Collections mix rules, hand-picked products and exclusions
 
 A collection with rules now accepts hand-picked products too, and any collection can exclude products. Adding products to a rule-based collection used to return a 422; it now succeeds.
 
-- `automatic` is ignored on write and deprecated. A collection is automatic while it has rules; send `rules: []` to remove them.
-- Rules left on a collection that was manual in 6.0 stay inactive until a rule is saved on that collection. Review them before you add one.
-- Rows of `spree_product_collections` carry a `source` (`manual` or `rule`). Code that inserts memberships directly must set it. The column becomes required in Spree 6.2.
+- `automatic` is ignored on write and deprecated there (removed from requests in Spree 6.6). A collection is automatic while its rules apply; send `rules: []` to remove them.
+- Rules left on a collection that was manual in 6.0 stay inactive until the collection's `rules` are next written, even unchanged. The dashboard says so on such a collection, and saving it there applies them. Review them first.
+- Rows of `spree_product_collections` carry a `source` (`manual` or `rule`). Code that inserts memberships directly must set it. The column becomes required in Spree 6.4.
 - A product's `collection_ids` in the Admin API lists and sets the collections it is hand-picked into. Memberships created by rules are kept when you write it.
+- Removing products from a collection takes out hand-picked products only. A product the rules match stays, because it would come back the next time they ran. To keep it out, exclude it.
+- An exclusion keeps the rules from matching a product. A hand-picked product cannot be excluded (the request is a 422): remove it instead. Hand-picking an excluded product lifts the exclusion.
+
+### Rule changes regenerate collections in the background
+
+Saving a collection's rules used to rebuild its products inside the request. It now queues `Spree::Collections::RegenerateProductsJob`, so the response returns at once and the products follow when the job has run. Code that creates a rule-based collection and reads its products straight away must wait for the job, or call `collection.regenerate_products` itself.
+
+Rule types now state what they read about a product (`reads :prices`), and a write names what it changed: `product.auto_match_collections(changed: [:prices])`. A custom rule type that declares nothing is re-checked on every product change, as in 6.0; declaring `reads` spares it the changes it does not care about. Code that changes products with `update_all`, `insert_all` or another path that skips callbacks should call `Spree::Product.bulk_auto_match_collections(store, product_ids, changed: [...])` afterwards.
 
 ### Store API product search filters by collection through `in_collection` only
 
@@ -73,4 +110,6 @@ A request for a renamed collection or category by its old permalink now returns 
 
 ### Sale rules read their own currency
 
-`sale` collection rules compare prices in the rule's `currency`, or the store's default currency when it is empty. Existing rules have no currency, so they keep using the default currency.
+`sale` and `price` collection rules compare prices in the currency named by their `preferences.currency`, or the store's default currency when it is empty. Existing rules name none, so they keep using the default currency.
+
+A `sale` rule no longer needs a `value` and takes `is_equal_to` (on sale) or `is_not_equal_to` (not on sale). `contains` and `does_not_contain`, which 6.0 also accepted, are saved as those two.

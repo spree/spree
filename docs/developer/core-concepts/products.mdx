@@ -1008,8 +1008,10 @@ If a collection's permalink changes, its old permalink keeps working: the Store 
 A collection's products come from three sources, which can be combined:
 
 - **Rules.** Products join and leave on their own as their data changes: everything tagged `sale` and priced under $50, for example. A collection matches **all** of its rules or **any** of them (`rules_match_policy`).
-- **Hand-picked products.** A merchant adds them directly. A hand-picked product stays even when the rules stop matching it. Hand-picking a product the rules already matched keeps its position.
-- **Exclusions.** An excluded product stays out, whatever the rules match or a merchant picked. Removing a rule-matched product only lasts until the rules run again, so exclude a product to keep it out for good.
+- **Hand-picked products.** A merchant adds them directly. A hand-picked product stays even when the rules stop matching it. Hand-picking a product the rules already matched keeps its position. Removing a product takes out a hand-pick; a product the rules match stays in.
+- **Exclusions.** An excluded product is one the rules may not match, so excluding is how a rule-matched product is kept out. A hand-picked product cannot be excluded (remove it instead), and hand-picking an excluded product lifts the exclusion.
+
+Membership is stored, not worked out on each request. A change to a product re-checks the collections whose rules read what changed, and a change to a collection's rules rebuilds it, both in a background job, so a listing follows a moment after the write. `Spree::Collections::RegenerateAllJob` rebuilds every collection once a day as a safety net ([scheduled jobs](/developer/deployment/background_jobs#recurring-jobs)).
 
 | Rule | Matches | Relations |
 |---|---|---|
@@ -1026,7 +1028,7 @@ A collection's products come from three sources, which can be combined:
 
 `GET /api/v3/admin/collection_rules/types` lists every rule type with the relations it accepts, including types an extension registers. A `category`, `product_type` or `seller` rule takes the record's prefixed id as its `value`. A `custom_field` rule works on product custom fields whose definition has `collection_condition` set.
 
-`price` and `sale` rules compare prices in one currency: the rule's `currency`, or the store's default currency when it is empty. A collection has one set of members for every market, so "Under $50" means $50 in that currency everywhere. For different price bands per market, create one collection per market, each with a rule in that market's currency, and link each from the storefront pages of its market. Channels and markets are separate: publishing a collection on a channel does not limit it to a market.
+`price` and `sale` rules compare prices in one currency: the `currency` in the rule's `preferences`, or the store's default currency when it is empty. A collection has one set of members for every market, so "Under $50" means $50 in that currency everywhere. For different price bands per market, create one collection per market, each with a rule in that market's currency, and link each from the storefront pages of its market. Channels and markets are separate: publishing a collection on a channel does not limit it to a market.
 
 `products_count` counts every member of the collection. The product listing's `meta.count` counts only what a shopper in the current market can buy.
 
@@ -1076,7 +1078,9 @@ Like products, categories and collections are published per [channel](/developer
 
 Hiding a category hides its subcategories too: a category shows on a channel only while it and every parent category are published there. Its products stay visible in search and in other categories, but filtering by a hidden category returns nothing, and it is left out of a product's `categories` and of the category facet.
 
-A new category or collection is published on every active channel of the store, unless the request sends its own `publications`. The Admin API, the dashboard and CSV import do this through `Spree.category_create_workflow` and `Spree.collection_create_workflow`; code that creates one with `create!` must publish it itself. To stage one before launch, give it a future `published_at`. A channel created later starts with no categories or collections; publish them from the channel.
+A new category or collection is published on every active channel of the store, unless the request sends its own `publications`. The Admin API, the dashboard and CSV import do this through `Spree.category_create_workflow` and `Spree.collection_create_workflow`; code that creates one with `create!` must publish it itself. To stage one before launch, give it a future `published_at`. A channel created later starts with no categories or collections; publish them from the channel with `POST /api/v3/admin/channels/{id}/add_categories` and `add_collections`.
+
+A `publications` set is saved with the record: a request that fails changes nothing, and a row naming a channel the store does not have is a 404. Products take the same set under the same name.
 
 <CodeGroup>
 
@@ -1101,7 +1105,7 @@ curl -X POST 'https://api.mystore.com/api/v3/admin/collections/coll_abc123/publi
 
 Categories take the same `publications` set and have the same nested endpoint, `/api/v3/admin/categories/{category_id}/publications`.
 
-Adding and removing a publication sends the `category.published` / `category.unpublished` and `collection.published` / `collection.unpublished` [webhooks](/developer/core-concepts/webhooks).
+A record sends `published` when it becomes visible on a channel and `unpublished` when it stops: `product.published`, `category.published`, `collection.published` and their `unpublished` counterparts ([webhooks](/developer/core-concepts/webhooks)). The event follows the window, not the request: a publication scheduled for next week sends `published` next week. `Spree::Publications::AnnounceJob` sends the scheduled ones, so it must be on your [job schedule](/developer/deployment/background_jobs#recurring-jobs). A category's events describe its own publication; a category under an unpublished parent is still hidden, and the Admin API names that parent in the publication's `hidden_by_ancestor_id`.
 
 In Ruby, `Spree::Channel#publish_records` and `#unpublish_records` publish products, categories or collections in bulk on one channel, or on every channel of a scope:
 
@@ -1126,18 +1130,18 @@ Product `status` (`draft` / `active` / `archived`) is the **outer gate**: a Draf
 
 ### Reading publications
 
-Publications appear in the API under `product_publications` when expanded; the same data is available through the `channels` association as a flat list of joined channels.
+Publications appear in the API under `publications` when expanded (`product_publications`, the name before 6.1, still works until 6.6); the same data is available through the `channels` association as a flat list of joined channels.
 
 <CodeGroup>
 
 ```typescript Admin SDK
 const product = await adminClient.products.get('prod_abc', {
-  expand: ['product_publications', 'channels'],
+  expand: ['publications', 'channels'],
 })
 ```
 
 ```bash cURL
-curl 'https://api.mystore.com/api/v3/admin/products/prod_abc?expand=product_publications,channels' \
+curl 'https://api.mystore.com/api/v3/admin/products/prod_abc?expand=publications,channels' \
   -H 'X-Spree-API-Key: sk_xxx'
 ```
 
@@ -1151,7 +1155,7 @@ curl 'https://api.mystore.com/api/v3/admin/products/prod_abc?expand=product_publ
     "channels": [
       { "id": "ch_online", "code": "online", "name": "Online Store" }
     ],
-    "product_publications": [
+    "publications": [
       {
         "id": "pp_xyz",
         "channel_id": "ch_online",
@@ -1167,13 +1171,13 @@ curl 'https://api.mystore.com/api/v3/admin/products/prod_abc?expand=product_publ
 
 Two write surfaces serve different shapes:
 
-- **Per-product, full-set** — `PATCH /api/v3/admin/products/{id}` with a `product_publications` array. The array represents the complete desired state; channels absent from the payload are detached.
+- **Per-product, full-set** — `PATCH /api/v3/admin/products/{id}` with a `publications` array. The array represents the complete desired state; channels absent from the payload are detached.
 
   <CodeGroup>
 
   ```typescript Admin SDK
   await adminClient.products.update('prod_abc', {
-    product_publications: [
+    publications: [
       { channel_id: 'ch_online' },
       { channel_id: 'ch_pos', published_at: '2026-07-01T00:00:00Z' },
     ],
@@ -1185,7 +1189,7 @@ Two write surfaces serve different shapes:
     -H 'X-Spree-API-Key: sk_xxx' \
     -H 'Content-Type: application/json' \
     -d '{
-      "product_publications": [
+      "publications": [
         { "channel_id": "ch_online" },
         { "channel_id": "ch_pos", "published_at": "2026-07-01T00:00:00Z" }
       ]
@@ -1278,7 +1282,7 @@ With the [Meilisearch](/integrations/search/meilisearch) search provider, the pr
 To check each condition, read the product through the Admin API with a secret key. The response includes its `status`, its publications and its variants' prices. A price with a `price_list_id` comes from a price list, so it doesn't count:
 
 ```bash
-curl 'https://api.mystore.com/api/v3/admin/products/prod_xxx?expand=product_publications,default_variant.prices,variants.prices' \
+curl 'https://api.mystore.com/api/v3/admin/products/prod_xxx?expand=publications,default_variant.prices,variants.prices' \
   -H 'X-Spree-Api-Key: sk_xxx'
 ```
 
@@ -1286,7 +1290,7 @@ In the admin dashboard, the product's **Publishing** card warns when an active p
 
 ### Auto-publish on the default channel
 
-When a product is created via the dashboard, it is auto-published on the store's default channel (the only channel where `default = true`). The Admin API does **not** auto-publish — supply `product_publications: [{ channel_id }]` on create or call `add_products` afterwards.
+When a product is created via the dashboard, it is auto-published on the store's default channel (the only channel where `default = true`). The Admin API does **not** auto-publish — supply `publications: [{ channel_id }]` on create or call `add_products` afterwards.
 
 See [Sales Channels](/developer/core-concepts/channels) for the full channel lifecycle, including default-channel resolution and the `X-Spree-Channel` header.
 
