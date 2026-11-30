@@ -60,7 +60,6 @@ module Spree
       def self.probe(cart:, variant:, quantity:)
         Spree::LineItem.new(variant: variant, quantity: quantity, currency: cart.currency).tap do |probe|
           probe.association(:cart).target = cart
-          probe.pricing_quantity = quantity
         end
       end
 
@@ -109,7 +108,7 @@ module Spree
       end
 
       def resolve_price(line_item, cart)
-        context = Spree::Pricing::Context.from_order(line_item.variant, cart, quantity: line_item.pricing_quantity)
+        context = Spree::Pricing::Context.from_order(line_item.variant, cart, quantity: line_item.quantity)
         line_item.variant.price_for(context)
       end
     end

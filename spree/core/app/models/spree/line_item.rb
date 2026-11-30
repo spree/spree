@@ -171,7 +171,7 @@ module Spree
     #
     # @return [void]
     def copy_catalog_price
-      context = Spree::Pricing::Context.from_order(variant, owner, quantity: pricing_quantity)
+      context = Spree::Pricing::Context.from_order(variant, owner, quantity: quantity)
       price_record = Spree::PricingProvider::Internal.new.price_for(context)
       return if price_record.blank?
 
@@ -301,21 +301,6 @@ module Spree
     # @return [Boolean]
     def sufficient_stock?
       Spree::Stock::Quantifier.new(variant, excluded_order: owner).can_supply?(quantity + sibling_variant_quantity)
-    end
-
-    # Set on a pricing stand-in, which already carries the variant's total.
-    attr_writer :pricing_quantity
-
-    # The quantity a volume price is read at: every unit of the variant the
-    # cart holds, since customer input keeps its lines apart. A draft or
-    # placed order's lines are priced on their own.
-    #
-    # @return [Integer]
-    def pricing_quantity
-      return @pricing_quantity if @pricing_quantity
-      return quantity unless cart_id.present? && order_id.nil? && cart
-
-      quantity + cart.variant_quantity(variant_id, except: self)
     end
 
     # How many of this line's variant the cart's other lines hold. A cart keeps

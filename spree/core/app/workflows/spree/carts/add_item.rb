@@ -222,9 +222,8 @@ module Spree
       end
 
       # Asked before the item exists, so the context carries the quantity the
-      # cart will end up holding of the variant — a volume price must reflect
-      # every unit, not the increment, nor one of the lines customer input
-      # keeps apart.
+      # line will end up at — a volume price must reflect the whole line, not
+      # the increment.
       def resolve_price
         result = Spree::Carts::PriceItems.new.call(cart: cart, line_items: [pricing_probe_line_item])
         failure(variant, result.error) if result.failure?
@@ -236,7 +235,7 @@ module Spree
       # the answer arrives against a stand-in and is transferred onto the real
       # row once it does.
       def pricing_probe_line_item
-        Spree::Carts::PriceItems.probe(cart: cart, variant: variant, quantity: resulting_variant_quantity)
+        Spree::Carts::PriceItems.probe(cart: cart, variant: variant, quantity: resulting_quantity)
       end
 
       # The amount the pricing step actually resolved, or nil when nothing
@@ -268,10 +267,15 @@ module Spree
         @line_item.price_resolved = true
       end
 
+      # What the line will hold once this add is applied, for its volume price.
+      # +to_i+ because quantity arrives off a request as a string.
+      def resulting_quantity
+        existing_line_item&.quantity.to_i + (quantity.presence || 1).to_i
+      end
+
       # What the cart will hold of the variant once this add is applied, over
-      # all its lines: pricing, quantity rules and stock count the variant, not
-      # the increment nor one line. +to_i+ because quantity arrives off a
-      # request as a string.
+      # all its lines: quantity rules and stock count the variant, which
+      # customer input can split over several lines.
       def resulting_variant_quantity
         @resulting_variant_quantity ||= cart.variant_quantity(variant.id) + (quantity.presence || 1).to_i
       end

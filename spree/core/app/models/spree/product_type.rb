@@ -78,7 +78,7 @@ module Spree
     # another store's id is unknown here rather than a join that fails
     # silently on save.
     def pending_custom_field_definitions_must_apply
-      listed_ids = product_type_custom_field_definitions.pluck(:custom_field_definition_id)
+      listed_ids = nil
 
       resolved_custom_field_definitions.each do |definition, row|
         if definition.nil?
@@ -86,7 +86,8 @@ module Spree
                      message: I18n.t('spree.errors.messages.product_type_unknown_custom_field_definition', id: row[:id]))
         # A field the type already lists stays, even after it stopped being
         # one customers fill in, so the rest of the type can still be edited.
-        elsif !Spree::ProductTypeCustomFieldDefinition.applicable_definition?(definition) && listed_ids.exclude?(definition.id)
+        elsif !Spree::ProductTypeCustomFieldDefinition.applicable_definition?(definition) &&
+              (listed_ids ||= product_type_custom_field_definitions.pluck(:custom_field_definition_id)).exclude?(definition.id)
           errors.add(:custom_field_definitions, :custom_field_definition_not_for_product_type,
                      message: I18n.t('spree.errors.messages.product_type_custom_field_definition_not_applicable', key: definition.key))
         end

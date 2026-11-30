@@ -77,8 +77,9 @@ module Spree
         return if surviving_line_ids.empty?
 
         retracted = @warnings.select { |warning| surviving_line_ids.include?(warning[:line_item_id]) }
-        @messages -= retracted.map { |warning| warning[:message] }
         @warnings -= retracted
+        # Two lines of one variant share a sentence, so the messages follow the warnings one for one.
+        @messages = @warnings.pluck(:message)
       end
 
       def valid_status?(line_item)

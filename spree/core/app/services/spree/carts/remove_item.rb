@@ -23,12 +23,18 @@ module Spree
       private
 
       def remove_from_line_item(cart:, variant:, quantity:, options:)
-        # The line with no customer input goes first, then the variant's other
-        # lines in turn: a promotion taking its gift back names only the
-        # variant, and the gift can sit on more than one line.
-        first = Spree.line_item_by_variant_finder.new.execute(cart: cart, variant: variant, options: options)
-        lines = ([first] + cart.line_items.select { |line| line.variant_id == variant.id && line.persisted? }).compact.uniq
-        raise ActiveRecord::RecordNotFound if lines.empty?
+        # Taken from the variant's lines without customer input, in turn: a
+        # promotion taking its gift back names only the variant, and what a
+        # shopper wrote on a line is theirs, not the gift's.
+        lines = cart.line_items.select do |line|
+          line.variant_id == variant.id && line.persisted? && line.storefront_custom_field_signature.empty? &&
+            Spree.cart_compare_line_items_service.new.call(order: cart, line_item: line, options: options).value
+        end
+        if lines.empty?
+          # Only lines the shopper wrote on: nothing of the gift's to take.
+          kept = cart.line_items.detect { |line| line.variant_id == variant.id && line.persisted? }
+          return kept || raise(ActiveRecord::RecordNotFound)
+        end
 
         remaining = quantity
         lines.each do |line_item|

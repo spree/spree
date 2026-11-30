@@ -941,14 +941,6 @@ describe Spree::LineItem, type: :model do
       expect(order_line.reload.get_custom_field('custom.engraving').value).to eq('Anna')
     end
 
-    it "reads volume prices at the cart's quantity of the variant" do
-      cart_line.update!(quantity: 2)
-      sibling = create(:line_item, cart: cart, variant: product.default_variant, quantity: 3)
-
-      expect(sibling.reload.pricing_quantity).to eq(5)
-      expect(Spree::Carts::PriceItems.probe(cart: cart, variant: product.default_variant, quantity: 7).pricing_quantity).to eq(7)
-    end
-
     it "checks stock over the cart's lines of the variant" do
       cart_line.update!(quantity: 2)
       sibling = create(:line_item, cart: cart, variant: product.default_variant, quantity: 3)

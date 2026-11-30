@@ -232,7 +232,7 @@ module Spree
         return if priceable.empty?
 
         probes = priceable.map do |item|
-          Spree::Carts::PriceItems.probe(cart: cart, variant: item.variant, quantity: batch_variant_quantity(item.variant))
+          Spree::Carts::PriceItems.probe(cart: cart, variant: item.variant, quantity: item.quantity)
         end
 
         result = Spree::Carts::PriceItems.new.call(cart: cart, line_items: probes)
@@ -366,7 +366,9 @@ module Spree
       # already the line's resulting one; the variant's other lines, kept
       # apart by what the shopper wrote on them, count towards the rule too.
       def check_quantity_rules(item)
-        message = cart.quantity_rule_violation(item.variant, batch_variant_quantity(item.variant))
+        # The variant's other lines as they stand, earlier entries of this
+        # batch applied, count towards the rule too.
+        message = cart.quantity_rule_violation(item.variant, item.quantity + cart.variant_quantity(item.variant.id, except: item.line_item))
         return if message.nil?
 
         # A symbolic type rather than a bare string, so the warning this
@@ -461,22 +463,19 @@ module Spree
         Spree.line_item_by_variant_finder.new.execute(owner: cart, variant: item.variant, **custom_field_arguments)
       end
 
-      # What the cart will hold of a variant once the batch applies: its
-      # entries' quantities plus the lines no entry touches. Lines are kept
-      # apart by what the shopper wrote on them, but stock, pricing and
-      # quantity rules count the variant.
+      # What the cart will hold of a variant once the batch applies, for the
+      # stock check asked before anything is written: each line the batch sets
+      # (the last entry for a line wins, as it does when applied) plus the
+      # lines no entry touches. Lines are kept apart by what the shopper wrote
+      # on them, but stock counts the variant.
       def batch_variant_quantity(variant)
-        @batch_variant_quantities ||= {}
-        @batch_variant_quantities[variant.id] ||= begin
-          entries = resolved_items.select { |item| item.variant.id == variant.id }
-          targeted = entries.filter_map(&:line_item)
-          untouched = if entries.any? { |item| variant_only_removal?(item) }
-                        0
-                      else
-                        cart.line_items.select { |line| line.variant_id == variant.id && line.persisted? && targeted.exclude?(line) }.sum(&:quantity)
-                      end
-          entries.reject(&:remove?).sum(&:quantity) + untouched
-        end
+        entries = resolved_items.select { |item| item.variant.id == variant.id }
+        return 0 if entries.any? { |item| variant_only_removal?(item) }
+
+        final = entries.index_by { |item| item.line_item&.id || [:new, item.custom_fields.to_a.map(&:to_h)] }.values
+        targeted = entries.filter_map(&:line_item)
+        untouched = cart.line_items.select { |line| line.variant_id == variant.id && line.persisted? && targeted.exclude?(line) }.sum(&:quantity)
+        final.reject(&:remove?).sum(&:quantity) + untouched
       end
 
       # A line of this cart the entry names by id: the line whose quantity or

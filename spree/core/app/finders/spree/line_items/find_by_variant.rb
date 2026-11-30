@@ -14,7 +14,7 @@ module Spree
         line_items = if owner.line_items.loaded?
                        owner.line_items.select { |li| li.variant_id == variant.id && !li.destroyed? }
                      else
-                       owner.line_items.where(variant_id: variant.id).includes(:custom_fields).order(:id).to_a
+                       owner.line_items.where(variant_id: variant.id).order(:id).to_a
                      end
         return if line_items.empty?
 
