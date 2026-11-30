@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { CustomFieldSchema } from './CustomField';
 
 export const OrderLineItemSchema = z.object({
   id: z.string(),
@@ -15,6 +16,7 @@ export const OrderLineItemSchema = z.object({
   product_id: z.string().nullable(),
   sku: z.string().nullable(),
   thumbnail_url: z.string().nullable(),
+  custom_fields: z.array(CustomFieldSchema).optional(),
 });
 
 export type OrderLineItem = z.infer<typeof OrderLineItemSchema>;

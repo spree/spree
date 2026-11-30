@@ -41,7 +41,7 @@ export const CartSchema = z.object({
   adjustment_total: z.string().nullable(),
   current_step: z.string(),
   completed_steps: z.array(z.string()),
-  requirements: z.array(z.object({ step: z.string(), field: z.string(), code: z.string(), message: z.string() })),
+  requirements: z.array(z.object({ step: z.string(), field: z.string(), code: z.string(), message: z.string(), line_item_id: z.string().optional() })),
   order_minimum: z.string().nullable(),
   order_minimum_shortfall: z.string().nullable(),
   below_order_minimum: z.boolean().nullable(),
