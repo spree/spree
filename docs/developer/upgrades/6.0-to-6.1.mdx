@@ -52,6 +52,8 @@ What the step does depends on where it runs:
 
 A project that runs the prebuilt Spree image gets its schedule with the image and has nothing to commit.
 
+The step never runs the ERB in your file. If the file prints part of the schedule with `<%= %>`, or its `production:` section is an alias of another, the step cannot add to it safely: it stops, changes nothing and names the jobs for you to add by hand.
+
 To keep a job out, leave its entry in the `production:` section as a comment: the step counts a job mentioned there as scheduled. A job that only another section runs, such as `staging:`, is still missing from production. You can run the step on its own with `spree task install:recurring_jobs` (`bin/rails spree:install:recurring_jobs` without the CLI), and `DRY_RUN=1` lists what is missing without changing anything.
 
 ## Behavior changes

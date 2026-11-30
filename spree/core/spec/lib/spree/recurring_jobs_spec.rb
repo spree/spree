@@ -65,6 +65,7 @@ RSpec.describe Spree::RecurringJobs do
       expect(described_class.unscheduled_in("production:\n#{ping}#{commented}")).not_to include(announce)
       expect(described_class.unscheduled_in("production:\n#{ping}\nstaging:\n#{commented}#{ping}")).to include(announce)
       expect(described_class.unscheduled_in("default: &tasks\n#{ping}\nproduction: *tasks\n\nstaging:\n#{commented}")).to include(announce)
+      expect(described_class.unscheduled_in("\"production\":\n#{commented}")).not_to include(announce)
     end
 
     it 'does not count an entry with no schedule, which Solid Queue never runs' do
@@ -168,6 +169,13 @@ RSpec.describe Spree::RecurringJobs do
       expect(tasks(described_class.add_to('', [prune]))['prune_price_history']['command']).to eq(prune[:command])
     end
 
+    it 'adds to a production section whose key is quoted' do
+      completed = described_class.add_to("\"production\":\n  ping:\n    class: PingJob\n    schedule: every hour\n", [announce])
+
+      expect(tasks(completed).keys).to eq(%w[ping announce_publications])
+      expect(completed.scan('production').size).to eq(1)
+    end
+
     it 'gives a job another name when the application already uses its key' do
       schedule = "production:\n  announce_publications:\n    class: MyAnnouncementsJob\n    schedule: every hour\n"
 
@@ -191,22 +199,22 @@ RSpec.describe Spree::RecurringJobs do
       expect(YAML.safe_load_file(@path)['production'].size).to eq(described_class.list.size)
     end
 
-    it 'completes a schedule that uses ERB, without running it' do
-      File.write(@path, "production:\n<% raise 'not run' if true %>\n  ping:\n    class: PingJob\n    schedule: <%= 'every hour' %>\n")
+    it 'completes a schedule that branches with ERB, without running it' do
+      File.write(@path, "production:\n<% if raise('not run') %>\n  ping:\n    class: PingJob\n    schedule: every hour\n<% end %>\n")
 
       expect(described_class.install(@path)).to eq(described_class.list)
-      expect(File.read(@path)).to include("<% raise 'not run' if true %>")
+      expect(File.read(@path)).to include("<% if raise('not run') %>")
     end
 
-    it 'refuses a schedule in which ERB writes tasks or their names, since an added job could repeat one' do
+    it 'refuses a schedule ERB prints part of, since what it prints can be a task an added job repeats' do
       [
         "production:\n  \"<%= ENV.fetch('ANNOUNCE_KEY') %>\":\n    class: PingJob\n    schedule: every hour\n",
         "production: <%= MySchedule.tasks.to_json %>\n",
-        "production:\n  placeholder: <%= MySchedule.task.to_json %>\n"
+        "production:\n  ping:\n    class: PingJob\n    schedule: <%= MySchedule.rest_of_the_file %>\n"
       ].each do |schedule|
         File.write(@path, schedule)
 
-        expect { described_class.install(@path) }.to raise_error(described_class::UnsupportedSchedule, /writes tasks through ERB/)
+        expect { described_class.install(@path) }.to raise_error(described_class::UnsupportedSchedule, /through ERB/)
         expect(File.read(@path)).to eq(schedule)
       end
     end

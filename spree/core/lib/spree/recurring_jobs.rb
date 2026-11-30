@@ -14,9 +14,8 @@ module Spree
     WIDTH = 78
     # Where other schedulers keep theirs: sidekiq-cron, sidekiq-scheduler, whenever.
     OTHER_SCHEDULES = %w[schedule.yml sidekiq.yml schedule.rb].freeze
-    # What a Solid Queue task is described by. ERB may write these values;
-    # anything else it writes could be a task this cannot see.
-    TASK_ATTRIBUTES = %w[class command schedule args queue_name priority description].freeze
+    # How a file can spell its production section's key.
+    SECTION_KEYS = ["#{ENVIRONMENT}:", %("#{ENVIRONMENT}":), "'#{ENVIRONMENT}':"].freeze
 
     # Raised when adding the jobs as text would change a task the schedule already runs.
     class UnsupportedSchedule < StandardError; end
@@ -86,7 +85,7 @@ module Spree
       # Adds the jobs the file lacks to its production section, keeping the
       # rest of the file as it is, comments included. Creates the file when
       # there is none. Writes nothing when the result would not parse, would
-      # change a task production already runs, or when ERB names the tasks.
+      # change a task production already runs, or when ERB prints part of the file.
       #
       # @param path [String, Pathname] the application's config/recurring.yml
       # @return [Array<Hash>] the jobs added
@@ -97,9 +96,11 @@ module Spree
         missing = unscheduled_in(schedule)
         return [] if missing.empty?
 
-        if renders_tasks?(schedule)
-          raise UnsupportedSchedule, "#{path} writes tasks through ERB, which is not run here, so an added job could repeat one of them. " \
-                                     "Add them by hand: #{missing.map { |job| signature(job) }.to_sentence}."
+        # ERB is not run here, and what it prints can be a task: one this
+        # cannot see, which an added job could repeat.
+        if schedule.include?('<%=')
+          raise UnsupportedSchedule, "#{path} prints part of the schedule through ERB, so it cannot be completed safely. " \
+                                     "Add these jobs by hand: #{missing.map { |job| signature(job) }.to_sentence}."
         end
 
         completed = add_to(schedule, missing)
@@ -144,24 +145,12 @@ module Spree
       end
 
       def section_start(lines)
-        lines.index { |line| line.match?(/\A#{ENVIRONMENT}:\s*(&\S+\s*)?(#.*)?$/) }
+        lines.index { |line| line.match?(/\A["']?#{ENVIRONMENT}["']?:\s*(&\S+\s*)?(#.*)?$/) }
       end
 
       # The line of the top-level key after the section, or the end of the file.
       def next_key(lines, section)
         ((section + 1)...lines.size).find { |index| lines[index].match?(/\A[^\s#]/) } || lines.size
-      end
-
-      # Whether ERB may write a task's name or whole tasks: an output tag
-      # anywhere but in the value of a task's own attribute.
-      def renders_tasks?(schedule)
-        schedule.each_line.any? do |line|
-          tag = line.index('<%=')
-          next false if tag.nil?
-
-          colon = line.index(':')
-          !(colon && colon < tag && TASK_ATTRIBUTES.include?(line[0...colon].strip))
-        end
       end
 
       def runs?(task, job)
@@ -182,7 +171,7 @@ module Spree
       def production_comments(schedule)
         lines = schedule.lines
         # Looser than where jobs are added: `production: *tasks` is a section too.
-        section = lines.index { |line| line.start_with?("#{ENVIRONMENT}:") }
+        section = lines.index { |line| line.start_with?(*SECTION_KEYS) }
         sectionless = section.nil? && (schedule.strip.empty? || production_tasks(schedule).any?)
         scope = if section then lines[section...next_key(lines, section)]
                 elsif sectionless then lines
