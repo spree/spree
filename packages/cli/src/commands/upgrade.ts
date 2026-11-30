@@ -592,13 +592,27 @@ export function sdkAdvisory(projectDir: string, line: ReleaseLine = RELEASE_LINE
   }
 }
 
+// From Spree 6.1 the upgrade tasks add the scheduled jobs a release needs to
+// the schedule of an app running from its own source; the change is the
+// operator's to review and commit. An image carries its schedule with it.
+const SCHEDULES_JOBS_SINCE = '6.1.0-0'
+
+export function scheduledJobsAdvisory(
+  projectDir: string,
+  line: ReleaseLine = RELEASE_LINE,
+): string {
+  return isEjectedProject(projectDir) && !isOlderVersion(line.version, SCHEDULES_JOBS_SINCE)
+    ? 'Review the scheduled jobs the upgrade added to your schedule (config/recurring.yml) and commit the file'
+    : 'Compare your scheduled jobs (config/recurring.yml) with the upgrade guide'
+}
+
 function printPostUpgradeReminder(projectDir: string, line: ReleaseLine = RELEASE_LINE): void {
   p.note(
     [
       `The manifest only ran the ${pc.bold('automatable')} steps.`,
       '',
       "Don't forget the manual parts from the upgrade doc:",
-      `  ${pc.dim('- Compare your scheduled jobs (config/recurring.yml) with the upgrade guide')}`,
+      `  ${pc.dim(`- ${scheduledJobsAdvisory(projectDir, line)}`)}`,
       `  ${pc.dim(`- ${sdkAdvisory(projectDir, line)}`)}`,
       `  ${pc.dim('- Review the behavior changes listed in the upgrade guide')}`,
       `  ${pc.dim('- Audit custom decorators against renamed APIs')}`,

@@ -7019,3 +7019,13 @@ A session payment's `response_code` stays its Adyen session id, and the PSP refe
 **Consequences:** Host apps add two scheduled jobs. Regeneration takes no lock on the collection row, since every other writer locks a membership row first; renumbering positions after each change settles what two concurrent runs handed out. Ruby code that assigned a product's publications without saving must save. API clients that write a collection's rules see its products change a moment later, not in the response. A custom collection rule type that declares no `reads` is re-checked on every product change. Reverses two rulings of 2026-11-05 and 2026-11-27: "exclusion wins over both", and "Ransack predicates on the product `categories` association still match hidden categories" (they now read only what the channel shows, under the same name).
 
 **Plan:** `6.1-collections-merchandising.md` (Key Decisions, §3, Constraints on Current Work).
+
+## 2026-11-30 — The upgrade completes the application's job schedule
+
+**Context:** A release can add a job that must run on a schedule. Its class ships in the gem, but the schedule is the application's `config/recurring.yml`, which no gem update touches. Until 6.1 the upgrade guide listed new jobs and the CLI reminded the operator to compare files by hand, and the manifests said cron scheduling was not theirs to do. 6.1 adds two such jobs, and a store that misses them never sends scheduled publication events.
+
+**Decision:** `spree_core` ships the list of jobs Spree schedules (`lib/spree/recurring_jobs.yml`). `spree:install:recurring_jobs` adds the entries a `config/recurring.yml` lacks, as text at the end of its `production:` section, so comments and custom tasks stay. It is the last step of the 6.0 → 6.1 manifest, so `spree upgrade`, `bin/rake spree:upgrade` and the dashboard checklist all run it. It writes only in development. On a deployed server it checks and fails while a job is missing, because a file inside a release is not the one to edit. An application without the file and not on Solid Queue gets the list printed. A job the file mentions, even in a comment, counts as scheduled.
+
+**Consequences:** A new scheduled job is added to `recurring_jobs.yml` in the release that adds its class, to the background jobs guide (a spec compares the two) and to the starter. A manifest that needs it lists the step last, after the data steps. The starter must carry a release's jobs when it moves to that release, or the step fails on projects that run its image.
+
+**Plan:** `5.6-solid-queue-single-container.md` (recurring jobs standardize on `config/recurring.yml`), `6.0-maintenance-tasks.md` (manifest steps).

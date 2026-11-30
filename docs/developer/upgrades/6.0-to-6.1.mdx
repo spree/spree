@@ -33,25 +33,26 @@ description: Guide to upgrading a Spree 6.0 application to Spree 6.1
 | `spree:collections:backfill_publications` | Publishes every collection that has no publication on every active channel of its store, so collections stay visible once the Store API filters on publications. |
 | `spree:categories:backfill_publications` | Does the same for categories. |
 | `spree:collections:backfill_membership_sources` | Records where each existing collection membership came from: rule-matched on automatic collections, hand-picked on the others. |
+| `spree:install:recurring_jobs` | Adds the scheduled jobs Spree needs to `config/recurring.yml`, where the file lacks them. See [Scheduled jobs](#scheduled-jobs). |
 
 ## Scheduled jobs
 
-Add two jobs to your scheduler (`config/recurring.yml` for Solid Queue, `config/schedule.yml` for sidekiq-cron). The [background jobs guide](/developer/deployment/background_jobs#recurring-jobs) lists every scheduled job.
+Spree 6.1 adds two jobs that must run on a schedule. The upgrade adds them to your `config/recurring.yml` for you, in its last step.
 
 | Schedule | Job | Why |
 |---|---|---|
 | Every 5 minutes | `Spree::Publications::AnnounceJob` | Sends the `published` and `unpublished` events of publications whose window opens or closes on a schedule. Without it those events are never sent. |
 | Daily | `Spree::Collections::RegenerateAllJob` | Rebuilds rule-based collection membership, so a change that skipped the usual triggers (a script, a failed job) never leaves a collection wrong for more than a day. |
 
-```yaml config/recurring.yml
-production:
-  announce_publications:
-    class: Spree::Publications::AnnounceJob
-    schedule: every 5 minutes
-  regenerate_all_collections:
-    class: Spree::Collections::RegenerateAllJob
-    schedule: every day at 2:30am
-```
+What the step does depends on where it runs:
+
+- **In development** it adds every Spree job the file lacks, at the end of the `production:` section, and leaves the rest of the file alone. Review the change and commit it.
+- **On a deployed server** it changes nothing. A file inside a release is not the one to edit. It fails, naming the missing jobs, until a release that schedules them is deployed. So run the upgrade in development first, as usual.
+- **On another scheduler** (no `config/recurring.yml`, for example sidekiq-cron) it prints the jobs with their cron lines for you to add by hand. The [background jobs guide](/developer/deployment/background_jobs#recurring-jobs) has a `config/schedule.yml` to copy from.
+
+A project that runs the prebuilt Spree image gets its schedule with the image and has nothing to commit.
+
+To keep a job out, leave its entry in the file as a comment: the step counts a job the file mentions as scheduled. You can run the step on its own with `spree task install:recurring_jobs`, and `DRY_RUN=1` lists what is missing without changing anything.
 
 ## Behavior changes
 
