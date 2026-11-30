@@ -156,12 +156,17 @@ module Spree
         return if chosen_deliveries == chosen_before
 
         failure(cart, code: 'cart_changed', current_total: cart.total)
+      rescue Spree::Tax::ProviderError => e
+        tax_failure(e)
       end
 
-      # @return [Array<Array>] the delivery method and cost of each selected rate
+      # A carrier method quotes one rate per service, so the service is part
+      # of the choice.
+      #
+      # @return [Array<Array>] the delivery method, carrier, service and cost of each selected rate
       def chosen_deliveries
         Spree::DeliveryRate.where(fulfillment_id: Spree::Fulfillment.where(cart_id: cart.id).select(:id), selected: true).
-          pluck(:delivery_method_id, :cost).sort
+          pluck(:delivery_method_id, :carrier, :service_level, :cost).sort_by { |row| row.map(&:to_s) }
       end
 
       # In-lock recalculation — the totals about to be charged are computed
@@ -183,6 +188,10 @@ module Spree
         Spree::Carts::PriceItems.apply(@confirmed_prices) if @confirmed_prices.present?
         cart.recalculate_totals!
       rescue Spree::Tax::ProviderError => error
+        tax_failure(error)
+      end
+
+      def tax_failure(error)
         # The engine that decides this sale's tax did not produce any.
         # Completing anyway would place an order whose tax nobody computed, so
         # the sale is refused — as a failure the caller can render, not as an

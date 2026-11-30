@@ -1021,6 +1021,28 @@ module Spree
         expect(ready_cart).to be_delivery_rates_stale
       end
 
+      it 'refuses the sale, rather than raising, when the tax engine cannot price the new quote' do
+        chosen_method.update!(storefront_visible: false)
+        allow(ready_cart).to receive(:recalculate_totals!).
+          and_raise(Spree::Tax::ProviderUnavailable.new('could not be reached', provider_key: 'probe'))
+
+        result = described_class.call(cart: ready_cart)
+
+        expect(result).to be_failure
+        expect(result.error.value[:code]).to eq('tax_provider_unavailable')
+      end
+
+      it 'refuses the cart when its chosen carrier service changed at the same price' do
+        rate = ready_cart.fulfillments.first.selected_delivery_rate
+        rate.update_columns(carrier: 'UPS', service_level: 'Ground')
+        chosen_method.update!(tracking_url: 'https://tracking.example.com/:tracking')
+
+        result = described_class.call(cart: ready_cart)
+
+        expect(result).to be_failure
+        expect(result.error.value[:code]).to eq('cart_changed')
+      end
+
       it 'refuses the cart when its chosen delivery was repriced' do
         chosen_method.calculator.update!(preferred_amount: 30)
 
