@@ -37,14 +37,24 @@ RSpec.describe Spree::Api::V3::Admin::Collections::ExclusionsController, type: :
   end
 
   describe 'POST #create' do
-    before { Spree::Collections::AddProducts.call(collections: [collection], products: [product]) }
+    before { create(:product_collection, :rule, collection: collection, product: product) }
 
-    it 'excludes the product and removes it from the collection' do
+    it 'excludes the product and removes the membership the rules made' do
       post :create, params: { collection_id: collection.prefixed_id, product_id: product.prefixed_id }, as: :json
 
       expect(response).to have_http_status(:created)
       expect(collection.exclusions.reload.map(&:product)).to eq([product])
       expect(collection.products.reload).to be_empty
+    end
+
+    it 'refuses a hand-picked product, which is removed from the collection instead' do
+      Spree::ProductCollection.where(collection: collection, product: product).update_all(source: 'manual')
+
+      post :create, params: { collection_id: collection.prefixed_id, product_id: product.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response.dig('error', 'message')).to match(/hand-picked/)
+      expect(collection.products.reload).to contain_exactly(product)
     end
 
     it "returns not found for another store's product" do

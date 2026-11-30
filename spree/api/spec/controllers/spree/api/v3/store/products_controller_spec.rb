@@ -203,6 +203,26 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
 
       expect(json_response['categories'].pluck('id')).to eq([shown.prefixed_id])
     end
+
+    it 'matches a predicate on the categories association against published categories only' do
+      get :index, params: { q: { categories_id_eq: hidden.prefixed_id } }, as: :json
+      expect(json_response['data']).to be_empty
+
+      get :index, params: { q: { categories_name_cont: hidden.name } }, as: :json
+      expect(json_response['data']).to be_empty
+
+      get :index, params: { q: { categories_id_eq: shown.prefixed_id } }, as: :json
+      expect(json_response['data'].pluck('id')).to eq([product.prefixed_id])
+
+      get :index, params: { q: { name_or_categories_name_cont: hidden.name } }, as: :json
+      expect(json_response['data']).to be_empty
+    end
+
+    it 'leaves a custom field that happens to be called categories alone' do
+      controller.params[:q] = { 'cf_custom_categories_eq' => 'Dogs', 'categories_id_eq' => shown.prefixed_id }
+
+      expect(controller.send(:search_filters).keys).to contain_exactly('cf_custom_categories_eq', 'storefront_categories_id_eq')
+    end
   end
 
   describe 'GET #index' do

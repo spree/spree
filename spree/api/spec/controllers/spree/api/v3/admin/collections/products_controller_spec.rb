@@ -104,13 +104,24 @@ RSpec.describe Spree::Api::V3::Admin::Collections::ProductsController, type: :co
       expect(Spree::ProductCollection.where(collection: ruled, product: product).pluck(:source)).to eq(['manual'])
     end
 
-    it 'removes a product' do
+    it 'removes a hand-picked product' do
       Spree::ProductCollection.create!(collection: ruled, product: product, position: 1, source: 'manual')
 
       delete :destroy, params: { collection_id: ruled.prefixed_id, product_ids: [product.prefixed_id] }, as: :json
 
       expect(response).to have_http_status(:ok)
+      expect(json_response).to eq('removed_count' => 1)
       expect(Spree::ProductCollection.where(collection: ruled, product: product)).to be_empty
+    end
+
+    it 'leaves a product the rules matched and reports nothing removed' do
+      Spree::ProductCollection.create!(collection: ruled, product: product, position: 1, source: 'rule')
+
+      delete :destroy, params: { collection_id: ruled.prefixed_id, product_ids: [product.prefixed_id] }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response).to eq('removed_count' => 0)
+      expect(Spree::ProductCollection.where(collection: ruled, product: product)).to exist
     end
 
     it 'repositions a product' do

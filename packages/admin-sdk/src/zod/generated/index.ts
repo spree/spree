@@ -7,6 +7,7 @@ export { AllowedOriginSchema, type AllowedOrigin } from './AllowedOrigin';
 export { ApiKeySchema, type ApiKey } from './ApiKey';
 export { AppliedPromotionSchema, type AppliedPromotion } from './AppliedPromotion';
 export { BulkProductResultSchema, type BulkProductResult } from './BulkProductResult';
+export { BulkPublicationResultSchema, type BulkPublicationResult } from './BulkPublicationResult';
 export { BulkStockLevelResultSchema, type BulkStockLevelResult } from './BulkStockLevelResult';
 export { CalculatorTypeSchema, type CalculatorType } from './CalculatorType';
 export { CartSchema, type Cart } from './Cart';

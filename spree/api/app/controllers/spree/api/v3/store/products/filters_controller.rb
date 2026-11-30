@@ -50,7 +50,7 @@ module Spree
                 ('category_unresolved' if params[:category_id].present? && category.nil?),
                 ('collection_unresolved' if params[:collection_id].present? && collection.nil?),
                 # The category facet offers only the categories this channel shows.
-                Digest::MD5.hexdigest(Spree::Current.storefront_category_ids.sort.join(',')),
+                storefront_categories_version,
                 search_query,
                 search_filters&.sort_by(&:first)&.to_json,
                 max_updated,

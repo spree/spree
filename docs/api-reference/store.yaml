@@ -969,8 +969,8 @@ paths:
                     preorder_ships_at:
                     quantity: 1
                     currency: USD
-                    name: Product 358715
-                    slug: product-358715
+                    name: Product 363715
+                    slug: product-363715
                     options_text: ''
                     price: '10.00'
                     display_price: "$10.00"
@@ -1090,8 +1090,8 @@ paths:
                     preorder_ships_at:
                     quantity: 1
                     currency: USD
-                    name: Product 3592171
-                    slug: product-3592171
+                    name: Product 3642171
+                    slug: product-3642171
                     options_text: ''
                     price: '10.00'
                     display_price: "$10.00"
@@ -1391,7 +1391,7 @@ paths:
                 total_quantity: 0
                 warnings:
                 - code: line_item_removed
-                  message: Product 363307 was removed because it was sold out
+                  message: Product 368307 was removed because it was sold out
                   line_item_id: li_UkLWZg9DAJ
                   variant_id: variant_UkLWZg9DAJ
                 coupon_code:
@@ -1634,8 +1634,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 3643263
-                  slug: product-3643263
+                  name: Product 3693263
+                  slug: product-3693263
                   options_text: ''
                   price: '10.00'
                   display_price: "$10.00"
@@ -1859,8 +1859,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 3668992
-                  slug: product-3668992
+                  name: Product 3718992
+                  slug: product-3718992
                   options_text: ''
                   price: '10.00'
                   display_price: "$10.00"
@@ -2110,8 +2110,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 3694794
-                  slug: product-3694794
+                  name: Product 3744794
+                  slug: product-3744794
                   options_text: ''
                   price: '10.00'
                   display_price: "$10.00"
@@ -2165,8 +2165,8 @@ paths:
                   deliveries: []
                   delivery_method:
                     id: dm_UkLWZg9DAJ
-                    name: UPS Ground 186
-                    code: UPS_GROUND_204
+                    name: UPS Ground 187
+                    code: UPS_GROUND_205
                     estimated_transit_business_days_min:
                     estimated_transit_business_days_max:
                     digital: false
@@ -2190,7 +2190,7 @@ paths:
                   delivery_rates:
                   - id: dr_gbHJdmfrXB
                     delivery_method_id: dm_UkLWZg9DAJ
-                    name: UPS Ground 186
+                    name: UPS Ground 187
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -2209,8 +2209,8 @@ paths:
                     display_tax_total: "$0.00"
                     delivery_method:
                       id: dm_UkLWZg9DAJ
-                      name: UPS Ground 186
-                      code: UPS_GROUND_204
+                      name: UPS Ground 187
+                      code: UPS_GROUND_205
                       estimated_transit_business_days_min:
                       estimated_transit_business_days_max:
                       digital: false
@@ -2443,8 +2443,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4022614
-                  slug: product-4022614
+                  name: Product 4072614
+                  slug: product-4072614
                   options_text: ''
                   price: '10.00'
                   display_price: "$10.00"
@@ -2638,8 +2638,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4033461
-                  slug: product-4033461
+                  name: Product 4083461
+                  slug: product-4083461
                   options_text: ''
                   price: '10.00'
                   display_price: "$10.00"
@@ -2827,8 +2827,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4058182
-                  slug: product-4058182
+                  name: Product 4108182
+                  slug: product-4108182
                   options_text: ''
                   price: '10.00'
                   display_price: "$10.00"
@@ -2882,8 +2882,8 @@ paths:
                   deliveries: []
                   delivery_method:
                     id: dm_UkLWZg9DAJ
-                    name: UPS Ground 207
-                    code: UPS_GROUND_226
+                    name: UPS Ground 208
+                    code: UPS_GROUND_227
                     estimated_transit_business_days_min:
                     estimated_transit_business_days_max:
                     digital: false
@@ -2907,7 +2907,7 @@ paths:
                   delivery_rates:
                   - id: dr_gbHJdmfrXB
                     delivery_method_id: dm_UkLWZg9DAJ
-                    name: UPS Ground 207
+                    name: UPS Ground 208
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -2926,8 +2926,8 @@ paths:
                     display_tax_total: "$0.00"
                     delivery_method:
                       id: dm_UkLWZg9DAJ
-                      name: UPS Ground 207
-                      code: UPS_GROUND_226
+                      name: UPS Ground 208
+                      code: UPS_GROUND_227
                       estimated_transit_business_days_min:
                       estimated_transit_business_days_max:
                       digital: false
@@ -3150,8 +3150,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4075702
-                  slug: product-4075702
+                  name: Product 4125702
+                  slug: product-4125702
                   options_text: ''
                   price: '10.00'
                   display_price: "$10.00"
@@ -3395,8 +3395,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4119569
-                  slug: product-4119569
+                  name: Product 4169569
+                  slug: product-4169569
                   options_text: ''
                   price: '10.00'
                   display_price: "$10.00"
@@ -3525,10 +3525,10 @@ paths:
                 total_quantity: 2
                 warnings:
                 - code: delivery_unavailable
-                  message: Product 41463 cannot be delivered to the selected address
+                  message: Product 41963 cannot be delivered to the selected address
                   line_item_id: li_UkLWZg9DAJ
                 - code: delivery_unavailable
-                  message: Product 415298 cannot be delivered to the selected address
+                  message: Product 420298 cannot be delivered to the selected address
                   line_item_id: li_gbHJdmfrXB
                 coupon_code:
                 item_total: '29.99'
@@ -3587,8 +3587,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 41463
-                  slug: product-41463
+                  name: Product 41963
+                  slug: product-41963
                   options_text: ''
                   price: '10.00'
                   display_price: "$10.00"
@@ -3618,8 +3618,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 415298
-                  slug: product-415298
+                  name: Product 420298
+                  slug: product-420298
                   options_text: ''
                   price: '19.99'
                   display_price: "$19.99"
@@ -3834,8 +3834,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4219165
-                  slug: product-4219165
+                  name: Product 4269165
+                  slug: product-4269165
                   options_text: ''
                   price: '10.00'
                   display_price: "$10.00"
@@ -4652,8 +4652,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4869789
-                  slug: product-4869789
+                  name: Product 4919789
+                  slug: product-4919789
                   options_text: ''
                   price: '10.00'
                   display_price: "$10.00"
@@ -4837,8 +4837,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 488179
-                  slug: product-488179
+                  name: Product 493179
+                  slug: product-493179
                   options_text: ''
                   price: '10.00'
                   display_price: "$10.00"
@@ -5899,8 +5899,8 @@ paths:
                     preorder_ships_at:
                     quantity: 1
                     currency: USD
-                    name: Product 3885649
-                    slug: product-3885649
+                    name: Product 3935649
+                    slug: product-3935649
                     options_text: ''
                     price: '10.00'
                     display_price: "$10.00"
@@ -5962,8 +5962,8 @@ paths:
                       delivered_at:
                     delivery_method:
                       id: dm_UkLWZg9DAJ
-                      name: UPS Ground 190
-                      code: UPS_GROUND_208
+                      name: UPS Ground 191
+                      code: UPS_GROUND_209
                       estimated_transit_business_days_min:
                       estimated_transit_business_days_max:
                       digital: false
@@ -5987,7 +5987,7 @@ paths:
                     delivery_rates:
                     - id: dr_gbHJdmfrXB
                       delivery_method_id: dm_UkLWZg9DAJ
-                      name: UPS Ground 190
+                      name: UPS Ground 191
                       selected: true
                       cost: '10.00'
                       total: '10.00'
@@ -6006,8 +6006,8 @@ paths:
                       display_tax_total: "$0.00"
                       delivery_method:
                         id: dm_UkLWZg9DAJ
-                        name: UPS Ground 190
-                        code: UPS_GROUND_208
+                        name: UPS Ground 191
+                        code: UPS_GROUND_209
                         estimated_transit_business_days_min:
                         estimated_transit_business_days_max:
                         digital: false
@@ -7242,8 +7242,8 @@ paths:
                     preorder_ships_at:
                     quantity: 1
                     currency: USD
-                    name: Product 3895270
-                    slug: product-3895270
+                    name: Product 3945270
+                    slug: product-3945270
                     options_text: ''
                     price: '10.00'
                     display_price: "$10.00"
@@ -7306,8 +7306,8 @@ paths:
                       delivered_at:
                     delivery_method:
                       id: dm_UkLWZg9DAJ
-                      name: UPS Ground 199
-                      code: UPS_GROUND_217
+                      name: UPS Ground 200
+                      code: UPS_GROUND_218
                       estimated_transit_business_days_min:
                       estimated_transit_business_days_max:
                       digital: false
@@ -7331,7 +7331,7 @@ paths:
                     delivery_rates:
                     - id: dr_gbHJdmfrXB
                       delivery_method_id: dm_UkLWZg9DAJ
-                      name: UPS Ground 199
+                      name: UPS Ground 200
                       selected: true
                       cost: '10.00'
                       total: '10.00'
@@ -7350,8 +7350,8 @@ paths:
                       display_tax_total: "$0.00"
                       delivery_method:
                         id: dm_UkLWZg9DAJ
-                        name: UPS Ground 199
-                        code: UPS_GROUND_217
+                        name: UPS Ground 200
+                        code: UPS_GROUND_218
                         estimated_transit_business_days_min:
                         estimated_transit_business_days_max:
                         digital: false
@@ -7572,8 +7572,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 3915633
-                  slug: product-3915633
+                  name: Product 3965633
+                  slug: product-3965633
                   options_text: ''
                   price: '10.00'
                   display_price: "$10.00"
@@ -7636,8 +7636,8 @@ paths:
                     delivered_at:
                   delivery_method:
                     id: dm_UkLWZg9DAJ
-                    name: UPS Ground 201
-                    code: UPS_GROUND_219
+                    name: UPS Ground 202
+                    code: UPS_GROUND_220
                     estimated_transit_business_days_min:
                     estimated_transit_business_days_max:
                     digital: false
@@ -7661,7 +7661,7 @@ paths:
                   delivery_rates:
                   - id: dr_gbHJdmfrXB
                     delivery_method_id: dm_UkLWZg9DAJ
-                    name: UPS Ground 201
+                    name: UPS Ground 202
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -7680,8 +7680,8 @@ paths:
                     display_tax_total: "$0.00"
                     delivery_method:
                       id: dm_UkLWZg9DAJ
-                      name: UPS Ground 201
-                      code: UPS_GROUND_219
+                      name: UPS Ground 202
+                      code: UPS_GROUND_220
                       estimated_transit_business_days_min:
                       estimated_transit_business_days_max:
                       digital: false
@@ -10855,8 +10855,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 425496
-                  slug: product-425496
+                  name: Product 430496
+                  slug: product-430496
                   options_text: ''
                   price: '10.00'
                   display_price: "$10.00"
@@ -10919,8 +10919,8 @@ paths:
                     delivered_at:
                   delivery_method:
                     id: dm_UkLWZg9DAJ
-                    name: UPS Ground 221
-                    code: UPS_GROUND_240
+                    name: UPS Ground 222
+                    code: UPS_GROUND_241
                     estimated_transit_business_days_min:
                     estimated_transit_business_days_max:
                     digital: false
@@ -10944,7 +10944,7 @@ paths:
                   delivery_rates:
                   - id: dr_gbHJdmfrXB
                     delivery_method_id: dm_UkLWZg9DAJ
-                    name: UPS Ground 221
+                    name: UPS Ground 222
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -10963,8 +10963,8 @@ paths:
                     display_tax_total: "$0.00"
                     delivery_method:
                       id: dm_UkLWZg9DAJ
-                      name: UPS Ground 221
-                      code: UPS_GROUND_240
+                      name: UPS Ground 222
+                      code: UPS_GROUND_241
                       estimated_transit_business_days_min:
                       estimated_transit_business_days_max:
                       digital: false
@@ -11548,8 +11548,8 @@ paths:
                   is_child: false
                   is_leaf: false
                 - id: ctg_gbHJdmfrXB
-                  name: category_5
-                  permalink: catalog/category-5
+                  name: category_7
+                  permalink: catalog/category-7
                   position: 0
                   depth: 1
                   meta_title:
@@ -11565,8 +11565,8 @@ paths:
                   is_child: true
                   is_leaf: false
                 - id: ctg_EfhxLZ9ck8
-                  name: category_6
-                  permalink: catalog/category-5/category-6
+                  name: category_8
+                  permalink: catalog/category-7/category-8
                   position: 0
                   depth: 2
                   meta_title:
@@ -11665,8 +11665,8 @@ paths:
             application/json:
               example:
                 id: ctg_gbHJdmfrXB
-                name: category_14
-                permalink: catalog/category-14
+                name: category_16
+                permalink: catalog/category-16
                 position: 0
                 depth: 1
                 meta_title:
@@ -12104,8 +12104,8 @@ paths:
               example:
                 data:
                 - id: prod_UkLWZg9DAJ
-                  name: Product 3876979
-                  slug: product-3876979
+                  name: Product 3926979
+                  slug: product-3926979
                   meta_title:
                   meta_description:
                   meta_keywords:
@@ -12396,8 +12396,8 @@ paths:
               example:
                 data:
                 - id: prod_UkLWZg9DAJ
-                  name: Product 4359085
-                  slug: product-4359085
+                  name: Product 4409085
+                  slug: product-4409085
                   meta_title:
                   meta_description:
                   meta_keywords:
@@ -12428,8 +12428,8 @@ paths:
                   original_price:
                   seller_id:
                 - id: prod_gbHJdmfrXB
-                  name: Product 4368209
-                  slug: product-4368209
+                  name: Product 4418209
+                  slug: product-4418209
                   meta_title:
                   meta_description:
                   meta_keywords:
@@ -12558,8 +12558,8 @@ paths:
             application/json:
               example:
                 id: prod_UkLWZg9DAJ
-                name: Product 4636885
-                slug: product-4636885
+                name: Product 4686885
+                slug: product-4686885
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -12848,7 +12848,7 @@ paths:
                   options:
                   - id: ctg_gbHJdmfrXB
                     name: Shirts
-                    permalink: category-36/shirts
+                    permalink: category-38/shirts
                     count: 2
                 sort_options:
                 - id: manual
@@ -13611,7 +13611,7 @@ paths:
                 variant:
                   id: variant_gbHJdmfrXB
                   product_id: prod_gbHJdmfrXB
-                  sku: SKU-598
+                  sku: SKU-603
                   options_text: ''
                   track_inventory: true
                   media_count: 0
@@ -13697,7 +13697,7 @@ paths:
                 variant:
                   id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
-                  sku: SKU-599
+                  sku: SKU-604
                   options_text: ''
                   track_inventory: true
                   media_count: 0

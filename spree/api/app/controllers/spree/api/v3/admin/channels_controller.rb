@@ -43,6 +43,44 @@ module Spree
             body.attribute :product_ids, :array, of: :id, required: true
           end
 
+          # Categories and collections are published on a channel in bulk the
+          # way products are: a channel added to a running store starts with
+          # none of them, and these fill it.
+          { categories: Spree::Category, collections: Spree::Collection }.each do |records, model|
+            ids_param = :"#{records.to_s.singularize}_ids"
+
+            request_params "ChannelAdd#{records.to_s.camelize}Params", action: :"add_#{records}" do |body|
+              body.attribute ids_param, :array, of: :id, required: true
+              body.attribute :published_at, :datetime, nullable: true,
+                                                       description: 'When the publications go live. Null means immediately.'
+              body.attribute :unpublished_at, :datetime, nullable: true,
+                                                         description: 'When the publications come down. Null means never.'
+            end
+
+            request_params "ChannelRemove#{records.to_s.camelize}Params", action: :"remove_#{records}" do |body|
+              body.attribute ids_param, :array, of: :id, required: true
+            end
+
+            # POST /api/v3/admin/channels/:id/add_categories, add_collections
+            define_method(:"add_#{records}") do
+              channel = find_resource
+              authorize! :update, channel
+
+              count = channel.publish_records(model, scoped_record_ids(records, ids_param),
+                                              published_at: params[:published_at].presence, unpublished_at: params[:unpublished_at].presence)
+              render json: Spree.api.admin_bulk_publication_result_serializer.new({ count: count }).to_h
+            end
+
+            # POST /api/v3/admin/channels/:id/remove_categories, remove_collections
+            define_method(:"remove_#{records}") do
+              channel = find_resource
+              authorize! :update, channel
+
+              removed = channel.unpublish_records(model, scoped_record_ids(records, ids_param))
+              render json: Spree.api.admin_bulk_publication_result_serializer.new({ count: removed }).to_h
+            end
+          end
+
           # POST /api/v3/admin/channels/:id/add_products
           def add_products
             channel = find_resource
@@ -126,6 +164,11 @@ module Spree
           end
 
           private
+
+          # Ids from another store, or of records the caller cannot update, are dropped.
+          def scoped_record_ids(records, ids_param)
+            current_store.public_send(records).accessible_by(current_ability, :update).where(id: decode_prefixed_ids(params[ids_param])).ids
+          end
 
           # Scoped to the current store: a product can only be published to a
           # channel of the store that owns it (products are single-owner via

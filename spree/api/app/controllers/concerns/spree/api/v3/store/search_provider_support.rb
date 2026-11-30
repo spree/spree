@@ -35,7 +35,7 @@ module Spree
               filters['in_collection'] = Spree::Collection.prefixed_id_for(0)
             end
             filters = keep_published_categories(filters)
-            @search_filters = filters.presence
+            @search_filters = scope_category_predicates(filters).presence
           end
 
           # Ransack folds a `key(1)` parameter into `key` while it builds the
@@ -70,6 +70,26 @@ module Spree
             keys.each_with_object(filters) do |key, kept|
               shown = Array(filters[key]).select { |category_id| published.include?(decoded[category_id.to_s].to_s) }
               kept[key] = key == 'in_categories' ? shown.presence || [nothing] : shown.first || nothing
+            end
+          end
+
+          # A predicate on a product's categories (`categories_name_cont`)
+          # reads the categories this channel shows and no others
+          # (Spree::Product.storefront_ransackable_association_aliases). Only
+          # where a predicate names an association: at the start of the key or
+          # after a combinator, so a custom field called `categories` is left alone.
+          def scope_category_predicates(filters)
+            aliases = Spree::Product.storefront_ransackable_association_aliases
+            pattern = /(\A|_or_|_and_)(#{Regexp.union(aliases.keys)})_/
+
+            case filters
+            when Hash
+              filters.each_with_object({}) do |(key, value), scoped|
+                scoped_key = key.to_s.gsub(pattern) { "#{Regexp.last_match(1)}#{aliases[Regexp.last_match(2)]}_" }
+                scoped[scoped_key] = scope_category_predicates(value)
+              end
+            when Array then filters.map { |value| scope_category_predicates(value) }
+            else filters
             end
           end
 

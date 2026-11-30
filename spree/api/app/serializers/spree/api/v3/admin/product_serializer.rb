@@ -128,6 +128,11 @@ module Spree
 
           expandable_custom_fields admin: true
 
+          many :publications,
+               resource: proc { Spree.api.admin_product_publication_serializer },
+               if: proc { expand?('publications') }
+
+          typelize product_publications: ['ProductPublication', multi: true, optional: true, deprecated: 'Use `publications`. Removed in 6.6.']
           many :product_publications,
                resource: proc { Spree.api.admin_product_publication_serializer },
                if: proc { expand?('product_publications') }

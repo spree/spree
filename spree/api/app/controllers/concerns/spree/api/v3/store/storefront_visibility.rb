@@ -15,6 +15,11 @@ module Spree
             current_store.categories.published_on(Spree::Current.channel)
           end
 
+          # Changes when the set of categories this channel shows does, for cache keys.
+          def storefront_categories_version
+            current_store.categories.published_on_version(Spree::Current.channel)
+          end
+
           def storefront_collections
             current_store.collections.published_on(Spree::Current.channel)
           end

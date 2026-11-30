@@ -24,7 +24,7 @@ export type CollectionCreateParams = {
   /**
    * Ignored. Membership combines `rules`, hand-picked products and exclusions.
    * @deprecated Ignored: a collection is automatic while it has `rules`. Send `rules: []` to remove
-   * them. Removed in 6.2.
+   * them. Removed in 6.6.
    */
   automatic?: boolean
   /** Whether a product must match all rules or any of them. Defaults to `all`. */
@@ -40,8 +40,8 @@ export type CollectionCreateParams = {
    */
   rules?: CollectionRuleParams[]
   /**
-   * The complete set of channels the collection is published on. Channels left out are unpublished.
-   * Omit on create to publish on every active channel.
+   * The complete set of channels the collection is published on, saved with it. Channels left out
+   * are unpublished. Omit on create to publish on every active channel.
    */
   publications?: PublicationParams[]
   /** Custom field values, each validated against its definition. */

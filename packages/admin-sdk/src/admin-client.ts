@@ -387,8 +387,12 @@ import type {
   CategoryPublicationUpdateParams,
   CategoryRepositionParams,
   CategoryUpdateParams,
+  ChannelAddCategoriesParams,
+  ChannelAddCollectionsParams,
   ChannelAddProductsParams,
   ChannelCreateParams,
+  ChannelRemoveCategoriesParams,
+  ChannelRemoveCollectionsParams,
   ChannelRemoveProductsParams,
   ChannelUpdateParams,
   ClaimCancelParams,
@@ -516,6 +520,8 @@ import type {
   ProductBulkStatusParams,
   ProductCreateParams,
   ProductMembershipRepositionParams,
+  ProductPublicationCreateParams,
+  ProductPublicationUpdateParams,
   ProductRejectParams,
   ProductTypeApplyToProductsResponse,
   ProductTypeCreateParams,
@@ -604,6 +610,7 @@ import type {
   AllowedOrigin,
   ApiKey,
   BulkProductResult,
+  BulkPublicationResult,
   CalculatorType,
   Catalog,
   CatalogAssignment,
@@ -690,6 +697,7 @@ import type {
   PriceListProduct,
   Product,
   ProductMembershipResult,
+  ProductPublication,
   ProductType,
   Promotion,
   PromotionAction,
@@ -928,7 +936,7 @@ export class AdminClient {
    * membership carries a manual order (categories, collections).
    */
   /**
-   * The channels a category or collection is published on, nested under it,
+   * The channels a product, category or collection is published on, nested under it,
    * each with an optional `published_at` / `unpublished_at` window.
    */
   private channelPublications<Publication, CreateParams, UpdateParams>(basePath: string) {
@@ -1515,6 +1523,17 @@ export class AdminClient {
       options?: RequestOptions,
     ): Promise<BulkProductResult> =>
       this.request('DELETE', '/products/bulk_destroy', { ...options, body: params }),
+
+    /**
+     * The channels a product is published on, each with an optional window.
+     * A product is sold on a channel only while a publication exists and its
+     * window is open.
+     */
+    publications: this.channelPublications<
+      ProductPublication,
+      ProductPublicationCreateParams,
+      ProductPublicationUpdateParams
+    >('/products'),
 
     media: {
       list: (
@@ -5623,6 +5642,59 @@ export class AdminClient {
       options?: RequestOptions,
     ): Promise<BulkProductResult> =>
       this.request<BulkProductResult>('POST', `/channels/${id}/remove_products`, {
+        ...options,
+        body: params,
+      }),
+
+    /**
+     * Publishes the listed categories on this channel, with an optional
+     * window. Use it to fill a channel added after the categories were
+     * created. Publishing again keeps an existing window unless a new one is
+     * given.
+     */
+    addCategories: (
+      id: string,
+      params: ChannelAddCategoriesParams,
+      options?: RequestOptions,
+    ): Promise<BulkPublicationResult> =>
+      this.request<BulkPublicationResult>('POST', `/channels/${id}/add_categories`, {
+        ...options,
+        body: params,
+      }),
+
+    /** Unpublishes the listed categories, and their subcategories, from this channel. */
+    removeCategories: (
+      id: string,
+      params: ChannelRemoveCategoriesParams,
+      options?: RequestOptions,
+    ): Promise<BulkPublicationResult> =>
+      this.request<BulkPublicationResult>('POST', `/channels/${id}/remove_categories`, {
+        ...options,
+        body: params,
+      }),
+
+    /**
+     * Publishes the listed collections on this channel, with an optional
+     * window. Use it to fill a channel added after the collections were
+     * created.
+     */
+    addCollections: (
+      id: string,
+      params: ChannelAddCollectionsParams,
+      options?: RequestOptions,
+    ): Promise<BulkPublicationResult> =>
+      this.request<BulkPublicationResult>('POST', `/channels/${id}/add_collections`, {
+        ...options,
+        body: params,
+      }),
+
+    /** Unpublishes the listed collections from this channel. */
+    removeCollections: (
+      id: string,
+      params: ChannelRemoveCollectionsParams,
+      options?: RequestOptions,
+    ): Promise<BulkPublicationResult> =>
+      this.request<BulkPublicationResult>('POST', `/channels/${id}/remove_collections`, {
         ...options,
         body: params,
       }),

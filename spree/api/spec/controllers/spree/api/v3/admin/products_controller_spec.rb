@@ -1315,7 +1315,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
         expect(product.reload.channels).to contain_exactly(default_channel)
       end
 
-      it "ignores a channel that belongs to another store" do
+      it 'returns not found for a channel that belongs to another store and changes nothing' do
         foreign_channel = create(:channel, store: create(:store), code: 'foreign')
 
         patch :update, params: {
@@ -1326,9 +1326,25 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
           ]
         }, as: :json
 
+        expect(response).to have_http_status(:not_found)
+        expect(product.reload.channels).not_to include(pos_channel, foreign_channel)
+      end
+
+      it 'changes no publication when the product does not save' do
+        patch :update, params: { id: product.prefixed_id, name: '', publications: [] }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(product.reload.product_publications).not_to be_empty
+      end
+
+      it 'takes the set as `publications` and expands it under that name' do
+        patch :update, params: {
+          id: product.prefixed_id, expand: 'publications', publications: [{ channel_id: pos_channel.prefixed_id }]
+        }, as: :json
+
         expect(response).to have_http_status(:ok)
-        expect(product.reload.channels).to include(pos_channel)
-        expect(product.reload.channels).not_to include(foreign_channel)
+        expect(json_response['publications'].pluck('channel_id')).to eq([pos_channel.prefixed_id])
+        expect(product.reload.channels).to contain_exactly(pos_channel)
       end
     end
 
@@ -2278,6 +2294,8 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
       context 'on a store with automatic collections' do
         let!(:auto_collection) { create(:automatic_collection, store: store) }
 
+        before { create(:tag_collection_rule, collection: auto_collection, value: 'summer') }
+
         it 'auto matches collections in bulk only for live active products' do
           expect do
             post :bulk_add_tags, params: { ids: bulk_ids, tags: ['summer'] }, as: :json
@@ -2287,7 +2305,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
 
           jobs = Spree::Products::AutoMatchCollectionsJob.queue_adapter.enqueued_jobs.last(2)
           expect(jobs.map { |job| job['arguments'] }).to contain_exactly(
-            [active_a.id], [active_b.id]
+            [active_a.id, ['tags']], [active_b.id, ['tags']]
           )
         end
       end

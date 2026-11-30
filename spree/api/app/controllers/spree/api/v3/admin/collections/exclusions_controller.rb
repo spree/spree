@@ -3,14 +3,15 @@ module Spree
     module V3
       module Admin
         module Collections
-          # Products kept out of a collection, whatever its rules match or a
-          # merchant picked. Excluding removes the product from the
-          # collection; deleting the exclusion regenerates the collection,
-          # which brings the product back if the rules still match.
+          # Products a collection's rules may not match. Excluding removes the
+          # membership the rules made; deleting the exclusion regenerates the
+          # collection, which brings the product back if the rules still
+          # match. A hand-picked product is refused: remove it from the
+          # collection instead.
           class ExclusionsController < BaseController
             request_params :collection_exclusion do |body|
               body.attribute :product_id, :id, required: true, example: 'prod_abc123',
-                                               description: 'The product to keep out of the collection.'
+                                               description: 'The product the rules may not match. A hand-picked product is refused.'
             end
 
             protected

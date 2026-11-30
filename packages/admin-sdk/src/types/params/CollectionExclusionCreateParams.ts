@@ -1,6 +1,6 @@
 // This file is auto-generated from the request schemas in docs/api-reference by `pnpm generate:params`. Do not edit directly.
 
 export type CollectionExclusionCreateParams = {
-  /** The product to keep out of the collection. */
+  /** The product the rules may not match. A hand-picked product is refused. */
   product_id: string
 }

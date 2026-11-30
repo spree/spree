@@ -7,6 +7,7 @@ export const CategoryPublicationSchema = z.object({
   unpublished_at: z.string().nullable(),
   channel_id: z.string(),
   category_id: z.string(),
+  hidden_by_ancestor_id: z.string().nullable(),
   created_at: z.string(),
   updated_at: z.string(),
 });

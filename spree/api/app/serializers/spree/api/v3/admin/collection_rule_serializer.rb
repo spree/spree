@@ -12,10 +12,9 @@ module Spree
                                             'title, seller, custom_field. Extensions may register more.'],
                    value: [:string, nullable: true, comment: 'A prefixed id for rule types that name a record.'],
                    match_policy: [:string, enum: Spree::CollectionRule::MATCH_POLICIES, enum_type_name: 'CollectionRuleMatchPolicy'],
-                   currency: [:string, nullable: true],
                    preferences: 'Record<string, unknown>'
 
-          attributes :match_policy, :currency
+          attributes :match_policy
 
           attribute :value, &:api_value
 

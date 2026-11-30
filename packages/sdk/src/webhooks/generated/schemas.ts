@@ -228,7 +228,9 @@ type WebhookEventName =
   | 'product.drafted'
   | 'product.out_of_stock'
   | 'product.proposed'
+  | 'product.published'
   | 'product.rejected'
+  | 'product.unpublished'
   | 'product.updated'
   | 'product_category.created'
   | 'product_category.deleted'
@@ -506,7 +508,9 @@ export const webhookEventSchemas: Readonly<Record<WebhookEventName, z.ZodType>> 
   'product.drafted': ProductSchema,
   'product.out_of_stock': ProductSchema,
   'product.proposed': ProductSchema,
+  'product.published': ProductSchema,
   'product.rejected': ProductSchema,
+  'product.unpublished': ProductSchema,
   'product.updated': ProductSchema,
   'product_category.created': ProductCategorySchema,
   'product_category.deleted': ProductCategorySchema,

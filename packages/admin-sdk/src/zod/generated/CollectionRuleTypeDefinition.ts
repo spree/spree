@@ -9,7 +9,6 @@ export const CollectionRuleTypeDefinitionSchema = z.object({
   superseded: z.boolean().optional(),
   match_policies: z.array(z.string()),
   value_required: z.boolean(),
-  uses_currency: z.boolean(),
 });
 
 export type CollectionRuleTypeDefinition = z.infer<typeof CollectionRuleTypeDefinitionSchema>;

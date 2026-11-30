@@ -7,9 +7,10 @@ module Spree
           # surface (see Spree::Api::V3::Admin::ProductMembership), plus
           # per-member reposition: listing is ordered by the ProductCollection
           # position so the merchant's manual ordering round-trips. Listing
-          # covers rule-matched and hand-picked members; adding hand-picks a
-          # product, and removing one a collection's rules still match brings
-          # it back on regeneration (exclude it to keep it out).
+          # covers rule-matched and hand-picked members. Adding hand-picks a
+          # product and lifts its exclusion. Removing takes out hand-picked
+          # products only: one the rules match stays, or comes back as a rule
+          # member, until it is excluded.
           class ProductsController < ResourceController
             include Spree::Api::V3::Admin::ProductMembership
 
@@ -23,7 +24,8 @@ module Spree
 
             # POST /api/v3/admin/collections/:collection_id/products
             # Members the rules matched are hand-picked in place, so they stay
-            # when the rules stop matching; the rest are added as usual.
+            # when the rules stop matching. The shared action hands only new
+            # members to AddProducts, so the existing ones are claimed here.
             def create
               ApplicationRecord.transaction do
                 Spree::ProductCollection.hand_pick(collection_ids: @parent_collection.id,

@@ -10,8 +10,8 @@ module Spree
         class CollectionsController < ResourceController
           scoped_resource :collections
 
-          PUBLICATIONS_DESCRIPTION = 'The complete set of channels the collection is published on. Channels left out are unpublished. ' \
-                                     'Omit on create to publish on every active channel.'.freeze
+          PUBLICATIONS_DESCRIPTION = 'The complete set of channels the collection is published on, saved with it. Channels left out ' \
+                                     'are unpublished. Omit on create to publish on every active channel.'.freeze
 
           request_params :collection do |body|
             body.attribute :name, :string, required: true, on: :create, example: 'On Sale'
@@ -30,7 +30,7 @@ module Spree
               nullable: true,
               description: 'A `signed_id` from `files.upload()` for the square image, or null to remove it.'
             body.attribute :automatic, :boolean,
-                           deprecated: 'Ignored: a collection is automatic while it has `rules`. Send `rules: []` to remove them. Removed in 6.2.',
+                           deprecated: 'Ignored: a collection is automatic while it has `rules`. Send `rules: []` to remove them. Removed in 6.6.',
                            description: 'Ignored. Membership combines `rules`, hand-picked products and exclusions.'
             body.attribute :rules_match_policy, :string,
               choices: Spree::Collection::RULES_MATCH_POLICIES,
@@ -53,11 +53,9 @@ module Spree
                              choices: Spree::CollectionRule::MATCH_POLICIES,
                              example: 'contains',
                              description: 'The relation. Each rule type accepts the `match_policies` the rule types endpoint lists for it.'
-              rule.attribute :currency, :currency,
-                             nullable: true,
-                             description: 'For `price` and `sale` rules: the currency they evaluate in. Null means the default currency of the store.'
               rule.attribute :preferences, :hash,
-                             description: 'Values for the settings schema of the rule type, from the rule types endpoint.'
+                             description: 'Values for the settings schema of the rule type, from the rule types endpoint: ' \
+                                          'the `currency` a `price` or `sale` rule reads prices in, for one.'
             end
             # Applied by the model's set writer (Spree::ChannelPublishable).
             body.attribute :publications, :array, of: Spree::Api::V3::Admin::PublicationRequestSchema,
@@ -86,6 +84,10 @@ module Spree
 
           def create_workflow
             Spree.collection_create_workflow
+          end
+
+          def update_workflow
+            Spree.collection_update_workflow
           end
 
           def scope

@@ -28,8 +28,9 @@ export type CategoryCreateParams = {
   /** A `signed_id` from `files.upload()` for the square image, or null to remove it. */
   square_image_signed_id?: string | null
   /**
-   * The complete set of channels the category is published on. Channels left out are unpublished,
-   * and so are its subcategories there. Omit on create to publish on every active channel.
+   * The complete set of channels the category is published on, saved with it. Channels left out are
+   * unpublished, and so are its subcategories there. Omit on create to publish on every active
+   * channel.
    */
   publications?: PublicationParams[]
   /** Custom field values, each validated against its definition. */

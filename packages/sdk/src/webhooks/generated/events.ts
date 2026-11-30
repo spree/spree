@@ -240,7 +240,9 @@ export interface WebhookEventMap {
   'product.drafted': Product
   'product.out_of_stock': Product
   'product.proposed': Product
+  'product.published': Product
   'product.rejected': Product
+  'product.unpublished': Product
   'product.updated': Product
   'product_category.created': ProductCategory
   'product_category.deleted': ProductCategory

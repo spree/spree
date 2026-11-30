@@ -79,7 +79,11 @@ module Spree
             body.attribute :market_ids, :array,
                            of: :id,
                            description: 'The markets `market_availability` names (`mkt_...`). Required unless the mode is `all`.'
-            body.attribute :product_publications, :array, as: 'ProductPublicationParams' do |product_publication|
+            body.attribute :publications, :array, of: Spree::Api::V3::Admin::PublicationRequestSchema,
+                                                  description: 'The complete set of channels the product is published on, saved with it. ' \
+                                                               'Channels left out are unpublished. Omit to leave publishing as it is.'
+            body.attribute :product_publications, :array, as: 'ProductPublicationParams',
+                                                          deprecated: 'Use `publications`. Removed in 6.6.' do |product_publication|
               product_publication.attribute :id, :id
               product_publication.attribute :channel_id, :id
               product_publication.attribute :published_at, :datetime, nullable: true
@@ -457,7 +461,7 @@ module Spree
           # touch records via `touch_all` (which skips `after_commit`), so the
           # search index needs an explicit kick.
           def after_bulk_tags_change
-            Spree::Product.bulk_auto_match_collections(current_store, bulk_collection.ids)
+            Spree::Product.bulk_auto_match_collections(current_store, bulk_collection.ids, changed: [:tags])
             bulk_collection.each(&:enqueue_search_index)
           end
 

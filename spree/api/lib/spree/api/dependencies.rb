@@ -49,7 +49,7 @@ module Spree
            promotion_action promotion_rule coupon_code price_adjustment_tier price_list price_rule
            resource_translations translatable_resource translation_coverage
            resource_type_definition collection_rule_type_definition payment_method_type integration_type_definition calculator_type
-           product_membership_result bulk_stock_level_result bulk_product_result setup_status
+           product_membership_result bulk_stock_level_result bulk_product_result bulk_publication_result setup_status
            password_reset_acknowledgement integration_connection_result tag
            email_template email_template_draft email_template_revision email_template_preview
            email_template_sample_record file_upload file_upload_target].freeze

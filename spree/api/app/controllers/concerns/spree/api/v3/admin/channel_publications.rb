@@ -2,8 +2,8 @@ module Spree
   module Api
     module V3
       module Admin
-        # The channels a category or collection is published on, nested under
-        # it (`/categories/:category_id/publications`). The record shows on a
+        # The channels a product, category or collection is published on, nested
+        # under it (`/categories/:category_id/publications`). The record shows on a
         # channel's storefront only while a publication exists and its window
         # is open. The parent and the channel resolve through the store, so
         # another store's id is a 404.

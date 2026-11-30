@@ -6110,6 +6110,7 @@ paths:
                   unpublished_at:
                   channel_id: ch_UkLWZg9DAJ
                   category_id: ctg_UkLWZg9DAJ
+                  hidden_by_ancestor_id:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                 meta:
@@ -6203,6 +6204,7 @@ paths:
                 unpublished_at:
                 channel_id: ch_UkLWZg9DAJ
                 category_id: ctg_gbHJdmfrXB
+                hidden_by_ancestor_id:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
               schema:
@@ -6295,6 +6297,7 @@ paths:
                 unpublished_at: '2030-02-01T09:00:00.000Z'
                 channel_id: ch_UkLWZg9DAJ
                 category_id: ctg_UkLWZg9DAJ
+                hidden_by_ancestor_id:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
               schema:
@@ -6989,6 +6992,264 @@ paths:
           application/json:
             schema:
               "$ref": "#/components/schemas/ChannelRemoveProductsParams"
+        required: true
+  "/api/v3/admin/channels/{id}/add_categories":
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    post:
+      summary: Publish categories on a channel
+      tags:
+      - Channels
+      security:
+      - api_key: []
+        bearer_auth: []
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      description: |-
+        Publishes the listed categories on this channel, in one request. Use it to fill a channel
+        that was added after the categories were created, or to schedule many at once: `published_at`
+        and `unpublished_at` set the window on every one. Publishing again keeps an existing window
+        unless a new one is given. Categories from other stores are ignored.
+
+        **Required scope:** `write_settings` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          // Fills a channel added after the categories were created. `published_at`
+          // and `unpublished_at` are optional and apply to every category listed.
+          const { count } = await client.channels.addCategories('ch_UkLWZg9DAJ', {
+            category_ids: ['ctg_UkLWZg9DAJ', 'ctg_gbHJdmfrXB'],
+          })
+      - lang: bash
+        label: Spree CLI
+        source: spree api post /channels/{id}/add_categories -d '{"category_ids":["ctg_UkLWZg9DAJ","ctg_gbHJdmfrXB"]}'
+      responses:
+        '200':
+          description: categories published
+          content:
+            application/json:
+              example:
+                count: 1
+              schema:
+                "$ref": "#/components/schemas/BulkPublicationResult"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ChannelAddCategoriesParams"
+        required: true
+  "/api/v3/admin/channels/{id}/remove_categories":
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    post:
+      summary: Unpublish categories from a channel
+      tags:
+      - Channels
+      security:
+      - api_key: []
+        bearer_auth: []
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      description: |-
+        Takes the listed categories off this channel, in one request. Shoppers on the channel stop
+        seeing them straight away, and their subcategories with them. Categories not published there are ignored.
+
+        **Required scope:** `write_settings` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          // Hides the categories, and their subcategories, on this channel.
+          const { count } = await client.channels.removeCategories('ch_UkLWZg9DAJ', {
+            category_ids: ['ctg_UkLWZg9DAJ'],
+          })
+      - lang: bash
+        label: Spree CLI
+        source: spree api post /channels/{id}/remove_categories -d '{"category_ids":["ctg_UkLWZg9DAJ"]}'
+      responses:
+        '200':
+          description: categories unpublished
+          content:
+            application/json:
+              example:
+                count: 1
+              schema:
+                "$ref": "#/components/schemas/BulkPublicationResult"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ChannelRemoveCategoriesParams"
+        required: true
+  "/api/v3/admin/channels/{id}/add_collections":
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    post:
+      summary: Publish collections on a channel
+      tags:
+      - Channels
+      security:
+      - api_key: []
+        bearer_auth: []
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      description: |-
+        Publishes the listed collections on this channel, in one request. Use it to fill a channel
+        that was added after the collections were created, or to schedule many at once: `published_at`
+        and `unpublished_at` set the window on every one. Publishing again keeps an existing window
+        unless a new one is given. Collections from other stores are ignored.
+
+        **Required scope:** `write_settings` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          // Fills a channel added after the collections were created. `published_at`
+          // and `unpublished_at` are optional and apply to every collection listed.
+          const { count } = await client.channels.addCollections('ch_UkLWZg9DAJ', {
+            collection_ids: ['coll_UkLWZg9DAJ', 'coll_gbHJdmfrXB'],
+            published_at: '2026-12-01T08:00:00Z',
+          })
+      - lang: bash
+        label: Spree CLI
+        source: spree api post /channels/{id}/add_collections -d '{"collection_ids":["coll_UkLWZg9DAJ","coll_gbHJdmfrXB"],"published_at":"2026-12-01T08:00:00Z"}'
+      responses:
+        '200':
+          description: collections published
+          content:
+            application/json:
+              example:
+                count: 1
+              schema:
+                "$ref": "#/components/schemas/BulkPublicationResult"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ChannelAddCollectionsParams"
+        required: true
+  "/api/v3/admin/channels/{id}/remove_collections":
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    post:
+      summary: Unpublish collections from a channel
+      tags:
+      - Channels
+      security:
+      - api_key: []
+        bearer_auth: []
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      description: |-
+        Takes the listed collections off this channel, in one request. Shoppers on the channel stop
+        seeing them straight away. Collections not published there are ignored.
+
+        **Required scope:** `write_settings` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const { count } = await client.channels.removeCollections('ch_UkLWZg9DAJ', {
+            collection_ids: ['coll_UkLWZg9DAJ'],
+          })
+      - lang: bash
+        label: Spree CLI
+        source: spree api post /channels/{id}/remove_collections -d '{"collection_ids":["coll_UkLWZg9DAJ"]}'
+      responses:
+        '200':
+          description: collections unpublished
+          content:
+            application/json:
+              example:
+                count: 1
+              schema:
+                "$ref": "#/components/schemas/BulkPublicationResult"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ChannelRemoveCollectionsParams"
         required: true
   "/api/v3/admin/channels/{channel_id}/order_routing_rules":
     parameters:
@@ -8351,7 +8612,6 @@ paths:
                   - is_equal_to
                   - is_not_equal_to
                   value_required: true
-                  uses_currency: false
                 - type: custom_field
                   label: Custom field
                   description: Products whose custom field matches a value
@@ -8373,7 +8633,6 @@ paths:
                   - greater_than
                   - less_than
                   value_required: true
-                  uses_currency: false
                 - type: in_stock
                   label: In stock
                   description: Products with a variant that can be sold now
@@ -8385,34 +8644,37 @@ paths:
                   - is_equal_to
                   - is_not_equal_to
                   value_required: false
-                  uses_currency: false
                 - type: sale
                   label: On sale
                   description: Products currently discounted below their compare-at
                     price
                   schema:
                     type: object
-                    properties: {}
+                    properties:
+                      currency:
+                        type:
+                        - string
+                        - 'null'
                     additionalProperties: false
                   match_policies:
                   - is_equal_to
                   - is_not_equal_to
-                  - contains
-                  - does_not_contain
-                  value_required: true
-                  uses_currency: true
+                  value_required: false
                 - type: price
                   label: Price
                   description: Products with a variant priced above or below an amount
                   schema:
                     type: object
-                    properties: {}
+                    properties:
+                      currency:
+                        type:
+                        - string
+                        - 'null'
                     additionalProperties: false
                   match_policies:
                   - greater_than
                   - less_than
                   value_required: true
-                  uses_currency: true
                 - type: product_type
                   label: Product type
                   description: Products of a product type
@@ -8424,7 +8686,6 @@ paths:
                   - is_equal_to
                   - is_not_equal_to
                   value_required: true
-                  uses_currency: false
                 - type: available_on
                   label: Recently published
                   description: Products published within the last N days
@@ -8438,7 +8699,6 @@ paths:
                   - contains
                   - does_not_contain
                   value_required: true
-                  uses_currency: false
                 - type: seller
                   label: Seller
                   description: Products a marketplace seller lists
@@ -8450,7 +8710,6 @@ paths:
                   - is_equal_to
                   - is_not_equal_to
                   value_required: true
-                  uses_currency: false
                 - type: tag
                   label: Tag
                   description: Products carrying a matching tag
@@ -8464,7 +8723,6 @@ paths:
                   - contains
                   - does_not_contain
                   value_required: true
-                  uses_currency: false
                 - type: title
                   label: Title
                   description: Products whose name matches a text
@@ -8480,7 +8738,6 @@ paths:
                   - starts_with
                   - ends_with
                   value_required: true
-                  uses_currency: false
               schema:
                 type: object
                 properties:
@@ -29192,7 +29449,7 @@ paths:
       - api_key: []
         bearer_auth: []
       description: |-
-        Records the goods that came back on an approved exchange. Omit `items` to receive everything as requested and resellable.
+        Records the goods that came back on an approved exchange, or on a received one with units still to come. Omit `items` to receive every unit still to come as resellable; name a line twice to receive part of it as resellable and part not.
 
         **Required scope:** `write_orders` (for API-key authentication).
       x-codeSamples:
@@ -29206,7 +29463,7 @@ paths:
             secretKey: 'sk_xxx',
           })
 
-          // Omit `items` to receive everything as requested and resellable.
+          // Omit `items` to receive every unit still to come as resellable.
           const exchange = await client.orders.exchanges.receive('or_UkLWZg9DAJ', 'exch_UkLWZg9DAJ', {
             items: [{ exchange_line_item_id: 'eli_UkLWZg9DAJ', quantity: 1, resellable: false }],
           })
@@ -33464,7 +33721,7 @@ paths:
               example:
                 error:
                   code: processing_error
-                  message: Only 1 of Product 2042493 can be returned
+                  message: Only 1 of Product 2092493 can be returned
               schema:
                 "$ref": "#/components/schemas/ErrorResponse"
       requestBody:
@@ -33667,7 +33924,7 @@ paths:
       - api_key: []
         bearer_auth: []
       description: |-
-        Records what arrived on an approved return. Omit `items` to receive everything as requested and resellable; send rows for a partial or damaged receipt.
+        Records what arrived on an approved return, or on a received one with units still to come. Omit `items` to receive every unit still to come as resellable; send rows for a partial or damaged receipt, naming a line twice to receive part of it as resellable and part not. Receive again as more units arrive.
 
         **Required scope:** `write_orders` (for API-key authentication).
       x-codeSamples:
@@ -33681,13 +33938,17 @@ paths:
             secretKey: 'sk_xxx',
           })
 
-          // Omit `items` to receive everything as requested and resellable.
+          // Omit `items` to receive every unit still to come as resellable. Name a line
+          // twice to receive part of it as resellable and part not.
           const orderReturn = await client.orders.returns.receive('or_UkLWZg9DAJ', 'ret_UkLWZg9DAJ', {
-            items: [{ return_line_item_id: 'rli_UkLWZg9DAJ', quantity: 1, resellable: false }],
+            items: [
+              { return_line_item_id: 'rli_UkLWZg9DAJ', quantity: 2, resellable: true },
+              { return_line_item_id: 'rli_UkLWZg9DAJ', quantity: 1, resellable: false },
+            ],
           })
       - lang: bash
         label: Spree CLI
-        source: spree api patch /orders/{order_id}/returns/{id}/receive -d '{"items":[{"return_line_item_id":"rli_UkLWZg9DAJ","quantity":1,"resellable":false}]}'
+        source: spree api patch /orders/{order_id}/returns/{id}/receive -d '{"items":[{"return_line_item_id":"rli_UkLWZg9DAJ","quantity":2,"resellable":true},{"return_line_item_id":"rli_UkLWZg9DAJ","quantity":1,"resellable":false}]}'
       parameters:
       - name: x-spree-api-key
         in: header
@@ -40087,6 +40348,8 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   delivery_profile_id: fp_UkLWZg9DAJ
+                  market_availability: all
+                  market_ids: []
                   seller_name:
                   product_type_id:
                   tax_category_id: taxcat_UkLWZg9DAJ
@@ -40232,6 +40495,8 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 delivery_profile_id: fp_UkLWZg9DAJ
+                market_availability: all
+                market_ids: []
                 seller_name:
                 product_type_id:
                 tax_category_id:
@@ -40368,6 +40633,8 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 delivery_profile_id: fp_UkLWZg9DAJ
+                market_availability: all
+                market_ids: []
                 seller_name:
                 product_type_id:
                 tax_category_id: taxcat_UkLWZg9DAJ
@@ -40490,6 +40757,8 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 delivery_profile_id: fp_UkLWZg9DAJ
+                market_availability: all
+                market_ids: []
                 seller_name:
                 product_type_id:
                 tax_category_id: taxcat_UkLWZg9DAJ
@@ -40688,6 +40957,8 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 delivery_profile_id: fp_UkLWZg9DAJ
+                market_availability: all
+                market_ids: []
                 seller_name:
                 product_type_id:
                 tax_category_id: taxcat_UkLWZg9DAJ
@@ -41392,6 +41663,8 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 delivery_profile_id: fp_UkLWZg9DAJ
+                market_availability: all
+                market_ids: []
                 seller_name:
                 product_type_id:
                 tax_category_id: taxcat_UkLWZg9DAJ
@@ -41521,6 +41794,8 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 delivery_profile_id: fp_UkLWZg9DAJ
+                market_availability: all
+                market_ids: []
                 seller_name:
                 product_type_id:
                 tax_category_id: taxcat_UkLWZg9DAJ
@@ -41644,6 +41919,8 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 delivery_profile_id: fp_UkLWZg9DAJ
+                market_availability: all
+                market_ids: []
                 seller_name:
                 product_type_id:
                 tax_category_id: taxcat_UkLWZg9DAJ
@@ -41764,6 +42041,8 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 delivery_profile_id: fp_UkLWZg9DAJ
+                market_availability: all
+                market_ids: []
                 seller_name:
                 product_type_id:
                 tax_category_id: taxcat_UkLWZg9DAJ
@@ -41896,6 +42175,8 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 delivery_profile_id: fp_UkLWZg9DAJ
+                market_availability: all
+                market_ids: []
                 seller_name:
                 product_type_id:
                 tax_category_id: taxcat_UkLWZg9DAJ
@@ -41914,6 +42195,281 @@ paths:
                     moved to another status
               schema:
                 "$ref": "#/components/schemas/ErrorResponse"
+  "/api/v3/admin/products/{product_id}/publications":
+    parameters:
+    - name: product_id
+      in: path
+      required: true
+      description: Product ID
+      schema:
+        type: string
+    get:
+      summary: List product publications
+      tags:
+      - Products
+      security:
+      - api_key: []
+        bearer_auth: []
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      description: |-
+        Lists the sales channels a product is published on, each with its optional publishing window.
+        A product is sold on a channel only while a publication exists and its window is open.
+
+        **Required scope:** `read_products` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const { data: publications } = await client.products.publications.list('prod_UkLWZg9DAJ')
+      - lang: bash
+        label: Spree CLI
+        source: spree api get /products/{product_id}/publications
+      responses:
+        '200':
+          description: publications found
+          content:
+            application/json:
+              example:
+                data:
+                - id: pp_UkLWZg9DAJ
+                  published_at:
+                  unpublished_at:
+                  channel_id: ch_UkLWZg9DAJ
+                  product_id: prod_UkLWZg9DAJ
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 1
+                  pages: 1
+                  from: 1
+                  to: 1
+                  in: 1
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/ProductPublication"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
+    post:
+      summary: Publish a product on a channel
+      tags:
+      - Products
+      security:
+      - api_key: []
+        bearer_auth: []
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      description: |-
+        Publishes a product on a sales channel. Set `published_at` to schedule the launch and
+        `unpublished_at` to take it down later; both are optional.
+
+        **Required scope:** `write_products` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          // Live on the channel from the given date; omit published_at to go live now.
+          const publication = await client.products.publications.create('prod_UkLWZg9DAJ', {
+            channel_id: 'ch_UkLWZg9DAJ',
+            published_at: '2026-12-01T08:00:00Z',
+          })
+      - lang: bash
+        label: Spree CLI
+        source: spree api post /products/{product_id}/publications -d '{"channel_id":"ch_UkLWZg9DAJ","published_at":"2026-12-01T08:00:00Z"}'
+      responses:
+        '201':
+          description: product published
+          content:
+            application/json:
+              example:
+                id: pp_gbHJdmfrXB
+                published_at: '2030-01-01T09:00:00.000Z'
+                unpublished_at:
+                channel_id: ch_gbHJdmfrXB
+                product_id: prod_UkLWZg9DAJ
+                created_at: '2026-01-15T12:00:00.000Z'
+                updated_at: '2026-01-15T12:00:00.000Z'
+              schema:
+                "$ref": "#/components/schemas/ProductPublication"
+        '422':
+          description: already published on the channel
+          content:
+            application/json:
+              example:
+                error:
+                  code: validation_error
+                  message: Product has already been taken
+                  details:
+                    product_id:
+                    - value: prod_UkLWZg9DAJ
+                      code: taken
+                      message: has already been taken
+                      specific: false
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ProductPublicationCreateParams"
+        required: true
+  "/api/v3/admin/products/{product_id}/publications/{id}":
+    parameters:
+    - name: product_id
+      in: path
+      required: true
+      description: Product ID
+      schema:
+        type: string
+    - name: id
+      in: path
+      required: true
+      description: Product publication ID
+      schema:
+        type: string
+    patch:
+      summary: Update a product publication
+      tags:
+      - Products
+      security:
+      - api_key: []
+        bearer_auth: []
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      description: |-
+        Changes when a product goes live on a channel, or when it comes down. The channel itself cannot be changed.
+
+        **Required scope:** `write_products` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const publication = await client.products.publications.update('prod_UkLWZg9DAJ', 'pp_UkLWZg9DAJ', {
+            unpublished_at: '2027-01-01T00:00:00Z',
+          })
+      - lang: bash
+        label: Spree CLI
+        source: spree api patch /products/{product_id}/publications/{id} -d '{"unpublished_at":"2027-01-01T00:00:00Z"}'
+      responses:
+        '200':
+          description: publication updated
+          content:
+            application/json:
+              example:
+                id: pp_UkLWZg9DAJ
+                published_at:
+                unpublished_at: '2030-02-01T09:00:00.000Z'
+                channel_id: ch_UkLWZg9DAJ
+                product_id: prod_UkLWZg9DAJ
+                created_at: '2026-01-15T12:00:00.000Z'
+                updated_at: '2026-01-15T12:00:00.000Z'
+              schema:
+                "$ref": "#/components/schemas/ProductPublication"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ProductPublicationUpdateParams"
+        required: true
+    delete:
+      summary: Unpublish a product from a channel
+      tags:
+      - Products
+      security:
+      - api_key: []
+        bearer_auth: []
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      description: |-
+        Takes a product off a sales channel. Shoppers on that channel stop seeing it straight away.
+
+        **Required scope:** `write_products` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          await client.products.publications.delete('prod_UkLWZg9DAJ', 'pp_UkLWZg9DAJ')
+      - lang: bash
+        label: Spree CLI
+        source: spree api delete /products/{product_id}/publications/{id}
+      responses:
+        '204':
+          description: product unpublished
   "/api/v3/admin/translations":
     get:
       summary: Translation coverage for a resource type
@@ -43565,6 +44121,7 @@ paths:
                         enum:
                         - any
                         - all
+                        - none
                         default: any
                     additionalProperties: false
                 - type: country
@@ -44280,8 +44837,8 @@ paths:
                   purchase_order_id: po_UkLWZg9DAJ
                   variant_id: variant_gbHJdmfrXB
                   product_id: prod_UkLWZg9DAJ
-                  variant_name: Product 1889018
-                  variant_sku: SKU-225
+                  variant_name: Product 1939018
+                  variant_sku: SKU-230
                   options_text: 'Size: S'
                   thumbnail_url:
                 supplier:
@@ -55395,8 +55952,8 @@ paths:
                   reserved_count: 0
                   incoming_count: 0
                   purchasable_count: 0
-                  variant_name: Product 2175410
-                  variant_sku: SKU-264
+                  variant_name: Product 2225410
+                  variant_sku: SKU-269
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   stock_location_name: Jong Schamberger
@@ -55415,8 +55972,8 @@ paths:
                   reserved_count: 0
                   incoming_count: 0
                   purchasable_count: 0
-                  variant_name: Product 2175410
-                  variant_sku: SKU-265
+                  variant_name: Product 2225410
+                  variant_sku: SKU-270
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   stock_location_name: Jong Schamberger
@@ -55435,8 +55992,8 @@ paths:
                   reserved_count: 2
                   incoming_count: 20
                   purchasable_count: 35
-                  variant_name: Product 2175410
-                  variant_sku: SKU-265
+                  variant_name: Product 2225410
+                  variant_sku: SKU-270
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   stock_location_name: Pilar Stokes
@@ -55625,8 +56182,8 @@ paths:
                 reserved_count: 0
                 incoming_count: 0
                 purchasable_count: 25
-                variant_name: Product 2209378
-                variant_sku: SKU-271
+                variant_name: Product 2259378
+                variant_sku: SKU-276
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 stock_location_name: Gilbert Marquardt
@@ -56530,8 +57087,8 @@ paths:
                   stock_location_id: sloc_UkLWZg9DAJ
                   stock_location_name: Mona Hegmann
                   variant_id: variant_gbHJdmfrXB
-                  variant_name: Product 2218513
-                  variant_sku: SKU-272
+                  variant_name: Product 2268513
+                  variant_sku: SKU-277
                   order_id:
                   fulfillment_id:
                   return_id:
@@ -56645,8 +57202,8 @@ paths:
                 stock_location_id: sloc_UkLWZg9DAJ
                 stock_location_name: Chrystal Sauer
                 variant_id: variant_gbHJdmfrXB
-                variant_name: Product 2232954
-                variant_sku: SKU-276
+                variant_name: Product 2282954
+                variant_sku: SKU-281
                 order_id:
                 fulfillment_id:
                 return_id:
@@ -57198,8 +57755,8 @@ paths:
                   stock_transfer_id: st_UkLWZg9DAJ
                   variant_id: variant_gbHJdmfrXB
                   product_id: prod_UkLWZg9DAJ
-                  variant_name: Product 2302176
-                  variant_sku: SKU-289
+                  variant_name: Product 2352176
+                  variant_sku: SKU-294
                   options_text: 'Size: S'
                   thumbnail_url:
                 source_location:
@@ -59411,7 +59968,7 @@ paths:
                 data:
                 - id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
-                  sku: SKU-316
+                  sku: SKU-321
                   options_text: ''
                   track_inventory: true
                   media_count: 0
@@ -59466,11 +60023,11 @@ paths:
                   available_stock: 0
                   reserved_quantity: 0
                   total_on_hand: 0
-                  product_name: Product 2436804
+                  product_name: Product 2486804
                   delivery_profile_id: fp_UkLWZg9DAJ
                 - id: variant_gbHJdmfrXB
                   product_id: prod_UkLWZg9DAJ
-                  sku: SKU-317
+                  sku: SKU-322
                   options_text: 'Size: S'
                   track_inventory: true
                   media_count: 0
@@ -59537,7 +60094,7 @@ paths:
                   available_stock: 0
                   reserved_quantity: 0
                   total_on_hand: 0
-                  product_name: Product 2436804
+                  product_name: Product 2486804
                   delivery_profile_id: fp_UkLWZg9DAJ
                 meta:
                   page: 1
@@ -59695,7 +60252,7 @@ paths:
                 available_stock: 0
                 reserved_quantity: 0
                 total_on_hand: 0
-                product_name: Product 2441771
+                product_name: Product 2491771
                 delivery_profile_id: fp_UkLWZg9DAJ
               schema:
                 "$ref": "#/components/schemas/Variant"
@@ -59709,7 +60266,7 @@ paths:
                   message: SKU has already been taken
                   details:
                     sku:
-                    - value: SKU-321
+                    - value: SKU-326
                       code: taken
                       message: has already been taken
                       specific: false
@@ -59797,7 +60354,7 @@ paths:
               example:
                 id: variant_gbHJdmfrXB
                 product_id: prod_UkLWZg9DAJ
-                sku: SKU-323
+                sku: SKU-328
                 options_text: 'Size: S'
                 track_inventory: true
                 media_count: 0
@@ -59864,7 +60421,7 @@ paths:
                 available_stock: 0
                 reserved_quantity: 0
                 total_on_hand: 0
-                product_name: Product 2464025
+                product_name: Product 2514025
                 delivery_profile_id: fp_UkLWZg9DAJ
               schema:
                 "$ref": "#/components/schemas/Variant"
@@ -60006,7 +60563,7 @@ paths:
                 available_stock: 0
                 reserved_quantity: 0
                 total_on_hand: 0
-                product_name: Product 2485672
+                product_name: Product 2535672
                 delivery_profile_id: fp_UkLWZg9DAJ
               schema:
                 "$ref": "#/components/schemas/Variant"
@@ -60299,7 +60856,7 @@ paths:
                 data:
                 - id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
-                  sku: SKU-330
+                  sku: SKU-335
                   options_text: ''
                   track_inventory: true
                   media_count: 0
@@ -60354,11 +60911,11 @@ paths:
                   available_stock: 0
                   reserved_quantity: 0
                   total_on_hand: 0
-                  product_name: Product 2503647
+                  product_name: Product 2553647
                   delivery_profile_id: fp_UkLWZg9DAJ
                 - id: variant_gbHJdmfrXB
                   product_id: prod_UkLWZg9DAJ
-                  sku: SKU-331
+                  sku: SKU-336
                   options_text: 'Size: S'
                   track_inventory: true
                   media_count: 0
@@ -60425,7 +60982,7 @@ paths:
                   available_stock: 0
                   reserved_quantity: 0
                   total_on_hand: 0
-                  product_name: Product 2503647
+                  product_name: Product 2553647
                   delivery_profile_id: fp_UkLWZg9DAJ
                 meta:
                   page: 1
@@ -62577,7 +63134,19 @@ paths:
                   credential: false
                   deprecated: false
                   replaced_by:
+                - name: product.published
+                  group: product
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
                 - name: product.rejected
+                  group: product
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
+                - name: product.unpublished
                   group: product
                   credential_permission:
                   credential: false
@@ -63245,12 +63814,12 @@ paths:
                   replaced_by:
                 meta:
                   page: 1
-                  limit: 275
-                  count: 275
+                  limit: 277
+                  count: 277
                   pages: 1
                   from: 1
-                  to: 275
-                  in: 275
+                  to: 277
+                  in: 277
                   previous:
                   next:
               schema:
@@ -64240,6 +64809,16 @@ components:
           description: Tags sent in the request
       required:
       - product_count
+      x-typelizer: true
+    BulkPublicationResult:
+      type: object
+      properties:
+        count:
+          type: number
+          description: Publications created or updated when publishing, removed when
+            unpublishing
+      required:
+      - count
       x-typelizer: true
     BulkStockLevelResult:
       type: object
@@ -65525,6 +66104,11 @@ components:
           type: string
         category_id:
           type: string
+        hidden_by_ancestor_id:
+          type: string
+          nullable: true
+          description: The nearest parent category not live on this channel, which
+            hides this one there. Null when every parent is live.
         created_at:
           type: string
         updated_at:
@@ -65535,6 +66119,7 @@ components:
       - unpublished_at
       - channel_id
       - category_id
+      - hidden_by_ancestor_id
       - created_at
       - updated_at
       x-typelizer: true
@@ -66041,6 +66626,16 @@ components:
         delivery_profile_id:
           type: string
           nullable: true
+        market_availability:
+          type: string
+          enum:
+          - all
+          - all_except
+          - only
+        market_ids:
+          type: array
+          items:
+            type: string
         submission:
           anyOf:
           - "$ref": "#/components/schemas/ProductSubmission"
@@ -66074,10 +66669,15 @@ components:
             type: string
           description: Collections the product is hand-picked into; rule memberships
             are left out.
+        publications:
+          type: array
+          items:
+            "$ref": "#/components/schemas/ProductPublication"
         product_publications:
           type: array
           items:
             "$ref": "#/components/schemas/ProductPublication"
+          deprecated: true
         channels:
           type: array
           items:
@@ -66122,6 +66722,8 @@ components:
       - created_at
       - updated_at
       - delivery_profile_id
+      - market_availability
+      - market_ids
       - seller_name
       - product_type_id
       - tax_category_id
@@ -66173,9 +66775,6 @@ components:
           - less_than
           - starts_with
           - ends_with
-        currency:
-          type: string
-          nullable: true
         value:
           type: string
           nullable: true
@@ -66190,7 +66789,6 @@ components:
       required:
       - id
       - match_policy
-      - currency
       - value
       - preferences
       - type
@@ -66222,10 +66820,6 @@ components:
         value_required:
           type: boolean
           description: A rule of this type needs a `value`
-        uses_currency:
-          type: boolean
-          description: Evaluated in a `currency`, the store's default when the rule
-            names none
       required:
       - type
       - label
@@ -66233,7 +66827,6 @@ components:
       - schema
       - match_policies
       - value_required
-      - uses_currency
       x-typelizer: true
     Collection:
       type: object
@@ -69450,8 +70043,13 @@ components:
           type: number
         received_quantity:
           type: number
+          description: Units that have arrived so far, across every receipt
+        resellable_quantity:
+          type: number
+          description: Received units that went back into sellable stock
         resellable:
           type: boolean
+          description: Whether every received unit can be resold
         original_price:
           type: string
         new_variant_price:
@@ -69486,6 +70084,7 @@ components:
       - id
       - quantity
       - received_quantity
+      - resellable_quantity
       - resellable
       - original_price
       - new_variant_price
@@ -75432,6 +76031,16 @@ components:
         delivery_profile_id:
           type: string
           nullable: true
+        market_availability:
+          type: string
+          enum:
+          - all
+          - all_except
+          - only
+        market_ids:
+          type: array
+          items:
+            type: string
         submission:
           anyOf:
           - "$ref": "#/components/schemas/ProductSubmission"
@@ -75465,10 +76074,15 @@ components:
             type: string
           description: Collections the product is hand-picked into; rule memberships
             are left out.
+        publications:
+          type: array
+          items:
+            "$ref": "#/components/schemas/ProductPublication"
         product_publications:
           type: array
           items:
             "$ref": "#/components/schemas/ProductPublication"
+          deprecated: true
         channels:
           type: array
           items:
@@ -75506,6 +76120,8 @@ components:
       - created_at
       - updated_at
       - delivery_profile_id
+      - market_availability
+      - market_ids
       - seller_name
       - product_type_id
       - tax_category_id
@@ -76692,8 +77308,13 @@ components:
           type: number
         received_quantity:
           type: number
+          description: Units that have arrived so far, across every receipt
+        resellable_quantity:
+          type: number
+          description: Received units that went back into sellable stock
         resellable:
           type: boolean
+          description: Whether every received unit can be resold
         pre_tax_amount:
           type: string
         included_tax_total:
@@ -76729,6 +77350,7 @@ components:
       - id
       - quantity
       - received_quantity
+      - resellable_quantity
       - resellable
       - pre_tax_amount
       - included_tax_total
@@ -84815,6 +85437,7 @@ components:
           enum:
           - any
           - all
+          - none
           default: any
       additionalProperties: false
     PromotionRuleCountryPreferences:
@@ -86273,9 +86896,9 @@ components:
           type: array
           items:
             "$ref": "#/components/schemas/PublicationParams"
-          description: The complete set of channels the category is published on.
-            Channels left out are unpublished, and so are its subcategories there.
-            Omit on create to publish on every active channel.
+          description: The complete set of channels the category is published on,
+            saved with it. Channels left out are unpublished, and so are its subcategories
+            there. Omit on create to publish on every active channel.
         custom_fields:
           type: array
           items:
@@ -86374,14 +86997,52 @@ components:
           type: array
           items:
             "$ref": "#/components/schemas/PublicationParams"
-          description: The complete set of channels the category is published on.
-            Channels left out are unpublished, and so are its subcategories there.
-            Omit on create to publish on every active channel.
+          description: The complete set of channels the category is published on,
+            saved with it. Channels left out are unpublished, and so are its subcategories
+            there. Omit on create to publish on every active channel.
         custom_fields:
           type: array
           items:
             "$ref": "#/components/schemas/CustomFieldValueParams"
           description: Custom field values, each validated against its definition.
+    ChannelAddCategoriesParams:
+      type: object
+      properties:
+        category_ids:
+          type: array
+          items:
+            type: string
+        published_at:
+          type: string
+          format: date-time
+          description: When the publications go live. Null means immediately.
+          nullable: true
+        unpublished_at:
+          type: string
+          format: date-time
+          description: When the publications come down. Null means never.
+          nullable: true
+      required:
+      - category_ids
+    ChannelAddCollectionsParams:
+      type: object
+      properties:
+        collection_ids:
+          type: array
+          items:
+            type: string
+        published_at:
+          type: string
+          format: date-time
+          description: When the publications go live. Null means immediately.
+          nullable: true
+        unpublished_at:
+          type: string
+          format: date-time
+          description: When the publications come down. Null means never.
+          nullable: true
+      required:
+      - collection_ids
     ChannelAddProductsParams:
       type: object
       properties:
@@ -86447,6 +87108,24 @@ components:
             the whole set; an empty list means every location of the store.
       required:
       - name
+    ChannelRemoveCategoriesParams:
+      type: object
+      properties:
+        category_ids:
+          type: array
+          items:
+            type: string
+      required:
+      - category_ids
+    ChannelRemoveCollectionsParams:
+      type: object
+      properties:
+        collection_ids:
+          type: array
+          items:
+            type: string
+      required:
+      - collection_ids
     ChannelRemoveProductsParams:
       type: object
       properties:
@@ -86622,7 +87301,7 @@ components:
           type: boolean
           description: 'Ignored. Membership combines `rules`, hand-picked products
             and exclusions. Deprecated: Ignored: a collection is automatic while it
-            has `rules`. Send `rules: []` to remove them. Removed in 6.2.'
+            has `rules`. Send `rules: []` to remove them. Removed in 6.6.'
           deprecated: true
         rules_match_policy:
           type: string
@@ -86654,9 +87333,9 @@ components:
           type: array
           items:
             "$ref": "#/components/schemas/PublicationParams"
-          description: The complete set of channels the collection is published on.
-            Channels left out are unpublished. Omit on create to publish on every
-            active channel.
+          description: The complete set of channels the collection is published on,
+            saved with it. Channels left out are unpublished. Omit on create to publish
+            on every active channel.
         custom_fields:
           type: array
           items:
@@ -86669,7 +87348,8 @@ components:
       properties:
         product_id:
           type: string
-          description: The product to keep out of the collection.
+          description: The product the rules may not match. A hand-picked product
+            is refused.
           example: prod_abc123
       required:
       - product_id
@@ -86736,17 +87416,12 @@ components:
           description: The relation. Each rule type accepts the `match_policies` the
             rule types endpoint lists for it.
           example: contains
-        currency:
-          allOf:
-          - "$ref": "#/components/schemas/CurrencyCode"
-          description: 'For `price` and `sale` rules: the currency they evaluate in.
-            Null means the default currency of the store.'
-          nullable: true
         preferences:
           type: object
           additionalProperties: true
-          description: Values for the settings schema of the rule type, from the rule
-            types endpoint.
+          description: 'Values for the settings schema of the rule type, from the
+            rule types endpoint: the `currency` a `price` or `sale` rule reads prices
+            in, for one.'
     CollectionUpdateParams:
       type: object
       properties:
@@ -86783,7 +87458,7 @@ components:
           type: boolean
           description: 'Ignored. Membership combines `rules`, hand-picked products
             and exclusions. Deprecated: Ignored: a collection is automatic while it
-            has `rules`. Send `rules: []` to remove them. Removed in 6.2.'
+            has `rules`. Send `rules: []` to remove them. Removed in 6.6.'
           deprecated: true
         rules_match_policy:
           type: string
@@ -86815,9 +87490,9 @@ components:
           type: array
           items:
             "$ref": "#/components/schemas/PublicationParams"
-          description: The complete set of channels the collection is published on.
-            Channels left out are unpublished. Omit on create to publish on every
-            active channel.
+          description: The complete set of channels the collection is published on,
+            saved with it. Channels left out are unpublished. Omit on create to publish
+            on every active channel.
         custom_fields:
           type: array
           items:
@@ -88390,8 +89065,8 @@ components:
             required:
             - exchange_line_item_id
             - quantity
-          description: What actually arrived. Omit to receive everything as requested
-            and resellable.
+          description: What arrived. Omit to receive all units still due, resellable.
+            Name a line twice to split it.
     ExchangeUpdateParams:
       type: object
       properties:
@@ -90526,10 +91201,34 @@ components:
             asset), and attaches to the default variant unless `variant_id` is given.
             An `id` updates that asset in place, so replaying the list does not duplicate
             it; removal uses the nested digital assets endpoint.
+        market_availability:
+          type: string
+          enum:
+          - all
+          - all_except
+          - only
+          description: 'Which markets may see and buy the product: `all` (the default),
+            `all_except` the markets in `market_ids`, or `only` those markets. A product
+            a market excludes is hidden there everywhere, including its own URL.'
+        market_ids:
+          type: array
+          items:
+            type: string
+          description: The markets `market_availability` names (`mkt_...`). Required
+            unless the mode is `all`.
+        publications:
+          type: array
+          items:
+            "$ref": "#/components/schemas/PublicationParams"
+          description: The complete set of channels the product is published on, saved
+            with it. Channels left out are unpublished. Omit to leave publishing as
+            it is.
         product_publications:
           type: array
           items:
             "$ref": "#/components/schemas/ProductPublicationParams"
+          description: 'Deprecated: Use `publications`. Removed in 6.6.'
+          deprecated: true
         variants:
           type: array
           items:
@@ -90633,6 +91332,25 @@ components:
           example: 0
       required:
       - new_position
+    ProductPublicationCreateParams:
+      type: object
+      properties:
+        channel_id:
+          type: string
+          description: The channel to publish on. Cannot be changed afterwards.
+          example: ch_abc123
+        published_at:
+          type: string
+          format: date-time
+          description: When the record goes live on the channel. Null means immediately.
+          nullable: true
+        unpublished_at:
+          type: string
+          format: date-time
+          description: When the record comes down from the channel. Null means never.
+          nullable: true
+      required:
+      - channel_id
     ProductPublicationParams:
       type: object
       properties:
@@ -90647,6 +91365,19 @@ components:
         unpublished_at:
           type: string
           format: date-time
+          nullable: true
+    ProductPublicationUpdateParams:
+      type: object
+      properties:
+        published_at:
+          type: string
+          format: date-time
+          description: When the record goes live on the channel. Null means immediately.
+          nullable: true
+        unpublished_at:
+          type: string
+          format: date-time
+          description: When the record comes down from the channel. Null means never.
           nullable: true
     ProductRejectParams:
       type: object
@@ -90832,10 +91563,34 @@ components:
             asset), and attaches to the default variant unless `variant_id` is given.
             An `id` updates that asset in place, so replaying the list does not duplicate
             it; removal uses the nested digital assets endpoint.
+        market_availability:
+          type: string
+          enum:
+          - all
+          - all_except
+          - only
+          description: 'Which markets may see and buy the product: `all` (the default),
+            `all_except` the markets in `market_ids`, or `only` those markets. A product
+            a market excludes is hidden there everywhere, including its own URL.'
+        market_ids:
+          type: array
+          items:
+            type: string
+          description: The markets `market_availability` names (`mkt_...`). Required
+            unless the mode is `all`.
+        publications:
+          type: array
+          items:
+            "$ref": "#/components/schemas/PublicationParams"
+          description: The complete set of channels the product is published on, saved
+            with it. Channels left out are unpublished. Omit to leave publishing as
+            it is.
         product_publications:
           type: array
           items:
             "$ref": "#/components/schemas/ProductPublicationParams"
+          description: 'Deprecated: Use `publications`. Removed in 6.6.'
+          deprecated: true
         variants:
           type: array
           items:
@@ -91163,8 +91918,12 @@ components:
     PublicationParams:
       type: object
       properties:
+        id:
+          type: string
+          description: An existing publication, in place of `channel_id`.
         channel_id:
           type: string
+          description: The channel to publish on. Cannot be changed afterwards.
           example: ch_abc123
         published_at:
           type: string
@@ -91478,8 +92237,8 @@ components:
             required:
             - return_line_item_id
             - quantity
-          description: What actually arrived. Omit to receive everything as requested
-            and resellable; send rows for a partial or damaged receipt.
+          description: What arrived. Omit to receive all units still due, resellable.
+            Name a line twice to split it.
     ReturnRefundParams:
       type: object
       properties:

@@ -323,7 +323,7 @@ RSpec.describe 'Admin Collections API', type: :request, swagger_doc: 'api-refere
         run_test! do |response|
           data = JSON.parse(response.body)['data']
           expect(data.pluck('type')).to include('tag', 'sale', 'available_on', 'category', 'price', 'in_stock')
-          expect(data.first).to include('label', 'description', 'schema', 'match_policies', 'value_required', 'uses_currency')
+          expect(data.first).to include('label', 'description', 'schema', 'match_policies', 'value_required')
         end
       end
     end

@@ -184,11 +184,11 @@ RSpec.describe Spree::Api::V3::Admin::CollectionsController, type: :controller d
       it 'accepts a currency on a price rule' do
         post :create, params: {
           name: 'Under 50', expand: 'rules',
-          rules: [{ type: 'price', value: '50', match_policy: 'less_than', currency: 'USD' }]
+          rules: [{ type: 'price', value: '50', match_policy: 'less_than', preferences: { currency: 'USD' } }]
         }, as: :json
 
         expect(response).to have_http_status(:created)
-        expect(json_response['rules'].first).to include('currency' => 'USD', 'match_policy' => 'less_than')
+        expect(json_response['rules'].first).to include('preferences' => { 'currency' => 'USD' }, 'match_policy' => 'less_than')
       end
 
       it 'refuses a relation the rule type does not accept' do
@@ -218,6 +218,44 @@ RSpec.describe Spree::Api::V3::Admin::CollectionsController, type: :controller d
 
       expect(response).to have_http_status(:ok)
       expect(collection.reload.name).to eq('Winter Sale')
+    end
+
+    context 'publications' do
+      let!(:pos) { create(:channel, store: store, name: 'POS', code: 'pos') }
+
+      it 'changes no publication when the collection does not save' do
+        patch :update, params: { id: collection.prefixed_id, name: '', publications: [] }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(collection.reload.channels).to include(store.default_channel)
+      end
+
+      it 'returns not found for a channel the store does not have, and unpublishes nothing' do
+        patch :update, params: { id: collection.prefixed_id, publications: [{ channel_id: 'ch_doesnotexist' }] }, as: :json
+
+        expect(response).to have_http_status(:not_found)
+        expect(collection.reload.channels).to include(store.default_channel)
+      end
+
+      it 'reports an invalid window on the publication' do
+        patch :update, params: {
+          id: collection.prefixed_id,
+          publications: [{ channel_id: pos.prefixed_id, published_at: 2.days.from_now.iso8601, unpublished_at: 1.day.from_now.iso8601 }]
+        }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response.dig('error', 'details').keys).to include('publications.unpublished_at')
+        expect(collection.reload.channels).not_to include(pos)
+      end
+    end
+
+    it 'queues the regeneration a rule change needs rather than running it in the request' do
+      expect do
+        patch :update, params: { id: collection.prefixed_id, rules: [{ type: 'tag', value: 'sale', match_policy: 'is_equal_to' }] }, as: :json
+      end.to have_enqueued_job(Spree::Collections::RegenerateProductsJob).with(collection.id).once
+
+      expect(response).to have_http_status(:ok)
+      expect(collection.reload).to be_automatic
     end
 
     # The full desired rule set is sent under `rules`: present ids update,

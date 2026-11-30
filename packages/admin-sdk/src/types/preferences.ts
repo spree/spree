@@ -418,7 +418,7 @@ export type PromotionRuleChannelPreferences = {
 
 /** Settings of the `collection` promotion rule. */
 export type PromotionRuleCollectionPreferences = {
-  match_policy: 'any' | 'all'
+  match_policy: 'any' | 'all' | 'none'
 }
 
 /** Settings of the `country` promotion rule. */

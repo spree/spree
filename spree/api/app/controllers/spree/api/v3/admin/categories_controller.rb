@@ -38,7 +38,7 @@ module Spree
               description: 'A `signed_id` from `files.upload()` for the square image, or null to remove it.'
             # Applied by the model's set writer (Spree::ChannelPublishable).
             body.attribute :publications, :array, of: Spree::Api::V3::Admin::PublicationRequestSchema,
-                                                  description: 'The complete set of channels the category is published on. ' \
+                                                  description: 'The complete set of channels the category is published on, saved with it. ' \
                                                                'Channels left out are unpublished, and so are its subcategories there. ' \
                                                                'Omit on create to publish on every active channel.'
             body.attribute :custom_fields, :array, of: Spree::Api::V3::CustomFieldValueRequestSchema,
@@ -97,6 +97,10 @@ module Spree
 
           def create_workflow
             Spree.category_create_workflow
+          end
+
+          def update_workflow
+            Spree.category_update_workflow
           end
 
           # Categories exclude automatic (rule-based) rows, which still live in
