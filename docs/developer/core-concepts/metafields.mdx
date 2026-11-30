@@ -447,10 +447,10 @@ Completing checkout copies each line's values to the order, where staff see them
 
 ## In emails and webhooks
 
-An order's storefront-visible custom fields reach everyone who handles the order outside the dashboard:
+An order's storefront-visible custom fields, and those of each of its items, reach everyone who handles the order outside the dashboard:
 
-- **Emails.** The default order confirmation, cancellation and new order notification print each field as `Label: value`, with dates in the store's time zone, as do the confirmation and notification of an order group (a split marketplace order). Custom templates read them from `order.custom_fields`; see [Email Variables](/developer/customization/email-variables#custom-fields).
-- **Webhooks.** Order events (`order.*`) and customer events (`user.created`, `user.updated`, `customer.password_reset`) carry the record's storefront-visible fields in `data.custom_fields`, in the same shape as the Store API's `expand=custom_fields`. `order_group.completed` carries them on each of its `orders`. `user.deleted` and `customer.anonymized` carry an empty list, since the customer's values are erased with the account.
+- **Emails.** The default order confirmation, cancellation and new order notification print each field as `Label: value`, with dates in the store's time zone, as do the confirmation and notification of an order group (a split marketplace order). Each item's fields print under the item. Custom templates read them from `order.custom_fields` and `item.custom_fields`; see [Email Variables](/developer/customization/email-variables#custom-fields).
+- **Webhooks.** Order events (`order.*`) and customer events (`user.created`, `user.updated`, `customer.password_reset`) carry the record's storefront-visible fields in `data.custom_fields`, in the same shape as the Store API's `expand=custom_fields`. Each item in `data.items` carries its own in `custom_fields`. `order_group.completed` carries them on each of its `orders` and their items. `user.deleted` and `customer.anonymized` carry an empty list, since the customer's values are erased with the account.
 
 Admin-only fields (`storefront_visible: false`) appear in neither, not even in the emails sent to staff. Emails get forwarded and pasted into support tickets, so anything internal stays in the dashboard.
 

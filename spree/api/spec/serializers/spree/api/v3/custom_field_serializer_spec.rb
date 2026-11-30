@@ -129,5 +129,20 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldSerializer do
       group_orders = group.reload.event_payload_for('order_group.completed')['orders']
       expect(group_orders.flat_map { |child| child['custom_fields'] }.pluck('value')).to eq(['public'])
     end
+
+    it 'is sent on each line of an order and order group event payload, storefront visible values only' do
+      group = create(:order_group, :with_orders, store: store)
+      order = group.orders.first
+      line_item = create(:line_item, order: order)
+      visible = create(:custom_field_definition, :for_line_item, store: store)
+      admin_only = create(:custom_field_definition, :admin_only, store: store, resource_type: 'Spree::LineItem', key: 'packing_note')
+      create(:custom_field, resource: line_item, custom_field_definition: visible, value: 'Anna')
+      create(:custom_field, resource: line_item, custom_field_definition: admin_only, value: 'fragile')
+
+      items = order.reload.event_payload_for('order.updated')['items']
+      expect(items.flat_map { |item| item['custom_fields'] }.pluck('value')).to eq(['Anna'])
+      group_items = group.reload.event_payload_for('order_group.completed')['orders'].flat_map { |child| child['items'] }
+      expect(group_items.flat_map { |item| item['custom_fields'] }.pluck('value')).to eq(['Anna'])
+    end
   end
 end

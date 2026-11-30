@@ -1,6 +1,6 @@
 {%- comment -%}
-  One purchased line as a tile: thumbnail, name, options, quantity and amount.
-  Arguments: item.
+  One purchased line as a tile: thumbnail, name, options, what the shopper
+  wrote on it, quantity and amount. Arguments: item.
 {%- endcomment -%}
 <mj-table padding="0 0 8px">
   <tr>
@@ -17,6 +17,17 @@
           <td class="item_info" valign="middle">
             <a href="{{ item.url }}" class="item_name">{{ item.name }}</a>
             {%- if item.options_text != blank -%}<p class="item_meta">{{ item.options_text }}</p>{%- endif -%}
+            {%- for field in item.custom_fields -%}
+              {%- case field.field_type -%}
+                {%- when 'date' -%}
+                  {%- assign shown = field.value | date: 'long' -%}
+                {%- when 'date_time' -%}
+                  {%- capture shown -%}{{ field.value | date: 'long' }} {{ field.value | date: '%H:%M' }}{%- endcapture -%}
+                {%- else -%}
+                  {%- assign shown = field.display_value | escape | newline_to_br | raw -%}
+              {%- endcase -%}
+              <p class="item_meta">{{ field.label }}: {{ shown }}</p>
+            {%- endfor -%}
           </td>
           <td class="item_amount" align="right" valign="middle">
             <p class="item_qty">{{ item.quantity }} x {{ item.price | money }}</p>

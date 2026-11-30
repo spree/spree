@@ -40,6 +40,9 @@ module Spree
       attribute :amount do |item|
         Spree::Money::Rounding.format(item.credited_worth, item.currency)
       end
+
+      # What the shopper wrote on the line (an engraving), as on the order.
+      many :custom_fields, source: proc { line_item.storefront_custom_fields }, resource: Spree::Emails::CustomFieldSerializer
     end
   end
 end
