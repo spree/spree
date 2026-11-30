@@ -85,6 +85,8 @@ module Spree
                 end
               end
             end
+            # A completion claimed the cart between the check above and the lock.
+            return if performed?
 
             # The customer is returning to a cart that may have sat for days.
             sweep_unbuyable_lines!

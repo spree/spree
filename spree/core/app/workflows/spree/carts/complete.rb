@@ -144,7 +144,13 @@ module Spree
       # price — the method was hidden, deleted or repriced — the shopper has
       # not seen what they would be charged, so completion is refused and the
       # quote rolls back with it; the next read of the cart quotes again.
+      #
+      # A cart a gateway already took money for keeps the quote it was paid
+      # at: nothing re-quotes it while the payment session holds it, so a
+      # refusal here would leave the buyer charged without an order.
       def guard_stale_delivery_rates
+        return if cart.payment_session_settled?
+
         chosen_before = chosen_deliveries
         return unless cart.refresh_stale_delivery_rates!
         return if chosen_deliveries == chosen_before

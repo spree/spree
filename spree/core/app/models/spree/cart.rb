@@ -288,10 +288,14 @@ module Spree
       return false if completed?
 
       quoted_at = Spree::Fulfillment.where(cart_id: id).select(Spree::Fulfillment.arel_table[:created_at].minimum)
+      updated_at = Spree::DeliveryMethod.arel_table[:updated_at]
 
+      # A timestamp ahead of this clock (another server's skew, an import)
+      # would otherwise stay newer than every quote and re-quote on every read.
       Spree::DeliveryMethod.with_deleted.
         where(store_id: store_id).
-        where(Spree::DeliveryMethod.arel_table[:updated_at].gt(quoted_at.arel)).
+        where(updated_at.gt(quoted_at.arel)).
+        where(updated_at.lteq(Time.current)).
         exists?
     end
 
@@ -304,7 +308,12 @@ module Spree
     def refresh_stale_delivery_rates!
       return false unless delivery_rates_stale?
 
+      pickup_points = fulfillments.where.not(pickup_point_data: nil).map do |fulfillment|
+        [fulfillment.stock_location_id, fulfillment.delivery_method&.id, fulfillment.pickup_point_data]
+      end
+
       rebuild_fulfillments!
+      restore_pickup_points(pickup_points)
       recalculate_totals!
       true
     end
@@ -448,6 +457,17 @@ module Spree
     end
 
     private
+
+    # A pickup point the customer chose stays chosen while the re-quoted
+    # fulfillment from the same origin still selects the same method.
+    def restore_pickup_points(pickup_points)
+      pickup_points.each do |stock_location_id, delivery_method_id, pickup_point_data|
+        fulfillment = fulfillments.detect do |candidate|
+          candidate.stock_location_id == stock_location_id && candidate.delivery_method&.id == delivery_method_id
+        end
+        fulfillment&.update_columns(pickup_point_data: pickup_point_data)
+      end
+    end
 
     # Correlates a payment with the payment session it was settled from, for
     # the EXISTS subqueries in +payment_session_settled?+.

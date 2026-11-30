@@ -680,6 +680,16 @@ describe Spree::Cart, type: :model do
         expect(cart.reload.delivery_total).to eq(5)
       end
 
+      it 'keeps the pickup point chosen for a method that is still selected' do
+        point = { 'external_id' => 'locker-1', 'name' => 'Locker 1' }
+        cart.fulfillments.first.update_columns(pickup_point_data: point)
+
+        express.update!(storefront_visible: true)
+        cart.refresh_stale_delivery_rates!
+
+        expect(cart.fulfillments.reload.first.pickup_point_data).to eq(point)
+      end
+
       it 'quotes again when a method is repriced or deleted' do
         shipping_method.calculator.update!(preferred_amount: 7)
         cart.refresh_stale_delivery_rates!
