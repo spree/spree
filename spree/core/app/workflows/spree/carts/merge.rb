@@ -156,7 +156,7 @@ module Spree
         return if moving.empty?
 
         cart.custom_fields.unscope(:includes).where(custom_field_definition_id: moving.map(&:second)).delete_all
-        Spree::CustomField.where(id: moving.map(&:first)).update_all(resource_id: cart.id, updated_at: Time.current)
+        Spree::CustomField.where(id: moving.map(&:first)).update_all(resource_id: cart.id)
         cart.reset_custom_fields
       end
 
