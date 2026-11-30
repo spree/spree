@@ -86,9 +86,19 @@ module SpreeAvalara
                 end
     return from_item if from_item
 
-    locations = owner.store&.stock_locations&.first_party
+    owner.fulfillments.first&.stock_location || fallback_origin(owner.store)
+  end
 
-    owner.fulfillments.first&.stock_location || locations&.find_by(default: true) || locations&.first
+  # Where a sale ships from before any fulfillment says so: the store's
+  # default first-party location, or its first one. The setup check reads
+  # the same rule, so its warning names what is actually sent.
+  #
+  # @param store [Spree::Store, nil]
+  # @return [Spree::StockLocation, nil]
+  def self.fallback_origin(store)
+    locations = store&.stock_locations&.first_party
+
+    locations&.find_by(default: true) || locations&.first
   end
 
   # Avalara's length limit for a reporting location code.

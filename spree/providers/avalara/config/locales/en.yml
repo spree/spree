@@ -9,3 +9,9 @@ en:
           company_not_found: Company code %{company_code} was not found in this Avalara account
           connection_failed: Could not connect to AvaTax
           invalid_credentials: Invalid credentials
+        setup_issues:
+          origin_address_incomplete:
+            description: Add the street, city, postal code, country and state or region in Settings → Stock locations. Until then, checkout is refused for orders shipped from a location without a full address.
+            label:
+              one: "%{locations} has no full address, so Avalara cannot tax orders shipped from it"
+              other: "%{locations} have no full address, so Avalara cannot tax orders shipped from them"

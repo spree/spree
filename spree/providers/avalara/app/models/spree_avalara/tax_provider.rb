@@ -30,6 +30,46 @@ module SpreeAvalara
       'Avalara AvaTax'
     end
 
+    # A location orders ship from without a full address reaches Avalara as an
+    # incomplete ship-from, and the shopper is told "The address value was
+    # incomplete", which only the merchant can fix.
+    #
+    # @see Spree::TaxProvider::Base.setup_issues
+    def self.setup_issues(store)
+      incomplete = possible_origins(store).reject { |location| complete_origin?(location) }
+      return [] if incomplete.empty?
+
+      scope = 'spree.integrations.avalara.setup_issues.origin_address_incomplete'
+      names = incomplete.map(&:name)
+      [{
+        key: 'origin_address_incomplete',
+        label: I18n.t("#{scope}.label", count: names.size, locations: names.to_sentence),
+        description: I18n.t("#{scope}.description"),
+        highlights: names
+      }]
+    end
+
+    # The active first-party locations, and the one a cart without a
+    # fulfillment falls back to even when it is inactive.
+    def self.possible_origins(store)
+      (store.stock_locations.first_party.active.to_a + [SpreeAvalara.fallback_origin(store)]).compact.uniq.sort_by(&:name)
+    end
+    private_class_method :possible_origins
+
+    # Street, city and a country Spree knows always; a postal code and a state
+    # code where the country's addresses carry them. Only the state code is
+    # checked, because it is what reaches Avalara as the region.
+    def self.complete_origin?(location)
+      return false if [location.address1, location.city, location.country_code].any?(&:blank?)
+
+      country = Spree::Country.by_iso(location.country_code)
+      return false if country.nil?
+      return false if location.zipcode.blank? && country.zipcode_required?
+
+      location.state_code.present? || !country.states_required?
+    end
+    private_class_method :complete_origin?
+
     # AvaTax decides an exemption by its entity use code, so these are the
     # codes a merchant's exemption reasons should store.
     def self.exemption_reason_codes
