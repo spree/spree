@@ -161,10 +161,19 @@ module Spree
           end
         end
 
-        withdrawals.sort.each do |variant_id, units|
-          next if units.zero?
+        # Every level this receipt writes is read in one query, the closing
+        # lines' too, rather than one lookup per untouched short line.
+        @level_variant_ids = lines.keys
+        accepted = @normalized_items.select { |entry| entry[:quantity_accepted].positive? }.to_set { |entry| entry[:line].variant_id }
 
-          destination_level_for(lines[variant_id]).adjust_incoming_count(-units)
+        withdrawals.sort.each do |variant_id, units|
+          if units.zero?
+            # Nothing to withdraw, but the restock below writes this row: take
+            # it now, in variant order, so it is not locked out of turn later.
+            destination_level_for(lines[variant_id]).lock! if accepted.include?(variant_id)
+          else
+            destination_level_for(lines[variant_id]).adjust_incoming_count(-units)
+          end
         end
       end
 
@@ -188,12 +197,12 @@ module Spree
         end
       end
 
-      # The destination's levels for every line in this delivery, read in one
-      # query and created where the warehouse has never held the SKU.
+      # The destination's levels for every line this receipt writes, read in
+      # one query and created where the warehouse has never held the SKU.
       def destination_level_for(line)
         @destination_levels ||= begin
           destination = receivable.destination_location
-          variant_ids = @normalized_items.map { |entry| entry[:line].variant_id }
+          variant_ids = @level_variant_ids || @normalized_items.map { |entry| entry[:line].variant_id }
           destination.stock_levels.includes(:variant).where(variant_id: variant_ids).index_by(&:variant_id)
         end
         @destination_levels[line.variant_id] ||= receivable.destination_location.stock_level_or_create(line.variant)

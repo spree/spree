@@ -231,6 +231,28 @@ describe 'purchase order lifecycle', type: :model do
       expect(Spree::StockLevels::Recount.call.value).to be_empty
     end
 
+    # Lines the closing delivery did not mention are released too, and their
+    # levels are read with the rest rather than one by one.
+    it 'releases the lines a closing delivery did not mention' do
+      over_variant = create(:variant)
+      untouched = create_list(:variant, 2)
+      order = Spree::PurchaseOrders::Create.call(
+        store: store, supplier: supplier, destination_location: destination,
+        items: [over_variant, *untouched].map { |variant| { variant: variant, quantity_ordered: 5, unit_cost: 5 } }
+      ).value
+      Spree::PurchaseOrders::MarkOrdered.call(purchase_order: order)
+      over_line = order.reload.items.find_by(variant_id: over_variant.id)
+
+      result = Spree::PurchaseOrders::Receive.call(purchase_order: order, items: [{ item: over_line, quantity_accepted: 6 }])
+
+      expect(result).to be_success
+      expect(order.reload).to be_over_received
+      untouched.each do |variant|
+        expect(destination.stock_level(variant.id)).to have_attributes(count_on_hand: 0, incoming_count: 0)
+      end
+      expect(Spree::StockLevels::Recount.call.value).to be_empty
+    end
+
     it 'refuses a delivery that counts nothing' do
       result = receive([{ item: line, quantity_accepted: 0, quantity_rejected: 0 }])
 
