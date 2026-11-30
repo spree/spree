@@ -196,7 +196,7 @@ module Spree
       table = quoted_table_name
       published_on(channel).
         pick(Arel.sql('COUNT(*)'), Arel.sql("COALESCE(SUM(#{table}.id), 0)"), Arel.sql("MAX(#{table}.updated_at)")).
-        then { |count, id_sum, updated_at| "#{count}-#{id_sum}-#{updated_at&.to_i}" }
+        then { |count, id_sum, updated_at| "#{count}-#{id_sum.to_i}-#{updated_at&.to_i}" }
     end
 
     # The nearest ancestor with no open publication on the channel. Read

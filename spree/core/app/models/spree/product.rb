@@ -908,16 +908,15 @@ module Spree
       return if store.nil?
 
       changed = changed&.map(&:to_s)&.sort
-      pending_key = self.class.auto_match_collections_pending_key(store_id, id, changed)
       # Fails open: an unreachable cache reads as no pending job.
-      return if Rails.cache.read(pending_key)
+      return if Rails.cache.read(self.class.auto_match_collections_pending_key(store_id, id, changed))
 
       collections = store.collections.automatic
       collections = collections.with_rule_types(Spree::CollectionRule.reading(changed)) if changed
       return unless collections.exists?
 
       Spree::Products::AutoMatchCollectionsJob.set(wait: 30.seconds).perform_later(*[id, changed].compact)
-      Rails.cache.write(pending_key, true, expires_in: 30.seconds)
+      Rails.cache.write(self.class.auto_match_collections_pending_key(store_id, id, changed), true, expires_in: 30.seconds)
     end
 
     # Marks a queued re-match job; the job clears it before reading the

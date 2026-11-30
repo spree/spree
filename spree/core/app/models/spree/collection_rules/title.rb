@@ -11,11 +11,12 @@ module Spree
 
       def apply(scope)
         pattern = like_pattern
-        # Built inside the block: the locale decides which translations it joins.
+        # Built inside the block: the locale in force then decides which
+        # translations the query joins, whenever it runs.
         matching = Mobility.with_locale(store.default_locale) do
-          Spree::Product.where(store_id: store.id).i18n { name.matches(pattern, '\\') }.select(:id).to_sql
+          Spree::Product.where(store_id: store.id).i18n { name.matches(pattern, '\\') }
         end
-        match(scope, Spree::Product.where("#{Spree::Product.quoted_table_name}.id IN (#{matching})"))
+        match(scope, matching)
       end
     end
   end
