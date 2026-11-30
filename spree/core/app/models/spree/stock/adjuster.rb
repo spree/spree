@@ -29,8 +29,9 @@ module Spree
             # the first one takes them all, up to what that location packed.
             self.backorder_capacity += item.quantity if package_to_adjust.stock_location == backorder_package.stock_location
             package_to_adjust.remove_item item
-            update_backorder
           end
+          # Stock on hand at an earlier origin may already cover part of the unit.
+          update_backorder
         else
           if item.quantity >= remaining_quantity
             item.quantity = remaining_quantity

@@ -26,8 +26,11 @@ module Spree
 
       private
 
+      # A shortfall left at an origin that cannot deliver is not adjusted: it
+      # is exactly what the delivering origins miss, and it stays so it is
+      # reported as undeliverable rather than dropped.
       def adjust_packages
-        packages.each do |package|
+        (packages - @shortfall_packages.to_a).each do |package|
           package.contents.each do |item|
             adjuster = find_adjuster(item)
             adjuster = build_adjuster(item, package) if adjuster.nil?
@@ -67,6 +70,7 @@ module Spree
       def withdraw_covered_items
         return if @undeliverable_packages.blank? || @undeliverable_packages.size == packages.size
 
+        @shortfall_packages = @undeliverable_packages
         supplied = supplied_quantities(packages - @undeliverable_packages)
         # Shared by every piece of a unit, so pieces a splitter cut keep the shortfall between them, not each.
         uncovered = {}

@@ -550,21 +550,11 @@ RSpec.describe 'OrderRouting strategy parity', type: :model do
         la.stock_level_or_create(variant_a).update!(count_on_hand: 0, backorderable: true)
       end
 
-      # The Adjuster's update_backorder only shrinks a captured backorder
-      # quantity when it sees ANOTHER on_hand item afterward — so when the
-      # only on_hand item is processed before the backorder is captured,
-      # the captured backorder quantity is the full fill_status backorder
-      # (3 here). Result: 1 on_hand at NYC + 3 backordered at LA = 4 units
-      # total in packages even though the order only needs 3. This is
-      # legacy Coordinator behavior; both pipelines must agree.
-      it 'matches legacy behavior: 1 on_hand at NYC, full backorder at LA' do
+      # The backorder at LA covers only what NYC's 1 on hand leaves short.
+      it '1 on_hand at NYC, the remaining 2 backordered at LA' do
         packages = strategy.for_allocation
-        # At least the on_hand is captured.
         expect(total_on_hand(packages)).to eq(1)
-        # Backorder package preserves the requirement quantity from
-        # fill_status (3); Adjuster doesn't reconcile it against the
-        # 1 on_hand received earlier.
-        expect(total_backordered(packages)).to eq(3)
+        expect(total_backordered(packages)).to eq(2)
       end
     end
 

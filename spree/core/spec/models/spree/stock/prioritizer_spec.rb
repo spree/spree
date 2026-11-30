@@ -41,6 +41,20 @@ module Spree
         expect(packages.sum { |package| package.quantity(:on_hand) }).to eq 1
       end
 
+      it 'backorders only what stock on hand at an earlier origin leaves short' do
+        line_item = build(:line_item, quantity: 5)
+        on_hand_unit = build(:fulfillment_item, variant: variant, fulfillment: nil, line_item: line_item, quantity: 4)
+        backorder_unit = on_hand_unit.dup.tap { |unit| unit.quantity = 5 }
+
+        on_hand = pack { |package| package.add on_hand_unit }
+        backordered = Package.new(build(:stock_location)).tap { |package| package.add backorder_unit, :backordered }
+
+        Prioritizer.new([on_hand, backordered]).prioritized_packages
+
+        expect(on_hand.quantity(:on_hand)).to eq 4
+        expect(backordered.quantity(:backordered)).to eq 1
+      end
+
       describe 'deliverability' do
         let(:other_location) { build(:stock_location) }
 
@@ -113,6 +127,22 @@ module Spree
           expect(deliverable.quantity(:backordered)).to eq 3
           expect(undeliverable.quantity(:on_hand)).to eq 2
           expect(packages).to eq [deliverable, undeliverable]
+        end
+
+        it 'keeps the shortfall a delivering backorder leaves at an origin that cannot deliver, so it is reported' do
+          line_item = build(:line_item, quantity: 5)
+          capped_backorder = build(:fulfillment_item, variant: variant, fulfillment: nil, line_item: line_item, quantity: 3)
+          other_backorder = capped_backorder.dup.tap { |unit| unit.quantity = 3 }
+
+          deliverable = Package.new(other_location).tap { |package| package.add capped_backorder, :backordered }
+          undeliverable = pack { |package| package.add other_backorder, :backordered }
+
+          packages = Prioritizer.new([undeliverable, deliverable],
+                                     estimator: deliverable_only(deliverable)).prioritized_packages
+
+          expect(packages).to eq [deliverable, undeliverable]
+          expect(deliverable.quantity(:backordered)).to eq 3
+          expect(undeliverable.quantity(:backordered)).to eq 2
         end
 
         it 'keeps the order it was given between origins that can both deliver' do
