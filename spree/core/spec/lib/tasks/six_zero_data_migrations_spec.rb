@@ -610,13 +610,34 @@ describe '6.0 data migration tasks' do
       end
 
       it 'converts them when forced' do
-        ENV['FORCE'] = '1'
+        ENV['FORCE_CART_CONVERSION'] = '1'
         run_task('spree:migrate_incomplete_orders_to_carts')
 
         expect(Spree::Order.unscoped.exists?(incomplete_order.id)).to be(false)
       ensure
-        ENV.delete('FORCE')
+        ENV.delete('FORCE_CART_CONVERSION')
       end
+    end
+
+    it 'leaves 6.0 draft orders as orders once the step has succeeded as a maintenance task run' do
+      create(:maintenance_task_run, task_name: 'Spree::MaintenanceTasks::UpgradeStep', status: 'succeeded',
+                                    arguments: { 'step_id' => 'migrate_incomplete_orders_to_carts' })
+
+      expect { run_task('spree:migrate_incomplete_orders_to_carts') }.not_to change(Spree::Cart, :count)
+      expect(Spree::Order.unscoped.exists?(incomplete_order.id)).to be(true)
+    end
+
+    it 'leaves draft orders as orders on a store installed fresh at 6.0' do
+      Spree::UpgradeRecord.stamp!('6.0', source: 'install')
+
+      expect { run_task('spree:migrate_incomplete_orders_to_carts') }.not_to change(Spree::Cart, :count)
+    end
+
+    it 'fails when an order cannot be converted, so the walk does not stamp 6.0' do
+      allow_any_instance_of(Spree::Cart).to receive(:save!).and_raise(ActiveRecord::RecordNotSaved, 'boom')
+
+      expect { run_task('spree:migrate_incomplete_orders_to_carts') }.to raise_error(SystemExit)
+      expect(Spree::Order.unscoped.exists?(incomplete_order.id)).to be(true)
     end
 
     it 'still converts when only an earlier boundary has been stamped' do
