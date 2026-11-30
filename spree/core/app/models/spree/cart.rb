@@ -59,7 +59,7 @@ module Spree
       return if store.nil?
 
       namespace, field_key = self.class.extract_namespace_and_key(key)
-      store.custom_field_definitions.storefront_writable.for_resource_type('Spree::LineItem').find_by(namespace: namespace, key: field_key)&.label
+      store.line_item_custom_field_definitions.find_by(namespace: namespace, key: field_key)&.label
     end
 
     # Concurrency is manual (the API's OrderLock semantics — compare

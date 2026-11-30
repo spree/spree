@@ -18,6 +18,23 @@ module Spree
       Array(entries).map { |entry| entry.respond_to?(:to_h) ? entry.to_h.with_indifferent_access : {}.with_indifferent_access }
     end
 
+    # Whether a shopper's value says "no value": nil, blank text, or an empty
+    # list, which is no choice at all.
+    #
+    # @return [Boolean]
+    def self.storefront_value_missing?(value)
+      value.nil? || (value.is_a?(String) && value.strip.empty?) || value == []
+    end
+
+    # A shopper's value as the field would store it, checked against the
+    # field's rules but never saved.
+    #
+    # @param definition [Spree::CustomFieldDefinition]
+    # @return [Spree::CustomField]
+    def self.storefront_value_probe(definition, value)
+      definition.field_type_class.new(custom_field_definition: definition, value: value).tap(&:validate)
+    end
+
     module ClassMethods
       # @param key_with_namespace [String] the dotted `"namespace.key"` form
       # @param store [Spree::Store, nil] the store the definition belongs to;
@@ -447,6 +464,10 @@ module Spree
       # A key that names no field a shopper can fill in on this record has
       # only its place in the request to go by.
       def refuse_storefront_custom_field_key(index, _key)
+        refuse_unknown_storefront_custom_field_key(index)
+      end
+
+      def refuse_unknown_storefront_custom_field_key(index)
         errors.add("custom_fields[#{index}].key", :not_storefront_writable,
                    message: I18n.t('spree.errors.messages.custom_field_not_storefront_writable'))
       end
@@ -459,9 +480,7 @@ module Spree
       def storefront_value_rule_errors(definition, value)
         return [] if storefront_value_missing?(value)
 
-        probe = definition.field_type_class.new(custom_field_definition: definition, value: value)
-        probe.validate
-        probe.errors.where(:value)
+        Spree::HasCustomFields.storefront_value_probe(definition, value).errors.where(:value)
       end
 
       def copy_storefront_value_error(definition, error)
@@ -488,7 +507,7 @@ module Spree
 
       # An empty list is no choice at all, which a required field cannot keep.
       def storefront_value_missing?(value)
-        value_blank?(value) || value == []
+        Spree::HasCustomFields.storefront_value_missing?(value)
       end
 
       # The values were checked before the save, so a refusal here means a rule

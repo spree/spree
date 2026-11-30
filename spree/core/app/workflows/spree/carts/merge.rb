@@ -105,7 +105,8 @@ module Spree
       # at the surviving cart, its custom fields with it. Absorbed items are
       # deleted only after the +after_items_moved+ hook.
       def move_line_items
-        other_line_items = other_cart.line_items.reload.includes(:custom_fields).to_a
+        # Matching reads each line's customer input and the fields its product takes.
+        other_line_items = other_cart.line_items.reload.includes(Spree::Checkout::DefaultRequirements::LINE_ITEM_FIELD_ASSOCIATIONS).to_a
         ActiveRecord::Associations::Preloader.new(records: cart.line_items.to_a, associations: :custom_fields).call
 
         @line_item_map = other_line_items.index_with do |other_line_item|

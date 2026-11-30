@@ -38,6 +38,12 @@ import {
   supportsCollectionCondition,
 } from '../../../schemas/custom-field-definition'
 
+/** The help under the shopper-writable switch, per kind of record a field is on. */
+const WRITABLE_HELP_KEYS: Record<string, string> = {
+  order: 'help_order',
+  line_item: 'help_line_item',
+}
+
 interface DefinitionFormFieldsProps {
   form: UseFormReturn<CustomFieldDefinitionFormValues>
   /**
@@ -312,11 +318,7 @@ export function DefinitionFormFields({
           label={t('admin.fields.custom_field_definition.storefront_writable.label')}
           help={t(
             `admin.fields.custom_field_definition.storefront_writable.${
-              resourceType === 'order'
-                ? 'help_order'
-                : resourceType === 'line_item'
-                  ? 'help_line_item'
-                  : 'help_customer'
+              WRITABLE_HELP_KEYS[resourceType] ?? 'help_customer'
             }`,
           )}
           disabled={!storefrontVisible || !fieldTypeSupportsStorefrontWritable(fieldType)}

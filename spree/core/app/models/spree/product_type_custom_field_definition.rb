@@ -19,6 +19,16 @@ module Spree
     validate :custom_field_definition_belongs_to_same_store
 
     scope :required, -> { where(required: true) }
+
+    # Whether a type can list a definition: a product's own field, or a line
+    # item field customers fill in when buying the type's products.
+    #
+    # @param definition [Spree::CustomFieldDefinition]
+    # @return [Boolean]
+    def self.applicable_definition?(definition)
+      definition.resource_type == 'Spree::Product' ||
+        (definition.resource_type == 'Spree::LineItem' && definition.storefront_writable?)
+    end
     scope :ordered, -> { order(:sort_order, :id) }
 
     # @return [Boolean] whether this row names a field customers fill in on
@@ -42,9 +52,7 @@ module Spree
     # The one exception is a line item field shoppers can fill in: the type
     # says which products' lines take it.
     def custom_field_definition_applies_to_products
-      return if custom_field_definition.blank?
-      return if custom_field_definition.resource_type == 'Spree::Product'
-      return if line_item_field? && custom_field_definition.storefront_writable?
+      return if custom_field_definition.blank? || self.class.applicable_definition?(custom_field_definition)
 
       errors.add(:custom_field_definition, :must_apply_to_products)
     end

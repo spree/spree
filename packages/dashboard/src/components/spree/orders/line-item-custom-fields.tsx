@@ -24,6 +24,9 @@ import {
   type CustomFieldsDraft,
   CustomFieldsInlineCard,
   DraftCustomFieldsProvider,
+  rejectInvalidValues,
+  valuesByDefinitionId,
+  valuesEqual,
 } from '../custom-fields/custom-fields-inline'
 
 /**
@@ -126,23 +129,22 @@ function LineItemCustomFieldsSheet({
  * through the item update.
  */
 function useLineItemCustomFieldsDraft(orderId: string, lineItem: LineItem): CustomFieldsDraft {
+  const { t } = useTranslation()
   const { permissions } = usePermissions()
   const { data: definitionsResponse, isLoading } = useCustomFieldDefinitions('line_item')
   const update = useUpdateLineItemCustomFields(orderId, lineItem.id)
   const definitions = useMemo(() => definitionsResponse?.data ?? [], [definitionsResponse?.data])
   const [drafts, setDrafts] = useState<Record<string, unknown>>({})
 
-  const saved = useMemo(() => {
-    const out: Record<string, unknown> = {}
-    for (const field of lineItem.custom_fields ?? [])
-      out[field.custom_field_definition_id] = field.value
-    return out
-  }, [lineItem.custom_fields])
+  const saved = useMemo(
+    () => valuesByDefinitionId(lineItem.custom_fields),
+    [lineItem.custom_fields],
+  )
 
   const changed = useMemo(
     () =>
       Object.entries(drafts).filter(
-        ([id, value]) => JSON.stringify(value ?? null) !== JSON.stringify(saved[id] ?? null),
+        ([id, value]) => !valuesEqual(value ?? null, saved[id] ?? null),
       ),
     [drafts, saved],
   )
@@ -155,6 +157,19 @@ function useLineItemCustomFieldsDraft(orderId: string, lineItem: LineItem): Cust
 
   const save = useCallback(async () => {
     if (changed.length === 0) return true
+    // Staff rules: each changed value meets its field's rules; `required` stays advisory.
+    const changedIds = new Set(changed.map(([id]) => id))
+    const values = { ...saved, ...drafts }
+    if (
+      rejectInvalidValues(
+        definitions,
+        values,
+        (def) => changedIds.has(def.id),
+        () => false,
+        t,
+      )
+    )
+      return false
     try {
       await update.mutateAsync(
         changed.map(([id, value]) => ({
@@ -168,7 +183,7 @@ function useLineItemCustomFieldsDraft(orderId: string, lineItem: LineItem): Cust
       // The mutation toasts the refusal; the edits stay for a retry.
       return false
     }
-  }, [changed, update])
+  }, [changed, definitions, drafts, saved, t, update])
 
   return useMemo(
     () => ({

@@ -9,10 +9,7 @@ module Spree
       # @return [Integer] units of the variant already on this purchase, over
       #   every line of it (customer input keeps lines of one variant apart)
       def quantity_of(variant, options = {})
-        line_items.select do |line_item|
-          line_item.variant_id == variant.id &&
-            Spree.cart_compare_line_items_service.new.call(order: self, line_item: line_item, options: options).value
-        end.sum(&:quantity)
+        line_items.select { |line_item| same_variant_line?(line_item, variant, options) }.sum(&:quantity)
       end
 
       # Units of a variant over this purchase's lines, for the stock checks and
@@ -36,10 +33,14 @@ module Spree
       # @param options [Hash] passed to the line item comparison service
       # @return [Spree::LineItem, nil]
       def find_line_item_by_variant(variant, options = {})
-        line_items.detect do |line_item|
-          line_item.variant_id == variant.id &&
-            Spree.cart_compare_line_items_service.new.call(order: self, line_item: line_item, options: options).value
-        end
+        line_items.detect { |line_item| same_variant_line?(line_item, variant, options) }
+      end
+
+      private
+
+      def same_variant_line?(line_item, variant, options)
+        line_item.variant_id == variant.id &&
+          Spree.cart_compare_line_items_service.new.call(order: self, line_item: line_item, options: options).value
       end
     end
   end

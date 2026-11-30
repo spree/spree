@@ -273,7 +273,7 @@ module Spree
       # the increment nor one line. +to_i+ because quantity arrives off a
       # request as a string.
       def resulting_variant_quantity
-        cart.variant_quantity(variant.id) + (quantity.presence || 1).to_i
+        @resulting_variant_quantity ||= cart.variant_quantity(variant.id) + (quantity.presence || 1).to_i
       end
 
       # The line of the variant holding the same customer input, which this

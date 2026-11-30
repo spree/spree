@@ -802,7 +802,14 @@ module Spree
     #
     # @return [Boolean]
     def line_item_custom_fields_offered?
-      custom_field_definitions.storefront_writable.for_resource_type('Spree::LineItem').exists?
+      line_item_custom_field_definitions.exists?
+    end
+
+    # The fields customers fill in per item, whichever products' types list them.
+    #
+    # @return [ActiveRecord::Relation<Spree::CustomFieldDefinition>]
+    def line_item_custom_field_definitions
+      custom_field_definitions.storefront_writable.for_resource_type('Spree::LineItem')
     end
 
     private

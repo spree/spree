@@ -268,8 +268,10 @@ module Spree
       def missing_line_item_custom_field_requirements
         return [] if keyed_in_by_staff?
 
+        return [] unless @cart.store&.line_item_custom_fields_offered?
+
         line_items = @cart.line_items.to_a
-        return [] if line_items.empty? || !@cart.store&.line_item_custom_fields_offered?
+        return [] if line_items.empty?
 
         ActiveRecord::Associations::Preloader.new(records: line_items, associations: LINE_ITEM_FIELD_ASSOCIATIONS).call
 

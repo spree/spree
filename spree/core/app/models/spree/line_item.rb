@@ -310,8 +310,10 @@ module Spree
     #
     # @return [Integer]
     def sibling_variant_quantity
-      # Without fields customers fill in per item, a variant has one line.
-      return 0 unless cart_id.present? && order_id.nil? && cart&.store&.line_item_custom_fields_offered?
+      return 0 unless cart_id.present? && order_id.nil? && cart
+      # Lines already in memory answer for free. Otherwise, without fields
+      # customers fill in per item a variant has one line, so no sum is needed.
+      return 0 unless cart.line_items.loaded? || cart.store&.line_item_custom_fields_offered?
 
       cart.variant_quantity(variant_id, except: self)
     end
@@ -329,6 +331,14 @@ module Spree
       written.to_h { |field| [field.custom_field_definition_id, field.value] }
     end
 
+    # Copies each line's custom field values onto the line copied from it.
+    #
+    # @param line_item_map [Hash{Spree::LineItem => Spree::LineItem}] source line → its copy
+    # @return [void]
+    def self.copy_custom_fields_onto_copies!(line_item_map)
+      copy_custom_fields!(self, line_item_map.to_h { |source, copy| [source.id, copy.id] })
+    end
+
     # The fields a shopper sends for a line of +product+, as they would be
     # stored, so they compare with {#storefront_custom_field_signature}. Keys
     # the product does not take and blank values add nothing; writing them is
@@ -344,11 +354,9 @@ module Spree
       definitions = product.line_item_custom_field_definitions.map(&:definition).index_by(&:full_key)
       entries.each_with_object({}) do |entry, signature|
         definition = definitions[entry[:key].to_s]
-        next if definition.nil? || entry[:value].nil? || entry[:value] == [] || entry[:value].to_s.strip.empty?
+        next if definition.nil? || Spree::HasCustomFields.storefront_value_missing?(entry[:value])
 
-        probe = definition.field_type_class.new(custom_field_definition: definition, value: entry[:value])
-        probe.validate
-        signature[definition.id] = probe.value
+        signature[definition.id] = Spree::HasCustomFields.storefront_value_probe(definition, entry[:value]).value
       end
     end
 
@@ -507,12 +515,9 @@ module Spree
     # storefront can tell which input the product does not take.
     def refuse_storefront_custom_field_key(index, key)
       namespace, field_key = extract_namespace_and_key(key)
-      definition = custom_field_definition_store.custom_field_definitions.storefront_writable.storefront_visible.
-                   for_resource_type('Spree::LineItem').find_by(namespace: namespace, key: field_key)
-      if definition.nil?
-        return errors.add("custom_fields[#{index}].key", :not_storefront_writable,
-                          message: I18n.t('spree.errors.messages.custom_field_not_storefront_writable'))
-      end
+      definition = custom_field_definition_store.line_item_custom_field_definitions.storefront_visible.
+                   find_by(namespace: namespace, key: field_key)
+      return refuse_unknown_storefront_custom_field_key(index) if definition.nil?
 
       @storefront_custom_field_labels[definition.full_key] = definition.label
       add_storefront_custom_field_error(definition, :not_taken_by_product, item: variant&.product&.name || name)

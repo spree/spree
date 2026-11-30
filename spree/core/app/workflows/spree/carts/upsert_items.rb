@@ -162,7 +162,12 @@ module Spree
         # The line each entry lands on, known before the stock and quantity
         # checks, which count the variant's other lines. Matching reads what
         # the shopper wrote on the variant's lines.
-        ActiveRecord::Associations::Preloader.new(records: cart.line_items.to_a, associations: :custom_fields).call
+        line_item_associations = if @resolved_items.any?(&:custom_fields)
+                                   Spree::Checkout::DefaultRequirements::LINE_ITEM_FIELD_ASSOCIATIONS
+                                 else
+                                   :custom_fields
+                                 end
+        ActiveRecord::Associations::Preloader.new(records: cart.line_items.to_a, associations: line_item_associations).call
         @resolved_items.each { |item| item.line_item ||= matching_line_item(item) unless variant_only_removal?(item) }
 
         # Price overrides are pre-placement only. reject! rather than

@@ -86,18 +86,11 @@ module Spree
         if definition.nil?
           errors.add(:custom_field_definitions, :unknown_custom_field_definition,
                      message: I18n.t('spree.errors.messages.product_type_unknown_custom_field_definition', id: row[:id]))
-        elsif !type_takes_custom_field_definition?(definition)
+        elsif !Spree::ProductTypeCustomFieldDefinition.applicable_definition?(definition)
           errors.add(:custom_field_definitions, :custom_field_definition_not_for_product_type,
                      message: I18n.t('spree.errors.messages.product_type_custom_field_definition_not_applicable', key: definition.key))
         end
       end
-    end
-
-    # A product's own field, or a line item field customers fill in when
-    # buying the type's products (the rule Spree::ProductTypeCustomFieldDefinition keeps).
-    def type_takes_custom_field_definition?(definition)
-      definition.resource_type == 'Spree::Product' ||
-        (definition.resource_type == 'Spree::LineItem' && definition.storefront_writable?)
     end
 
     # Applied after save so a newly created type has an id to join against.

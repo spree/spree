@@ -68,7 +68,7 @@ function withLineDetails(
   const byId = new Map((order.items ?? []).map((item) => [item.id, item]))
 
   return rows.map((row) => {
-    const fields = byId.get(row.key)?.custom_fields
+    const fields = row.lineItem ? byId.get(row.lineItem.id)?.custom_fields : undefined
     return fields?.length
       ? { ...row, details: <LineItemCustomFields fields={fields} timezone={timezone} /> }
       : row
@@ -183,7 +183,7 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
                 {t('orders.fulfillments.split')}
               </DropdownMenuItem>
             )}
-            <DropdownMenuItem onClick={() => printPackingSlip(order, fulfillment, t)}>
+            <DropdownMenuItem onClick={() => printPackingSlip(order, fulfillment, t, timezone)}>
               <PrinterIcon className="size-4" />
               {t('orders.fulfillments.print_packing_slip')}
             </DropdownMenuItem>
