@@ -28,7 +28,18 @@ function addressBlock(order: Order): string {
     .join('<br>')
 }
 
-function itemRows(fulfillment: Fulfillment): string {
+/** What the buyer wrote on the line (an engraving, a gift note), to pack it right. */
+function lineDetails(order: Order, lineItemId: string | null): string {
+  const line = (order.items ?? []).find((item) => item.id === lineItemId)
+  return (line?.custom_fields ?? [])
+    .map(
+      (field) =>
+        `<div class="muted">${escapeHtml(field.label)}: ${escapeHtml(field.display_value)}</div>`,
+    )
+    .join('')
+}
+
+function itemRows(order: Order, fulfillment: Fulfillment): string {
   return (fulfillment.fulfillment_items ?? [])
     .map(
       (item) => `
@@ -36,6 +47,7 @@ function itemRows(fulfillment: Fulfillment): string {
           <td>
             ${escapeHtml(item.name ?? item.id)}
             ${item.options_text ? `<div class="muted">${escapeHtml(item.options_text)}</div>` : ''}
+            ${lineDetails(order, item.line_item_id)}
           </td>
           <td class="qty">${item.quantity}</td>
         </tr>`,
@@ -94,7 +106,7 @@ export function printPackingSlip(order: Order, fulfillment: Fulfillment, t: TFun
         <th class="qty">${escapeHtml(t('orders.columns.quantity'))}</th>
       </tr>
     </thead>
-    <tbody>${itemRows(fulfillment)}</tbody>
+    <tbody>${itemRows(order, fulfillment)}</tbody>
   </table>
 </body>
 </html>`

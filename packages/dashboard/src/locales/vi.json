@@ -1571,7 +1571,8 @@
         "storefront_writable": {
           "help_customer": "Được hỏi khi đăng ký và trong tài khoản khách hàng. Trường phải hiển thị trên cửa hàng.",
           "help_order": "Được hỏi khi thanh toán và lưu cùng đơn hàng. Trường phải hiển thị trên cửa hàng.",
-          "label": "Khách hàng điền"
+          "label": "Khách hàng điền",
+          "help_line_item": "Được hỏi khi thêm vào giỏ hàng sản phẩm có loại chứa trường này, và được lưu cùng dòng đơn hàng. Trường phải hiển thị trên cửa hàng."
         },
         "validations": {
           "title": "Xác thực",
@@ -2089,6 +2090,10 @@
         },
         "products_count": {
           "label": "Sản phẩm"
+        },
+        "line_item_fields": {
+          "help": "Các trường khách hàng điền khi thêm sản phẩm thuộc loại này vào giỏ hàng, chẳng hạn như chữ khắc. Các trường bắt buộc phải được điền trước khi thanh toán.",
+          "label": "Khách hàng điền khi mua"
         }
       },
       "products_count": {
@@ -3547,6 +3552,12 @@
           "confirm_change_to_guest": "Đơn hàng này sẽ trở thành đơn hàng của khách vãng lai và rời khỏi lịch sử đặt hàng của khách hàng.",
           "confirm_change_releases_balance": "Tín dụng cửa hàng và thẻ quà tặng mà khách hàng trước đã áp dụng sẽ bị gỡ bỏ và hoàn lại cho họ, vì vậy số tiền phải trả sẽ tăng trở lại.",
           "change": "Đổi khách hàng"
+        },
+        "line_item_fields": {
+          "edit": "Sửa chi tiết của {{name}}",
+          "save_failed": "Không thể lưu chi tiết dòng",
+          "saved": "Đã lưu chi tiết dòng",
+          "title": "Chi tiết dòng"
         }
       },
       "edit": {

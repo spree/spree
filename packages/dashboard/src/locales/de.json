@@ -1571,7 +1571,8 @@
         "storefront_writable": {
           "help_customer": "Wird bei der Registrierung und im Kundenkonto abgefragt. Das Feld muss im Storefront sichtbar sein.",
           "help_order": "Wird beim Checkout abgefragt und mit der Bestellung gespeichert. Das Feld muss im Storefront sichtbar sein.",
-          "label": "Von Kunden ausgefüllt"
+          "label": "Von Kunden ausgefüllt",
+          "help_line_item": "Wird abgefragt, wenn ein Produkt, dessen Typ dieses Feld enthält, in den Warenkorb gelegt wird, und bleibt bei der Bestellposition. Das Feld muss im Shop sichtbar sein."
         },
         "validations": {
           "title": "Validierung",
@@ -2089,6 +2090,10 @@
         },
         "products_count": {
           "label": "Produkte"
+        },
+        "line_item_fields": {
+          "help": "Felder, die Kunden ausfüllen, wenn sie ein Produkt dieses Typs in den Warenkorb legen, etwa eine Gravur. Pflichtfelder müssen vor dem Checkout ausgefüllt sein.",
+          "label": "Von Kunden beim Kauf ausgefüllt"
         }
       },
       "products_count": {
@@ -3548,6 +3553,12 @@
           "confirm_change_to_guest": "Diese Bestellung wird zur Gastbestellung und verschwindet aus dem Bestellverlauf des Kunden.",
           "confirm_change_releases_balance": "Guthaben und Geschenkkarten des bisherigen Kunden werden entfernt und ihm zurückgegeben, daher steigt der offene Betrag wieder.",
           "change": "Kunde ändern"
+        },
+        "line_item_fields": {
+          "edit": "Details für {{name}} bearbeiten",
+          "save_failed": "Positionsdetails konnten nicht gespeichert werden",
+          "saved": "Positionsdetails gespeichert",
+          "title": "Positionsdetails"
         }
       },
       "edit": {

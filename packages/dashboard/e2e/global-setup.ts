@@ -25,6 +25,8 @@ import {
   FIXTURE_INVENTORY_PRODUCT,
   FIXTURE_INVENTORY_RESERVED,
   FIXTURE_INVENTORY_SKU,
+  FIXTURE_LEDGER_ENGRAVED_PRODUCT,
+  FIXTURE_LEDGER_ENGRAVING,
   FIXTURE_LEDGER_GIFT_MESSAGE,
   FIXTURE_LEDGER_INTERNAL_NOTE,
   FIXTURE_LEDGER_OWED_AMOUNT,
@@ -164,6 +166,15 @@ const BOOTSTRAP_RUBY = [
   `ledger_order.set_custom_field(gift_message, '${FIXTURE_LEDGER_GIFT_MESSAGE}')`,
   `fraud_review = s.custom_field_definitions.where(resource_type: 'Spree::Order', namespace: 'e2e_internal', key: 'fraud_review').first_or_create!(label: 'Fraud review')`,
   `ledger_order.set_custom_field(fraud_review, '${FIXTURE_LEDGER_INTERNAL_NOTE}')`,
+  // A parcel holding one line the buyer engraved, which the seller reads
+  // under the line. Written directly, as the order above is: a seller's
+  // order only comes out of a split checkout.
+  `ledger_engraving = s.custom_field_definitions.where(resource_type: 'Spree::LineItem', namespace: 'e2e_lines', key: 'engraving').first_or_create!(label: 'Engraving', storefront_visible: true, storefront_writable: true)`,
+  `ledger_variant = Spree::Product.where(name: '${FIXTURE_LEDGER_ENGRAVED_PRODUCT}').first_or_create!(store: s, seller: ledger_seller, status: 'active').tap { |p| p.default_variant.set_price(s.default_currency, 10) }.default_variant`,
+  `ledger_parcel = ledger_order.fulfillments.first || ledger_order.fulfillments.new(stock_location: s.stock_locations.first).tap { |f| f.save!(validate: false) }`,
+  `ledger_line = ledger_order.line_items.first || ledger_order.line_items.new(variant: ledger_variant, quantity: 1, price: 10, currency: s.default_currency, seller: ledger_seller, target_fulfillment: ledger_parcel).tap { |li| li.save!(validate: false) }`,
+  `ledger_line.set_custom_field(ledger_engraving, '${FIXTURE_LEDGER_ENGRAVING}')`,
+  `ledger_parcel.fulfillment_items.exists? || ledger_parcel.fulfillment_items.create!(variant: ledger_variant, line_item: ledger_line, order: ledger_order, quantity: 1, status: 'on_hand')`,
   `ledger_seller.seller_transfers.first_or_create!(store: s, order: ledger_order, payout: ledger_payout, amount: ${FIXTURE_LEDGER_PAYOUT_AMOUNT}, currency: s.default_currency, kind: 'earning', provider: Spree::PayoutProvider::System.provider_key, status: 'completed')`,
   // In review on every run: a spec approves it, and update_columns skips the
   // review workflow that would otherwise be the only way back.

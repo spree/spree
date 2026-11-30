@@ -310,11 +310,15 @@ export function DefinitionFormFields({
           name="storefront_writable"
           id="cfd-storefront-writable"
           label={t('admin.fields.custom_field_definition.storefront_writable.label')}
-          help={
-            resourceType === 'order'
-              ? t('admin.fields.custom_field_definition.storefront_writable.help_order')
-              : t('admin.fields.custom_field_definition.storefront_writable.help_customer')
-          }
+          help={t(
+            `admin.fields.custom_field_definition.storefront_writable.${
+              resourceType === 'order'
+                ? 'help_order'
+                : resourceType === 'line_item'
+                  ? 'help_line_item'
+                  : 'help_customer'
+            }`,
+          )}
           disabled={!storefrontVisible || !fieldTypeSupportsStorefrontWritable(fieldType)}
           error={errors.storefront_writable}
         />

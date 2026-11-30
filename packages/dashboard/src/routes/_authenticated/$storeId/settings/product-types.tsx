@@ -90,6 +90,14 @@ const productTypeFormSchema = z.object({
       required: z.boolean(),
     }),
   ),
+  // Fields customers fill in when buying, saved in the same list as the
+  // product's own fields; kept apart here so each list has its own order.
+  line_item_fields: z.array(
+    z.object({
+      id: z.string(),
+      required: z.boolean(),
+    }),
+  ),
 })
 
 type ProductTypeFormValues = z.infer<typeof productTypeFormSchema>
@@ -100,17 +108,23 @@ const PRODUCT_TYPE_DEFAULTS: ProductTypeFormValues = {
   option_type_ids: [],
   category_ids: [],
   custom_field_definitions: [],
+  line_item_fields: [],
 }
 
-/** Sort order is the row's index — never an input the merchant types. */
-function withSortOrder(values: ProductTypeFormValues) {
+/**
+ * Sort order is the row's index within its list — never an input the
+ * merchant types. Both lists travel as one `custom_field_definitions` set.
+ */
+function withSortOrder({ line_item_fields, ...values }: ProductTypeFormValues) {
+  const ordered = (rows: ProductTypeFormValues['custom_field_definitions']) =>
+    rows.map((row, index) => ({ ...row, sort_order: index }))
   return {
     ...values,
     delivery_profile_id: values.delivery_profile_id || null,
-    custom_field_definitions: values.custom_field_definitions.map((row, index) => ({
-      ...row,
-      sort_order: index,
-    })),
+    custom_field_definitions: [
+      ...ordered(values.custom_field_definitions),
+      ...ordered(line_item_fields),
+    ],
   }
 }
 
@@ -299,12 +313,12 @@ function EditProductTypeSheet({
         delivery_profile_id: productType.delivery_profile_id ?? '',
         option_type_ids: productType.option_type_ids ?? [],
         category_ids: productType.category_ids ?? [],
-        custom_field_definitions: (productType.custom_field_definitions ?? []).map(
-          (definition) => ({
-            id: definition.id,
-            required: definition.required,
-          }),
-        ),
+        custom_field_definitions: (productType.custom_field_definitions ?? [])
+          .filter((definition) => definition.resource_type !== 'line_item')
+          .map((definition) => ({ id: definition.id, required: definition.required })),
+        line_item_fields: (productType.custom_field_definitions ?? [])
+          .filter((definition) => definition.resource_type === 'line_item')
+          .map((definition) => ({ id: definition.id, required: definition.required })),
         ...extensionFormValues('product_type', productType),
       })
     }
@@ -516,35 +530,49 @@ function ProductTypeFormFields({ form }: { form: UseFormReturn<ProductTypeFormVa
         />
       </Field>
 
-      <CustomFieldDefinitionsEditor form={form} />
+      <CustomFieldDefinitionsEditor form={form} name="custom_field_definitions" />
+      <CustomFieldDefinitionsEditor form={form} name="line_item_fields" />
     </FieldGroup>
   )
 }
 
 /**
- * Which custom fields a product of this type gets, in which order, and which
- * must be filled before it can be activated. Order is the row position — the
- * sort order is never typed in.
+ * Which custom fields a product of this type gets (`custom_field_definitions`),
+ * or which fields customers fill in when buying one (`line_item_fields`), in
+ * which order, and which are required. Order is the row position — the sort
+ * order is never typed in.
  */
-function CustomFieldDefinitionsEditor({ form }: { form: UseFormReturn<ProductTypeFormValues> }) {
+function CustomFieldDefinitionsEditor({
+  form,
+  name,
+}: {
+  form: UseFormReturn<ProductTypeFormValues>
+  name: 'custom_field_definitions' | 'line_item_fields'
+}) {
   const { t } = useTranslation()
-  const { data: definitions } = useCustomFieldDefinitions('product')
-  const fieldArray = useFieldArray({ control: form.control, name: 'custom_field_definitions' })
+  const forLines = name === 'line_item_fields'
+  const { data: definitions } = useCustomFieldDefinitions(forLines ? 'line_item' : 'product')
+  const fieldArray = useFieldArray({ control: form.control, name })
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   )
 
-  // One index over the pool — this list re-renders on every drag frame.
+  // One index over the pool — this list re-renders on every drag frame. Only
+  // line item fields customers can fill in belong on a type.
   const definitionsById = useMemo(
-    () => new Map((definitions?.data ?? []).map((definition) => [definition.id, definition])),
-    [definitions?.data],
+    () =>
+      new Map(
+        (definitions?.data ?? [])
+          .filter((definition) => !forLines || definition.storefront_writable)
+          .map((definition) => [definition.id, definition]),
+      ),
+    [definitions?.data, forLines],
   )
   // `fieldArray.fields[].id` is React Hook Form's own row key, NOT our
   // definition id — it overwrites any `id` in the row value. Read the
   // definition ids from form state and keep the RHF key for React/dnd identity.
-  const rows = (form.watch('custom_field_definitions') ??
-    []) as ProductTypeFormValues['custom_field_definitions']
+  const rows = (form.watch(name) ?? []) as ProductTypeFormValues[typeof name]
   const selectedIdSet = new Set(rows.map((row) => row.id))
   const available = [...definitionsById.values()].filter(
     (definition) => !selectedIdSet.has(definition.id),
@@ -563,12 +591,18 @@ function CustomFieldDefinitionsEditor({ form }: { form: UseFormReturn<ProductTyp
     if (from >= 0 && to >= 0) fieldArray.move(from, to)
   }
 
+  // Nothing to offer and nothing listed: a store without customer input
+  // fields does not need the second list.
+  if (forLines && rows.length === 0 && available.length === 0) return null
+
+  const copyKey = forLines
+    ? 'admin.fields.product_type.line_item_fields'
+    : 'admin.fields.product_type.custom_field_definitions'
+
   return (
     <Field>
-      <FieldLabel>{t('admin.fields.product_type.custom_field_definitions.label')}</FieldLabel>
-      <span className="text-muted-foreground text-xs">
-        {t('admin.fields.product_type.custom_field_definitions.help')}
-      </span>
+      <FieldLabel>{t(`${copyKey}.label`)}</FieldLabel>
+      <span className="text-muted-foreground text-xs">{t(`${copyKey}.help`)}</span>
 
       {fieldArray.fields.length > 0 && (
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
@@ -583,6 +617,7 @@ function CustomFieldDefinitionsEditor({ form }: { form: UseFormReturn<ProductTyp
                   sortableId={row.id}
                   label={labelFor(rows[index]?.id ?? '')}
                   form={form}
+                  name={name}
                   index={index}
                   onRemove={() => fieldArray.remove(index)}
                 />
@@ -616,12 +651,14 @@ function SortableCustomFieldRow({
   sortableId,
   label,
   form,
+  name,
   index,
   onRemove,
 }: {
   sortableId: string
   label: string
   form: UseFormReturn<ProductTypeFormValues>
+  name: 'custom_field_definitions' | 'line_item_fields'
   index: number
   onRemove: () => void
 }) {
@@ -650,7 +687,7 @@ function SortableCustomFieldRow({
       <span className="flex-1 truncate">{label}</span>
 
       <Controller
-        name={`custom_field_definitions.${index}.required` as const}
+        name={`${name}.${index}.required` as const}
         control={form.control}
         render={({ field }) => (
           <label

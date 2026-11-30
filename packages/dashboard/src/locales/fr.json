@@ -1571,7 +1571,8 @@
         "storefront_writable": {
           "help_customer": "Demandé à l'inscription et dans le compte client. Le champ doit être visible sur la boutique.",
           "help_order": "Demandé lors du paiement et conservé avec la commande. Le champ doit être visible sur la boutique.",
-          "label": "Rempli par les clients"
+          "label": "Rempli par les clients",
+          "help_line_item": "Demandé lorsqu'un produit dont le type comporte ce champ est ajouté au panier, et conservé avec la ligne de commande. Le champ doit être visible sur la boutique."
         },
         "validations": {
           "title": "Validation",
@@ -2089,6 +2090,10 @@
         },
         "products_count": {
           "label": "Produits"
+        },
+        "line_item_fields": {
+          "help": "Champs que les clients remplissent en ajoutant un produit de ce type au panier, comme une gravure. Les champs obligatoires doivent être remplis avant le paiement.",
+          "label": "Remplis par les clients à l'achat"
         }
       },
       "products_count": {
@@ -3549,6 +3554,12 @@
           "confirm_change_to_guest": "Cette commande deviendra une commande invité et quittera l'historique des commandes du client.",
           "confirm_change_releases_balance": "Le crédit boutique et les cartes cadeaux appliqués par le client précédent seront retirés et lui seront rendus : le montant dû augmente donc à nouveau.",
           "change": "Changer de client"
+        },
+        "line_item_fields": {
+          "edit": "Modifier les détails de {{name}}",
+          "save_failed": "Impossible d'enregistrer les détails de la ligne",
+          "saved": "Détails de la ligne enregistrés",
+          "title": "Détails de la ligne"
         }
       },
       "edit": {
