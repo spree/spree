@@ -145,7 +145,7 @@ Every order that never completed and was never canceled becomes a `Spree::Cart` 
 
 Once the 6.0 upgrade is recorded (a completed `spree:upgrade` walk, a fresh 6.0 install, or a successful run of this step from the dashboard) the task does nothing, so running `spree:upgrade` again on later deploys never turns 6.0 draft orders into carts. If any order fails to convert, the task fails, so the walk does not record the upgrade and the next run retries those orders. `FORCE_CART_CONVERSION=1` converts incomplete orders even after the upgrade is recorded; it also converts any draft orders created since then.
 
-Run this step before staff create draft orders on 6.0. Until it has run, it cannot tell a new draft order from an unfinished 5.x checkout, and converts both.
+Finish the `spree:upgrade` walk, or run this step from the dashboard, before staff create draft orders on 6.0. Until then the step cannot tell a new draft order from an unfinished 5.x checkout, and converts both. Running `rake spree:migrate_incomplete_orders_to_carts` on its own records nothing, so a later `spree:upgrade` walk runs the step again.
 
 ### Convert legacy adjustments into typed rows
 
