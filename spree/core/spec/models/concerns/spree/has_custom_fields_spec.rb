@@ -51,6 +51,18 @@ RSpec.describe Spree::HasCustomFields, type: :concern do
       expect(product.get_custom_field('custom.foo').value).to eq('baz')
     end
 
+    it 'refreshes an already loaded list of storefront values, so an event published next carries the change' do
+      definition = create(:custom_field_definition, namespace: 'custom', key: 'shown', resource_type: 'Spree::Product')
+      product.set_custom_field(definition, 'before')
+      expect(product.storefront_custom_fields.map(&:value)).to eq(['before'])
+
+      product.set_custom_field(definition, 'after')
+      expect(product.storefront_custom_fields.map(&:value)).to eq(['after'])
+
+      product.set_custom_field(definition, '')
+      expect(product.storefront_custom_fields).to be_empty
+    end
+
     it 'accepts a CustomFieldDefinition instance' do
       definition = create(:custom_field_definition, namespace: 'custom', key: 'bar', resource_type: 'Spree::Product')
 

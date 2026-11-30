@@ -222,11 +222,13 @@ module Spree
           # is deleted, and one only built for this lookup is forgotten rather
           # than left for the owner's next save to refuse as blank.
           custom_fields.destroy(custom_field)
+          storefront_custom_fields.reset
           return nil
         end
 
         custom_field.value = value
         custom_field.save!
+        storefront_custom_fields.reset
         custom_field
       end
 

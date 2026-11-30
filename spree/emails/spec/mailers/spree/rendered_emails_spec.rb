@@ -88,7 +88,7 @@ describe 'rendered emails', type: :mailer do
     insured = create(:custom_field_definition, :boolean_field, :for_order, store: store, key: 'insured', label: 'Insured')
     deliver_at = create(:custom_field_definition, :date_time_field, :for_order, store: store, key: 'deliver_at', label: 'Deliver at')
     directions = create(:custom_field_definition, :long_text_field, :for_order, store: store, key: 'directions', label: 'Directions')
-    store.update!(preferred_timezone: 'Europe/Warsaw')
+    allow_any_instance_of(Spree::Store).to receive(:preferred_timezone).and_return('Europe/Warsaw')
     [order, *order_group.orders].each do |purchase|
       purchase.set_custom_field(gift_wrap, 'b')
       purchase.set_custom_field(gift_note, payload)
