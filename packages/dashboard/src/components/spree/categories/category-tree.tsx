@@ -22,10 +22,12 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableEmptyState,
   TableHead,
   TableHeader,
   TableHeaderRow,
   TableRow,
+  TableSkeletonRows,
 } from '@spree/dashboard-ui'
 import {
   ChevronDownIcon,
@@ -35,7 +37,6 @@ import {
 } from '@spree/dashboard-ui/icons'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CategoryTableEmpty, CategoryTableSkeleton } from './category-list'
 import {
   buildForest,
   collapsibleIds,
@@ -153,9 +154,9 @@ export function CategoryTree({
         </TableHeader>
         <TableBody className="bg-card">
           {loading ? (
-            <CategoryTableSkeleton colSpan={4} />
+            <TableSkeletonRows colSpan={4} />
           ) : flattened.length === 0 ? (
-            <CategoryTableEmpty
+            <TableEmptyState
               colSpan={4}
               icon={<FolderTreeIcon className="size-8 text-muted-foreground" />}
               title={t('admin.categories.empty')}

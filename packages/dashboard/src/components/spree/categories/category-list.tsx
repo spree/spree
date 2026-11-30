@@ -1,24 +1,18 @@
 import type { Category } from '@spree/admin-sdk'
 import { Subject, usePermissions } from '@spree/dashboard-core'
 import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
   RowActions,
-  Skeleton,
   Table,
   TableBody,
   TableCell,
-  TableEmpty,
+  TableEmptyState,
   TableHead,
   TableHeader,
   TableHeaderRow,
   TableRow,
+  TableSkeletonRows,
 } from '@spree/dashboard-ui'
 import { SearchIcon, TagIcon } from '@spree/dashboard-ui/icons'
-import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 interface CategoryListProps {
@@ -59,9 +53,9 @@ export function CategoryList({
       </TableHeader>
       <TableBody className="bg-card">
         {loading ? (
-          <CategoryTableSkeleton colSpan={3} />
+          <TableSkeletonRows colSpan={3} />
         ) : categories.length === 0 ? (
-          <CategoryTableEmpty
+          <TableEmptyState
             colSpan={3}
             icon={<SearchIcon className="size-8 text-muted-foreground" />}
             title={t('admin.categories.no_results')}
@@ -111,40 +105,4 @@ export function CategoryList({
       </TableBody>
     </Table>
   )
-}
-
-/** The empty state `ResourceTable` shows, shared by the tree and the search list. */
-export function CategoryTableEmpty({
-  colSpan,
-  icon,
-  title,
-  description,
-}: {
-  colSpan: number
-  icon: ReactNode
-  title: string
-  description?: string
-}) {
-  return (
-    <TableEmpty colSpan={colSpan}>
-      <Empty className="border-0 p-0">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">{icon}</EmptyMedia>
-          <EmptyTitle>{title}</EmptyTitle>
-          {description && <EmptyDescription>{description}</EmptyDescription>}
-        </EmptyHeader>
-      </Empty>
-    </TableEmpty>
-  )
-}
-
-export function CategoryTableSkeleton({ colSpan }: { colSpan: number }) {
-  return Array.from({ length: 8 }, (_, i) => (
-    // biome-ignore lint/suspicious/noArrayIndexKey: fixed-length placeholder list
-    <tr key={i} className="last:*:border-b-0">
-      <TableCell colSpan={colSpan}>
-        <Skeleton className="h-5 w-full" />
-      </TableCell>
-    </tr>
-  ))
 }
