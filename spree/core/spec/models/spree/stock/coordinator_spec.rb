@@ -174,6 +174,25 @@ module Spree
             expect(eu_package.quantity(:backordered)).to eq 1
           end
 
+          it 'counts units already backordered at another location against the limit' do
+            other_location = create(:stock_location, store: store, propagate_all_variants: false)
+            other_location.stock_level_or_create(line_item.variant).update_columns(count_on_hand: -2)
+
+            packages = Coordinator.new(order.reload).packages
+            eu_package = packages.find { |package| package.stock_location == eu_warehouse }
+
+            expect(eu_package.quantity(:backordered)).to eq 1
+          end
+
+          it 'leaves a placed order whole, as its backorders count against the limit already' do
+            order.update_columns(completed_at: Time.current)
+
+            packages = Coordinator.new(order.reload).packages
+
+            expect(packages.map(&:stock_location)).to eq [eu_warehouse]
+            expect(packages.first.quantity(:backordered)).to eq 5
+          end
+
           it 'refuses to complete a cart for the rest rather than backorder past the limit' do
             cart = create(:cart, store: store, ship_address: dutch_address)
             create(:line_item, cart: cart, order: nil, variant: line_item.variant, quantity: 5)

@@ -82,18 +82,23 @@ module Spree
       end
 
       # As the Adjuster counts them: every unit on hand, and only the first
-      # backorder, since that one package takes all of a unit's backorders.
+      # backordering location, since that one takes all of a unit's backorders.
       def supplied_quantities(packages)
         first_backorders = {}
         supplied = Hash.new(0)
-        packages.flat_map(&:contents).each do |item|
-          if item.backordered?
-            first_backorders[hash_item(item)] ||= item.quantity
-          else
-            supplied[hash_item(item)] += item.quantity
+        packages.each do |package|
+          package.contents.each do |item|
+            key = hash_item(item)
+            if !item.backordered?
+              supplied[key] += item.quantity
+            elsif first_backorders[key].nil?
+              first_backorders[key] = { stock_location: package.stock_location, quantity: item.quantity }
+            elsif first_backorders[key][:stock_location] == package.stock_location
+              first_backorders[key][:quantity] += item.quantity
+            end
           end
         end
-        first_backorders.each { |key, quantity| supplied[key] += quantity }
+        first_backorders.each { |key, backorder| supplied[key] += backorder[:quantity] }
         supplied
       end
 

@@ -60,7 +60,7 @@ module Spree
             next if stock_level.nil?
 
             on_hand, backordered = stock_location.fill_status(variant, units.sum(&:quantity), stock_level: stock_level)
-            backordered = [backordered, backorder_room(variant, stock_level, on_hand)].min
+            backordered = [backordered, backorder_room(variant, variants)].min
             # Two lines of one variant draw on one shelf, so it is split
             # between them in order rather than offered to each in full.
             units.each do |unit|
@@ -93,13 +93,27 @@ module Spree
       private
 
       # How many units this location may backorder under the variant's
-      # backorder limit, counting units already backordered here. The
-      # variant-wide stock check also counts other locations' shelves, which
-      # may not be able to reach the address this location serves.
-      def backorder_room(variant, stock_level, on_hand)
-        return BigDecimal::INFINITY if variant.backorder_limit.nil?
+      # backorder limit, counting units already backordered at any active
+      # location. The variant-wide stock check also counts on-hand stock at
+      # locations that may not reach the address this one serves, so it can
+      # pass while this location backorders past the limit. A placed order's
+      # backorders count against the limit already, so repacking it is not capped.
+      def backorder_room(variant, variants)
+        return BigDecimal::INFINITY if variant.backorder_limit.nil? || owner.try(:completed?)
 
-        [stock_level.available_count + variant.backorder_limit, 0].max - on_hand
+        [variant.backorder_limit + open_backorders(variants.values).fetch(variant.id, 0), 0].max
+      end
+
+      # Units already backordered per variant, as negative counts, across the
+      # active locations, read once for the variants with a backorder limit.
+      def open_backorders(variants)
+        @open_backorders ||= begin
+          stock_levels = Spree::StockLevel.arel_table
+          available = stock_levels[:count_on_hand] - stock_levels[:allocated_count]
+          Spree::StockLevel.joins(:stock_location).merge(Spree::StockLocation.active).
+            where(variant_id: variants.select(&:backorder_limit).map(&:id)).where(available.lt(0)).
+            group(:variant_id).sum(available)
+        end
       end
 
       # The units' own variants when they carry them, so a cart's variants are

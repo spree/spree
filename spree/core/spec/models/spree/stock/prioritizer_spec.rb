@@ -23,6 +23,24 @@ module Spree
         package
       end
 
+      it 'keeps a backorder a splitter cut into several items whole when stock on hand elsewhere covers part of it' do
+        unit = build(:fulfillment_item, variant: variant, fulfillment: nil, line_item: build(:line_item, quantity: 5))
+        unit.quantity = 4
+        piece = FulfillmentItem.split(unit, 2)
+        on_hand_unit = unit.dup.tap { |copy| copy.quantity = 1 }
+
+        backordered = pack do |package|
+          package.add unit, :backordered
+          package.add piece, :backordered
+        end
+        on_hand = Package.new(build(:stock_location)).tap { |package| package.add on_hand_unit }
+
+        packages = Prioritizer.new([backordered, on_hand]).prioritized_packages
+
+        expect(packages.sum { |package| package.quantity(:backordered) }).to eq 4
+        expect(packages.sum { |package| package.quantity(:on_hand) }).to eq 1
+      end
+
       describe 'deliverability' do
         let(:other_location) { build(:stock_location) }
 
