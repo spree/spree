@@ -277,6 +277,38 @@ module Spree
       fulfillments.reload
     end
 
+    # Whether a delivery method of this store changed after the cart's
+    # delivery options were quoted — shown again, hidden, repriced or
+    # deleted — so the options may no longer be the ones the store offers.
+    # Nothing else invalidates them: they are otherwise rebuilt only when the
+    # items or the destination change.
+    #
+    # @return [Boolean]
+    def delivery_rates_stale?
+      return false if completed?
+
+      quoted_at = Spree::Fulfillment.where(cart_id: id).select(Spree::Fulfillment.arel_table[:created_at].minimum)
+
+      Spree::DeliveryMethod.with_deleted.
+        where(store_id: store_id).
+        where(Spree::DeliveryMethod.arel_table[:updated_at].gt(quoted_at.arel)).
+        exists?
+    end
+
+    # Quotes the delivery options again when {#delivery_rates_stale?}. The
+    # customer's choice is kept while its method is still offered; otherwise
+    # the default rate takes its place and the totals follow. Callers hold the
+    # cart's lock.
+    #
+    # @return [Boolean] whether the options were quoted again
+    def refresh_stale_delivery_rates!
+      return false unless delivery_rates_stale?
+
+      rebuild_fulfillments!
+      recalculate_totals!
+      true
+    end
+
     # Drops proposals that found no delivery rates and surfaces a
     # delivery_unavailable warning per affected line item (parity with the
     # order-side ensure_available_delivery_rates).

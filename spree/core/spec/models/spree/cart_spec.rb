@@ -630,6 +630,81 @@ describe Spree::Cart, type: :model do
       end
     end
 
+    describe '#refresh_stale_delivery_rates!' do
+      before do
+        express.update!(storefront_visible: false)
+        cart.recalculate_for_address_change!
+        quoted_a_while_ago
+      end
+
+      # Backdated rather than travelled: only the order of the two moments matters.
+      def quoted_a_while_ago
+        Spree::DeliveryMethod.with_deleted.update_all(updated_at: 2.hours.ago)
+        cart.fulfillments.update_all(created_at: 1.hour.ago)
+      end
+
+      def offered_methods
+        cart.fulfillments.reload.flat_map(&:delivery_rates).map(&:delivery_method)
+      end
+
+      it 'leaves the delivery options alone while no delivery method changed' do
+        expect(cart).not_to be_delivery_rates_stale
+        expect(cart).not_to receive(:rebuild_fulfillments!)
+
+        expect(cart.refresh_stale_delivery_rates!).to be(false)
+      end
+
+      it 'offers a method shown again after the options were quoted' do
+        expect(offered_methods).to eq([shipping_method])
+
+        express.update!(storefront_visible: true)
+
+        expect(cart).to be_delivery_rates_stale
+        expect(cart.refresh_stale_delivery_rates!).to be(true)
+        expect(offered_methods).to contain_exactly(shipping_method, express)
+        expect(cart.fulfillments.first.selected_delivery_rate.delivery_method).to eq(shipping_method)
+        expect(cart).not_to be_delivery_rates_stale
+      end
+
+      it 'moves the choice to the default rate when the chosen method is hidden, and reprices the delivery' do
+        express.update!(storefront_visible: true)
+        cart.refresh_stale_delivery_rates!
+        choose(express)
+        quoted_a_while_ago
+
+        express.update!(storefront_visible: false)
+        cart.refresh_stale_delivery_rates!
+
+        expect(offered_methods).to eq([shipping_method])
+        expect(cart.fulfillments.first.selected_delivery_rate.delivery_method).to eq(shipping_method)
+        expect(cart.reload.delivery_total).to eq(5)
+      end
+
+      it 'quotes again when a method is repriced or deleted' do
+        shipping_method.calculator.update!(preferred_amount: 7)
+        cart.refresh_stale_delivery_rates!
+        expect(cart.fulfillments.first.selected_delivery_rate.cost).to eq(7)
+
+        quoted_a_while_ago
+        express.update!(storefront_visible: true)
+        cart.refresh_stale_delivery_rates!
+        quoted_a_while_ago
+        express.destroy
+
+        expect(cart).to be_delivery_rates_stale
+      end
+
+      it 'ignores delivery methods of other stores and completed carts' do
+        other_store = create(:store)
+        create(:delivery_method, store: other_store, delivery_profile: other_store.default_delivery_profile)
+        expect(cart).not_to be_delivery_rates_stale
+
+        express.update!(storefront_visible: true)
+        cart.update_columns(completed_at: Time.current)
+        expect(Spree::Cart.find(cart.id)).not_to be_delivery_rates_stale
+      end
+    end
+
     describe '#prune_undeliverable_fulfillments!' do
       it 'drops proposals with no delivery rates and records a warning per line item' do
         cart.rebuild_fulfillments!

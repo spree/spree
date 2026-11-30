@@ -48,6 +48,7 @@ module Spree
         cart.with_lock do
           step :guard_concurrent_completion
           step :guard_coupon_code
+          step :guard_stale_delivery_rates
           step :recalculate_in_lock
           step :verify_expected_total
           step :validate_cart
@@ -136,6 +137,25 @@ module Spree
         return unless cart.coupon_code_unavailable?
 
         failure(cart, code: 'coupon_code_unavailable', message: I18n.t('spree.coupon_code_unavailable'))
+      end
+
+      # A delivery method changed since the delivery options were quoted, so
+      # they are quoted again. When that changes the chosen delivery or its
+      # price — the method was hidden, deleted or repriced — the shopper has
+      # not seen what they would be charged, so completion is refused and the
+      # quote rolls back with it; the next read of the cart quotes again.
+      def guard_stale_delivery_rates
+        chosen_before = chosen_deliveries
+        return unless cart.refresh_stale_delivery_rates!
+        return if chosen_deliveries == chosen_before
+
+        failure(cart, code: 'cart_changed', current_total: cart.total)
+      end
+
+      # @return [Array<Array>] the delivery method and cost of each selected rate
+      def chosen_deliveries
+        Spree::DeliveryRate.where(fulfillment_id: Spree::Fulfillment.where(cart_id: cart.id).select(:id), selected: true).
+          pluck(:delivery_method_id, :cost).sort
       end
 
       # In-lock recalculation — the totals about to be charged are computed
