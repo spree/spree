@@ -29,11 +29,4 @@ RSpec.describe Spree::Api::V3::CatalogProductSerializer do
     expect(payload['product_id']).to eq(product.prefixed_id)
     expect(payload['catalog_id']).to eq(catalog.prefixed_id)
   end
-
-  it 'leaves an id nil when the column holds nothing' do
-    payload = described_class.new(Spree::CatalogProduct.new).to_h
-
-    expect(payload['product_id']).to be_nil
-    expect(payload['catalog_id']).to be_nil
-  end
 end

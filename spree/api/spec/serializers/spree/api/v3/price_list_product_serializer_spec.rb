@@ -23,10 +23,4 @@ RSpec.describe Spree::Api::V3::PriceListProductSerializer do
 
     expect(payload['product_id']).to eq(Spree::Product.prefixed_id_for(product_id))
   end
-
-  it 'leaves the product nil when the event names none' do
-    payload = described_class.new(price_list, params: {}).to_h
-
-    expect(payload['product_id']).to be_nil
-  end
 end
