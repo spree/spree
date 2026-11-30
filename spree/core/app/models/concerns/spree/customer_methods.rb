@@ -25,6 +25,7 @@ module Spree
       publishes_events 'customer.password_reset', 'customer.anonymized'
       publishes_event 'customer.password_reset_requested',
                       serializer: 'Spree::Api::V3::PasswordResetRequestedEventSerializer', credential: 'write_customers'
+      self.event_payload_expands = %w[custom_fields]
 
       # Password reset token (Rails 7.1+ signed token, no DB column needed)
       # Token auto-invalidates when password changes (salt changes)

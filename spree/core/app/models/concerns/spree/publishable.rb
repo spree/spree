@@ -42,6 +42,9 @@ module Spree
       class_attribute :publish_events, default: true
       class_attribute :lifecycle_events_enabled, default: false
       class_attribute :lifecycle_event_actions, default: []
+      # Opt-in associations every event payload of this model expands, as the
+      # API's `expand` parameter names them (`%w[custom_fields]`).
+      class_attribute :event_payload_expands, default: []
 
       after_update :mark_real_update_for_events
     end
@@ -309,7 +312,8 @@ module Spree
         currency: Spree::Current.currency,
         user: nil,
         locale: nil,
-        includes: []
+        includes: [],
+        expand: event_payload_expands
       }
     end
 

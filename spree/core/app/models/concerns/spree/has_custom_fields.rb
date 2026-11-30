@@ -66,7 +66,9 @@ module Spree
       # it is saved. Rails cannot infer it for a scoped association, so without it the row is
       # inserted with a NULL resource_id unless the app happens to enable `has_many_inversing`.
       has_many :custom_fields, -> { includes(:custom_field_definition) }, as: :resource, inverse_of: :resource, class_name: 'Spree::CustomField', dependent: :destroy
-      has_many :storefront_custom_fields, -> { includes(:custom_field_definition).storefront_visible }, as: :resource, class_name: 'Spree::CustomField'
+      # In the order their definitions were created, so emails and webhook payloads list them alike every time.
+      has_many :storefront_custom_fields, -> { includes(:custom_field_definition).storefront_visible.order(:custom_field_definition_id) },
+               as: :resource, class_name: 'Spree::CustomField', inverse_of: false, dependent: nil
 
       # Deprecated 6.0 association names, removed in 6.3. `private_metafields`
       # has no replacement — read `custom_fields` and filter, or query

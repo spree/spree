@@ -366,6 +366,17 @@ A refused write returns `422` and saves nothing. One response names every field 
 
 A key that names no field a shopper can fill in has no field to point at, so it is reported by its place in the request, as `custom_fields[0].key`. The texts come in the request's locale, like every other Store API validation error.
 
+## In emails and webhooks
+
+An order's storefront-visible custom fields reach everyone who handles the order outside the dashboard:
+
+- **Emails.** The default order confirmation, cancellation and new order notification print each field as `Label: value`, with dates in the store's time zone, as do the confirmation and notification of an order group (a split marketplace order). Custom templates read them from `order.custom_fields`; see [Email Variables](/developer/customization/email-variables#custom-fields).
+- **Webhooks.** Order events (`order.*`) and customer events (`user.created`, `user.updated`, `customer.password_reset`) carry the record's storefront-visible fields in `data.custom_fields`, in the same shape as the Store API's `expand=custom_fields`. `order_group.completed` carries them on each of its `orders`. `user.deleted` and `customer.anonymized` carry an empty list, since the customer's values are erased with the account.
+
+Admin-only fields (`storefront_visible: false`) appear in neither, not even in the emails sent to staff. Emails get forwarded and pasted into support tickets, so anything internal stays in the dashboard.
+
+Changing only a custom field's value does not send a webhook of its own. The new value arrives with the next event of the order or customer.
+
 ## Searching, sorting and filtering
 
 A custom field can take part in product listings — but only if you ask, because indexing everything by default would be wasteful.
