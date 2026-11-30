@@ -45,6 +45,7 @@ end
 - Use `Model.table_name`, never a hardcoded table name. Bulk writes use `insert_all` / `upsert_all` (MySQL needs special handling).
 - Options and configuration are [model preferences](../docs/developer/customization/model-preferences.mdx).
 - Workflows and services write behaviour inline as named steps; they don't delegate to model business methods.
+- A write that changes what a collection rule reads about a product (its price, stock, tags, categories) calls `product.auto_match_collections(changed: [:prices])`, or `Spree::Product.bulk_auto_match_collections` when it skips callbacks. Rule types declare what they read with `reads`; never name a rule class at the write (`docs/plans/6.1-collections-merchandising.md`).
 
 ## Migrations
 
@@ -63,7 +64,7 @@ end
 - **Scope every lookup to the store** — including incidental ones like a `reason_id` or `stock_location_id` from params. `current_store.<association>` turns a foreign id into a 404. `accessible_by` filters by role, not tenant, so it is no substitute.
 - Override `model_class`, `serializer_class` (`Spree.api.<name>_serializer`), `scope` (call `super`), `collection_includes`. A resource written through a workflow overrides `create_workflow` / `update_workflow` (and `*_workflow_arguments`) instead of re-implementing the action, so it keeps the base class's record-level authorization.
 - RESTful actions only; promote anything else to a nested controller.
-- Store API reads of collections go through `Store::CollectionsController#scope`, never `current_store.collections` directly — 6.1 adds per-channel collection publishing there (`docs/plans/6.1-collections-merchandising.md`).
+- Store API reads of categories and collections go through `Spree::Api::V3::Store::StorefrontVisibility` (`storefront_categories`, `storefront_collections`), never `current_store.categories` or `.collections` directly — it serves only those published on the request's channel, and a category's subtree hides with it. Code outside a controller checks `Spree::Current.storefront_category_ids` (`docs/plans/6.1-collections-merchandising.md`).
 - **Request bodies are flat and declared with `request_params`**, which drives permitting, OpenAPI and the SDK request types (`pnpm generate:params`). Never hand-write a request body in an rswag spec or a request type in an SDK. Money is `:decimal`, countries and currencies are `:country` / `:currency`. A shape used by two or more endpoints is a class in `app/request_schemas/`.
 - Extensions add writable attributes with `Spree::Product.additional_permitted_attributes += [...]` (always `+=`). Override `resource_permitted_attributes`, never `permitted_attributes`, or extension attributes are dropped. Seller controllers splat `additional_seller_permitted_attributes` instead.
 - `normalize_params` decodes anything shaped like a prefixed ID inside nested hashes — don't enable it on controllers that carry opaque provider values (see `Admin::PaymentMethodsController`).

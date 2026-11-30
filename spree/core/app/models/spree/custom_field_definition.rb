@@ -20,6 +20,8 @@ module Spree
     validate :field_type_must_be_available
     validate :field_type_and_resource_type_must_not_change, on: :update
     validate :storefront_writable_must_be_allowed, if: :storefront_writable?
+    validate :collection_condition_must_suit_field, if: :collection_condition?
+    after_commit :regenerate_custom_field_collections, if: :collection_rules_affected?
 
     #
     # Scopes
@@ -50,10 +52,12 @@ module Spree
     # Ransack
     #
     self.whitelisted_ransackable_attributes = %w[
-      key namespace label resource_type field_type storefront_visible storefront_writable searchable sortable
+      key namespace label resource_type field_type storefront_visible storefront_writable searchable sortable collection_condition
     ]
     # The Store API lists writable fields only, and storefronts pick them by resource.
-    self.private_ransackable_attributes = { store: %w[label field_type storefront_visible storefront_writable searchable sortable] }
+    self.private_ransackable_attributes = {
+      store: %w[label field_type storefront_visible storefront_writable searchable sortable collection_condition]
+    }
 
     # Both columns store class names; filters take the short names clients see.
     def self.api_type_resolver(attribute)
@@ -184,6 +188,25 @@ module Spree
     end
 
     private
+
+    # A field type change alters how a rule compares the stored values.
+    def collection_rules_affected?
+      return collection_condition? if destroyed?
+
+      saved_change_to_collection_condition? || (collection_condition? && saved_change_to_field_type?)
+    end
+
+    def regenerate_custom_field_collections
+      Spree::Collection.automatic.where(store_id: store_id).with_rule_types(Spree::CollectionRule.reading(:custom_fields)).
+        find_each(&:enqueue_regenerate_products)
+    end
+
+    # Collection rules compare product fields as text, numbers or booleans.
+    def collection_condition_must_suit_field
+      return if resource_type == 'Spree::Product' && field_type.in?(%w[short_text long_text number boolean])
+
+      errors.add(:collection_condition, :invalid)
+    end
 
     def valid_available_types
       self.class.available_types.map(&:to_s)

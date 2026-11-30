@@ -110,7 +110,7 @@ export interface PanelProduct {
   media?: PanelMedia[]
   custom_fields?: Array<{ id?: string; custom_field_definition_id: string; value?: unknown }>
   /** Operator-only surfaces; absent on a seller's serializer. */
-  product_publications?: Array<{
+  publications?: Array<{
     id?: string
     channel_id: string
     published_at?: string | null

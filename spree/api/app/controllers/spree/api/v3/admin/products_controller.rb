@@ -34,8 +34,9 @@ module Spree
             body.attribute :category_ids, :array, of: :id
             # Reachable with `write_products` rather than `write_collections`:
             # filing a product into its groupings is part of maintaining it.
-            body.attribute :collection_ids, :array, of: :id,
-              description: 'Manual collections this product belongs to. Automatic collections are kept as they are, since their rules decide membership.'
+            body.attribute :collection_ids, :array,
+                           of: :id,
+                           description: 'Collections this product is hand-picked into. Memberships created by collection rules are kept.'
             body.attribute :metadata, :hash
             body.attribute :prices, :array, of: Spree::Api::V3::PriceRequestSchema,
               description: "Shorthand for a simple (no-options) product: per-currency prices that forward to the product's sole variant. For products with options, set prices per variant under `variants` instead. Don't pass both."
@@ -78,7 +79,11 @@ module Spree
             body.attribute :market_ids, :array,
                            of: :id,
                            description: 'The markets `market_availability` names (`mkt_...`). Required unless the mode is `all`.'
-            body.attribute :product_publications, :array, as: 'ProductPublicationParams' do |product_publication|
+            body.attribute :publications, :array, of: Spree::Api::V3::Admin::PublicationRequestSchema,
+                                                  description: 'The complete set of channels the product is published on, saved with it. ' \
+                                                               'Channels left out are unpublished. Omit to leave publishing as it is.'
+            body.attribute :product_publications, :array, as: 'ProductPublicationParams',
+                                                          deprecated: 'Use `publications`. Removed in 6.6.' do |product_publication|
               product_publication.attribute :id, :id
               product_publication.attribute :channel_id, :id
               product_publication.attribute :published_at, :datetime, nullable: true
@@ -456,7 +461,7 @@ module Spree
           # touch records via `touch_all` (which skips `after_commit`), so the
           # search index needs an explicit kick.
           def after_bulk_tags_change
-            Spree::Product.bulk_auto_match_collections(current_store, bulk_collection.ids)
+            Spree::Product.bulk_auto_match_collections(current_store, bulk_collection.ids, changed: [:tags])
             bulk_collection.each(&:enqueue_search_index)
           end
 
@@ -485,12 +490,8 @@ module Spree
           def apply_collections(service)
             authorize! :update, model_class
 
-            # Only manual collections accept curation — automatic membership is
-            # rebuilt from rules, so a manual add/remove would be lost on the next
-            # regeneration (mirrors apply_categories, whose association is manual).
             collection_ids = decode_ids(params[:collection_ids])
-            collections = current_store.collections.manual.
-                          accessible_by(current_ability, :update).where(id: collection_ids)
+            collections = current_store.collections.accessible_by(current_ability, :update).where(id: collection_ids)
 
             service.call(collections: collections, products: bulk_collection)
 

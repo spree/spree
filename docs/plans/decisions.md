@@ -6939,6 +6939,15 @@ which loads them on demand.
 
 **Plan:** `6.1-collections-merchandising.md`.
 
+## 2026-11-05 — Collection membership rows name their source; `automatic` is derived
+
+**Context:** Collections gain mixed membership: rules, hand-picked products and exclusions in one collection. Each `spree_product_collections` row now records whether it came from a rule or by hand, so regeneration can leave hand-picked rows alone. Existing rows need that value filled by an upgrade step before the column can be NOT NULL.
+
+**Decision:** `spree_product_collections.source` (`manual` or `rule`) ships nullable in 6.1 and becomes NOT NULL in 6.2, after `spree:collections:backfill_membership_sources` has had a release to run. The model requires a source and every writer, bulk inserts included, names one. `Collection#automatic` becomes "has rules": the Admin API still accepts the field but ignores it and marks it deprecated.
+
+**Consequences:** Any code or extension that inserts collection memberships must pass `source`. Clients that sent `automatic: false` to switch a collection to hand-picking now send `rules: []` to drop its rules; hand-picking works on every collection.
+
+**Plan:** `6.1-collections-merchandising.md`.
 
 ## 2026-11-11 — One anonymised diagnostics report for bug reports
 
@@ -6990,3 +6999,23 @@ A session payment's `response_code` stays its Adyen session id, and the PSP refe
 **Consequences:** Any tax provider can offer a lookup by implementing one class method. The Avalara gem's `commit_transaction_enabled` preference becomes a three-way `document_recording` choice, translated by the upgrade task. A workflow failure carrying a hash renders its messages in the Admin and Store APIs instead of the hash printed as text.
 
 **Plan:** `6.0-avalara-provider-gem.md` (Key Decision "Sales Tax Badge certification scope", Phase 8).
+
+## 2026-11-27 — Categories are published per channel; one publishing implementation for products, categories and collections
+
+**Context:** 6.1 publishes collections per channel. Categories were still public on every channel, and product and collection publishing were two copies of the same code: a sync setter on each model and a publish/unpublish pair per resource on `Channel`.
+
+**Decision:** Categories get `Spree::CategoryPublication`, a table of their own like products and collections. A category shows on a channel only while it and every ancestor are published there, so hiding a category hides its subtree. Its products stay visible: the category leaves navigation, category filters, a product's `categories` and the category facet. The three record types share one implementation: `Spree::ChannelPublication` (publication models), `Spree::ChannelPublishable` (records) and `Channel#publish_records` / `#unpublish_records`. New categories and collections publish on every active channel through their create workflows (a new `Spree.category_create_workflow`), the way products are created through theirs; the Admin API, CSV import and sample data run them. An upgrade step backfills existing categories.
+
+**Consequences:** `Channel#add_collections` / `#remove_collections` and `Spree::Api::V3::Store::StorefrontCollections` are replaced before release (`StorefrontVisibility`). Store API reads of categories go through `storefront_categories`. Ransack predicates on the product `categories` association still match hidden categories.
+
+**Plan:** `6.1-collections-merchandising.md` (Key Decisions, Constraints on Current Work).
+
+## 2026-11-30 — Collections review: sets save with their record, events follow visibility, one membership engine
+
+**Context:** An architecture review of the 6.1 collections work, before release, found four behaviours that produced wrong results and several places where two parts of the design disagreed. A `publications` set was written when assigned, so a save that failed had already changed publishing, and a row with a mistyped id unpublished the record everywhere. `published` events described rows, so a publication scheduled for next week announced itself today. Rule membership was written by two services with different behaviour, refreshed by callbacks that each named rule classes, and left stale by bulk price writes and category moves, while the new Collection promotion rule discounts from that membership.
+
+**Decision:** A publications set is turned into changes on the autosaved association and saved in the record's transaction; unknown ids raise `RecordNotFound`. Products use the same `publications` name, nested endpoint and events as categories and collections (`product_publications` deprecated until 6.6). A publication remembers the last event it sent (`announced`), sends `published` / `unpublished` when it becomes or stops being live, and `Spree::Publications::AnnounceJob` sends the events of windows the clock opened or closed. `Collections::RegenerateProducts` is the one writer of rule membership; rule types declare what they read (`reads :prices`) and writes name what changed; a rule change regenerates in a background job; `Spree::Collections::RegenerateAllJob` rebuilds everything daily. An exclusion keeps the rules from matching a product and is refused for a hand-picked one; removing touches hand-picks only. `automatic` on requests is removed in 6.6 and `source` becomes NOT NULL in 6.4, both moved from 6.2 to follow the deprecation schedules.
+
+**Consequences:** Host apps add two scheduled jobs. Regeneration takes no lock on the collection row, since every other writer locks a membership row first; renumbering positions after each change settles what two concurrent runs handed out. Ruby code that assigned a product's publications without saving must save. API clients that write a collection's rules see its products change a moment later, not in the response. A custom collection rule type that declares no `reads` is re-checked on every product change. Reverses two rulings of 2026-11-05 and 2026-11-27: "exclusion wins over both", and "Ransack predicates on the product `categories` association still match hidden categories" (they now read only what the channel shows, under the same name).
+
+**Plan:** `6.1-collections-merchandising.md` (Key Decisions, §3, Constraints on Current Work).

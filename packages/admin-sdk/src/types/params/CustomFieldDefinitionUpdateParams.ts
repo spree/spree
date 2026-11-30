@@ -37,4 +37,9 @@ export type CustomFieldDefinitionUpdateParams = {
    * null to remove every rule.
    */
   validations?: CustomFieldValidationsParams | null
+  /**
+   * Offer this field in collection rules. Product short text, long text, number and boolean fields
+   * only.
+   */
+  collection_condition?: boolean
 }

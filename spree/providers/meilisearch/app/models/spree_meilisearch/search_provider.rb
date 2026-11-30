@@ -234,6 +234,7 @@ module SpreeMeilisearch
         filter: all_conditions,
         facets: return_facets ? facet_attributes : nil,
         sort: build_sort(sort),
+        attributes_to_search_on: (attributes_to_search_on if query.present?),
         page: page,
         hits_per_page: limit
       }.compact
@@ -249,7 +250,7 @@ module SpreeMeilisearch
             without_this = build_grouped_option_conditions(grouped_options.except(option_type_id))
             queries << {
               index_uid: index_name, q: query.to_s, filter: base_conditions + without_this,
-              facets: [option_value_field], page: 1, hits_per_page: 0
+              facets: [option_value_field], page: 1, hits_per_page: 0, **search_params.slice(:attributes_to_search_on)
             }
           end
 
@@ -265,7 +266,7 @@ module SpreeMeilisearch
         # is referenced before the index settings were refreshed — otherwise
         # every search on an upgraded store returns empty until a reindex or
         # the next product write.
-        if %w[invalid_search_filter invalid_search_sort].include?(e.code) && !settings_refreshed
+        if %w[invalid_search_filter invalid_search_sort invalid_search_attributes_to_search_on].include?(e.code) && !settings_refreshed
           settings_refreshed = true
           ensure_index_settings!
           retry
@@ -357,6 +358,19 @@ module SpreeMeilisearch
 
     def searchable_attributes
       %w[name description sku option_values category_names tags] + custom_field_schema.searchable_attribute_keys
+    end
+
+    # A product's document carries the names of all its categories, whichever
+    # channel shows them. On a channel that hides a category its name must not
+    # find the product, so there the names are left out of the search.
+    #
+    # @return [Array<String>, nil] nil to search every searchable attribute
+    def attributes_to_search_on
+      channel = Spree::Current.channel
+      return if channel.nil?
+      return unless store.categories.where.not(id: store.categories.published_on(channel).select(:id)).exists?
+
+      searchable_attributes - ['category_names']
     end
 
     def filterable_attributes
@@ -747,7 +761,7 @@ module SpreeMeilisearch
     def build_category_facet(distribution)
       prefixed_ids = distribution.keys
       raw_ids = prefixed_ids.filter_map { |pid| Spree::Category.decode_prefixed_id(pid) }
-      categories = Spree::Category.where(id: raw_ids).index_by(&:prefixed_id)
+      categories = store.categories.published_on(Spree::Current.channel).where(id: raw_ids).index_by(&:prefixed_id)
 
       {
         id: 'categories',

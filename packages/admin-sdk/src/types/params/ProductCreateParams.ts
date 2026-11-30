@@ -6,6 +6,7 @@ import type { ProductDigitalAssetParams } from './ProductDigitalAssetParams'
 import type { ProductMediaParams } from './ProductMediaParams'
 import type { ProductPublicationParams } from './ProductPublicationParams'
 import type { ProductVariantParams } from './ProductVariantParams'
+import type { PublicationParams } from './PublicationParams'
 
 export type ProductCreateParams = {
   /**
@@ -44,8 +45,7 @@ export type ProductCreateParams = {
   tags?: string[]
   category_ids?: string[]
   /**
-   * Manual collections this product belongs to. Automatic collections are kept as they are, since
-   * their rules decide membership.
+   * Collections this product is hand-picked into. Memberships created by collection rules are kept.
    */
   collection_ids?: string[]
   metadata?: Record<string, unknown>
@@ -77,6 +77,12 @@ export type ProductCreateParams = {
   market_availability?: 'all' | 'all_except' | 'only'
   /** The markets `market_availability` names (`mkt_...`). Required unless the mode is `all`. */
   market_ids?: string[]
+  /**
+   * The complete set of channels the product is published on, saved with it. Channels left out are
+   * unpublished. Omit to leave publishing as it is.
+   */
+  publications?: PublicationParams[]
+  /** @deprecated Use `publications`. Removed in 6.6. */
   product_publications?: ProductPublicationParams[]
   /**
    * Every purchasable attribute (sku, prices, stock, weight, dimensions) lives on variants. An

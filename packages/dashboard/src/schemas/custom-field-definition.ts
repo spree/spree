@@ -71,6 +71,21 @@ export function fieldTypeSupportsSortable(fieldType: string): boolean {
   return (SORTABLE_FIELD_TYPES as readonly string[]).includes(fieldType)
 }
 
+/** Field types a collection rule can compare, on product definitions only (mirrors backend validation). */
+export const COLLECTION_CONDITION_FIELD_TYPES = [
+  'short_text',
+  'long_text',
+  'number',
+  'boolean',
+] as const
+
+export function supportsCollectionCondition(resourceType: string, fieldType: string): boolean {
+  return (
+    resourceType === 'product' &&
+    (COLLECTION_CONDITION_FIELD_TYPES as readonly string[]).includes(fieldType)
+  )
+}
+
 /** What a field type's `min` / `max` rules bound, or null when it takes none. */
 export type BoundKind = 'length' | 'number' | 'date' | 'date_time'
 
@@ -163,6 +178,7 @@ export const customFieldDefinitionSchema = z
     storefront_writable: z.boolean(),
     searchable: z.boolean(),
     sortable: z.boolean(),
+    collection_condition: z.boolean(),
     validations: validationsSchema,
   })
   .superRefine((values, ctx) => {
@@ -200,6 +216,7 @@ export const CUSTOM_FIELD_DEFINITION_DEFAULTS: CustomFieldDefinitionFormValues =
   storefront_writable: false,
   searchable: false,
   sortable: false,
+  collection_condition: false,
   validations: { required: false, min: '', max: '', regex: '', multiple: false, choices: [] },
 }
 
@@ -217,6 +234,7 @@ export function customFieldDefinitionToFormValues(
     storefront_writable: definition.storefront_writable,
     searchable: definition.searchable,
     sortable: definition.sortable,
+    collection_condition: definition.collection_condition ?? false,
     validations: {
       required,
       min: min == null ? '' : String(min),
@@ -356,6 +374,7 @@ export function customFieldDefinitionValuesToCreateParams(
     storefront_writable: v.storefront_writable,
     searchable: v.searchable,
     sortable: v.sortable,
+    collection_condition: v.collection_condition,
     validations: validationsToParams(v),
   }
 }
@@ -373,6 +392,7 @@ export function customFieldDefinitionValuesToUpdateParams(
     storefront_writable: v.storefront_writable,
     searchable: v.searchable,
     sortable: v.sortable,
+    collection_condition: v.collection_condition,
     validations: validationsToParams(v),
   }
 }

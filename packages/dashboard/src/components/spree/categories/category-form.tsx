@@ -13,6 +13,7 @@ import {
   Item,
   Textarea,
 } from '@spree/dashboard-ui'
+import { Link, useParams } from '@tanstack/react-router'
 import type { UseFormReturn } from 'react-hook-form'
 import { Controller } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -23,6 +24,7 @@ import {
   FormBackedCustomFieldsProvider,
 } from '../custom-fields/custom-fields-inline'
 import { MediaRichTextEditor } from '../media-rich-text-editor'
+import { PublishingCard } from '../publishing-card'
 import { ResourceImageField } from '../resource-image-field'
 import { ResourceTranslationsCard } from '../translations/resource-translations-card'
 import { CategoryProductsCard } from './category-products-card'
@@ -116,10 +118,40 @@ export function CategorySidebar({
   category?: Category
 }) {
   const { t } = useTranslation()
+  const { storeId } = useParams({ strict: false })
   const { errors } = form.formState
+  // A parent that is not live on a channel hides this category there, as saved.
+  const hidingParents = new Map(
+    (category?.publications ?? []).map((publication) => [
+      publication.channel_id,
+      publication.hidden_by_ancestor_id,
+    ]),
+  )
 
   return (
     <>
+      <PublishingCard
+        form={form}
+        name="publications"
+        seed={category ? undefined : 'active'}
+        translationNamespace="admin.categories"
+        hiddenReason={(channelId) => {
+          const parentId = hidingParents.get(channelId)
+          if (!parentId || !storeId) return null
+          return (
+            <>
+              {t('admin.categories.publishing.hidden_by_parent')}{' '}
+              <Link
+                to="/$storeId/products/categories/$categoryId"
+                params={{ storeId, categoryId: parentId }}
+                className="underline underline-offset-2 hover:text-foreground"
+              >
+                {t('admin.categories.publishing.view_parent')}
+              </Link>
+            </>
+          )
+        }}
+      />
       <Card>
         <CardHeader>
           <CardTitle>{t('admin.categories.images.title')}</CardTitle>

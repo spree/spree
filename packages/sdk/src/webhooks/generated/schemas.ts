@@ -3,7 +3,9 @@ import { z } from 'zod'
 import {
   CartSchema,
   CatalogProductSchema,
+  CategorySchema,
   ClaimSchema,
+  CollectionSchema,
   CompanySchema,
   CompanyInvitationSchema,
   CustomerSchema,
@@ -73,6 +75,8 @@ type WebhookEventName =
   | 'catalog.updated'
   | 'catalog_product.created'
   | 'catalog_product.deleted'
+  | 'category.published'
+  | 'category.unpublished'
   | 'claim.approved'
   | 'claim.canceled'
   | 'claim.created'
@@ -81,6 +85,8 @@ type WebhookEventName =
   | 'claim.opened'
   | 'claim.resolved'
   | 'claim.updated'
+  | 'collection.published'
+  | 'collection.unpublished'
   | 'company.created'
   | 'company.deleted'
   | 'company.updated'
@@ -228,7 +234,9 @@ type WebhookEventName =
   | 'product.drafted'
   | 'product.out_of_stock'
   | 'product.proposed'
+  | 'product.published'
   | 'product.rejected'
+  | 'product.unpublished'
   | 'product.updated'
   | 'product_category.created'
   | 'product_category.deleted'
@@ -351,6 +359,8 @@ export const webhookEventSchemas: Readonly<Record<WebhookEventName, z.ZodType>> 
   'catalog.updated': WebhookRecordReferenceSchema,
   'catalog_product.created': CatalogProductSchema,
   'catalog_product.deleted': CatalogProductSchema,
+  'category.published': CategorySchema,
+  'category.unpublished': CategorySchema,
   'claim.approved': ClaimSchema,
   'claim.canceled': ClaimSchema,
   'claim.created': ClaimSchema,
@@ -359,6 +369,8 @@ export const webhookEventSchemas: Readonly<Record<WebhookEventName, z.ZodType>> 
   'claim.opened': ClaimSchema,
   'claim.resolved': ClaimSchema,
   'claim.updated': ClaimSchema,
+  'collection.published': CollectionSchema,
+  'collection.unpublished': CollectionSchema,
   'company.created': CompanySchema,
   'company.deleted': CompanySchema,
   'company.updated': CompanySchema,
@@ -506,7 +518,9 @@ export const webhookEventSchemas: Readonly<Record<WebhookEventName, z.ZodType>> 
   'product.drafted': ProductSchema,
   'product.out_of_stock': ProductSchema,
   'product.proposed': ProductSchema,
+  'product.published': ProductSchema,
   'product.rejected': ProductSchema,
+  'product.unpublished': ProductSchema,
   'product.updated': ProductSchema,
   'product_category.created': ProductCategorySchema,
   'product_category.deleted': ProductCategorySchema,

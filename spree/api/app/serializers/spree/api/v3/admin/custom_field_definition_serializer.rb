@@ -13,9 +13,10 @@ module Spree
                                                             'at registration and from their account.'],
                    searchable: :boolean,
                    sortable: :boolean,
+                   collection_condition: :boolean,
                    filter_key: :string
 
-          attributes :storefront_visible, :storefront_writable, :searchable, :sortable, :filter_key,
+          attributes :storefront_visible, :storefront_writable, :searchable, :sortable, :collection_condition, :filter_key,
                      created_at: :iso8601, updated_at: :iso8601
 
           one :validations, source: proc { self }, resource: proc { Spree.api.admin_custom_field_validations_serializer }

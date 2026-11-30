@@ -29,8 +29,10 @@ Scheduled work is defined in `config/recurring.yml`, Solid Queue's built-in cron
 |---|---|---|
 | Every minute | `Spree::StockReservations::ExpireJob` | Releases checkout stock reservations whose hold expired |
 | Every 5 minutes | `Spree::Orders::FinalizeStaleDraftsJob` | Finishes orders whose payment succeeded but whose completion never committed; never refunds |
+| Every 5 minutes | `Spree::Publications::AnnounceJob` | Sends the `published` and `unpublished` events of products, categories and collections whose publishing window opened or closed on schedule |
 | Hourly | `Spree::Carts::ReapExpiredJob` | Deletes abandoned carts past their expiry; carts with a live payment are kept |
 | Hourly | `Spree::Collections::RegenerateTimeBasedJob` | Refreshes automatic collections with time-based rules, such as "available on" |
+| Daily | `Spree::Collections::RegenerateAllJob` | Rebuilds the rule-based membership of every collection, catching product changes that skipped the usual triggers |
 | Daily | `spree:price_history:prune` task | Deletes price history older than each store's retention period (EU Omnibus) |
 | Daily | `Spree::SellerPayouts::SweepDueJob` | Settles marketplace sellers who are due a payout (see below) |
 | Hourly | `Spree::SellerTransfers::ExecutePendingDueJob` | Retries seller earnings a payout provider refused |
@@ -133,6 +135,12 @@ reap_expired_carts:
 regenerate_time_based_collections:
   cron: "17 * * * *"
   class: Spree::Collections::RegenerateTimeBasedJob
+announce_publications:
+  cron: "*/5 * * * *"
+  class: Spree::Publications::AnnounceJob
+regenerate_all_collections:
+  cron: "30 2 * * *"
+  class: Spree::Collections::RegenerateAllJob
 prune_price_history:
   cron: "0 4 * * *"
   class: PrunePriceHistoryJob

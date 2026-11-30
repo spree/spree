@@ -391,6 +391,8 @@ Spree::Core::Engine.add_routes do
           resources :variants, controller: 'products/variants' do
             resources :media, controller: 'media', only: [:index, :create, :update, :destroy]
           end
+          # Per-channel publishing, with an optional window.
+          resources :publications, controller: 'products/publications', only: [:index, :create, :update, :destroy]
           resources :media, controller: 'media', only: [:index, :create, :update, :destroy]
           resources :digital_assets, controller: 'products/digital_assets',
                                      only: [:index, :create, :show, :update, :destroy] do
@@ -417,6 +419,8 @@ Spree::Core::Engine.add_routes do
 
           # Manual product membership + ordering within the category.
           concerns :product_membership, controller: 'categories/products', positioned: true
+          # Per-channel publishing, with an optional window. Unpublishing a category hides its subcategories too.
+          resources :publications, controller: 'categories/publications', only: [:index, :create, :update, :destroy]
         end
 
         # Collections (flat, merchandising). Reordering the collection itself is a
@@ -425,6 +429,10 @@ Spree::Core::Engine.add_routes do
         resources :collections, concerns: [:custom_fieldable, :translatable] do
           # Manual product membership + ordering within the collection.
           concerns :product_membership, controller: 'collections/products', positioned: true
+          # Per-channel publishing, with an optional window.
+          resources :publications, controller: 'collections/publications', only: [:index, :create, :update, :destroy]
+          # Products kept out whatever the rules match or a merchant picked.
+          resources :exclusions, controller: 'collections/exclusions', only: [:index, :create, :destroy]
         end
 
         # Subclass discovery for the collection rules editor, mirroring
@@ -773,6 +781,10 @@ Spree::Core::Engine.add_routes do
           member do
             post :add_products
             post :remove_products
+            post :add_categories
+            post :remove_categories
+            post :add_collections
+            post :remove_collections
           end
 
           resources :order_routing_rules, only: [:index, :show, :create, :update, :destroy]

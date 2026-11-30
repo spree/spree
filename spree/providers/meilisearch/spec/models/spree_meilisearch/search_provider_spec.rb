@@ -54,6 +54,38 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
       expect(result.total_count).to eq(2)
     end
 
+    context 'on a channel that hides a category' do
+      let(:channel) { store.default_channel }
+
+      before { allow(Spree::Current).to receive(:channel).and_return(channel) }
+
+      it 'leaves category names out of the search, so a hidden one cannot find its products' do
+        create(:category, :unpublished, store: store)
+
+        expect(mock_index).to receive(:search).with('clearance', satisfy { |p|
+          p[:attributes_to_search_on].exclude?('category_names') && p[:attributes_to_search_on].include?('name')
+        }).and_return(ms_response)
+
+        provider.search_and_filter(scope: store.products, query: 'clearance')
+      end
+
+      it 'adds nothing to a listing with no search term' do
+        create(:category, :unpublished, store: store)
+
+        expect(mock_index).to receive(:search).with('', satisfy { |p| !p.key?(:attributes_to_search_on) }).and_return(ms_response)
+
+        provider.search_and_filter(scope: store.products)
+      end
+
+      it 'searches every attribute while the channel shows all categories' do
+        create(:category, store: store)
+
+        expect(mock_index).to receive(:search).with('shirt', satisfy { |p| !p.key?(:attributes_to_search_on) }).and_return(ms_response)
+
+        provider.search_and_filter(scope: store.products, query: 'shirt')
+      end
+    end
+
     context 'listing all products (no query, no filters)' do
       it 'searches an empty query with only system conditions and no facets' do
         expect(mock_index).to receive(:search).with('', satisfy { |p|

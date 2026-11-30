@@ -2,7 +2,9 @@
 import type {
   Cart,
   CatalogProduct,
+  Category,
   Claim,
+  Collection,
   Company,
   CompanyInvitation,
   Customer,
@@ -78,6 +80,8 @@ export interface WebhookEventMap {
   'catalog.updated': WebhookRecordReference
   'catalog_product.created': CatalogProduct
   'catalog_product.deleted': CatalogProduct
+  'category.published': Category
+  'category.unpublished': Category
   'claim.approved': Claim
   'claim.canceled': Claim
   'claim.created': Claim
@@ -86,6 +90,8 @@ export interface WebhookEventMap {
   'claim.opened': Claim
   'claim.resolved': Claim
   'claim.updated': Claim
+  'collection.published': Collection
+  'collection.unpublished': Collection
   'company.created': Company
   'company.deleted': Company
   'company.updated': Company
@@ -240,7 +246,9 @@ export interface WebhookEventMap {
   'product.drafted': Product
   'product.out_of_stock': Product
   'product.proposed': Product
+  'product.published': Product
   'product.rejected': Product
+  'product.unpublished': Product
   'product.updated': Product
   'product_category.created': ProductCategory
   'product_category.deleted': ProductCategory

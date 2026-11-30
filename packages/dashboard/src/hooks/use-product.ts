@@ -27,7 +27,7 @@ export function useProduct(id: string) {
           'categories',
           'collections',
           'tax_category',
-          'product_publications',
+          'publications',
           'channels',
           'custom_fields',
           // The seller card shows their standing alongside the name: a product
