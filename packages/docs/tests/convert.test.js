@@ -363,6 +363,14 @@ describe('rewriteLinks', () => {
     expect(result).toBe('[Admin](../admin/navigation.md)')
   })
 
+  it('sends links to pages left out of the package to the docs site', () => {
+    const input = '[legacy API](/api-reference/v2/introduction#paging)'
+    const result = rewriteLinks(input, 'api-reference/store-api', ['api-reference/v2/'])
+    expect(result).toBe(
+      '[legacy API](https://spreecommerce.org/docs/api-reference/v2/introduction#paging)',
+    )
+  })
+
   it('does not rewrite external links', () => {
     const input = '[GitHub](https://github.com/spree/spree)'
     const result = rewriteLinks(input, 'developer/core-concepts')

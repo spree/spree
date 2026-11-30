@@ -27,7 +27,14 @@ const DIST_DIR = resolve(import.meta.dirname, '..', 'dist')
 const INCLUDE_DIRS = ['developer', 'api-reference', 'integrations']
 
 // Paths to exclude (relative to DOCS_DIR)
-const EXCLUDE_PATHS = ['developer/storefront/rails']
+const EXCLUDE_PATHS = [
+  'developer/storefront/rails',
+  // API v2 (Spree 5): an agent reading these writes code Spree 6 does not run.
+  'api-reference/v2/',
+  'api-reference/storefront/',
+  'api-reference/platform/',
+  'api-reference/tutorials/',
+]
 
 // ---------------------------------------------------------------------------
 // Snippet resolution (uses filesystem — not in convert.js)
@@ -64,7 +71,7 @@ function processFile(filePath) {
   let processed = body
   processed = resolveImports(processed, resolveSnippet)
   processed = convertContent(processed)
-  processed = rewriteLinks(processed, fileRelDir)
+  processed = rewriteLinks(processed, fileRelDir, EXCLUDE_PATHS)
 
   if (frontmatter) {
     processed = frontmatter + '\n' + processed.trim() + '\n'
@@ -122,7 +129,11 @@ for (const dir of INCLUDE_DIRS) {
 // Copy OpenAPI specs
 // ---------------------------------------------------------------------------
 
-const OPENAPI_FILES = ['api-reference/store.yaml']
+const OPENAPI_FILES = [
+  'api-reference/store.yaml',
+  'api-reference/admin.yaml',
+  'api-reference/seller.yaml',
+]
 
 for (const file of OPENAPI_FILES) {
   const src = join(DOCS_DIR, file)

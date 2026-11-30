@@ -206,14 +206,20 @@ export function extractFrontmatter(content) {
 // Link rewriting
 // ---------------------------------------------------------------------------
 
-export function rewriteLinks(content, fileRelDir) {
+const DOCS_URL = 'https://spreecommerce.org/docs'
+
+// A page left out of the package has no local file, so a link to it goes to the docs site.
+export function rewriteLinks(content, fileRelDir, excludedPaths = []) {
   return content.replace(
     /\[([^\]]*)\]\(\/(developer|api-reference|integrations)(\/[^)]*)\)/g,
     (_match, text, prefix, rest) => {
       const [pathPart, anchor] = rest.split('#', 2)
       const targetPath = prefix + pathPart
-      const relPath = relative(fileRelDir, targetPath) || '.'
       const suffix = anchor ? `#${anchor}` : ''
+      if (excludedPaths.some((ex) => targetPath.startsWith(ex))) {
+        return `[${text}](${DOCS_URL}/${targetPath}${suffix})`
+      }
+      const relPath = relative(fileRelDir, targetPath) || '.'
       return `[${text}](${relPath}.md${suffix})`
     },
   )
