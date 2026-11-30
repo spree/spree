@@ -55,6 +55,12 @@ module SpreeAvalara
       'Avalara AvaTax'
     end
 
+    # Each call to Avalara is recorded while logging is on, for the badge's
+    # client-side logging that a merchant reads from the dashboard.
+    def self.call_log?
+      true
+    end
+
     # Avalara's own mark, hotlinked. The path is year-versioned, so it may
     # eventually stop resolving; the gallery falls back to a letter avatar for an
     # unreachable logo, so that degrades rather than breaks.
@@ -92,7 +98,9 @@ module SpreeAvalara
         license_key: preferred_license_key,
         endpoint: preferred_endpoint,
         company_code: preferred_company_code,
-        logging: preferred_logging_enabled
+        # Only while the merchant has logging on: the bodies carry customer
+        # addresses, and a guest's email is their customer code.
+        log: (method(:log_call) if preferred_logging_enabled)
       )
     end
 

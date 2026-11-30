@@ -61,12 +61,28 @@ RSpec.describe SpreeAvalara::Integration do
       expect(answers).to eq('commit' => [true, true], 'save' => [true, false], 'none' => [false, false])
     end
 
-    it 'hands its logging choice to the client' do
+    it 'gives the client a log only while logging is on' do
       integration = build(:avalara_integration, store: @default_store)
-      expect(integration.client.logging).to be(false)
+      expect(integration.client.log).to be_nil
 
       integration = build(:avalara_integration, store: @default_store, preferred_logging_enabled: true)
-      expect(integration.client.logging).to be(true)
+      expect(integration.client.log).to respond_to(:call)
+    end
+
+    it 'records its calls' do
+      expect(described_class.call_log?).to be(true)
+    end
+
+    it "writes each logged call to the integration's log" do
+      integration = create(:avalara_integration, store: @default_store, preferred_logging_enabled: true)
+      stub_request(:get, %r{/api/v2/utilities/ping}).to_return(
+        status: 200, headers: { 'Content-Type' => 'application/json' }, body: { authenticated: true }.to_json
+      )
+
+      integration.client.ping
+
+      expect(integration.logs.sole).to have_attributes(operation: 'ping', status: 200,
+                                                       response: { 'authenticated' => true })
     end
 
     it 'masks the license key' do
