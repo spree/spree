@@ -239,6 +239,16 @@ RSpec.describe Spree::Api::V3::Seller::OrdersController, type: :controller do
       )
     end
 
+    it 'withholds a writable field that is no longer visible on the storefront' do
+      hidden = create(:custom_field_definition, :for_order, store: store, key: 'hidden', storefront_writable: true)
+      mine.set_custom_field(hidden, 'typed before it was hidden')
+      hidden.update_columns(storefront_visible: false)
+
+      get :show, params: { id: mine.prefixed_id, expand: 'custom_fields' }, as: :json
+
+      expect(json_response['custom_fields']).to be_empty
+    end
+
     # A basket spanning several sellers is paid once, against the group; what
     # this order has is a share of that payment. The seller reads the share
     # and nothing about the payment behind it.
