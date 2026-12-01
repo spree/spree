@@ -1,7 +1,7 @@
 name: Base image
 
 # Builds ghcr.io/spree/spree-base (runtime and build variant) for every Spree
-# line in docker/base/lines.json, proves each build by booting a stock Spree
+# major in docker/base/lines.json, proves each build by booting a stock Spree
 # image on top of it, and publishes it. A pull request builds and proves, and
 # publishes nothing. See docker/README.md.
 
@@ -128,7 +128,7 @@ jobs:
             echo "| build variant | $(size "$IMAGE:$LINE-build") |"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: A project on a newer Spree line is refused
+      - name: A project on a newer Spree major is refused
         run: |
           mkdir newer && touch newer/Gemfile
           printf 'GEM\n  specs:\n    spree_core (99.0.0)\n' > newer/Gemfile.lock

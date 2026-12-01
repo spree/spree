@@ -25,18 +25,18 @@ usage() {
   exit 2
 }
 
-# The Spree minor line (6.1) a Gemfile.lock resolves to; empty when it names no
-# released spree_core.
-spree_line_of() {
-  sed -n 's/^    spree_core (\([0-9][0-9]*\.[0-9][0-9]*\)\..*/\1/p' "$1" | head -n 1
+# The Spree major (6) a Gemfile.lock resolves to; empty when it names no
+# spree_core.
+spree_major_of() {
+  sed -n 's/^    spree_core (\([0-9][0-9]*\)\..*/\1/p' "$1" | head -n 1
 }
 
-# A project may be on an older Spree line than the base, never a newer one:
-# the base carries the runtime its own line was tested on.
-check_spree_line() {
+# One base image serves every release of a Spree major. A project on a newer
+# major is refused: the base carries the runtime its own major was tested on.
+check_spree_major() {
   local base=${SPREE_BASE_LINE:-} project newest
   [ -n "$base" ] || return 0
-  project=$(spree_line_of "$1")
+  project=$(spree_major_of "$1")
   [ -n "$project" ] || return 0
   newest=$(printf '%s\n%s\n' "$project" "$base" | sort -V | tail -n 1)
   [ "$newest" = "$base" ] || fail "this project uses Spree $project, which is newer than this base image (spree-base:$base). Change the image tag in your Dockerfile to spree-base:$project."
@@ -48,7 +48,7 @@ has_gem() {
 
 build_gems() {
   [ -f Gemfile ] && [ -f Gemfile.lock ] || fail "no Gemfile and Gemfile.lock in $(pwd). COPY them in before running 'spree-image-build gems'."
-  check_spree_line Gemfile.lock
+  check_spree_major Gemfile.lock
 
   bundle install || fail "bundle install failed. If the error above is about the Ruby version: this base image has Ruby ${RUBY_VERSION}, and the base decides the patch version. Make the 'ruby' line of your Gemfile accept it, for example: ruby '~> ${RUBY_VERSION%.*}.0'"
 

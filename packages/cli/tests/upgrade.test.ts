@@ -428,7 +428,7 @@ describe('moveToBaseImage', () => {
 
   afterEach(() => fs.rmSync(dir, { recursive: true, force: true }))
 
-  it('does nothing before the first Spree line with a base image', async () => {
+  it('does nothing before the first Spree release with a base image', async () => {
     await moveToBaseImage(dir, { yes: true }, { ...LINE, version: '6.0.4' })
 
     expect(p.log.warn).not.toHaveBeenCalled()
