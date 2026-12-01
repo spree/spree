@@ -131,10 +131,15 @@ module Spree
         keys_by_list = affected_keys.reject { |key| key[2].nil? }.group_by { |key| key[2] }
         return [] if keys_by_list.empty?
 
+        # Must be first read in the transaction: MySQL fixes its repeatable-read
+        # snapshot at the first consistent read, and one taken before the lock
+        # would hide what the writer we queued behind committed.
+        price_lists = Spree::PriceList.lock.where(id: keys_by_list.keys).order(:id).to_a
+
         products = Spree::Variant.where(id: affected_keys.pluck(0).uniq).pluck(:id, :product_id).
                    to_h { |variant_id, product_id| [variant_id.to_s, product_id] }
 
-        Spree::PriceList.lock.where(id: keys_by_list.keys).order(:id).map do |price_list|
+        price_lists.map do |price_list|
           product_ids = keys_by_list.fetch(price_list.id.to_s, []).
                         filter_map { |key| products[key[0]] }.uniq
           [price_list, product_ids, price_list.member_product_ids(product_ids)]
