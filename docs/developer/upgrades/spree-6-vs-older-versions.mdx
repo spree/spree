@@ -27,9 +27,9 @@ The last Spree 5 releases introduced early versions of the v3 APIs, the SDKs, th
 | Command line | — | The [Spree CLI](#spree-cli): run, upgrade and extend a project, and call the Admin API |
 | Marketplace | Needed the Enterprise Edition | [In the open-source core](#marketplace) |
 | B2B and wholesale | — | [In the open-source core](#b2b-and-wholesale) |
-| MCP server | — | [Built into every store](#mcp-server): staff run the store from Claude, ChatGPT or another AI assistant |
+| MCP server | — | [Built into every new store](#mcp-server): staff run the store from Claude, ChatGPT or another AI assistant |
 | AI coding agents | — | [Agent skills, an Admin API command line and docs for agents](#ai-coding-agents) |
-| Integrations | Mostly custom code inside the application | [Webhooks, APIs and provider contracts](#integrations) for your ERP, PIM, warehouse and identity provider |
+| Integrations | Mostly custom code inside the application | [Webhooks, APIs and provider contracts](#integrations) for your warehouse, carriers, tax engine and identity provider |
 
 ## Architecture
 
@@ -59,7 +59,7 @@ Spree 6 is a TypeScript and Ruby project. The backend is Ruby. The admin dashboa
 | Build the seller side of a marketplace | The Seller API through `@spree/seller-sdk` |
 | Configure the application | [Environment variables](/developer/deployment/environment_variables) |
 
-Ruby is still the tool for a change that has to happen inside Spree, such as blocking an operation, adding a checkout requirement, or calculating tax or delivery rates your own way. A webhook arrives after the event and cannot stop it. See [Extending Spree without Ruby](/developer/customization/extend-without-ruby).
+Ruby is still the tool for a change that has to happen inside Spree, such as blocking an operation, adding a checkout requirement, or calculating tax or delivery rates your own way. A webhook arrives after the event and cannot stop it. Ruby code runs once the project builds the backend from its own source, which `spree eject` sets up. See [Extending Spree without Ruby](/developer/customization/extend-without-ruby).
 
 ## Spree CLI
 
@@ -160,7 +160,7 @@ See [Build a B2B store](/developer/how-to/build-a-b2b-store).
 
 ## MCP server
 
-Every Spree 6 store hosts an [MCP server](/developer/mcp/overview) for its back office. Nothing extra is deployed.
+Every new Spree 6 store hosts an [MCP server](/developer/mcp/overview) for its back office, with nothing extra to deploy. A store upgraded from Spree 5 adds it with `spree add mcp`.
 
 - **Staff run the store in plain language.** Connect Claude, ChatGPT, Cursor or any MCP client, then ask it to find products, report on sales, cancel an order or mark a shipment delivered.
 - **It acts for the person who connected it.** That person signs in and approves what the assistant may do. It never gets more than they have, and access can be taken away at any time.
@@ -187,7 +187,8 @@ One command sets up the skills and the docs MCP server: `spree add ai`. See [Age
 Spree 6 connects to the systems you already run, without changes to its code:
 
 - **[Webhooks](/developer/core-concepts/webhooks) and [events](/developer/core-concepts/events)** for everything that happens in the store.
-- **Provider contracts** for your [ERP](/developer/providers/erp), [PIM](/developer/providers/pim), [warehouse or logistics provider](/developer/providers/fulfillment), [DAM](/developer/providers/dam), [identity provider](/developer/providers/sso) and [payouts](/developer/providers/payouts).
+- **[Provider contracts](/developer/providers/overview)** for your [warehouse or logistics provider](/developer/providers/fulfillment), [carrier rates](/developer/how-to/custom-delivery-rate-provider), [payment provider](/developer/how-to/custom-payment-method), [tax engine](/developer/core-concepts/taxes), [search](/developer/how-to/custom-search-provider), [identity provider](/developer/providers/sso) and [seller payouts](/developer/providers/payouts).
+- **Planned:** contracts for your [ERP](/developer/providers/erp), [PIM](/developer/providers/pim) and [DAM](/developer/providers/dam) are on the roadmap and may change before release.
 - **The Admin API** for anything else, with keys limited to the permissions you choose.
 
 ## Editions

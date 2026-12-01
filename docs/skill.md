@@ -43,7 +43,7 @@ Spree ships tooling for two jobs: an agent that writes code for a Spree project,
 Set everything up with one command in a `create-spree-app` project. New projects offer it during setup.
 
 ```bash
-npx spree add ai
+spree add ai
 ```
 
 It installs the agent skills and connects the docs MCP server for Claude Code, Cursor and VS Code. It writes `.agents/skills/`, `.mcp.json`, `.cursor/mcp.json` and `.vscode/mcp.json`. Commit them so the whole team works the same way.
@@ -86,7 +86,7 @@ No local setup? A [free sandbox](https://console.spree.sh) is a hosted store wit
 
 ```text
 my-store/
-├── server/               # The Spree API: a Rails app. Your models, subscribers and config live here
+├── server/               # The Spree API: a Rails app. Your Ruby code goes here, after `spree eject`
 ├── apps/dashboard/       # Admin dashboard (Vite + React). Extend it in src/plugins.ts
 ├── apps/seller-dashboard/ # Seller panel, for marketplaces
 ├── apps/storefront/      # Next.js storefront
@@ -197,7 +197,7 @@ A cart reports what it still needs in `requirements`, and where it stands in `cu
 ### React to an order being placed
 
 - **An external system:** use a webhook. Create the endpoint in the dashboard under **Settings → Webhooks** or through the Admin API, and save the `secret_key` from the create response; it is shown once. Verify each delivery with `constructWebhookEvent` from `@spree/sdk/webhooks`.
-- **Code inside Spree:** use a subscriber. The generator writes the class and registers it.
+- **Code inside Spree:** use a subscriber. The generator writes the class and registers it. Run `spree eject` first: the prebuilt image does not load files from `server/`.
 
 ```bash
 spree generate subscriber OrderPlaced order.placed
@@ -229,7 +229,7 @@ Spree::Checkout::Registry.add_requirement(
 )
 ```
 
-The cart reports the requirement until the storefront writes the value into the cart's `metadata`.
+The cart reports the requirement until the storefront writes the value into the cart's `metadata`. Like all Ruby code in `server/`, this needs `spree eject` first.
 
 ## Customize in this order
 
@@ -255,6 +255,7 @@ Start at the top. Move down only when the simpler option does not fit.
 
 - **Events and webhooks can arrive more than once.** Failed webhook deliveries are retried, and an endpoint is disabled after 15 failures in a row. Make every handler safe to run twice.
 - **Some hooks run inside a database transaction.** Do not call an external service there. In your own workflow, use `external_step` for network calls.
+- **Ruby code needs `spree eject`.** A new project runs the prebuilt image, which does not load files from `server/`. `spree eject` switches the project to building the backend from `server/`, and `spree dev` then rebuilds it with your changes.
 - **Subscribers must be registered** in `server/config/initializers/spree.rb`. They are not discovered by file location.
 - **Decorators break on upgrades.** Use a hook, an event, a custom field or a provider instead.
 - **Prices are per currency and stock is per location.** Read both in the context of the customer's market and delivery address.
@@ -278,9 +279,9 @@ Much of what is written about Spree online, and much of what an AI model remembe
 | B2B and wholesale | — | In the open-source core: companies, price lists, catalogs, quantity rules and tax exemptions |
 | Cross-border and omnichannel | — | Markets, channels, automatic tax, customs duties and fees |
 | Operations | — | Purchase orders, stock reservations, live carrier rates, shipping labels, returns, exchanges and claims, built-in reporting |
-| MCP server | — | Built into every store: staff run the store from Claude, ChatGPT or another AI assistant |
+| MCP server | — | Built into every new store: staff run the store from Claude, ChatGPT or another AI assistant |
 | AI coding agents | — | Agent skills, the Admin API from the command line (`spree api`), a docs MCP server and docs published for agents |
-| Integrations | Mostly custom code inside the application | Webhooks, APIs and provider contracts for ERP, PIM, warehouse, DAM and identity provider |
+| Integrations | Mostly custom code inside the application | Webhooks, APIs and provider contracts for warehouses and carriers, seller payouts, tax, search and your identity provider |
 
 The full comparison, with every business feature, is in [Spree 6 compared with Spree 4 and 5](https://spreecommerce.org/docs/developer/upgrades/spree-6-vs-older-versions.md).
 
