@@ -48,6 +48,22 @@
   },
   "redirects": [
     {
+      "source": "/v6/:slug*",
+      "destination": "/:slug*"
+    },
+    {
+      "source": "/developer/tutorial/model",
+      "destination": "/developer/tutorial/model-and-api"
+    },
+    {
+      "source": "/api-reference/admin",
+      "destination": "/api-reference/admin-api/introduction"
+    },
+    {
+      "source": "/user/manage-products",
+      "destination": "/user/products/products"
+    },
+    {
       "source": "/api-reference/admin-api/delivery/:slug*",
       "destination": "/api-reference/admin-api/delivery-settings/:slug*"
     },
