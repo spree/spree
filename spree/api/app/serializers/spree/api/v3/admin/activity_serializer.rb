@@ -2,8 +2,10 @@ module Spree
   module Api
     module V3
       module Admin
-        class OrderActivitySerializer < V3::BaseSerializer
-          typelize kind: [:string, comment: 'The event that recorded the entry (`payment.completed`), or `comment`.'],
+        class ActivitySerializer < V3::BaseSerializer
+          typelize subject_type: [:string, comment: 'What kind of record the timeline belongs to, such as `order`.'],
+                   subject_id: :string,
+                   kind: [:string, comment: 'The event that recorded the entry (`payment.completed`), or `comment`.'],
                    category: [:string, comment: 'What the timeline groups it under: order, payments, fulfillment, changes, returns, comments.'],
                    body: [:string, nullable: true, comment: 'The comment, for a `comment` entry.'],
                    details: ['Record<string, unknown>', nullable: true, comment: 'What the entry shows. Its keys depend on the kind.'],
@@ -26,6 +28,12 @@ module Spree
             hidden += REFUND_DETAILS unless params[:refund_records]
             activity.details&.except(*hidden)
           end
+
+          attribute :subject_type do |activity|
+            Spree::Base.polymorphic_api_type(activity.subject_type)
+          end
+
+          attribute :subject_id, &:subject_prefixed_id
 
           attribute :order_change_id do |activity|
             Spree::OrderChange.prefixed_id_for(activity.order_change_id)

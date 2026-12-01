@@ -24,6 +24,7 @@ module Spree
     extend Spree::DisplayMoney
 
     include Spree::ActedBy
+    include Spree::HasActivities
     include Spree::SingleStoreResource
     include Spree::SanitizableRichText
     include Spree::Purchase::Channel
@@ -251,7 +252,6 @@ module Spree
       has_many :exchanges, -> { order(:created_at) }, inverse_of: :order, class_name: 'Spree::Exchange'
       has_many :claims, -> { order(:created_at) }, inverse_of: :order, class_name: 'Spree::Claim'
       has_many :order_changes, -> { order(:created_at, :id) }, inverse_of: :order, class_name: 'Spree::OrderChange'
-      has_many :activities, inverse_of: :order, class_name: 'Spree::OrderActivity'
     end
     has_many :fulfillment_items, inverse_of: :order, class_name: 'Spree::FulfillmentItem'
     has_many :inventory_units, class_name: 'Spree::FulfillmentItem', inverse_of: :order, deprecated: true
@@ -497,6 +497,11 @@ module Spree
 
     def canceled?
       status == 'canceled'
+    end
+
+    # An order's timeline starts when it is placed; a draft has none.
+    def records_activity?
+      completed_at.present?
     end
 
     # @deprecated machine vocabulary — data-derived bridge for the 6.0

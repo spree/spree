@@ -1,6 +1,6 @@
 FactoryBot.define do
   factory :order_change, class: Spree::OrderChange do
-    association :order, factory: :completed_order_with_totals
+    association :subject, factory: :completed_order_with_totals
     status { 'pending' }
 
     factory :requested_order_change do
@@ -15,8 +15,8 @@ FactoryBot.define do
     end
   end
 
-  factory :order_activity, class: Spree::OrderActivity do
-    association :order, factory: :completed_order_with_totals
+  factory :activity, class: Spree::Activity do
+    association :subject, factory: :completed_order_with_totals
     kind { 'comment' }
     category { 'comments' }
     body { 'Customer asked to hold the parcel until Monday.' }

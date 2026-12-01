@@ -44,7 +44,7 @@ function detail(activity: ActivityProps['activity'], key: string): string {
   return value == null ? '' : String(value)
 }
 
-function KindSummary({ activity, order }: ActivityProps) {
+function KindSummary({ activity, subject: order }: ActivityProps<Order>) {
   const { t } = useTranslation()
   const moneyLocale = useMoneyLocale()
   const money = (key: string) => {
@@ -92,7 +92,7 @@ function KindSummary({ activity, order }: ActivityProps) {
  * it says. Its author can edit it for a few minutes after posting, and delete
  * it at any time.
  */
-function CommentCard({ activity, order }: ActivityProps) {
+function CommentCard({ activity, subject: order }: ActivityProps<Order>) {
   const { t } = useTranslation()
   const { user } = useAuth()
   const confirm = useConfirm()
@@ -201,7 +201,7 @@ export function OrderChangeActions({ change, order }: { change: OrderChange; ord
 }
 
 /** What an order change did, line by line, and how it moved the total. */
-function OrderChangeDetails({ activity, order }: ActivityProps) {
+function OrderChangeDetails({ activity, subject: order }: ActivityProps<Order>) {
   const { t } = useTranslation()
   const moneyLocale = useMoneyLocale()
   const change = activity.order_change
@@ -222,7 +222,7 @@ function OrderChangeDetails({ activity, order }: ActivityProps) {
   )
 }
 
-function PaymentDetails({ activity }: ActivityProps) {
+function PaymentDetails({ activity }: ActivityProps<Order>) {
   const { t } = useTranslation()
   const transactionId = detail(activity, 'transaction_id')
   if (!transactionId) return null
@@ -270,8 +270,8 @@ function describeAction(
 
 function group(
   names: string[],
-  details?: Pick<ActivityKind, 'Details' | 'hasDetails'>,
-): ActivityKind[] {
+  details?: Pick<ActivityKind<Order>, 'Details' | 'hasDetails'>,
+): ActivityKind<Order>[] {
   return names.map((kind) => ({ kind, Summary: KindSummary, ...details }))
 }
 
@@ -284,7 +284,7 @@ const changeDetails = {
   hasDetails: (activity: ActivityProps['activity']) => !!activity.order_change,
 }
 
-const kinds: ActivityKind[] = [
+const kinds: ActivityKind<Order>[] = [
   { kind: 'comment', Summary: CommentCard, card: true, namesActor: true },
   ...group([
     'order.placed',

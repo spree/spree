@@ -606,7 +606,7 @@ module Spree
           Spree::TaxIdentifierValidationSubscriber,
           Spree::InvoiceIssuingSubscriber
         )
-        Spree.subscribers << Spree::OrderActivitySubscriber
+        Spree.subscribers << Spree::ActivitySubscriber
 
         # Pre-load authentication strategy classes to avoid reflection at request time
         Rails.application.config.spree.store_authentication_strategies = Spree::Authentication::StrategyRegistry.new(

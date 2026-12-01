@@ -33,9 +33,9 @@ RSpec.describe 'Admin Order Activities API', type: :request, swagger_doc: 'api-r
         let(:expand) { 'actor' }
 
         before do
-          create(:order_activity, order: order, kind: 'order.placed', category: 'order', body: nil,
-                                  details: { 'total' => '110.00', 'currency' => 'USD' }, created_at: 1.hour.ago)
-          create(:order_activity, order: order, actor: admin_user)
+          create(:activity, subject: order, kind: 'order.placed', category: 'order', body: nil,
+                            details: { 'total' => '110.00', 'currency' => 'USD' }, created_at: 1.hour.ago)
+          create(:activity, subject: order, actor: admin_user)
         end
 
         run_test! do |response|
@@ -64,7 +64,7 @@ RSpec.describe 'Admin Order Activities API', type: :request, swagger_doc: 'api-r
       response '201', 'comment added' do
         let(:body) { { body: 'Customer asked to hold the parcel until Monday.' } }
 
-        schema '$ref' => '#/components/schemas/OrderActivity'
+        schema '$ref' => '#/components/schemas/Activity'
 
         run_test! do |response|
           activity = JSON.parse(response.body)
@@ -100,7 +100,7 @@ RSpec.describe 'Admin Order Activities API', type: :request, swagger_doc: 'api-r
       parameter name: :id, in: :path, type: :string, required: true, description: 'Order activity prefixed ID'
       request_body_for
 
-      let(:id) { create(:order_activity, order: order, actor: admin_user).prefixed_id }
+      let(:id) { create(:activity, subject: order, actor: admin_user).prefixed_id }
 
       response '200', 'comment edited' do
         let(:body) { { body: 'Customer asked to hold the parcel until Tuesday.' } }
@@ -113,7 +113,7 @@ RSpec.describe 'Admin Order Activities API', type: :request, swagger_doc: 'api-r
       end
 
       response '403', 'a comment someone else wrote' do
-        let(:id) { create(:order_activity, order: order, actor: create(:admin_user)).prefixed_id }
+        let(:id) { create(:activity, subject: order, actor: create(:admin_user)).prefixed_id }
         let(:body) { { body: 'Rewritten' } }
 
         schema '$ref' => '#/components/schemas/ErrorResponse'
@@ -145,13 +145,13 @@ RSpec.describe 'Admin Order Activities API', type: :request, swagger_doc: 'api-r
       parameter name: :id, in: :path, type: :string, required: true, description: 'Order activity prefixed ID'
 
       response '204', 'comment deleted' do
-        let(:id) { create(:order_activity, order: order, actor: admin_user).prefixed_id }
+        let(:id) { create(:activity, subject: order, actor: admin_user).prefixed_id }
 
         run_test!
       end
 
       response '403', 'a comment someone else wrote' do
-        let(:id) { create(:order_activity, order: order, actor: create(:admin_user)).prefixed_id }
+        let(:id) { create(:activity, subject: order, actor: create(:admin_user)).prefixed_id }
 
         schema '$ref' => '#/components/schemas/ErrorResponse'
 
@@ -159,7 +159,7 @@ RSpec.describe 'Admin Order Activities API', type: :request, swagger_doc: 'api-r
       end
 
       response '422', 'not a comment' do
-        let(:id) { create(:order_activity, order: order, kind: 'order.placed', category: 'order', body: nil).prefixed_id }
+        let(:id) { create(:activity, subject: order, kind: 'order.placed', category: 'order', body: nil).prefixed_id }
 
         schema '$ref' => '#/components/schemas/ErrorResponse'
 
