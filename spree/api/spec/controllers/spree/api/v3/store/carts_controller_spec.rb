@@ -628,6 +628,78 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       end
     end
 
+    context 'when a delivery method changed after the delivery options were quoted' do
+      let(:country) { Spree::Country.by_iso('US') }
+      let(:cart) { create(:cart_with_line_items, store: store, email: 'buyer@example.com') }
+      let!(:standard) { create_delivery_method('Standard', 5) }
+      let!(:express) { create_delivery_method('Express', 15, storefront_visible: false) }
+
+      def create_delivery_method(name, amount, **attributes)
+        create(:delivery_method, name: name, store: store, **attributes).tap do |method|
+          method.calculator.update!(preferred_amount: amount, preferred_currency: 'USD')
+        end
+      end
+
+      def offered_rates
+        json_response['fulfillments'].flat_map { |fulfillment| fulfillment['delivery_rates'] }.map { |rate| [rate['name'], rate['cost']] }
+      end
+
+      def selected_rate_name
+        json_response['fulfillments'].flat_map { |fulfillment| fulfillment['delivery_rates'] }.find { |rate| rate['selected'] }['name']
+      end
+
+      before do
+        request.headers['x-spree-token'] = cart.token
+        cart.update!(ship_address: create(:address, country: country, state: country.states.first))
+        cart.recalculate_for_address_change!
+        quoted_a_while_ago
+      end
+
+      # Backdated rather than travelled: only the order of the two moments matters.
+      def quoted_a_while_ago
+        Spree::DeliveryMethod.with_deleted.update_all(updated_at: 2.hours.ago)
+        Spree::DeliveryRate.where(fulfillment: cart.fulfillments).update_all(created_at: 1.hour.ago)
+      end
+
+      it 'offers a method made visible again' do
+        get :show, params: { id: cart.prefixed_id }
+        expect(offered_rates).to contain_exactly(['Standard', '5.00'])
+
+        express.update!(tracking_url: 'https://tracking.example.com/:tracking')
+        express.update!(storefront_visible: true)
+
+        get :show, params: { id: cart.prefixed_id }
+
+        expect(response).to have_http_status(:ok)
+        expect(offered_rates).to contain_exactly(['Standard', '5.00'], ['Express', '15.00'])
+        expect(selected_rate_name).to eq('Standard')
+      end
+
+      it 'moves the selection off a chosen method that was hidden, and reprices the delivery' do
+        express.update!(storefront_visible: true)
+        cart.refresh_stale_delivery_rates!
+        fulfillment = cart.fulfillments.reload.first
+        fulfillment.selected_delivery_rate_id = fulfillment.delivery_rates.find_by!(delivery_method: express).id
+        quoted_a_while_ago
+
+        express.update!(storefront_visible: false)
+
+        get :show, params: { id: cart.prefixed_id }
+
+        expect(offered_rates).to contain_exactly(['Standard', '5.00'])
+        expect(selected_rate_name).to eq('Standard')
+        expect(json_response['delivery_total']).to eq('5.00')
+      end
+
+      it 'leaves delivery options alone when no delivery method changed' do
+        expect_any_instance_of(Spree::Cart).not_to receive(:rebuild_fulfillments!)
+
+        get :show, params: { id: cart.prefixed_id }
+
+        expect(offered_rates).to contain_exactly(['Standard', '5.00'])
+      end
+    end
+
     context 'with a custom address serializer' do
       let(:cart) { create(:cart_with_line_items, store: store) }
 

@@ -48,6 +48,7 @@ module Spree
         cart.with_lock do
           step :guard_concurrent_completion
           step :guard_coupon_code
+          step :guard_stale_delivery_rates
           step :recalculate_in_lock
           step :verify_expected_total
           step :validate_cart
@@ -138,6 +139,38 @@ module Spree
         failure(cart, code: 'coupon_code_unavailable', message: I18n.t('spree.coupon_code_unavailable'))
       end
 
+      # A delivery method changed since the delivery options were quoted, so
+      # they are quoted again. When that changes the chosen delivery or its
+      # price — the method was hidden, deleted or repriced — the shopper has
+      # not seen what they would be charged, so completion is refused and the
+      # quote rolls back with it; the next read of the cart quotes again.
+      #
+      # A cart a gateway already took money for keeps the quote it was paid
+      # at: nothing re-quotes it while the payment session holds it, so a
+      # refusal here would leave the buyer charged without an order.
+      def guard_stale_delivery_rates
+        return if cart.payment_session_settled?
+
+        chosen_before = chosen_deliveries
+        return unless cart.refresh_stale_delivery_rates!
+        return if chosen_deliveries == chosen_before
+
+        failure(cart, code: 'cart_changed', current_total: cart.total)
+      rescue Spree::Tax::ProviderError => e
+        tax_failure(e)
+      end
+
+      # Per origin, since each ships its own parcel; and with the service,
+      # since a carrier method quotes one rate per service.
+      #
+      # @return [Array<Array>] the origin, delivery method, carrier, service and cost of each selected rate
+      def chosen_deliveries
+        Spree::DeliveryRate.joins(:fulfillment).
+          where(Spree::Fulfillment.table_name => { cart_id: cart.id }, selected: true).
+          pluck(Spree::Fulfillment.arel_table[:stock_location_id], :delivery_method_id, :carrier, :service_level, :cost).
+          sort_by { |row| row.map(&:to_s) }
+      end
+
       # In-lock recalculation — the totals about to be charged are computed
       # here, not trusted from earlier requests.
       # Only external pricing is re-confirmed: Spree's own catalog is read
@@ -157,6 +190,10 @@ module Spree
         Spree::Carts::PriceItems.apply(@confirmed_prices) if @confirmed_prices.present?
         cart.recalculate_totals!
       rescue Spree::Tax::ProviderError => error
+        tax_failure(error)
+      end
+
+      def tax_failure(error)
         # The engine that decides this sale's tax did not produce any.
         # Completing anyway would place an order whose tax nobody computed, so
         # the sale is refused — as a failure the caller can render, not as an

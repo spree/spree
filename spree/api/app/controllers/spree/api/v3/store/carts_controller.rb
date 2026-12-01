@@ -78,11 +78,20 @@ module Spree
 
             # Never under a live completion claim — the advance mutates under
             # with_order_lock, and a read must not 409 against the fence.
-            if @cart.ship_address_id.present? && @cart.fulfillments.empty? && !@cart.completion_claimed?
-              ActiveRecord::Base.connected_to(role: :writing) do
-                with_order_lock { Spree.checkout_advance_service.call(order: @cart) }
+            unless @cart.completion_claimed?
+              if @cart.ship_address_id.present? && @cart.fulfillments.empty?
+                ActiveRecord::Base.connected_to(role: :writing) do
+                  with_order_lock { Spree.checkout_advance_service.call(order: @cart) }
+                end
+              elsif @cart.delivery_rates_stale?
+                # A delivery method changed since the options were quoted.
+                ActiveRecord::Base.connected_to(role: :writing) do
+                  with_order_lock { @cart.refresh_stale_delivery_rates! }
+                end
               end
             end
+            # A completion claimed the cart between the check above and the lock.
+            return if performed?
 
             # The customer is returning to a cart that may have sat for days.
             sweep_unbuyable_lines!

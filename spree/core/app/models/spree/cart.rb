@@ -221,6 +221,21 @@ module Spree
         payments.valid.where.not(status: 'checkout').where(payment_sessions.where(session_payment_match).arel.exists).exists?
     end
 
+    # Whether a payment session on this cart may be taking money right now:
+    # one the gateway is still collecting (+pending+ and not yet expired), or
+    # one whose money the cart still holds (see +payment_session_settled?+).
+    # A failed, canceled or expired session is not, so an abandoned payment
+    # does not freeze the cart, and neither does an accepted one whose
+    # payment was voided.
+    #
+    # @return [Boolean]
+    def payment_session_in_flight?
+      return false unless persisted?
+
+      payment_sessions.not_expired.exists?(status: 'pending') ||
+        payment_session_settled?
+    end
+
     # Whether a payment session on this cart may still take money, or
     # already has: any session not canceled or expired. The gateway can
     # capture a session while it is still +pending+ here, before its webhook
@@ -287,6 +302,53 @@ module Spree
       end
       prune_undeliverable_fulfillments!
       fulfillments.reload
+    end
+
+    # Whether a delivery method of this store changed after the cart's
+    # delivery options were quoted — shown again, hidden, repriced or
+    # deleted — so the options may no longer be the ones the store offers.
+    # Nothing else invalidates them: they are otherwise rebuilt only when the
+    # items or the destination change.
+    #
+    # @return [Boolean]
+    def delivery_rates_stale?
+      return false if completed?
+      # The buyer may already be paying the quoted total at the gateway; a
+      # new quote would leave that money short of the cart and stop it
+      # completing. The quote stands until the session ends.
+      return false if payment_session_in_flight?
+
+      # Rates are written when a quote is made, so the oldest one dates it.
+      quoted_at = Spree::DeliveryRate.where(fulfillment_id: Spree::Fulfillment.where(cart_id: id).select(:id)).
+                  select(Spree::DeliveryRate.arel_table[:created_at].minimum)
+      updated_at = Spree::DeliveryMethod.arel_table[:updated_at]
+
+      # A timestamp ahead of this clock (another server's skew, an import)
+      # would otherwise stay newer than every quote and re-quote on every read.
+      Spree::DeliveryMethod.with_deleted.
+        where(store_id: store_id).
+        where(updated_at.gt(quoted_at.arel)).
+        where(updated_at.lteq(Time.current)).
+        exists?
+    end
+
+    # Quotes the delivery options again when {#delivery_rates_stale?}. The
+    # customer's choice is kept while its method is still offered; otherwise
+    # the default rate takes its place and the totals follow. Callers hold the
+    # cart's lock.
+    #
+    # @return [Boolean] whether the options were quoted again
+    def refresh_stale_delivery_rates!
+      return false unless delivery_rates_stale?
+
+      pickup_points = fulfillments.where.not(pickup_point_data: nil).map do |fulfillment|
+        [fulfillment.stock_location_id, fulfillment.delivery_method&.id, fulfillment.pickup_point_data]
+      end
+
+      rebuild_fulfillments!
+      restore_pickup_points(pickup_points)
+      recalculate_totals!
+      true
     end
 
     # Drops proposals that found no delivery rates and surfaces a
@@ -428,6 +490,17 @@ module Spree
     end
 
     private
+
+    # A pickup point the customer chose stays chosen while the re-quoted
+    # fulfillment from the same origin still selects the same method.
+    def restore_pickup_points(pickup_points)
+      pickup_points.each do |stock_location_id, delivery_method_id, pickup_point_data|
+        fulfillment = fulfillments.detect do |candidate|
+          candidate.stock_location_id == stock_location_id && candidate.delivery_method&.id == delivery_method_id
+        end
+        fulfillment&.update_columns(pickup_point_data: pickup_point_data)
+      end
+    end
 
     # A missing required order field is a checkout requirement, so the
     # shopper can still clear a value while checking out.
