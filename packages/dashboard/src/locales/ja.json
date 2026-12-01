@@ -6909,7 +6909,8 @@
         "shared_order_summary": "注文の概要",
         "shared_purchase_totals": "合計",
         "shared_fulfillment_group": "出荷",
-        "shared_summary_row": "概要の行"
+        "shared_summary_row": "概要の行",
+        "shared_custom_fields": "カスタムフィールド"
       },
       "badges": {
         "customized": "カスタマイズ済み",

@@ -6958,7 +6958,8 @@
         "shared_order_summary": "ملخص الطلب",
         "shared_purchase_totals": "الإجماليات",
         "shared_fulfillment_group": "شحنة",
-        "shared_summary_row": "سطر الملخص"
+        "shared_summary_row": "سطر الملخص",
+        "shared_custom_fields": "الحقول المخصصة"
       },
       "badges": {
         "customized": "مخصص",

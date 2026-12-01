@@ -2,6 +2,7 @@
 export { EmailAddressSchema, type EmailAddress } from './EmailAddress';
 export { EmailAmountLineSchema, type EmailAmountLine } from './EmailAmountLine';
 export { EmailAppliedPromotionSchema, type EmailAppliedPromotion } from './EmailAppliedPromotion';
+export { EmailCustomFieldSchema, type EmailCustomField } from './EmailCustomField';
 export { EmailCustomerSchema, type EmailCustomer } from './EmailCustomer';
 export { EmailCustomerGroupSchema, type EmailCustomerGroup } from './EmailCustomerGroup';
 export { EmailDeliverySchema, type EmailDelivery } from './EmailDelivery';

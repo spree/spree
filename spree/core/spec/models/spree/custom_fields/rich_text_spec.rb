@@ -26,6 +26,14 @@ describe Spree::CustomFields::RichText, type: :model do
     end
   end
 
+  describe '#display_value' do
+    it 'keeps paragraphs and line breaks apart' do
+      custom_field.value = '<p>Happy birthday</p><p>Love,<br>Mom</p>'
+
+      expect(custom_field.display_value).to eq("Happy birthday\nLove,\nMom")
+    end
+  end
+
   describe 'sanitization' do
     it 'strips dangerous markup on save' do
       custom_field.value = '<p>ok</p><script>alert(1)</script>'

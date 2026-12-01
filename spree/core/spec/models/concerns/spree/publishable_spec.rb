@@ -190,6 +190,13 @@ RSpec.describe Spree::Publishable, events: true do
       expect(params[:user]).to be_nil
       expect(params[:locale]).to be_nil
       expect(params[:includes]).to eq([])
+      expect(params[:expand]).to eq([])
+    end
+
+    it 'expands what the model asks every payload to carry' do
+      publishable_class.event_payload_expands = %w[custom_fields]
+
+      expect(instance.send(:event_serializer_params)[:expand]).to eq(%w[custom_fields])
     end
 
     context 'when resource has a store method' do

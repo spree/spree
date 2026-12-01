@@ -58,6 +58,7 @@ import {
   packageDedupeArgs,
   packageUpdateArgs,
   registerUpgradeCommand,
+  scheduledJobsAdvisory,
   sdkAdvisory,
 } from '../src/commands/upgrade'
 import { isOlderVersion, npmVersionOf, releaseLineFor } from '../src/lib/release-line'
@@ -157,6 +158,31 @@ describe('sdkAdvisory', () => {
     fs.writeFileSync(path.join(storefrontDir, 'package.json'), '{ not json')
 
     expect(sdkAdvisory(dir)).toContain('any storefront or integration')
+  })
+})
+
+describe('scheduledJobsAdvisory', () => {
+  let dir: string
+
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'spree-cli-schedule-test-'))
+  })
+
+  afterEach(() => {
+    fs.rmSync(dir, { recursive: true, force: true })
+  })
+
+  it('asks an ejected project on Spree 6.1 to review what was added, and everyone else to compare', () => {
+    const current = { packages: [], version: '6.1.0' }
+    fs.writeFileSync(path.join(dir, 'docker-compose.yml'), 'services:\n  web:\n    image: spree\n')
+    expect(scheduledJobsAdvisory(dir, current)).toMatch(/^Compare/)
+
+    fs.writeFileSync(path.join(dir, 'docker-compose.yml'), 'services:\n  web:\n    build: .\n')
+    expect(scheduledJobsAdvisory(dir, current)).toMatch(/^Review/)
+    expect(scheduledJobsAdvisory(dir, { packages: [], version: '6.1.0-rc.1' })).toMatch(/^Review/)
+    expect(scheduledJobsAdvisory(dir, { packages: [], version: '6.0.7' })).toMatch(/^Compare/)
+    // After a single step the server's version is not known, so nothing is claimed.
+    expect(scheduledJobsAdvisory(dir)).toMatch(/^Compare/)
   })
 })
 

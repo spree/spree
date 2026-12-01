@@ -24,4 +24,10 @@ describe Spree::CustomFields::Boolean, type: :model do
       expect(custom_field.csv_value).to eq('Yes')
     end
   end
+
+  describe '#display_value' do
+    it 'reads as Yes or No, never as a raw boolean' do
+      expect(custom_field.display_value).to eq('Yes')
+    end
+  end
 end

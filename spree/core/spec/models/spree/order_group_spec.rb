@@ -291,6 +291,21 @@ RSpec.describe Spree::OrderGroup, type: :model do
       expect(group.po_number).to eq('PO-4471')
       expect(group.name).to eq(group.bill_address&.full_name || group.ship_address&.full_name)
     end
+
+    it "answers for the shopper's custom fields from every child, the first child's value first, never an admin-only one" do
+      group = create(:order_group, :with_orders, store: store)
+      first_order, second_order = group.orders.order(:id).to_a
+      note = create(:custom_field_definition, :for_order, store: store, key: 'note')
+      slot = create(:custom_field_definition, :for_order, store: store, key: 'slot')
+      risk = create(:custom_field_definition, :for_order, :admin_only, store: store, key: 'risk')
+      first_order.set_custom_field(note, 'Ring twice')
+      second_order.set_custom_field(note, 'Edited later')
+      second_order.set_custom_field(slot, 'Morning')
+      first_order.set_custom_field(risk, 'High')
+
+      expect(group.storefront_custom_fields.map(&:value)).to eq(['Ring twice', 'Morning'])
+      expect(create(:order_group, store: store).storefront_custom_fields).to eq([])
+    end
   end
 
   describe '#sellers' do

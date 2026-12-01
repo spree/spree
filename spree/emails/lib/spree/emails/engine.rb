@@ -35,7 +35,7 @@ module Spree
         }.each { |key, sample| Spree.editable_email_templates.register(key, kind: :email, sample: sample) }
 
         Spree.editable_email_templates.register('layouts/spree/base_mailer', kind: :layout)
-        %w[line_item order_summary purchase_totals fulfillment_group summary_row].each do |partial|
+        %w[line_item order_summary purchase_totals fulfillment_group summary_row custom_fields].each do |partial|
           Spree.editable_email_templates.register("spree/shared/#{partial}", kind: :partial)
         end
       end

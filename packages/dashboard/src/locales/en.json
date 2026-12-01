@@ -6910,7 +6910,8 @@
         "shared_order_summary": "Order summary",
         "shared_purchase_totals": "Totals",
         "shared_fulfillment_group": "Shipment",
-        "shared_summary_row": "Summary row"
+        "shared_summary_row": "Summary row",
+        "shared_custom_fields": "Custom fields"
       },
       "badges": {
         "customized": "Customized",

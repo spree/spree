@@ -65,6 +65,7 @@ const ORDER_FIELDS = [
   'shipping_address',
   'billing_address',
   'payments',
+  'custom_fields',
 ] as const satisfies FieldsOf<EmailOrder>
 
 const order = variable('order', ORDER_FIELDS, EmailOrderSchema, [
@@ -113,6 +114,7 @@ export const EMAIL_TEMPLATE_VARIABLES: Record<string, EmailTemplateVariable[]> =
         'shipping_address',
         'billing_address',
         'payments',
+        'custom_fields',
       ] as const satisfies FieldsOf<EmailOrderGroup>,
       EmailOrderGroupSchema,
       ['item_total', 'delivery_total', 'tax_total', 'total'] satisfies FieldsOf<EmailOrderGroup>,

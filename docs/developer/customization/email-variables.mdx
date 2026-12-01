@@ -67,6 +67,7 @@ Each object's fields, and the fields of the objects nested in it. Format an amou
 - `order.shipping_address`: `id`, `label`, `first_name`, `last_name`, `full_name`, `address1`, `address2`, `postal_code`, `city`, `phone`, `company`, `country_name`, `country_code`, `state_text`, `state_code`, `quick_checkout`, `is_default_billing`, `is_default_shipping`, `state_abbr`, `country_iso`, `state_name`
 - `order.gift_card`: `id`, `code`, `status`, `currency`, `amount`, `amount_used`, `amount_authorized`, `amount_remaining`, `expires_at`, `redeemed_at`, `expired`, `active`
 - `order.market`: `id`, `name`, `currency`, `default_locale`, `tax_inclusive`, `default`, `country_codes`, `country_isos`, `supported_locales`
+- `order.custom_fields`: `id`, `label`, `field_type`, `key`, `value`, `display_value`
 - `order.promotion_discounts`: `label`, `amount`
 - `order.manual_discounts`: `label`, `amount`
 - `order.fee_lines`: `label`, `amount`
@@ -79,6 +80,7 @@ Each object's fields, and the fields of the objects nested in it. Format an amou
 - `order_group.shipping_address`: `id`, `label`, `first_name`, `last_name`, `full_name`, `address1`, `address2`, `postal_code`, `city`, `phone`, `company`, `country_name`, `country_code`, `state_text`, `state_code`, `quick_checkout`, `is_default_billing`, `is_default_shipping`, `state_abbr`, `country_iso`, `state_name`
 - `order_group.payments`: `id`, `payment_method_id`, `response_code`, `number`, `status`, `amount`, `source_type`, `source_id`, `source`
 - `order_group.payments.payment_method`: `id`, `name`, `description`, `type`, `session_required`, `source_required`
+- `order_group.custom_fields`: `id`, `label`, `field_type`, `key`, `value`, `display_value`
 - `order_group.items`: `id`, `variant_id`, `seller_id`, `preorder`, `preorder_ships_at`, `quantity`, `currency`, `name`, `slug`, `options_text`, `price`, `total`, `adjustment_total`, `additional_tax_total`, `included_tax_total`, `discount_total`, `pre_tax_amount`, `discounted_amount`, `compare_at_amount`, `url`, `image_url`, `sku`, `amount`
 - `order_group.items.option_values`: `id`, `option_type_id`, `name`, `label`, `position`, `color_code`, `option_type_name`, `option_type_label`, `image_url`
 - `order_group.promotion_discounts`: `label`, `amount`
@@ -120,4 +122,16 @@ Each object's fields, and the fields of the objects nested in it. Format an amou
 ### `company`
 
 - `company`: `id`, `name`, `kind`, `po_number_required`, `parent_id`, `ancestors`
+
+## Custom fields
+
+`order.custom_fields` and `order_group.custom_fields` list the order's [custom fields](/developer/core-concepts/metafields) whose definition is visible on the storefront, such as the details a shopper filled in at checkout. Fields visible only in the admin dashboard are never included, not even in the emails sent to staff.
+
+Print `display_value` rather than `value`: it shows a choice field's labels instead of its stored values, a boolean as Yes or No, and rich text without its markup. Dates stay ISO 8601, so format them with the `date` filter, as the default templates do (`spree/shared/custom_fields`).
+
+```liquid
+{% for field in order.custom_fields %}
+  {{ field.label }}: {{ field.display_value }}
+{% endfor %}
+```
 
