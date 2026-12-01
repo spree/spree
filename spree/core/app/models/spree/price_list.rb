@@ -33,8 +33,8 @@ module Spree
     # quantity-1 value (docs/plans/6.0-volume-pricing.md).
     has_many :price_adjustment_tiers, -> { by_quantity }, class_name: 'Spree::PriceAdjustmentTier',
              inverse_of: :price_list, autosave: true, dependent: :destroy
-    has_many :variants, -> { distinct }, through: :prices, source: :variant
-    has_many :products, -> { distinct }, through: :variants, source: :product
+    has_many :variants, -> { distinct.not_deleted }, through: :prices, source: :variant
+    has_many :products, -> { distinct.not_deleted }, through: :variants, source: :product
     alias price_list_products products
 
     after_save :apply_pending_rules
@@ -363,14 +363,15 @@ module Spree
       end
 
       return if prices_to_insert.empty?
+      # Nothing to compare against with no one listening, so no reason to pay
+      # for the lock the comparison needs.
+      return write_placeholders(prices_to_insert) unless Spree::Events.enabled?
 
-      members_before = member_product_ids(product_ids)
-
-      # Use upsert_all with on_duplicate: :skip to handle race conditions.
-      # Placeholders charge nothing, so the variants are not touched.
-      Spree::Price.upsert_all(prices_to_insert, on_duplicate: :skip)
-      touch
-      publish_membership_events(member_product_ids(product_ids) - members_before, 'created')
+      with_lock do
+        members_before = products.where(id: product_ids).ids
+        write_placeholders(prices_to_insert)
+        publish_membership_events(products.where(id: product_ids).ids - members_before, 'created')
+      end
     end
 
     # Removes products from the list. Hard-deletes their prices so the
@@ -388,17 +389,23 @@ module Spree
       variant_ids = Spree::Variant.where(product_id: product_ids).distinct.pluck(:id)
       return if variant_ids.empty?
 
-      removed_prices = prices.where(variant_id: variant_ids)
-      priced_variant_ids = removed_prices.where.not(amount: nil).distinct.pluck(:variant_id)
+      # Nothing to compare against with no one listening, so no reason to pay
+      # for the lock the comparison needs.
+      return delete_prices(variant_ids) unless Spree::Events.enabled?
 
-      removed_product_ids = member_product_ids(product_ids)
+      with_lock do
+        removed_product_ids = products.where(id: product_ids).ids
+        delete_prices(variant_ids)
+        publish_membership_events(removed_product_ids, 'deleted')
+      end
+    end
 
-      # Use delete_all for hard delete - this bypasses acts_as_paranoid
-      # which is required for the unique index to work when re-adding products
-      removed_prices.delete_all
-      touch_variants(priced_variant_ids)
-      touch
-      publish_membership_events(removed_product_ids, 'deleted')
+
+    # @param product_ids [Array<Integer>] the products the write touched
+    # @param previously_member_ids [Array<Integer>] the products it already priced
+    # @return [void]
+    def announce_new_members(product_ids, previously_member_ids)
+      publish_membership_events(products.where(id: product_ids).ids - previously_member_ids, 'created')
     end
 
     # Bulk update prices using upsert_all for performance
@@ -464,12 +471,22 @@ module Spree
 
     private
 
-    # Which of the given products this list prices
-    # @param product_ids [Array<Integer>] raw product PKs
-    # @return [Array<Integer>]
-    def member_product_ids(product_ids)
-      Spree::Variant.where(product_id: product_ids).
-        where(id: prices.select(:variant_id)).distinct.pluck(:product_id)
+    # Use upsert_all with on_duplicate: :skip to handle race conditions.
+    # Placeholders charge nothing, so the variants are not touched.
+    def write_placeholders(rows)
+      Spree::Price.upsert_all(rows, on_duplicate: :skip)
+      touch
+    end
+
+    # Use delete_all for hard delete - this bypasses acts_as_paranoid
+    # which is required for the unique index to work when re-adding products
+    def delete_prices(variant_ids)
+      removed_prices = prices.where(variant_id: variant_ids)
+      priced_variant_ids = removed_prices.where.not(amount: nil).distinct.pluck(:variant_id)
+
+      removed_prices.delete_all
+      touch_variants(priced_variant_ids)
+      touch
     end
 
     def publish_membership_events(product_ids, action)
