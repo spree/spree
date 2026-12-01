@@ -265,6 +265,7 @@ Much of what is written about Spree online, and much of what an AI model remembe
 | Admin | Rendered by the backend | A React dashboard you own and extend with plugins |
 | Storefront | Rendered by the backend | A Next.js storefront, or any client of the Store API |
 | APIs | API v2 | API v3: Store, Admin and Seller REST APIs with OpenAPI specs and typed SDKs |
+| Command line | — | The Spree CLI (`@spree/cli`): run, upgrade and extend a project, and call the Admin API |
 | Marketplace | Needed the Enterprise Edition | In the open-source core: seller onboarding, split orders, commissions, payouts and a seller panel |
 | B2B and wholesale | — | In the open-source core: companies, price lists, catalogs, quantity rules and tax exemptions |
 | Cross-border and omnichannel | — | Markets, channels, automatic tax, customs duties and fees |

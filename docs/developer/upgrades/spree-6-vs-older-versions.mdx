@@ -24,6 +24,7 @@ The last Spree 5 releases introduced early versions of the v3 APIs, the SDKs, th
 | Admin | Rendered by the backend | A [React dashboard](/developer/dashboard/overview) you own and extend |
 | Storefront | Rendered by the backend | A [Next.js storefront](/developer/storefront/nextjs/quickstart), or any client of the Store API |
 | APIs | API v2 | API v3: [Store](/api-reference/store-api/introduction), [Admin](/api-reference/admin-api/introduction) and [Seller](/api-reference/seller-api/introduction) REST APIs, with OpenAPI specs and typed SDKs |
+| Command line | — | The [Spree CLI](#spree-cli): run, upgrade and extend a project, and call the Admin API |
 | Marketplace | Needed the Enterprise Edition | [In the open-source core](#marketplace) |
 | B2B and wholesale | — | [In the open-source core](#b2b-and-wholesale) |
 | AI agents | — | [Agent skills and MCP servers](#ai-agents) |
@@ -58,6 +59,26 @@ Spree 6 is a TypeScript and Ruby project. The backend is Ruby. The admin dashboa
 | Configure the application | [Environment variables](/developer/deployment/environment_variables) |
 
 Ruby is still the tool for a change that has to happen inside Spree, such as blocking an operation, adding a checkout requirement, or calculating tax or delivery rates your own way. A webhook arrives after the event and cannot stop it. See [Extending Spree without Ruby](/developer/customization/extend-without-ruby).
+
+## Spree CLI
+
+Spree 4 and 5 had no command-line tool of their own. Spree 6 has the [Spree CLI](/developer/cli/quickstart) (`@spree/cli`), and one command creates a project that includes it:
+
+```bash
+npx create-spree-app@latest my-store
+```
+
+| Job | Command |
+|---|---|
+| Run the project: the backend in Docker, and the dashboard | `spree dev` |
+| Upgrade Spree and convert existing data | `spree upgrade` |
+| Add an integration, such as Stripe | `spree add stripe` |
+| Set up AI coding agents | `spree add ai` |
+| Read and change the store through the Admin API | [`spree api`](/developer/cli/admin-api) |
+| Create an API key | `spree api-key create` |
+| Generate a model, an API resource or an event subscriber | `spree generate` |
+
+`spree api` needs no setup in a local project and prints JSON, so scripts and AI agents can use it as well as people.
 
 ## Business features
 
