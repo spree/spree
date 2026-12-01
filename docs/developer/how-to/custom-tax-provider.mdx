@@ -103,10 +103,11 @@ module SpreeAcmeTax
 
       ApplicationRecord.transaction do
         sweep!(owner)
-        quote.lines.each do |line|
-          write_tax_line(owner, line, tax_inclusive)
-          store_pre_tax_amount(line.item, tax_inclusive ? line.tax : 0)
-        end
+        quote.lines.each { |line| write_tax_line(owner, line, tax_inclusive) }
+
+        # An item taxed by several jurisdictions has a line for each.
+        included = tax_inclusive ? quote.lines.group_by(&:item).transform_values { |lines| lines.sum(&:tax) } : {}
+        taxable.each { |item| store_pre_tax_amount(item, included.fetch(item, 0)) }
       end
     rescue AcmeTax::Unavailable => e
       raise Spree::Tax::ProviderUnavailable.new(e.message, provider_key: PROVIDER_ID)
