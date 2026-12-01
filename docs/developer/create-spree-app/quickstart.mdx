@@ -107,7 +107,7 @@ The `server/` directory is the Spree API — a full Rails application with Spree
 npx spree eject
 ```
 
-This replaces `docker-compose.yml` with a version that builds from `server/`, rebuilds the image, and restarts services. Your data is copied to the new development database, unless one is left from an earlier eject, which is kept. You can then:
+This replaces `docker-compose.yml` with a version that builds from `server/`, rebuilds the image, and restarts services. The command asks whether to copy your data to the new development database or start from scratch. A development database left from an earlier eject is kept. You can then:
 
 - **Add gems** to `server/Gemfile`
 - **Override models** with decorators in `server/app/models/`

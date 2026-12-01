@@ -20,16 +20,24 @@ const DEFAULT_SOURCE_DATABASE = 'spree_production'
 /**
  * - `copied`: the development database is a copy of the prebuilt stack's.
  * - `kept`: a development database already existed, from an earlier eject.
- *   It is never replaced, with or without `--fresh`.
- * - `new`: there is no development database yet, and nothing to copy or
- *   `--fresh` asked not to.
+ *   It is never replaced, whatever was asked for.
+ * - `new`: there is no development database yet, and nothing to copy or the
+ *   developer chose to start empty.
  */
 export type CarryOver = 'copied' | 'kept' | 'new'
+
+/** Bring the current data along, or start with an empty database. */
+export type DataChoice = 'copy' | 'fresh'
 
 export interface CarryOverOptions {
   /** Absolute path of the API directory, whose `db/migrate` names what the code can run. */
   apiPath: string
-  fresh: boolean
+  /**
+   * What to do with the current data. A function is called only when there is
+   * data that can be copied, so the developer is never asked a question whose
+   * answer changes nothing.
+   */
+  data: DataChoice | ((source: string) => Promise<DataChoice>)
 }
 
 /** Raised when the data cannot be carried over; the message says what to do next. */
@@ -45,7 +53,7 @@ export class CarryOverError extends Error {}
  */
 export async function carryOverDatabase(
   projectDir: string,
-  { apiPath, fresh }: CarryOverOptions,
+  { apiPath, data }: CarryOverOptions,
 ): Promise<CarryOver> {
   const source = sourceDatabase(projectDir)
   await dockerCompose(['up', '-d', '--wait', 'postgres'], projectDir, { stdio: 'inherit' })
@@ -56,8 +64,8 @@ export async function carryOverDatabase(
 
   const databases = lines(await psql(projectDir, 'postgres', DATABASE_NAMES))
   if (databases.includes(DEVELOPMENT_DATABASE)) {
-    // Kept, so the code has to be able to run on it too. `--fresh` would keep
-    // it as well, so it is no way out of this one.
+    // Kept, so the code has to be able to run on it too. Starting fresh would
+    // keep it as well, so it is no way out of this one.
     const unknown = unknownTo(await migratedVersions(projectDir, DEVELOPMENT_DATABASE))
     if (unknown.length > 0) {
       throw new CarryOverError(
@@ -73,7 +81,7 @@ export async function carryOverDatabase(
     await claimForDevelopment(projectDir)
     return 'kept'
   }
-  if (fresh || !databases.includes(source)) return 'new'
+  if (data === 'fresh' || !databases.includes(source)) return 'new'
 
   const migrated = await migratedVersions(projectDir, source)
   // A database the app never booted against has nothing worth carrying over.
@@ -90,6 +98,8 @@ export async function carryOverDatabase(
       ].join('\n'),
     )
   }
+
+  if (typeof data === 'function' && (await data(source)) === 'fresh') return 'new'
 
   console.log(`${pc.bold(`Copying ${source} to ${DEVELOPMENT_DATABASE}...`)}\n`)
 

@@ -3,7 +3,11 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { dockerCompose } from '../src/docker'
-import { CarryOverError, carryOverDatabase } from '../src/lib/carry-over-database'
+import {
+  CarryOverError,
+  type CarryOverOptions,
+  carryOverDatabase,
+} from '../src/lib/carry-over-database'
 
 vi.mock('../src/docker', () => ({
   dockerCompose: vi.fn(),
@@ -60,10 +64,10 @@ function makeProject(
   return dir
 }
 
-function carryOver(fresh = false) {
+function carryOver(data: CarryOverOptions['data'] = 'copy') {
   return carryOverDatabase(projectDir, {
     apiPath: path.join(projectDir, 'server'),
-    fresh,
+    data,
   })
 }
 
@@ -232,10 +236,56 @@ describe('carryOverDatabase', () => {
   it('copies nothing when asked for a fresh database', async () => {
     projectDir = makeProject()
 
-    await expect(carryOver(true)).resolves.toBe('new')
+    await expect(carryOver('fresh')).resolves.toBe('new')
 
     expect(statements().join('\n')).not.toContain('CREATE DATABASE')
     expect(callIndex((args) => args[0] === 'stop')).toBe(-1)
+  })
+
+  describe('when the developer is asked', () => {
+    it('asks about the database that would be copied, and copies on "copy"', async () => {
+      projectDir = makeProject()
+      const ask = vi.fn().mockResolvedValue('copy')
+
+      await expect(carryOver(ask)).resolves.toBe('copied')
+
+      expect(ask).toHaveBeenCalledWith('spree_production')
+    })
+
+    // Asked before anything is stopped, so declining leaves the project running.
+    it('starts a new database on "fresh", without stopping the project', async () => {
+      projectDir = makeProject()
+
+      await expect(carryOver(vi.fn().mockResolvedValue('fresh'))).resolves.toBe('new')
+
+      expect(statements().join('\n')).not.toContain('CREATE DATABASE')
+      expect(callIndex((args) => args[0] === 'stop')).toBe(-1)
+    })
+
+    // A question whose answer changes nothing is not asked.
+    it.each([
+      ['there is nothing to copy', () => (postgres.databases = ['postgres'])],
+      ['the database was never migrated', () => (postgres.migrated = null)],
+      ['a development database is kept', () => postgres.databases.push('spree_development')],
+    ])('does not ask when %s', async (_case, arrange) => {
+      projectDir = makeProject()
+      arrange()
+      const ask = vi.fn()
+
+      await carryOver(ask)
+
+      expect(ask).not.toHaveBeenCalled()
+    })
+
+    it('does not ask when the data is too new for ./server to run', async () => {
+      projectDir = makeProject()
+      postgres.migrated = ['20240101000000', '20260303000000']
+      const ask = vi.fn()
+
+      await expect(carryOver(ask)).rejects.toBeInstanceOf(CarryOverError)
+
+      expect(ask).not.toHaveBeenCalled()
+    })
   })
 
   // --fresh skips the copy; it never empties a database that is already there.
@@ -243,7 +293,7 @@ describe('carryOverDatabase', () => {
     projectDir = makeProject()
     postgres.databases.push('spree_development')
 
-    await expect(carryOver(true)).resolves.toBe('kept')
+    await expect(carryOver('fresh')).resolves.toBe('kept')
 
     expect(statements().join('\n')).not.toContain('CREATE DATABASE')
   })

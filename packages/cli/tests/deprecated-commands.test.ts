@@ -248,7 +248,8 @@ describe('spree generate on a project on the prebuilt image', () => {
 
     await run(['generate', 'model_decorator', 'Product'])
 
-    expect(ejectProject).toHaveBeenCalledWith('/proj')
+    // Agreed in a terminal, so the data question can still be asked.
+    expect(ejectProject).toHaveBeenCalledWith('/proj', { data: 'ask' })
     expect(dockerComposeStream).toHaveBeenCalledWith(
       ['bin/rails', 'generate', 'spree:model_decorator', 'Product'],
       '/proj',
@@ -262,7 +263,8 @@ describe('spree generate on a project on the prebuilt image', () => {
     await run(['generate', '--yes', 'migration', 'AddX', '--force'])
 
     expect(p.confirm).not.toHaveBeenCalled()
-    expect(ejectProject).toHaveBeenCalledWith('/proj')
+    // --yes agreed up front, so nothing more is asked: the data is copied.
+    expect(ejectProject).toHaveBeenCalledWith('/proj', { data: 'copy' })
     expect(dockerComposeStream).toHaveBeenCalledWith(
       ['bin/rails', 'generate', 'migration', 'AddX', '--force'],
       '/proj',
