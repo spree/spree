@@ -419,10 +419,10 @@ en:
               status_decided_by_review: A product in review changes status by being approved or sent back, not by editing it.
             discontinue_on:
               invalid_date_range: must be later than available date
-            open_to_sellers:
-              seller_owned: can only be set on the marketplace's own products
             market_ids:
               market_required: must name at least one market when the product is not sold in all markets
+            open_to_sellers:
+              seller_owned: can only be set on the marketplace's own products
         spree/product_publication:
           attributes:
             unpublished_at:
