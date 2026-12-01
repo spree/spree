@@ -156,18 +156,6 @@ export function useOrderFees(orderId: string) {
  * Keyed under the order, so anything that refreshes the order — saving an
  * edit, receiving a return — refreshes its timeline too.
  */
-export function useOrderActivities(orderId: string, page: number) {
-  return useQuery({
-    queryKey: useResourceKey('orders', orderId, 'activities', page),
-    queryFn: () =>
-      adminClient.orders.activities.list(orderId, {
-        page,
-        limit: 25,
-        expand: ['actor', 'order_change.actions.variant'],
-      }),
-    enabled: !!orderId,
-  })
-}
 
 /** The change waiting to be applied, if any — an order has at most one open. */
 export function useRequestedOrderChange(orderId: string) {
@@ -181,35 +169,6 @@ export function useRequestedOrderChange(orderId: string) {
       }),
     select: (response) => response.data[0] ?? null,
     enabled: !!orderId,
-  })
-}
-
-export function useOrderComment(orderId: string) {
-  return useResourceMutation({
-    mutationFn: (body: string) => adminClient.orders.activities.create(orderId, { body }),
-    // A comment changes nothing else on the order.
-    invalidate: [['orders', orderId, 'activities']],
-    successMessage: false,
-    showValidationErrors: true,
-  })
-}
-
-export function useUpdateOrderComment(orderId: string) {
-  return useResourceMutation({
-    mutationFn: ({ id, body }: { id: string; body: string }) =>
-      adminClient.orders.activities.update(orderId, id, { body }),
-    invalidate: [['orders', orderId, 'activities']],
-    successMessage: false,
-    showValidationErrors: true,
-  })
-}
-
-export function useDeleteOrderComment(orderId: string) {
-  return useResourceMutation({
-    mutationFn: (id: string) => adminClient.orders.activities.delete(orderId, id),
-    // A comment changes nothing else on the order.
-    invalidate: [['orders', orderId, 'activities']],
-    successMessage: i18n.t('admin.orders.detail.timeline.comment_deleted'),
   })
 }
 

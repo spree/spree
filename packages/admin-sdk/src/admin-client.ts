@@ -8907,6 +8907,49 @@ export class AdminClient {
         ),
     },
 
+    /**
+     * The customer's timeline, newest first: when they were created, their
+     * orders and store credit, and the comments staff left on them.
+     */
+    activities: {
+      list: (
+        customerId: string,
+        params?: ListParams<ActivityFilters, ActivitySort>,
+        options?: RequestOptions,
+      ): Promise<PaginatedResponse<Activity>> =>
+        this.request<PaginatedResponse<Activity>>('GET', `/customers/${customerId}/activities`, {
+          ...options,
+          params: params ? transformListParams(params) : undefined,
+        }),
+
+      /** Adds a staff comment. */
+      create: (
+        customerId: string,
+        params: ActivityCreateParams,
+        options?: RequestOptions,
+      ): Promise<Activity> =>
+        this.request<Activity>('POST', `/customers/${customerId}/activities`, {
+          ...options,
+          body: params,
+        }),
+
+      /** Rewrites a comment the caller wrote. */
+      update: (
+        customerId: string,
+        id: string,
+        params: ActivityUpdateParams,
+        options?: RequestOptions,
+      ): Promise<Activity> =>
+        this.request<Activity>('PATCH', `/customers/${customerId}/activities/${id}`, {
+          ...options,
+          body: params,
+        }),
+
+      /** Deletes a comment the caller wrote. */
+      delete: (customerId: string, id: string, options?: RequestOptions): Promise<void> =>
+        this.request<void>('DELETE', `/customers/${customerId}/activities/${id}`, options),
+    },
+
     storeCredits: {
       /**
        * @example

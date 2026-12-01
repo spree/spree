@@ -169,11 +169,43 @@ RSpec.describe Spree::ActivitySubscriber, events: true do
     Spree.instance_variable_set(:@activity_kinds, nil)
   end
 
-  it 'records nothing for a subject that has no timeline' do
-    Spree.activity_kinds.register('order.approved', category: 'order') { { subject: order.customer } }
-    publish(order, 'order.approved')
+  describe 'the customer’s timeline' do
+    let(:customer) { order.customer }
 
-    expect(Spree::Activity.count).to eq(0)
+    it 'records when the customer was created' do
+      expect(customer.activities.sole).to have_attributes(kind: 'user.created', category: 'customer')
+    end
+
+    it 'records an order they placed or canceled, naming it' do
+      publish(order, 'order.placed')
+      publish(order, 'order.canceled')
+
+      expect(customer.activities.order(:id).map(&:kind)).to eq(%w[user.created order.placed order.canceled])
+      expect(customer.activities.find_by(kind: 'order.placed').details).to include('order_id' => order.prefixed_id, 'number' => order.number,
+                                                                                   'currency' => order.currency)
+      expect(order.activities.map(&:kind)).to include('order.placed', 'order.canceled')
+    end
+
+    it 'records store credit issued to them' do
+      credit = create(:store_credit, customer: customer, amount: 25, store: store)
+      publish(credit, 'store_credit.created')
+
+      expect(customer.activities.find_by(kind: 'store_credit.created').details).to include('store_credit_id' => credit.prefixed_id,
+                                                                                           'amount' => '25.00')
+    end
+
+    it 'records nothing on a customer for a guest order' do
+      order.update_columns(customer_id: nil)
+
+      expect { publish(order.reload, 'order.placed') }.
+        not_to(change { Spree::Activity.where(subject_type: Spree.customer_class.polymorphic_name).count })
+    end
+  end
+
+  it 'records nothing for a subject that has no timeline' do
+    Spree.activity_kinds.register('order.approved', category: 'order') { { subject: order.store } }
+    order
+    expect { publish(order, 'order.approved') }.not_to change(Spree::Activity, :count)
   ensure
     Spree.instance_variable_set(:@activity_kinds, nil)
   end
