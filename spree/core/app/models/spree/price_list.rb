@@ -33,10 +33,6 @@ module Spree
     # quantity-1 value (docs/plans/6.0-volume-pricing.md).
     has_many :price_adjustment_tiers, -> { by_quantity }, class_name: 'Spree::PriceAdjustmentTier',
              inverse_of: :price_list, autosave: true, dependent: :destroy
-    # A nested `through` builds one join, and a joined table's `acts_as_paranoid`
-    # default scope does not reach it — so the soft-delete conditions are
-    # spelled out here. Without them a list still counts products and variants
-    # it no longer prices as its own.
     has_many :variants, -> { distinct.where(spree_variants: { deleted_at: nil }) }, through: :prices, source: :variant
     has_many :products, -> { distinct.where(spree_products: { deleted_at: nil }) }, through: :variants, source: :product
     alias price_list_products products
