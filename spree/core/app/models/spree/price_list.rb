@@ -389,17 +389,15 @@ module Spree
       variant_ids = Spree::Variant.where(product_id: product_ids).distinct.pluck(:id)
       return if variant_ids.empty?
 
-      removed_prices = prices.where(variant_id: variant_ids)
-      priced_variant_ids = removed_prices.where.not(amount: nil).distinct.pluck(:variant_id)
+      # Nothing to compare against with no one listening, so no reason to pay
+      # for the lock the comparison needs.
+      return delete_prices(variant_ids) unless Spree::Events.enabled?
 
-      removed_product_ids = products.where(id: product_ids).ids
-
-      # Use delete_all for hard delete - this bypasses acts_as_paranoid
-      # which is required for the unique index to work when re-adding products
-      removed_prices.delete_all
-      touch_variants(priced_variant_ids)
-      touch
-      publish_membership_events(removed_product_ids, 'deleted')
+      with_lock do
+        removed_product_ids = products.where(id: product_ids).ids
+        delete_prices(variant_ids)
+        publish_membership_events(removed_product_ids, 'deleted')
+      end
     end
 
 
@@ -477,6 +475,17 @@ module Spree
     # Placeholders charge nothing, so the variants are not touched.
     def write_placeholders(rows)
       Spree::Price.upsert_all(rows, on_duplicate: :skip)
+      touch
+    end
+
+    # Use delete_all for hard delete - this bypasses acts_as_paranoid
+    # which is required for the unique index to work when re-adding products
+    def delete_prices(variant_ids)
+      removed_prices = prices.where(variant_id: variant_ids)
+      priced_variant_ids = removed_prices.where.not(amount: nil).distinct.pluck(:variant_id)
+
+      removed_prices.delete_all
+      touch_variants(priced_variant_ids)
       touch
     end
 
