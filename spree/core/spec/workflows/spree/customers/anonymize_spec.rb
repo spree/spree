@@ -158,6 +158,15 @@ RSpec.describe Spree::Customers::Anonymize do
       expect(order.activities.reload).to eq([placed])
     end
 
+    it 'deletes the staff comments on the customer’s own timeline' do
+      create(:activity, subject: customer, body: 'Prefers calls after 5pm')
+      created = create(:activity, subject: customer, kind: 'user.created', category: 'customer', body: nil)
+
+      result
+
+      expect(customer.activities.reload).to eq([created])
+    end
+
     it 'deletes the comments on a guest order found by the email it rewrites' do
       guest_order = create(:completed_order_with_totals, store: store).
                     tap { |guest| guest.update_columns(customer_id: nil, email: 'buyer@example.com') }

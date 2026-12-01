@@ -5,7 +5,6 @@ import {
   activityRegistry,
   Can,
   formatAmount,
-  Subject,
   useAuth,
   useMoneyLocale,
 } from '@spree/dashboard-core'
@@ -27,16 +26,20 @@ import {
   useConfirm,
 } from '@spree/dashboard-ui'
 import { EllipsisVerticalIcon, PencilIcon, Trash2Icon } from '@spree/dashboard-ui/icons'
+import { Link } from '@tanstack/react-router'
 import type { TFunction } from 'i18next'
 import { type FormEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useActivityTimeline } from '../components/spree/activity-timeline'
 import { ActorAvatar, ActorLabel } from '../components/spree/actor-label'
-import { useDeleteOrderComment, useUpdateOrderComment } from '../hooks/use-order'
+import { useDeleteComment, useUpdateComment } from '../hooks/use-activities'
 import { variantLabel } from '../lib/variant-label'
 
 /**
  * The timeline entries Spree records itself. Each sentence comes from
- * `admin.orders.detail.timeline.kinds.<kind>`, filled from the entry's details.
+ * `admin.timeline.kinds.<kind>` on an order's timeline and
+ * `admin.timeline.customer_kinds.<kind>` on a customer's, filled from the
+ * entry's details. Comments look the same on every timeline.
  */
 
 function detail(activity: ActivityProps['activity'], key: string): string {
@@ -56,7 +59,7 @@ function KindSummary({ activity, subject: order }: ActivityProps<Order>) {
   const method = detail(activity, 'payment_method')
   const tracking = detail(activity, 'tracking')
   const trackingUrl = detail(activity, 'tracking_url')
-  const sentence = t(`admin.orders.detail.timeline.kinds.${activity.kind.replaceAll('.', '_')}`, {
+  const sentence = t(`admin.timeline.kinds.${activity.kind.replaceAll('.', '_')}`, {
     amount: money('amount'),
     total: money('total'),
     number: detail(activity, 'number'),
@@ -92,19 +95,20 @@ function KindSummary({ activity, subject: order }: ActivityProps<Order>) {
  * it says. Its author can edit it for a few minutes after posting, and delete
  * it at any time.
  */
-function CommentCard({ activity, subject: order }: ActivityProps<Order>) {
+function CommentCard({ activity }: ActivityProps) {
   const { t } = useTranslation()
   const { user } = useAuth()
   const confirm = useConfirm()
-  const updateComment = useUpdateOrderComment(order.id)
-  const deleteComment = useDeleteOrderComment(order.id)
+  const { subjectType, subjectId, permission } = useActivityTimeline()
+  const updateComment = useUpdateComment(subjectType, subjectId)
+  const deleteComment = useDeleteComment(subjectType, subjectId)
   const [draft, setDraft] = useState<string | null>(null)
   const ownComment = !!user && activity.actor_id === user.id
   const editable = !!activity.editable_until && Date.now() < Date.parse(activity.editable_until)
 
   async function handleDelete() {
     const confirmed = await confirm({
-      message: t('admin.orders.detail.timeline.delete_comment_confirm'),
+      message: t('admin.timeline.delete_comment_confirm'),
       variant: 'destructive',
       confirmLabel: t('admin.actions.delete'),
     })
@@ -127,7 +131,7 @@ function CommentCard({ activity, subject: order }: ActivityProps<Order>) {
           <ActorLabel actor={activity.actor} />
           <span className="font-normal text-muted-foreground">
             <RelativeTime iso={activity.created_at} />
-            {activity.edited_at && ` · ${t('admin.orders.detail.timeline.edited')}`}
+            {activity.edited_at && ` · ${t('admin.timeline.edited')}`}
           </span>
         </ItemTitle>
         {draft === null ? (
@@ -137,7 +141,7 @@ function CommentCard({ activity, subject: order }: ActivityProps<Order>) {
             <Textarea
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
-              aria-label={t('admin.orders.detail.timeline.edit_comment')}
+              aria-label={t('admin.timeline.edit_comment')}
               rows={2}
               autoFocus
             />
@@ -153,7 +157,7 @@ function CommentCard({ activity, subject: order }: ActivityProps<Order>) {
         )}
       </ItemContent>
       {ownComment && draft === null && (
-        <Can I="update" a={Subject.Order}>
+        <Can I="update" a={permission}>
           <ItemActions>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -166,7 +170,7 @@ function CommentCard({ activity, subject: order }: ActivityProps<Order>) {
                 {editable && (
                   <DropdownMenuItem onClick={() => setDraft(activity.body ?? '')}>
                     <PencilIcon className="size-4" />
-                    {t('admin.orders.detail.timeline.edit_comment')}
+                    {t('admin.timeline.edit_comment')}
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuItem
@@ -175,7 +179,7 @@ function CommentCard({ activity, subject: order }: ActivityProps<Order>) {
                   onClick={handleDelete}
                 >
                   <Trash2Icon className="size-4" />
-                  {t('admin.orders.detail.timeline.delete_comment')}
+                  {t('admin.timeline.delete_comment')}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -212,7 +216,7 @@ function OrderChangeDetails({ activity, subject: order }: ActivityProps<Order>) 
       <OrderChangeActions change={change} order={order} />
       {change.previous_total && change.new_total && change.previous_total !== change.new_total && (
         <p>
-          {t('admin.orders.detail.timeline.total_moved', {
+          {t('admin.timeline.total_moved', {
             previous: formatAmount(change.previous_total, order.currency, moneyLocale),
             next: formatAmount(change.new_total, order.currency, moneyLocale),
           })}
@@ -229,7 +233,7 @@ function PaymentDetails({ activity }: ActivityProps<Order>) {
 
   return (
     <p className="text-muted-foreground">
-      {t('admin.orders.detail.timeline.transaction', { id: transactionId })}
+      {t('admin.timeline.transaction', { id: transactionId })}
     </p>
   )
 }
@@ -272,8 +276,49 @@ function group(
   names: string[],
   details?: Pick<ActivityKind<Order>, 'Details' | 'hasDetails'>,
 ): ActivityKind<Order>[] {
-  return names.map((kind) => ({ kind, Summary: KindSummary, ...details }))
+  return names.map((kind) => ({ kind, subjectType: 'order', Summary: KindSummary, ...details }))
 }
+
+/** A step on a customer's own timeline, naming the order or amount it concerns. */
+function CustomerKindSummary({ activity }: ActivityProps) {
+  const { t } = useTranslation()
+  const moneyLocale = useMoneyLocale()
+  const currency = detail(activity, 'currency')
+  const amount = detail(activity, 'amount')
+  const total = detail(activity, 'total')
+  const orderId = detail(activity, 'order_id')
+  const sentence = t(`admin.timeline.customer_kinds.${activity.kind.replaceAll('.', '_')}`, {
+    amount: amount && formatAmount(amount, currency, moneyLocale),
+    defaultValue: activity.kind,
+  })
+
+  return (
+    <>
+      {sentence}
+      {orderId && (
+        <>
+          {' '}
+          <Link
+            to={'/$storeId/orders/$orderId' as string}
+            params={{ orderId }}
+            className="rounded-md bg-muted px-1.5 py-0.5 font-medium text-foreground no-underline hover:bg-muted/70"
+          >
+            #{detail(activity, 'number')}
+          </Link>
+        </>
+      )}
+      {total && ` · ${formatAmount(total, currency, moneyLocale)}`}
+    </>
+  )
+}
+
+const customerKinds: ActivityKind[] = [
+  'user.created',
+  'order.placed',
+  'order.canceled',
+  'store_credit.created',
+  'customer.anonymized',
+].map((kind) => ({ kind, subjectType: 'customer', Summary: CustomerKindSummary }))
 
 const paymentDetails = {
   Details: PaymentDetails,
@@ -331,4 +376,4 @@ const kinds: ActivityKind<Order>[] = [
   ),
 ]
 
-for (const kind of kinds) activityRegistry.register(kind)
+for (const kind of [...kinds, ...customerKinds]) activityRegistry.register(kind)
