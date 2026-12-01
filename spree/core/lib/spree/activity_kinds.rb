@@ -8,7 +8,7 @@ module Spree
   # {Spree::HasActivities}, such as an order — and may add `order_change` and a
   # small `details` hash;
   # the kind, category and actor are filled in by the subscriber. A builder
-  # may answer several entries, each naming its own `kind:`.
+  # may answer several entries, each naming its own `kind:` and `category:`.
   #
   #   Spree.activity_kinds.register('loyalty.points_awarded', category: 'loyalty') do |event|
   #     order = Spree::Order.find_by_prefix_id(event.payload['order_id'])
@@ -63,7 +63,8 @@ module Spree
     end
 
     # A customer's own timeline: when they were created and erased, and the
-    # orders and store credit that are theirs. Emails are not recorded.
+    # orders, store credit and gift cards that are theirs. Emails are not
+    # recorded.
     def register_customer_kinds
       %w[user.created customer.anonymized].each do |name|
         register(name, category: 'customer') do |event|
@@ -71,12 +72,26 @@ module Spree
         end
       end
 
-      register('store_credit.created', category: 'store_credit') do |event|
-        credit = Spree::StoreCredit.find_by_prefix_id(event.payload['id'])
-        next unless credit&.customer
+      # A deleted credit was removed by staff before any of it was spent.
+      %w[store_credit.created store_credit.deleted].each do |name|
+        register(name, category: 'store_credit') do |event|
+          credit = Spree::StoreCredit.with_deleted.find_by_prefix_id(event.payload['id'])
+          # Spending a gift card draws a store credit for it, which is not credit the customer was given.
+          next if credit.nil? || credit.customer.nil? || credit.drawn_from_gift_card?
 
-        { subject: credit.customer,
-          details: { store_credit_id: credit.prefixed_id, amount: money(credit.amount, credit.currency), currency: credit.currency } }
+          { subject: credit.customer,
+            details: { store_credit_id: credit.prefixed_id, amount: money(credit.amount, credit.currency), currency: credit.currency } }
+        end
+      end
+
+      %w[gift_card.created gift_card.canceled].each do |name|
+        register(name, category: 'gift_cards') do |event|
+          card = Spree::GiftCard.find_by_prefix_id(event.payload['id'])
+          next unless card&.customer
+
+          { subject: card.customer,
+            details: { gift_card_id: card.prefixed_id, code: card.masked_code, amount: money(card.amount, card.currency), currency: card.currency } }
+        end
       end
     end
 
@@ -90,7 +105,8 @@ module Spree
         settled = order_payments(order).select { |payment, _| payment.completed? }.map do |payment, amount|
           { subject: order, kind: 'payment.completed', details: payment_details(payment, amount) }
         end
-        [{ subject: order, details: { total: money(order.total, order.currency) } }, *settled, customer_order_entry(order)]
+        spent = order.payments.valid.store_credits.includes(source: :originator).map { |payment| balance_entry(payment, payment.amount, 'used') }
+        [{ subject: order, details: { total: money(order.total, order.currency) } }, *settled, customer_order_entry(order), *spent]
       end
 
       register('order.approved', category: 'order') { |event| { subject: Spree::Order.find_by_prefix_id(event.payload['id']) } }
@@ -108,6 +124,24 @@ module Spree
         details: { order_id: order.prefixed_id, number: order.number, total: money(order.total, order.currency), currency: order.currency } }
     end
 
+    # Store credit or a gift card the customer spent on a placed order, or got
+    # back from one when the payment was voided or refunded.
+    def balance_entry(payment, amount, action)
+      credit = payment.source
+      order = payment.order
+      return unless credit.is_a?(Spree::StoreCredit) && credit.customer && order&.records_activity?
+
+      details = { order_id: order.prefixed_id, number: order.number, amount: money(amount, payment.currency), currency: payment.currency }
+      if credit.drawn_from_gift_card?
+        card = credit.originator
+        { subject: credit.customer, kind: "gift_card.#{action}", category: 'gift_cards',
+          details: details.merge(gift_card_id: card.prefixed_id, code: card.masked_code) }
+      else
+        { subject: credit.customer, kind: "store_credit.#{action}", category: 'store_credit',
+          details: details.merge(store_credit_id: credit.prefixed_id) }
+      end
+    end
+
     def register_payment_kinds
       # payment.captured accompanies payment.completed for the same
       # settlement, so only the completion is recorded.
@@ -117,7 +151,9 @@ module Spree
           next unless payment
 
           # A split checkout's payment shows on each order, for that order's share.
-          paid_orders(payment).map { |order, amount| { subject: order, details: payment_details(payment, amount) } }
+          entries = paid_orders(payment).map { |order, amount| { subject: order, details: payment_details(payment, amount) } }
+          entries << balance_entry(payment, payment.amount, 'returned') if name == 'payment.voided'
+          entries
         end
       end
 
@@ -126,7 +162,8 @@ module Spree
       # refund.requested while the gateway confirms later, refund.failed when
       # it was declined. refund.created fires before the gateway is asked.
       register('payment.refunded', category: 'payments') do |event|
-        refund_entry(Spree::Refund.find_by_prefix_id(event.metadata['refund_id']))
+        refund = Spree::Refund.find_by_prefix_id(event.metadata['refund_id'])
+        [refund_entry(refund), (balance_entry(refund.payment, refund.amount, 'returned') if refund&.payment)]
       end
       %w[refund.requested refund.failed].each do |name|
         register(name, category: 'payments') { |event| refund_entry(Spree::Refund.find_by_prefix_id(event.payload['id'])) }

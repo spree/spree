@@ -6678,7 +6678,14 @@
         "order_placed": "Bestellung aufgegeben",
         "order_canceled": "Bestellung storniert",
         "store_credit_created": "{{amount}} Guthaben ausgestellt",
-        "customer_anonymized": "Personenbezogene Daten gelöscht"
+        "customer_anonymized": "Personenbezogene Daten gelöscht",
+        "store_credit_deleted": "{{amount}} Guthaben entfernt",
+        "store_credit_used": "{{amount}} Guthaben eingelöst für Bestellung",
+        "store_credit_returned": "{{amount}} Guthaben zurückerhalten aus Bestellung",
+        "gift_card_created": "Geschenkkarte über {{amount}} mit Endung {{code}} ausgestellt",
+        "gift_card_canceled": "Geschenkkarte mit Endung {{code}} storniert",
+        "gift_card_used": "{{amount}} von Geschenkkarte mit Endung {{code}} eingelöst für Bestellung",
+        "gift_card_returned": "{{amount}} auf Geschenkkarte mit Endung {{code}} zurückerhalten aus Bestellung"
       }
     },
     "translations": {

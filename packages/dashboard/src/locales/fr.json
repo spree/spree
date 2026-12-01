@@ -6680,7 +6680,14 @@
         "order_placed": "A passé la commande",
         "order_canceled": "Commande annulée",
         "store_credit_created": "Avoir de {{amount}} émis",
-        "customer_anonymized": "Données personnelles effacées"
+        "customer_anonymized": "Données personnelles effacées",
+        "store_credit_deleted": "Avoir de {{amount}} supprimé",
+        "store_credit_used": "A utilisé {{amount}} d’avoir sur la commande",
+        "store_credit_returned": "A récupéré {{amount}} d’avoir de la commande",
+        "gift_card_created": "Carte cadeau de {{amount}} se terminant par {{code}} émise",
+        "gift_card_canceled": "Carte cadeau se terminant par {{code}} annulée",
+        "gift_card_used": "A utilisé {{amount}} de la carte cadeau se terminant par {{code}} sur la commande",
+        "gift_card_returned": "A récupéré {{amount}} sur la carte cadeau se terminant par {{code}} de la commande"
       }
     },
     "translations": {

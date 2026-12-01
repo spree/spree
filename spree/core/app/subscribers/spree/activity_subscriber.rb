@@ -31,7 +31,7 @@ module Spree
             order_change: attributes[:order_change],
             details: attributes[:details].presence,
             kind: entry_kind,
-            category: Spree.activity_kinds[entry_kind]&.category || kind.category,
+            category: attributes[:category] || Spree.activity_kinds[entry_kind]&.category || kind.category,
             actor: event.actor,
             created_at: event.created_at
           )

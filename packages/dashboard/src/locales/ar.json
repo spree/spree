@@ -6723,7 +6723,14 @@
         "order_placed": "قدّم الطلب",
         "order_canceled": "أُلغي الطلب",
         "store_credit_created": "تم إصدار رصيد متجر بقيمة {{amount}}",
-        "customer_anonymized": "تم مسح البيانات الشخصية"
+        "customer_anonymized": "تم مسح البيانات الشخصية",
+        "store_credit_deleted": "تمت إزالة رصيد متجر بقيمة {{amount}}",
+        "store_credit_used": "استخدم رصيد متجر بقيمة {{amount}} في الطلب",
+        "store_credit_returned": "استرد رصيد متجر بقيمة {{amount}} من الطلب",
+        "gift_card_created": "تم إصدار بطاقة هدايا بقيمة {{amount}} تنتهي بـ {{code}}",
+        "gift_card_canceled": "أُلغيت بطاقة الهدايا المنتهية بـ {{code}}",
+        "gift_card_used": "استخدم {{amount}} من بطاقة الهدايا المنتهية بـ {{code}} في الطلب",
+        "gift_card_returned": "استرد {{amount}} إلى بطاقة الهدايا المنتهية بـ {{code}} من الطلب"
       }
     },
     "translations": {

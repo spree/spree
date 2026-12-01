@@ -279,7 +279,7 @@ function group(
   return names.map((kind) => ({ kind, subjectType: 'order', Summary: KindSummary, ...details }))
 }
 
-/** A step on a customer's own timeline, naming the order or amount it concerns. */
+/** A step on a customer's own timeline, naming the order, amount or gift card it concerns. */
 function CustomerKindSummary({ activity }: ActivityProps) {
   const { t } = useTranslation()
   const moneyLocale = useMoneyLocale()
@@ -289,6 +289,7 @@ function CustomerKindSummary({ activity }: ActivityProps) {
   const orderId = detail(activity, 'order_id')
   const sentence = t(`admin.timeline.customer_kinds.${activity.kind.replaceAll('.', '_')}`, {
     amount: amount && formatAmount(amount, currency, moneyLocale),
+    code: detail(activity, 'code').slice(-4),
     defaultValue: activity.kind,
   })
 
@@ -317,6 +318,13 @@ const customerKinds: ActivityKind[] = [
   'order.placed',
   'order.canceled',
   'store_credit.created',
+  'store_credit.deleted',
+  'store_credit.used',
+  'store_credit.returned',
+  'gift_card.created',
+  'gift_card.used',
+  'gift_card.returned',
+  'gift_card.canceled',
   'customer.anonymized',
 ].map((kind) => ({ kind, subjectType: 'customer', Summary: CustomerKindSummary }))
 

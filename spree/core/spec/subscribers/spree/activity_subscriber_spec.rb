@@ -194,6 +194,41 @@ RSpec.describe Spree::ActivitySubscriber, events: true do
                                                                                            'amount' => '25.00')
     end
 
+    it 'records store credit removed from them' do
+      credit = create(:store_credit, customer: customer, amount: 25, store: store)
+      credit.destroy!
+
+      expect(customer.activities.find_by(kind: 'store_credit.deleted').details).to include('store_credit_id' => credit.prefixed_id,
+                                                                                           'amount' => '25.00')
+    end
+
+    it 'records store credit spent on an order they placed, and given back when the payment is voided' do
+      payment = create(:store_credit_payment, order: order, amount: 15, status: 'pending')
+      publish(order, 'order.placed')
+      Spree::Current.actor = admin
+      publish(payment, 'payment.voided')
+
+      used = customer.activities.find_by(kind: 'store_credit.used')
+      expect(used).to have_attributes(category: 'store_credit')
+      expect(used.details).to include('order_id' => order.prefixed_id, 'store_credit_id' => payment.source.prefixed_id, 'amount' => '15.00')
+      expect(customer.activities.find_by(kind: 'store_credit.returned')).to have_attributes(category: 'store_credit', actor: admin)
+    end
+
+    it 'records a gift card given to them, spent and canceled, never showing its full code' do
+      card = create(:gift_card, customer: customer, amount: 50, currency: order.currency, store: store)
+      drawn = create(:store_credit, customer: customer, store: store, amount: 20, originator: card)
+      order.update_columns(gift_card_id: card.id)
+      create(:store_credit_payment, order: order, amount: 20, source: drawn, status: 'pending')
+      publish(order, 'order.placed')
+      publish(card, 'gift_card.canceled')
+
+      expect(customer.activities.where(category: 'gift_cards').order(:id).map(&:kind)).to eq(%w[gift_card.created gift_card.used gift_card.canceled])
+      expect(customer.activities.find_by(kind: 'gift_card.used').details).
+        to include('gift_card_id' => card.prefixed_id, 'code' => card.masked_code, 'number' => order.number, 'amount' => '20.00')
+      expect(customer.activities.where(kind: %w[store_credit.created store_credit.used])).to be_empty
+      expect(customer.activities.map(&:details).to_json).not_to include(card.display_code)
+    end
+
     it 'records nothing on a customer for a guest order' do
       order.update_columns(customer_id: nil)
 
