@@ -7,7 +7,7 @@ This directory defines `ghcr.io/spree/spree-base`, the image every Spree project
 | `base/Dockerfile` | The base image: a `runtime` target and a `build` target |
 | `base/bin/spree-entrypoint` | The entrypoint of both |
 | `base/bin/spree-image-build` | The build script shipped in the build variant |
-| `base/lines.json` | The Spree lines whose base image is rebuilt, with the Ruby and Node version and the git refs each is built from |
+| `base/lines.json` | The Spree majors whose base image is rebuilt, one entry each, with the Ruby and Node version and the git refs it is built from |
 | `project/Dockerfile` | The Dockerfile a project uses. spree-starter ships a copy, and `spree upgrade` writes it |
 
 ## The contract
@@ -23,14 +23,16 @@ A project's Dockerfile, and a later Spree major, rely on these and nothing else.
 ## Building locally
 
 ```bash
-docker build docker/base --target runtime --build-arg SPREE_LINE=6.1 -t ghcr.io/spree/spree-base:6.1
-docker build docker/base --target build --build-arg SPREE_LINE=6.1 -t ghcr.io/spree/spree-base:6.1-build
+docker build docker/base --target runtime --build-arg SPREE_LINE=6 -t ghcr.io/spree/spree-base:6
+docker build docker/base --target build --build-arg SPREE_LINE=6 -t ghcr.io/spree/spree-base:6-build
 ```
 
 A project then builds against the local images with `docker build . -f server/Dockerfile`.
 
 ## Publishing
 
-`.github/workflows/base-image.yml` builds every line in `base/lines.json` weekly and when this directory changes. For each line and architecture it builds both variants, builds a stock Spree image from `spree/spree-starter` on top, and boots it. Only when every build passes does it move the line tag (`6.1`, `6.1-build`), add dated tags (`6.1-202611160323`, `6.1-2026111603230323-build`) and attach a build provenance attestation. A pull request runs the same builds and publishes nothing.
+`.github/workflows/base-image.yml` builds every entry in `base/lines.json` weekly and when this directory changes. For each entry and architecture it builds both variants, builds a stock Spree image from `spree/spree-starter` on top, and boots it. Only when every build passes does it move the major's tag (`6`, `6-build`), add dated tags (`6-202611160323`, `6-202611160323-build`) and attach a build provenance attestation. A pull request runs the same builds and publishes nothing.
+
+There is one base image per Spree major, not per minor: `spree-base:6` serves every 6.x release, and it is built from `main` while `main` is on Spree 6. A fix to this directory therefore lands once, on `main`, and a project whose Spree gems come from `main` builds on the same image. The Ruby minor and the Node major of an entry do not change during the major.
 
 The stock image `ghcr.io/spree/spree` is published by `spree/spree-starter`, from its copy of `project/Dockerfile`.

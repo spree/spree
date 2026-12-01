@@ -113,15 +113,15 @@ Confirm CI is green on `origin/main` HEAD: `gh run list --branch main --limit 6`
 5. For a minor or major release, add the entry to `docs/changelog.mdx` (the
    6.0.0 release commit shows the shape) and make sure the upgrade guide under
    `docs/developer/upgrades/` exists. Patch releases skip this.
-6. For a minor or major release, add the new line to `docker/base/lines.json`
-   so its base image is published (`docs/plans/6.1-spree-base-image.md`). The
-   entry names the line (`6.2`), the Ruby and Node versions it runs on, and
-   the git ref in this repository and in spree-starter its image is built
-   from. Keep the previous minor's entry, pointed at the ref that still
-   receives its patch releases, and remove any entry older than that: its
-   base image is frozen. Update the base image tag in
-   `docker/project/Dockerfile` to the new line; it is the file spree-starter
-   ships. Patch releases skip this.
+6. For a major release only, add the new major to `docker/base/lines.json`
+   so its base image is published (`docs/plans/6.1-spree-base-image.md`).
+   There is one base image per major, so a minor or patch release changes
+   nothing here. The new entry names the major (`7`), the Ruby and Node
+   versions it runs on, and `main` as the ref in this repository and in
+   spree-starter. Point the previous major's entry at the branch that still
+   receives its releases, and update the base image tag in
+   `docker/project/Dockerfile` to the new major; it is the file
+   spree-starter ships.
 
 ## 3. Write the release notes
 

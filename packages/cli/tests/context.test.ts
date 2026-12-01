@@ -158,7 +158,7 @@ describe('isEjectedProject', () => {
     const dir = makeTempDir()
     fs.writeFileSync(
       path.join(dir, 'docker-compose.yml'),
-      'services:\n  web:\n    image: ghcr.io/spree/spree-base:6.1-build\n    volumes:\n      - ./server:/rails\n      - bundle_cache:/usr/local/bundle\n',
+      'services:\n  web:\n    image: ghcr.io/spree/spree-base:6-build\n    volumes:\n      - ./server:/rails\n      - bundle_cache:/usr/local/bundle\n',
     )
     expect(isEjectedProject(dir)).toBe(true)
     expect(buildsDevImage(dir)).toBe(false)
@@ -173,7 +173,7 @@ describe('isEjectedProject', () => {
     ]) {
       fs.writeFileSync(
         path.join(dir, 'docker-compose.yml'),
-        `services:\n  web:\n    image: ghcr.io/spree/spree-base:6.1-build\n    volumes:\n      - ${mount}\n`,
+        `services:\n  web:\n    image: ghcr.io/spree/spree-base:6-build\n    volumes:\n      - ${mount}\n`,
       )
       expect(isEjectedProject(dir)).toBe(true)
     }

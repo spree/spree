@@ -2,10 +2,10 @@
 
 # The Spree base image: the runtime every Spree production image ends on, and a
 # build variant projects build and develop in. Neither holds gems, so one build
-# serves every patch release of a Spree line. See docker/README.md.
+# serves every release of a Spree major. See docker/README.md.
 #
-#   docker build docker/base --target runtime -t ghcr.io/spree/spree-base:6.1
-#   docker build docker/base --target build   -t ghcr.io/spree/spree-base:6.1-build
+#   docker build docker/base --target runtime -t ghcr.io/spree/spree-base:6
+#   docker build docker/base --target build   -t ghcr.io/spree/spree-base:6-build
 
 ARG RUBY_VERSION=4.0
 ARG NODE_VERSION=24

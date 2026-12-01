@@ -31,14 +31,14 @@ services:
 `
 
 describe('baseImageLine', () => {
-  it('is the minor line of a Spree version', () => {
-    expect(baseImageLine('6.1.0')).toBe('6.1')
-    expect(baseImageLine('6.2.3')).toBe('6.2')
-    expect(baseImageLine('6.1.0-rc.1')).toBe('6.1')
-    expect(baseImageLine('7.0.0')).toBe('7.0')
+  it('is the major of a Spree version', () => {
+    expect(baseImageLine('6.1.0')).toBe('6')
+    expect(baseImageLine('6.2.3')).toBe('6')
+    expect(baseImageLine('6.1.0-rc.1')).toBe('6')
+    expect(baseImageLine('7.0.0')).toBe('7')
   })
 
-  it('is undefined before the first line with a base image', () => {
+  it('is undefined before the first release with a base image', () => {
     expect(baseImageLine('6.0.4')).toBeUndefined()
     expect(baseImageLine('5.4.2')).toBeUndefined()
     expect(baseImageLine('not a version')).toBeUndefined()
@@ -58,23 +58,23 @@ describe('projectDockerfile', () => {
     expect(projectDockerfile(line as string)).toBe(canonical)
   })
 
-  it('names the base image of the given line', () => {
-    expect(projectDockerfile('6.2')).toContain('ARG SPREE_BASE=ghcr.io/spree/spree-base:6.2\n')
-    expect(usesBaseImage(projectDockerfile('6.2'))).toBe(true)
+  it('names the base image of the given major', () => {
+    expect(projectDockerfile('7')).toContain('ARG SPREE_BASE=ghcr.io/spree/spree-base:7\n')
+    expect(usesBaseImage(projectDockerfile('7'))).toBe(true)
   })
 })
 
 describe('isStockDockerfile', () => {
   it('is false for a Dockerfile the starter never shipped', () => {
     expect(isStockDockerfile('FROM ruby:4.0\nRUN echo mine\n')).toBe(false)
-    expect(isStockDockerfile(projectDockerfile('6.1'))).toBe(false)
+    expect(isStockDockerfile(projectDockerfile('6'))).toBe(false)
   })
 })
 
 describe('composeOnBaseImage', () => {
   it('swaps the stock build block for the build image and sets the development environment', () => {
-    expect(composeOnBaseImage(STOCK_DEV_COMPOSE, '6.1')).toBe(`x-app: &app
-  image: ghcr.io/spree/spree-base:6.1-build
+    expect(composeOnBaseImage(STOCK_DEV_COMPOSE, '6')).toBe(`x-app: &app
+  image: ghcr.io/spree/spree-base:6-build
   env_file: .env
   environment:
     RAILS_ENV: development
@@ -94,8 +94,8 @@ services:
   it('handles a build block without the dev target and without an environment key', () => {
     const compose =
       'services:\n  web:\n    build:\n      context: .\n      dockerfile: Dockerfile\n    ports:\n      - "3000:3000"\n'
-    expect(composeOnBaseImage(compose, '6.1')).toBe(
-      'services:\n  web:\n    image: ghcr.io/spree/spree-base:6.1-build\n    environment:\n      RAILS_ENV: development\n      BUNDLE_DEPLOYMENT: "0"\n      BUNDLE_WITHOUT: ""\n    ports:\n      - "3000:3000"\n',
+    expect(composeOnBaseImage(compose, '6')).toBe(
+      'services:\n  web:\n    image: ghcr.io/spree/spree-base:6-build\n    environment:\n      RAILS_ENV: development\n      BUNDLE_DEPLOYMENT: "0"\n      BUNDLE_WITHOUT: ""\n    ports:\n      - "3000:3000"\n',
     )
   })
 
@@ -104,7 +104,7 @@ services:
       'dockerfile: Dockerfile',
       'dockerfile: Dockerfile.custom',
     )
-    expect(composeOnBaseImage(custom, '6.1')).toBeNull()
+    expect(composeOnBaseImage(custom, '6')).toBeNull()
   })
 })
 
@@ -149,23 +149,23 @@ describe('planBaseImageMove', () => {
     move.writes.map(({ file }) => path.relative(projectDir, file))
 
   it('moves the Dockerfile, the development compose file and the Ruby pin together', () => {
-    const move = planBaseImageMove(projectDir, 'server', '6.1', stock)
+    const move = planBaseImageMove(projectDir, 'server', '6', stock)
 
     expect(move.skipped).toBeUndefined()
     expect(written(move)).toEqual(['docker-compose.dev.yml', 'server/Dockerfile', 'server/Gemfile'])
-    expect(move.writes[1].content).toBe(projectDockerfile('6.1'))
+    expect(move.writes[1].content).toBe(projectDockerfile('6'))
   })
 
   it('also moves the active compose file of an ejected project', () => {
     fs.writeFileSync(path.join(projectDir, 'docker-compose.yml'), STOCK_DEV_COMPOSE)
 
-    const move = planBaseImageMove(projectDir, 'server', '6.1', stock)
+    const move = planBaseImageMove(projectDir, 'server', '6', stock)
 
     expect(written(move)).toContain('docker-compose.yml')
   })
 
   it('leaves a Dockerfile the project has changed alone, and says so', () => {
-    const move = planBaseImageMove(projectDir, 'server', '6.1', changed)
+    const move = planBaseImageMove(projectDir, 'server', '6', changed)
 
     expect(move.writes).toEqual([])
     expect(move.skipped).toBe('server/Dockerfile has changes of your own')
@@ -177,22 +177,22 @@ describe('planBaseImageMove', () => {
       STOCK_DEV_COMPOSE.replace('target: dev', 'target: custom'),
     )
 
-    const move = planBaseImageMove(projectDir, 'server', '6.1', stock)
+    const move = planBaseImageMove(projectDir, 'server', '6', stock)
 
     expect(move.writes).toEqual([])
     expect(move.skipped).toBe('docker-compose.dev.yml has a build section of your own')
   })
 
   it('does nothing for a project already on the base image', () => {
-    fs.writeFileSync(path.join(projectDir, 'server', 'Dockerfile'), projectDockerfile('6.1'))
+    fs.writeFileSync(path.join(projectDir, 'server', 'Dockerfile'), projectDockerfile('6'))
 
-    expect(planBaseImageMove(projectDir, 'server', '6.1', stock)).toEqual({ writes: [] })
+    expect(planBaseImageMove(projectDir, 'server', '6', stock)).toEqual({ writes: [] })
   })
 
   it('does nothing without a Dockerfile', () => {
     fs.rmSync(path.join(projectDir, 'server', 'Dockerfile'))
 
-    expect(planBaseImageMove(projectDir, 'server', '6.1', stock)).toEqual({ writes: [] })
+    expect(planBaseImageMove(projectDir, 'server', '6', stock)).toEqual({ writes: [] })
   })
 
   it('finds the Rails app at the root of a bare starter clone', () => {
@@ -204,7 +204,7 @@ describe('planBaseImageMove', () => {
       STOCK_DEV_COMPOSE.replace('context: ./server', 'context: .'),
     )
 
-    const move = planBaseImageMove(projectDir, 'server', '6.1', stock)
+    const move = planBaseImageMove(projectDir, 'server', '6', stock)
 
     expect(written(move)).toEqual(['docker-compose.dev.yml', 'Dockerfile'])
   })
@@ -226,9 +226,9 @@ describe('composeOnBaseImage, in a compose file with several services', () => {
 `
 
   it('adds the development environment to the service that was built, not to another one', () => {
-    expect(composeOnBaseImage(compose, '6.1')).toBe(`services:
+    expect(composeOnBaseImage(compose, '6')).toBe(`services:
   web:
-    image: ghcr.io/spree/spree-base:6.1-build
+    image: ghcr.io/spree/spree-base:6-build
     environment:
       RAILS_ENV: development
       BUNDLE_DEPLOYMENT: "0"
@@ -247,7 +247,7 @@ describe('composeOnBaseImage, in a compose file with several services', () => {
       '    ports:\n',
       '    environment:\n      RAILS_ENV: development\n    ports:\n',
     )
-    const moved = composeOnBaseImage(withEnv, '6.1') as string
+    const moved = composeOnBaseImage(withEnv, '6') as string
     expect(moved.match(/RAILS_ENV:/g)).toHaveLength(1)
     expect(moved).toContain('      BUNDLE_WITHOUT: ""\n      RAILS_ENV: development\n')
   })
@@ -257,15 +257,15 @@ describe('composeOnBaseImage, with less common compose shapes', () => {
   it('writes list items when the service lists its environment', () => {
     const compose =
       'services:\n  web:\n    build:\n      context: .\n      dockerfile: Dockerfile\n    environment:\n      - DATABASE_HOST=postgres\n'
-    expect(composeOnBaseImage(compose, '6.1')).toBe(
-      'services:\n  web:\n    image: ghcr.io/spree/spree-base:6.1-build\n    environment:\n      - RAILS_ENV=development\n      - BUNDLE_DEPLOYMENT=0\n      - BUNDLE_WITHOUT=\n      - DATABASE_HOST=postgres\n',
+    expect(composeOnBaseImage(compose, '6')).toBe(
+      'services:\n  web:\n    image: ghcr.io/spree/spree-base:6-build\n    environment:\n      - RAILS_ENV=development\n      - BUNDLE_DEPLOYMENT=0\n      - BUNDLE_WITHOUT=\n      - DATABASE_HOST=postgres\n',
     )
   })
 
   it('is null when a key of the project follows the stock ones after a blank line', () => {
     const compose =
       'services:\n  web:\n    build:\n      context: .\n      dockerfile: Dockerfile\n\n      args:\n        FOO: bar\n'
-    expect(composeOnBaseImage(compose, '6.1')).toBeNull()
+    expect(composeOnBaseImage(compose, '6')).toBeNull()
   })
 })
 
@@ -273,10 +273,10 @@ describe('composeOnBaseImage, across a whole service', () => {
   it('uses an environment block that sits above the build block', () => {
     const compose =
       'services:\n  web:\n    environment:\n      DATABASE_HOST: postgres\n    build:\n      context: .\n      dockerfile: Dockerfile\n      target: dev\n    ports:\n      - "3000:3000"\n'
-    const moved = composeOnBaseImage(compose, '6.1') as string
+    const moved = composeOnBaseImage(compose, '6') as string
     expect(moved.match(/environment:/g)).toHaveLength(1)
     expect(moved).toBe(
-      'services:\n  web:\n    environment:\n      RAILS_ENV: development\n      BUNDLE_DEPLOYMENT: "0"\n      BUNDLE_WITHOUT: ""\n      DATABASE_HOST: postgres\n    image: ghcr.io/spree/spree-base:6.1-build\n    ports:\n      - "3000:3000"\n',
+      'services:\n  web:\n    environment:\n      RAILS_ENV: development\n      BUNDLE_DEPLOYMENT: "0"\n      BUNDLE_WITHOUT: ""\n      DATABASE_HOST: postgres\n    image: ghcr.io/spree/spree-base:6-build\n    ports:\n      - "3000:3000"\n',
     )
   })
 
@@ -285,33 +285,30 @@ describe('composeOnBaseImage, across a whole service', () => {
       `  ${name}:\n    build:\n      context: .\n      dockerfile: Dockerfile\n      target: dev\n`
     const moved = composeOnBaseImage(
       `services:\n${service('web')}${service('worker')}`,
-      '6.1',
+      '6',
     ) as string
     expect(moved).not.toContain('build:')
-    expect(moved.match(/image: ghcr\.io\/spree\/spree-base:6\.1-build/g)).toHaveLength(2)
+    expect(moved.match(/image: ghcr\.io\/spree\/spree-base:6-build/g)).toHaveLength(2)
     expect(moved.match(/RAILS_ENV: development/g)).toHaveLength(2)
   })
 })
 
 describe('onBaseImageLine', () => {
-  it('moves line tags of an older Spree line, in Dockerfiles and compose files', () => {
-    expect(onBaseImageLine(projectDockerfile('6.1'), '6.2')).toBe(
-      projectDockerfile('6.2').replace(
-        'spree-base:6.2-202611160323',
-        'spree-base:6.1-202611160323',
-      ),
+  it('moves tags of an older Spree major, in Dockerfiles and compose files', () => {
+    expect(onBaseImageLine(projectDockerfile('6'), '7')).toBe(
+      projectDockerfile('7').replace('spree-base:7-202611160323', 'spree-base:6-202611160323'),
     )
-    expect(onBaseImageLine('    image: ghcr.io/spree/spree-base:6.1-build\n', '6.2')).toBe(
-      '    image: ghcr.io/spree/spree-base:6.2-build\n',
+    expect(onBaseImageLine('    image: ghcr.io/spree/spree-base:6-build\n', '7')).toBe(
+      '    image: ghcr.io/spree/spree-base:7-build\n',
     )
   })
 
-  it('leaves a pinned build, the same line and a newer line alone', () => {
+  it('leaves a pinned build, the same major and a newer major alone', () => {
     expect(
-      onBaseImageLine('ARG SPREE_BASE=ghcr.io/spree/spree-base:6.1-202611160323\n', '6.2'),
+      onBaseImageLine('ARG SPREE_BASE=ghcr.io/spree/spree-base:6-202611160323\n', '7'),
     ).toBeNull()
-    expect(onBaseImageLine(projectDockerfile('6.2'), '6.2')).toBeNull()
-    expect(onBaseImageLine('image: ghcr.io/spree/spree-base:6.3-build\n', '6.2')).toBeNull()
+    expect(onBaseImageLine(projectDockerfile('7'), '7')).toBeNull()
+    expect(onBaseImageLine('image: ghcr.io/spree/spree-base:8-build\n', '7')).toBeNull()
   })
 })
 
@@ -322,30 +319,30 @@ describe('planBaseImageMove, for a project already on the base image', () => {
     projectDir = fs.mkdtempSync(path.join(os.tmpdir(), 'spree-base-image-line-'))
     fs.mkdirSync(path.join(projectDir, 'server'))
     fs.writeFileSync(path.join(projectDir, 'server', 'Gemfile'), "gem 'spree'\n")
-    fs.writeFileSync(path.join(projectDir, 'server', 'Dockerfile'), projectDockerfile('6.1'))
+    fs.writeFileSync(path.join(projectDir, 'server', 'Dockerfile'), projectDockerfile('6'))
     fs.writeFileSync(
       path.join(projectDir, 'docker-compose.yml'),
-      'services:\n  web:\n    image: ghcr.io/spree/spree-base:6.1-build\n    volumes:\n      - ./server:/rails\n',
+      'services:\n  web:\n    image: ghcr.io/spree/spree-base:6-build\n    volumes:\n      - ./server:/rails\n',
     )
   })
 
   afterEach(() => fs.rmSync(projectDir, { recursive: true, force: true }))
 
   // The build refuses a base image older than the project's Spree.
-  it('moves the line up when the project moves to a newer Spree line', () => {
-    const move = planBaseImageMove(projectDir, 'server', '6.2')
+  it('moves the tag when the project moves to a newer Spree major', () => {
+    const move = planBaseImageMove(projectDir, 'server', '7')
 
     expect(move.lineOnly).toBe(true)
     expect(move.writes.map(({ file }) => path.relative(projectDir, file))).toEqual([
       'server/Dockerfile',
       'docker-compose.yml',
     ])
-    expect(move.writes[0].content).toContain('ARG SPREE_BASE=ghcr.io/spree/spree-base:6.2\n')
-    expect(move.writes[1].content).toContain('image: ghcr.io/spree/spree-base:6.2-build\n')
+    expect(move.writes[0].content).toContain('ARG SPREE_BASE=ghcr.io/spree/spree-base:7\n')
+    expect(move.writes[1].content).toContain('image: ghcr.io/spree/spree-base:7-build\n')
   })
 
-  it('does nothing on the same line', () => {
-    expect(planBaseImageMove(projectDir, 'server', '6.1')).toEqual({ writes: [] })
+  it('does nothing on the same major', () => {
+    expect(planBaseImageMove(projectDir, 'server', '6')).toEqual({ writes: [] })
   })
 })
 
@@ -357,25 +354,23 @@ describe('composeOnBaseImage, with several apps in one compose file', () => {
   // would fail to build after the move.
   it('is null when one service builds the Rails app in its own way', () => {
     const compose = `services:\n${stock('web', './server')}${stock('worker', './server', '      args:\n        FOO: bar\n')}`
-    expect(composeOnBaseImage(compose, '6.1', 'server')).toBeNull()
+    expect(composeOnBaseImage(compose, '6', 'server')).toBeNull()
   })
 
   it('leaves a service that builds another app alone', () => {
     const compose = `services:\n${stock('web', './server')}${stock('storefront', './apps/storefront')}`
-    const moved = composeOnBaseImage(compose, '6.1', 'server') as string
-    expect(moved.match(/image: ghcr\.io\/spree\/spree-base:6\.1-build/g)).toHaveLength(1)
+    const moved = composeOnBaseImage(compose, '6', 'server') as string
+    expect(moved.match(/image: ghcr\.io\/spree\/spree-base:6-build/g)).toHaveLength(1)
     expect(moved).toContain(stock('storefront', './apps/storefront'))
   })
 
   it('is null for the short form, which names no Dockerfile or target', () => {
-    expect(
-      composeOnBaseImage('services:\n  web:\n    build: ./server\n', '6.1', 'server'),
-    ).toBeNull()
+    expect(composeOnBaseImage('services:\n  web:\n    build: ./server\n', '6', 'server')).toBeNull()
   })
 
   it('returns the file unchanged when nothing builds the Rails app', () => {
     const compose = `services:\n${stock('storefront', './apps/storefront')}`
-    expect(composeOnBaseImage(compose, '6.1', 'server')).toBe(compose)
+    expect(composeOnBaseImage(compose, '6', 'server')).toBe(compose)
   })
 })
 
@@ -384,27 +379,27 @@ describe('composeOnBaseImage, with other file shapes', () => {
     'services:\n  web:\n    build:\n      context: ./server\n      dockerfile: Dockerfile\n      target: dev\n'
 
   it('reads a file saved with Windows line endings, and keeps them', () => {
-    const moved = composeOnBaseImage(stock.replace(/\n/g, '\r\n'), '6.1', 'server') as string
-    expect(moved).toContain('    image: ghcr.io/spree/spree-base:6.1-build\r\n')
+    const moved = composeOnBaseImage(stock.replace(/\n/g, '\r\n'), '6', 'server') as string
+    expect(moved).toContain('    image: ghcr.io/spree/spree-base:6-build\r\n')
     expect(moved).not.toContain('build:')
     expect(moved.replace(/\r\n/g, '')).not.toContain('\n')
   })
 
   it('reads a last line that has no newline', () => {
-    const moved = composeOnBaseImage(stock.replace(/\n$/, ''), '6.1', 'server') as string
+    const moved = composeOnBaseImage(stock.replace(/\n$/, ''), '6', 'server') as string
     expect(moved).not.toContain('build:')
     expect(moved.endsWith('\n')).toBe(false)
 
     // A key of the project on that last line still makes the block its own.
-    expect(composeOnBaseImage(`${stock}      args: {}`, '6.1', 'server')).toBeNull()
+    expect(composeOnBaseImage(`${stock}      args: {}`, '6', 'server')).toBeNull()
     // So does the short form as the very last line of the file.
-    expect(composeOnBaseImage('services:\n  web:\n    build: ./server', '6.1', 'server')).toBeNull()
+    expect(composeOnBaseImage('services:\n  web:\n    build: ./server', '6', 'server')).toBeNull()
   })
 
   it('treats differently spelled paths to the Rails app as the same context', () => {
     for (const context of ['./server/.', './server/../server', 'server/', '"./server"']) {
       const compose = stock.replace('context: ./server', `context: ${context}`)
-      expect(composeOnBaseImage(compose, '6.1', 'server')).not.toContain('build:')
+      expect(composeOnBaseImage(compose, '6', 'server')).not.toContain('build:')
     }
   })
 })

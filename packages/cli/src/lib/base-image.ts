@@ -6,16 +6,16 @@ import path from 'node:path'
 export const BASE_IMAGE = 'ghcr.io/spree/spree-base'
 
 /**
- * The base image line for a Spree version: its minor line. Undefined before
- * 6.1, the first line a base image was published for, and for a version that
- * cannot be read.
+ * The base image line for a Spree version: its major, because one base image
+ * serves every release of a major. Undefined before 6.1, the first release a
+ * base image was published for, and for a version that cannot be read.
  */
 export function baseImageLine(version: string): string | undefined {
   const match = version.match(/^(\d+)\.(\d+)\./)
   if (!match) return undefined
   const [major, minor] = [Number(match[1]), Number(match[2])]
   if (major < 6 || (major === 6 && minor < 1)) return undefined
-  return `${major}.${minor}`
+  return `${major}`
 }
 
 /** Whether a Dockerfile already builds on the base image. */
@@ -218,19 +218,14 @@ function belongsTo(indent: string, line: string): boolean {
 }
 
 /**
- * Content whose base image references on an older Spree line point at `line`.
- * A tag pinned to one build (`6.1-202611160323`) is the project's choice and
- * is left alone. Null when nothing changes.
+ * Content whose base image references on an older Spree major point at `line`.
+ * A tag pinned to one build (`6-202611160323`) is the project's choice and is
+ * left alone. Null when nothing changes.
  */
 export function onBaseImageLine(content: string, line: string): string | null {
-  const [major, minor] = line.split('.').map(Number)
   const moved = content.replace(
-    /(ghcr\.io\/spree\/spree-base:)(\d+)\.(\d+)(?=(?:-build)?["']?[ \t]*$)/gm,
-    (match, image: string, tagMajor: string, tagMinor: string) => {
-      const older =
-        Number(tagMajor) < major || (Number(tagMajor) === major && Number(tagMinor) < minor)
-      return older ? `${image}${line}` : match
-    },
+    /(ghcr\.io\/spree\/spree-base:)(\d+)(?=(?:-build)?["']?[ \t]*$)/gm,
+    (match, image: string, tag: string) => (Number(tag) < Number(line) ? `${image}${line}` : match),
   )
   return moved === content ? null : moved
 }
@@ -252,18 +247,18 @@ export interface BaseImageMove {
   writes: { file: string; content: string }[]
   /** Why the project was left alone, when it was. */
   skipped?: string
-  /** True when the project is already on the base image and only its line moves. */
+  /** True when the project is already on the base image and only its tag moves to a newer major. */
   lineOnly?: boolean
 }
 
 const COMPOSE_FILES = ['docker-compose.dev.yml', 'docker-compose.yml']
 
 /**
- * What moving a project's Docker build onto the base image of a Spree line
+ * What moving a project's Docker build onto the base image of a Spree major
  * would write. For a stock project it is all or nothing: the thin Dockerfile
  * has no `dev` target, so a compose file that still builds one must move with
- * it. A project already on the base image only has its line moved up, so the
- * image keeps matching the Spree version it runs.
+ * it. A project already on the base image only has its tag moved when it
+ * reaches a newer Spree major, so the image keeps matching the Spree it runs.
  */
 export function planBaseImageMove(
   projectDir: string,
