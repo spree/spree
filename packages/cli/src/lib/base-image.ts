@@ -84,19 +84,6 @@ export function projectDevCompose(line: string, apiDir: string): string {
 }
 
 /**
- * Content whose base image references on an older Spree major point at `line`.
- * A tag pinned to one build (`6-202611160323`) is the project's choice and is
- * left alone. Null when nothing changes.
- */
-export function onBaseImageLine(content: string, line: string): string | null {
-  const moved = content.replace(
-    /(ghcr\.io\/spree\/spree-base:)(\d+)(?=(?:-build)?["']?[ \t]*$)/gm,
-    (match, image: string, tag: string) => (Number(tag) < Number(line) ? `${image}${line}` : match),
-  )
-  return moved === content ? null : moved
-}
-
-/**
  * A Gemfile whose exact Ruby pin (`ruby file: '.ruby-version'`) is loosened to
  * the minor: the base image decides the patch version, so a base rebuild that
  * moves it must not break the build. Null when there is nothing to loosen.
@@ -111,8 +98,6 @@ export function withLooseRubyPin(gemfile: string, rubyVersion: string | undefine
 export interface BaseImageMove {
   /** Files to write, in order. Empty when there is nothing to do. */
   writes: { file: string; content: string }[]
-  /** True when the project is already on the base image and only its tag moves to a newer major. */
-  lineOnly?: boolean
 }
 
 const COMPOSE_FILES = ['docker-compose.dev.yml', 'docker-compose.yml']
@@ -122,8 +107,8 @@ const COMPOSE_FILES = ['docker-compose.dev.yml', 'docker-compose.yml']
  * would write. The Dockerfile and the development compose file are replaced
  * with the stock ones, and the Ruby pin is loosened; the caller asks first.
  * docker-compose.yml is replaced only when it builds an image (an ejected
- * project). A project already on the base image only has its tag moved when
- * it reaches a newer Spree major.
+ * project). A project already on the base image is left alone: moving it to
+ * the next major's base is part of that major's upgrade guide.
  */
 export function planBaseImageMove(projectDir: string, apiDir: string, line: string): BaseImageMove {
   const nested = path.join(projectDir, apiDir)
@@ -133,15 +118,7 @@ export function planBaseImageMove(projectDir: string, apiDir: string, line: stri
   if (!fs.existsSync(dockerfile)) return { writes: [] }
   const current = fs.readFileSync(dockerfile, 'utf-8')
 
-  if (usesBaseImage(current)) {
-    const files = [dockerfile, ...COMPOSE_FILES.map((name) => path.join(projectDir, name))]
-    const writes = files.flatMap((file) => {
-      if (!fs.existsSync(file)) return []
-      const content = onBaseImageLine(fs.readFileSync(file, 'utf-8'), line)
-      return content ? [{ file, content }] : []
-    })
-    return writes.length > 0 ? { writes, lineOnly: true } : { writes }
-  }
+  if (usesBaseImage(current)) return { writes: [] }
 
   const compose = projectDevCompose(line, path.relative(projectDir, appDir) || '.')
   const writes: BaseImageMove['writes'] = [{ file: dockerfile, content: projectDockerfile(line) }]

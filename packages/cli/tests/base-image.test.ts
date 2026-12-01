@@ -4,7 +4,6 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   baseImageLine,
-  onBaseImageLine,
   planBaseImageMove,
   projectDevCompose,
   projectDockerfile,
@@ -147,25 +146,6 @@ describe('planBaseImageMove', () => {
   })
 })
 
-describe('onBaseImageLine', () => {
-  it('moves tags of an older Spree major, in Dockerfiles and compose files', () => {
-    expect(onBaseImageLine(projectDockerfile('6'), '7')).toBe(
-      projectDockerfile('7').replace('spree-base:7-202611160323', 'spree-base:6-202611160323'),
-    )
-    expect(onBaseImageLine('    image: ghcr.io/spree/spree-base:6-build\n', '7')).toBe(
-      '    image: ghcr.io/spree/spree-base:7-build\n',
-    )
-  })
-
-  it('leaves a pinned build, the same major and a newer major alone', () => {
-    expect(
-      onBaseImageLine('ARG SPREE_BASE=ghcr.io/spree/spree-base:6-202611160323\n', '7'),
-    ).toBeNull()
-    expect(onBaseImageLine(projectDockerfile('7'), '7')).toBeNull()
-    expect(onBaseImageLine('image: ghcr.io/spree/spree-base:8-build\n', '7')).toBeNull()
-  })
-})
-
 describe('planBaseImageMove, for a project already on the base image', () => {
   let projectDir: string
 
@@ -182,20 +162,8 @@ describe('planBaseImageMove, for a project already on the base image', () => {
 
   afterEach(() => fs.rmSync(projectDir, { recursive: true, force: true }))
 
-  // The build refuses a base image older than the project's Spree.
-  it('moves the tag when the project moves to a newer Spree major', () => {
-    const move = planBaseImageMove(projectDir, 'server', '7')
-
-    expect(move.lineOnly).toBe(true)
-    expect(move.writes.map(({ file }) => path.relative(projectDir, file))).toEqual([
-      'server/Dockerfile',
-      'docker-compose.yml',
-    ])
-    expect(move.writes[0].content).toContain('ARG SPREE_BASE=ghcr.io/spree/spree-base:7\n')
-    expect(move.writes[1].content).toContain('image: ghcr.io/spree/spree-base:7-build\n')
-  })
-
-  it('does nothing on the same major', () => {
+  it('leaves it alone, also on a newer Spree major', () => {
     expect(planBaseImageMove(projectDir, 'server', '6')).toEqual({ writes: [] })
+    expect(planBaseImageMove(projectDir, 'server', '7')).toEqual({ writes: [] })
   })
 })
