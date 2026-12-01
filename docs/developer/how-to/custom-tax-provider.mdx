@@ -70,7 +70,7 @@ integration.log_call(
   duration_ms: 142,
   request: request_body,
   response: response_body,
-  error: nil              # what failed when nothing answered, such as 'Timeout'
+  error: nil              # what failed: the network error when nothing answered, or a refusal in a 2xx answer
 )
 ```
 
@@ -102,7 +102,10 @@ module SpreeAcmeTax
 
       ApplicationRecord.transaction do
         sweep!(owner)
-        quote.lines.each { |line| write_tax_line(owner, line, tax_inclusive) }
+        quote.lines.each do |line|
+          write_tax_line(owner, line, tax_inclusive)
+          store_pre_tax_amount(line.item, line, tax_inclusive)
+        end
       end
     rescue AcmeTax::Unavailable => e
       raise Spree::Tax::ProviderUnavailable.new(e.message, provider_key: PROVIDER_ID)
@@ -116,6 +119,16 @@ module SpreeAcmeTax
     # such as import VAT on a duty, are not ours to delete.
     def sweep!(owner)
       owner.tax_lines.where(provider_id: PROVIDER_ID).delete_all
+    end
+
+    # What the item is worth before tax. Included tax sits inside the price,
+    # so it comes out; additional tax sits on top and leaves the basis alone.
+    def store_pre_tax_amount(item, line, tax_inclusive)
+      return unless item.respond_to?(:pre_tax_amount)
+
+      basis = item.respond_to?(:taxable_basis) ? item.taxable_basis : item.amount
+      basis -= line.tax if tax_inclusive
+      item.update_column(:pre_tax_amount, basis)
     end
 
     def write_tax_line(owner, line, tax_inclusive)
@@ -156,7 +169,7 @@ Every method below is defined on `Spree::TaxProvider::Base`. Core calls them; yo
 
 - **Rewrite everything you delete.** `items` names what changed, but a service that prices a whole document may rewrite every row on the owner, provided it writes a row for each item it swept. Delete only rows whose `provider_id` is yours.
 - **Write a row for every item you formed a treatment for,** zero-amount ones included: a zero-rated line says why it is zero in `taxability_reason`.
-- **Follow `tax_inclusive:`.** It says whether the market's prices include tax. Pass it to your service and mark the rows `included` to match. When it is nil, ask the owner (`owner.tax_inclusive?`). For included tax, also set each item's `pre_tax_amount` to its price less the included tax, as `Spree::TaxProvider::Internal` does: the refund path reads it.
+- **Follow `tax_inclusive:`.** It says whether the market's prices include tax. Pass it to your service and mark the rows `included` to match. When it is nil, ask the owner (`owner.tax_inclusive?`). Set each item's `pre_tax_amount` too, to its price less any included tax, as `Spree::TaxProvider::Internal` does: the order's pre-tax totals and product revenue read it.
 - **Fail closed, but only when the service fails.** Raise `Spree::Tax::ProviderUnavailable` when your service could not answer (timeout, outage, rate limit): core refuses the checkout and the customer can retry. Raise `Spree::Tax::CalculationRefused` when it answered no (an address it will not accept): core shows your message so the customer can correct it. Anything else reaches the customer as a broken checkout.
 - **Have no opinion when disconnected.** With no active integration, sweep your rows and return. Report the misconfiguration to your error tracker if you like, but never block a cart because a merchant switched an integration off.
 - `estimate` is never called on a placed order. The order's money is frozen once it is placed.
