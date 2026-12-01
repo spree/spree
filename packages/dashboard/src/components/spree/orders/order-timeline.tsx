@@ -1,4 +1,4 @@
-import type { Order, OrderActivity } from '@spree/admin-sdk'
+import type { Activity, Order } from '@spree/admin-sdk'
 import {
   type ActivityKind,
   Can,
@@ -105,8 +105,8 @@ export function OrderTimeline({ order }: { order: Order }) {
   )
 }
 
-function groupByDay(activities: OrderActivity[], timezone: string): [string, OrderActivity[]][] {
-  const days = new Map<string, OrderActivity[]>()
+function groupByDay(activities: Activity[], timezone: string): [string, Activity[]][] {
+  const days = new Map<string, Activity[]>()
   for (const activity of activities) {
     const day = formatStoreTime(activity.created_at, timezone, 'PPP')
     const entries = days.get(day)
@@ -127,7 +127,7 @@ function TimelineEntry({
   order,
   timezone,
 }: {
-  activity: OrderActivity
+  activity: Activity
   kind: ActivityKind
   order: Order
   timezone: string
@@ -140,7 +140,7 @@ function TimelineEntry({
   if (kind.card) {
     return (
       <TimelineCard data-kind={activity.kind}>
-        <kind.Summary activity={activity} order={order} />
+        <kind.Summary activity={activity} subject={order} />
       </TimelineCard>
     )
   }
@@ -163,7 +163,7 @@ function TimelineEntry({
       }
     >
       <div>
-        <kind.Summary activity={activity} order={order} />
+        <kind.Summary activity={activity} subject={order} />
         {activity.actor && !kind.namesActor && (
           <span className="text-muted-foreground">
             {' · '}
@@ -182,7 +182,7 @@ function TimelineEntry({
           </button>
         )}
       </div>
-      {open && Details && <Details activity={activity} order={order} />}
+      {open && Details && <Details activity={activity} subject={order} />}
     </TimelineItem>
   )
 }

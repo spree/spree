@@ -1,5 +1,7 @@
 // This file is auto-generated from the request schemas in docs/api-reference by `pnpm generate:params`. Do not edit directly.
 
+export type { ActivityCreateParams } from './ActivityCreateParams'
+export type { ActivityUpdateParams } from './ActivityUpdateParams'
 export type { AddressInputParams } from './AddressInputParams'
 export type { AdminUserUpdateParams } from './AdminUserUpdateParams'
 export type { AllowedOriginCreateParams } from './AllowedOriginCreateParams'
@@ -132,8 +134,6 @@ export type { OauthApplicationUpdateParams } from './OauthApplicationUpdateParam
 export type { OptionTypeCreateParams } from './OptionTypeCreateParams'
 export type { OptionTypeUpdateParams } from './OptionTypeUpdateParams'
 export type { OptionValueParams } from './OptionValueParams'
-export type { OrderActivityCreateParams } from './OrderActivityCreateParams'
-export type { OrderActivityUpdateParams } from './OrderActivityUpdateParams'
 export type { OrderCancelParams } from './OrderCancelParams'
 export type { OrderChangeCreateParams } from './OrderChangeCreateParams'
 export type { OrderChangePreviewParams } from './OrderChangePreviewParams'

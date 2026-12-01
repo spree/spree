@@ -1,4 +1,5 @@
 // This file is auto-generated. Do not edit directly.
+export { ActivitySchema, type Activity } from './Activity';
 export { ActorSchema, type Actor } from './Actor';
 export { AddressSchema, type Address } from './Address';
 export { AddressOwnerSchema, type AddressOwner } from './AddressOwner';
@@ -107,7 +108,6 @@ export { OauthRedirectSchema, type OauthRedirect } from './OauthRedirect';
 export { OptionTypeSchema, type OptionType } from './OptionType';
 export { OptionValueSchema, type OptionValue } from './OptionValue';
 export { OrderSchema, type Order } from './Order';
-export { OrderActivitySchema, type OrderActivity } from './OrderActivity';
 export { OrderCancellationReasonSchema, type OrderCancellationReason } from './OrderCancellationReason';
 export { OrderChangeSchema, type OrderChange } from './OrderChange';
 export { OrderChangeActionSchema, type OrderChangeAction } from './OrderChangeAction';

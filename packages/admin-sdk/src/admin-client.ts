@@ -16,6 +16,8 @@ import type {
 } from '@spree/sdk-core'
 import { getParams, transformListParams, uploadFile } from '@spree/sdk-core'
 import type {
+  ActivityFilters,
+  ActivitySort,
   AddressFilters,
   AddressSort,
   AdminUserFilters,
@@ -112,8 +114,6 @@ import type {
   MediaSort,
   OptionTypeFilters,
   OptionTypeSort,
-  OrderActivityFilters,
-  OrderActivitySort,
   OrderCancellationReasonFilters,
   OrderCancellationReasonSort,
   OrderChangeFilters,
@@ -387,6 +387,8 @@ export interface MeResponse {
 }
 
 import type {
+  ActivityCreateParams,
+  ActivityUpdateParams,
   AdminUserUpdateParams,
   AllowedOriginCreateParams,
   AllowedOriginUpdateParams,
@@ -510,8 +512,6 @@ import type {
   OauthAuthorizationParams,
   OptionTypeCreateParams,
   OptionTypeUpdateParams,
-  OrderActivityCreateParams,
-  OrderActivityUpdateParams,
   OrderCancelParams,
   OrderChangeCreateParams,
   OrderChangePreviewParams,
@@ -632,6 +632,7 @@ import type {
   WebhookEndpointUpdateParams,
 } from './params'
 import type {
+  Activity,
   Address,
   AdminUser,
   AllowedOrigin,
@@ -713,7 +714,6 @@ import type {
   OauthRedirect,
   OptionType,
   Order,
-  OrderActivity,
   OrderCancellationReason,
   OrderChange,
   OrderChangePreview,
@@ -3933,10 +3933,10 @@ export class AdminClient {
     activities: {
       list: (
         orderId: string,
-        params?: ListParams<OrderActivityFilters, OrderActivitySort>,
+        params?: ListParams<ActivityFilters, ActivitySort>,
         options?: RequestOptions,
-      ): Promise<PaginatedResponse<OrderActivity>> =>
-        this.request<PaginatedResponse<OrderActivity>>('GET', `/orders/${orderId}/activities`, {
+      ): Promise<PaginatedResponse<Activity>> =>
+        this.request<PaginatedResponse<Activity>>('GET', `/orders/${orderId}/activities`, {
           ...options,
           params: params ? transformListParams(params) : undefined,
         }),
@@ -3944,10 +3944,10 @@ export class AdminClient {
       /** Adds a staff comment. */
       create: (
         orderId: string,
-        params: OrderActivityCreateParams,
+        params: ActivityCreateParams,
         options?: RequestOptions,
-      ): Promise<OrderActivity> =>
-        this.request<OrderActivity>('POST', `/orders/${orderId}/activities`, {
+      ): Promise<Activity> =>
+        this.request<Activity>('POST', `/orders/${orderId}/activities`, {
           ...options,
           body: params,
         }),
@@ -3956,10 +3956,10 @@ export class AdminClient {
       update: (
         orderId: string,
         id: string,
-        params: OrderActivityUpdateParams,
+        params: ActivityUpdateParams,
         options?: RequestOptions,
-      ): Promise<OrderActivity> =>
-        this.request<OrderActivity>('PATCH', `/orders/${orderId}/activities/${id}`, {
+      ): Promise<Activity> =>
+        this.request<Activity>('PATCH', `/orders/${orderId}/activities/${id}`, {
           ...options,
           body: params,
         }),

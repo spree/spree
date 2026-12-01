@@ -634,11 +634,11 @@ module Spree
   # Which events reach an order's timeline and what each records.
   #
   # @example
-  #   Spree.order_activity_kinds.register('loyalty.points_awarded', category: 'loyalty') { |event| ... }
+  #   Spree.activity_kinds.register('loyalty.points_awarded', category: 'loyalty') { |event| ... }
   #
-  # @return [Spree::OrderActivityKinds]
-  def self.order_activity_kinds
-    @order_activity_kinds ||= OrderActivityKinds.new
+  # @return [Spree::ActivityKinds]
+  def self.activity_kinds
+    @activity_kinds ||= ActivityKinds.new
   end
 
   class << self
@@ -768,7 +768,7 @@ require 'spree/core/preferences/json_conversion'
 
 require 'spree/core/permission_configuration'
 require 'spree/core/model_extensions'
-require 'spree/order_activity_kinds'
+require 'spree/activity_kinds'
 require 'spree/core/ransack_configuration'
 require 'spree/core/pricing/context'
 require 'spree/core/pricing/price_resolution'

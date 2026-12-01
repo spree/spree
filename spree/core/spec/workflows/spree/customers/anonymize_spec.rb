@@ -150,8 +150,8 @@ RSpec.describe Spree::Customers::Anonymize do
     end
 
     it 'deletes the staff comments on its timeline and keeps the other entries' do
-      create(:order_activity, order: order, body: 'John called from 555-0100')
-      placed = create(:order_activity, order: order, kind: 'order.placed', category: 'order', body: nil)
+      create(:activity, subject: order, body: 'John called from 555-0100')
+      placed = create(:activity, subject: order, kind: 'order.placed', category: 'order', body: nil)
 
       result
 
@@ -161,7 +161,7 @@ RSpec.describe Spree::Customers::Anonymize do
     it 'deletes the comments on a guest order found by the email it rewrites' do
       guest_order = create(:completed_order_with_totals, store: store).
                     tap { |guest| guest.update_columns(customer_id: nil, email: 'buyer@example.com') }
-      create(:order_activity, order: guest_order, body: 'John called from 555-0100')
+      create(:activity, subject: guest_order, body: 'John called from 555-0100')
 
       result
 

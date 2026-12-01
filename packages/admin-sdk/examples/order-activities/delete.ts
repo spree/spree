@@ -6,6 +6,6 @@ const client = createAdminClient({
 })
 
 // region:example
-await client.orders.activities.delete('or_UkLWZg9DAJ', 'ordact_UkLWZg9DAJ')
+await client.orders.activities.delete('or_UkLWZg9DAJ', 'act_UkLWZg9DAJ')
 
 // endregion:example

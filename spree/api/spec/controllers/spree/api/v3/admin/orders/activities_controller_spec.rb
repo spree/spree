@@ -17,8 +17,8 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ActivitiesController, type: :contr
 
   describe 'GET #index' do
     before do
-      create(:order_activity, order: order, kind: 'order.placed', category: 'order', body: nil, created_at: 2.hours.ago)
-      create(:order_activity, order: order, actor: admin_user, created_at: 1.hour.ago)
+      create(:activity, subject: order, kind: 'order.placed', category: 'order', body: nil, created_at: 2.hours.ago)
+      create(:activity, subject: order, actor: admin_user, created_at: 1.hour.ago)
     end
 
     it 'lists the order’s entries newest first' do
@@ -26,6 +26,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ActivitiesController, type: :contr
 
       expect(response).to have_http_status(:ok)
       expect(json_response['data'].pluck('kind')).to eq(%w[comment order.placed])
+      expect(json_response['data'].first).to include('subject_type' => 'order', 'subject_id' => order.prefixed_id)
     end
 
     it 'sorts as the caller asks' do
@@ -39,8 +40,8 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ActivitiesController, type: :contr
       let(:headers) { api_key_headers }
 
       it 'shows the amount but not what identifies the payment' do
-        create(:order_activity, order: order, kind: 'payment.completed', category: 'payments', body: nil,
-                                details: { 'amount' => '10.00', 'brand' => 'visa', 'last4' => '4242', 'transaction_id' => 'ch_1' })
+        create(:activity, subject: order, kind: 'payment.completed', category: 'payments', body: nil,
+                          details: { 'amount' => '10.00', 'brand' => 'visa', 'last4' => '4242', 'transaction_id' => 'ch_1' })
 
         get :index, params: { order_id: order.prefixed_id, q: { category_eq: 'payments' } }, as: :json
 
@@ -56,7 +57,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ActivitiesController, type: :contr
 
     it 'expands the order change an entry records' do
       change = Spree::OrderChanges::Apply.call(order: order, actions: [{ kind: 'update_item', line_item: order.line_items.first, quantity: 2 }]).value
-      create(:order_activity, order: order, kind: 'order_change.confirmed', category: 'changes', body: nil, order_change: change)
+      create(:activity, subject: order, kind: 'order_change.confirmed', category: 'changes', body: nil, order_change: change)
 
       get :index, params: { order_id: order.prefixed_id, expand: 'order_change.actions.variant' }, as: :json
 
@@ -66,7 +67,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ActivitiesController, type: :contr
 
     it 'never lists another order’s entries' do
       other = create(:completed_order_with_totals, store: store)
-      create(:order_activity, order: other)
+      create(:activity, subject: other)
 
       get :index, params: { order_id: order.prefixed_id }, as: :json
 
@@ -85,7 +86,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ActivitiesController, type: :contr
     it_behaves_like 'a list without N+1 queries' do
       before do
         attach_avatar(admin_user)
-        create(:order_activity, order: order, actor: attach_avatar(create(:admin_user)))
+        create(:activity, subject: order, actor: attach_avatar(create(:admin_user)))
       end
 
       subject { get :index, params: { order_id: order.prefixed_id, expand: 'actor,order_change.actions.variant' }, as: :json }
@@ -128,7 +129,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ActivitiesController, type: :contr
 
   describe 'PATCH #update' do
     it 'rewrites a comment its author wrote and marks it edited' do
-      comment = create(:order_activity, order: order, actor: admin_user)
+      comment = create(:activity, subject: order, actor: admin_user)
 
       patch :update, params: { order_id: order.prefixed_id, id: comment.prefixed_id, body: 'Hold until Monday' }, as: :json
 
@@ -138,7 +139,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ActivitiesController, type: :contr
     end
 
     it 'refuses someone else’s comment' do
-      comment = create(:order_activity, order: order, actor: create(:admin_user))
+      comment = create(:activity, subject: order, actor: create(:admin_user))
 
       patch :update, params: { order_id: order.prefixed_id, id: comment.prefixed_id, body: 'Mine now' }, as: :json
 
@@ -147,7 +148,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ActivitiesController, type: :contr
     end
 
     it 'refuses a comment posted more than five minutes ago' do
-      comment = create(:order_activity, order: order, actor: admin_user, created_at: 6.minutes.ago)
+      comment = create(:activity, subject: order, actor: admin_user, created_at: 6.minutes.ago)
 
       patch :update, params: { order_id: order.prefixed_id, id: comment.prefixed_id, body: 'Too late' }, as: :json
 
@@ -156,7 +157,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ActivitiesController, type: :contr
     end
 
     it 'refuses an empty comment' do
-      comment = create(:order_activity, order: order, actor: admin_user)
+      comment = create(:activity, subject: order, actor: admin_user)
 
       patch :update, params: { order_id: order.prefixed_id, id: comment.prefixed_id, body: '' }, as: :json
 
@@ -164,7 +165,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ActivitiesController, type: :contr
     end
 
     it 'refuses an entry that is not a comment' do
-      entry = create(:order_activity, order: order, kind: 'order.placed', category: 'order', body: nil, actor: admin_user)
+      entry = create(:activity, subject: order, kind: 'order.placed', category: 'order', body: nil, actor: admin_user)
 
       patch :update, params: { order_id: order.prefixed_id, id: entry.prefixed_id, body: 'Rewritten' }, as: :json
 
@@ -175,7 +176,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ActivitiesController, type: :contr
 
   describe 'DELETE #destroy' do
     it 'deletes a comment its author wrote' do
-      comment = create(:order_activity, order: order, actor: admin_user)
+      comment = create(:activity, subject: order, actor: admin_user)
 
       delete :destroy, params: { order_id: order.prefixed_id, id: comment.prefixed_id }, as: :json
 
@@ -184,7 +185,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ActivitiesController, type: :contr
     end
 
     it 'refuses someone else’s comment' do
-      comment = create(:order_activity, order: order, actor: create(:admin_user))
+      comment = create(:activity, subject: order, actor: create(:admin_user))
 
       delete :destroy, params: { order_id: order.prefixed_id, id: comment.prefixed_id }, as: :json
 
@@ -193,7 +194,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ActivitiesController, type: :contr
     end
 
     it 'refuses an entry that is not a comment' do
-      entry = create(:order_activity, order: order, kind: 'order.placed', category: 'order', body: nil, actor: admin_user)
+      entry = create(:activity, subject: order, kind: 'order.placed', category: 'order', body: nil, actor: admin_user)
 
       delete :destroy, params: { order_id: order.prefixed_id, id: entry.prefixed_id }, as: :json
 

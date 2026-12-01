@@ -6,7 +6,7 @@ const client = createAdminClient({
 })
 
 // region:example
-const comment = await client.orders.activities.update('or_UkLWZg9DAJ', 'ordact_UkLWZg9DAJ', {
+const comment = await client.orders.activities.update('or_UkLWZg9DAJ', 'act_UkLWZg9DAJ', {
   body: 'Customer asked to hold the parcel until Tuesday.',
 })
 

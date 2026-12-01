@@ -1,10 +1,10 @@
-import type { Order, OrderActivity } from '@spree/admin-sdk'
+import type { Activity } from '@spree/admin-sdk'
 import type { ComponentType } from 'react'
 import { useSyncExternalStore } from 'react'
 
 /**
- * How the order timeline shows each kind of entry. Mirrors `search-registry.ts`:
- * a module singleton the dashboard fills at boot (`@/timeline/default`), read
+ * How a timeline shows each kind of entry. Mirrors `search-registry.ts`: a
+ * module singleton the dashboard fills at boot (`@/timeline/default`), read
  * reactively by the timeline.
  *
  * A kind is the event that recorded the entry (`payment.completed`) or
@@ -12,26 +12,26 @@ import { useSyncExternalStore } from 'react'
  * registering a renderer here; a kind with no renderer still gets a plain
  * entry naming the kind.
  */
-export interface ActivityProps {
-  activity: OrderActivity
-  /** The order the entry belongs to, for its currency and records. */
-  order: Order
+export interface ActivityProps<Subject = unknown> {
+  activity: Activity
+  /** The record whose timeline it is, such as an order, for its currency and records. */
+  subject: Subject
 }
 
-export interface ActivityKind {
+export interface ActivityKind<Subject = any> {
   kind: string
   /** A small mark before the sentence, for entries worth telling apart, such as an app's. */
   icon?: ComponentType<{ className?: string }>
   /** One sentence saying what happened, or the whole card when `card` is set. */
-  Summary: ComponentType<ActivityProps>
+  Summary: ComponentType<ActivityProps<Subject>>
   /** Shown as a card across the rail, as a comment is, rather than as a line on it. */
   card?: boolean
   /** The Summary already names who did it, so the actor is not added after it. */
   namesActor?: boolean
   /** More to show under the sentence, behind a toggle, when the entry has it. */
-  Details?: ComponentType<ActivityProps>
+  Details?: ComponentType<ActivityProps<Subject>>
   /** Whether this entry has anything for `Details` to show; without it, every entry does. */
-  hasDetails?: (activity: OrderActivity) => boolean
+  hasDetails?: (activity: Activity) => boolean
 }
 
 interface ActivityMutator {

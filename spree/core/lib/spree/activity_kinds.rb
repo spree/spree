@@ -1,20 +1,22 @@
 module Spree
-  # Which events reach an order's timeline, and what each one records
+  # Which events reach a timeline, and what each one records
   # (docs/plans/6.1-order-timeline.md).
   #
-  # A builder turns an event into the attributes of a {Spree::OrderActivity},
-  # or into nil when the event says nothing worth showing on that order. It
-  # names the order and may add `order_change` and a small `details` hash;
+  # A builder turns an event into the attributes of a {Spree::Activity},
+  # or into nil when the event says nothing worth showing. It names the
+  # `subject` whose timeline the entry goes on — any model that includes
+  # {Spree::HasActivities}, such as an order — and may add `order_change` and a
+  # small `details` hash;
   # the kind, category and actor are filled in by the subscriber. A builder
   # may answer several entries, each naming its own `kind:`.
   #
-  #   Spree.order_activity_kinds.register('loyalty.points_awarded', category: 'loyalty') do |event|
+  #   Spree.activity_kinds.register('loyalty.points_awarded', category: 'loyalty') do |event|
   #     order = Spree::Order.find_by_prefix_id(event.payload['order_id'])
   #     next unless order
   #
-  #     { order: order, details: { points: event.payload['points'] } }
+  #     { subject: order, details: { points: event.payload['points'] } }
   #   end
-  class OrderActivityKinds
+  class ActivityKinds
     Kind = Struct.new(:category, :builder, keyword_init: true)
 
     POST_SALE_EVENTS = {
@@ -31,7 +33,7 @@ module Spree
     # @param event_name [String] the event that records the entry
     # @param category [String] what the timeline groups and filters it under
     # @yieldparam event [Spree::Event]
-    # @yieldreturn [Hash, nil] `order:`, and optionally `order_change:` and `details:`
+    # @yieldreturn [Hash, nil] `subject:`, and optionally `order_change:` and `details:`
     def register(event_name, category:, &builder)
       raise ArgumentError, 'A builder block is required' unless builder
 
@@ -67,13 +69,13 @@ module Spree
         # Checkout settles its payments before the order is placed, when there
         # is no timeline yet, so the placement records them.
         settled = order_payments(order).select { |payment, _| payment.completed? }.map do |payment, amount|
-          { order: order, kind: 'payment.completed', details: payment_details(payment, amount) }
+          { subject: order, kind: 'payment.completed', details: payment_details(payment, amount) }
         end
-        [{ order: order, details: { total: money(order.total, order.currency) } }, *settled]
+        [{ subject: order, details: { total: money(order.total, order.currency) } }, *settled]
       end
 
       %w[order.approved order.canceled].each do |name|
-        register(name, category: 'order') { |event| { order: Spree::Order.find_by_prefix_id(event.payload['id']) } }
+        register(name, category: 'order') { |event| { subject: Spree::Order.find_by_prefix_id(event.payload['id']) } }
       end
     end
 
@@ -86,7 +88,7 @@ module Spree
           next unless payment
 
           # A split checkout's payment shows on each order, for that order's share.
-          paid_orders(payment).map { |order, amount| { order: order, details: payment_details(payment, amount) } }
+          paid_orders(payment).map { |order, amount| { subject: order, details: payment_details(payment, amount) } }
         end
       end
 
@@ -108,7 +110,7 @@ module Spree
           fulfillment = Spree::Fulfillment.find_by_prefix_id(event.payload['id'])
           next unless fulfillment&.order
 
-          { order: fulfillment.order,
+          { subject: fulfillment.order,
             details: { fulfillment_id: fulfillment.prefixed_id, number: fulfillment.number,
                        tracking: fulfillment.tracking, tracking_url: fulfillment.tracking_url }.compact }
         end
@@ -128,7 +130,7 @@ module Spree
           # A set discarded before it was submitted was never a request.
           next if name == 'order_change.canceled' && change.requested_at.nil?
 
-          { order: change.order, order_change: change }
+          { subject: change.order, order_change: change }
         end
       end
     end
@@ -142,7 +144,7 @@ module Spree
 
             # The restock or replacements the step made, which its event names.
             change = record.order_changes.find_by_prefix_id(event.metadata['order_change_id']) if event.metadata['order_change_id']
-            { order: record.order, order_change: change, details: { "#{prefix}_id": record.prefixed_id, number: record.number } }
+            { subject: record.order, order_change: change, details: { "#{prefix}_id": record.prefixed_id, number: record.number } }
           end
         end
       end
@@ -155,7 +157,7 @@ module Spree
       # The refund's own reference, never the charge it returns money from.
       details = payment_details(refund.payment).merge(refund_id: refund.prefixed_id, amount: money(refund.amount, order.currency),
                                                       reason: refund.reason&.name, transaction_id: refund.transaction_id.presence)
-      { order: order, details: details.compact }
+      { subject: order, details: details.compact }
     end
 
     # @return [Array<Array(Spree::Payment, BigDecimal)>] the order's payments, and its share of a split checkout's
