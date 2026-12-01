@@ -37,6 +37,12 @@ RSpec.describe Spree::LineItems::FindByVariant do
     expect(find).to eq(plain_line)
   end
 
+  it 'keeps a line apart after its field stops being one customers fill in' do
+    engraving.update!(storefront_writable: false)
+
+    expect(find).to eq(plain_line)
+  end
+
   it 'reads lines already loaded on the cart' do
     cart.line_items.load
 

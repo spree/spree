@@ -315,14 +315,14 @@ module Spree
       cart.variant_quantity(variant_id, except: self)
     end
 
-    # The fields a shopper wrote on this line, as `definition id => value`.
-    # Two lines of one variant are the same line only when these match, a
-    # field since dropped from the product's type included.
+    # The values written on this line, as `definition id => value`. Two lines
+    # of one variant are the same line only when these match, including a
+    # field since dropped from the product's type or no longer one customers
+    # fill in: what was written stays what sets the line apart.
     #
     # @return [Hash{Integer => String}]
     def storefront_custom_field_signature
-      custom_fields.select { |field| field.custom_field_definition&.storefront_writable? }.
-        to_h { |field| [field.custom_field_definition_id, field.value] }
+      custom_fields.to_h { |field| [field.custom_field_definition_id, field.value] }
     end
 
     # Copies each line's custom field values onto the line copied from it.
