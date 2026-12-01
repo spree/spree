@@ -270,7 +270,8 @@ Much of what is written about Spree online, and much of what an AI model remembe
 | B2B and wholesale | — | In the open-source core: companies, price lists, catalogs, quantity rules and tax exemptions |
 | Cross-border and omnichannel | — | Markets, channels, automatic tax, customs duties and fees |
 | Operations | — | Purchase orders, stock reservations, live carrier rates, shipping labels, returns, exchanges and claims, built-in reporting |
-| AI agents | — | Agent skills, a docs MCP server and an MCP server in every store |
+| MCP server | — | Built into every store: staff run the store from Claude, ChatGPT or another AI assistant |
+| AI coding agents | — | Agent skills, the Admin API from the command line (`spree api`), a docs MCP server and docs published for agents |
 | Integrations | Mostly custom code inside the application | Webhooks, APIs and provider contracts for ERP, PIM, warehouse, DAM and identity provider |
 
 The full comparison, with every business feature, is in [Spree 6 compared with Spree 4 and 5](https://spreecommerce.org/docs/developer/upgrades/spree-6-vs-older-versions.md).

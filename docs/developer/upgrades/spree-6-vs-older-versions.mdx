@@ -27,7 +27,8 @@ The last Spree 5 releases introduced early versions of the v3 APIs, the SDKs, th
 | Command line | — | The [Spree CLI](#spree-cli): run, upgrade and extend a project, and call the Admin API |
 | Marketplace | Needed the Enterprise Edition | [In the open-source core](#marketplace) |
 | B2B and wholesale | — | [In the open-source core](#b2b-and-wholesale) |
-| AI agents | — | [Agent skills and MCP servers](#ai-agents) |
+| MCP server | — | [Built into every store](#mcp-server): staff run the store from Claude, ChatGPT or another AI assistant |
+| AI coding agents | — | [Agent skills, an Admin API command line and docs for agents](#ai-coding-agents) |
 | Integrations | Mostly custom code inside the application | [Webhooks, APIs and provider contracts](#integrations) for your ERP, PIM, warehouse and identity provider |
 
 ## Architecture
@@ -157,14 +158,29 @@ See [Build a B2B store](/developer/how-to/build-a-b2b-store).
 - [Staff roles and permissions](/developer/core-concepts/staff-roles) you define yourself.
 - [Single sign-on](/developer/providers/sso) with your identity provider, for staff and customers.
 
-## AI agents
+## MCP server
 
-Spree 6 supports AI agents on both sides:
+Every Spree 6 store hosts an [MCP server](/developer/mcp/overview) for its back office. Nothing extra is deployed.
 
-- **Building with an agent.** [Agent skills](/developer/agentic/agent-skills) teach a coding agent Spree's conventions. A [docs MCP server](/developer/agentic/docs-mcp) and [docs published for agents](/developer/agentic/llm-docs) give it the current documentation.
-- **Running a store with an agent.** Every store hosts an [MCP server](/developer/mcp/overview). Staff connect Claude, ChatGPT or another assistant, and it works within the permissions that person approved.
+- **Staff run the store in plain language.** Connect Claude, ChatGPT, Cursor or any MCP client, then ask it to find products, report on sales, cancel an order or mark a shipment delivered.
+- **It acts for the person who connected it.** That person signs in and approves what the assistant may do. It never gets more than they have, and access can be taken away at any time.
+- **It covers the back office.** Around 100 tools: search and read any record, run reports, create and change records, and one tool for each action such as cancelling an order or capturing a payment.
+- **Some things are never offered,** such as API keys, staff roles and discount codes.
+- **It grows with your store.** An action you add to the Admin API becomes a tool.
 
-See [Agentic development](/developer/agentic/overview).
+See the [quick start](/developer/mcp/quick-start), the [tool reference](/developer/mcp/tools) and [permissions](/developer/mcp/permissions).
+
+## AI coding agents
+
+Spree 6 gives an agent that writes code what it needs to work on a Spree project:
+
+- **[Agent skills](/developer/agentic/agent-skills).** 38 skills that teach Claude Code, Codex, Cursor, Copilot and other tools Spree's conventions, customization patterns and upgrade steps.
+- **[The Admin API from the command line](/developer/cli/admin-api).** With `spree api`, an agent reads and changes the store directly: it lists endpoints, shows request shapes offline, and prints JSON. In a local project it needs no setup and starts with a read-only key, so an agent can inspect real data safely. A write needs a key with the permissions you choose.
+- **[A docs MCP server](/developer/agentic/docs-mcp)** for searching and reading the current documentation.
+- **[Docs published for agents](/developer/agentic/llm-docs):** `llms.txt`, every page as Markdown, and the docs as a local package.
+- **Instructions in every new project.** `create-spree-app` generates an `AGENTS.md` that tells an agent where the docs are and how to run the project.
+
+One command sets up the skills and the docs MCP server: `spree add ai`. See [Agentic development](/developer/agentic/overview).
 
 ## Integrations
 
