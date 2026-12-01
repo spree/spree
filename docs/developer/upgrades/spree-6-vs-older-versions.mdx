@@ -63,7 +63,7 @@ Ruby is still the tool for a change that has to happen inside Spree, such as blo
 
 ## Spree CLI
 
-Spree 4 and 5 had no command-line tool of their own. Spree 6 has the [Spree CLI](/developer/cli/quickstart) (`@spree/cli`), and one command creates a project that includes it:
+Before the last Spree 5 releases, Spree had no command-line tool of its own. Spree 6 has the [Spree CLI](/developer/cli/quickstart) (`@spree/cli`), and one command creates a project that includes it:
 
 ```bash
 npx create-spree-app@latest my-store
@@ -174,7 +174,7 @@ See the [quick start](/developer/mcp/quick-start), the [tool reference](/develop
 
 Spree 6 gives an agent that writes code what it needs to work on a Spree project:
 
-- **[Agent skills](/developer/agentic/agent-skills).** 38 skills that teach Claude Code, Codex, Cursor, Copilot and other tools Spree's conventions, customization patterns and upgrade steps.
+- **[Agent skills](/developer/agentic/agent-skills).** Skills that teach Claude Code, Codex, Cursor, Copilot and other tools Spree's conventions, customization patterns and upgrade steps.
 - **[The Admin API from the command line](/developer/cli/admin-api).** With `spree api`, an agent reads and changes the store directly: it lists endpoints, shows request shapes offline, and prints JSON. In a local project it needs no setup and starts with a read-only key, so an agent can inspect real data safely. A write needs a key with the permissions you choose.
 - **[A docs MCP server](/developer/agentic/docs-mcp)** for searching and reading the current documentation.
 - **[Docs published for agents](/developer/agentic/llm-docs):** `llms.txt`, every page as Markdown, and the docs as a local package.
@@ -187,7 +187,7 @@ One command sets up the skills and the docs MCP server: `spree add ai`. See [Age
 Spree 6 connects to the systems you already run, without changes to its code:
 
 - **[Webhooks](/developer/core-concepts/webhooks) and [events](/developer/core-concepts/events)** for everything that happens in the store.
-- **Provider contracts** for your [ERP](/developer/providers/erp), [PIM](/developer/providers/pim), [warehouse or 3PL](/developer/providers/fulfillment), [DAM](/developer/providers/dam), [identity provider](/developer/providers/sso) and [payouts](/developer/providers/payouts).
+- **Provider contracts** for your [ERP](/developer/providers/erp), [PIM](/developer/providers/pim), [warehouse or logistics provider](/developer/providers/fulfillment), [DAM](/developer/providers/dam), [identity provider](/developer/providers/sso) and [payouts](/developer/providers/payouts).
 - **The Admin API** for anything else, with keys limited to the permissions you choose.
 
 ## Editions

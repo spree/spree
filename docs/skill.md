@@ -137,7 +137,7 @@ Inside a project, `spree api` creates a **read-only** key on first use. A write 
 ## Conventions
 
 - **IDs are prefixed strings** (`prod_86Rf07xd4z`). Pass them as they are. Never parse them or cast them to numbers.
-- **Money is a decimal string** (`"29.99"`), never a number. Use the SDK helpers `formatMoney`, `sumMoney` and `multiplyMoney`. The `display_*` fields are deprecated and are removed in Spree 6.5.
+- **Money is a decimal string** (`"29.99"`), never a number. Use the SDK helpers `formatMoney`, `sumMoney` and `multiplyMoney`. The Store API's `display_*` fields are deprecated and are removed in Spree 6.5. The Admin and Seller APIs do not return them.
 - **Request bodies are flat JSON**, with no root key.
 - **Filtering uses Ransack** in the `q` parameter: `q[name_cont]=shirt`, `q[status_eq]=active`. Sort with `sort=-created_at`.
 - **Responses are lean.** Ask for relations with `expand=variants,media`.
@@ -180,7 +180,15 @@ const options = { spreeToken: cart.token }
 
 await client.carts.items.create(cart.id, { variant_id: 'var_abc123', quantity: 2 }, options)
 await client.carts.update(cart.id, { email: 'john@example.com', shipping_address: { /* ... */ } }, options)
-// Choose a delivery rate per fulfillment, then take payment with a payment session.
+
+// Choose a delivery rate for each fulfillment.
+const { fulfillments } = await client.carts.get(cart.id, options)
+await client.carts.fulfillments.update(cart.id, fulfillments[0].id, { selected_delivery_rate_id: 'rate_xxx' }, options)
+
+// Take payment. With a provider such as Stripe, confirm the session with their SDK first.
+const session = await client.carts.paymentSessions.create(cart.id, { payment_method_id: 'pm_xxx' }, options)
+await client.carts.paymentSessions.complete(cart.id, session.id, undefined, options)
+
 const order = await client.carts.complete(cart.id, options)
 ```
 
