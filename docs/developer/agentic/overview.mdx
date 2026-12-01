@@ -6,6 +6,28 @@ description: "Build, customize, and upgrade Spree stores with AI coding agents u
 
 Spree ships first-class tooling for agentic development, where coding agents do most of the work. Whether you use Claude Code, Cursor, Codex, Copilot, or any other coding agent, your agent can learn Spree's conventions, read the right docs at the right time, and run the project safely.
 
+## Start your agent with this prompt
+
+Most AI models remember Spree 4 or 5, and Spree 6 differs greatly from both. Copy this prompt into Claude Code, Cursor, Codex or another coding agent before it writes any code:
+
+```text Prompt
+This project uses Spree Commerce 6. Before you write any code, read these pages:
+
+1. https://spreecommerce.org/docs/developer/upgrades/spree-6-vs-older-versions.md
+   How Spree 6 differs from the Spree 4 and 5 you may remember.
+2. https://spreecommerce.org/docs/skill.md
+   The current commands, APIs, conventions and common tasks.
+
+Rules for this session:
+- Treat what you remember about Spree as outdated. Do not use a class, endpoint or command from memory or from an older tutorial without finding it in the current docs.
+- Find any other page through https://spreecommerce.org/docs/llms.txt and read it as Markdown by adding .md to its URL.
+- If this project has node_modules/@spree/docs/dist/, prefer those local docs: they match the installed Spree version.
+- Run backend commands through the Spree CLI (spree dev, spree migrate, spree generate, spree api).
+- Ask me before running spree eject: it switches the project to a new development database without the current data.
+
+When you have read both pages, tell me in three bullets what differs most from older Spree, then wait for my task.
+```
+
 ## Why Spree works well with AI agents
 
 - **Strong conventions** — everything is namespaced under `Spree`, models follow predictable patterns (prefixed IDs, `Spree.base_class`, service objects, events), and the v3 REST API uses simple response/request shapes. Conventions are what agents are best at following.

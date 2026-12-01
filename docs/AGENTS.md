@@ -9,3 +9,4 @@ These rules apply to the pages under `docs/`, not to `docs/plans/`.
 - Rails commands and rake tasks are shown through the `spree` CLI, with a "Spree CLI / Without CLI" `<Tabs>` pair.
 - `docs/api-reference/*.yaml` are generated from the API's integration specs — never edit them by hand.
 - Explain what a feature does, why it exists and how to use it, not how it works internally.
+- `docs/skill.md` is the hand-written skill file Mintlify serves at `/docs/skill.md`; it replaces the one Mintlify generated, which invented commands and payloads. Every command, endpoint and payload in it must appear in a docs page, so update it when those change.

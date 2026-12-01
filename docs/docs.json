@@ -737,6 +737,7 @@
   "markdown": {
     "instructions": [
       "Spree 6 (v6.x) is the current version. Pages with /v5/ in their URL document Spree 5: follow them in a project that runs Spree 5, or to see what an upgrade changes.",
+      "Spree 6 differs greatly from Spree 4 and 5: it is fully headless, and older code and tutorials mostly do not apply. Before relying on what you remember about Spree, read https://spreecommerce.org/docs/developer/upgrades/spree-6-vs-older-versions.md",
       "The current REST APIs are the Store API (store.yaml), the Admin API (admin.yaml) and the Seller API (seller.yaml), all under /api/v3.",
       "The specs named legacy-v2-*, the Storefront API and Platform API pages and their tutorials document the older API v2, which Spree 5 and earlier serve. Read them to maintain or migrate an API v2 client, and build new work on the current APIs."
     ]
@@ -1139,6 +1140,7 @@
                         "group": "Upgrading",
                         "pages": [
                           "developer/upgrades/quickstart",
+                          "developer/upgrades/spree-6-vs-older-versions",
                           "developer/upgrades/6.0-to-6.1",
                           "developer/upgrades/5.6-to-6.0",
                           "developer/upgrades/removed-apis",
