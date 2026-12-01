@@ -282,9 +282,17 @@ describe Spree::Order, type: :model do
 
   describe '#after_cancel' do
     context 'when gift card is present' do
-      let(:gift_card) { create(:gift_card, amount: 110) }
+      let(:gift_card) { create(:gift_card, :redeemed, amount: 110) }
       let(:order) { create(:completed_order_with_totals, store: store, gift_card: gift_card, total: 110) }
-      let!(:payment) { create(:store_credit_payment, order: order, status: 'completed', amount: 110) }
+      let(:store_credit) { create(:store_credit, store: store, customer: nil, amount: 110, amount_used: 110, originator: gift_card) }
+      let!(:payment) do
+        create(:store_credit_payment, order: order, source: store_credit, status: 'completed', amount: 110, response_code: '1-SC-20141111111111')
+      end
+
+      before do
+        create(:store_credit_auth_event, store_credit: store_credit, action: Spree::StoreCredit::CAPTURE_ACTION,
+                                         amount: 110, authorization_code: payment.response_code)
+      end
 
       it 'handles additional actions' do
         order.cancel
@@ -293,6 +301,7 @@ describe Spree::Order, type: :model do
         expect(order.status).to eq('canceled')
         expect(order.shipments).to all(have_attributes(state: 'canceled'))
         expect(order.payments.store_credits).to all(have_attributes(status: 'void'))
+        expect(gift_card.reload.amount_used).to eq(0)
       end
     end
   end

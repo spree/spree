@@ -159,24 +159,19 @@ module Spree
         end
       end
 
-      # Gateway I/O. Payments fully covered by a gift card are only voided,
-      # never refunded; everything else releases what was never drawn and,
-      # when the caller asked for it, gives back what was.
+      # Gateway I/O. Releases what was never drawn and, when the caller asked
+      # for it, gives back what was. Store credit, including the credit a gift
+      # card pays through, always goes back to where it came from.
       def settle_payments
         return settle_grouped_payments if order.grouped?
 
-        if order.gift_card.present? && order.covered_by_store_credit?
-          order.payments.completed.store_credits.each(&:void!)
-        else
-          settle_completed_payments
-          order.payments.incomplete.not_store_credits.each do |payment|
-            # Failed and invalid payments hold nothing to release.
-            next unless payment.can_void?
+        settle_completed_payments
+        order.payments.incomplete.each do |payment|
+          # Failed and invalid payments hold nothing to release.
+          next unless payment.can_void?
 
-            result = Spree.payment_void_workflow.call(payment: payment)
-            raise Spree::Core::GatewayError, result.error.value.to_s if result.failure?
-          end
-          order.payments.store_credits.pending.each(&:void!)
+          result = Spree.payment_void_workflow.call(payment: payment)
+          raise Spree::Core::GatewayError, result.error.value.to_s if result.failure?
         end
       end
 
@@ -215,8 +210,10 @@ module Spree
       #
       # Store credit and gift cards are refunded like any other share rather
       # than voided: a void releases a whole payment, which on a shared one is
-      # the siblings' money too. The credit comes back to the customer either
-      # way, and the refund path is the one that can return a part.
+      # the siblings' money too. The refund path is the one that can return a
+      # part. Their share always comes back, whatever `refund_payments` says,
+      # exactly as the ungrouped path releases them: the money was never
+      # taken from a card, so returning it is a release, not a refund.
       def settle_grouped_payments
         remaining = @amount_to_refund
 
@@ -233,13 +230,20 @@ module Spree
           # authorization is no longer for anything. Under the row's lock, so
           # a dispatch claiming the same share concurrently either draws before
           # the release or finds nothing left.
-          split.with_lock { split.update!(authorized_amount: split.captured_amount) }
+          split.with_lock do
+            undrawn = split.authorized_amount - split.captured_amount
+            split.update!(authorized_amount: split.captured_amount)
+            release_store_credit_share(split.payment, undrawn)
+          end
 
-          # Give money back only when the caller asked for it, and only up to
-          # what they asked for, exactly as the ungrouped path does.
-          next unless refund_payments
+          # Give other money back only when the caller asked for it, and only
+          # up to what they asked for, exactly as the ungrouped path does.
+          released_regardless = split.payment.store_credit? && !refund_payments
+          next unless refund_payments || released_regardless
 
-          refundable = [split.net_captured_amount, remaining].compact.min
+          # Counts refunds still waiting on the provider, which the refund
+          # itself is bounded by.
+          refundable = released_regardless ? split.refundable_amount : [split.refundable_amount, remaining].compact.min
           next if refundable <= 0
 
           result = Spree.refund_create_workflow.call(
@@ -247,8 +251,19 @@ module Spree
           )
           raise Spree::Core::GatewayError, result.error.value.to_s if result.failure?
 
-          remaining -= refundable if remaining
+          remaining -= refundable if remaining && !released_regardless
         end
+      end
+
+      # Store credit holds its authorization itself, so writing the share down
+      # is not enough: this order's part of the hold is released on the store
+      # credit too, leaving the siblings' parts authorized. A gift card gets
+      # that part back.
+      def release_store_credit_share(payment, amount)
+        return unless payment.store_credit? && amount.positive? && payment.response_code.present?
+
+        store_credit = payment.source
+        store_credit.with_lock { store_credit.release_uncaptured(payment.response_code, up_to: amount) }
       end
 
       # Whether a charge against this share is still in flight.

@@ -138,6 +138,26 @@ module Spree
       all_holds(except: except).select { |hold| claimed_by_completion?(hold) }
     end
 
+    # Gives money a placed order took from the card back to it — the order
+    # was cancelled, or the store credit payment made from the card was
+    # voided or refunded. A spent card becomes spendable again: active once
+    # nothing is drawn against it, partially redeemed while something is.
+    #
+    # @param returned_amount [BigDecimal]
+    # @return [void]
+    def return_amount!(returned_amount)
+      with_lock do
+        self.amount_used -= returned_amount
+
+        if redeemed? || partially_redeemed?
+          self.status = amount_used.zero? && amount_authorized.zero? ? 'active' : 'partially_redeemed'
+          self.redeemed_at = nil
+        end
+
+        save!
+      end
+    end
+
     # Checks if the gift card is editable
     # @return [Boolean]
     def editable?

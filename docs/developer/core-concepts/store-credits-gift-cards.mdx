@@ -258,6 +258,14 @@ looks at what is left on the card and marks it partially or fully redeemed
 accordingly. A card can be partially redeemed more than once, and each spend
 publishes its own event.
 
+Money an order took from a card goes back to the card when that order is
+cancelled, or when its gift card payment is voided or refunded. The card's
+`amount_used` drops by that amount. A redeemed or partially redeemed card
+becomes `active` again once nothing is drawn against it, and
+`partially_redeemed` while something still is. The store credit made from the
+card is credited too, but it never adds to the customer's own store credit
+balance, so the money is returned once.
+
 Cancelling is refused once a card has been spent against, so cancellation can
 never take back value a customer has already used.
 
