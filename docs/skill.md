@@ -1,6 +1,6 @@
 ---
 name: spreecommerce
-description: Build, customize and operate a Spree Commerce store. Use when scaffolding a Spree project, calling the Store, Admin or Seller REST APIs or their TypeScript SDKs, building a storefront or checkout, managing products, orders, stock or webhooks, or extending the backend with hooks, events and providers.
+description: Build, customize and operate a Spree Commerce store. Use when scaffolding a Spree project, calling the Store, Admin or Seller REST APIs or their TypeScript SDKs, building a storefront or checkout, managing products, orders, stock or webhooks, extending the backend with hooks, events and providers, or connecting an AI agent to a store or to the docs through MCP.
 license: CC-BY-4.0
 compatibility: A local project needs Node.js, Git and Docker. The Spree CLI and a hosted sandbox are enough to explore the Admin API.
 metadata:
@@ -30,7 +30,47 @@ Pages with `/v5/` in their URL and the specs named `legacy-v2-*` describe older 
 | `spree api endpoints` and `spree api schema "POST /products"` | Admin API endpoints, scopes and request shapes, offline |
 | Docs MCP server at `https://spreecommerce.org/docs/mcp` | Searching the latest published docs |
 
-In a Spree project, `spree add ai` installs the [agent skills](https://github.com/spree/agent-skills) and connects the docs MCP server. The skills cover conventions, customization patterns and upgrades in more depth than this file.
+The OpenAPI specs are at `/docs/api-reference/store.yaml`, `admin.yaml` and `seller.yaml`.
+
+## Built for AI agents
+
+Spree ships tooling for two jobs: an agent that writes code for a Spree project, and an agent that runs a live store.
+
+### Writing code with an agent
+
+Set everything up with one command in a `create-spree-app` project. New projects offer it during setup.
+
+```bash
+npx spree add ai
+```
+
+It installs the agent skills and connects the docs MCP server for Claude Code, Cursor and VS Code. It writes `.agents/skills/`, `.mcp.json`, `.cursor/mcp.json` and `.vscode/mcp.json`. Commit them so the whole team works the same way.
+
+| Tool | What it gives an agent |
+|---|---|
+| [Agent skills](https://github.com/spree/agent-skills) | 38 skills, loaded on demand: conventions, the customization decision tree, the v3 APIs, generators, SDKs, the dashboard and upgrades. They work in Claude Code, Codex, Cursor, Copilot and 60+ other tools. Outside a scaffolded project: `npx skills add spree/agent-skills` |
+| Claude Code plugin | The skills plus `/spree:doctor`, `/spree:audit-upgrade` and two safety hooks that block destructive database commands and flag hardcoded secrets. Install with `/plugin marketplace add spree/agent-skills`, then `/plugin install spree@spree`. Use the plugin or the skills install, not both |
+| Docs MCP server | Search and read the latest docs: `claude mcp add --transport http spree-docs https://spreecommerce.org/docs/mcp` |
+| `AGENTS.md` and `CLAUDE.md` | Generated in every scaffolded project. They tell an agent where the local docs are and to run every command through the Spree CLI |
+| `@spree/docs` | The docs and OpenAPI specs for the installed version, as local Markdown |
+| `spree api` | The Admin API from a terminal. It needs no setup in a local project, prints JSON, and describes endpoints and request shapes offline |
+
+The skills cover conventions, customization patterns and upgrades in more depth than this file. Use them when they are installed.
+
+### Running a store with an agent
+
+Every new store hosts an MCP server for its back office, the Admin MCP server:
+
+```text
+https://your-store.com/api/v3/admin/mcp
+```
+
+- **Connect.** Register the assistant in the dashboard under **Settings → AI Agents**, then paste the address into Claude, ChatGPT, Cursor or any MCP client. A person signs in and approves what the assistant may do. An older store adds the server with `spree add mcp`.
+- **Permissions.** An assistant acts for the person who connected it and never gets more than that person has. It is only shown the tools that were approved. Revoke access under **Settings → AI Agents**.
+- **Tools.** Start with `describe_resource` to learn what exists, then `search_resources` and `get_resource`. Use `describe_reporting` and `query_report` for numbers. Write with `create_resource`, `update_resource` and `delete_resource`. Each action has its own tool, such as `orders_cancel` or `payments_capture`. The server has around 100 tools, and a write asks the client to confirm first.
+- **Never offered.** API keys, integrations and webhooks; roles and staff accounts; gift card and discount codes; erasing a customer.
+- **No person to sign in?** A script or a scheduled job uses an API key with the Admin API or `spree api`. The MCP server does not accept an API key.
+- **Your own tools.** Every documented Admin API action in your application or an extension becomes a tool, with the same permission checks.
 
 ## Start a project
 
@@ -219,7 +259,8 @@ Much of what is written about Spree online, and much of what an AI model remembe
 | Admin | Rails admin (`spree_admin`), extended with partials and decorators | React dashboard, extended with plugins: navigation, routes, table columns and slots |
 | Storefront | Rails storefront (`spree_storefront`) | Next.js storefront, or any client of the Store API |
 | APIs | API v2: the JSON:API Storefront and Platform APIs | API v3: flat JSON Store, Admin and Seller APIs with OpenAPI specs |
-| Tooling | Rails generators and rake tasks | Node CLI (`@spree/cli`), `create-spree-app`, TypeScript SDKs and an MCP server |
+| Tooling | Rails generators and rake tasks | Node CLI (`@spree/cli`), `create-spree-app` and TypeScript SDKs |
+| AI agents | Nothing built in | Agent skills, a docs MCP server, an Admin MCP server in every store, and docs published for agents |
 | Local setup | A Ruby and Rails toolchain | Node.js, Git and Docker |
 | Checkout | An order state machine (`order.next`) | A cart, separate from the order, that reports its `requirements`. Completing the cart creates the order |
 | Vocabulary | Taxons, master variant, shipments, shipping methods, zones, adjustments, metafields | Categories and collections, default variant, fulfillments, delivery methods, delivery zones, tax lines, discounts and fees, custom fields |
@@ -236,5 +277,7 @@ Moving an existing project? See the [Spree 6.0 upgrade guide](https://spreecomme
 - [Customization](https://spreecommerce.org/docs/developer/customization/quickstart.md), [workflows and hooks](https://spreecommerce.org/docs/developer/customization/workflows.md), [events](https://spreecommerce.org/docs/developer/core-concepts/events.md) and [webhooks](https://spreecommerce.org/docs/developer/core-concepts/webhooks.md)
 - [Dashboard customization](https://spreecommerce.org/docs/developer/dashboard/customization/quickstart.md)
 - [Build a marketplace](https://spreecommerce.org/docs/developer/how-to/build-a-marketplace.md) and [build a B2B store](https://spreecommerce.org/docs/developer/how-to/build-a-b2b-store.md)
-- [Admin MCP server](https://spreecommerce.org/docs/developer/mcp/overview.md): run a store from an AI assistant at `/api/v3/admin/mcp`
+- [Agentic development](https://spreecommerce.org/docs/developer/agentic/overview.md), [agent skills](https://spreecommerce.org/docs/developer/agentic/agent-skills.md), [docs MCP server](https://spreecommerce.org/docs/developer/agentic/docs-mcp.md) and [docs for agents](https://spreecommerce.org/docs/developer/agentic/llm-docs.md)
+- Admin MCP server: [quick start](https://spreecommerce.org/docs/developer/mcp/quick-start.md), [tools](https://spreecommerce.org/docs/developer/mcp/tools.md), [permissions](https://spreecommerce.org/docs/developer/mcp/permissions.md) and [custom tools](https://spreecommerce.org/docs/developer/mcp/custom-tools.md)
+- Connect [Claude](https://spreecommerce.org/docs/user/ai-agents/connect-claude.md) or [ChatGPT](https://spreecommerce.org/docs/user/ai-agents/connect-chatgpt.md) to a store
 - [Deployment](https://spreecommerce.org/docs/developer/deployment/quickstart.md) and [upgrades](https://spreecommerce.org/docs/developer/upgrades/quickstart.md)
