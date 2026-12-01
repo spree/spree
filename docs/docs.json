@@ -27,7 +27,21 @@
     "metatags": {
       "og:locale": "en_US",
       "twitter:site": "@spreecommerce"
-    }
+    },
+    "paths": [
+      {
+        "path": "api-reference/storefront",
+        "metatags": {
+          "robots": "noindex"
+        }
+      },
+      {
+        "path": "api-reference/platform",
+        "metatags": {
+          "robots": "noindex"
+        }
+      }
+    ]
   },
   "icons": {
     "library": "lucide"

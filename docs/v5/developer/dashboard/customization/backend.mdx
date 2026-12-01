@@ -5,6 +5,10 @@ description: Talk to your own (or Spree's) Admin API from the dashboard — type
 canonical: "https://spreecommerce.org/docs/developer/dashboard/customization/backend"
 ---
 
+<Warning>
+  This page documents **Spree 5**. Spree 6 is the current version: unless your project runs Spree 5, read [the Spree 6 page for this topic](/developer/dashboard/customization/backend).
+</Warning>
+
 The dashboard never reaches into Rails models or fetches HTML. All data flows through `@spree/admin-sdk` — a typed Admin API client. This page covers the patterns: calling existing endpoints, adding new ones, handling errors, and wrapping it all in React-Query hooks for caching.
 
 ## The `adminClient`

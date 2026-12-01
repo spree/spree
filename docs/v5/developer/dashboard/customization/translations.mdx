@@ -5,6 +5,10 @@ description: Add your own i18n strings to the dashboard so labels, validation me
 canonical: "https://spreecommerce.org/docs/developer/dashboard/customization/translations"
 ---
 
+<Warning>
+  This page documents **Spree 5**. Spree 6 is the current version: unless your project runs Spree 5, read [the Spree 6 page for this topic](/developer/dashboard/customization/translations).
+</Warning>
+
 The dashboard uses [i18next](https://www.i18next.com/) with the `react-i18next` bindings. All strings live in i18next's default `translation` namespace, with every key under a top-level `admin.` prefix (`admin.nav.orders`, `admin.fields.<resource>.<attribute>.label`, …). You register your strings into the same namespace with the same prefix so they look and feel native.
 
 ## Add translations

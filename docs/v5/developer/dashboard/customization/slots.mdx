@@ -5,6 +5,10 @@ description: Inject your own widgets into existing dashboard pages without forki
 canonical: "https://spreecommerce.org/docs/developer/dashboard/customization/slots"
 ---
 
+<Warning>
+  This page documents **Spree 5**. Spree 6 is the current version: unless your project runs Spree 5, read [the Spree 6 page for this topic](/developer/dashboard/customization/slots).
+</Warning>
+
 A slot is a named injection point in a built-in page. Components registered against a slot render inside it, sorted by `position`, gated by an optional `if` predicate. The host page knows nothing about your widget — it just renders `<Slot name="..." context={...} />` and the slot registry handles the rest.
 
 ## Quick example

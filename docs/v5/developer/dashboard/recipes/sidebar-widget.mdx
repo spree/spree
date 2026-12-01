@@ -5,6 +5,10 @@ description: Add an info card to a built-in detail page's sidebar — pulling it
 canonical: "https://spreecommerce.org/docs/developer/dashboard/recipes/sidebar-widget"
 ---
 
+<Warning>
+  This page documents **Spree 5**. Spree 6 is the current version: unless your project runs Spree 5, read [the Spree 6 page for this topic](/developer/dashboard/recipes/sidebar-widget).
+</Warning>
+
 The product, order, and customer detail pages each render a `<Slot>` in their right-hand sidebar — typically named `<resource>.form_sidebar`. Widgets rendered into these slots see the current record and can fetch their own data without disturbing the host page.
 
 This recipe builds a "Loyalty status" card for the customer detail page: read-only, fetches the customer's points + tier, shows a spinner while loading, an empty state when there's no data, and hides itself for staff without the right permission.

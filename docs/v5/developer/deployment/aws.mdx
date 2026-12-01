@@ -5,6 +5,10 @@ description: The simplest production Spree on AWS — one EC2 instance and a man
 canonical: "https://spreecommerce.org/docs/developer/deployment/aws"
 ---
 
+<Warning>
+  This page documents **Spree 5**. Spree 6 is the current version: unless your project runs Spree 5, read [the Spree 6 page for this topic](/developer/deployment/aws).
+</Warning>
+
 The simplest way to run Spree on AWS is the [single-node topology](/v5/developer/deployment/quickstart#single-node-vs-distributed): **one EC2 instance running the Docker image, one RDS database**. No clusters, no load balancers, no task definitions — a complete production store for roughly the cost of a t3.small and a small RDS instance.
 
 Need auto-scaling, zero-downtime deploys, or CI/CD-driven infrastructure? That's the [ECS Fargate guide](/v5/developer/deployment/aws_ecs) — it runs the same Docker image, so you can start here and graduate later without rework.

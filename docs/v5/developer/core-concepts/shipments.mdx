@@ -6,6 +6,10 @@ canonical: "https://spreecommerce.org/docs/v5/developer/core-concepts/shipments"
 
 import { Since } from '/snippets/since.mdx';
 
+<Warning>
+  This page documents **Spree 5**. Spree 6 is the current version: unless your project runs Spree 5, read [the Spree 6 page for this topic](/developer/core-concepts/fulfillments).
+</Warning>
+
 ## Overview
 
 A shipment represents a package being sent to a customer from a [Stock Location](/v5/developer/core-concepts/inventory#stock-locations). Each order can have one or more shipments — Spree automatically splits orders into multiple shipments when items need to ship from different locations or require different shipping methods.

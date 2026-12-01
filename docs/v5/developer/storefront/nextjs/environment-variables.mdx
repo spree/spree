@@ -4,6 +4,10 @@ description: Every environment variable the Spree Next.js Storefront reads, with
 canonical: "https://spreecommerce.org/docs/developer/storefront/nextjs/environment-variables"
 ---
 
+<Warning>
+  This page documents **Spree 5**. Spree 6 is the current version: unless your project runs Spree 5, read [the Spree 6 page for this topic](/developer/storefront/nextjs/environment-variables).
+</Warning>
+
 Configuration lives in `.env.local` (copy `.env.example` to start). Variables **without** a `NEXT_PUBLIC_` prefix are server-side only and never reach the browser; `NEXT_PUBLIC_` variables are inlined into the client bundle at build time, so only put non-secret values there.
 
 ## Required

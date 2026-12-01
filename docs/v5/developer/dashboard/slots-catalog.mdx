@@ -5,6 +5,10 @@ description: Every named slot the dashboard renders today. Each entry lists the 
 canonical: "https://spreecommerce.org/docs/developer/dashboard/slots-catalog"
 ---
 
+<Warning>
+  This page documents **Spree 5**. Spree 6 is the current version: unless your project runs Spree 5, read [the Spree 6 page for this topic](/developer/dashboard/slots-catalog).
+</Warning>
+
 This is the canonical list of slots the dashboard currently exposes. The source of truth is the `<Slot name="…">` call sites in the dashboard source (linked under Reference below); each entry here records the host page, the slot name, and the context your component receives.
 
 If you need a new injection point in a built-in page, open a PR adding `<Slot name="..." context={...} />` and a documentation entry here — that's the contract for new slots.
