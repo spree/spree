@@ -259,7 +259,7 @@ RSpec.describe SpreeAvalara::Client do
       logging_client.company_exists?('DEFAULT')
 
       expect(entries.size).to eq(2)
-      expect(entries).to all(satisfy { |entry| !entry.to_json.include?('2000000000') })
+      expect(entries).to all(satisfy { |entry| entry.to_json.exclude?('2000000000') })
       expect(entries.last[:response].to_json).to include('"companyCode":"DEFAULT"')
     end
 
@@ -270,6 +270,14 @@ RSpec.describe SpreeAvalara::Client do
 
       expect(entries.sole).to include(operation: 'ping', status: 401, request: nil)
       expect(entries.sole[:response].to_json).to include('Authentication Incomplete')
+    end
+
+    it 'records a refusal in a successful answer as an error' do
+      stub_ping(status: 200, body: { error: { message: 'The address value was incomplete.' } }.to_json)
+
+      expect { logging_client.ping }.to raise_error(SpreeAvalara::RequestError)
+
+      expect(entries.sole).to include(operation: 'ping', status: 200, error: 'The address value was incomplete.')
     end
 
     it 'records a network failure with no status' do

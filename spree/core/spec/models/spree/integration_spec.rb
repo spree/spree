@@ -208,8 +208,28 @@ RSpec.describe Spree::Integration, type: :model do
 
       response = integration.logs.sole.response
       expect(response).to include('truncated' => true, 'bytes' => { 'value' => codes }.to_json.bytesize)
-      expect(response['preview'].bytesize).to eq(described_class::LOG_BODY_LIMIT)
+      expect(response.to_json.bytesize).to be <= described_class::LOG_BODY_LIMIT
       expect(response['preview']).to start_with('{"value":[{"taxCode":"PC0"')
+    end
+
+    it 'keeps a body as it was when the call was logged' do
+      request = { 'code' => 'R1', 'lines' => [{ 'amount' => 10 }] }
+
+      ApplicationRecord.transaction do
+        integration.log_call(**entry, request: request)
+        request['code'] = 'R2'
+        request['lines'].first['amount'] = 20
+      end
+
+      expect(integration.logs.sole.request).to eq('code' => 'R1', 'lines' => [{ 'amount' => 10 }])
+    end
+
+    it 'keeps a cut body within the limit once encoded' do
+      quotes = '"' * (described_class::LOG_BODY_LIMIT / 2)
+
+      integration.log_call(**entry, response: { 'value' => quotes })
+
+      expect(integration.logs.sole.response.to_json.bytesize).to be <= described_class::LOG_BODY_LIMIT
     end
 
     it 'records a call with no duration as taking none' do

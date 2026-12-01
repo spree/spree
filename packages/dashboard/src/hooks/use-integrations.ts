@@ -11,6 +11,7 @@ import {
 } from '@spree/dashboard-core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import i18n from 'i18next'
+import { useCallback } from 'react'
 
 /** Integrations connected to the current store, with secrets masked. */
 export function useIntegrations() {
@@ -105,6 +106,15 @@ export function useRecentIntegrationLogs(id: string) {
     queryKey: useResourceKey('integrations', id, 'logs', 'recent'),
     queryFn: () => adminClient.integrations.logs.list(id, { limit: RECENT_LOG_COUNT }),
   })
+}
+
+/** The call log page's list request, for its table to page, sort and filter. */
+export function useIntegrationLogsFetcher(id: string) {
+  return useCallback(
+    (params: Parameters<typeof adminClient.integrations.logs.list>[1]) =>
+      adminClient.integrations.logs.list(id, params),
+    [id],
+  )
 }
 
 /** One recorded call, with its request and response. */

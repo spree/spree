@@ -10,9 +10,11 @@ module Spree
                    group: [:string, nullable: true],
                    active: :boolean,
                    preferences: 'Record<string, unknown>',
-                   call_log_count: [:number, nullable: true, comment: 'Calls in its call log; null when its type keeps none'],
-                   failed_call_log_count: [:number, nullable: true,
-                                           comment: 'Logged calls the service refused or nothing answered; null when its type keeps none']
+                   call_log_count: [:number, nullable: true, optional: true,
+                                             comment: 'Calls in its call log; null when its type keeps none. Only when one integration is fetched'],
+                   failed_call_log_count: [:number, nullable: true, optional: true,
+                                                    comment: 'Logged calls the service refused or nothing answered; null when its type keeps none. ' \
+                                                             'Only when one integration is fetched']
 
           attributes :name, :active,
                      created_at: :iso8601, updated_at: :iso8601
@@ -27,11 +29,12 @@ module Spree
 
           attribute :preferences, &:serialized_preferences
 
-          attribute :call_log_count do |integration|
+          # Two counts per record, so only for one integration, never a list.
+          attribute :call_log_count, if: proc { params[:with_call_log_counts] } do |integration|
             integration.logs.count if integration.class.call_log?
           end
 
-          attribute :failed_call_log_count do |integration|
+          attribute :failed_call_log_count, if: proc { params[:with_call_log_counts] } do |integration|
             integration.logs.failed.count if integration.class.call_log?
           end
         end

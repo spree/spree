@@ -142,7 +142,10 @@ RSpec.describe 'Admin Integrations API', type: :request, swagger_doc: 'api-refer
       tags 'Integrations'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
-      description "Runs a live connection check against the provider. It saves no settings, though a type with a call log records the check's calls; a failed check reports the seller error message."
+      description <<~DESC
+        Runs a live connection check against the provider. It saves no settings, though a type with a
+        call log records the check's calls; a failed check reports the seller error message.
+      DESC
       admin_scope :write, :integrations
 
       admin_sdk_example 'integrations/test'

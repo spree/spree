@@ -2869,6 +2869,7 @@
         "help": "Mọi lệnh gọi đến dịch vụ khi bật ghi nhật ký, mới nhất trước. Mục nhập bị xóa sau 30 ngày theo mặc định.",
         "load_failed": "Không thể tải nhật ký cuộc gọi",
         "bodies_hidden": "Vai trò của bạn không thể xem yêu cầu và phản hồi của cuộc gọi này. Chúng chứa dữ liệu đã gửi tới dịch vụ, chẳng hạn địa chỉ đơn hàng.",
+        "call_load_failed": "Không thể tải cuộc gọi này",
         "metric_calls": "Cuộc gọi",
         "metric_failure_rate": "Tỷ lệ lỗi",
         "no_answer": "Không có phản hồi",

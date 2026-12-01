@@ -47,7 +47,10 @@ RSpec.describe 'Admin Integration Logs API', type: :request, swagger_doc: 'api-r
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
       parameter name: :Authorization, in: :header, type: :string, required: true
       parameter name: :integration_id, in: :path, type: :string, required: true
-      filter_parameters_for(scopes: { failed: 'true for calls the service refused (status 400 or above) or that nothing answered; false for the rest.' })
+      filter_parameters_for(scopes: {
+        failed: 'true for calls the service refused (status 400 or above, or an error in its answer) ' \
+                'or that nothing answered; false for the rest.'
+      })
 
       response '200', 'call logs found' do
         let(:integration_id) { integration.prefixed_id }
@@ -61,7 +64,7 @@ RSpec.describe 'Admin Integration Logs API', type: :request, swagger_doc: 'api-r
 
         run_test! do |response|
           data = JSON.parse(response.body)['data']
-          expect(data.map { |entry| entry['operation'] }).to eq(%w[resolve_address create_transaction])
+          expect(data.pluck('operation')).to eq(%w[resolve_address create_transaction])
           expect(data.first).to include('status' => nil, 'error' => 'Faraday::TimeoutError')
           expect(data.last).to include('status' => 201)
           expect(data.last).not_to include('request', 'response')
@@ -80,7 +83,7 @@ RSpec.describe 'Admin Integration Logs API', type: :request, swagger_doc: 'api-r
         end
 
         run_test! do |response|
-          expect(JSON.parse(response.body)['data'].map { |entry| entry['status'] }).to eq([nil, 400])
+          expect(JSON.parse(response.body)['data'].pluck('status')).to eq([nil, 400])
         end
       end
 
@@ -96,7 +99,7 @@ RSpec.describe 'Admin Integration Logs API', type: :request, swagger_doc: 'api-r
         end
 
         run_test! do |response|
-          expect(JSON.parse(response.body)['data'].map { |entry| entry['status'] }).to eq([201])
+          expect(JSON.parse(response.body)['data'].pluck('status')).to eq([201])
         end
       end
 
@@ -125,7 +128,12 @@ RSpec.describe 'Admin Integration Logs API', type: :request, swagger_doc: 'api-r
       tags 'Integrations'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
-      description "One call an integration made to its service, with the request and response bodies it recorded. The bodies carry what the service was sent, such as an order's addresses, so they are included only for a caller who also holds the permission the integration names for them (`read_orders` unless the integration says otherwise)."
+      description <<~DESC
+        One call an integration made to its service, with the request and response bodies it recorded.
+        The bodies carry what the service was sent, such as an order's addresses, so they are included
+        only for a caller who also holds the permission the integration names for them (`read_orders`
+        unless the integration says otherwise).
+      DESC
       admin_scope :read, :integrations
 
       admin_sdk_example 'integrations/logs/get'

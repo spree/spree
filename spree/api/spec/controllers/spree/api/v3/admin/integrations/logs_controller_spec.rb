@@ -43,7 +43,13 @@ RSpec.describe Spree::Api::V3::Admin::Integrations::LogsController, type: :contr
       get :index, params: { integration_id: integration.prefixed_id }, as: :json
 
       expect(response).to have_http_status(:ok)
-      expect(JSON.parse(response.body)['data'].pluck('id')).to eq([log.prefixed_id])
+      expect(response.parsed_body['data'].pluck('id')).to eq([log.prefixed_id])
+    end
+
+    it_behaves_like 'a list without N+1 queries' do
+      subject { get :index, params: { integration_id: integration.prefixed_id }, as: :json }
+
+      before { Spree::IntegrationLog.create!(integration: integration, operation: 'ping', status: 200, duration_ms: 5) }
     end
 
     # The bodies carry what the service was sent, such as an order's addresses.
@@ -51,7 +57,7 @@ RSpec.describe Spree::Api::V3::Admin::Integrations::LogsController, type: :contr
       get :show, params: { integration_id: integration.prefixed_id, id: log.prefixed_id }, as: :json
 
       expect(response).to have_http_status(:ok)
-      body = JSON.parse(response.body)
+      body = response.parsed_body
       expect(body).to include('id' => log.prefixed_id, 'status' => 200)
       expect(body).not_to include('request', 'response')
     end
@@ -64,7 +70,7 @@ RSpec.describe Spree::Api::V3::Admin::Integrations::LogsController, type: :contr
       get :show, params: { integration_id: integration.prefixed_id, id: log.prefixed_id }, as: :json
 
       expect(response).to have_http_status(:ok)
-      expect(JSON.parse(response.body)).to include('request' => { 'lines' => 1 }, 'response' => { 'tax' => 1 })
+      expect(response.parsed_body).to include('request' => { 'lines' => 1 }, 'response' => { 'tax' => 1 })
     end
   end
 
@@ -76,7 +82,7 @@ RSpec.describe Spree::Api::V3::Admin::Integrations::LogsController, type: :contr
     it 'shows them only to a holder of that one' do
       get :show, params: { integration_id: integration.prefixed_id, id: log.prefixed_id }, as: :json
 
-      expect(JSON.parse(response.body)).not_to include('request')
+      expect(response.parsed_body).not_to include('request')
     end
   end
 

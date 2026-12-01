@@ -1,4 +1,4 @@
-import { RelativeTime, Skeleton, StatusBadge } from '@spree/dashboard-ui'
+import { ErrorState, RelativeTime, Skeleton, StatusBadge } from '@spree/dashboard-ui'
 import { Link, useParams } from '@tanstack/react-router'
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -15,7 +15,7 @@ export function IntegrationLogs({ integrationId }: { integrationId: string }) {
   const { t } = useTranslation()
   const headingId = useId()
   const { storeId } = useParams({ strict: false }) as { storeId: string }
-  const { data, isLoading } = useRecentIntegrationLogs(integrationId)
+  const { data, isLoading, error, refetch } = useRecentIntegrationLogs(integrationId)
   const logs = data?.data ?? []
 
   return (
@@ -40,6 +40,12 @@ export function IntegrationLogs({ integrationId }: { integrationId: string }) {
 
       {isLoading ? (
         <Skeleton className="h-24 w-full" />
+      ) : !data ? (
+        <ErrorState
+          title={t('admin.integrations.logs.load_failed')}
+          error={error}
+          onRetry={() => refetch()}
+        />
       ) : logs.length === 0 ? (
         <p className="text-muted-foreground text-base">{t('admin.integrations.logs.empty')}</p>
       ) : (

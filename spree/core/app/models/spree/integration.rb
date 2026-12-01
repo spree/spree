@@ -192,7 +192,8 @@ module Spree
     # @param duration_ms [Integer]
     # @param request [Hash, Array, String, nil] the body sent
     # @param response [Hash, Array, String, nil] the body received
-    # @param error [String, nil] what failed when nothing answered
+    # @param error [String, nil] what failed: the network error when nothing
+    #   answered, or the refusal in an answer whose status said success
     # @return [void]
     def log_call(operation:, status:, duration_ms:, request:, response:, error: nil)
       attributes = {
@@ -206,9 +207,9 @@ module Spree
       # calls while validating, before a new integration is inserted. One
       # that was never saved has nowhere to keep them.
       after_transaction { write_log(attributes) if persisted? }
-    rescue StandardError => error
+    rescue StandardError => e
       # A body that cannot be encoded, for one.
-      report_log_failure(error)
+      report_log_failure(e)
     end
 
     private
@@ -228,20 +229,30 @@ module Spree
       transaction.after_rollback(&rerun)
     end
 
-    # A body past the limit is kept as the start of its JSON, marked as cut.
+    # A copy taken now, since the row is written later and the caller may
+    # change the body meanwhile. One past the limit is kept as the start of
+    # its JSON, marked as cut, and cut further until its own encoding fits:
+    # escaping can at most double the preview, so half the excess goes each time.
     def loggable_body(body)
       return body if body.nil?
 
       json = body.to_json
-      return body if json.bytesize <= LOG_BODY_LIMIT
+      return JSON.parse(json) if json.bytesize <= LOG_BODY_LIMIT
 
-      { 'truncated' => true, 'bytes' => json.bytesize, 'preview' => json.byteslice(0, LOG_BODY_LIMIT).scrub('') }
+      preview = json.byteslice(0, LOG_BODY_LIMIT)
+      loop do
+        truncated = { 'truncated' => true, 'bytes' => json.bytesize, 'preview' => preview.scrub('') }
+        excess = truncated.to_json.bytesize - LOG_BODY_LIMIT
+        return truncated if excess <= 0
+
+        preview = preview.byteslice(0, [preview.bytesize - ((excess + 1) / 2), 0].max)
+      end
     end
 
     def write_log(attributes)
       Spree::IntegrationLog.create!(attributes.merge(integration: self))
-    rescue StandardError => error
-      report_log_failure(error)
+    rescue StandardError => e
+      report_log_failure(e)
     end
 
     def report_log_failure(error)

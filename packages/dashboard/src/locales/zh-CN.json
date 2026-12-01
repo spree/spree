@@ -2864,6 +2864,7 @@
         "help": "开启日志记录期间对该服务的每次调用，按时间从新到旧排列。条目默认在 30 天后删除。",
         "load_failed": "无法加载调用日志",
         "bodies_hidden": "你的角色无法查看此次调用的请求和响应，因为其中包含发送给服务的数据，例如订单地址。",
+        "call_load_failed": "无法加载此次调用",
         "metric_calls": "调用",
         "metric_failure_rate": "失败率",
         "no_answer": "无响应",

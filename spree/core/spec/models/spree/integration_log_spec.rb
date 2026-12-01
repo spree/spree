@@ -29,6 +29,14 @@ RSpec.describe Spree::IntegrationLog, type: :model do
     expect(described_class.failed).not_to include(ok)
   end
 
+  it 'counts a refusal in a successful answer as failed' do
+    ok = create(:integration_log, integration: integration, status: 200)
+    refused = create(:integration_log, integration: integration, status: 200, error: 'Address is incomplete')
+
+    expect(described_class.ransack(failed: 'true').result).to contain_exactly(refused)
+    expect(described_class.ransack(failed: 'false').result).to contain_exactly(ok)
+  end
+
   it 'filters either side through Ransack' do
     ok = create(:integration_log, integration: integration, status: 201)
     refused = create(:integration_log, integration: integration, status: 400)

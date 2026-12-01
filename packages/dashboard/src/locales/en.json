@@ -2869,6 +2869,7 @@
         "help": "Every call to the service while logging is on, newest first. Entries are deleted after 30 days by default.",
         "load_failed": "Couldn't load the call log",
         "bodies_hidden": "Your role can't see this call's request and response. They hold what the service was sent, such as order addresses.",
+        "call_load_failed": "Couldn't load this call",
         "metric_calls": "Calls",
         "metric_failure_rate": "Failure rate",
         "no_answer": "No answer",

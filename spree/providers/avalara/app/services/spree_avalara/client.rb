@@ -205,7 +205,7 @@ module SpreeAvalara
         raise RequestError.new(error.message, status: nil, details: nil)
       end
 
-      log_call(operation, payload, started, status: response.status, response: response.body)
+      log_call(operation, payload, started, status: response.status, response: response.body, error: refusal(response))
       interpret(response)
     end
 
@@ -242,6 +242,16 @@ module SpreeAvalara
       return body if status.to_i.between?(200, 299) && details.blank?
 
       raise RequestError.new(failure_message(status, details), status: status, details: details)
+    end
+
+    # The message of a refusal an answer reports in its body under a success
+    # status, so the call log counts it as failed; a failure status says so
+    # itself.
+    def refusal(response)
+      details = response.body.is_a?(Hash) ? response.body['error'] : nil
+      return if details.blank? || !response.status.to_i.between?(200, 299)
+
+      failure_message(response.status, details)
     end
 
     def failure_message(status, details)

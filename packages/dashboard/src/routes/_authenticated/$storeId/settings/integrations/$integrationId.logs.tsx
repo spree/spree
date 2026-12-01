@@ -1,6 +1,5 @@
 import type { Integration, IntegrationLog } from '@spree/admin-sdk'
 import {
-  adminClient,
   PageHeader,
   type ResourceSearch,
   ResourceTable,
@@ -29,7 +28,11 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { lazy, type ReactNode, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod/v4'
-import { useIntegration, useIntegrationLog } from '../../../../../hooks/use-integrations'
+import {
+  useIntegration,
+  useIntegrationLog,
+  useIntegrationLogsFetcher,
+} from '../../../../../hooks/use-integrations'
 import { callOutcome, isFailedCall } from '../../../../../tables/integration-logs'
 
 // The JSON viewer is ~30 KB gzip; it only matters once a call is opened.
@@ -157,6 +160,7 @@ function CallLogTable({
   // The operation cell carries `data-integration-log-id`; bridging here keeps
   // the cells free of handlers and survives paging.
   useRowClickBridge('data-integration-log-id', onSelect)
+  const fetchLogs = useIntegrationLogsFetcher(integrationId)
 
   return (
     <ResourceTable<IntegrationLog>
@@ -164,7 +168,7 @@ function CallLogTable({
       tableKey="integration-logs"
       // Prefixed by store, this matches what Test connection invalidates.
       queryKey={['integrations', integrationId, 'logs']}
-      queryFn={(params) => adminClient.integrations.logs.list(integrationId, params)}
+      queryFn={fetchLogs}
       searchParams={searchParams}
     />
   )
@@ -180,7 +184,7 @@ function CallDetailSheet({
   onOpenChange: (open: boolean) => void
 }) {
   const { t } = useTranslation()
-  const { data: log, isLoading } = useIntegrationLog(integrationId, logId)
+  const { data: log, isLoading, error, refetch } = useIntegrationLog(integrationId, logId)
 
   return (
     <Sheet open onOpenChange={onOpenChange}>
@@ -189,8 +193,15 @@ function CallDetailSheet({
           <SheetTitle>{t('admin.integrations.logs.detail_title')}</SheetTitle>
         </SheetHeader>
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
-          {isLoading || !log ? (
+          {isLoading ? (
             <Skeleton className="h-40 w-full" />
+          ) : !log ? (
+            // A bookmarked call may have been purged since.
+            <ErrorState
+              title={t('admin.integrations.logs.call_load_failed')}
+              error={error}
+              onRetry={() => refetch()}
+            />
           ) : (
             <>
               <Card>

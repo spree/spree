@@ -60,6 +60,11 @@ module Spree
             Spree.api.admin_integration_serializer
           end
 
+          # The call log counts cost two queries a record, so a list leaves them out.
+          def serializer_params
+            super.merge(with_call_log_counts: action_name == 'show')
+          end
+
           def permitted_params
             params.permit(*permitted_attributes)
           end

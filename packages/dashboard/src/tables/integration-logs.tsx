@@ -4,9 +4,9 @@ import { RelativeTime, StatusBadge } from '@spree/dashboard-ui'
 import { ListIcon } from '@spree/dashboard-ui/icons'
 import i18n from 'i18next'
 
-/** A call the service refused, or one nothing answered: the API's `failed` rule. */
-export function isFailedCall(log: Pick<IntegrationLog, 'status'>) {
-  return log.status === null || log.status >= 400
+/** A call the service refused, by status or by an error in its answer, or one nothing answered: the API's `failed` rule. */
+export function isFailedCall(log: Pick<IntegrationLog, 'status' | 'error'>) {
+  return log.status === null || log.status >= 400 || log.error !== null
 }
 
 /** The call's status code, or what failed when nothing answered. */

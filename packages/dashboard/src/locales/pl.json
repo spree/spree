@@ -2887,6 +2887,7 @@
         "help": "Każde wywołanie usługi przy włączonym logowaniu, od najnowszych. Wpisy są domyślnie usuwane po 30 dniach.",
         "load_failed": "Nie udało się wczytać dziennika wywołań",
         "bodies_hidden": "Twoja rola nie pozwala zobaczyć żądania i odpowiedzi tego wywołania. Zawierają one dane wysłane do usługi, np. adresy zamówień.",
+        "call_load_failed": "Nie udało się wczytać tego wywołania",
         "metric_calls": "Wywołania",
         "metric_failure_rate": "Odsetek błędów",
         "no_answer": "Brak odpowiedzi",

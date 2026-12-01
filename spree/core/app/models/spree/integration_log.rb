@@ -10,13 +10,13 @@ module Spree
     validates :operation, presence: true
 
     scope :newest_first, -> { order(created_at: :desc, id: :desc) }
-    # A call the service refused, or one nothing answered. Two-state (see
-    # Spree::Base.ransack_flag): the false side is the calls it answered
-    # below 400.
+    # A call the service refused, by status or by an error in its answer, or
+    # one nothing answered. Two-state (see Spree::Base.ransack_flag): the
+    # false side is the calls answered below 400 with no error.
     scope :failed, lambda { |*values|
       case Spree::Base.ransack_flag(*values)
-      when true then where(status: nil).or(where(status: 400..))
-      when false then where(status: ...400)
+      when true then where(status: nil).or(where(status: 400..)).or(where.not(error: nil))
+      when false then where(status: ...400, error: nil)
       else all
       end
     }

@@ -170,6 +170,25 @@ test.describe('integration call log', () => {
     await expect(sheet.getByText('Faraday::TimeoutError')).toBeVisible()
   })
 
+  test('offers a retry when a call or the preview cannot be loaded', async ({ page }) => {
+    await answerIntegrations(page)
+    const creds = await login(page)
+
+    // A bookmarked call that has since been purged answers 404.
+    await page.goto(`${INTEGRATIONS_PATH(creds.store_id)}/${LOGGED.id}/logs?log=intlog_gone`)
+    const sheet = page.getByRole('dialog')
+    await expect(sheet.getByText(/couldn't load this call/i)).toBeVisible({ timeout: 15_000 })
+    await expect(sheet.getByRole('button', { name: /retry|try again/i })).toBeVisible()
+
+    await page.route(`**/api/v3/admin/integrations/${LOGGED.id}/logs?*limit=5*`, (route) =>
+      route.fulfill({ status: 500, json: { error: { code: 'server_error', message: 'Boom' } } }),
+    )
+    await page.goto(INTEGRATIONS_PATH(creds.store_id))
+    const log = (await openSheet(page, LOGGED.name)).getByRole('region', { name: /^call log$/i })
+    await expect(log.getByText(/couldn't load the call log/i)).toBeVisible({ timeout: 15_000 })
+    await expect(log.getByText(/no calls recorded/i)).toHaveCount(0)
+  })
+
   test('says why a call opens without its request and response', async ({ page }) => {
     await answerIntegrations(page)
     // The API leaves the bodies out for a role without the permission they need.
