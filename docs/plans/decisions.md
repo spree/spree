@@ -6977,7 +6977,7 @@ through `has_status` (`draft`, `proposed`, `active`, `rejected`,
 workflows, and `auto_approve_seller_offers` beside
 `auto_approve_seller_products`. The trail goes on `Spree::ProductSubmission`
 with a nullable `variant_id`, not a second table copying it column for
-column. **Every variant gets the status**, backfilled `active` by a 5.6→6.0
+column. **Every variant gets the status**, backfilled `active` by a 6.0→6.1
 upgrade step — a nullable "nil means first-party" column would have given
 every `has_status` scope two meanings, and a status on a first-party row is
 the per-variant draft/archive the catalog wanted anyway. Consequence for

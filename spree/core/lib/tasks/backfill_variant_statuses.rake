@@ -1,11 +1,11 @@
 namespace :spree do
   namespace :upgrade do
     desc <<~DESC
-      Fills in the new status column on variants that predate it (Spree 6.0),
+      Fills in the new status column on variants that predate it (Spree 6.1),
       setting every one to `active`. Idempotent — rows that already carry a
       status are skipped, so an interrupted run resumes for free.
 
-      Spree 6.0 gives a variant its own review lifecycle so a seller's offer on
+      Spree 6.1 gives a variant its own review lifecycle so a seller's offer on
       a shared master-catalog product can be submitted, approved and sent back
       (docs/plans/6.0-seller-master-catalog-listings.md). Every variant that
       existed before that was on sale, so `active` is what they were.
