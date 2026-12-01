@@ -176,8 +176,7 @@ async function confirmStep(message: string, flags: UpgradeFlags): Promise<boolea
  * Spree release that has one: the Dockerfile and the development compose file
  * are replaced with the stock ones. It asks first, with "no" as the default,
  * because changes the project made to those files are not kept, and `--yes`
- * never replaces them. A project already on the base image has its tag moved
- * when it reaches a newer Spree major.
+ * never replaces them. A project already on the base image is left alone.
  */
 export async function moveToBaseImage(
   projectDir: string,
@@ -192,29 +191,24 @@ export async function moveToBaseImage(
 
   const files = move.writes.map(({ file }) => path.relative(projectDir, file)).join(', ')
   const guide = pc.cyan('https://spreecommerce.org/docs/developer/deployment/docker')
-  if (move.lineOnly) {
-    const question = `Point your Docker build at the Spree base image for Spree ${baseLine}? Rewrites ${files}.`
-    if (!(await confirmStep(question, flags))) return
-  } else {
-    if (flags.yes) {
-      p.log.info(
-        `Your Docker build can move onto the Spree base image, which gets security fixes by rebuilding. ` +
-          `${pc.bold('--yes')} does not replace your files: run ${pc.bold('spree upgrade')} without it, or see ${guide}.`,
-      )
-      return
-    }
-    const replace = await p.confirm({
-      message: `Replace ${files} with the stock ones on the Spree base image, so your image gets security fixes by rebuilding? Changes you made to them are not kept.`,
-      initialValue: false,
-    })
-    if (p.isCancel(replace)) {
-      p.cancel('Upgrade aborted.')
-      process.exit(0)
-    }
-    if (!replace) {
-      p.log.info(`Leaving the Docker build as it is. To move it by hand, see ${guide}.`)
-      return
-    }
+  if (flags.yes) {
+    p.log.info(
+      `Your Docker build can move onto the Spree base image, which gets security fixes by rebuilding. ` +
+        `${pc.bold('--yes')} does not replace your files: run ${pc.bold('spree upgrade')} without it, or see ${guide}.`,
+    )
+    return
+  }
+  const replace = await p.confirm({
+    message: `Replace ${files} with the stock ones on the Spree base image, so your image gets security fixes by rebuilding? Changes you made to them are not kept.`,
+    initialValue: false,
+  })
+  if (p.isCancel(replace)) {
+    p.cancel('Upgrade aborted.')
+    process.exit(0)
+  }
+  if (!replace) {
+    p.log.info(`Leaving the Docker build as it is. To move it by hand, see ${guide}.`)
+    return
   }
 
   for (const { file, content } of move.writes) fs.writeFileSync(file, content)
