@@ -7,7 +7,7 @@ This directory defines `ghcr.io/spree/spree-base`, the image every Spree project
 | `base/Dockerfile` | The base image: a `runtime` target and a `build` target |
 | `base/bin/spree-entrypoint` | The entrypoint of both |
 | `base/bin/spree-image-build` | The build script shipped in the build variant |
-| `base/lines.json` | The Spree majors whose base image is rebuilt, one entry each, with the Ruby and Node version and the git refs it is built from |
+| `base/lines.json` | The Spree majors whose base image is rebuilt, one entry each, with the Ruby and Node version and the git ref it is built from |
 | `project/Dockerfile` | The Dockerfile a project uses. spree-starter ships a copy, and `spree upgrade` writes it |
 
 ## The contract
@@ -31,7 +31,7 @@ A project then builds against the local images with `docker build . -f server/Do
 
 ## Publishing
 
-`.github/workflows/base-image.yml` builds every entry in `base/lines.json` weekly and when this directory changes. For each entry and architecture it builds both variants, builds a stock Spree image from `spree/spree-starter` on top, boots it, and checks that it stays up for half a minute. Only when every build passes does it move the major's tag (`6`, `6-build`), add dated tags (`6-202611160323`, `6-202611160323-build`) and attach a build provenance attestation. A pull request runs the same builds and publishes nothing.
+`.github/workflows/base-image.yml` builds every entry in `base/lines.json` weekly and when this directory changes. For each entry and architecture it builds both variants, builds a stock Spree image on top from the newest `spree/spree-starter` release of that major, boots it, and checks that it stays up for half a minute. It boots a release, not the starter's `main`, so an unreleased starter commit cannot stop a rebuild; a major with no release yet is booted from `main`. Only when every build passes does it move the major's tag (`6`, `6-build`), add dated tags (`6-202611160323`, `6-202611160323-build`) and attach a build provenance attestation. A pull request runs the same builds and publishes nothing.
 
 There is one base image per Spree major, not per minor: `spree-base:6` serves every 6.x release, and it is built from `main` while `main` is on Spree 6. A fix to this directory therefore lands once, on `main`, and a project whose Spree gems come from `main` builds on the same image. The Ruby minor and the Node major of an entry do not change during the major.
 
