@@ -183,6 +183,76 @@ RSpec.describe 'Admin Variants API', type: :request, swagger_doc: 'api-reference
     end
   end
 
+  path '/api/v3/admin/products/{product_id}/variants/{id}/approve' do
+    parameter name: :product_id, in: :path, type: :string, required: true, description: 'Product ID'
+    parameter name: :id, in: :path, type: :string, required: true, description: 'Variant ID'
+
+    let(:seller) { create(:seller, :approved, store: store) }
+    let(:offer) { create(:variant, product: product, seller: seller, status: 'proposed') }
+    let(:product_id) { product.prefixed_id }
+    let(:id) { offer.prefixed_id }
+
+    patch "Approve a seller's offer" do
+      tags 'Variants'
+      admin_operation :write, :products, description: <<~DESC
+        Puts an offer a seller submitted for review on sale, and closes the
+        submission. Only an offer awaiting review can be approved. The `note`
+        is shown to the seller.
+      DESC
+      admin_sdk_example 'variants/approve'
+      request_body_for
+
+      response '200', 'offer approved' do
+        let(:body) { { note: 'Welcome aboard' } }
+
+        schema '$ref' => '#/components/schemas/Variant'
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['status']).to eq('active')
+        end
+      end
+
+      response '422', 'the offer is not awaiting review' do
+        let(:id) { variant.prefixed_id }
+        let(:body) { {} }
+
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        run_test!
+      end
+    end
+  end
+
+  path '/api/v3/admin/products/{product_id}/variants/{id}/reject' do
+    parameter name: :product_id, in: :path, type: :string, required: true, description: 'Product ID'
+    parameter name: :id, in: :path, type: :string, required: true, description: 'Variant ID'
+
+    let(:seller) { create(:seller, :approved, store: store) }
+    let(:offer) { create(:variant, product: product, seller: seller, status: 'proposed') }
+    let(:product_id) { product.prefixed_id }
+    let(:id) { offer.prefixed_id }
+
+    patch "Reject a seller's offer" do
+      tags 'Variants'
+      admin_operation :write, :products, description: <<~DESC
+        Turns down an offer a seller submitted for review. The `reason` is sent
+        back to the seller, who can change the offer and submit it again.
+      DESC
+      admin_sdk_example 'variants/reject'
+      request_body_for
+
+      response '200', 'offer rejected' do
+        let(:body) { { reason: 'The price is above the marketplace limit' } }
+
+        schema '$ref' => '#/components/schemas/Variant'
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['status']).to eq('rejected')
+        end
+      end
+    end
+  end
+
   path '/api/v3/admin/variants' do
     get 'List variants' do
       tags 'Variants'

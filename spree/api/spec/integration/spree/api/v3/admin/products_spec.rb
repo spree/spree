@@ -520,6 +520,58 @@ RSpec.describe 'Admin Products API', type: :request, swagger_doc: 'api-reference
     end
   end
 
+  path '/api/v3/admin/products/bulk_open_to_sellers' do
+    post 'Bulk-open products to seller offers' do
+      tags 'Products'
+      admin_operation :write, :products, description: <<~DESC
+        Lets sellers list their own offers against each product in `ids`. Only
+        the marketplace's own products can be opened: products a seller owns
+        are left as they are and counted in `skipped_seller_owned_count`.
+      DESC
+      admin_sdk_example 'products/bulk-open-to-sellers'
+      request_body_for
+
+      response '200', 'products opened to sellers' do
+        let(:seller_product) { create(:product, store: store, seller: create(:seller, store: store)) }
+        let(:body) { { ids: [product.prefixed_id, seller_product.prefixed_id] } }
+
+        schema '$ref' => '#/components/schemas/BulkProductResult'
+
+        run_test! do |response|
+          data = JSON.parse(response.body)
+          expect(data).to eq('product_count' => 1, 'open_to_sellers' => true, 'skipped_seller_owned_count' => 1)
+          expect(product.reload.open_to_sellers).to be(true)
+          expect(seller_product.reload.open_to_sellers).to be(false)
+        end
+      end
+    end
+  end
+
+  path '/api/v3/admin/products/bulk_close_to_sellers' do
+    post 'Bulk-close products to seller offers' do
+      tags 'Products'
+      admin_operation :write, :products, description: <<~DESC
+        Stops sellers listing new offers against each product in `ids`. Offers
+        already listed stay: withdrawing one is a review decision.
+      DESC
+      admin_sdk_example 'products/bulk-close-to-sellers'
+      request_body_for
+
+      response '200', 'products closed to sellers' do
+        let(:body) { { ids: [product.prefixed_id] } }
+
+        before { product.update!(open_to_sellers: true) }
+
+        schema '$ref' => '#/components/schemas/BulkProductResult'
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)).to eq('product_count' => 1, 'open_to_sellers' => false)
+          expect(product.reload.open_to_sellers).to be(false)
+        end
+      end
+    end
+  end
+
   path '/api/v3/admin/products/bulk_add_tags' do
     post 'Bulk-add tags to products' do
       tags 'Products'

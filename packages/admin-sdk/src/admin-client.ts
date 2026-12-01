@@ -523,6 +523,7 @@ import type {
   ProductBulkChannelsParams,
   ProductBulkCollectionsParams,
   ProductBulkDestroyParams,
+  ProductBulkOpenToSellersParams,
   ProductBulkStatusParams,
   ProductCreateParams,
   ProductMembershipRepositionParams,
@@ -603,7 +604,9 @@ import type {
   TaxRateCreateParams,
   TaxRateUpdateParams,
   TrackingCarrierOption,
+  VariantApproveParams,
   VariantCreateParams,
+  VariantRejectParams,
   VariantSalesContextParams,
   VariantUpdateParams,
   WebhookEndpointCreateParams,
@@ -1476,26 +1479,20 @@ export class AdminClient {
      * a seller owns outright are reported as skipped.
      */
     bulkOpenToSellers: (
-      params: { ids: string[] },
+      params: ProductBulkOpenToSellersParams,
       options?: RequestOptions,
-    ): Promise<{
-      product_count: number
-      open_to_sellers: boolean
-      skipped_seller_owned_count?: number
-    }> => this.request('POST', '/products/bulk_open_to_sellers', { ...options, body: params }),
+    ): Promise<BulkProductResult> =>
+      this.request('POST', '/products/bulk_open_to_sellers', { ...options, body: params }),
 
     /**
      * Close them again. Offers already on a product stay — withdrawing one is
      * a review decision, not a side effect of this.
      */
     bulkCloseToSellers: (
-      params: { ids: string[] },
+      params: ProductBulkOpenToSellersParams,
       options?: RequestOptions,
-    ): Promise<{
-      product_count: number
-      open_to_sellers: boolean
-      skipped_seller_owned_count?: number
-    }> => this.request('POST', '/products/bulk_close_to_sellers', { ...options, body: params }),
+    ): Promise<BulkProductResult> =>
+      this.request('POST', '/products/bulk_close_to_sellers', { ...options, body: params }),
 
     /** Attach every product in `ids` to every category in `category_ids`. */
     bulkAddToCategories: (
@@ -1715,7 +1712,7 @@ export class AdminClient {
       approve: (
         productId: string,
         id: string,
-        params?: { note?: string },
+        params?: VariantApproveParams,
         options?: RequestOptions,
       ): Promise<Variant> =>
         this.request<Variant>('PATCH', `/products/${productId}/variants/${id}/approve`, {
@@ -1727,7 +1724,7 @@ export class AdminClient {
       reject: (
         productId: string,
         id: string,
-        params?: { reason?: string },
+        params?: VariantRejectParams,
         options?: RequestOptions,
       ): Promise<Variant> =>
         this.request<Variant>('PATCH', `/products/${productId}/variants/${id}/reject`, {

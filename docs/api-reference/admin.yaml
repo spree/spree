@@ -4231,6 +4231,12 @@ paths:
         schema:
           type: boolean
         description: Set to `true` to apply `not_discontinued`.
+      - name: q[open_to_sellers]
+        in: query
+        required: false
+        schema:
+          type: boolean
+        description: Set to `true` to apply `open_to_sellers`.
       - name: q[out_of_stock]
         in: query
         required: false
@@ -4273,6 +4279,12 @@ paths:
           items:
             type: string
         description: Applies `with_option_value_ids` to the given value.
+      - name: q[with_proposed_offers]
+        in: query
+        required: false
+        schema:
+          type: boolean
+        description: Set to `true` to apply `with_proposed_offers`.
       - name: expand
         in: query
         required: false
@@ -4305,6 +4317,7 @@ paths:
           | `discontinue_on` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `name` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
+          | `open_to_sellers` | True or false | `eq` `not_eq` `in` `not_in` `true` `false` `null` |
           | `price` | Amount | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `seller_id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `slug` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
@@ -4321,7 +4334,7 @@ paths:
           | `categories_parent_` | `automatic`, `children_count`, `created_at`, `depth`, `id`, `name`, `parent_id`, `permalink`, `position`, `pretty_name`, `products_count`, `updated_at` |
           | `channels_` | `active`, `code`, `created_at`, `default`, `id`, `name`, `store_id`, `updated_at` |
           | `collections_` | `automatic`, `created_at`, `id`, `name`, `permalink`, `position`, `products_count`, `sort_order`, `updated_at` |
-          | `default_variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
+          | `default_variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `status`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
           | `default_variant_option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
           | `default_variant_prices_` | `amount`, `compare_at_amount`, `created_at`, `currency`, `id`, `min_quantity`, `price_list_id`, `updated_at`, `variant_id` |
           | `default_variant_seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
@@ -4334,7 +4347,7 @@ paths:
           | `seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
           | `store_` | `created_at`, `id`, `name`, `updated_at` |
           | `tags_` | `created_at`, `id`, `name`, `updated_at` |
-          | `variants_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
+          | `variants_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `status`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
           | `variants_option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
           | `variants_prices_` | `amount`, `compare_at_amount`, `created_at`, `currency`, `id`, `min_quantity`, `price_list_id`, `updated_at`, `variant_id` |
           | `variants_seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
@@ -4342,7 +4355,7 @@ paths:
 
           </Accordion>
 
-          **Sort by:** `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `open_to_sellers`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: Product
         sortable:
@@ -4352,6 +4365,7 @@ paths:
         - discontinue_on
         - id
         - name
+        - open_to_sellers
         - price
         - seller_id
         - slug
@@ -5718,6 +5732,12 @@ paths:
         schema:
           type: boolean
         description: Set to `true` to apply `not_discontinued`.
+      - name: q[open_to_sellers]
+        in: query
+        required: false
+        schema:
+          type: boolean
+        description: Set to `true` to apply `open_to_sellers`.
       - name: q[out_of_stock]
         in: query
         required: false
@@ -5760,6 +5780,12 @@ paths:
           items:
             type: string
         description: Applies `with_option_value_ids` to the given value.
+      - name: q[with_proposed_offers]
+        in: query
+        required: false
+        schema:
+          type: boolean
+        description: Set to `true` to apply `with_proposed_offers`.
       - name: q
         in: query
         required: false
@@ -5784,6 +5810,7 @@ paths:
           | `discontinue_on` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `name` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
+          | `open_to_sellers` | True or false | `eq` `not_eq` `in` `not_in` `true` `false` `null` |
           | `price` | Amount | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `seller_id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `slug` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
@@ -5800,7 +5827,7 @@ paths:
           | `categories_parent_` | `automatic`, `children_count`, `created_at`, `depth`, `id`, `name`, `parent_id`, `permalink`, `position`, `pretty_name`, `products_count`, `updated_at` |
           | `channels_` | `active`, `code`, `created_at`, `default`, `id`, `name`, `store_id`, `updated_at` |
           | `collections_` | `automatic`, `created_at`, `id`, `name`, `permalink`, `position`, `products_count`, `sort_order`, `updated_at` |
-          | `default_variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
+          | `default_variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `status`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
           | `default_variant_option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
           | `default_variant_prices_` | `amount`, `compare_at_amount`, `created_at`, `currency`, `id`, `min_quantity`, `price_list_id`, `updated_at`, `variant_id` |
           | `default_variant_seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
@@ -5813,7 +5840,7 @@ paths:
           | `seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
           | `store_` | `created_at`, `id`, `name`, `updated_at` |
           | `tags_` | `created_at`, `id`, `name`, `updated_at` |
-          | `variants_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
+          | `variants_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `status`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
           | `variants_option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
           | `variants_prices_` | `amount`, `compare_at_amount`, `created_at`, `currency`, `id`, `min_quantity`, `price_list_id`, `updated_at`, `variant_id` |
           | `variants_seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
@@ -5821,7 +5848,7 @@ paths:
 
           </Accordion>
 
-          **Sort by:** `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `open_to_sellers`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: Product
         sortable:
@@ -5831,6 +5858,7 @@ paths:
         - discontinue_on
         - id
         - name
+        - open_to_sellers
         - price
         - seller_id
         - slug
@@ -8219,6 +8247,12 @@ paths:
         schema:
           type: boolean
         description: Set to `true` to apply `not_discontinued`.
+      - name: q[open_to_sellers]
+        in: query
+        required: false
+        schema:
+          type: boolean
+        description: Set to `true` to apply `open_to_sellers`.
       - name: q[out_of_stock]
         in: query
         required: false
@@ -8261,6 +8295,12 @@ paths:
           items:
             type: string
         description: Applies `with_option_value_ids` to the given value.
+      - name: q[with_proposed_offers]
+        in: query
+        required: false
+        schema:
+          type: boolean
+        description: Set to `true` to apply `with_proposed_offers`.
       - name: q
         in: query
         required: false
@@ -8285,6 +8325,7 @@ paths:
           | `discontinue_on` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `name` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
+          | `open_to_sellers` | True or false | `eq` `not_eq` `in` `not_in` `true` `false` `null` |
           | `price` | Amount | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `seller_id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `slug` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
@@ -8301,7 +8342,7 @@ paths:
           | `categories_parent_` | `automatic`, `children_count`, `created_at`, `depth`, `id`, `name`, `parent_id`, `permalink`, `position`, `pretty_name`, `products_count`, `updated_at` |
           | `channels_` | `active`, `code`, `created_at`, `default`, `id`, `name`, `store_id`, `updated_at` |
           | `collections_` | `automatic`, `created_at`, `id`, `name`, `permalink`, `position`, `products_count`, `sort_order`, `updated_at` |
-          | `default_variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
+          | `default_variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `status`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
           | `default_variant_option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
           | `default_variant_prices_` | `amount`, `compare_at_amount`, `created_at`, `currency`, `id`, `min_quantity`, `price_list_id`, `updated_at`, `variant_id` |
           | `default_variant_seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
@@ -8314,7 +8355,7 @@ paths:
           | `seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
           | `store_` | `created_at`, `id`, `name`, `updated_at` |
           | `tags_` | `created_at`, `id`, `name`, `updated_at` |
-          | `variants_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
+          | `variants_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `status`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
           | `variants_option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
           | `variants_prices_` | `amount`, `compare_at_amount`, `created_at`, `currency`, `id`, `min_quantity`, `price_list_id`, `updated_at`, `variant_id` |
           | `variants_seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
@@ -8322,7 +8363,7 @@ paths:
 
           </Accordion>
 
-          **Sort by:** `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `open_to_sellers`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: Product
         sortable:
@@ -8332,6 +8373,7 @@ paths:
         - discontinue_on
         - id
         - name
+        - open_to_sellers
         - price
         - seller_id
         - slug
@@ -31245,10 +31287,10 @@ paths:
           | `order_store_` | `created_at`, `id`, `name`, `updated_at` |
           | `order_tags_` | `created_at`, `id`, `name`, `updated_at` |
           | `tax_category_` | `created_at`, `id`, `is_default`, `name`, `tax_code`, `updated_at` |
-          | `variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
+          | `variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `status`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
           | `variant_option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
           | `variant_prices_` | `amount`, `compare_at_amount`, `created_at`, `currency`, `id`, `min_quantity`, `price_list_id`, `updated_at`, `variant_id` |
-          | `variant_product_` | `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
+          | `variant_product_` | `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `open_to_sellers`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
           | `variant_seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
           | `variant_tax_category_` | `created_at`, `id`, `is_default`, `name`, `tax_code`, `updated_at` |
 
@@ -31875,7 +31917,7 @@ paths:
                     variant:
                       id: variant_UkLWZg9DAJ
                       product_id: prod_UkLWZg9DAJ
-                      sku: SKU-117
+                      sku: SKU-121
                       options_text: ''
                       track_inventory: true
                       media_count: 0
@@ -31909,6 +31951,7 @@ paths:
                       seller_id:
                       option_values: []
                       external_references: {}
+                      status: active
                       metadata: {}
                       position: 1
                       cost_currency: USD
@@ -31930,7 +31973,7 @@ paths:
                       available_stock: 0
                       reserved_quantity: 0
                       total_on_hand: 0
-                      product_name: Product 977583
+                      product_name: Product 1017583
                       delivery_profile_id: fp_UkLWZg9DAJ
                 meta:
                   page: 1
@@ -32690,7 +32733,7 @@ paths:
           | `fulfillments_` | `created_at`, `id`, `number`, `updated_at` |
           | `line_items_` | `additional_tax_total`, `adjustment_total`, `cost_price`, `created_at`, `discount_total`, `id`, `included_tax_total`, `non_taxable_adjustment_total`, `order_id`, `pre_tax_amount`, `price`, `quantity`, `tax_category_id`, `taxable_adjustment_total`, `updated_at`, `variant_id` |
           | `line_items_tax_category_` | `created_at`, `id`, `is_default`, `name`, `tax_code`, `updated_at` |
-          | `line_items_variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
+          | `line_items_variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `status`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
           | `order_group_` | `created_at`, `currency`, `email`, `id`, `number`, `updated_at` |
           | `order_group_customer_` | `accepts_email_marketing`, `created_at`, `email`, `first_name`, `id`, `last_name`, `phone`, `updated_at` |
           | `promotions_` | `code`, `created_at`, `expires_at`, `id`, `kind`, `name`, `path`, `promotion_category_id`, `starts_at`, `updated_at` |
@@ -34604,7 +34647,7 @@ paths:
               example:
                 error:
                   code: processing_error
-                  message: Only 1 of Product 2092493 can be returned
+                  message: Only 1 of Product 2182493 can be returned
               schema:
                 "$ref": "#/components/schemas/ErrorResponse"
       requestBody:
@@ -38029,6 +38072,12 @@ paths:
         schema:
           type: boolean
         description: Set to `true` to apply `not_discontinued`.
+      - name: q[open_to_sellers]
+        in: query
+        required: false
+        schema:
+          type: boolean
+        description: Set to `true` to apply `open_to_sellers`.
       - name: q[out_of_stock]
         in: query
         required: false
@@ -38071,6 +38120,12 @@ paths:
           items:
             type: string
         description: Applies `with_option_value_ids` to the given value.
+      - name: q[with_proposed_offers]
+        in: query
+        required: false
+        schema:
+          type: boolean
+        description: Set to `true` to apply `with_proposed_offers`.
       - name: expand
         in: query
         required: false
@@ -38103,6 +38158,7 @@ paths:
           | `discontinue_on` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `name` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
+          | `open_to_sellers` | True or false | `eq` `not_eq` `in` `not_in` `true` `false` `null` |
           | `price` | Amount | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `seller_id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `slug` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
@@ -38119,7 +38175,7 @@ paths:
           | `categories_parent_` | `automatic`, `children_count`, `created_at`, `depth`, `id`, `name`, `parent_id`, `permalink`, `position`, `pretty_name`, `products_count`, `updated_at` |
           | `channels_` | `active`, `code`, `created_at`, `default`, `id`, `name`, `store_id`, `updated_at` |
           | `collections_` | `automatic`, `created_at`, `id`, `name`, `permalink`, `position`, `products_count`, `sort_order`, `updated_at` |
-          | `default_variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
+          | `default_variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `status`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
           | `default_variant_option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
           | `default_variant_prices_` | `amount`, `compare_at_amount`, `created_at`, `currency`, `id`, `min_quantity`, `price_list_id`, `updated_at`, `variant_id` |
           | `default_variant_seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
@@ -38132,7 +38188,7 @@ paths:
           | `seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
           | `store_` | `created_at`, `id`, `name`, `updated_at` |
           | `tags_` | `created_at`, `id`, `name`, `updated_at` |
-          | `variants_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
+          | `variants_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `status`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
           | `variants_option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
           | `variants_prices_` | `amount`, `compare_at_amount`, `created_at`, `currency`, `id`, `min_quantity`, `price_list_id`, `updated_at`, `variant_id` |
           | `variants_seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
@@ -38140,7 +38196,7 @@ paths:
 
           </Accordion>
 
-          **Sort by:** `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `open_to_sellers`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: Product
         sortable:
@@ -38150,6 +38206,7 @@ paths:
         - discontinue_on
         - id
         - name
+        - open_to_sellers
         - price
         - seller_id
         - slug
@@ -38163,12 +38220,12 @@ paths:
               example:
                 data:
                 - id: prod_UkLWZg9DAJ
-                  name: Product 1203365
+                  name: Product 1263365
                   thumbnail_url:
                   price_list_variants:
                   - id: variant_UkLWZg9DAJ
                     label:
-                    sku: SKU-141
+                    sku: SKU-147
                     currency: USD
                     source: base
                     break_count: 1
@@ -39059,9 +39116,9 @@ paths:
           | Prefix | Attributes |
           |---|---|
           | `price_list_` | `catalog_id`, `created_at`, `ends_at`, `id`, `match_policy`, `name`, `position`, `starts_at`, `status`, `updated_at` |
-          | `variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
+          | `variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `status`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
           | `variant_option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
-          | `variant_product_` | `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
+          | `variant_product_` | `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `open_to_sellers`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
           | `variant_seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
           | `variant_tax_category_` | `created_at`, `id`, `is_default`, `name`, `tax_code`, `updated_at` |
 
@@ -41034,6 +41091,12 @@ paths:
         schema:
           type: boolean
         description: Set to `true` to apply `not_discontinued`.
+      - name: q[open_to_sellers]
+        in: query
+        required: false
+        schema:
+          type: boolean
+        description: Set to `true` to apply `open_to_sellers`.
       - name: q[out_of_stock]
         in: query
         required: false
@@ -41076,6 +41139,12 @@ paths:
           items:
             type: string
         description: Applies `with_option_value_ids` to the given value.
+      - name: q[with_proposed_offers]
+        in: query
+        required: false
+        schema:
+          type: boolean
+        description: Set to `true` to apply `with_proposed_offers`.
       - name: page
         in: query
         required: false
@@ -41132,6 +41201,7 @@ paths:
           | `discontinue_on` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `name` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
+          | `open_to_sellers` | True or false | `eq` `not_eq` `in` `not_in` `true` `false` `null` |
           | `price` | Amount | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `seller_id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `slug` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
@@ -41148,7 +41218,7 @@ paths:
           | `categories_parent_` | `automatic`, `children_count`, `created_at`, `depth`, `id`, `name`, `parent_id`, `permalink`, `position`, `pretty_name`, `products_count`, `updated_at` |
           | `channels_` | `active`, `code`, `created_at`, `default`, `id`, `name`, `store_id`, `updated_at` |
           | `collections_` | `automatic`, `created_at`, `id`, `name`, `permalink`, `position`, `products_count`, `sort_order`, `updated_at` |
-          | `default_variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
+          | `default_variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `status`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
           | `default_variant_option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
           | `default_variant_prices_` | `amount`, `compare_at_amount`, `created_at`, `currency`, `id`, `min_quantity`, `price_list_id`, `updated_at`, `variant_id` |
           | `default_variant_seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
@@ -41161,7 +41231,7 @@ paths:
           | `seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
           | `store_` | `created_at`, `id`, `name`, `updated_at` |
           | `tags_` | `created_at`, `id`, `name`, `updated_at` |
-          | `variants_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
+          | `variants_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `status`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
           | `variants_option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
           | `variants_prices_` | `amount`, `compare_at_amount`, `created_at`, `currency`, `id`, `min_quantity`, `price_list_id`, `updated_at`, `variant_id` |
           | `variants_seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
@@ -41171,7 +41241,7 @@ paths:
 
           Also filters and sorts on the store's searchable custom fields, as `q[cf_<namespace>_<key>_<predicate>]` and `sort=cf_<namespace>_<key>`.
 
-          **Sort by:** `available_on`, `best_selling`, `created_at`, `description`, `discontinue_on`, `id`, `manual`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `available_on`, `best_selling`, `created_at`, `description`, `discontinue_on`, `id`, `manual`, `name`, `open_to_sellers`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: Product
         sortable:
@@ -41183,6 +41253,7 @@ paths:
         - id
         - manual
         - name
+        - open_to_sellers
         - price
         - seller_id
         - slug
@@ -41197,8 +41268,8 @@ paths:
               example:
                 data:
                 - id: prod_UkLWZg9DAJ
-                  name: Product 1416550
-                  slug: product-1416550
+                  name: Product 1476550
+                  slug: product-1476550
                   meta_title:
                   meta_description:
                   meta_keywords:
@@ -41234,6 +41305,7 @@ paths:
                   seller_id:
                   external_references: {}
                   status: active
+                  open_to_sellers: false
                   metadata: {}
                   deleted_at:
                   created_at: '2026-01-15T12:00:00.000Z'
@@ -41381,6 +41453,7 @@ paths:
                 seller_id:
                 external_references: {}
                 status: draft
+                open_to_sellers: false
                 metadata: {}
                 deleted_at:
                 created_at: '2026-01-15T12:00:00.000Z'
@@ -41484,8 +41557,8 @@ paths:
             application/json:
               example:
                 id: prod_UkLWZg9DAJ
-                name: Product 1452061
-                slug: product-1452061
+                name: Product 1512061
+                slug: product-1512061
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -41519,6 +41592,7 @@ paths:
                 seller_id:
                 external_references: {}
                 status: active
+                open_to_sellers: false
                 metadata: {}
                 deleted_at:
                 created_at: '2026-01-15T12:00:00.000Z'
@@ -41599,7 +41673,7 @@ paths:
               example:
                 id: prod_UkLWZg9DAJ
                 name: Updated Name
-                slug: product-1475339
+                slug: product-1535339
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -41643,6 +41717,7 @@ paths:
                 seller_id:
                 external_references: {}
                 status: active
+                open_to_sellers: false
                 metadata: {}
                 deleted_at:
                 created_at: '2026-01-15T12:00:00.000Z'
@@ -41796,15 +41871,15 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: COPY OF Product 1512357
-                slug: copy-of-product-1512357
+                name: COPY OF Product 1572357
+                slug: copy-of-product-1572357
                 meta_title:
                 meta_description:
                 meta_keywords:
                 variant_count: 1
                 available_on:
                 preorder_ships_at:
-                purchasable: true
+                purchasable: false
                 preorder: false
                 in_stock: false
                 backorderable: true
@@ -41843,6 +41918,7 @@ paths:
                 seller_id:
                 external_references: {}
                 status: draft
+                open_to_sellers: false
                 metadata: {}
                 deleted_at:
                 created_at: '2026-01-15T12:00:00.000Z'
@@ -42280,6 +42356,124 @@ paths:
             schema:
               "$ref": "#/components/schemas/ProductBulkChannelsParams"
         required: true
+  "/api/v3/admin/products/bulk_open_to_sellers":
+    post:
+      summary: Bulk-open products to seller offers
+      tags:
+      - Products
+      security:
+      - api_key: []
+        bearer_auth: []
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      description: |-
+        Lets sellers list their own offers against each product in `ids`. Only
+        the marketplace's own products can be opened: products a seller owns
+        are left as they are and counted in `skipped_seller_owned_count`.
+
+        **Required scope:** `write_products` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          // Products a seller owns are skipped and counted in skipped_seller_owned_count.
+          const result = await client.products.bulkOpenToSellers({
+            ids: ['prod_UkLWZg9DAJ', 'prod_9XbR2kQwLm'],
+          })
+      - lang: bash
+        label: Spree CLI
+        source: spree api post /products/bulk_open_to_sellers -d '{"ids":["prod_UkLWZg9DAJ","prod_9XbR2kQwLm"]}'
+      responses:
+        '200':
+          description: products opened to sellers
+          content:
+            application/json:
+              example:
+                product_count: 1
+                open_to_sellers: true
+                skipped_seller_owned_count: 1
+              schema:
+                "$ref": "#/components/schemas/BulkProductResult"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ProductBulkOpenToSellersParams"
+        required: true
+  "/api/v3/admin/products/bulk_close_to_sellers":
+    post:
+      summary: Bulk-close products to seller offers
+      tags:
+      - Products
+      security:
+      - api_key: []
+        bearer_auth: []
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      description: |-
+        Stops sellers listing new offers against each product in `ids`. Offers
+        already listed stay: withdrawing one is a review decision.
+
+        **Required scope:** `write_products` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          // Offers already listed against these products stay.
+          const result = await client.products.bulkCloseToSellers({
+            ids: ['prod_UkLWZg9DAJ'],
+          })
+      - lang: bash
+        label: Spree CLI
+        source: spree api post /products/bulk_close_to_sellers -d '{"ids":["prod_UkLWZg9DAJ"]}'
+      responses:
+        '200':
+          description: products closed to sellers
+          content:
+            application/json:
+              example:
+                product_count: 1
+                open_to_sellers: false
+              schema:
+                "$ref": "#/components/schemas/BulkProductResult"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ProductBulkOpenToSellersParams"
+        required: true
   "/api/v3/admin/products/bulk_add_tags":
     post:
       summary: Bulk-add tags to products
@@ -42505,8 +42699,8 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 1668682
-                slug: product-1668682
+                name: Product 1758682
+                slug: product-1758682
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -42549,6 +42743,7 @@ paths:
                 seller_id:
                 external_references: {}
                 status: active
+                open_to_sellers: false
                 metadata: {}
                 deleted_at:
                 created_at: '2026-01-15T12:00:00.000Z'
@@ -42636,15 +42831,15 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 1694387
-                slug: product-1694387
+                name: Product 1784387
+                slug: product-1784387
                 meta_title:
                 meta_description:
                 meta_keywords:
                 variant_count: 1
                 available_on:
                 preorder_ships_at:
-                purchasable: true
+                purchasable: false
                 preorder: false
                 in_stock: false
                 backorderable: true
@@ -42685,6 +42880,7 @@ paths:
                 seller_id:
                 external_references: {}
                 status: rejected
+                open_to_sellers: false
                 metadata: {}
                 deleted_at:
                 created_at: '2026-01-15T12:00:00.000Z'
@@ -42758,8 +42954,8 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 1714119
-                slug: product-1714119
+                name: Product 1804119
+                slug: product-1804119
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -42810,6 +43006,7 @@ paths:
                 seller_id:
                 external_references: {}
                 status: active
+                open_to_sellers: false
                 metadata: {}
                 deleted_at:
                 created_at: '2026-01-15T12:00:00.000Z'
@@ -42888,15 +43085,15 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 1754768
-                slug: product-1754768
+                name: Product 1844768
+                slug: product-1844768
                 meta_title:
                 meta_description:
                 meta_keywords:
                 variant_count: 1
                 available_on:
                 preorder_ships_at:
-                purchasable: true
+                purchasable: false
                 preorder: false
                 in_stock: false
                 backorderable: true
@@ -42932,6 +43129,7 @@ paths:
                 seller_id:
                 external_references: {}
                 status: archived
+                open_to_sellers: false
                 metadata: {}
                 deleted_at:
                 created_at: '2026-01-15T12:00:00.000Z'
@@ -43010,15 +43208,15 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 1792527
-                slug: product-1792527
+                name: Product 1882527
+                slug: product-1882527
                 meta_title:
                 meta_description:
                 meta_keywords:
                 variant_count: 1
                 available_on:
                 preorder_ships_at:
-                purchasable: true
+                purchasable: false
                 preorder: false
                 in_stock: false
                 backorderable: true
@@ -43066,6 +43264,7 @@ paths:
                 seller_id:
                 external_references: {}
                 status: draft
+                open_to_sellers: false
                 metadata: {}
                 deleted_at:
                 created_at: '2026-01-15T12:00:00.000Z'
@@ -45456,7 +45655,7 @@ paths:
           | `destination_location_` | `active`, `country_code`, `created_at`, `default`, `id`, `kind`, `name`, `pickup_enabled`, `returns_enabled`, `seller_id`, `state_code`, `updated_at` |
           | `destination_location_seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
           | `items_` | `created_at`, `id`, `quantity_ordered`, `quantity_received`, `quantity_rejected`, `unit_cost`, `updated_at`, `variant_id` |
-          | `items_variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
+          | `items_variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `status`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
           | `supplier_` | `city`, `contact_name`, `country_code`, `created_at`, `email`, `id`, `name`, `phone`, `updated_at` |
 
           </Accordion>
@@ -45735,8 +45934,8 @@ paths:
                   purchase_order_id: po_UkLWZg9DAJ
                   variant_id: variant_gbHJdmfrXB
                   product_id: prod_UkLWZg9DAJ
-                  variant_name: Product 1939018
-                  variant_sku: SKU-230
+                  variant_name: Product 2029018
+                  variant_sku: SKU-239
                   options_text: 'Size: S'
                   thumbnail_url:
                 supplier:
@@ -56816,10 +57015,10 @@ paths:
           |---|---|
           | `stock_location_` | `active`, `country_code`, `created_at`, `default`, `id`, `kind`, `name`, `pickup_enabled`, `returns_enabled`, `seller_id`, `state_code`, `updated_at` |
           | `stock_location_seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
-          | `variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
+          | `variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `status`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
           | `variant_option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
           | `variant_prices_` | `amount`, `compare_at_amount`, `created_at`, `currency`, `id`, `min_quantity`, `price_list_id`, `updated_at`, `variant_id` |
-          | `variant_product_` | `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
+          | `variant_product_` | `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `open_to_sellers`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
           | `variant_seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
           | `variant_tax_category_` | `created_at`, `id`, `is_default`, `name`, `tax_code`, `updated_at` |
 
@@ -56855,8 +57054,8 @@ paths:
                   reserved_count: 0
                   incoming_count: 0
                   purchasable_count: 0
-                  variant_name: Product 2225410
-                  variant_sku: SKU-269
+                  variant_name: Product 2315410
+                  variant_sku: SKU-278
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   stock_location_name: Jong Schamberger
@@ -56875,8 +57074,8 @@ paths:
                   reserved_count: 0
                   incoming_count: 0
                   purchasable_count: 0
-                  variant_name: Product 2225410
-                  variant_sku: SKU-270
+                  variant_name: Product 2315410
+                  variant_sku: SKU-279
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   stock_location_name: Jong Schamberger
@@ -56895,8 +57094,8 @@ paths:
                   reserved_count: 2
                   incoming_count: 20
                   purchasable_count: 35
-                  variant_name: Product 2225410
-                  variant_sku: SKU-270
+                  variant_name: Product 2315410
+                  variant_sku: SKU-279
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   stock_location_name: Pilar Stokes
@@ -57085,8 +57284,8 @@ paths:
                 reserved_count: 0
                 incoming_count: 0
                 purchasable_count: 25
-                variant_name: Product 2259378
-                variant_sku: SKU-276
+                variant_name: Product 2349378
+                variant_sku: SKU-285
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 stock_location_name: Gilbert Marquardt
@@ -57193,7 +57392,7 @@ paths:
           | `line_item_` | `additional_tax_total`, `adjustment_total`, `cost_price`, `created_at`, `discount_total`, `id`, `included_tax_total`, `non_taxable_adjustment_total`, `order_id`, `pre_tax_amount`, `price`, `quantity`, `tax_category_id`, `taxable_adjustment_total`, `updated_at`, `variant_id` |
           | `line_item_order_` | `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
           | `line_item_tax_category_` | `created_at`, `id`, `is_default`, `name`, `tax_code`, `updated_at` |
-          | `line_item_variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
+          | `line_item_variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `status`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
           | `order_` | `channel_id`, `completed_at`, `considered_risky`, `coupon_code`, `created_at`, `currency`, `customer_id`, `delivery_total`, `email`, `fulfillment_status`, `id`, `item_total`, `locale`, `market_id`, `number`, `order_group_id`, `payment_status`, `po_number`, `seller_id`, `status`, `total`, `total_quantity`, `updated_at` |
           | `order_bill_address_` | `address1`, `address2`, `city`, `company`, `country_code`, `created_at`, `first_name`, `id`, `last_name`, `phone`, `postal_code`, `state_code`, `updated_at` |
           | `order_channel_` | `active`, `code`, `created_at`, `default`, `id`, `name`, `store_id`, `updated_at` |
@@ -57209,7 +57408,7 @@ paths:
           | `order_tags_` | `created_at`, `id`, `name`, `updated_at` |
           | `stock_level_` | `allocated_count`, `count_on_hand`, `created_at`, `id`, `incoming_count`, `reserved_count`, `stock_location_id`, `updated_at`, `variant_id` |
           | `stock_level_stock_location_` | `active`, `country_code`, `created_at`, `default`, `id`, `kind`, `name`, `pickup_enabled`, `returns_enabled`, `seller_id`, `state_code`, `updated_at` |
-          | `stock_level_variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
+          | `stock_level_variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `status`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
 
           </Accordion>
 
@@ -57949,7 +58148,7 @@ paths:
           |---|---|
           | `stock_level_` | `allocated_count`, `count_on_hand`, `created_at`, `id`, `incoming_count`, `reserved_count`, `stock_location_id`, `updated_at`, `variant_id` |
           | `stock_level_stock_location_` | `active`, `country_code`, `created_at`, `default`, `id`, `kind`, `name`, `pickup_enabled`, `returns_enabled`, `seller_id`, `state_code`, `updated_at` |
-          | `stock_level_variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
+          | `stock_level_variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `status`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
 
           </Accordion>
 
@@ -57990,8 +58189,8 @@ paths:
                   stock_location_id: sloc_UkLWZg9DAJ
                   stock_location_name: Mona Hegmann
                   variant_id: variant_gbHJdmfrXB
-                  variant_name: Product 2268513
-                  variant_sku: SKU-277
+                  variant_name: Product 2358513
+                  variant_sku: SKU-286
                   order_id:
                   fulfillment_id:
                   return_id:
@@ -58105,8 +58304,8 @@ paths:
                 stock_location_id: sloc_UkLWZg9DAJ
                 stock_location_name: Chrystal Sauer
                 variant_id: variant_gbHJdmfrXB
-                variant_name: Product 2282954
-                variant_sku: SKU-281
+                variant_name: Product 2372954
+                variant_sku: SKU-290
                 order_id:
                 fulfillment_id:
                 return_id:
@@ -58392,7 +58591,7 @@ paths:
           | `destination_location_` | `active`, `country_code`, `created_at`, `default`, `id`, `kind`, `name`, `pickup_enabled`, `returns_enabled`, `seller_id`, `state_code`, `updated_at` |
           | `destination_location_seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
           | `items_` | `created_at`, `id`, `quantity_received`, `quantity_rejected`, `quantity_shipped`, `updated_at`, `variant_id` |
-          | `items_variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
+          | `items_variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `status`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
           | `source_location_` | `active`, `country_code`, `created_at`, `default`, `id`, `kind`, `name`, `pickup_enabled`, `returns_enabled`, `seller_id`, `state_code`, `updated_at` |
           | `source_location_seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
 
@@ -58659,8 +58858,8 @@ paths:
                   stock_transfer_id: st_UkLWZg9DAJ
                   variant_id: variant_gbHJdmfrXB
                   product_id: prod_UkLWZg9DAJ
-                  variant_name: Product 2352176
-                  variant_sku: SKU-294
+                  variant_name: Product 2442176
+                  variant_sku: SKU-303
                   options_text: 'Size: S'
                   thumbnail_url:
                 source_location:
@@ -60731,6 +60930,12 @@ paths:
         schema:
           type: string
         description: Applies `available_at_stock_location` to the given value.
+      - name: q[offers]
+        in: query
+        required: false
+        schema:
+          type: boolean
+        description: Set to `true` to apply `offers`.
       - name: q[product_name_or_sku_cont]
         in: query
         required: false
@@ -60807,6 +61012,7 @@ paths:
           | `product_id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `purchase_unit` | One of `unit`, `carton` | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `sku` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
+          | `status` | One of `draft`, `proposed`, `active`, `rejected`, `archived` | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `track_inventory` | True or false | `eq` `not_eq` `in` `not_in` `true` `false` `null` |
           | `units_per_carton` | Number | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
@@ -60822,7 +61028,7 @@ paths:
           | `option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
           | `prices_` | `amount`, `compare_at_amount`, `created_at`, `currency`, `id`, `min_quantity`, `price_list_id`, `updated_at`, `variant_id` |
           | `prices_price_list_` | `catalog_id`, `created_at`, `ends_at`, `id`, `match_policy`, `name`, `position`, `starts_at`, `status`, `updated_at` |
-          | `product_` | `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
+          | `product_` | `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `open_to_sellers`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
           | `product_categories_` | `automatic`, `children_count`, `created_at`, `depth`, `id`, `name`, `parent_id`, `permalink`, `position`, `pretty_name`, `products_count`, `updated_at` |
           | `product_channels_` | `active`, `code`, `created_at`, `default`, `id`, `name`, `store_id`, `updated_at` |
           | `product_collections_` | `automatic`, `created_at`, `id`, `name`, `permalink`, `position`, `products_count`, `sort_order`, `updated_at` |
@@ -60838,7 +61044,7 @@ paths:
 
           </Accordion>
 
-          **Sort by:** `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width`. Prefix a field with `-` to sort descending.
+          **Sort by:** `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `status`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: Variant
         sortable:
@@ -60861,6 +61067,7 @@ paths:
         - product_id
         - purchase_unit
         - sku
+        - status
         - track_inventory
         - units_per_carton
         - updated_at
@@ -60875,7 +61082,7 @@ paths:
                 data:
                 - id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
-                  sku: SKU-321
+                  sku: SKU-330
                   options_text: ''
                   track_inventory: true
                   media_count: 0
@@ -60909,6 +61116,7 @@ paths:
                   seller_id:
                   option_values: []
                   external_references: {}
+                  status: active
                   metadata: {}
                   position: 1
                   cost_currency: USD
@@ -60930,11 +61138,11 @@ paths:
                   available_stock: 0
                   reserved_quantity: 0
                   total_on_hand: 0
-                  product_name: Product 2486804
+                  product_name: Product 2576804
                   delivery_profile_id: fp_UkLWZg9DAJ
                 - id: variant_gbHJdmfrXB
                   product_id: prod_UkLWZg9DAJ
-                  sku: SKU-322
+                  sku: SKU-331
                   options_text: 'Size: S'
                   track_inventory: true
                   media_count: 0
@@ -60980,6 +61188,7 @@ paths:
                     created_at: '2026-01-15T12:00:00.000Z'
                     updated_at: '2026-01-15T12:00:00.000Z'
                   external_references: {}
+                  status: active
                   metadata: {}
                   position: 2
                   cost_currency: USD
@@ -61001,7 +61210,7 @@ paths:
                   available_stock: 0
                   reserved_quantity: 0
                   total_on_hand: 0
-                  product_name: Product 2486804
+                  product_name: Product 2576804
                   delivery_profile_id: fp_UkLWZg9DAJ
                 meta:
                   page: 1
@@ -61138,6 +61347,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                 external_references: {}
+                status: active
                 metadata: {}
                 position: 3
                 cost_currency: USD
@@ -61159,7 +61369,7 @@ paths:
                 available_stock: 0
                 reserved_quantity: 0
                 total_on_hand: 0
-                product_name: Product 2491771
+                product_name: Product 2581771
                 delivery_profile_id: fp_UkLWZg9DAJ
               schema:
                 "$ref": "#/components/schemas/Variant"
@@ -61173,7 +61383,7 @@ paths:
                   message: SKU has already been taken
                   details:
                     sku:
-                    - value: SKU-326
+                    - value: SKU-335
                       code: taken
                       message: has already been taken
                       specific: false
@@ -61261,7 +61471,7 @@ paths:
               example:
                 id: variant_gbHJdmfrXB
                 product_id: prod_UkLWZg9DAJ
-                sku: SKU-328
+                sku: SKU-337
                 options_text: 'Size: S'
                 track_inventory: true
                 media_count: 0
@@ -61307,6 +61517,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                 external_references: {}
+                status: active
                 metadata: {}
                 position: 2
                 cost_currency: USD
@@ -61328,7 +61539,7 @@ paths:
                 available_stock: 0
                 reserved_quantity: 0
                 total_on_hand: 0
-                product_name: Product 2514025
+                product_name: Product 2604025
                 delivery_profile_id: fp_UkLWZg9DAJ
               schema:
                 "$ref": "#/components/schemas/Variant"
@@ -61449,6 +61660,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                 external_references: {}
+                status: active
                 metadata: {}
                 position: 2
                 cost_currency: USD
@@ -61470,7 +61682,7 @@ paths:
                 available_stock: 0
                 reserved_quantity: 0
                 total_on_hand: 0
-                product_name: Product 2535672
+                product_name: Product 2625672
                 delivery_profile_id: fp_UkLWZg9DAJ
               schema:
                 "$ref": "#/components/schemas/Variant"
@@ -61533,6 +61745,305 @@ paths:
       responses:
         '204':
           description: variant deleted
+  "/api/v3/admin/products/{product_id}/variants/{id}/approve":
+    parameters:
+    - name: product_id
+      in: path
+      required: true
+      description: Product ID
+      schema:
+        type: string
+    - name: id
+      in: path
+      required: true
+      description: Variant ID
+      schema:
+        type: string
+    patch:
+      summary: Approve a seller's offer
+      tags:
+      - Variants
+      security:
+      - api_key: []
+        bearer_auth: []
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      description: |-
+        Puts an offer a seller submitted for review on sale, and closes the
+        submission. Only an offer awaiting review can be approved. The `note`
+        is shown to the seller.
+
+        **Required scope:** `write_products` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const variant = await client.products.variants.approve('prod_86Rf07xd4z', 'variant_k5nR8xLq', {
+            note: 'Welcome aboard',
+          })
+      - lang: bash
+        label: Spree CLI
+        source: spree api patch /products/{product_id}/variants/{id}/approve -d '{"note":"Welcome
+          aboard"}'
+      responses:
+        '200':
+          description: offer approved
+          content:
+            application/json:
+              example:
+                id: variant_EfhxLZ9ck8
+                product_id: prod_UkLWZg9DAJ
+                sku: SKU-346
+                options_text: 'Size: S'
+                track_inventory: true
+                media_count: 0
+                preorder_ships_at:
+                thumbnail_url:
+                purchasable: true
+                in_stock: false
+                backorderable: true
+                preorder: false
+                weight: 167.5
+                height: 106.84
+                width: 67.53
+                depth: 86.3
+                weight_unit: lb
+                dimensions_unit: in
+                minimum_order_quantity:
+                order_multiple:
+                purchase_unit:
+                units_per_carton:
+                price:
+                  id: price_EfhxLZ9ck8
+                  currency: USD
+                  amount: '19.99'
+                  compare_at_amount:
+                  price_list_id:
+                  min_quantity: 1
+                  variant_id: variant_EfhxLZ9ck8
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
+                original_price:
+                seller_id: sel_UkLWZg9DAJ
+                option_values:
+                - id: optval_gbHJdmfrXB
+                  option_type_id: opt_gbHJdmfrXB
+                  name: size-80
+                  label: S
+                  position: 1
+                  color_code:
+                  option_type_name: foo-size-90
+                  option_type_label: Size
+                  image_url:
+                  metadata: {}
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
+                external_references: {}
+                status: active
+                metadata: {}
+                position: 3
+                cost_currency: USD
+                barcode:
+                backorder_limit:
+                hs_code:
+                country_of_origin:
+                customs_description:
+                carton_weight:
+                cartons_per_pallet:
+                deleted_at:
+                created_at: '2026-01-15T12:00:00.000Z'
+                updated_at: '2026-01-15T12:00:00.000Z'
+                cost_price: '17.00'
+                preorderable: false
+                tax_category_id:
+                carton_package_type_id:
+                units_per_pallet:
+                available_stock: 0
+                reserved_quantity: 0
+                total_on_hand: 0
+                product_name: Product 2647771
+                delivery_profile_id: fp_UkLWZg9DAJ
+              schema:
+                "$ref": "#/components/schemas/Variant"
+        '422':
+          description: the offer is not awaiting review
+          content:
+            application/json:
+              example:
+                error:
+                  code: processing_error
+                  message: This offer is not awaiting review.
+                  details:
+                    base:
+                    - code: not_awaiting_review
+                      message: This offer is not awaiting review.
+                      specific: false
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/VariantApproveParams"
+        required: true
+  "/api/v3/admin/products/{product_id}/variants/{id}/reject":
+    parameters:
+    - name: product_id
+      in: path
+      required: true
+      description: Product ID
+      schema:
+        type: string
+    - name: id
+      in: path
+      required: true
+      description: Variant ID
+      schema:
+        type: string
+    patch:
+      summary: Reject a seller's offer
+      tags:
+      - Variants
+      security:
+      - api_key: []
+        bearer_auth: []
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      description: |-
+        Turns down an offer a seller submitted for review. The `reason` is sent
+        back to the seller, who can change the offer and submit it again.
+
+        **Required scope:** `write_products` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          // The seller sees the reason, changes the offer and submits it again.
+          const variant = await client.products.variants.reject('prod_86Rf07xd4z', 'variant_k5nR8xLq', {
+            reason: 'The price is above the marketplace limit',
+          })
+      - lang: bash
+        label: Spree CLI
+        source: spree api patch /products/{product_id}/variants/{id}/reject -d '{"reason":"The
+          price is above the marketplace limit"}'
+      responses:
+        '200':
+          description: offer rejected
+          content:
+            application/json:
+              example:
+                id: variant_EfhxLZ9ck8
+                product_id: prod_UkLWZg9DAJ
+                sku: SKU-351
+                options_text: 'Size: S'
+                track_inventory: true
+                media_count: 0
+                preorder_ships_at:
+                thumbnail_url:
+                purchasable: false
+                in_stock: false
+                backorderable: true
+                preorder: false
+                weight: 96.38
+                height: 190.97
+                width: 127.75
+                depth: 166.8
+                weight_unit: lb
+                dimensions_unit: in
+                minimum_order_quantity:
+                order_multiple:
+                purchase_unit:
+                units_per_carton:
+                price:
+                  id: price_EfhxLZ9ck8
+                  currency: USD
+                  amount: '19.99'
+                  compare_at_amount:
+                  price_list_id:
+                  min_quantity: 1
+                  variant_id: variant_EfhxLZ9ck8
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
+                original_price:
+                seller_id: sel_UkLWZg9DAJ
+                option_values:
+                - id: optval_gbHJdmfrXB
+                  option_type_id: opt_gbHJdmfrXB
+                  name: size-83
+                  label: S
+                  position: 1
+                  color_code:
+                  option_type_name: foo-size-93
+                  option_type_label: Size
+                  image_url:
+                  metadata: {}
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
+                external_references: {}
+                status: rejected
+                metadata: {}
+                position: 3
+                cost_currency: USD
+                barcode:
+                backorder_limit:
+                hs_code:
+                country_of_origin:
+                customs_description:
+                carton_weight:
+                cartons_per_pallet:
+                deleted_at:
+                created_at: '2026-01-15T12:00:00.000Z'
+                updated_at: '2026-01-15T12:00:00.000Z'
+                cost_price: '17.00'
+                preorderable: false
+                tax_category_id:
+                carton_package_type_id:
+                units_per_pallet:
+                available_stock: 0
+                reserved_quantity: 0
+                total_on_hand: 0
+                product_name: Product 2665273
+                delivery_profile_id: fp_UkLWZg9DAJ
+              schema:
+                "$ref": "#/components/schemas/Variant"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/VariantRejectParams"
+        required: true
   "/api/v3/admin/variants":
     get:
       summary: List variants
@@ -61589,6 +62100,12 @@ paths:
         schema:
           type: string
         description: Applies `available_at_stock_location` to the given value.
+      - name: q[offers]
+        in: query
+        required: false
+        schema:
+          type: boolean
+        description: Set to `true` to apply `offers`.
       - name: q[product_name_or_sku_cont]
         in: query
         required: false
@@ -61695,6 +62212,7 @@ paths:
           | `product_id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `purchase_unit` | One of `unit`, `carton` | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `sku` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
+          | `status` | One of `draft`, `proposed`, `active`, `rejected`, `archived` | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `track_inventory` | True or false | `eq` `not_eq` `in` `not_in` `true` `false` `null` |
           | `units_per_carton` | Number | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
@@ -61710,7 +62228,7 @@ paths:
           | `option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
           | `prices_` | `amount`, `compare_at_amount`, `created_at`, `currency`, `id`, `min_quantity`, `price_list_id`, `updated_at`, `variant_id` |
           | `prices_price_list_` | `catalog_id`, `created_at`, `ends_at`, `id`, `match_policy`, `name`, `position`, `starts_at`, `status`, `updated_at` |
-          | `product_` | `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
+          | `product_` | `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `open_to_sellers`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
           | `product_categories_` | `automatic`, `children_count`, `created_at`, `depth`, `id`, `name`, `parent_id`, `permalink`, `position`, `pretty_name`, `products_count`, `updated_at` |
           | `product_channels_` | `active`, `code`, `created_at`, `default`, `id`, `name`, `store_id`, `updated_at` |
           | `product_collections_` | `automatic`, `created_at`, `id`, `name`, `permalink`, `position`, `products_count`, `sort_order`, `updated_at` |
@@ -61726,7 +62244,7 @@ paths:
 
           </Accordion>
 
-          **Sort by:** `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width`. Prefix a field with `-` to sort descending.
+          **Sort by:** `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `status`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: Variant
         sortable:
@@ -61749,6 +62267,7 @@ paths:
         - product_id
         - purchase_unit
         - sku
+        - status
         - track_inventory
         - units_per_carton
         - updated_at
@@ -61763,7 +62282,7 @@ paths:
                 data:
                 - id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
-                  sku: SKU-335
+                  sku: SKU-352
                   options_text: ''
                   track_inventory: true
                   media_count: 0
@@ -61797,6 +62316,7 @@ paths:
                   seller_id:
                   option_values: []
                   external_references: {}
+                  status: active
                   metadata: {}
                   position: 1
                   cost_currency: USD
@@ -61818,11 +62338,11 @@ paths:
                   available_stock: 0
                   reserved_quantity: 0
                   total_on_hand: 0
-                  product_name: Product 2553647
+                  product_name: Product 2673647
                   delivery_profile_id: fp_UkLWZg9DAJ
                 - id: variant_gbHJdmfrXB
                   product_id: prod_UkLWZg9DAJ
-                  sku: SKU-336
+                  sku: SKU-353
                   options_text: 'Size: S'
                   track_inventory: true
                   media_count: 0
@@ -61857,17 +62377,18 @@ paths:
                   option_values:
                   - id: optval_UkLWZg9DAJ
                     option_type_id: opt_UkLWZg9DAJ
-                    name: size-79
+                    name: size-84
                     label: S
                     position: 1
                     color_code:
-                    option_type_name: foo-size-89
+                    option_type_name: foo-size-94
                     option_type_label: Size
                     image_url:
                     metadata: {}
                     created_at: '2026-01-15T12:00:00.000Z'
                     updated_at: '2026-01-15T12:00:00.000Z'
                   external_references: {}
+                  status: active
                   metadata: {}
                   position: 2
                   cost_currency: USD
@@ -61889,7 +62410,7 @@ paths:
                   available_stock: 0
                   reserved_quantity: 0
                   total_on_hand: 0
-                  product_name: Product 2553647
+                  product_name: Product 2673647
                   delivery_profile_id: fp_UkLWZg9DAJ
                 meta:
                   page: 1
@@ -64707,6 +65228,24 @@ paths:
                   credential: false
                   deprecated: false
                   replaced_by:
+                - name: variant.activated
+                  group: variant
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
+                - name: variant.approved
+                  group: variant
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
+                - name: variant.archived
+                  group: variant
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
                 - name: variant.created
                   group: variant
                   credential_permission:
@@ -64714,6 +65253,24 @@ paths:
                   deprecated: false
                   replaced_by:
                 - name: variant.deleted
+                  group: variant
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
+                - name: variant.drafted
+                  group: variant
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
+                - name: variant.proposed
+                  group: variant
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
+                - name: variant.rejected
                   group: variant
                   credential_permission:
                   credential: false
@@ -64781,12 +65338,12 @@ paths:
                   replaced_by:
                 meta:
                   page: 1
-                  limit: 281
-                  count: 281
+                  limit: 293
+                  count: 293
                   pages: 1
                   from: 1
-                  to: 281
-                  in: 281
+                  to: 293
+                  in: 293
                   previous:
                   next:
               schema:
@@ -65774,6 +66331,14 @@ components:
         tag_count:
           type: number
           description: Tags sent in the request
+        open_to_sellers:
+          type: boolean
+          description: Whether the products were opened to seller offers or closed
+            to them. Sent by opening or closing.
+        skipped_seller_owned_count:
+          type: number
+          description: Seller-owned products that opening or closing left alone. Sent
+            only when there were any.
       required:
       - product_count
       x-typelizer: true
@@ -67585,6 +68150,8 @@ components:
           - type: string
           description: The values listed are the built-in ones; extensions may add
             more.
+        open_to_sellers:
+          type: boolean
         metadata:
           type: object
         deleted_at:
@@ -67688,6 +68255,7 @@ components:
       - seller_id
       - external_references
       - status
+      - open_to_sellers
       - metadata
       - deleted_at
       - created_at
@@ -74320,6 +74888,10 @@ components:
           type: array
           items:
             "$ref": "#/components/schemas/CustomField"
+        option_values:
+          type: array
+          items:
+            "$ref": "#/components/schemas/OptionValue"
         translations:
           type: object
         metadata:
@@ -74330,10 +74902,6 @@ components:
           type: string
         updated_at:
           type: string
-        option_values:
-          type: array
-          items:
-            "$ref": "#/components/schemas/OptionValue"
       required:
       - id
       - name
@@ -77499,6 +78067,8 @@ components:
           - type: string
           description: The values listed are the built-in ones; extensions may add
             more.
+        open_to_sellers:
+          type: boolean
         metadata:
           type: object
         deleted_at:
@@ -77595,6 +78165,7 @@ components:
       - seller_id
       - external_references
       - status
+      - open_to_sellers
       - metadata
       - deleted_at
       - created_at
@@ -77634,6 +78205,9 @@ components:
           type: string
         product_id:
           type: string
+        variant_id:
+          type: string
+          nullable: true
         metadata:
           type: object
           nullable: true
@@ -77657,6 +78231,7 @@ components:
       - reviewed_at
       - created_at
       - product_id
+      - variant_id
       - metadata
       - updated_at
       - submitted_by_id
@@ -85533,6 +86108,8 @@ components:
             -
         external_references:
           type: object
+        status:
+          type: string
         metadata:
           type: object
         position:
@@ -86015,6 +86592,13 @@ components:
         delivery_profile_id:
           type: string
           nullable: true
+        submission:
+          anyOf:
+          - "$ref": "#/components/schemas/ProductSubmission"
+          - type: object
+            nullable: true
+            enum:
+            -
         prices:
           type: array
           items:
@@ -86051,6 +86635,7 @@ components:
       - seller_id
       - option_values
       - external_references
+      - status
       - metadata
       - position
       - cost_currency
@@ -92723,6 +93308,16 @@ components:
           description: Products the caller cannot delete are skipped.
       required:
       - ids
+    ProductBulkOpenToSellersParams:
+      type: object
+      properties:
+        ids:
+          type: array
+          items:
+            type: string
+          description: Products a seller owns are skipped and counted in `skipped_seller_owned_count`.
+      required:
+      - ids
     ProductBulkStatusParams:
       type: object
       properties:
@@ -92796,6 +93391,10 @@ components:
             is `none` to every promotion that should skip the product. Removed in
             6.5.'
           deprecated: true
+        open_to_sellers:
+          type: boolean
+          description: Whether sellers may list their own offers against this product.
+            Only first-party products can be opened.
         tags:
           type: array
           items:
@@ -93158,6 +93757,10 @@ components:
             is `none` to every promotion that should skip the product. Removed in
             6.5.'
           deprecated: true
+        open_to_sellers:
+          type: boolean
+          description: Whether sellers may list their own offers against this product.
+            Only first-party products can be opened.
         tags:
           type: array
           items:
@@ -95553,6 +96156,12 @@ components:
           description: At least one entry. All entries are saved, or none are.
       required:
       - translations
+    VariantApproveParams:
+      type: object
+      properties:
+        note:
+          type: string
+          description: An optional note sent back to the seller.
     VariantCreateParams:
       allOf:
       - "$ref": "#/components/schemas/VariantParams"
@@ -95573,6 +96182,18 @@ components:
               so what you read can be sent straight back. Systems you do not name
               keep the reference they have. A list of `{ system, external_id }` entries
               is accepted too.'
+          status:
+            anyOf:
+            - type: string
+              enum:
+              - draft
+              - proposed
+              - active
+              - rejected
+              - archived
+            - type: string
+            description: The values listed are the built-in ones; extensions may add
+              more.
         required:
         - options
     VariantOptionParams:
@@ -95704,6 +96325,12 @@ components:
             "$ref": "#/components/schemas/StockLevelParams"
           description: Stock per location. Upserted by location; omitted locations
             are removed.
+    VariantRejectParams:
+      type: object
+      properties:
+        reason:
+          type: string
+          description: Why the offer was turned down. Sent back to the seller.
     VariantSalesContextParams:
       type: object
       properties:
@@ -95754,6 +96381,18 @@ components:
               so what you read can be sent straight back. Systems you do not name
               keep the reference they have. A list of `{ system, external_id }` entries
               is accepted too.'
+          status:
+            anyOf:
+            - type: string
+              enum:
+              - draft
+              - proposed
+              - active
+              - rejected
+              - archived
+            - type: string
+            description: The values listed are the built-in ones; extensions may add
+              more.
     WebhookEndpointCreateParams:
       type: object
       properties:
@@ -96790,6 +97429,7 @@ components:
         discontinue_on: datetime
         id: id
         name: text
+        open_to_sellers: boolean
         price: decimal
         seller_id: id
         slug: text
@@ -96824,6 +97464,7 @@ components:
         in_stock: boolean
         in_taxon: id
         not_discontinued: boolean
+        open_to_sellers: boolean
         out_of_stock: boolean
         price_between:
         - decimal
@@ -96834,6 +97475,7 @@ components:
         search_by_name: text
         with_option_value_ids:
           list: id
+        with_proposed_offers: boolean
     ProductCategory:
       attributes:
         category_id: id
@@ -97402,6 +98044,13 @@ components:
           - unit
           - carton
         sku: text
+        status:
+          enum:
+          - draft
+          - proposed
+          - active
+          - rejected
+          - archived
         track_inventory: boolean
         units_per_carton: integer
         updated_at: datetime
@@ -97415,6 +98064,7 @@ components:
         tax_category: TaxCategory
       scopes:
         available_at_stock_location: id
+        offers: boolean
         product_name_or_sku_cont: text
         search: text
         search_by_product_name_or_sku: text
