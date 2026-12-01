@@ -19,6 +19,7 @@ The last Spree 5 releases introduced early versions of the v3 APIs, the SDKs, th
 | | Spree 4 and 5 | Spree 6 |
 |---|---|---|
 | Architecture | A monolithic, full-stack Rails application | Headless: an API backend, with every interface a client of its APIs |
+| Languages | Ruby | [TypeScript and Ruby](#typescript-and-ruby). A TypeScript team can build on Spree without writing Ruby |
 | How it ships | Ruby gems added to a Rails app | A Docker image (`ghcr.io/spree/spree`), with a project scaffolded by `create-spree-app` |
 | Local setup | A Ruby and Rails toolchain | Node.js, Git and Docker |
 | Admin | Rails admin (`spree_admin`) | [React dashboard](/developer/dashboard/overview) |
@@ -108,6 +109,33 @@ This is the biggest change in the data model.
 | ERB email views | [Liquid and MJML templates](/developer/customization/emails) |
 
 Most renamed Ruby names keep working with a deprecation warning until Spree 6.3, and renamed API fields and webhook event names until Spree 6.5. The [Spree 6.0 upgrade guide](/developer/upgrades/5.6-to-6.0) has the full list.
+
+## TypeScript and Ruby
+
+Older Spree was a Ruby project. Every customization, from a checkout rule to an admin screen, was Ruby code in a Rails application.
+
+Spree 6 is a TypeScript and Ruby project. The backend is Ruby. The admin dashboard, the seller panel, the storefront, the SDKs and the CLI are TypeScript. The backend runs from a prebuilt Docker image, so a team can build on Spree without writing Ruby.
+
+| A TypeScript developer can | With |
+|---|---|
+| Build a storefront or a mobile app | The Store API through [`@spree/sdk`](/developer/sdk/quickstart) |
+| Add screens, navigation, table columns and widgets to the admin | [Dashboard plugins](/developer/dashboard/customization/quickstart), written in React |
+| React to store events in their own service | [Webhooks](/developer/core-concepts/webhooks). `@spree/sdk/webhooks` checks the signature and returns a typed event |
+| Read and change the store from a script, a job or an integration | The Admin API through [`@spree/admin-sdk`](/developer/sdk/admin/quickstart), or [`spree api`](/developer/cli/admin-api) |
+| Build the seller side of a marketplace | The Seller API through `@spree/seller-sdk` |
+| Reuse code lists and exact money arithmetic | `@spree/core` |
+| Configure the application | [Environment variables](/developer/deployment/environment_variables) |
+
+Ruby is still the tool for a change that has to happen inside Spree:
+
+- **Blocking or changing an operation**, such as refusing a cart. A webhook arrives after the event and cannot stop it. Use a [workflow hook](/developer/customization/workflows).
+- **Adding a checkout step or requirement.**
+- **Calculating tax or delivery rates your own way**, or changing search, with a provider.
+- **Adding a model, a database column or an API endpoint.**
+
+The two mix well. A common setup keeps validation in a small Ruby hook and does everything else, such as syncing, notifications and reporting, from a TypeScript service. Ruby code runs once the project builds the backend from its own source; switch with `spree eject`.
+
+See [Extending Spree without Ruby](/developer/customization/extend-without-ruby).
 
 ## Customization
 

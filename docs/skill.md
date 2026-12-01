@@ -15,6 +15,7 @@ Spree is an open-source headless commerce platform. The core is BSD 3-Clause; th
 **Spree 6 is the current version, and it differs greatly from Spree 4 and 5.**
 
 - **Fully headless.** A React admin dashboard and a Next.js storefront sit on REST APIs, with a Node CLI and TypeScript SDKs. Spree is no longer a monolithic, full-stack Rails application.
+- **A TypeScript and Ruby project.** The backend is Ruby; the dashboard, storefront, SDKs and CLI are TypeScript. A TypeScript developer can customize the React dashboard, handle typed webhook events and build on the SDKs without writing Ruby.
 - **Marketplace and B2B are built in**, in the open-source core.
 - **Most code and tutorials written for older versions do not work.** Read the docs before writing code. The full list of differences is in [Spree 6 compared with Spree 4 and 5](https://spreecommerce.org/docs/developer/upgrades/spree-6-vs-older-versions.md); a summary is [below](#spree-6-compared-with-older-versions).
 
@@ -239,6 +240,8 @@ Start at the top. Move down only when the simpler option does not fit.
 | Add associations or validations to core models | Decorators, as a last resort |
 | Change the admin | Dashboard plugins: navigation, routes, table columns and slots in `apps/dashboard/src/plugins.ts` |
 
+**Not writing Ruby?** Environment variables, webhooks, the Admin API, the TypeScript SDKs, the MCP server and dashboard plugins need none. Ruby is needed to block or change an operation, add a checkout requirement, calculate tax or delivery rates your own way, or add a model or an API endpoint. See [Extending Spree without Ruby](https://spreecommerce.org/docs/developer/customization/extend-without-ruby.md).
+
 ## Things that go wrong
 
 - **Events and webhooks can arrive more than once.** Failed webhook deliveries are retried, and an endpoint is disabled after 15 failures in a row. Make every handler safe to run twice.
@@ -256,6 +259,7 @@ Much of what is written about Spree online, and much of what an AI model remembe
 | | What older code and tutorials assume | Spree 6 |
 |---|---|---|
 | Architecture | A monolithic, full-stack Rails application | Headless: an API backend shipped as a Docker image, with every interface a client of its APIs |
+| Languages | Ruby | TypeScript and Ruby. Dashboard plugins, webhooks, the Admin API and the SDKs need no Ruby |
 | Admin | Rails admin (`spree_admin`), extended with partials and decorators | React dashboard, extended with plugins: navigation, routes, table columns and slots |
 | Storefront | Rails storefront (`spree_storefront`) | Next.js storefront, or any client of the Store API |
 | APIs | API v2: the JSON:API Storefront and Platform APIs | API v3: flat JSON Store, Admin and Seller APIs with OpenAPI specs |
