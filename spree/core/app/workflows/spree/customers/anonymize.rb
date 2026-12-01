@@ -289,7 +289,7 @@ module Spree
         owned_purchases(Spree::Order).update_all(scrubbed.merge(internal_note: nil))
         # Timeline comments are staff free text like the note, so they go too;
         # every other timeline entry references the customer, never copies them.
-        Spree::OrderActivity.comments.where(order_id: order_ids).delete_all
+        Spree::Activity.comments.where(subject_type: Spree::Order.polymorphic_name, subject_id: order_ids).delete_all
         owned_purchases(Spree::Cart).update_all(scrubbed)
 
         owned_purchases(Spree::OrderGroup).

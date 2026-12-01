@@ -1,6 +1,6 @@
 require 'spec_helper'
 
-RSpec.describe Spree::OrderActivitySubscriber, events: true do
+RSpec.describe Spree::ActivitySubscriber, events: true do
   let(:store) { @default_store }
   let(:order) { create(:completed_order_with_totals, store: store, line_items_count: 2) }
   let(:line_item) { order.line_items.first }
@@ -100,7 +100,7 @@ RSpec.describe Spree::OrderActivitySubscriber, events: true do
   end
 
   it 'keeps the step’s transaction usable when a builder’s query fails' do
-    Spree.order_activity_kinds.register('order.approved', category: 'order') do
+    Spree.activity_kinds.register('order.approved', category: 'order') do
       ActiveRecord::Base.connection.execute('SELECT * FROM no_such_table')
     end
     allow(Rails.error).to receive(:report)
@@ -110,7 +110,7 @@ RSpec.describe Spree::OrderActivitySubscriber, events: true do
       expect { order.reload }.not_to raise_error
     end
   ensure
-    Spree.instance_variable_set(:@order_activity_kinds, nil)
+    Spree.instance_variable_set(:@activity_kinds, nil)
   end
 
   it 'records a change applied in one call once, as confirmed' do
@@ -160,24 +160,33 @@ RSpec.describe Spree::OrderActivitySubscriber, events: true do
   end
 
   it 'never fails the step when an entry cannot be written' do
-    Spree.order_activity_kinds.register('order.approved', category: 'order') { raise 'broken builder' }
+    Spree.activity_kinds.register('order.approved', category: 'order') { raise 'broken builder' }
     allow(Rails.error).to receive(:report)
 
     expect { publish(order, 'order.approved') }.not_to raise_error
-    expect(Rails.error).to have_received(:report).with(an_instance_of(RuntimeError), hash_including(source: 'spree.order_activities'))
+    expect(Rails.error).to have_received(:report).with(an_instance_of(RuntimeError), hash_including(source: 'spree.activities'))
   ensure
-    Spree.instance_variable_set(:@order_activity_kinds, nil)
+    Spree.instance_variable_set(:@activity_kinds, nil)
+  end
+
+  it 'records nothing for a subject that has no timeline' do
+    Spree.activity_kinds.register('order.approved', category: 'order') { { subject: order.customer } }
+    publish(order, 'order.approved')
+
+    expect(Spree::Activity.count).to eq(0)
+  ensure
+    Spree.instance_variable_set(:@activity_kinds, nil)
   end
 
   it 'records a kind an extension registers' do
-    Spree.order_activity_kinds.register('order.resend_confirmation_email', category: 'emails') do |event|
-      { order: Spree::Order.find_by_prefix_id(event.payload['id']), details: { resent: true } }
+    Spree.activity_kinds.register('order.resend_confirmation_email', category: 'emails') do |event|
+      { subject: Spree::Order.find_by_prefix_id(event.payload['id']), details: { resent: true } }
     end
     publish(order, 'order.resend_confirmation_email')
 
     expect(order.activities.sole).to have_attributes(kind: 'order.resend_confirmation_email', category: 'emails')
   ensure
-    Spree.instance_variable_set(:@order_activity_kinds, nil)
+    Spree.instance_variable_set(:@activity_kinds, nil)
   end
 
   it 'never stores a customer’s name or email' do

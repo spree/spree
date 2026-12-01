@@ -29,6 +29,7 @@ export type {
   DeliveryRateProviderOption,
   FulfillmentProviderOption,
 } from './fulfillment-providers'
+export type { default as Activity } from './generated/Activity'
 // Admin-specific generated types
 export type { default as Actor } from './generated/Actor'
 export type { default as Address } from './generated/Address'
@@ -158,7 +159,6 @@ export type { default as OauthRedirect } from './generated/OauthRedirect'
 export type { default as OptionType } from './generated/OptionType'
 export type { default as OptionValue } from './generated/OptionValue'
 export type { default as Order } from './generated/Order'
-export type { default as OrderActivity } from './generated/OrderActivity'
 export type { default as OrderCancellationReason } from './generated/OrderCancellationReason'
 export type { default as OrderChange } from './generated/OrderChange'
 export type { default as OrderChangeAction } from './generated/OrderChangeAction'

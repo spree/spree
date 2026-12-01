@@ -34125,7 +34125,7 @@ paths:
 
           **Sort by:** `category`, `created_at`, `id`, `kind`. Prefix a field with `-` to sort descending.
       x-spree-filters:
-        table: OrderActivity
+        table: Activity
         sortable:
         - category
         - created_at
@@ -34138,7 +34138,7 @@ paths:
             application/json:
               example:
                 data:
-                - id: ordact_gbHJdmfrXB
+                - id: act_gbHJdmfrXB
                   kind: comment
                   category: comments
                   body: Customer asked to hold the parcel until Monday.
@@ -34146,6 +34146,8 @@ paths:
                   edited_at:
                   editable_until: '2026-01-15T12:05:00.000Z'
                   details:
+                  subject_type: order
+                  subject_id: or_UkLWZg9DAJ
                   order_change_id:
                   actor_id: adm_UkLWZg9DAJ
                   actor_type: admin_user
@@ -34154,7 +34156,7 @@ paths:
                     type: admin_user
                     label: Stephen Hartmann
                     avatar_url:
-                - id: ordact_UkLWZg9DAJ
+                - id: act_UkLWZg9DAJ
                   kind: order.placed
                   category: order
                   body:
@@ -34164,6 +34166,8 @@ paths:
                   details:
                     total: '110.00'
                     currency: USD
+                  subject_type: order
+                  subject_id: or_UkLWZg9DAJ
                   order_change_id:
                   actor_id:
                   actor_type:
@@ -34184,7 +34188,7 @@ paths:
                   data:
                     type: array
                     items:
-                      "$ref": "#/components/schemas/OrderActivity"
+                      "$ref": "#/components/schemas/Activity"
                   meta:
                     "$ref": "#/components/schemas/PaginationMeta"
                 required:
@@ -34242,7 +34246,7 @@ paths:
           content:
             application/json:
               example:
-                id: ordact_UkLWZg9DAJ
+                id: act_UkLWZg9DAJ
                 kind: comment
                 category: comments
                 body: Customer asked to hold the parcel until Monday.
@@ -34250,11 +34254,13 @@ paths:
                 edited_at:
                 editable_until: '2026-01-15T12:05:00.000Z'
                 details:
+                subject_type: order
+                subject_id: or_UkLWZg9DAJ
                 order_change_id:
                 actor_id: adm_UkLWZg9DAJ
                 actor_type: admin_user
               schema:
-                "$ref": "#/components/schemas/OrderActivity"
+                "$ref": "#/components/schemas/Activity"
         '422':
           description: the comment is empty
           content:
@@ -34274,7 +34280,7 @@ paths:
         content:
           application/json:
             schema:
-              "$ref": "#/components/schemas/OrderActivityCreateParams"
+              "$ref": "#/components/schemas/ActivityCreateParams"
         required: true
   "/api/v3/admin/orders/{order_id}/activities/{id}":
     patch:
@@ -34285,7 +34291,7 @@ paths:
       - api_key: []
         bearer_auth: []
       description: |-
-        Rewrites a comment its author wrote and records when it was edited. Every other entry records something that happened and cannot be changed.
+        Rewrites a comment its author wrote, within five minutes of posting it, and records when it was edited. Every other entry records something that happened and cannot be changed.
 
         **Required scope:** `write_orders` (for API-key authentication).
       x-codeSamples:
@@ -34299,7 +34305,7 @@ paths:
             secretKey: 'sk_xxx',
           })
 
-          const comment = await client.orders.activities.update('or_UkLWZg9DAJ', 'ordact_UkLWZg9DAJ', {
+          const comment = await client.orders.activities.update('or_UkLWZg9DAJ', 'act_UkLWZg9DAJ', {
             body: 'Customer asked to hold the parcel until Tuesday.',
           })
       - lang: bash
@@ -34335,7 +34341,7 @@ paths:
           content:
             application/json:
               example:
-                id: ordact_UkLWZg9DAJ
+                id: act_UkLWZg9DAJ
                 kind: comment
                 category: comments
                 body: Customer asked to hold the parcel until Tuesday.
@@ -34343,11 +34349,13 @@ paths:
                 edited_at: '2026-01-15T12:00:00.000Z'
                 editable_until: '2026-01-15T12:05:00.000Z'
                 details:
+                subject_type: order
+                subject_id: or_UkLWZg9DAJ
                 order_change_id:
                 actor_id: adm_UkLWZg9DAJ
                 actor_type: admin_user
               schema:
-                "$ref": "#/components/schemas/OrderActivity"
+                "$ref": "#/components/schemas/Activity"
         '403':
           description: a comment someone else wrote
           content:
@@ -34378,7 +34386,7 @@ paths:
         content:
           application/json:
             schema:
-              "$ref": "#/components/schemas/OrderActivityUpdateParams"
+              "$ref": "#/components/schemas/ActivityUpdateParams"
         required: true
     delete:
       summary: Delete a comment
@@ -34402,7 +34410,7 @@ paths:
             secretKey: 'sk_xxx',
           })
 
-          await client.orders.activities.delete('or_UkLWZg9DAJ', 'ordact_UkLWZg9DAJ')
+          await client.orders.activities.delete('or_UkLWZg9DAJ', 'act_UkLWZg9DAJ')
       - lang: bash
         label: Spree CLI
         source: spree api delete /orders/{order_id}/activities/{id}
@@ -34433,7 +34441,7 @@ paths:
         '204':
           description: comment deleted
         '403':
-          description: not a comment this caller wrote
+          description: a comment someone else wrote
           content:
             application/json:
               example:
@@ -34441,6 +34449,16 @@ paths:
                   code: access_denied
                   message: Only a comment can be deleted, and only by the person who
                     wrote it.
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        '422':
+          description: not a comment
+          content:
+            application/json:
+              example:
+                error:
+                  code: validation_error
+                  message: Activity cannot be deleted
               schema:
                 "$ref": "#/components/schemas/ErrorResponse"
   "/api/v3/admin/orders/{order_id}/discount_codes":
@@ -69455,6 +69473,82 @@ components:
       - resource_id
       - resource_type
       - translations
+    Activity:
+      type: object
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+          description: The event that recorded the entry (`payment.completed`), or
+            `comment`.
+        category:
+          type: string
+          description: 'What the timeline groups it under: order, payments, fulfillment,
+            changes, returns, comments.'
+        body:
+          type: string
+          nullable: true
+          description: The comment, for a `comment` entry.
+        created_at:
+          type: string
+        edited_at:
+          type: string
+          nullable: true
+          description: When a comment was last edited.
+        editable_until:
+          type: string
+          nullable: true
+          description: Until when its author can edit a comment.
+        details:
+          type: object
+          nullable: true
+          description: What the entry shows. Its keys depend on the kind.
+        subject_type:
+          type: string
+          description: What kind of record the timeline belongs to, such as `order`.
+        subject_id:
+          type: string
+        order_change_id:
+          type: string
+          nullable: true
+        actor_id:
+          type: string
+          nullable: true
+        actor_type:
+          anyOf:
+          - type: string
+            enum:
+            - admin_user
+            - api_key
+          - type: string
+            nullable: true
+          description: The values listed are the built-in ones; extensions may add
+            more.
+        actor:
+          anyOf:
+          - "$ref": "#/components/schemas/Actor"
+          - type: object
+            nullable: true
+            enum:
+            -
+        order_change:
+          "$ref": "#/components/schemas/OrderChange"
+      required:
+      - id
+      - kind
+      - category
+      - body
+      - created_at
+      - edited_at
+      - editable_until
+      - details
+      - subject_type
+      - subject_id
+      - order_change_id
+      - actor_id
+      - actor_type
+      x-typelizer: true
     Actor:
       type: object
       properties:
@@ -79234,75 +79328,6 @@ components:
       - metadata
       - created_at
       - updated_at
-      x-typelizer: true
-    OrderActivity:
-      type: object
-      properties:
-        id:
-          type: string
-        kind:
-          type: string
-          description: The event that recorded the entry (`payment.completed`), or
-            `comment`.
-        category:
-          type: string
-          description: 'What the timeline groups it under: order, payments, fulfillment,
-            changes, returns, comments.'
-        body:
-          type: string
-          nullable: true
-          description: The comment, for a `comment` entry.
-        created_at:
-          type: string
-        edited_at:
-          type: string
-          nullable: true
-          description: When a comment was last edited.
-        editable_until:
-          type: string
-          nullable: true
-          description: Until when its author can edit a comment.
-        details:
-          type: object
-          nullable: true
-          description: What the entry shows. Its keys depend on the kind.
-        order_change_id:
-          type: string
-          nullable: true
-        actor_id:
-          type: string
-          nullable: true
-        actor_type:
-          anyOf:
-          - type: string
-            enum:
-            - admin_user
-            - api_key
-          - type: string
-            nullable: true
-          description: The values listed are the built-in ones; extensions may add
-            more.
-        actor:
-          anyOf:
-          - "$ref": "#/components/schemas/Actor"
-          - type: object
-            nullable: true
-            enum:
-            -
-        order_change:
-          "$ref": "#/components/schemas/OrderChange"
-      required:
-      - id
-      - kind
-      - category
-      - body
-      - created_at
-      - edited_at
-      - editable_until
-      - details
-      - order_change_id
-      - actor_id
-      - actor_type
       x-typelizer: true
     OrderCancellationReason:
       type: object
@@ -93046,6 +93071,22 @@ components:
       - type: string
       description: Common IANA time zones; any other IANA time zone identifier is
         accepted too.
+    ActivityCreateParams:
+      type: object
+      properties:
+        body:
+          type: string
+          description: The comment.
+      required:
+      - body
+    ActivityUpdateParams:
+      type: object
+      properties:
+        body:
+          type: string
+          description: The comment.
+      required:
+      - body
     AddressInputParams:
       type: object
       properties:
@@ -96945,22 +96986,6 @@ components:
           description: A `signed_id` from `files.upload()`, or null to remove the
             image.
           nullable: true
-    OrderActivityCreateParams:
-      type: object
-      properties:
-        body:
-          type: string
-          description: The comment.
-      required:
-      - body
-    OrderActivityUpdateParams:
-      type: object
-      properties:
-        body:
-          type: string
-          description: The comment.
-      required:
-      - body
     OrderCancelParams:
       type: object
       properties:
@@ -101252,6 +101277,14 @@ components:
           - order.placed
           - order.canceled
   x-spree-filter-tables:
+    Activity:
+      attributes:
+        category: text
+        created_at: datetime
+        id: id
+        kind: text
+      associations: {}
+      scopes: {}
     Address:
       attributes:
         address1: text
@@ -102092,14 +102125,6 @@ components:
         partially_refunded: boolean
         refunded: boolean
         search: text
-    OrderActivity:
-      attributes:
-        category: text
-        created_at: datetime
-        id: id
-        kind: text
-      associations: {}
-      scopes: {}
     OrderCancellationReason:
       attributes:
         active: boolean
