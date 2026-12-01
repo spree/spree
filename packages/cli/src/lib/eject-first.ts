@@ -32,7 +32,7 @@ export async function ejectFirst(
       `This project runs the prebuilt Spree image, which does not load code or gems from ./${apiDir}.`,
       `${task} needs the project ejected first. Ejecting builds the Rails app from ./${apiDir}`,
       'with live reloading. The first build takes a few minutes. Your current data is copied',
-      'to the new development database.',
+      'to the new development database, unless one is left from an earlier eject: that one is kept.',
       'Eject now?',
     ].join('\n'),
     yes,

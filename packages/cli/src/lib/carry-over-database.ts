@@ -20,7 +20,9 @@ const DEFAULT_SOURCE_DATABASE = 'spree_production'
 /**
  * - `copied`: the development database is a copy of the prebuilt stack's.
  * - `kept`: a development database already existed, from an earlier eject.
- * - `new`: there is nothing to copy, or `--fresh` asked for an empty one.
+ *   It is never replaced, with or without `--fresh`.
+ * - `new`: there is no development database yet, and nothing to copy or
+ *   `--fresh` asked not to.
  */
 export type CarryOver = 'copied' | 'kept' | 'new'
 
@@ -45,8 +47,6 @@ export async function carryOverDatabase(
   projectDir: string,
   { apiPath, fresh }: CarryOverOptions,
 ): Promise<CarryOver> {
-  if (fresh) return 'new'
-
   const source = sourceDatabase(projectDir)
   await dockerCompose(['up', '-d', '--wait', 'postgres'], projectDir, { stdio: 'inherit' })
 
@@ -56,7 +56,7 @@ export async function carryOverDatabase(
     await claimForDevelopment(projectDir)
     return 'kept'
   }
-  if (!databases.includes(source)) return 'new'
+  if (fresh || !databases.includes(source)) return 'new'
 
   const migrated = await migratedVersions(projectDir, source)
   // A database the app never booted against has nothing worth carrying over.

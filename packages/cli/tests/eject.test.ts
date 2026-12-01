@@ -175,7 +175,7 @@ describe('spree eject', () => {
 
   it.each([
     ['copied', 'a copy of the data'],
-    ['kept', 'that was already here'],
+    ['kept', 'Nothing was copied into it'],
     ['new', 'just created and'],
   ] as const)('says what happened to the data when it was %s', async (result, text) => {
     projectDir = makeProject(COMPOSE_DEV_FIXED)

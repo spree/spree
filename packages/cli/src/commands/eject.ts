@@ -27,7 +27,7 @@ export function registerEjectCommand(program: Command) {
     .description('Switch to the dev compose: bind-mount the backend source with hot reload')
     .option(
       '--fresh',
-      'start with a new, empty development database instead of a copy of your data',
+      'do not copy your current data: start with a new, empty development database',
     )
     .action(async (flags: { fresh?: boolean }) => {
       try {
@@ -136,7 +136,7 @@ function databaseNote(carryOver: CarryOver): string[] {
     case 'kept':
       return [
         `The dev stack uses the ${database} database that was already here,`,
-        'left by an earlier eject.',
+        `left by an earlier eject. Nothing was copied into it. Empty it with ${pc.bold('spree db:reset')}.`,
       ]
     case 'new':
       return [

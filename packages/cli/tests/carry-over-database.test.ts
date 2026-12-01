@@ -215,12 +215,23 @@ describe('carryOverDatabase', () => {
     expect(statements().join('\n')).not.toContain('CREATE DATABASE')
   })
 
-  it('touches nothing when asked for a fresh database', async () => {
+  it('copies nothing when asked for a fresh database', async () => {
     projectDir = makeProject()
 
     await expect(carryOver(true)).resolves.toBe('new')
 
-    expect(dockerCompose).not.toHaveBeenCalled()
+    expect(statements().join('\n')).not.toContain('CREATE DATABASE')
+    expect(callIndex((args) => args[0] === 'stop')).toBe(-1)
+  })
+
+  // --fresh skips the copy; it never empties a database that is already there.
+  it('keeps an existing development database even when asked for a fresh one', async () => {
+    projectDir = makeProject()
+    postgres.databases.push('spree_development')
+
+    await expect(carryOver(true)).resolves.toBe('kept')
+
+    expect(statements().join('\n')).not.toContain('CREATE DATABASE')
   })
 
   // A project whose image was upgraded has a database newer than ./server,
