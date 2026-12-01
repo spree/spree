@@ -704,6 +704,25 @@ describe Spree::Cart, type: :model do
         expect(cart).to be_delivery_rates_stale
       end
 
+      it 'keeps the quoted delivery while the buyer may be paying for it at the gateway' do
+        session = create(:bogus_payment_session, cart: cart, amount: cart.total)
+        shipping_method.calculator.update!(preferred_amount: 9)
+
+        expect(cart).not_to be_delivery_rates_stale
+        expect(cart.refresh_stale_delivery_rates!).to be(false)
+        expect(cart.fulfillments.first.selected_delivery_rate.cost).to eq(5)
+
+        session.update_columns(status: 'failed')
+        expect(cart).to be_delivery_rates_stale
+      end
+
+      it 'quotes again once the payment session has expired' do
+        create(:bogus_payment_session, :expired, cart: cart, amount: cart.total)
+        shipping_method.calculator.update!(preferred_amount: 9)
+
+        expect(cart).to be_delivery_rates_stale
+      end
+
       it 'ignores delivery methods of other stores and completed carts' do
         other_store = create(:store)
         create(:delivery_method, store: other_store, delivery_profile: other_store.default_delivery_profile)

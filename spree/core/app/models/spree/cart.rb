@@ -221,6 +221,19 @@ module Spree
         payments.valid.where.not(status: 'checkout').where(payment_sessions.where(session_payment_match).arel.exists).exists?
     end
 
+    # Whether a payment session on this cart may be taking money right now:
+    # one the gateway is collecting (+pending+ and not yet expired) or has
+    # accepted (+processing+ or +completed+). A failed, canceled or expired
+    # session is not, so an abandoned payment does not freeze the cart.
+    #
+    # @return [Boolean]
+    def payment_session_in_flight?
+      return false unless persisted?
+
+      payment_sessions.not_expired.exists?(status: %w[pending processing completed]) ||
+        payment_session_settled?
+    end
+
     # Whether a payment session on this cart may still take money, or
     # already has: any session not canceled or expired. The gateway can
     # capture a session while it is still +pending+ here, before its webhook
@@ -298,6 +311,10 @@ module Spree
     # @return [Boolean]
     def delivery_rates_stale?
       return false if completed?
+      # The buyer may already be paying the quoted total at the gateway; a
+      # new quote would leave that money short of the cart and stop it
+      # completing. The quote stands until the session ends.
+      return false if payment_session_in_flight?
 
       # Rates are written when a quote is made, so the oldest one dates it.
       quoted_at = Spree::DeliveryRate.where(fulfillment_id: Spree::Fulfillment.where(cart_id: id).select(:id)).
