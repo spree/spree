@@ -90,49 +90,51 @@ module Spree
 
         base_rows, override_rows = payload.partition { |r| r[:price_list_id].nil? }
 
-        products_before = current_products(affected_keys)
-
-        write_rows(base_rows, override_rows, upsert_rows, clear_rows, affected_keys)
-
-        announce_new_products(products_before)
+        write_and_announce(base_rows, override_rows, upsert_rows, clear_rows, affected_keys)
 
         success(price_count: payload.length)
       end
 
       private
 
-      def write_rows(base_rows, override_rows, upsert_rows, clear_rows, affected_keys)
+      def write_and_announce(base_rows, override_rows, upsert_rows, clear_rows, affected_keys)
+        announcing = Spree::Events.enabled?
+
         Spree::Price.transaction do
-          # MySQL treats NULL values as distinct in unique indexes, so
-          # `ON DUPLICATE KEY UPDATE` never fires for base prices —
-          # `upsert_all` would silently insert a sibling row. Route base
-          # rows through a SELECT-then-UPDATE/INSERT path on MySQL only.
-          if base_rows.any? && mysql?
-            upsert_base_rows_for_mysql(base_rows)
-          else
-            upsert_batch(base_rows, BASE_UNIQUE_BY)
-          end
-          upsert_batch(override_rows, OVERRIDE_UNIQUE_BY)
-          cleared_variant_ids = sweep(affected_keys, clear_rows)
-          # `upsert_all` and `delete_all` both skip AR callbacks, so the
-          # `Price -> Variant -> Product` `touch:` chain never fires —
-          # downstream caches (`cache_key_with_version`) would stay stale.
-          # A blank row clearing a rung that had no amount changes nothing,
-          # so only priced rows and cleared amounts touch their variant.
-          touch_variants((upsert_rows.map { |r| r[:variant_id].to_s } + cleared_variant_ids).uniq)
+          products_before = current_products(affected_keys) if announcing
+          write_rows(base_rows, override_rows, upsert_rows, clear_rows, affected_keys)
+          announce_new_products(products_before) if announcing
         end
       end
 
-      def current_products(affected_keys)
-        return [] unless Spree::Events.enabled?
+      def write_rows(base_rows, override_rows, upsert_rows, clear_rows, affected_keys)
+        # MySQL treats NULL values as distinct in unique indexes, so
+        # `ON DUPLICATE KEY UPDATE` never fires for base prices —
+        # `upsert_all` would silently insert a sibling row. Route base
+        # rows through a SELECT-then-UPDATE/INSERT path on MySQL only.
+        if base_rows.any? && mysql?
+          upsert_base_rows_for_mysql(base_rows)
+        else
+          upsert_batch(base_rows, BASE_UNIQUE_BY)
+        end
+        upsert_batch(override_rows, OVERRIDE_UNIQUE_BY)
+        cleared_variant_ids = sweep(affected_keys, clear_rows)
+        # `upsert_all` and `delete_all` both skip AR callbacks, so the
+        # `Price -> Variant -> Product` `touch:` chain never fires —
+        # downstream caches (`cache_key_with_version`) would stay stale.
+        # A blank row clearing a rung that had no amount changes nothing,
+        # so only priced rows and cleared amounts touch their variant.
+        touch_variants((upsert_rows.map { |r| r[:variant_id].to_s } + cleared_variant_ids).uniq)
+      end
 
+      def current_products(affected_keys)
         keys_by_list = affected_keys.reject { |key| key[2].nil? }.group_by { |key| key[2] }
         return [] if keys_by_list.empty?
 
         products = Spree::Variant.where(id: affected_keys.pluck(0).uniq).pluck(:id, :product_id).
                    to_h { |variant_id, product_id| [variant_id.to_s, product_id] }
 
-        Spree::PriceList.where(id: keys_by_list.keys).map do |price_list|
+        Spree::PriceList.lock.where(id: keys_by_list.keys).order(:id).map do |price_list|
           product_ids = keys_by_list.fetch(price_list.id.to_s, []).
                         filter_map { |key| products[key[0]] }.uniq
           [price_list, product_ids, price_list.member_product_ids(product_ids)]
