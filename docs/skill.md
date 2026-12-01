@@ -197,7 +197,7 @@ A cart reports what it still needs in `requirements`, and where it stands in `cu
 ### React to an order being placed
 
 - **An external system:** use a webhook. Create the endpoint in the dashboard under **Settings → Webhooks** or through the Admin API, and save the `secret_key` from the create response; it is shown once. Verify each delivery with `constructWebhookEvent` from `@spree/sdk/webhooks`.
-- **Code inside Spree:** use a subscriber. The generator writes the class and registers it. Run `spree eject` first: the prebuilt image does not load files from `server/`. Ejecting starts a new development database without the current data.
+- **Code inside Spree:** use a subscriber. The generator writes the class and registers it. Run `spree eject` first: the prebuilt image does not load files from `server/`.
 
 ```bash
 spree generate subscriber OrderPlaced order.placed
@@ -229,7 +229,7 @@ Spree::Checkout::Registry.add_requirement(
 )
 ```
 
-The cart reports the requirement until the storefront writes the value into the cart's `metadata`. Like all Ruby code in `server/`, this needs `spree eject` first, which starts a new development database without the current data.
+The cart reports the requirement until the storefront writes the value into the cart's `metadata`. Like all Ruby code in `server/`, this needs `spree eject` first.
 
 ## Customize in this order
 
@@ -255,7 +255,7 @@ Start at the top. Move down only when the simpler option does not fit.
 
 - **Events and webhooks can arrive more than once.** Failed webhook deliveries are retried, and an endpoint is disabled after 15 failures in a row. Make every handler safe to run twice.
 - **Some hooks run inside a database transaction.** Do not call an external service there. In your own workflow, use `external_step` for network calls.
-- **Ruby code needs `spree eject`.** A new project runs the prebuilt image, which does not load files from `server/`. `spree eject` switches the project to building the backend from `server/`, and `spree dev` then rebuilds it with your changes. **Ejecting switches to a new development database without the current data**, so ask the person before doing it. `spree generate` offers to eject first; with no terminal to ask in, it stops and prints the command to run with `--yes`.
+- **Ruby code needs `spree eject`.** A new project runs the prebuilt image, which does not load files from `server/`. `spree eject` switches the project to building the backend from `server/`, and `spree dev` then rebuilds it with your changes. Ejecting takes a few minutes and copies the current data into a new development database, unless one is left from an earlier eject, which is kept. Ask the person before doing it. `spree generate` offers to eject first; with no terminal to ask in, it stops and prints the command to run with `--yes`.
 - **Subscribers must be registered** in `server/config/initializers/spree.rb`. They are not discovered by file location.
 - **Decorators break on upgrades.** Use a hook, an event, a custom field or a provider instead.
 - **Prices are per currency and stock is per location.** Read both in the context of the customer's market and delivery address.
