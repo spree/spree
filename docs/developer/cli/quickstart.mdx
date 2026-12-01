@@ -138,7 +138,7 @@ spree eject --fresh    # Do not copy the data: start with a new, empty developme
 
 Two cases where nothing is copied:
 
-- **A development database already exists**, from an earlier eject. It is kept as it is, with or without `--fresh`, and the command says so. Empty it with `spree db:reset`.
+- **A development database already exists**, from an earlier eject. It is kept as it is, with or without `--fresh`, and the command says so. To empty it, run `spree db:reset` once the eject has finished. If that database is newer than `server/`, the command stops and says how to remove it.
 - **The current database is newer than `server/`.** This happens when `spree upgrade` moved the prebuilt image to a newer Spree than the code in `server/`. The older code cannot run on that data, so the command stops and asks you to run `spree eject --fresh`.
 
 See [Customizing the Backend](/developer/create-spree-app/quickstart#customizing-the-backend) for details on what you can customize.

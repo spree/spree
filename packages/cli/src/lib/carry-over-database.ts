@@ -50,8 +50,25 @@ export async function carryOverDatabase(
   const source = sourceDatabase(projectDir)
   await dockerCompose(['up', '-d', '--wait', 'postgres'], projectDir, { stdio: 'inherit' })
 
+  const api = `./${path.basename(apiPath)}`
+  const known = migrationVersions(apiPath)
+  const unknownTo = (migrated: string[]) => migrated.filter((version) => !known.has(version))
+
   const databases = lines(await psql(projectDir, 'postgres', DATABASE_NAMES))
   if (databases.includes(DEVELOPMENT_DATABASE)) {
+    // Kept, so the code has to be able to run on it too. `--fresh` would keep
+    // it as well, so it is no way out of this one.
+    const unknown = unknownTo(await migratedVersions(projectDir, DEVELOPMENT_DATABASE))
+    if (unknown.length > 0) {
+      throw new CarryOverError(
+        [
+          `A ${DEVELOPMENT_DATABASE} database is left from an earlier eject, and it was migrated by a newer Spree than ${pc.bold(api)} contains:`,
+          `${unknown.length} of its migrations are not in ${api}/db/migrate, so the older code cannot run on it.`,
+          `Nothing was changed. Move ${api} to that Spree version, or remove the database and run ${pc.bold('spree eject')} again:`,
+          pc.bold(`docker compose exec postgres dropdb -U postgres ${DEVELOPMENT_DATABASE}`),
+        ].join('\n'),
+      )
+    }
     // An eject interrupted right after the copy left it marked as production.
     await claimForDevelopment(projectDir)
     return 'kept'
@@ -62,13 +79,12 @@ export async function carryOverDatabase(
   // A database the app never booted against has nothing worth carrying over.
   if (migrated.length === 0) return 'new'
 
-  const known = migrationVersions(apiPath)
-  const unknown = migrated.filter((version) => !known.has(version))
+  const unknown = unknownTo(migrated)
   if (unknown.length > 0) {
     throw new CarryOverError(
       [
-        `The current database was migrated by a newer Spree than ${pc.bold(`./${path.basename(apiPath)}`)} contains:`,
-        `${unknown.length} of its migrations are not in ./${path.basename(apiPath)}/db/migrate, so the older code cannot run on a copy of it.`,
+        `The current database was migrated by a newer Spree than ${pc.bold(api)} contains:`,
+        `${unknown.length} of its migrations are not in ${api}/db/migrate, so the older code cannot run on a copy of it.`,
         `Run ${pc.bold('spree eject --fresh')} to eject with a new, empty development database.`,
         `The current database stays where it is, as ${source}.`,
       ].join('\n'),

@@ -169,6 +169,20 @@ describe('carryOverDatabase', () => {
     expect(callIndex((args) => args[0] === 'stop')).toBe(-1)
   })
 
+  // --fresh keeps the same database, so the message must not offer it.
+  it('refuses a kept development database that is newer than ./server', async () => {
+    projectDir = makeProject()
+    postgres.databases.push('spree_development')
+    postgres.migrated = ['20240101000000', '20260303000000']
+
+    const error = await carryOver().catch((caught: unknown) => caught)
+
+    expect(error).toBeInstanceOf(CarryOverError)
+    expect((error as Error).message).toContain('dropdb -U postgres spree_development')
+    expect((error as Error).message).not.toContain('--fresh')
+    expect(statements().join('\n')).not.toContain("SET value = 'development'")
+  })
+
   // The checks must not change the running stack, so they never name the dev compose.
   it('reads the stack that is running now, not the dev compose', async () => {
     projectDir = makeProject()
