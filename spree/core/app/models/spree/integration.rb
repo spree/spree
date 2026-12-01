@@ -121,6 +121,16 @@ module Spree
       false
     end
 
+    # The permission a caller needs to read the request and response bodies of
+    # logged calls, because they carry what the service was sent, such as an
+    # order's addresses. The integrations permission alone sees each call's
+    # outcome and timing.
+    #
+    # @return [String]
+    def self.call_log_body_permission
+      'read_orders'
+    end
+
     # Wire shorthand for the admin API. Provider gems follow the
     # `SpreeEasyPost::Integration` convention, where demodulizing collapses
     # every gem to 'integration' — so classes named exactly `Integration`

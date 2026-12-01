@@ -3104,7 +3104,7 @@ export class AdminClient {
           params: params ? transformListParams(params) : undefined,
         }),
 
-      /** One call, with the request and response bodies it recorded. */
+      /** One call; its request and response only when the caller holds the permission the integration names for them. */
       get: (id: string, logId: string, options?: RequestOptions): Promise<IntegrationLog> =>
         this.request<IntegrationLog>('GET', `/integrations/${id}/logs/${logId}`, options),
     },

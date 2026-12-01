@@ -2868,6 +2868,7 @@
         "empty": "Aucun appel enregistré.",
         "help": "Chaque appel au service lorsque la journalisation est activée, du plus récent au plus ancien. Les entrées sont supprimées après 30 jours par défaut.",
         "load_failed": "Impossible de charger le journal des appels",
+        "bodies_hidden": "Votre rôle ne permet pas de voir la requête et la réponse de cet appel. Elles contiennent ce qui a été envoyé au service, comme les adresses des commandes.",
         "metric_calls": "Appels",
         "metric_failure_rate": "Taux d'échec",
         "no_answer": "Aucune réponse",

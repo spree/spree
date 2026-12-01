@@ -125,7 +125,7 @@ RSpec.describe 'Admin Integration Logs API', type: :request, swagger_doc: 'api-r
       tags 'Integrations'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
-      description 'One call an integration made to its service, with the request and response bodies it recorded.'
+      description "One call an integration made to its service, with the request and response bodies it recorded. The bodies carry what the service was sent, such as an order's addresses, so they are included only for a caller who also holds the permission the integration names for them (`read_orders` unless the integration says otherwise)."
       admin_scope :read, :integrations
 
       admin_sdk_example 'integrations/logs/get'

@@ -2868,6 +2868,7 @@
         "empty": "Keine Aufrufe protokolliert.",
         "help": "Jeder Aufruf des Dienstes bei aktivierter Protokollierung, neueste zuerst. Einträge werden standardmäßig nach 30 Tagen gelöscht.",
         "load_failed": "Das Aufrufprotokoll konnte nicht geladen werden",
+        "bodies_hidden": "Deine Rolle kann Anfrage und Antwort dieses Aufrufs nicht sehen. Sie enthalten, was an den Dienst gesendet wurde, etwa Bestelladressen.",
         "metric_calls": "Aufrufe",
         "metric_failure_rate": "Fehlerquote",
         "no_answer": "Keine Antwort",

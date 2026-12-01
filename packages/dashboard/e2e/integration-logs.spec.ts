@@ -170,6 +170,23 @@ test.describe('integration call log', () => {
     await expect(sheet.getByText('Faraday::TimeoutError')).toBeVisible()
   })
 
+  test('says why a call opens without its request and response', async ({ page }) => {
+    await answerIntegrations(page)
+    // The API leaves the bodies out for a role without the permission they need.
+    await page.route(`**/api/v3/admin/integrations/${LOGGED.id}/logs/intlog_ok`, (route) => {
+      const { request: _request, response: _response, ...summary } = LOGS[1]
+      return route.fulfill({ json: summary })
+    })
+    const creds = await login(page)
+    await page.goto(`${INTEGRATIONS_PATH(creds.store_id)}/${LOGGED.id}/logs?log=intlog_ok`)
+
+    const sheet = page.getByRole('dialog')
+    await expect(sheet.getByText(/can't see this call's request and response/i)).toBeVisible({
+      timeout: 15_000,
+    })
+    await expect(sheet.getByText('"R123456789"')).toHaveCount(0)
+  })
+
   test('shows no call log for an integration that keeps none', async ({ page }) => {
     await answerIntegrations(page)
     const creds = await login(page)

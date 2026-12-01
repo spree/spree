@@ -4,7 +4,8 @@ module Spree
       module Admin
         module Integrations
           # The calls an integration recorded with Spree::Integration#log_call,
-          # newest first, and one call with its request and response. Read-only:
+          # newest first, and one call with its request and response for a caller
+          # allowed to read them. Read-only:
           # rows are written by the integration and deleted by
           # Spree::Integrations::PurgeLogsJob.
           class LogsController < ResourceController
@@ -34,8 +35,13 @@ module Spree
               collection.newest_first
             end
 
+            # The bodies carry what the service was sent, so they go only to a
+            # caller holding the permission the integration names, as a webhook
+            # delivery's payload does.
             def serializer_params
-              super.merge(with_bodies: action_name == 'show')
+              super.merge(
+                with_bodies: action_name == 'show' && holds_permission?(@parent.class.call_log_body_permission)
+              )
             end
           end
         end

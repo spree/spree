@@ -46,11 +46,37 @@ RSpec.describe Spree::Api::V3::Admin::Integrations::LogsController, type: :contr
       expect(JSON.parse(response.body)['data'].pluck('id')).to eq([log.prefixed_id])
     end
 
+    # The bodies carry what the service was sent, such as an order's addresses.
+    it 'opens a call without its bodies' do
+      get :show, params: { integration_id: integration.prefixed_id, id: log.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      body = JSON.parse(response.body)
+      expect(body).to include('id' => log.prefixed_id, 'status' => 200)
+      expect(body).not_to include('request', 'response')
+    end
+  end
+
+  context 'as a staffer whose role also grants the permission the bodies need' do
+    let(:jwt_token) { jwt_for(staffer_with('read_integrations', 'read_orders')) }
+
     it 'opens a call with its bodies' do
       get :show, params: { integration_id: integration.prefixed_id, id: log.prefixed_id }, as: :json
 
       expect(response).to have_http_status(:ok)
-      expect(JSON.parse(response.body)).to include('id' => log.prefixed_id, 'request' => { 'lines' => 1 })
+      expect(JSON.parse(response.body)).to include('request' => { 'lines' => 1 }, 'response' => { 'tax' => 1 })
+    end
+  end
+
+  context 'when the integration names another permission for its bodies' do
+    let(:jwt_token) { jwt_for(staffer_with('read_integrations', 'read_orders')) }
+
+    before { integration_class.define_singleton_method(:call_log_body_permission) { 'read_customers' } }
+
+    it 'shows them only to a holder of that one' do
+      get :show, params: { integration_id: integration.prefixed_id, id: log.prefixed_id }, as: :json
+
+      expect(JSON.parse(response.body)).not_to include('request')
     end
   end
 

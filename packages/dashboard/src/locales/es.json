@@ -5624,6 +5624,7 @@
         "empty": "No hay llamadas registradas.",
         "help": "Cada llamada al servicio mientras el registro está activado, de la más reciente a la más antigua. Las entradas se eliminan tras 30 días de forma predeterminada.",
         "load_failed": "No se pudo cargar el registro de llamadas",
+        "bodies_hidden": "Tu rol no puede ver la solicitud ni la respuesta de esta llamada. Contienen lo que se envió al servicio, como las direcciones de los pedidos.",
         "metric_calls": "Llamadas",
         "metric_failure_rate": "Tasa de fallos",
         "no_answer": "Sin respuesta",

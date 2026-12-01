@@ -231,16 +231,27 @@ function CallDetailSheet({
                   </dl>
                 </CardContent>
               </Card>
-              <BodyCard
-                title={t('admin.integrations.logs.request')}
-                copyLabel={t('admin.integrations.logs.copy_request')}
-                body={log.request}
-              />
-              <BodyCard
-                title={t('admin.integrations.logs.response')}
-                copyLabel={t('admin.integrations.logs.copy_response')}
-                body={log.response}
-              />
+              {/* The API leaves the bodies out for a role without the permission they need. */}
+              {'request' in log ? (
+                <>
+                  <BodyCard
+                    title={t('admin.integrations.logs.request')}
+                    copyLabel={t('admin.integrations.logs.copy_request')}
+                    body={log.request}
+                  />
+                  <BodyCard
+                    title={t('admin.integrations.logs.response')}
+                    copyLabel={t('admin.integrations.logs.copy_response')}
+                    body={log.response}
+                  />
+                </>
+              ) : (
+                <Card>
+                  <CardContent className="p-4 text-base text-muted-foreground">
+                    {t('admin.integrations.logs.bodies_hidden')}
+                  </CardContent>
+                </Card>
+              )}
             </>
           )}
         </div>

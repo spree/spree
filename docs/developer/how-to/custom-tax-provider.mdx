@@ -61,7 +61,7 @@ Declare secrets as `:password` preferences: Spree masks them on read and keeps t
 
 ### Record calls to your service
 
-`call_log? = true` tells the admin that this integration keeps a call log: the integration's sheet in the dashboard shows its latest calls, and its call log page lists them all. Write each call with `log_call`:
+`call_log? = true` tells the admin that this integration keeps a call log: the integration's sheet in the dashboard shows its latest calls, and its call log page lists them all. A call's request and response are shown only to staff who also hold `read_orders`, because they carry what your service was sent; override `self.call_log_body_permission` when another permission covers that data. Write each call with `log_call`:
 
 ```ruby
 integration.log_call(
