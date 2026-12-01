@@ -21,7 +21,7 @@ Projects created with [create-spree-app](/developer/create-spree-app/quickstart)
 npx spree add ai
 ```
 
-This installs the skills release written for your Spree version (the repository tags one release per Spree version the skills changed for, such as `v6.0.7`), records it in `skills-lock.json`, and `spree upgrade` moves it along with the server. It also connects your agent to the [docs MCP server](/developer/agentic/docs-mcp); pass `--no-mcp` to install only the skills. In any other project, use the skills CLI directly, pinned to the release for your Spree version:
+This installs the skills release written for your Spree version (the repository tags one release per Spree version the skills changed for, such as `v6.0.7`), records it in `skills-lock.json`, and `spree upgrade` moves it along with the server. It also connects your agent to the [docs MCP server](/developer/agentic/docs-mcp); pass `--no-mcp` to install only the skills. In any other project, use the skills CLI directly, pinned to the release for your Spree version: the newest [tag](https://github.com/spree/agent-skills/tags) that is not newer than the Spree version the project runs. For Spree 6.0.7 that is:
 
 ```bash
 npx skills add spree/agent-skills#v6.0.7
