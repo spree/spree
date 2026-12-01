@@ -10,9 +10,15 @@ metadata:
 
 # Spree Commerce
 
-Spree is an open-source (BSD 3-Clause) headless commerce platform. The backend runs as a Docker image (`ghcr.io/spree/spree`) and exposes three REST APIs with OpenAPI specs and TypeScript SDKs. A React admin dashboard, a seller panel for marketplaces and a Next.js storefront sit on top of those APIs.
+Spree is an open-source headless commerce platform. The core is BSD 3-Clause; the TypeScript packages and the newer gems, such as the providers and the MCP server, are MIT. The backend runs as a Docker image (`ghcr.io/spree/spree`) and exposes three REST APIs with OpenAPI specs and TypeScript SDKs. A React admin dashboard, a seller panel for marketplaces and a Next.js storefront sit on top of those APIs.
 
-**Spree 6 is the current version.** It differs from Spree 4 and 5: read the docs before writing code, and do not rely on older examples. Pages with `/v5/` in their URL and the specs named `legacy-v2-*` describe older releases.
+**Spree 6 is the current version, and it differs greatly from Spree 4 and 5.**
+
+- **Fully headless.** A React admin dashboard and a Next.js storefront sit on REST APIs, with a Node CLI and TypeScript SDKs. Spree is no longer a monolithic, full-stack Rails application.
+- **Marketplace and B2B are built in**, in the open-source core.
+- **Most code and tutorials written for older versions do not work.** Read the docs before writing code. See [Spree 6 compared with older versions](#spree-6-compared-with-older-versions).
+
+Pages with `/v5/` in their URL and the specs named `legacy-v2-*` describe older releases.
 
 ## Read the docs first
 
@@ -202,6 +208,25 @@ Start at the top. Move down only when the simpler option does not fit.
 - **Prices are per currency and stock is per location.** Read both in the context of the customer's market and delivery address.
 - **One order can have several fulfillments**, one per stock location and delivery method. A fulfillment can travel as several deliveries, each with its own tracking number.
 - **Never put a secret key in client-side code.** Storefronts use the publishable key.
+
+## Spree 6 compared with older versions
+
+Much of what is written about Spree online, and much of what an AI model remembers, describes Spree 4 or 5. Check anything you recall against this table. Later Spree 5 releases already shipped parts of the right-hand column, such as the v3 APIs and the CLI.
+
+| | What older code and tutorials assume | Spree 6 |
+|---|---|---|
+| Architecture | A monolithic, full-stack Rails application | Headless: an API backend shipped as a Docker image, with every interface a client of its APIs |
+| Admin | Rails admin (`spree_admin`), extended with partials and decorators | React dashboard, extended with plugins: navigation, routes, table columns and slots |
+| Storefront | Rails storefront (`spree_storefront`) | Next.js storefront, or any client of the Store API |
+| APIs | API v2: the JSON:API Storefront and Platform APIs | API v3: flat JSON Store, Admin and Seller APIs with OpenAPI specs |
+| Tooling | Rails generators and rake tasks | Node CLI (`@spree/cli`), `create-spree-app`, TypeScript SDKs and an MCP server |
+| Local setup | A Ruby and Rails toolchain | Node.js, Git and Docker |
+| Checkout | An order state machine (`order.next`) | A cart, separate from the order, that reports its `requirements`. Completing the cart creates the order |
+| Vocabulary | Taxons, master variant, shipments, shipping methods, zones, adjustments, metafields | Categories and collections, default variant, fulfillments, delivery methods, delivery zones, tax lines, discounts and fees, custom fields |
+| Customization | Decorators and replacing classes | Workflow hooks, events and providers. Decorators are a last resort |
+| Marketplace and B2B | A marketplace needed the Enterprise Edition (`spree_multi_vendor`) | Both are in the open-source core: sellers, commissions, payouts and a seller panel; companies, price lists, customer groups and catalogs |
+
+Moving an existing project? See the [Spree 6.0 upgrade guide](https://spreecommerce.org/docs/developer/upgrades/5.6-to-6.0.md), the [removed Ruby APIs](https://spreecommerce.org/docs/developer/upgrades/removed-apis.md) and [migrating from Storefront API v2](https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2.md).
 
 ## Where to go next
 
