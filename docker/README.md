@@ -9,6 +9,7 @@ This directory defines `ghcr.io/spree/spree-base`, the image every Spree project
 | `base/bin/spree-image-build` | The build script shipped in the build variant |
 | `base/lines.json` | The Spree majors whose base image is rebuilt, one entry each, with the Ruby and Node version and the git ref it is built from |
 | `project/Dockerfile` | The Dockerfile a project uses. spree-starter ships a copy, and `spree upgrade` writes it |
+| `project/docker-compose.dev.yml` | The development compose file of a project on the base image. spree-starter ships a copy, and `spree upgrade` writes it (the CLI's copy is in `packages/cli/templates/project/`) |
 
 ## The contract
 

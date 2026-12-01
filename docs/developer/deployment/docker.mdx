@@ -118,13 +118,13 @@ If you need another distribution or a hardened vendor image, copy the definition
 
 ### Moving an existing project
 
-Projects created before Spree 6.1 have a longer, self-contained `Dockerfile`. It keeps working. `spree upgrade` offers to replace it with the one above when you move to Spree 6.1 or later. It asks first, because steps you added to the old `Dockerfile` are not carried over; answer no if you have some, and add them to the new file by hand. With `--yes` it leaves the `Dockerfile` as it is. A compose file with a build section of your own is left alone, and `spree upgrade` tells you so.
+Projects created before Spree 6.1 have a longer, self-contained `Dockerfile`. It keeps working. `spree upgrade` offers to replace it, and your development compose file, with the stock ones on the base image when you move to Spree 6.1 or later. It asks first, because changes you made to those files are not kept; answer no if you have some, and move by hand. With `--yes` it changes nothing.
 
 To move by hand:
 
 1. Replace `server/Dockerfile` with the file above.
 2. In `server/Gemfile`, change `ruby file: '.ruby-version'` to `ruby '~> 4.0.0'`. The base image decides the Ruby patch version.
-3. In your compose files, replace the `build:` section of the app with `image: ghcr.io/spree/spree-base:6-build`, and add `RAILS_ENV: development`, `BUNDLE_DEPLOYMENT: "0"` and `BUNDLE_WITHOUT: ""` to its `environment:`.
+3. Replace `docker-compose.dev.yml` with [the stock one](https://github.com/spree/spree/blob/main/docker/project/docker-compose.dev.yml), changing `- .:/rails` to `- ./server:/rails`, and add back services of your own. If your project is ejected, copy it over `docker-compose.yml` too.
 
 ## Running the Image
 
