@@ -6715,7 +6715,14 @@
         "order_placed": "Złożono zamówienie",
         "order_canceled": "Anulowano zamówienie",
         "store_credit_created": "Wydano {{amount}} środków sklepowych",
-        "customer_anonymized": "Usunięto dane osobowe"
+        "customer_anonymized": "Usunięto dane osobowe",
+        "store_credit_deleted": "Usunięto {{amount}} środków sklepowych",
+        "store_credit_used": "Wykorzystano {{amount}} środków sklepowych w zamówieniu",
+        "store_credit_returned": "Zwrócono {{amount}} środków sklepowych z zamówienia",
+        "gift_card_created": "Wydano kartę podarunkową na {{amount}} kończącą się na {{code}}",
+        "gift_card_canceled": "Anulowano kartę podarunkową kończącą się na {{code}}",
+        "gift_card_used": "Wykorzystano {{amount}} z karty podarunkowej kończącej się na {{code}} w zamówieniu",
+        "gift_card_returned": "Zwrócono {{amount}} na kartę podarunkową kończącą się na {{code}} z zamówienia"
       }
     },
     "translations": {

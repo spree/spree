@@ -6646,7 +6646,14 @@
         "order_placed": "注文しました",
         "order_canceled": "注文をキャンセルしました",
         "store_credit_created": "{{amount}}のストアクレジットを発行しました",
-        "customer_anonymized": "個人データを消去しました"
+        "customer_anonymized": "個人データを消去しました",
+        "store_credit_deleted": "{{amount}}のストアクレジットを削除しました",
+        "store_credit_used": "{{amount}}のストアクレジットを注文に使用しました",
+        "store_credit_returned": "{{amount}}のストアクレジットが注文から戻りました",
+        "gift_card_created": "末尾{{code}}の{{amount}}のギフトカードを発行しました",
+        "gift_card_canceled": "末尾{{code}}のギフトカードをキャンセルしました",
+        "gift_card_used": "末尾{{code}}のギフトカードから{{amount}}を注文に使用しました",
+        "gift_card_returned": "末尾{{code}}のギフトカードに{{amount}}が注文から戻りました"
       }
     },
     "translations": {

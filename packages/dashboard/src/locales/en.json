@@ -6647,7 +6647,14 @@
         "order_placed": "Placed order",
         "order_canceled": "Canceled order",
         "store_credit_created": "Issued {{amount}} in store credit",
-        "customer_anonymized": "Personal data erased"
+        "customer_anonymized": "Personal data erased",
+        "store_credit_deleted": "Removed {{amount}} in store credit",
+        "store_credit_used": "Spent {{amount}} in store credit on order",
+        "store_credit_returned": "Got {{amount}} in store credit back from order",
+        "gift_card_created": "Issued a {{amount}} gift card ending in {{code}}",
+        "gift_card_canceled": "Canceled the gift card ending in {{code}}",
+        "gift_card_used": "Spent {{amount}} from the gift card ending in {{code}} on order",
+        "gift_card_returned": "Got {{amount}} back on the gift card ending in {{code}} from order"
       }
     },
     "translations": {

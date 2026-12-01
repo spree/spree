@@ -6585,7 +6585,14 @@
         "order_placed": "Realizó el pedido",
         "order_canceled": "Pedido cancelado",
         "store_credit_created": "Se emitieron {{amount}} de crédito en tienda",
-        "customer_anonymized": "Datos personales borrados"
+        "customer_anonymized": "Datos personales borrados",
+        "store_credit_deleted": "Se retiraron {{amount}} de crédito en tienda",
+        "store_credit_used": "Usó {{amount}} de crédito en tienda en el pedido",
+        "store_credit_returned": "Recuperó {{amount}} de crédito en tienda del pedido",
+        "gift_card_created": "Se emitió una tarjeta regalo de {{amount}} terminada en {{code}}",
+        "gift_card_canceled": "Se canceló la tarjeta regalo terminada en {{code}}",
+        "gift_card_used": "Usó {{amount}} de la tarjeta regalo terminada en {{code}} en el pedido",
+        "gift_card_returned": "Recuperó {{amount}} en la tarjeta regalo terminada en {{code}} del pedido"
       }
     },
     "translations": {
