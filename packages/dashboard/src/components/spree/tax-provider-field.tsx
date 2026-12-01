@@ -34,7 +34,7 @@ export function TaxProviderField<T extends TaxProviderFormShape>({
   form: UseFormReturn<T>
 }) {
   const { t } = useTranslation()
-  const { data } = useTaxProviders()
+  const { data } = useTaxProviders({ fresh: true })
   const providers = data?.data ?? []
 
   const defaultProvider = providers.find((provider) => provider.default)

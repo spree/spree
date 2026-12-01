@@ -15,3 +15,6 @@ en:
             label:
               one: "%{locations} has no full address, so Avalara cannot tax orders shipped from it"
               other: "%{locations} have no full address, so Avalara cannot tax orders shipped from them"
+          origin_missing:
+            description: Add a stock location with its street, city, postal code, country and state or region in Settings → Stock locations. Until then, checkout is refused for orders that have no delivery yet.
+            label: The store has no stock location of its own, so Avalara has nowhere to tax orders from

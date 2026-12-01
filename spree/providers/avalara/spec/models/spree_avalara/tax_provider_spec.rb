@@ -678,6 +678,15 @@ RSpec.describe SpreeAvalara::TaxProvider do
       expect(described_class.setup_issues(store).sole[:label]).to start_with('Stateless has no full address')
     end
 
+    it 'says so when the store has no location of its own' do
+      location(name: 'Seller depot', seller: create(:seller))
+
+      issue = described_class.setup_issues(store).sole
+      expect(issue[:key]).to eq('origin_missing')
+      expect(issue[:label]).to include('no stock location of its own')
+      expect(issue[:description]).to include('Settings → Stock locations')
+    end
+
     it "ignores sellers' locations and inactive ones" do
       location(name: 'Main', default: true)
       location(name: 'Retired', address1: '', active: false)

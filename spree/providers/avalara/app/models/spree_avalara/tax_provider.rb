@@ -36,7 +36,12 @@ module SpreeAvalara
     #
     # @see Spree::TaxProvider::Base.setup_issues
     def self.setup_issues(store)
-      incomplete = possible_origins(store).reject { |location| complete_origin?(location) }
+      origins = possible_origins(store)
+      # Avalara refuses a document with no origin, which a cart has before
+      # delivery is chosen when the store owns no location to fall back to.
+      return [origin_missing_issue] if origins.empty?
+
+      incomplete = origins.reject { |location| complete_origin?(location) }
       return [] if incomplete.empty?
 
       scope = 'spree.integrations.avalara.setup_issues.origin_address_incomplete'
@@ -48,6 +53,12 @@ module SpreeAvalara
         highlights: names
       }]
     end
+
+    def self.origin_missing_issue
+      scope = 'spree.integrations.avalara.setup_issues.origin_missing'
+      { key: 'origin_missing', label: I18n.t("#{scope}.label"), description: I18n.t("#{scope}.description") }
+    end
+    private_class_method :origin_missing_issue
 
     # The active first-party locations, and the one a cart without a
     # fulfillment falls back to even when it is inactive.
@@ -419,8 +430,8 @@ module SpreeAvalara
     end
 
     # Mirrors Internal#store_pre_tax_amount: what the item is worth before tax,
-    # which the refund path reads back. Only included-in-price tax comes out of
-    # the basis; additional tax sits on top of it.
+    # which the order's pre-tax totals and product revenue read. Only
+    # included-in-price tax comes out of the basis; additional tax sits on top.
     def store_pre_tax_amount(item, lines)
       return unless item.respond_to?(:pre_tax_amount)
 
