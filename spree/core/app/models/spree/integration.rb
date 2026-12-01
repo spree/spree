@@ -208,7 +208,6 @@ module Spree
       # that was never saved has nowhere to keep them.
       after_transaction { write_log(attributes) if persisted? }
     rescue StandardError => e
-      # A body that cannot be encoded, for one.
       report_log_failure(e)
     end
 
@@ -233,6 +232,8 @@ module Spree
     # change the body meanwhile. One past the limit is kept as the start of
     # its JSON, marked as cut, and cut further until its own encoding fits:
     # escaping can at most double the preview, so half the excess goes each time.
+    # One that cannot be encoded, such as a binary error page, is replaced by a
+    # note, so the call it belongs to is still recorded.
     def loggable_body(body)
       return body if body.nil?
 
@@ -247,6 +248,8 @@ module Spree
 
         preview = preview.byteslice(0, [preview.bytesize - ((excess + 1) / 2), 0].max)
       end
+    rescue JSON::GeneratorError, EncodingError => e
+      { 'unreadable' => true, 'reason' => e.class.name }
     end
 
     def write_log(attributes)

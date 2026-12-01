@@ -238,13 +238,12 @@ RSpec.describe Spree::Integration, type: :model do
       expect(integration.logs.sole.duration_ms).to eq(0)
     end
 
-    it 'reports a body it cannot encode instead of raising' do
-      allow(Rails.error).to receive(:report)
+    it 'keeps the call when a body cannot be encoded, noting the body instead' do
+      integration.log_call(**entry, status: 502, response: "\xFF<html>Bad Gateway</html>".b)
 
-      expect { integration.log_call(**entry, response: "\xFF<html>Bad Gateway</html>".b) }.not_to raise_error
-      expect(Rails.error).to have_received(:report).with(an_instance_of(Encoding::UndefinedConversionError).
-        or(an_instance_of(JSON::GeneratorError)), hash_including(handled: true, source: 'spree.core'))
-      expect(Spree::IntegrationLog.count).to eq(0)
+      log = integration.logs.sole
+      expect(log).to have_attributes(status: 502, request: { 'code' => 'R1' })
+      expect(log.response).to include('unreadable' => true)
     end
 
     it 'reports a failed write instead of raising' do

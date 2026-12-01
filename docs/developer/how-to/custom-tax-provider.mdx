@@ -92,6 +92,7 @@ module SpreeAcmeTax
 
       if integration.nil? || taxable.empty? || owner.tax_address.nil?
         sweep!(owner)
+        taxable.each { |item| store_pre_tax_amount(item, 0) }
         return
       end
 
@@ -104,7 +105,7 @@ module SpreeAcmeTax
         sweep!(owner)
         quote.lines.each do |line|
           write_tax_line(owner, line, tax_inclusive)
-          store_pre_tax_amount(line.item, line, tax_inclusive)
+          store_pre_tax_amount(line.item, tax_inclusive ? line.tax : 0)
         end
       end
     rescue AcmeTax::Unavailable => e
@@ -121,14 +122,14 @@ module SpreeAcmeTax
       owner.tax_lines.where(provider_id: PROVIDER_ID).delete_all
     end
 
-    # What the item is worth before tax. Included tax sits inside the price,
-    # so it comes out; additional tax sits on top and leaves the basis alone.
-    def store_pre_tax_amount(item, line, tax_inclusive)
+    # What the item is worth before tax: its price less the tax inside it.
+    # Additional tax sits on top, and an item left untaxed keeps its whole
+    # price, so a stale amount from an earlier quote never stays behind.
+    def store_pre_tax_amount(item, included_tax)
       return unless item.respond_to?(:pre_tax_amount)
 
       basis = item.respond_to?(:taxable_basis) ? item.taxable_basis : item.amount
-      basis -= line.tax if tax_inclusive
-      item.update_column(:pre_tax_amount, basis)
+      item.update_column(:pre_tax_amount, basis - included_tax)
     end
 
     def write_tax_line(owner, line, tax_inclusive)
