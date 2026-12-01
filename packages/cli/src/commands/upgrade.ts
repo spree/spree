@@ -175,9 +175,12 @@ async function confirmStep(message: string, flags: UpgradeFlags): Promise<boolea
  * Moves the project's own Docker build onto the Spree base image, from the
  * first Spree release that has one: the Dockerfile shrinks to a few lines on the
  * base, and the development container runs the base's build variant instead
- * of an image built here. Files the project has changed are left alone. A
- * project already on the base image has its tag moved when it reaches a newer
- * Spree major, because the build refuses a base older than the project.
+ * of an image built here. The CLI cannot tell whether the project added steps
+ * of its own to its Dockerfile, so it asks first, with "no" as the default,
+ * and `--yes` leaves the Dockerfile alone. A compose file that builds in its
+ * own way stops the move. A project already on the base image has its tag
+ * moved when it reaches a newer Spree major, because the build refuses a base
+ * older than the project.
  */
 export async function moveToBaseImage(
   projectDir: string,
@@ -198,10 +201,36 @@ export async function moveToBaseImage(
   if (move.writes.length === 0) return
 
   const files = move.writes.map(({ file }) => path.relative(projectDir, file)).join(', ')
-  const question = move.lineOnly
-    ? `Point your Docker build at the Spree base image for Spree ${baseLine}, to match the Spree version you now run? Rewrites ${files}.`
-    : `Move your Docker build onto the Spree base image, so it gets security fixes by rebuilding? Rewrites ${files}.`
-  if (!(await confirmStep(question, flags))) {
+  if (move.replaces) {
+    const guide = pc.cyan('https://spreecommerce.org/docs/developer/deployment/docker')
+    if (flags.yes) {
+      p.log.info(
+        `Your Docker build can move onto the Spree base image, which gets security fixes by rebuilding. ` +
+          `It was left as it is: ${pc.bold('--yes')} does not replace ${move.replaces}, because you may have added steps of your own to it. ` +
+          `Run ${pc.bold('spree upgrade')} without ${pc.bold('--yes')} to move it, or see ${guide}.`,
+      )
+      return
+    }
+    const replace = await p.confirm({
+      message:
+        `Replace ${move.replaces} with the short one on the Spree base image, so your image gets security fixes by rebuilding? ` +
+        `Steps you added to it yourself are not carried over. Rewrites ${files}.`,
+      initialValue: false,
+    })
+    if (p.isCancel(replace)) {
+      p.cancel('Upgrade aborted.')
+      process.exit(0)
+    }
+    if (!replace) {
+      p.log.info(`Leaving the Docker build as it is. To move it by hand, see ${guide}.`)
+      return
+    }
+  } else if (
+    !(await confirmStep(
+      `Point your Docker build at the Spree base image for Spree ${baseLine}, to match the Spree version you now run? Rewrites ${files}.`,
+      flags,
+    ))
+  ) {
     p.log.info('Leaving the Docker build as it is.')
     return
   }

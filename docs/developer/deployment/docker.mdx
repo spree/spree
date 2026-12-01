@@ -118,7 +118,7 @@ If you need another distribution or a hardened vendor image, copy the definition
 
 ### Moving an existing project
 
-Projects created before Spree 6.1 have a longer, self-contained `Dockerfile`. It keeps working. `spree upgrade` offers to replace it with the one above when you move to Spree 6.1 or later. It leaves a `Dockerfile` or compose file you have changed alone and tells you so.
+Projects created before Spree 6.1 have a longer, self-contained `Dockerfile`. It keeps working. `spree upgrade` offers to replace it with the one above when you move to Spree 6.1 or later. It asks first, because steps you added to the old `Dockerfile` are not carried over; answer no if you have some, and add them to the new file by hand. With `--yes` it leaves the `Dockerfile` as it is. A compose file with a build section of your own is left alone, and `spree upgrade` tells you so.
 
 To move by hand:
 
