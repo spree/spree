@@ -141,6 +141,80 @@ module Spree
           expect(packages.first.quantity(:backordered)).to eq order.line_items.sum(&:quantity)
           expect(packages.first.delivery_rates.map(&:name)).to include('EU Standard')
         end
+
+        # The variant-level stock check counts the US shelf, which cannot reach
+        # the address, so the backorder limit has to hold at the origin that serves it.
+        context 'when the serving origin can only backorder, up to the variant backorder limit' do
+          let(:line_item) { order.line_items.first }
+
+          before do
+            line_item.update_columns(quantity: 5)
+            line_item.variant.update!(backorder_limit: 3)
+            eu_warehouse.stock_level_or_create(line_item.variant).update!(count_on_hand: 0, backorderable: true)
+            us_warehouse.stock_level_or_create(line_item.variant).update!(backorderable: false)
+          end
+
+          it 'backorders no more than the limit there and leaves the rest to an origin that cannot deliver' do
+            packages = Coordinator.new(order.reload).packages
+            eu_package = packages.find { |package| package.stock_location == eu_warehouse }
+            us_package = packages.find { |package| package.stock_location == us_warehouse }
+
+            expect(eu_package.quantity(:backordered)).to eq 3
+            expect(eu_package.quantity(:on_hand)).to eq 0
+            expect(us_package.quantity).to eq 2
+            expect(us_package.delivery_rates).to be_empty
+          end
+
+          it 'counts units already backordered there against the limit' do
+            eu_warehouse.stock_level_or_create(line_item.variant).update_columns(count_on_hand: -2)
+
+            packages = Coordinator.new(order.reload).packages
+            eu_package = packages.find { |package| package.stock_location == eu_warehouse }
+
+            expect(eu_package.quantity(:backordered)).to eq 1
+          end
+
+          it 'counts units already backordered at another location against the limit' do
+            other_location = create(:stock_location, store: store, propagate_all_variants: false)
+            other_location.stock_level_or_create(line_item.variant).update_columns(count_on_hand: -2)
+
+            packages = Coordinator.new(order.reload).packages
+            eu_package = packages.find { |package| package.stock_location == eu_warehouse }
+
+            expect(eu_package.quantity(:backordered)).to eq 1
+          end
+
+          it 'leaves a placed order whole, as its backorders count against the limit already' do
+            order.update_columns(completed_at: Time.current)
+
+            packages = Coordinator.new(order.reload).packages
+
+            expect(packages.map(&:stock_location)).to eq [eu_warehouse]
+            expect(packages.first.quantity(:backordered)).to eq 5
+          end
+
+          it 'refuses to complete a cart for the rest rather than backorder past the limit' do
+            cart = create(:cart, store: store, ship_address: dutch_address)
+            create(:line_item, cart: cart, order: nil, variant: line_item.variant, quantity: 5)
+            cart.reload.rebuild_fulfillments!
+
+            backordered = cart.fulfillments.flat_map(&:fulfillment_items).select(&:backordered?)
+            expect(cart.fulfillments.map(&:stock_location)).to eq [eu_warehouse]
+            expect(backordered.sum(&:quantity)).to eq 3
+            expect(Spree::Checkout::Requirements.new(cart).call(completion: true)).to include(
+              a_hash_including(step: 'delivery', code: 'delivery_unavailable')
+            )
+          end
+
+          it 'backorders the whole line when the variant has no limit' do
+            line_item.variant.update!(backorder_limit: nil)
+
+            packages = Coordinator.new(order.reload).packages
+
+            expect(packages.map(&:stock_location)).to eq [eu_warehouse]
+            expect(packages.first.quantity(:backordered)).to eq 5
+          end
+        end
       end
 
       describe 'channel-scoped allocation' do
