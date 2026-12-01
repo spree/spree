@@ -4,6 +4,10 @@ description: Step-by-step guide to extending Spree's stock splitter chain — br
 canonical: "https://spreecommerce.org/docs/developer/how-to/custom-stock-splitter"
 ---
 
+<Warning>
+  This page documents **Spree 5**. Spree 6 is the current version: unless your project runs Spree 5, read [the Spree 6 page for this topic](/developer/how-to/custom-stock-splitter).
+</Warning>
+
 ## Overview
 
 When [Order Routing](/v5/developer/core-concepts/shipments#order-routing) picks one or more stock locations to fulfill an order, each location's allocation is then run through a chain of **splitters**. Each splitter looks at the packages produced so far and decides whether to break them further along its own axis.

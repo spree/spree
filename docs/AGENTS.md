@@ -2,7 +2,7 @@
 
 These rules apply to the pages under `docs/`, not to `docs/plans/`.
 
-- Don't touch `docs/v5/` — Spree 5 docs are frozen.
+- Don't touch `docs/v5/` — Spree 5 docs are frozen. Every page there, and every API v2 page under `docs/api-reference/`, opens with a notice that links to its Spree 6 replacement: keep it.
 - Architectural changes and new models are documented in `docs/developer/`. Fit new material into existing pages before adding one; a new page links to its related pages.
 - Show API usage through the SDK and cURL in a `<Tabs>` component; prefer the API to exposing Ruby internals.
 - Ruby snippets name their file path relative to `server/` (the default app created by `create-spree-app`).

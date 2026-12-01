@@ -5,6 +5,10 @@ description: Call custom Admin API endpoints using the SDK's built-in request me
 canonical: "https://spreecommerce.org/docs/developer/sdk/admin/extending"
 ---
 
+<Warning>
+  This page documents **Spree 5**. Spree 6 is the current version: unless your project runs Spree 5, read [the Spree 6 page for this topic](/developer/sdk/admin/extending).
+</Warning>
+
 The Admin SDK client exposes a `request` method — the same function that powers `client.products.list()`, `client.orders.get()`, and every other built-in resource. Use it to call any Admin API endpoint, including ones added by an extension gem that doesn't ship its own client.
 
 ```typescript

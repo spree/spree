@@ -5,6 +5,10 @@ description: "Filter, sort, paginate, and expand Admin API collections with flat
 canonical: "https://spreecommerce.org/docs/developer/sdk/admin/querying-and-errors"
 ---
 
+<Warning>
+  This page documents **Spree 5**. Spree 6 is the current version: unless your project runs Spree 5, read [the Spree 6 page for this topic](/developer/sdk/admin/querying-and-errors).
+</Warning>
+
 ## Filtering
 
 Collection endpoints support [Ransack](https://activerecord-hackery.github.io/ransack/) filters passed as **flat parameters** — append a predicate suffix to any filterable attribute. The SDK wraps filter keys in `q[…]` automatically:

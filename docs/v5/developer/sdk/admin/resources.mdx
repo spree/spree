@@ -5,6 +5,10 @@ description: "Reference for every @spree/admin-sdk resource — products, orders
 canonical: "https://spreecommerce.org/docs/developer/sdk/admin/resources"
 ---
 
+<Warning>
+  This page documents **Spree 5**. Spree 6 is the current version: unless your project runs Spree 5, read [the Spree 6 page for this topic](/developer/sdk/admin/resources).
+</Warning>
+
 Every Admin API resource is exposed as a property on the client (`client.orders`, `client.products`, …). Collection resources follow a consistent CRUD shape — `list`, `get`, `create`, `update`, `delete` — plus resource-specific actions. Nested resources take the **parent ID as the first argument**:
 
 For the underlying HTTP surface — every endpoint with the API key scope it requires — see the [Admin API endpoint index](/api-reference/admin-api/endpoints).

@@ -5,6 +5,10 @@ description: Add, modify, and remove items from the dashboard's main sidebar and
 canonical: "https://spreecommerce.org/docs/developer/dashboard/customization/navigation"
 ---
 
+<Warning>
+  This page documents **Spree 5**. Spree 6 is the current version: unless your project runs Spree 5, read [the Spree 6 page for this topic](/developer/dashboard/customization/navigation).
+</Warning>
+
 The dashboard has two navigation registries: **main sidebar** (`nav`) and **settings sub-shell** (`settingsNav`). Both are module singletons exposed from `@spree/dashboard-core` and consumed by `<AppSidebar>` and `<SettingsSidebar>` via `useSyncExternalStore`, so late registration re-renders the sidebars automatically.
 
 ## Main sidebar (`nav`)

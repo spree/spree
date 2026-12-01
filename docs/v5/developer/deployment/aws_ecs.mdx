@@ -5,6 +5,10 @@ description: Production-grade Spree on AWS — ECS Fargate, RDS, CI/CD, and auto
 canonical: "https://spreecommerce.org/docs/developer/deployment/aws_ecs"
 ---
 
+<Warning>
+  This page documents **Spree 5**. Spree 6 is the current version: unless your project runs Spree 5, read [the Spree 6 page for this topic](/developer/deployment/aws_ecs).
+</Warning>
+
 This is the advanced AWS path: containers managed by ECS Fargate with auto-scaling, zero-downtime rolling deploys, CI/CD via GitHub Actions, and secrets in AWS Secrets Manager. If you're getting started or running a single store, the [EC2 + RDS guide](/v5/developer/deployment/aws) gets you to production with a fraction of the moving parts — on the same [Docker image](/v5/developer/deployment/docker), so you can graduate to ECS later without rework.
 
 ## Required AWS Services

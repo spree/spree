@@ -4,6 +4,10 @@ description: Build a production Docker image of your Spree project, or run the o
 canonical: "https://spreecommerce.org/docs/developer/deployment/docker"
 ---
 
+<Warning>
+  This page documents **Spree 5**. Spree 6 is the current version: unless your project runs Spree 5, read [the Spree 6 page for this topic](/developer/deployment/docker).
+</Warning>
+
 ## Building Your Project's Image
 
 Every [create-spree-app](/v5/developer/create-spree-app/quickstart) project builds into a single production image: the web server and background jobs run in one container, and the only dependency is a PostgreSQL database (the [single-node topology](/v5/developer/deployment/quickstart#single-node-vs-distributed)).

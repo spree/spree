@@ -5,6 +5,10 @@ description: How to hide UI behind CanCanCan permissions in your customisations 
 canonical: "https://spreecommerce.org/docs/developer/dashboard/customization/permissions"
 ---
 
+<Warning>
+  This page documents **Spree 5**. Spree 6 is the current version: unless your project runs Spree 5, read [the Spree 6 page for this topic](/developer/dashboard/customization/permissions).
+</Warning>
+
 The dashboard exposes the current admin's CanCanCan abilities to every component via the `usePermissions()` hook. The registry surfaces — nav entries, settings entries, custom routes — also accept a `subject` shortcut, and nav entries take a generic `if` predicate that reads from `permissions`.
 
 ## Two layers

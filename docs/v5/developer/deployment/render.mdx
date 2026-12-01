@@ -4,6 +4,10 @@ description: Deploy your Spree project to Render — one Docker service, one Pos
 canonical: "https://spreecommerce.org/docs/developer/deployment/render"
 ---
 
+<Warning>
+  This page documents **Spree 5**. Spree 6 is the current version: unless your project runs Spree 5, read [the Spree 6 page for this topic](/developer/deployment/render).
+</Warning>
+
 ## Overview
 
 Every [create-spree-app](/v5/developer/create-spree-app/quickstart) project ships a ready Render Blueprint (`render.yaml` at the project root). It deploys the whole app in the [single-node topology](/v5/developer/deployment/quickstart#single-node-vs-distributed): **one Docker service built straight from your repository** plus a managed PostgreSQL — nothing else:

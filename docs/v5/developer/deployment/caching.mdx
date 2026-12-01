@@ -4,6 +4,10 @@ description: Spree's cache lives in Postgres by default (Solid Cache) — nothin
 canonical: "https://spreecommerce.org/docs/developer/deployment/caching"
 ---
 
+<Warning>
+  This page documents **Spree 5**. Spree 6 is the current version: unless your project runs Spree 5, read [the Spree 6 page for this topic](/developer/deployment/caching).
+</Warning>
+
 Caching improves performance by storing the results of expensive computations. Spree's headless API caches sparingly — small memoized values (geo data, settings, taxonomy lookups) and the API's rate-limit counters — so the default store needs no dedicated service.
 
 ## Solid Cache — the default

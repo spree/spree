@@ -4,6 +4,10 @@ description: Step-by-step guide to creating custom reports with data queries, li
 canonical: "https://spreecommerce.org/docs/developer/how-to/custom-report"
 ---
 
+<Warning>
+  This page documents **Spree 5**. Spree 6 is the current version: unless your project runs Spree 5, read [the closest Spree 6 page](/developer/how-to/extend-reporting).
+</Warning>
+
 ## Overview
 
 Spree's reporting system is designed for extension. Each report is a pair of classes — a **Report** that defines the data query and a **ReportLineItem** that formats each row — registered in `Spree.reports` so it appears in the admin UI.
