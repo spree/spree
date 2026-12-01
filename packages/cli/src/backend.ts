@@ -51,8 +51,9 @@ export const MIGRATED_VERSIONS_SQL = `SELECT version FROM ${MIGRATIONS_TABLE}`
 // A copy of the prebuilt stack's database still says it belongs to the
 // production environment, and the backend refuses to reset or drop it until
 // that record is corrected.
-export const CLAIM_FOR_DEVELOPMENT_SQL =
-  "UPDATE ar_internal_metadata SET value = 'development', updated_at = now() WHERE key = 'environment'"
+export const ENVIRONMENT_TABLE = 'ar_internal_metadata'
+
+export const CLAIM_FOR_DEVELOPMENT_SQL = `UPDATE ${ENVIRONMENT_TABLE} SET value = 'development', updated_at = now() WHERE key = 'environment'`
 
 /** The versions of the migrations the code under `apiPath` can run. */
 export function migrationVersions(apiPath: string): Set<string> {

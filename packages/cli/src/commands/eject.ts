@@ -91,15 +91,12 @@ export async function ejectProject(
   // create it, then migrate. The dev compose has `build:` defined, so this
   // first `run` also builds the image — no separate explicit build step needed.
   //
-  // Every step runs against the dev compose directly, and docker-compose.yml
+  // The copy reads the stack that is running now. The steps after it run
+  // against the dev compose directly, and docker-compose.yml
   // is swapped only once they succeed: the swapped file is what marks a
   // project ejected, so an interrupted eject still reads as prebuilt and
   // the next command that needs it ejects again.
-  const carryOver = await carryOverDatabase(projectDir, {
-    apiPath,
-    composeFile: DEV_COMPOSE,
-    fresh,
-  })
+  const carryOver = await carryOverDatabase(projectDir, { apiPath, fresh })
 
   console.log(`${pc.bold('Preparing the development database...')}\n`)
   await prepareDatabase(projectDir, { stdio: 'inherit', composeFile: DEV_COMPOSE })

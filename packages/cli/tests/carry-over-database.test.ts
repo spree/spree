@@ -9,7 +9,6 @@ vi.mock('../src/docker', () => ({
   dockerCompose: vi.fn(),
 }))
 
-const DEV_COMPOSE = 'docker-compose.dev.yml'
 const PREBUILT_COMPOSE = `x-app: &app
   image: ghcr.io/spree/spree:latest
   environment:
@@ -25,6 +24,7 @@ interface Postgres {
   /** Versions in the source database's migrations table, or null when it has none. */
   migrated: string[] | null
   services: string[]
+  copyFails?: boolean
 }
 
 let projectDir: string
@@ -37,7 +37,11 @@ function stubDocker(): void {
     let stdout = ''
     if (args.includes('config')) stdout = postgres.services.join('\n')
     else if (sql.includes('FROM pg_database')) stdout = postgres.databases.join('\n')
-    else if (sql.includes('to_regclass')) stdout = postgres.migrated ? 't' : 'f'
+    else if (sql.includes('to_regclass') && sql.includes('schema_migrations'))
+      stdout = postgres.migrated ? 't' : 'f'
+    else if (sql.includes('to_regclass')) stdout = 't'
+    else if (sql.includes('CREATE DATABASE') && postgres.copyFails)
+      throw new Error('source database "spree_production" is being accessed by other users')
     else if (sql.includes('SELECT version')) stdout = (postgres.migrated ?? []).join('\n')
     return { stdout }
   }) as never)
@@ -59,7 +63,6 @@ function makeProject(
 function carryOver(fresh = false) {
   return carryOverDatabase(projectDir, {
     apiPath: path.join(projectDir, 'server'),
-    composeFile: DEV_COMPOSE,
     fresh,
   })
 }
@@ -152,14 +155,51 @@ describe('carryOverDatabase', () => {
     expect(statements().join('\n')).not.toContain('DROP DATABASE')
   })
 
-  it('keeps a development database that already exists', async () => {
+  // An eject interrupted right after the copy left it marked as production.
+  it('keeps a development database that already exists, and claims it for development', async () => {
     projectDir = makeProject()
     postgres.databases.push('spree_development')
 
     await expect(carryOver()).resolves.toBe('kept')
 
     expect(statements().join('\n')).not.toContain('CREATE DATABASE')
+    expect(statements()).toEqual(
+      expect.arrayContaining([expect.stringContaining("SET value = 'development'")]),
+    )
     expect(callIndex((args) => args[0] === 'stop')).toBe(-1)
+  })
+
+  // The checks must not change the running stack, so they never name the dev compose.
+  it('reads the stack that is running now, not the dev compose', async () => {
+    projectDir = makeProject()
+
+    await carryOver()
+
+    for (const [args] of vi.mocked(dockerCompose).mock.calls) expect(args).not.toContain('-f')
+  })
+
+  it('says how to recover when the copy fails after the project was stopped', async () => {
+    projectDir = makeProject()
+    postgres.copyFails = true
+
+    const error = await carryOver().catch((caught: unknown) => caught)
+
+    expect(error).toBeInstanceOf(CarryOverError)
+    expect((error as Error).message).toContain('being accessed by other users')
+    expect((error as Error).message).toContain('spree dev')
+    expect((error as Error).message).toContain('spree eject --fresh')
+    expect(statements().join('\n')).not.toContain("SET value = 'development'")
+  })
+
+  it('reads the database name from a URL that carries options', async () => {
+    projectDir = makeProject(
+      PREBUILT_COMPOSE.replace('spree_production', 'shop_live?sslmode=disable'),
+    )
+    postgres.databases = ['postgres', 'shop_live']
+
+    await expect(carryOver()).resolves.toBe('copied')
+
+    expect(statements()).toContain('CREATE DATABASE "spree_development" TEMPLATE "shop_live"')
   })
 
   it.each([

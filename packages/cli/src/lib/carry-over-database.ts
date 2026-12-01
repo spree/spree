@@ -3,6 +3,7 @@ import path from 'node:path'
 import pc from 'picocolors'
 import {
   CLAIM_FOR_DEVELOPMENT_SQL,
+  ENVIRONMENT_TABLE,
   MIGRATED_VERSIONS_SQL,
   MIGRATIONS_TABLE,
   migrationVersions,
@@ -26,34 +27,38 @@ export type CarryOver = 'copied' | 'kept' | 'new'
 export interface CarryOverOptions {
   /** Absolute path of the API directory, whose `db/migrate` names what the code can run. */
   apiPath: string
-  composeFile: string
   fresh: boolean
 }
 
-/** Raised when copying would leave the data and the code out of step. */
+/** Raised when the data cannot be carried over; the message says what to do next. */
 export class CarryOverError extends Error {}
 
 /**
  * Copy the prebuilt stack's database into the development database the dev
  * compose reads. Never touches the source, and never replaces a development
  * database that is already there.
+ *
+ * Runs against the compose that is active now, so an eject this refuses has
+ * changed nothing about the running stack.
  */
 export async function carryOverDatabase(
   projectDir: string,
-  { apiPath, composeFile, fresh }: CarryOverOptions,
+  { apiPath, fresh }: CarryOverOptions,
 ): Promise<CarryOver> {
   if (fresh) return 'new'
 
   const source = sourceDatabase(projectDir)
-  await dockerCompose(['-f', composeFile, 'up', '-d', '--wait', 'postgres'], projectDir, {
-    stdio: 'inherit',
-  })
+  await dockerCompose(['up', '-d', '--wait', 'postgres'], projectDir, { stdio: 'inherit' })
 
-  const databases = lines(await psql(projectDir, composeFile, 'postgres', DATABASE_NAMES))
-  if (databases.includes(DEVELOPMENT_DATABASE)) return 'kept'
+  const databases = lines(await psql(projectDir, 'postgres', DATABASE_NAMES))
+  if (databases.includes(DEVELOPMENT_DATABASE)) {
+    // An eject interrupted right after the copy left it marked as production.
+    await claimForDevelopment(projectDir)
+    return 'kept'
+  }
   if (!databases.includes(source)) return 'new'
 
-  const migrated = await migratedVersions(projectDir, composeFile, source)
+  const migrated = await migratedVersions(projectDir, source)
   // A database the app never booted against has nothing worth carrying over.
   if (migrated.length === 0) return 'new'
 
@@ -74,20 +79,44 @@ export async function carryOverDatabase(
 
   // Postgres copies a database only while nothing else is connected to it.
   await stopAppServices(projectDir)
-  await psql(projectDir, composeFile, 'postgres', [
-    `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '${source}' AND pid <> pg_backend_pid()`,
-    `CREATE DATABASE "${DEVELOPMENT_DATABASE}" TEMPLATE "${source}"`,
-  ])
-  await psql(projectDir, composeFile, DEVELOPMENT_DATABASE, [CLAIM_FOR_DEVELOPMENT_SQL])
+  try {
+    await psql(projectDir, 'postgres', [
+      `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '${source}' AND pid <> pg_backend_pid()`,
+      `CREATE DATABASE "${DEVELOPMENT_DATABASE}" TEMPLATE "${source}"`,
+    ])
+  } catch (error) {
+    throw new CarryOverError(
+      [
+        `Could not copy ${source} to ${DEVELOPMENT_DATABASE}: ${error instanceof Error ? error.message : String(error)}`,
+        `Your data is untouched, and the project was stopped to make the copy: start it again with ${pc.bold('spree dev')}.`,
+        `Close anything else connected to the database and run ${pc.bold('spree eject')} again, or run ${pc.bold('spree eject --fresh')} to eject with a new, empty development database.`,
+      ].join('\n'),
+    )
+  }
+  await claimForDevelopment(projectDir)
 
   return 'copied'
+}
+
+async function claimForDevelopment(projectDir: string): Promise<void> {
+  if (!(await hasTable(projectDir, DEVELOPMENT_DATABASE, ENVIRONMENT_TABLE))) return
+
+  await psql(projectDir, DEVELOPMENT_DATABASE, [CLAIM_FOR_DEVELOPMENT_SQL])
+}
+
+async function hasTable(projectDir: string, database: string, table: string): Promise<boolean> {
+  const answer = await psql(projectDir, database, [
+    `SELECT to_regclass('public.${table}') IS NOT NULL`,
+  ])
+  return answer.trim() === 't'
 }
 
 const DATABASE_NAMES = ['SELECT datname FROM pg_database WHERE NOT datistemplate']
 
 // A name is interpolated into SQL, so only a plain identifier is accepted;
 // anything else falls back to the name the starter ships.
-const DATABASE_URL_NAME = /^\s*DATABASE_URL:\s*["']?[^\s"'#]*\/([A-Za-z0-9_]+)["']?\s*(?:#.*)?$/m
+const DATABASE_URL_NAME =
+  /^\s*DATABASE_URL:\s*["']?[^\s"'#?]*\/([A-Za-z0-9_]+)(?:\?[^\s"'#]*)?["']?\s*(?:#.*)?$/m
 
 function sourceDatabase(projectDir: string): string {
   try {
@@ -98,17 +127,10 @@ function sourceDatabase(projectDir: string): string {
   }
 }
 
-async function migratedVersions(
-  projectDir: string,
-  composeFile: string,
-  database: string,
-): Promise<string[]> {
-  const hasTable = await psql(projectDir, composeFile, database, [
-    `SELECT to_regclass('public.${MIGRATIONS_TABLE}') IS NOT NULL`,
-  ])
-  if (hasTable.trim() !== 't') return []
+async function migratedVersions(projectDir: string, database: string): Promise<string[]> {
+  if (!(await hasTable(projectDir, database, MIGRATIONS_TABLE))) return []
 
-  return lines(await psql(projectDir, composeFile, database, [MIGRATED_VERSIONS_SQL]))
+  return lines(await psql(projectDir, database, [MIGRATED_VERSIONS_SQL]))
 }
 
 // Every service but postgres, from the compose that is running now. The dev
@@ -121,16 +143,9 @@ async function stopAppServices(projectDir: string): Promise<void> {
   await dockerCompose(['stop', ...services], projectDir, { stdio: 'inherit' })
 }
 
-async function psql(
-  projectDir: string,
-  composeFile: string,
-  database: string,
-  statements: string[],
-): Promise<string> {
+async function psql(projectDir: string, database: string, statements: string[]): Promise<string> {
   const { stdout } = await dockerCompose(
     [
-      '-f',
-      composeFile,
       'exec',
       '-T',
       'postgres',

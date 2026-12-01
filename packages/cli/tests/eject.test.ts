@@ -155,7 +155,6 @@ describe('spree eject', () => {
 
     expect(carryOverDatabase).toHaveBeenCalledWith(projectDir, {
       apiPath: path.join(projectDir, 'server'),
-      composeFile: 'docker-compose.dev.yml',
       fresh: false,
     })
     expect(vi.mocked(carryOverDatabase).mock.invocationCallOrder[0]).toBeLessThan(
