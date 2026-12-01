@@ -104,14 +104,21 @@ module Spree
       end
 
       # Only resellable goods go back into sellable stock — a damaged item
-      # is received but never restocked.
+      # is received but never restocked. The restock is an order change, so
+      # it leaves the same record as every other post-placement mutation.
       def restock_resellable_items
-        @normalized_items.select { |item| item[:resellable] }.group_by { |item| item[:line] }.each do |line, line_items|
+        actions = @normalized_items.select { |item| item[:resellable] }.group_by { |item| item[:line] }.filter_map do |line, line_items|
           quantity = line_items.sum { |item| item[:quantity] }
           next unless quantity.positive?
 
-          post_sale_record.stock_location.restock(restock_variant(line), quantity, post_sale_record)
+          { kind: 'receive_item', variant: restock_variant(line), line_item: line.line_item, quantity: quantity }
         end
+        return if actions.empty?
+
+        Spree.order_change_apply_service.call(
+          order: post_sale_record.order, actions: actions,
+          post_sale_record: post_sale_record, requested_by: received_by
+        )
       end
 
       # A later receipt leaves the time the first one arrived alone.
