@@ -35121,8 +35121,10 @@ paths:
                   kind: comment
                   category: comments
                   body: Customer asked to hold the parcel until Monday.
-                  details:
                   created_at: '2026-01-15T12:00:00.000Z'
+                  edited_at:
+                  editable_until: '2026-01-15T12:05:00.000Z'
+                  details:
                   order_change_id:
                   actor_id: adm_UkLWZg9DAJ
                   actor_type: admin_user
@@ -35130,17 +35132,21 @@ paths:
                     id: adm_UkLWZg9DAJ
                     type: admin_user
                     label: Stephen Hartmann
+                    avatar_url:
                 - id: ordact_UkLWZg9DAJ
                   kind: order.placed
                   category: order
                   body:
+                  created_at: '2026-01-15T11:00:00.000Z'
+                  edited_at:
+                  editable_until:
                   details:
                     total: '110.00'
                     currency: USD
-                  created_at: '2026-01-15T11:00:00.000Z'
                   order_change_id:
                   actor_id:
                   actor_type:
+                  actor:
                 meta:
                   page: 1
                   limit: 25
@@ -35171,7 +35177,7 @@ paths:
       - api_key: []
         bearer_auth: []
       description: |-
-        Adds a staff comment to the order’s timeline. Comments can be deleted by their author but not edited.
+        Adds a staff comment to the order’s timeline. Only its author can edit or delete it.
 
         **Required scope:** `write_orders` (for API-key authentication).
       x-codeSamples:
@@ -35219,8 +35225,10 @@ paths:
                 kind: comment
                 category: comments
                 body: Customer asked to hold the parcel until Monday.
-                details:
                 created_at: '2026-01-15T12:00:00.000Z'
+                edited_at:
+                editable_until: '2026-01-15T12:05:00.000Z'
+                details:
                 order_change_id:
                 actor_id: adm_UkLWZg9DAJ
                 actor_type: admin_user
@@ -35248,6 +35256,109 @@ paths:
               "$ref": "#/components/schemas/OrderActivityCreateParams"
         required: true
   "/api/v3/admin/orders/{order_id}/activities/{id}":
+    patch:
+      summary: Edit a comment
+      tags:
+      - Orders
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Rewrites a comment its author wrote and records when it was edited. Every other entry records something that happened and cannot be changed.
+
+        **Required scope:** `write_orders` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const comment = await client.orders.activities.update('or_UkLWZg9DAJ', 'ordact_UkLWZg9DAJ', {
+            body: 'Customer asked to hold the parcel until Tuesday.',
+          })
+      - lang: bash
+        label: Spree CLI
+        source: spree api patch /orders/{order_id}/activities/{id} -d '{"body":"Customer
+          asked to hold the parcel until Tuesday."}'
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: order_id
+        in: path
+        required: true
+        description: Order prefixed ID
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        description: Order activity prefixed ID
+        schema:
+          type: string
+      responses:
+        '200':
+          description: comment edited
+          content:
+            application/json:
+              example:
+                id: ordact_UkLWZg9DAJ
+                kind: comment
+                category: comments
+                body: Customer asked to hold the parcel until Tuesday.
+                created_at: '2026-01-15T12:00:00.000Z'
+                edited_at: '2026-01-15T12:00:00.000Z'
+                editable_until: '2026-01-15T12:05:00.000Z'
+                details:
+                order_change_id:
+                actor_id: adm_UkLWZg9DAJ
+                actor_type: admin_user
+              schema:
+                "$ref": "#/components/schemas/OrderActivity"
+        '403':
+          description: a comment someone else wrote
+          content:
+            application/json:
+              example:
+                error:
+                  code: access_denied
+                  message: Only a comment can be edited, and only by the person who
+                    wrote it.
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        '422':
+          description: the comment is empty
+          content:
+            application/json:
+              example:
+                error:
+                  code: validation_error
+                  message: Body can't be blank
+                  details:
+                    body:
+                    - code: blank
+                      message: can't be blank
+                      specific: false
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/OrderActivityUpdateParams"
+        required: true
     delete:
       summary: Delete a comment
       tags:
@@ -60477,6 +60588,7 @@ paths:
                   id: adm_gbHJdmfrXB
                   type: admin_user
                   label: Ada Inviter
+                  avatar_url:
               schema:
                 "$ref": "#/components/schemas/AdminUser"
     patch:
@@ -70612,10 +70724,14 @@ components:
         label:
           type: string
           nullable: true
+        avatar_url:
+          type: string
+          nullable: true
       required:
       - id
       - type
       - label
+      - avatar_url
       x-typelizer: true
     AddressOwner:
       type: object
@@ -80617,12 +80733,20 @@ components:
           type: string
           nullable: true
           description: The comment, for a `comment` entry.
+        created_at:
+          type: string
+        edited_at:
+          type: string
+          nullable: true
+          description: When a comment was last edited.
+        editable_until:
+          type: string
+          nullable: true
+          description: Until when its author can edit a comment.
         details:
           type: object
           nullable: true
           description: What the entry shows. Its keys depend on the kind.
-        created_at:
-          type: string
         order_change_id:
           type: string
           nullable: true
@@ -80653,8 +80777,10 @@ components:
       - kind
       - category
       - body
-      - details
       - created_at
+      - edited_at
+      - editable_until
+      - details
       - order_change_id
       - actor_id
       - actor_type
@@ -99186,6 +99312,14 @@ components:
             image.
           nullable: true
     OrderActivityCreateParams:
+      type: object
+      properties:
+        body:
+          type: string
+          description: The comment.
+      required:
+      - body
+    OrderActivityUpdateParams:
       type: object
       properties:
         body:

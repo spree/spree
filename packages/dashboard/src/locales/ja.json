@@ -3566,6 +3566,8 @@
           "comments_staff_only": "コメントはあなたと他のスタッフだけに表示されます。",
           "delete_comment": "コメントを削除",
           "delete_comment_confirm": "このコメントを削除しますか？",
+          "edit_comment": "コメントを編集",
+          "edited": "編集済み",
           "comment_deleted": "コメントを削除しました",
           "earlier_not_recorded": "タイムライン導入前の操作は表示されません。",
           "show_details": "詳細を表示",

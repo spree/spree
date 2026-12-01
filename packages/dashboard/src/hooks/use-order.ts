@@ -201,6 +201,16 @@ export function useOrderComment(orderId: string) {
   })
 }
 
+export function useUpdateOrderComment(orderId: string) {
+  return useResourceMutation({
+    mutationFn: ({ id, body }: { id: string; body: string }) =>
+      adminClient.orders.activities.update(orderId, id, { body }),
+    invalidate: [['orders', orderId, 'activities']],
+    successMessage: false,
+    showValidationErrors: true,
+  })
+}
+
 export function useDeleteOrderComment(orderId: string) {
   return useResourceMutation({
     mutationFn: (id: string) => adminClient.orders.activities.delete(orderId, id),

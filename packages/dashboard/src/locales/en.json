@@ -3567,6 +3567,8 @@
           "comments_staff_only": "Only you and other staff can see comments.",
           "delete_comment": "Delete comment",
           "delete_comment_confirm": "Delete this comment?",
+          "edit_comment": "Edit comment",
+          "edited": "edited",
           "comment_deleted": "Comment deleted",
           "earlier_not_recorded": "Steps taken before the timeline was added are not shown.",
           "show_details": "Show details",

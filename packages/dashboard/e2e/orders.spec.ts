@@ -778,20 +778,24 @@ test.describe('placed order editing', () => {
       .filter({ has: page.getByText('Timeline', { exact: true }) })
     await expect(timeline.getByText(/^Order placed · /)).toBeVisible({ timeout: 15_000 })
 
-    // A comment can be posted and then deleted by its author.
+    // A comment can be posted, edited soon after, and deleted by its author.
     await timeline.getByLabel('Leave a comment…').fill('Customer asked to hold the parcel')
     await timeline.getByRole('button', { name: /^post$/i }).click()
-    await expect(timeline.getByText('Customer asked to hold the parcel')).toBeVisible()
-    await timeline
-      .locator('li[data-kind="comment"]')
-      .getByRole('button', { name: /^actions$/i })
-      .click()
+    const comment = timeline.locator('li[data-kind="comment"]')
+    await expect(comment.getByText('Customer asked to hold the parcel')).toBeVisible()
+    await comment.getByRole('button', { name: /^actions$/i }).click()
+    await page.getByRole('menuitem', { name: /^edit comment$/i }).click()
+    await comment.getByLabel('Edit comment').fill('Customer asked to hold the parcel until Tuesday')
+    await comment.getByRole('button', { name: /^save$/i }).click()
+    await expect(comment.getByText('Customer asked to hold the parcel until Tuesday')).toBeVisible()
+    await expect(comment).toContainText('edited')
+    await comment.getByRole('button', { name: /^actions$/i }).click()
     await page.getByRole('menuitem', { name: /^delete comment$/i }).click()
     await page
       .getByRole('dialog')
       .getByRole('button', { name: /^delete$/i })
       .click()
-    await expect(timeline.getByText('Customer asked to hold the parcel')).toHaveCount(0)
+    await expect(timeline.locator('li[data-kind="comment"]')).toHaveCount(0)
 
     // Saving an edit records one entry, with what it changed.
     await page.goto(`${orderUrl}/edit`)

@@ -9,6 +9,8 @@ export const OrderActivitySchema = z.object({
   category: z.string(),
   body: z.string().nullable(),
   created_at: z.string(),
+  edited_at: z.string().nullable(),
+  editable_until: z.string().nullable(),
   details: z.record(z.string(), z.unknown()).nullable(),
   order_change_id: z.string().nullable(),
   actor_id: z.string().nullable(),

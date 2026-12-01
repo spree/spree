@@ -3568,6 +3568,8 @@
           "comments_staff_only": "Seuls vous et les autres membres de l’équipe voyez les commentaires.",
           "delete_comment": "Supprimer le commentaire",
           "delete_comment_confirm": "Supprimer ce commentaire ?",
+          "edit_comment": "Modifier le commentaire",
+          "edited": "modifié",
           "comment_deleted": "Commentaire supprimé",
           "earlier_not_recorded": "Les étapes antérieures à l’ajout de l’historique ne sont pas affichées.",
           "show_details": "Afficher les détails",

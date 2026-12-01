@@ -9,6 +9,12 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ActivitiesController, type: :contr
 
   before { request.headers.merge!(headers) }
 
+  def attach_avatar(user)
+    user.avatar.attach(io: File.open(Spree::Core::Engine.root.join('spec', 'fixtures', 'thinking-cat.jpg')),
+                       filename: 'avatar.jpg', content_type: 'image/jpeg')
+    user
+  end
+
   describe 'GET #index' do
     before do
       create(:order_activity, order: order, kind: 'order.placed', category: 'order', body: nil, created_at: 2.hours.ago)
@@ -67,8 +73,20 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ActivitiesController, type: :contr
       expect(json_response['data'].length).to eq(2)
     end
 
+    it 'shows each author with their picture' do
+      attach_avatar(admin_user)
+
+      get :index, params: { order_id: order.prefixed_id, expand: 'actor' }, as: :json
+
+      comment = json_response['data'].find { |entry| entry['kind'] == 'comment' }
+      expect(comment['actor']['avatar_url']).to be_present
+    end
+
     it_behaves_like 'a list without N+1 queries' do
-      before { create(:order_activity, order: order, actor: create(:admin_user)) }
+      before do
+        attach_avatar(admin_user)
+        create(:order_activity, order: order, actor: attach_avatar(create(:admin_user)))
+      end
 
       subject { get :index, params: { order_id: order.prefixed_id, expand: 'actor,order_change.actions.variant' }, as: :json }
     end
@@ -105,6 +123,53 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ActivitiesController, type: :contr
       post :create, params: { order_id: other.prefixed_id, body: 'Hello' }, as: :json
 
       expect(response).to have_http_status(:not_found)
+    end
+  end
+
+  describe 'PATCH #update' do
+    it 'rewrites a comment its author wrote and marks it edited' do
+      comment = create(:order_activity, order: order, actor: admin_user)
+
+      patch :update, params: { order_id: order.prefixed_id, id: comment.prefixed_id, body: 'Hold until Monday' }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response['body']).to eq('Hold until Monday')
+      expect(json_response['edited_at']).to be_present
+    end
+
+    it 'refuses someone else’s comment' do
+      comment = create(:order_activity, order: order, actor: create(:admin_user))
+
+      patch :update, params: { order_id: order.prefixed_id, id: comment.prefixed_id, body: 'Mine now' }, as: :json
+
+      expect(response).to have_http_status(:forbidden)
+      expect(comment.reload.body).not_to eq('Mine now')
+    end
+
+    it 'refuses a comment posted more than five minutes ago' do
+      comment = create(:order_activity, order: order, actor: admin_user, created_at: 6.minutes.ago)
+
+      patch :update, params: { order_id: order.prefixed_id, id: comment.prefixed_id, body: 'Too late' }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(comment.reload.body).not_to eq('Too late')
+    end
+
+    it 'refuses an empty comment' do
+      comment = create(:order_activity, order: order, actor: admin_user)
+
+      patch :update, params: { order_id: order.prefixed_id, id: comment.prefixed_id, body: '' }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+
+    it 'refuses an entry that is not a comment' do
+      entry = create(:order_activity, order: order, kind: 'order.placed', category: 'order', body: nil, actor: admin_user)
+
+      patch :update, params: { order_id: order.prefixed_id, id: entry.prefixed_id, body: 'Rewritten' }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(entry.reload.body).to be_nil
     end
   end
 

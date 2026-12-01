@@ -511,6 +511,7 @@ import type {
   OptionTypeCreateParams,
   OptionTypeUpdateParams,
   OrderActivityCreateParams,
+  OrderActivityUpdateParams,
   OrderCancelParams,
   OrderChangeCreateParams,
   OrderChangePreviewParams,
@@ -3947,6 +3948,18 @@ export class AdminClient {
         options?: RequestOptions,
       ): Promise<OrderActivity> =>
         this.request<OrderActivity>('POST', `/orders/${orderId}/activities`, {
+          ...options,
+          body: params,
+        }),
+
+      /** Rewrites a comment the caller wrote. */
+      update: (
+        orderId: string,
+        id: string,
+        params: OrderActivityUpdateParams,
+        options?: RequestOptions,
+      ): Promise<OrderActivity> =>
+        this.request<OrderActivity>('PATCH', `/orders/${orderId}/activities/${id}`, {
           ...options,
           body: params,
         }),

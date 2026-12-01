@@ -1,5 +1,6 @@
 # The order timeline: one row per step taken on a placed order, written as it
-# happens and never changed (docs/plans/6.1-order-timeline.md).
+# happens and never changed, except a comment its author edits
+# (docs/plans/6.1-order-timeline.md).
 class CreateSpreeOrderActivities < ActiveRecord::Migration[8.1]
   def change
     create_table :spree_order_activities do |t|
@@ -16,6 +17,8 @@ class CreateSpreeOrderActivities < ActiveRecord::Migration[8.1]
         t.json :details
       end
       t.datetime :created_at, null: false
+      # When a comment was last edited; never set on any other entry.
+      t.datetime :edited_at
     end
 
     add_index :spree_order_activities, [:order_id, :created_at]

@@ -3591,6 +3591,8 @@
           "comments_staff_only": "لا يرى التعليقات إلا أنت وباقي الموظفين.",
           "delete_comment": "حذف التعليق",
           "delete_comment_confirm": "هل تريد حذف هذا التعليق؟",
+          "edit_comment": "تعديل التعليق",
+          "edited": "معدّل",
           "comment_deleted": "تم حذف التعليق",
           "earlier_not_recorded": "لا تظهر الخطوات التي سبقت إضافة السجل الزمني.",
           "show_details": "عرض التفاصيل",

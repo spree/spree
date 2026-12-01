@@ -289,7 +289,7 @@ end
 
 ## Order timeline
 
-Every placed order keeps a timeline of what happened to it, which the dashboard shows at the bottom of the order page and `GET /api/v3/admin/orders/{order_id}/activities` lists. Each entry is written when an event the order's records publish arrives: a payment completing, a fulfillment shipping, an order change being confirmed, a return being received. It names who did it, from the [event's metadata](/developer/core-concepts/events#what-an-event-carries), and keeps a few details it could not read later, such as the amount and the tracking number. Entries are never changed afterwards. Staff can add comments, and only the author can delete one.
+Every placed order keeps a timeline of what happened to it, which the dashboard shows at the bottom of the order page and `GET /api/v3/admin/orders/{order_id}/activities` lists. Each entry is written when an event the order's records publish arrives: a payment completing, a fulfillment shipping, an order change being confirmed, a return being received. It names who did it, from the [event's metadata](/developer/core-concepts/events#what-an-event-carries), and keeps a few details it could not read later, such as the amount and the tracking number. Entries are never changed afterwards. Staff can add comments; only the author can edit one, within five minutes of posting it (`Spree::OrderActivity.comment_edit_window`), or delete it.
 
 To put a step of your own on the timeline, register its event with a builder that names the order. Return `nil` for an event that says nothing about an order:
 
