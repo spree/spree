@@ -34,12 +34,28 @@ function seedDeclinedThenPaidOrder() {
   ) as { order_id: string }
 }
 
-async function cellUnder(page: Page, rowText: string, column: RegExp) {
+// The Bogus gateway's count in the Failed payments report, 0 while it has no
+// row. Read before and after seeding, so failures other specs left in the same
+// database cannot make the check pass.
+async function failedPaymentsCount(page: Page, storeId: string): Promise<number> {
+  await page.goto(`/${storeId}/reports`)
+  await page.getByRole('link', { name: /^failed payments\b/i }).click({ timeout: 15_000 })
+  await expect(page.getByRole('heading', { name: /^failed payments$/i })).toBeVisible({
+    timeout: 15_000,
+  })
   const table = page.getByTestId('report-table')
-  const headers = await table.getByRole('columnheader').allInnerTexts()
-  const index = headers.findIndex((header) => column.test(header.trim()))
-  expect(index, `column ${column} in ${headers.join(', ')}`).toBeGreaterThanOrEqual(0)
-  return table.getByRole('row').filter({ hasText: rowText }).getByRole('cell').nth(index)
+  await expect(table.or(page.getByText(/no data for this period/i))).toBeVisible({
+    timeout: 15_000,
+  })
+  if (!(await table.isVisible())) return 0
+
+  const headers = await table.getByRole('columnheader').allTextContents()
+  const column = headers.findIndex((header) => /^failed payments$/i.test(header.trim()))
+  expect(column, `Failed payments column in ${headers.join(', ')}`).toBeGreaterThanOrEqual(0)
+  const row = table.getByRole('row').filter({ hasText: FIXTURE_BOGUS_GATEWAY })
+  if ((await row.count()) === 0) return 0
+
+  return Number((await row.getByRole('cell').nth(column).textContent())?.replace(/\D/g, ''))
 }
 
 test.describe('a card declined before the payment went through', () => {
@@ -49,8 +65,9 @@ test.describe('a card declined before the payment went through', () => {
   test('shows the decline on the order and counts it in the Failed payments report', async ({
     page,
   }) => {
-    const { order_id: orderId } = seedDeclinedThenPaidOrder()
     const creds = await login(page)
+    const failedBefore = await failedPaymentsCount(page, creds.comma_store_id)
+    const { order_id: orderId } = seedDeclinedThenPaidOrder()
 
     await page.goto(`/${creds.comma_store_id}/orders/${orderId}`)
     const paymentRows = page.locator('tr').filter({ hasText: FIXTURE_BOGUS_GATEWAY })
@@ -62,14 +79,6 @@ test.describe('a card declined before the payment went through', () => {
       paymentRows.filter({ has: page.getByRole('cell', { name: /^completed$/i }) }),
     ).toHaveCount(1)
 
-    await page.goto(`/${creds.comma_store_id}/reports`)
-    await page.getByRole('link', { name: /^failed payments\b/i }).click({ timeout: 15_000 })
-    await expect(page.getByRole('heading', { name: /^failed payments$/i })).toBeVisible({
-      timeout: 15_000,
-    })
-    await expect(page.getByTestId('report-table')).toBeVisible({ timeout: 15_000 })
-
-    const failedCount = await cellUnder(page, FIXTURE_BOGUS_GATEWAY, /^failed payments$/i)
-    await expect(failedCount).toHaveText(/^\s*[1-9]\d*\s*$/)
+    expect(await failedPaymentsCount(page, creds.comma_store_id)).toBe(failedBefore + 1)
   })
 })

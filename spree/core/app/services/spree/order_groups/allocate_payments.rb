@@ -30,7 +30,11 @@ module Spree
           # every child ends up with exactly its own total.
           outstanding = orders.map { |order| Spree::Money::Rounding.to_minor_units(order.total, group.currency) }
 
-          group.payments.reload.each do |payment|
+          # Only money that can still move is shared out: a failed, invalid
+          # or void attempt (a decline kept for reporting) took nothing, and
+          # allocating it would draw the children's balances down to zero
+          # before the payment that did take the money is divided.
+          group.payments.valid.each do |payment|
             taken = allocate(payment, orders, outstanding)
             outstanding = outstanding.each_with_index.map { |amount, index| amount - taken[index] }
           end
