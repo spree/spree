@@ -3576,6 +3576,8 @@
           "comments_staff_only": "Komentarze widzisz tylko ty i inni pracownicy.",
           "delete_comment": "Usuń komentarz",
           "delete_comment_confirm": "Usunąć ten komentarz?",
+          "edit_comment": "Edytuj komentarz",
+          "edited": "edytowano",
           "comment_deleted": "Komentarz usunięty",
           "earlier_not_recorded": "Kroki sprzed dodania historii nie są wyświetlane.",
           "show_details": "Pokaż szczegóły",

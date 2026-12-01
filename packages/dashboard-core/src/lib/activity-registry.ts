@@ -20,9 +20,12 @@ export interface ActivityProps {
 
 export interface ActivityKind {
   kind: string
+  /** A small mark before the sentence, for entries worth telling apart, such as an app's. */
   icon?: ComponentType<{ className?: string }>
-  /** One sentence saying what happened. */
+  /** One sentence saying what happened, or the whole card when `card` is set. */
   Summary: ComponentType<ActivityProps>
+  /** Shown as a card across the rail, as a comment is, rather than as a line on it. */
+  card?: boolean
   /** The Summary already names who did it, so the actor is not added after it. */
   namesActor?: boolean
   /** More to show under the sentence, behind a toggle, when the entry has it. */

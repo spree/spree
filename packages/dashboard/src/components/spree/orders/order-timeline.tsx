@@ -5,18 +5,24 @@ import {
   formatStoreTime,
   Subject,
   useActivityKinds,
+  useAuth,
   useStore,
 } from '@spree/dashboard-core'
 import {
   Button,
   Card,
   cn,
+  Item,
+  ItemContent,
+  ItemFooter,
+  ItemMedia,
   Pagination,
   Section,
   SectionHeader,
   SectionTitle,
   Textarea,
   Timeline,
+  TimelineCard,
   TimelineGroup,
   TimelineItem,
   Tooltip,
@@ -33,7 +39,7 @@ import {
   useSettleOrderChange,
 } from '../../../hooks/use-order'
 import { OrderChangeActions } from '../../../timeline/default'
-import { ActorLabel } from '../actor-label'
+import { ActorAvatar, ActorLabel } from '../actor-label'
 
 /**
  * Everything that happened to a placed order, newest first and grouped by day,
@@ -71,7 +77,7 @@ export function OrderTimeline({ order }: { order: Order }) {
           {t('admin.orders.detail.timeline.load_failed')}
         </p>
       ) : (
-        <Timeline className="ml-4">
+        <Timeline>
           {groupByDay(activities, timezone).map(([day, entries]) => (
             <TimelineGroup key={day} label={day}>
               {entries.map((activity) => (
@@ -131,6 +137,14 @@ function TimelineEntry({
   const Icon = kind.icon
   const Details = kind.Details && (kind.hasDetails?.(activity) ?? true) ? kind.Details : undefined
 
+  if (kind.card) {
+    return (
+      <TimelineCard data-kind={activity.kind}>
+        <kind.Summary activity={activity} order={order} />
+      </TimelineCard>
+    )
+  }
+
   return (
     <TimelineItem
       data-kind={activity.kind}
@@ -175,6 +189,7 @@ function TimelineEntry({
 
 function CommentForm({ orderId }: { orderId: string }) {
   const { t } = useTranslation()
+  const { user } = useAuth()
   const [body, setBody] = useState('')
   const comment = useOrderComment(orderId)
 
@@ -185,25 +200,37 @@ function CommentForm({ orderId }: { orderId: string }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-2">
-      <Textarea
-        value={body}
-        onChange={(event) => setBody(event.target.value)}
-        placeholder={t('admin.orders.detail.timeline.comment_placeholder')}
-        aria-label={t('admin.orders.detail.timeline.comment_placeholder')}
-        rows={2}
-      />
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-muted-foreground text-sm">
-          {t('admin.orders.detail.timeline.comments_staff_only')}
-        </p>
-        <Button type="submit" size="sm" disabled={!body.trim() || comment.isPending}>
-          {comment.isPending
-            ? t('admin.actions.saving')
-            : t('admin.orders.detail.timeline.post_comment')}
-        </Button>
-      </div>
-    </form>
+    <div className="flex flex-col gap-2">
+      <Item variant="outline" className="items-start" render={<form onSubmit={handleSubmit} />}>
+        <ItemMedia>
+          <ActorAvatar
+            actor={{
+              type: 'admin_user',
+              label: user?.full_name || user?.email || null,
+              avatar_url: user?.avatar_url ?? null,
+            }}
+          />
+        </ItemMedia>
+        <ItemContent>
+          <Textarea
+            value={body}
+            onChange={(event) => setBody(event.target.value)}
+            placeholder={t('admin.orders.detail.timeline.comment_placeholder')}
+            aria-label={t('admin.orders.detail.timeline.comment_placeholder')}
+            rows={1}
+            className="min-h-8 resize-none border-0 bg-transparent px-1 py-1.5 shadow-none focus-visible:ring-0"
+          />
+        </ItemContent>
+        <ItemFooter className="justify-end">
+          <Button type="submit" size="sm" disabled={!body.trim() || comment.isPending}>
+            {t('admin.orders.detail.timeline.post_comment')}
+          </Button>
+        </ItemFooter>
+      </Item>
+      <p className="text-right text-muted-foreground text-sm">
+        {t('admin.orders.detail.timeline.comments_staff_only')}
+      </p>
+    </div>
   )
 }
 

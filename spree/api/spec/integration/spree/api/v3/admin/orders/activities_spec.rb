@@ -51,7 +51,7 @@ RSpec.describe 'Admin Order Activities API', type: :request, swagger_doc: 'api-r
       consumes 'application/json'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
-      description 'Adds a staff comment to the order’s timeline. Comments can be deleted by their author but not edited.'
+      description 'Adds a staff comment to the order’s timeline. Only its author can edit or delete it.'
       admin_scope :write, :orders
 
       admin_sdk_example 'order-activities/create'
@@ -83,6 +83,53 @@ RSpec.describe 'Admin Order Activities API', type: :request, swagger_doc: 'api-r
   end
 
   path '/api/v3/admin/orders/{order_id}/activities/{id}' do
+    patch 'Edit a comment' do
+      tags 'Orders'
+      consumes 'application/json'
+      produces 'application/json'
+      security [api_key: [], bearer_auth: []]
+      description 'Rewrites a comment its author wrote, within five minutes of posting it, and records when it was edited. ' \
+                  'Every other entry records something that happened and cannot be changed.'
+      admin_scope :write, :orders
+
+      admin_sdk_example 'order-activities/update'
+
+      parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      parameter name: :Authorization, in: :header, type: :string, required: true
+      parameter name: :order_id, in: :path, type: :string, required: true, description: 'Order prefixed ID'
+      parameter name: :id, in: :path, type: :string, required: true, description: 'Order activity prefixed ID'
+      request_body_for
+
+      let(:id) { create(:order_activity, order: order, actor: admin_user).prefixed_id }
+
+      response '200', 'comment edited' do
+        let(:body) { { body: 'Customer asked to hold the parcel until Tuesday.' } }
+
+        run_test! do |response|
+          activity = JSON.parse(response.body)
+          expect(activity['body']).to eq('Customer asked to hold the parcel until Tuesday.')
+          expect(activity['edited_at']).to be_present
+        end
+      end
+
+      response '403', 'a comment someone else wrote' do
+        let(:id) { create(:order_activity, order: order, actor: create(:admin_user)).prefixed_id }
+        let(:body) { { body: 'Rewritten' } }
+
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        run_test!
+      end
+
+      response '422', 'the comment is empty' do
+        let(:body) { { body: '' } }
+
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        run_test!
+      end
+    end
+
     delete 'Delete a comment' do
       tags 'Orders'
       produces 'application/json'

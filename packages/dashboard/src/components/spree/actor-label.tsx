@@ -1,4 +1,6 @@
 import type { Actor } from '@spree/admin-sdk'
+import { getInitials } from '@spree/dashboard-core'
+import { Avatar, AvatarFallback, AvatarImage, cn } from '@spree/dashboard-ui'
 import { KeyRoundIcon } from '@spree/dashboard-ui/icons'
 import { useTranslation } from 'react-i18next'
 
@@ -22,5 +24,27 @@ export function ActorLabel({ actor }: { actor?: Actor | null }) {
       {label}
       <span className="sr-only">{t('admin.actors.api_key')}</span>
     </span>
+  )
+}
+
+/** The picture beside an actor's name: their avatar, their initials, or a key for an API key. */
+export function ActorAvatar({
+  actor,
+  className,
+}: {
+  actor?: Pick<Actor, 'type' | 'label' | 'avatar_url'> | null
+  className?: string
+}) {
+  return (
+    <Avatar className={cn('size-8 rounded-md after:rounded-md', className)}>
+      {actor?.avatar_url && <AvatarImage src={actor.avatar_url} alt="" className="rounded-md" />}
+      <AvatarFallback className="rounded-md text-xs">
+        {actor?.type === 'api_key' ? (
+          <KeyRoundIcon className="size-3.5" aria-hidden />
+        ) : (
+          getInitials(actor?.label, '?')
+        )}
+      </AvatarFallback>
+    </Avatar>
   )
 }

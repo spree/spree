@@ -7,6 +7,8 @@ module Spree
                    category: [:string, comment: 'What the timeline groups it under: order, payments, fulfillment, changes, returns, comments.'],
                    body: [:string, nullable: true, comment: 'The comment, for a `comment` entry.'],
                    details: ['Record<string, unknown>', nullable: true, comment: 'What the entry shows. Its keys depend on the kind.'],
+                   edited_at: [:string, nullable: true, comment: 'When a comment was last edited.'],
+                   editable_until: [:string, nullable: true, comment: 'Until when its author can edit a comment.'],
                    order_change_id: [:string, nullable: true],
                    actor_id: [:string, nullable: true],
                    actor_type: [:string, nullable: true, enum: Spree::Actor::BUILT_IN_KINDS, enum_type_name: 'ActorKind']
@@ -16,7 +18,7 @@ module Spree
           PAYMENT_DETAILS = %w[payment_id payment_method brand last4 transaction_id].freeze
           REFUND_DETAILS = %w[refund_id reason transaction_id].freeze
 
-          attributes :kind, :category, :body, created_at: :iso8601
+          attributes :kind, :category, :body, created_at: :iso8601, edited_at: :iso8601, editable_until: :iso8601
 
           attribute :details do |activity|
             hidden = []
