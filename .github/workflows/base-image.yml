@@ -183,6 +183,17 @@ jobs:
             sleep 5
           done
 
+          # It must also stay up. A server can answer once and then exit,
+          # for example when the job supervisor it runs refuses to start.
+          for attempt in $(seq 1 6); do
+            sleep 5
+            if [ "$(docker inspect -f '{{.State.Running}}' app)" != true ] || ! curl -fsS -o /dev/null http://localhost:3000/up; then
+              docker logs app
+              echo "::error::the stock image stopped after it became healthy"
+              exit 1
+            fi
+          done
+
           curl -fsSL -o /dev/null http://localhost:3000/dashboard/
           curl -fsSL -o /dev/null http://localhost:3000/sellers/
           docker exec app node --version
