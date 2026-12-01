@@ -20,7 +20,7 @@ The last Spree 5 releases introduced early versions of the v3 APIs, the SDKs, th
 |---|---|---|
 | Architecture | A monolithic, full-stack application | Headless: an API backend, with every interface a client of its APIs |
 | Languages | Ruby | [TypeScript and Ruby](#typescript-and-ruby). A TypeScript team can build on Spree without writing Ruby |
-| How it runs | Installed into an application you maintain | A Docker image (`ghcr.io/spree/spree`), in a project created by `create-spree-app` |
+| Backend | Installed into an application you build and maintain | Runs in Docker, from the official prebuilt image (`ghcr.io/spree/spree`) |
 | Admin | Rendered by the backend | A [React dashboard](/developer/dashboard/overview) you own and extend |
 | Storefront | Rendered by the backend | A [Next.js storefront](/developer/storefront/nextjs/quickstart), or any client of the Store API |
 | APIs | API v2 | API v3: [Store](/api-reference/store-api/introduction), [Admin](/api-reference/admin-api/introduction) and [Seller](/api-reference/seller-api/introduction) REST APIs, with OpenAPI specs and typed SDKs |
@@ -33,18 +33,20 @@ The last Spree 5 releases introduced early versions of the v3 APIs, the SDKs, th
 
 Older Spree was one application. The admin and the storefront were rendered by the same backend that held the business logic, and changing either meant changing that application.
 
-Spree 6 is an API backend. The admin dashboard, the seller panel and the storefront are separate applications that call its REST APIs, and so is anything you build yourself: a mobile app, a point of sale, a B2B portal.
+Spree 6 is an API backend that runs in Docker. The admin dashboard, the seller panel and the storefront are separate applications that call its REST APIs, and so is anything you build yourself: a mobile app, a point of sale, a B2B portal.
 
 - **One backend, many interfaces.** [Channels](/developer/core-concepts/channels) give each interface its own catalog, pricing, payment methods and order attribution.
 - **Three REST APIs.** The Store API serves storefronts and apps, the Admin API serves the back office and integrations, and the Seller API serves marketplace sellers. Each has an OpenAPI spec and a TypeScript SDK.
 - **You own the interfaces.** The dashboard, the seller panel and the storefront in your project are ordinary React and Next.js applications. Restyle them, extend them or replace them.
-- **It deploys as a container.** The backend runs from an official Docker image on any cloud, with [OpenTelemetry](/developer/providers/observability) tracing built in.
+- **The backend runs in Docker.** Spree publishes a prebuilt image, `ghcr.io/spree/spree`, so you run the backend like any other service: locally with `spree dev`, and in production on any cloud or container host. There is no backend to build first. [OpenTelemetry](/developer/providers/observability) tracing is built in.
 
 ## TypeScript and Ruby
 
 Older Spree was a Ruby project. Every change, from a checkout rule to an admin screen, was Ruby code.
 
-Spree 6 is a TypeScript and Ruby project. The backend is Ruby. The admin dashboard, the seller panel, the storefront, the SDKs and the CLI are TypeScript. The backend runs from a prebuilt image, so a team can build on Spree without writing Ruby.
+Spree 6 is a TypeScript and Ruby project. The backend is Ruby. The admin dashboard, the seller panel, the storefront, the SDKs and the CLI are TypeScript.
+
+**The backend runs in Docker, and Spree offers a prebuilt image.** A team pulls the image and runs it. They do not install Ruby, and they can build on Spree without writing any.
 
 | A TypeScript developer can | With |
 |---|---|
