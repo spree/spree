@@ -115,7 +115,9 @@ module Spree
            # GDPR records are about a customer and read alongside one, so they
            # ride the same key rather than becoming a scope of their own.
            Spree::DataRequest, Spree::ConsentRecord,
-           Spree::CustomField]
+           Spree::CustomField,
+           # A customer's timeline, as the orders scope covers an order's.
+           Spree::Activity]
         })
 
         # Running the marketplace: admitting sellers, approving them, suspending

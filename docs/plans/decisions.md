@@ -7217,6 +7217,8 @@ A session payment's `response_code` stays its Adyen session id, and the PSP refe
 
 **Decision:** One table, `spree_activities`, with `subject_type` and `subject_id`, as the tax identifier's owner is (2026-08-22: one concept held by different parents). A model gets a timeline by including `Spree::HasActivities`; it can delay its start with `records_activity?`, as an order does until it is placed. Builders in `Spree.activity_kinds` name the entry's `subject`. Each subject's timeline is served by a controller nested under it that includes `Spree::Api::V3::ActivityActions`, gated by that subject's permission scope. The API sends `subject_type` as the short type name (`order`) and `subject_id` as a prefixed id. Renamed before release, so nothing is deprecated: `Spree::OrderActivity` → `Spree::Activity`, `Spree.order_activity_kinds` → `Spree.activity_kinds`, the `OrderActivity` SDK type → `Activity`, prefix `ordact` → `act`.
 
+Customers are the second subject, recording their creation, their orders placed and canceled, store credit issued and an erasure, but not emails, since sending can be switched off. `Spree::Activity` is in both the orders and the customers permission scope, as `Spree::TaxIdentifier` is.
+
 **Consequences:** Activities are read only through their subject, never listed across subjects or filtered by a client-supplied type. The typed `order_change_id` column stays and only order entries set it. The dashboard's activity registry passes the record as `subject` rather than `order`.
 
 **Plans:** `6.1-order-timeline.md` (Key Decision revised, Constraints added).

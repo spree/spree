@@ -1,6 +1,6 @@
 FactoryBot.define do
   factory :order_change, class: Spree::OrderChange do
-    association :subject, factory: :completed_order_with_totals
+    association :order, factory: :completed_order_with_totals
     status { 'pending' }
 
     factory :requested_order_change do

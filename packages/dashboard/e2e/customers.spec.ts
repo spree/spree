@@ -71,6 +71,29 @@ test.describe('customers', () => {
     await expect(page.getByText('Slot probe: customer.form_main')).toBeVisible()
   })
 
+  test('shows the customer’s timeline with comments', async ({ page }) => {
+    const creds = await login(page)
+    await gotoIndex(page, CUSTOMERS_PATH(creds.store_id), CTA)
+    await createCustomer(page, `e2e-timeline-${Date.now()}@example.com`)
+
+    const timeline = page.getByTestId('activity-timeline')
+    const created = timeline.locator('li[data-kind="user.created"]')
+    await expect(created).toContainText(`Customer created · ${creds.admin_email}`, {
+      timeout: 15_000,
+    })
+
+    await timeline.getByLabel('Leave a comment…').fill('Prefers calls after 5pm')
+    await timeline.getByRole('button', { name: /^post$/i }).click()
+    const comment = timeline.locator('li[data-kind="comment"]')
+    await expect(comment.getByText('Prefers calls after 5pm')).toBeVisible()
+    await comment.getByRole('button', { name: /^actions$/i }).click()
+    await page.getByRole('menuitem', { name: /^edit comment$/i }).click()
+    await comment.getByLabel('Edit comment').fill('Prefers calls after 6pm')
+    await comment.getByRole('button', { name: /^save$/i }).click()
+    await expect(comment.getByText('Prefers calls after 6pm')).toBeVisible()
+    await expect(comment).toContainText('edited')
+  })
+
   test('edits a customer profile', async ({ page }) => {
     const creds = await login(page)
     await gotoIndex(page, CUSTOMERS_PATH(creds.store_id), CTA)

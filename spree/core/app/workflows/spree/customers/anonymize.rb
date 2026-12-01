@@ -287,9 +287,11 @@ module Spree
         # it matching the address it was found by.
         order_ids = owned_purchases(Spree::Order).ids
         owned_purchases(Spree::Order).update_all(scrubbed.merge(internal_note: nil))
-        # Timeline comments are staff free text like the note, so they go too;
-        # every other timeline entry references the customer, never copies them.
+        # Timeline comments are staff free text like the note, so they go too,
+        # on the customer and on their orders; every other timeline entry
+        # references the customer, never copies them.
         Spree::Activity.comments.where(subject_type: Spree::Order.polymorphic_name, subject_id: order_ids).delete_all
+        customer.activities.comments.delete_all if customer.respond_to?(:activities)
         owned_purchases(Spree::Cart).update_all(scrubbed)
 
         owned_purchases(Spree::OrderGroup).

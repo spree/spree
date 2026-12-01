@@ -54,11 +54,30 @@ module Spree
     private
 
     def register_defaults
+      register_customer_kinds
       register_order_kinds
       register_payment_kinds
       register_fulfillment_kinds
       register_order_change_kinds
       register_post_sale_kinds
+    end
+
+    # A customer's own timeline: when they were created and erased, and the
+    # orders and store credit that are theirs. Emails are not recorded.
+    def register_customer_kinds
+      %w[user.created customer.anonymized].each do |name|
+        register(name, category: 'customer') do |event|
+          { subject: Spree.customer_class.find_by_prefix_id(event.payload['id']) }
+        end
+      end
+
+      register('store_credit.created', category: 'store_credit') do |event|
+        credit = Spree::StoreCredit.find_by_prefix_id(event.payload['id'])
+        next unless credit&.customer
+
+        { subject: credit.customer,
+          details: { store_credit_id: credit.prefixed_id, amount: money(credit.amount, credit.currency), currency: credit.currency } }
+      end
     end
 
     def register_order_kinds
@@ -71,12 +90,22 @@ module Spree
         settled = order_payments(order).select { |payment, _| payment.completed? }.map do |payment, amount|
           { subject: order, kind: 'payment.completed', details: payment_details(payment, amount) }
         end
-        [{ subject: order, details: { total: money(order.total, order.currency) } }, *settled]
+        [{ subject: order, details: { total: money(order.total, order.currency) } }, *settled, customer_order_entry(order)]
       end
 
-      %w[order.approved order.canceled].each do |name|
-        register(name, category: 'order') { |event| { subject: Spree::Order.find_by_prefix_id(event.payload['id']) } }
+      register('order.approved', category: 'order') { |event| { subject: Spree::Order.find_by_prefix_id(event.payload['id']) } }
+      register('order.canceled', category: 'order') do |event|
+        order = Spree::Order.find_by_prefix_id(event.payload['id'])
+        [{ subject: order }, customer_order_entry(order)] if order
       end
+    end
+
+    # The same step on the customer's own timeline, naming the order.
+    def customer_order_entry(order)
+      return unless order.customer
+
+      { subject: order.customer,
+        details: { order_id: order.prefixed_id, number: order.number, total: money(order.total, order.currency), currency: order.currency } }
     end
 
     def register_payment_kinds
