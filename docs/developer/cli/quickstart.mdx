@@ -130,6 +130,17 @@ spree eject
 
 After ejecting, the Docker image is built from `server/Dockerfile`. Edit files in `server/` and run `spree dev` to rebuild and restart with your changes.
 
+Your data comes with you. The ejected project uses its own development database, and `spree eject` fills it with a copy of the data you had: the admin account, products, orders, settings and API keys. The database you ran before is left untouched.
+
+```bash
+spree eject --fresh    # Start with a new, empty development database instead
+```
+
+Two cases where nothing is copied:
+
+- **A development database already exists**, from an earlier eject. It is kept as it is.
+- **The current database is newer than `server/`.** This happens when `spree upgrade` moved the prebuilt image to a newer Spree than the code in `server/`. The older code cannot run on that data, so the command stops and asks you to run `spree eject --fresh`.
+
 See [Customizing the Backend](/developer/create-spree-app/quickstart#customizing-the-backend) for details on what you can customize.
 
 ### `spree add`
@@ -163,7 +174,7 @@ spree add stripe              # an extension, installed end to end
 
 A few things to know:
 
-- **A project on the prebuilt image is ejected first.** The prebuilt image cannot load new gems, so the command offers to [eject](#spree-eject) the project. Ejecting switches to a new development database without your current data, so it asks before doing it. Pass `--yes` to agree up front, for example in a script.
+- **A project on the prebuilt image is ejected first.** The prebuilt image cannot load new gems, so the command offers to [eject](#spree-eject) the project. Ejecting takes a few minutes and changes how the project runs, so it asks before doing it; your data is copied to the new development database. Pass `--yes` to agree up front, for example in a script.
 - **New projects already include some extensions.** Stripe, EasyPost, Meilisearch and OpenTelemetry come with every new project. Until you eject, the command tells you there is nothing to install for those. After ejecting, it runs their installer and migrations again, which is harmless.
 - **It is safe to run again.** If an install fails partway, the command puts your `Gemfile` and `config/` back as they were. Running it again finishes an install that stopped halfway, and keeps files the first run created.
 - **Setup notes come from the extension.** If an extension needs anything else, such as an environment variable, it says so while it installs.
@@ -312,7 +323,7 @@ Next:
 
 Pass `--verbose` before the generator name to see the full output (`spree generate --verbose model Brand`). When a generator fails, the command prints everything it printed, including the Rails and Docker output, and exits with the generator's exit code. A generator's `--help` is always shown in full.
 
-The prebuilt image never loads files from `server/`, so on a project that still runs it, the command offers to [eject](#spree-eject) the project first. Ejecting switches to a new development database without your current data, so it asks before doing it. Pass `--yes` before the generator name to agree up front (`spree generate --yes model Brand`). With no terminal to ask in, for example when a coding agent runs it, the command stops and prints that `--yes` command.
+The prebuilt image never loads files from `server/`, so on a project that still runs it, the command offers to [eject](#spree-eject) the project first. Ejecting takes a few minutes and changes how the project runs, so it asks before doing it; your data is copied to the new development database. Pass `--yes` before the generator name to agree up front (`spree generate --yes model Brand`). With no terminal to ask in, for example when a coding agent runs it, the command stops and prints that `--yes` command.
 
 ### `spree filters types`
 

@@ -5,6 +5,7 @@ import { Command } from 'commander'
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest'
 import { registerEjectCommand } from '../src/commands/eject'
 import { dockerCompose, prepareDatabase } from '../src/docker'
+import { CarryOverError, carryOverDatabase } from '../src/lib/carry-over-database'
 
 const COMPOSE_DEV_STALE = `x-app: &app
   build:
@@ -44,6 +45,12 @@ vi.mock('../src/docker', () => ({
   prepareDatabase: vi.fn().mockResolvedValue(undefined),
 }))
 
+vi.mock('../src/lib/carry-over-database', () => ({
+  CarryOverError: class CarryOverError extends Error {},
+  DEVELOPMENT_DATABASE: 'spree_development',
+  carryOverDatabase: vi.fn().mockResolvedValue('copied'),
+}))
+
 function makeProject(devComposeContent: string, apiDir = 'server'): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'spree-cli-eject-test-'))
   fs.mkdirSync(path.join(dir, apiDir))
@@ -52,10 +59,10 @@ function makeProject(devComposeContent: string, apiDir = 'server'): string {
   return dir
 }
 
-async function runEject(): Promise<void> {
+async function runEject(...flags: string[]): Promise<void> {
   const program = new Command()
   registerEjectCommand(program)
-  await program.parseAsync(['eject'], { from: 'user' })
+  await program.parseAsync(['eject', ...flags], { from: 'user' })
 }
 
 describe('spree eject', () => {
@@ -137,6 +144,79 @@ describe('spree eject', () => {
     expect((prepareDatabase as Mock).mock.invocationCallOrder[0]).toBeLessThan(
       (dockerCompose as Mock).mock.invocationCallOrder[0],
     )
+  })
+
+  // The copy has to exist before the app's own database step runs, or that
+  // step would create an empty database in its place.
+  it('copies the current data before preparing the development database', async () => {
+    projectDir = makeProject(COMPOSE_DEV_FIXED)
+
+    await runEject()
+
+    expect(carryOverDatabase).toHaveBeenCalledWith(projectDir, {
+      apiPath: path.join(projectDir, 'server'),
+      composeFile: 'docker-compose.dev.yml',
+      fresh: false,
+    })
+    expect(vi.mocked(carryOverDatabase).mock.invocationCallOrder[0]).toBeLessThan(
+      (prepareDatabase as Mock).mock.invocationCallOrder[0],
+    )
+  })
+
+  it('passes --fresh through, to start with an empty database', async () => {
+    projectDir = makeProject(COMPOSE_DEV_FIXED)
+
+    await runEject('--fresh')
+
+    expect(carryOverDatabase).toHaveBeenCalledWith(
+      projectDir,
+      expect.objectContaining({ fresh: true }),
+    )
+  })
+
+  it.each([
+    ['copied', 'a copy of the data'],
+    ['kept', 'that was already here'],
+    ['new', 'just created and'],
+  ] as const)('says what happened to the data when it was %s', async (result, text) => {
+    projectDir = makeProject(COMPOSE_DEV_FIXED)
+    vi.mocked(carryOverDatabase).mockResolvedValueOnce(result)
+    const written: string[] = []
+    const write = vi.spyOn(process.stdout, 'write').mockImplementation((chunk) => {
+      written.push(String(chunk))
+      return true
+    })
+    const log = vi.spyOn(console, 'log').mockImplementation((...parts) => {
+      written.push(parts.join(' '))
+    })
+
+    await runEject()
+
+    write.mockRestore()
+    log.mockRestore()
+    expect(written.join('\n')).toContain(text)
+  })
+
+  // The data and the code would be out of step, so nothing is changed and the
+  // message names the way forward.
+  it('stops and keeps the prebuilt compose when the data cannot be copied', async () => {
+    projectDir = makeProject(COMPOSE_DEV_FIXED)
+    vi.mocked(carryOverDatabase).mockRejectedValueOnce(
+      new CarryOverError('Run spree eject --fresh to eject with a new database.'),
+    )
+    const exit = vi.spyOn(process, 'exit').mockImplementation(((code?: number) => {
+      throw new Error(`process.exit(${code})`)
+    }) as never)
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    await expect(runEject()).rejects.toThrow('process.exit(1)')
+
+    expect(errors.mock.calls.flat().join('\n')).toContain('spree eject --fresh')
+    expect(prepareDatabase).not.toHaveBeenCalled()
+    const active = fs.readFileSync(path.join(projectDir, 'docker-compose.yml'), 'utf-8')
+    expect(active).toBe('services: {} # prebuilt-image compose\n')
+    exit.mockRestore()
+    errors.mockRestore()
   })
 
   // docker-compose.yml is what marks a project ejected, so an eject that
