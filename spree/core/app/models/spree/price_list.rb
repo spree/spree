@@ -33,8 +33,12 @@ module Spree
     # quantity-1 value (docs/plans/6.0-volume-pricing.md).
     has_many :price_adjustment_tiers, -> { by_quantity }, class_name: 'Spree::PriceAdjustmentTier',
              inverse_of: :price_list, autosave: true, dependent: :destroy
-    has_many :variants, -> { distinct }, through: :prices, source: :variant
-    has_many :products, -> { distinct }, through: :variants, source: :product
+    # A nested `through` builds one join, and a joined table's `acts_as_paranoid`
+    # default scope does not reach it — so the soft-delete conditions are
+    # spelled out here. Without them a list still counts products and variants
+    # it no longer prices as its own.
+    has_many :variants, -> { distinct.where(spree_variants: { deleted_at: nil }) }, through: :prices, source: :variant
+    has_many :products, -> { distinct.where(spree_products: { deleted_at: nil }) }, through: :variants, source: :product
     alias price_list_products products
 
     after_save :apply_pending_rules
@@ -364,13 +368,13 @@ module Spree
 
       return if prices_to_insert.empty?
 
-      members_before = member_product_ids(product_ids)
+      members_before = products.where(id: product_ids).ids
 
       # Use upsert_all with on_duplicate: :skip to handle race conditions.
       # Placeholders charge nothing, so the variants are not touched.
       Spree::Price.upsert_all(prices_to_insert, on_duplicate: :skip)
       touch
-      publish_membership_events(member_product_ids(product_ids) - members_before, 'created')
+      publish_membership_events(products.where(id: product_ids).ids - members_before, 'created')
     end
 
     # Removes products from the list. Hard-deletes their prices so the
@@ -391,7 +395,7 @@ module Spree
       removed_prices = prices.where(variant_id: variant_ids)
       priced_variant_ids = removed_prices.where.not(amount: nil).distinct.pluck(:variant_id)
 
-      removed_product_ids = member_product_ids(product_ids)
+      removed_product_ids = products.where(id: product_ids).ids
 
       # Use delete_all for hard delete - this bypasses acts_as_paranoid
       # which is required for the unique index to work when re-adding products
@@ -401,21 +405,12 @@ module Spree
       publish_membership_events(removed_product_ids, 'deleted')
     end
 
-    # Which of the given products this list prices — a price row on any of a
-    # product's variants, at any quantity.
-    #
-    # @param product_ids [Array<Integer>] raw product PKs
-    # @return [Array<Integer>]
-    def member_product_ids(product_ids)
-      Spree::Variant.where(product_id: product_ids).
-        where(id: prices.select(:variant_id)).distinct.pluck(:product_id)
-    end
 
     # @param product_ids [Array<Integer>] the products the write touched
-    # @param previously_member_ids [Array<Integer>] {#member_product_ids} before it
+    # @param previously_member_ids [Array<Integer>] the products it already priced
     # @return [void]
     def announce_new_members(product_ids, previously_member_ids)
-      publish_membership_events(member_product_ids(product_ids) - previously_member_ids, 'created')
+      publish_membership_events(products.where(id: product_ids).ids - previously_member_ids, 'created')
     end
 
     # Bulk update prices using upsert_all for performance

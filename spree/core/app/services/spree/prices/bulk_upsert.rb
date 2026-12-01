@@ -142,7 +142,7 @@ module Spree
         price_lists.map do |price_list|
           product_ids = keys_by_list.fetch(price_list.id.to_s, []).
                         filter_map { |key| products[key[0]] }.uniq
-          [price_list, product_ids, price_list.member_product_ids(product_ids)]
+          [price_list, product_ids, price_list.products.where(id: product_ids).ids]
         end
       end
 
