@@ -27,7 +27,7 @@ Your plugin imports React, the dashboard, Tailwind, i18next, etc., but **you don
 }
 ```
 
-Use ranges, not exact versions — pin too tightly and consumers can't upgrade the dashboard without you cutting a release. The dashboard packages carry the Spree version, so `^6.0.0` accepts every Spree 6.x release. `spree plugin new` scaffolds `^6.0.0-0`, a range over the major of the admin SDK and dashboard versions released alongside your `@spree/cli`. It also accepts the `6.0.0` prereleases.
+Use ranges, not exact versions — pin too tightly and consumers can't upgrade the dashboard without you cutting a release. The dashboard packages carry the Spree version, so `^6.0.0` accepts every Spree 6.x release. `spree plugin new` scaffolds `^6.0.0-0`, a range over the major of the admin SDK and dashboard versions released alongside your `@spree/cli`. It also accepts the `6.0.0` prereleases. npm never matches a prerelease of a later version, such as `6.1.0-beta.1`, so to support one add it to the range: `^6.0.0-0 || ^6.1.0-0`.
 
 `dependencies` is for things your plugin *uses* that the host *doesn't* — small utilities (e.g., `clsx`, `date-fns` if you need a specific version, your own helper packages). When in doubt, peer-dep it. The trade-off is "user has to install one more thing" vs. "user has two copies of React" — always pay the first cost.
 
