@@ -109,4 +109,83 @@ RSpec.describe Spree::PriceList, 'membership events', events: true do
       expect(events.size).to eq(1)
     end
   end
+
+  # Every price edit reaches Prices::BulkUpsert, which writes rows directly
+  # rather than through #add_products. A row is what makes a product a member,
+  # so pricing one the list did not carry puts it on the list.
+  describe 'through a price write' do
+    def price_row(a_product, amount, min_quantity: nil)
+      { variant_id: a_product.default_variant.id, currency: 'USD', price_list_id: price_list.id,
+        min_quantity: min_quantity, amount: amount }
+    end
+
+    it 'announces a product gaining its first price on the list' do
+      events = published('price_list_product.created') do
+        Spree::Prices::BulkUpsert.call(rows: [price_row(product, 10)])
+      end
+
+      expect(events.size).to eq(1)
+      expect(price_list.reload.product_ids).to eq([product.id])
+    end
+
+    it 'announces one event per product, not per rung' do
+      events = published('price_list_product.created') do
+        Spree::Prices::BulkUpsert.call(rows: [price_row(product, 10), price_row(product, 8, min_quantity: 6)])
+      end
+
+      expect(events.size).to eq(1)
+    end
+
+    it 'says nothing when only the amount moves on a row the list already carried' do
+      Spree::Prices::BulkUpsert.call(rows: [price_row(product, 10)])
+
+      events = published('price_list_product.created') do
+        Spree::Prices::BulkUpsert.call(rows: [price_row(product, 7)])
+      end
+
+      expect(events).to be_empty
+    end
+
+    it 'says nothing for a product the list already carried a placeholder for' do
+      price_list.add_products([product.id])
+
+      events = published('price_list_product.created') do
+        Spree::Prices::BulkUpsert.call(rows: [price_row(product, 10)])
+      end
+
+      expect(events).to be_empty
+    end
+
+    it 'says nothing for a base price, which joins no list' do
+      events = published('price_list_product.created') do
+        Spree::Prices::BulkUpsert.call(rows: [{ variant_id: product.default_variant.id,
+                                                currency: 'USD', amount: 10 }])
+      end
+
+      expect(events).to be_empty
+    end
+
+    it 'stays silent inside an Spree::Events.disable block, as the catalog cascade is' do
+      events = published('price_list_product.created') do
+        Spree::Events.disable { Spree::Prices::BulkUpsert.call(rows: [price_row(product, 10)]) }
+      end
+
+      expect(events).to be_empty
+      expect(price_list.reload.product_ids).to eq([product.id])
+    end
+
+    it 'announces nothing when the wider transaction is thrown away' do
+      price_list
+
+      events = published('price_list_product.created') do
+        Spree::Price.transaction do
+          Spree::Prices::BulkUpsert.call(rows: [price_row(product, 10)])
+          raise ActiveRecord::Rollback
+        end
+      end
+
+      expect(events).to be_empty
+      expect(price_list.reload.product_ids).to be_empty
+    end
+  end
 end

@@ -401,6 +401,23 @@ module Spree
       publish_membership_events(removed_product_ids, 'deleted')
     end
 
+    # Which of the given products this list prices — a price row on any of a
+    # product's variants, at any quantity.
+    #
+    # @param product_ids [Array<Integer>] raw product PKs
+    # @return [Array<Integer>]
+    def member_product_ids(product_ids)
+      Spree::Variant.where(product_id: product_ids).
+        where(id: prices.select(:variant_id)).distinct.pluck(:product_id)
+    end
+
+    # @param product_ids [Array<Integer>] the products the write touched
+    # @param previously_member_ids [Array<Integer>] {#member_product_ids} before it
+    # @return [void]
+    def announce_new_members(product_ids, previously_member_ids)
+      publish_membership_events(member_product_ids(product_ids) - previously_member_ids, 'created')
+    end
+
     # Bulk update prices using upsert_all for performance
     # @param prices_attributes [Array<Hash>] array of price attributes with :id, :amount, :compare_at_amount
     # @return [Boolean] true if successful
@@ -463,14 +480,6 @@ module Spree
     end
 
     private
-
-    # Which of the given products this list prices
-    # @param product_ids [Array<Integer>] raw product PKs
-    # @return [Array<Integer>]
-    def member_product_ids(product_ids)
-      Spree::Variant.where(product_id: product_ids).
-        where(id: prices.select(:variant_id)).distinct.pluck(:product_id)
-    end
 
     def publish_membership_events(product_ids, action)
       return if product_ids.blank?

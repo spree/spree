@@ -90,6 +90,18 @@ module Spree
 
         base_rows, override_rows = payload.partition { |r| r[:price_list_id].nil? }
 
+        products_before = current_products(affected_keys)
+
+        write_rows(base_rows, override_rows, upsert_rows, clear_rows, affected_keys)
+
+        announce_new_products(products_before)
+
+        success(price_count: payload.length)
+      end
+
+      private
+
+      def write_rows(base_rows, override_rows, upsert_rows, clear_rows, affected_keys)
         Spree::Price.transaction do
           # MySQL treats NULL values as distinct in unique indexes, so
           # `ON DUPLICATE KEY UPDATE` never fires for base prices —
@@ -109,11 +121,29 @@ module Spree
           # so only priced rows and cleared amounts touch their variant.
           touch_variants((upsert_rows.map { |r| r[:variant_id].to_s } + cleared_variant_ids).uniq)
         end
-
-        success(price_count: payload.length)
       end
 
-      private
+      def current_products(affected_keys)
+        return [] unless Spree::Events.enabled?
+
+        keys_by_list = affected_keys.reject { |key| key[2].nil? }.group_by { |key| key[2] }
+        return [] if keys_by_list.empty?
+
+        products = Spree::Variant.where(id: affected_keys.pluck(0).uniq).pluck(:id, :product_id).
+                   to_h { |variant_id, product_id| [variant_id.to_s, product_id] }
+
+        Spree::PriceList.where(id: keys_by_list.keys).map do |price_list|
+          product_ids = keys_by_list.fetch(price_list.id.to_s, []).
+                        filter_map { |key| products[key[0]] }.uniq
+          [price_list, product_ids, price_list.member_product_ids(product_ids)]
+        end
+      end
+
+      def announce_new_products(products_before)
+        products_before.each do |price_list, product_ids, previously_priced_ids|
+          price_list.announce_new_members(product_ids, previously_priced_ids)
+        end
+      end
 
       # `update_only` lists only domain columns. Rails adds `updated_at`
       # automatically (when `record_timestamps` is on, which it is for
