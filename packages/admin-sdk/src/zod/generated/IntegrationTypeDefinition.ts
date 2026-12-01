@@ -8,6 +8,7 @@ export const IntegrationTypeDefinitionSchema = z.object({
   description: z.string().nullable(),
   logo_url: z.string().nullable(),
   docs_url: z.string().nullable(),
+  call_log: z.boolean(),
   schema: z.any(),
 });
 

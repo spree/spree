@@ -38,19 +38,20 @@ module SpreeAvalara
     # whole families, such as every business-to-consumer clothing code.
     TAX_CODE_SEARCH_LIMIT = 1000
 
-    attr_reader :account_number, :license_key, :endpoint, :company_code, :logging
+    attr_reader :account_number, :license_key, :endpoint, :company_code, :log
 
     # @param account_number [String] AvaTax account number, sent as the username
     # @param license_key [String] AvaTax license key, sent as the password
     # @param endpoint [String] AvaTax host, sandbox or production
     # @param company_code [String, nil] the company documents are filed against
-    # @param logging [Boolean] write every call to the Rails log
-    def initialize(account_number:, license_key:, endpoint:, company_code: nil, logging: false)
+    # @param log [#call, nil] receives each call as `operation:, status:,
+    #   duration_ms:, request:, response:, error:`; nil records nothing
+    def initialize(account_number:, license_key:, endpoint:, company_code: nil, log: nil)
       @account_number = account_number
       @license_key = license_key
       @endpoint = endpoint
       @company_code = company_code
-      @logging = logging
+      @log = log
     end
 
     # Whether these credentials authenticate, plus the account they belong to.
@@ -198,26 +199,25 @@ module SpreeAvalara
       begin
         response = yield
       rescue *TRANSPORT_ERRORS => error
-        log_call(operation, payload, started, outcome: error.class.name)
+        log_call(operation, payload, started, status: nil, error: error.class.name)
         # No status: nothing was answered, so the failure is the network rather
         # than a decision by Avalara.
         raise RequestError.new(error.message, status: nil, details: nil)
       end
 
-      log_call(operation, payload, started, outcome: response.status, response: response.body)
+      log_call(operation, payload, started, status: response.status, response: response.body, error: refusal(response))
       interpret(response)
     end
 
-    # One line per call, for a merchant tracing what was sent and what came back.
-    # Bodies only, since the credentials travel in the Authorization header, and
-    # with the account's own identifiers taken out of the answers.
-    def log_call(operation, payload, started, outcome:, response: nil)
-      return unless logging
+    # One entry per call, for a merchant tracing what was sent and what came
+    # back. Bodies only, since the credentials travel in the Authorization
+    # header, and with the account's own identifiers taken out of the answers.
+    def log_call(operation, payload, started, status:, response: nil, error: nil)
+      return unless log
 
       duration = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000).round
-      Rails.logger.info(
-        "[AVATAX] #{operation} #{outcome} #{duration}ms request=#{payload.to_json} response=#{without_account(response).to_json}"
-      )
+      log.call(operation: operation.to_s, status: status, duration_ms: duration,
+               request: payload, response: without_account(response), error: error)
     end
 
     def without_account(body)
@@ -242,6 +242,16 @@ module SpreeAvalara
       return body if status.to_i.between?(200, 299) && details.blank?
 
       raise RequestError.new(failure_message(status, details), status: status, details: details)
+    end
+
+    # The message of a refusal an answer reports in its body under a success
+    # status, so the call log counts it as failed; a failure status says so
+    # itself.
+    def refusal(response)
+      details = response.body.is_a?(Hash) ? response.body['error'] : nil
+      return if details.blank? || !response.status.to_i.between?(200, 299)
+
+      failure_message(response.status, details)
     end
 
     def failure_message(status, details)

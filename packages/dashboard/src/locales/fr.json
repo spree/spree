@@ -2854,6 +2854,37 @@
         "shipping": "Livraison",
         "tax": "Taxes"
       },
+      "logs": {
+        "columns": {
+          "operation": "Opération",
+          "code": "Statut HTTP",
+          "duration": "Durée",
+          "time": "Heure"
+        },
+        "copy_request": "Copier la requête",
+        "copy_response": "Copier la réponse",
+        "detail_title": "Appel",
+        "duration": "{{count}} ms",
+        "empty": "Aucun appel enregistré.",
+        "help": "Chaque appel au service lorsque la journalisation est activée, du plus récent au plus ancien. Les entrées sont supprimées après 30 jours par défaut.",
+        "load_failed": "Impossible de charger le journal des appels",
+        "bodies_hidden": "Votre rôle ne permet pas de voir la requête et la réponse de cet appel. Elles contiennent ce qui a été envoyé au service, comme les adresses des commandes.",
+        "call_load_failed": "Impossible de charger cet appel",
+        "metric_calls": "Appels",
+        "metric_failure_rate": "Taux d'échec",
+        "no_answer": "Aucune réponse",
+        "operation_filter": "Rechercher par opération",
+        "page_title": "Journal des appels de {{name}}",
+        "recent_help": "Les derniers appels au service pendant que la journalisation est activée.",
+        "request": "Requête",
+        "response": "Réponse",
+        "status": {
+          "succeeded": "Réussi",
+          "failed": "Échoué"
+        },
+        "title": "Journal des appels",
+        "view_all": "Voir tous les appels"
+      },
       "manage_payment_methods": "Gérer les paiements",
       "messages": {
         "connected": "Intégration connectée",
@@ -6362,6 +6393,7 @@
     },
     "tax_providers": {
       "limitations_title": "{{name}} ne prend pas en charge",
+      "setup_issues_title": "{{name}} ne peut pas calculer les taxes tant que ce n'est pas corrigé",
       "unavailable_option": "{{name}} (non configuré)",
       "use_default": "Utiliser le moteur par défaut",
       "use_default_named": "Par défaut ({{name}})"

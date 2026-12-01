@@ -37,12 +37,13 @@ description: Guide to upgrading a Spree 6.0 application to Spree 6.1
 
 ## Scheduled jobs
 
-Spree 6.1 adds two jobs that must run on a schedule. The upgrade adds them to your `config/recurring.yml` for you, in its last step.
+Spree 6.1 adds three jobs that must run on a schedule. The upgrade adds them to your `config/recurring.yml` for you, in its last step.
 
 | Schedule | Job | Why |
 |---|---|---|
 | Every 5 minutes | `Spree::Publications::AnnounceJob` | Sends the `published` and `unpublished` events of publications whose window opens or closes on a schedule. Without it those events are never sent. |
 | Daily | `Spree::Collections::RegenerateAllJob` | Rebuilds rule-based collection membership, so a change that skipped the usual triggers (a script, a failed job) never leaves a collection wrong for more than a day. |
+| Daily | `Spree::Integrations::PurgeLogsJob` | Deletes integration call logs older than `Spree::Config.integration_log_retention_days` (30 days by default). Without it the log, whose requests carry customer addresses, is never emptied. |
 
 What the step does depends on where it runs:
 

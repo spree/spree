@@ -200,7 +200,7 @@ module Spree
         catalog.register_scope(:email_templates, group: :settings, resources: -> {
           [Spree::EmailTemplate, Spree::EmailTemplateDraft, Spree::EmailTemplateRevision]
         })
-        catalog.register_scope(:integrations, group: :settings, resources: -> { [Spree::Integration] })
+        catalog.register_scope(:integrations, group: :settings, resources: -> { [Spree::Integration, Spree::IntegrationLog] })
 
         # Sits with the other sensitive access grants rather than under
         # settings: a task can rewrite any data in the install, so out of the

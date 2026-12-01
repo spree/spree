@@ -61,14 +61,16 @@ export function useDeleteTaxRate() {
 
 /**
  * The tax engines this installation can use, each declaring what it cannot
- * handle. Registered in code rather than stored, so this never changes within
- * a session.
+ * handle. The engines are registered in code, but each one's setup issues come
+ * from the store's own records, such as its stock locations, so a form that
+ * shows them passes `fresh` to read them again whenever it opens.
  */
-export function useTaxProviders() {
+export function useTaxProviders({ fresh = false }: { fresh?: boolean } = {}) {
   return useQuery({
     queryKey: useResourceKey('tax-providers'),
     queryFn: () => adminClient.taxProviders.list(),
     staleTime: Number.POSITIVE_INFINITY,
+    refetchOnMount: fresh ? 'always' : true,
   })
 }
 

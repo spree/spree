@@ -23,6 +23,18 @@ module Spree
         []
       end
 
+      # Problems in the store's own setup that stop this provider calculating,
+      # so a merchant choosing it for a market is told before a shopper is.
+      # Each is `{ key:, label:, description:, highlights: }`, worked out from
+      # the store when asked; a description is optional, and highlights are the
+      # parts of the label the admin shows in bold, such as location names.
+      #
+      # @param store [Spree::Store]
+      # @return [Array<Hash>]
+      def self.setup_issues(_store)
+        []
+      end
+
       # Whether this provider can be selected for a store. External providers
       # override it to require a connected integration or credentials.
       #
@@ -107,6 +119,7 @@ module Spree
           name: display_name,
           available: available_for_store?(store),
           unsupported_capabilities: unsupported_capability_details,
+          setup_issues: setup_issues(store),
           exemption_reason_codes: exemption_reason_codes&.map { |code, label| { value: code.to_s, label: label.to_s } },
           tax_code_lookup: tax_code_lookup?,
           default: name == Spree.default_tax_provider.to_s

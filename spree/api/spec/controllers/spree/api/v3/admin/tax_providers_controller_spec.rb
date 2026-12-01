@@ -52,6 +52,26 @@ RSpec.describe Spree::Api::V3::Admin::TaxProvidersController, type: :controller 
       Spree.tax_providers.delete(SpecUnconnectedProvider)
     end
 
+    it "lists an engine's setup issues for the store" do
+      stub_const('SpecFussyProvider', Class.new(Spree::TaxProvider::Base) do
+        def self.setup_issues(_store)
+          [{ key: 'origin_incomplete', label: 'A location has no address', description: 'Fix it in Locations.' }]
+        end
+      end)
+      Spree.tax_providers << SpecFussyProvider
+
+      get :index, as: :json
+
+      row = json_response['data'].find { |provider| provider['id'] == 'spec_fussy_provider' }
+      expect(row['setup_issues']).to eq(
+        [{ 'key' => 'origin_incomplete', 'label' => 'A location has no address', 'description' => 'Fix it in Locations.' }]
+      )
+      internal = json_response['data'].find { |provider| provider['id'] == 'internal' }
+      expect(internal['setup_issues']).to eq([])
+    ensure
+      Spree.tax_providers.delete(SpecFussyProvider)
+    end
+
     it 'says whether each engine offers a tax code search' do
       get :index, as: :json
 

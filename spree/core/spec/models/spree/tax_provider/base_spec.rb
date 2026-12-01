@@ -124,6 +124,23 @@ describe Spree::TaxProvider::Base, type: :model do
       expect(described_class.tax_code_lookup?).to be(false)
     end
 
+    it 'reports no setup issues unless an engine finds some' do
+      expect(described_class.setup_issues(order.store)).to eq([])
+      expect(Spree::TaxProvider::Internal.to_api_hash(order.store)[:setup_issues]).to eq([])
+    end
+
+    it "carries an engine's setup issues for the store" do
+      stub_const('SpecFussyProvider', Class.new(described_class) do
+        def self.setup_issues(store)
+          [{ key: 'origin_incomplete', label: "#{store.name} has a location without an address" }]
+        end
+      end)
+
+      expect(SpecFussyProvider.to_api_hash(order.store)[:setup_issues]).to eq(
+        [{ key: 'origin_incomplete', label: "#{order.store.name} has a location without an address" }]
+      )
+    end
+
     it 'says so when an engine offers a tax code search' do
       stub_const('SpecSearchableProvider', Class.new(described_class) do
         def self.tax_codes(_store, query:)

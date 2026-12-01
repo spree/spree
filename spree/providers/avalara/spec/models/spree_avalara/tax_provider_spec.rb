@@ -643,4 +643,75 @@ RSpec.describe SpreeAvalara::TaxProvider do
   it 'has no opinion on the tax of a service the platform supplies' do
     expect(provider.service_tax_rate(address: address, store: @default_store)).to be_nil
   end
+
+  describe '.setup_issues' do
+    let(:store) { create(:store) }
+
+    def location(**attributes)
+      create(:stock_location, store: store, **attributes)
+    end
+
+    it 'finds nothing when every location has a full address' do
+      location(name: 'Main warehouse')
+
+      expect(described_class.setup_issues(store)).to eq([])
+    end
+
+    it 'names each location missing part of its address in one issue' do
+      location(name: 'No street', address1: '')
+      location(name: 'No city', city: nil)
+      location(name: 'No postal code', zipcode: '')
+      location(name: 'No country', country_code: nil, state_code: nil)
+      location(name: 'Complete')
+
+      issue = described_class.setup_issues(store).sole
+      expect(issue[:key]).to eq('origin_address_incomplete')
+      expect(issue[:label]).to eq('No city, No country, No postal code, and No street have no full address, ' \
+                                  'so Avalara cannot tax orders shipped from them')
+      expect(issue[:description]).to include('Settings → Stock locations')
+      expect(issue[:highlights]).to contain_exactly('No street', 'No city', 'No postal code', 'No country')
+    end
+
+    it 'names a US location without a state' do
+      location(name: 'Stateless', state_code: nil, state_name: nil)
+
+      expect(described_class.setup_issues(store).sole[:label]).to start_with('Stateless has no full address')
+    end
+
+    it 'says so when the store has no location of its own' do
+      location(name: 'Seller depot', seller: create(:seller))
+
+      issue = described_class.setup_issues(store).sole
+      expect(issue[:key]).to eq('origin_missing')
+      expect(issue[:label]).to include('no stock location of its own')
+      expect(issue[:description]).to include('Settings → Stock locations')
+    end
+
+    it "ignores sellers' locations and inactive ones" do
+      location(name: 'Main', default: true)
+      location(name: 'Retired', address1: '', active: false)
+      location(name: 'Seller depot', address1: '', seller: create(:seller))
+
+      expect(described_class.setup_issues(store)).to eq([])
+    end
+
+    it 'names an inactive default location, which a cart still ships from' do
+      location(name: 'Dormant default', address1: '', active: false, default: true)
+
+      expect(described_class.setup_issues(store).sole[:label]).to start_with('Dormant default has no full address')
+    end
+
+    it 'names a location with a state name but no state code, which Avalara never receives' do
+      location(name: 'Named state', state_code: nil, state_name: 'California')
+
+      expect(described_class.setup_issues(store).sole[:label]).to start_with('Named state has no full address')
+    end
+
+    # Validation refuses such a code today; rows written before it may hold one.
+    it 'names a location in a country Spree does not know' do
+      location(name: 'Nowhere').update_columns(country_code: 'ZZ', state_code: nil)
+
+      expect(described_class.setup_issues(store).sole[:label]).to start_with('Nowhere has no full address')
+    end
+  end
 end

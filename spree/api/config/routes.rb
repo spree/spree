@@ -531,6 +531,7 @@ Spree::Core::Engine.add_routes do
         resources :integrations do
           get :types, on: :collection
           post :test, on: :member
+          resources :logs, controller: 'integrations/logs', only: [:index, :show]
         end
 
         # Maintenance tasks — see docs/plans/6.0-maintenance-tasks.md.

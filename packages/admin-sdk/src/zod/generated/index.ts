@@ -84,6 +84,7 @@ export { ImportMappingSchema, type ImportMapping } from './ImportMapping';
 export { ImportRowSchema, type ImportRow } from './ImportRow';
 export { IntegrationSchema, type Integration } from './Integration';
 export { IntegrationConnectionResultSchema, type IntegrationConnectionResult } from './IntegrationConnectionResult';
+export { IntegrationLogSchema, type IntegrationLog } from './IntegrationLog';
 export { IntegrationTypeDefinitionSchema, type IntegrationTypeDefinition } from './IntegrationTypeDefinition';
 export { InvitationSchema, type Invitation } from './Invitation';
 export { InvitationAcceptanceLinkSchema, type InvitationAcceptanceLink } from './InvitationAcceptanceLink';

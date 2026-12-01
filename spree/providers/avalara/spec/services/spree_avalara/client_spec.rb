@@ -224,34 +224,30 @@ RSpec.describe SpreeAvalara::Client do
   describe 'logging' do
     subject(:logging_client) do
       described_class.new(account_number: '2000000000', license_key: 'test_license_key',
-                          endpoint: 'https://sandbox-rest.avatax.com', company_code: 'DEFAULT', logging: true)
+                          endpoint: 'https://sandbox-rest.avatax.com', company_code: 'DEFAULT',
+                          log: ->(**entry) { entries << entry })
     end
 
-    let(:lines) { [] }
+    let(:entries) { [] }
 
-    before { allow(Rails.logger).to receive(:info) { |message| lines << message } }
-
-    def avatax_lines
-      lines.grep(/\A\[AVATAX\]/)
-    end
-
-    it 'writes the operation, status, duration and both bodies, and no credentials' do
+    it 'hands over the operation, status, duration and both bodies, and no credentials' do
       stub_request(:post, %r{/api/v2/companies/DEFAULT/transactions/R1001/void}).
         to_return(status: 200, headers: { 'Content-Type' => 'application/json' }, body: { status: 'Cancelled' }.to_json)
 
       logging_client.void_transaction('R1001')
 
-      line = avatax_lines.sole
-      expect(line).to match(/\A\[AVATAX\] void_transaction 200 \d+ms /)
-      expect(line).to include('request={"code":"DocVoided","transaction_code":"R1001"}')
-      expect(line).to include('response={"status":"Cancelled"}')
-      expect(line).not_to include('2000000000')
-      expect(line).not_to include('test_license_key')
+      entry = entries.sole
+      expect(entry).to include(operation: 'void_transaction', status: 200, error: nil,
+                               request: { code: 'DocVoided', transaction_code: 'R1001' },
+                               response: { 'status' => 'Cancelled' })
+      expect(entry[:duration_ms]).to be_a(Integer)
+      expect(entry.to_json).not_to include('2000000000')
+      expect(entry.to_json).not_to include('test_license_key')
     end
 
     # The ping answers with the account number as the user name, and a company
     # listing carries the account id on every company.
-    it "keeps the account's identifiers out of the logged answers" do
+    it "keeps the account's identifiers out of the recorded answers" do
       stub_ping(status: 200, body: { authenticated: true, authenticatedUserName: '2000000000',
                                      authenticatedAccountId: 2_000_000_000 }.to_json)
       stub_request(:get, %r{/api/v2/companies\?}).to_return(
@@ -262,33 +258,42 @@ RSpec.describe SpreeAvalara::Client do
       logging_client.ping
       logging_client.company_exists?('DEFAULT')
 
-      expect(avatax_lines.size).to eq(2)
-      expect(avatax_lines).to all(satisfy { |line| !line.include?('2000000000') })
-      expect(avatax_lines.last).to include('"companyCode":"DEFAULT"')
+      expect(entries.size).to eq(2)
+      expect(entries).to all(satisfy { |entry| entry.to_json.exclude?('2000000000') })
+      expect(entries.last[:response].to_json).to include('"companyCode":"DEFAULT"')
     end
 
-    it 'logs a refusal with the status Avalara answered' do
+    it 'records a refusal with the status Avalara answered' do
       stub_ping(status: 401, body: { error: { message: 'Authentication Incomplete.' } }.to_json)
 
       expect { logging_client.ping }.to raise_error(SpreeAvalara::RequestError)
 
-      expect(avatax_lines.sole).to match(/\A\[AVATAX\] ping 401 \d+ms request=null response=.*Authentication Incomplete/)
+      expect(entries.sole).to include(operation: 'ping', status: 401, request: nil)
+      expect(entries.sole[:response].to_json).to include('Authentication Incomplete')
     end
 
-    it 'logs a network failure with no status' do
+    it 'records a refusal in a successful answer as an error' do
+      stub_ping(status: 200, body: { error: { message: 'The address value was incomplete.' } }.to_json)
+
+      expect { logging_client.ping }.to raise_error(SpreeAvalara::RequestError)
+
+      expect(entries.sole).to include(operation: 'ping', status: 200, error: 'The address value was incomplete.')
+    end
+
+    it 'records a network failure with no status' do
       stub_request(:get, /utilities\/ping/).to_raise(Faraday::ConnectionFailed.new('connection refused'))
 
       expect { logging_client.ping }.to raise_error(SpreeAvalara::RequestError)
 
-      expect(avatax_lines.sole).to match(/\A\[AVATAX\] ping Faraday::ConnectionFailed \d+ms /)
+      expect(entries.sole).to include(operation: 'ping', status: nil, response: nil, error: 'Faraday::ConnectionFailed')
     end
 
-    it 'writes nothing when logging is off' do
+    it 'records nothing without a log' do
       stub_ping(status: 200, body: { authenticated: true }.to_json)
 
       client.ping
 
-      expect(avatax_lines).to be_empty
+      expect(entries).to be_empty
     end
   end
 

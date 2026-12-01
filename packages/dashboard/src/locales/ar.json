@@ -2872,6 +2872,37 @@
         "shipping": "الشحن",
         "tax": "الضرائب"
       },
+      "logs": {
+        "columns": {
+          "operation": "العملية",
+          "code": "حالة HTTP",
+          "duration": "المدة",
+          "time": "الوقت"
+        },
+        "copy_request": "نسخ الطلب",
+        "copy_response": "نسخ الاستجابة",
+        "detail_title": "استدعاء",
+        "duration": "{{count}} مللي ثانية",
+        "empty": "لا توجد استدعاءات مسجلة.",
+        "help": "كل استدعاء للخدمة أثناء تفعيل التسجيل، الأحدث أولاً. تُحذف الإدخالات بعد 30 يومًا افتراضيًا.",
+        "load_failed": "تعذّر تحميل سجل الاستدعاءات",
+        "bodies_hidden": "لا يتيح لك دورك رؤية طلب هذا الاستدعاء واستجابته، فهما يحتويان على ما أُرسل إلى الخدمة، مثل عناوين الطلبات.",
+        "call_load_failed": "تعذّر تحميل هذا الاستدعاء",
+        "metric_calls": "الاستدعاءات",
+        "metric_failure_rate": "معدل الفشل",
+        "no_answer": "لا يوجد رد",
+        "operation_filter": "البحث حسب العملية",
+        "page_title": "سجل استدعاءات {{name}}",
+        "recent_help": "أحدث الاستدعاءات للخدمة أثناء تفعيل التسجيل.",
+        "request": "الطلب",
+        "response": "الاستجابة",
+        "status": {
+          "succeeded": "ناجح",
+          "failed": "فاشل"
+        },
+        "title": "سجل الاستدعاءات",
+        "view_all": "عرض كل الاستدعاءات"
+      },
       "manage_payment_methods": "إدارة المدفوعات",
       "messages": {
         "connected": "تم توصيل التكامل",
@@ -6405,6 +6436,7 @@
     },
     "tax_providers": {
       "limitations_title": "{{name}} لا يغطي",
+      "setup_issues_title": "لا يمكن لـ {{name}} حساب الضريبة حتى يتم إصلاح ذلك",
       "unavailable_option": "{{name}} (غير مُعد)",
       "use_default": "استخدام المحرك الافتراضي",
       "use_default_named": "الافتراضي ({{name}})"

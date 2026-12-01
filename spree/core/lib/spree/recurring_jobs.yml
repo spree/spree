@@ -70,6 +70,16 @@
     spree:price_history:prune task, which prunes per store so one store's
     shorter window never deletes another's Omnibus evidence.
 
+- key: purge_integration_logs
+  class: Spree::Integrations::PurgeLogsJob
+  schedule: at 4am every day
+  cron: "0 4 * * *"
+  description: >-
+    Delete integration call logs older than
+    Spree::Config.integration_log_retention_days (default 30). Their request
+    bodies carry customer addresses, so they are kept only while a merchant
+    may need them.
+
 - key: sweep_due_seller_payouts
   class: Spree::SellerPayouts::SweepDueJob
   schedule: at 3am every day

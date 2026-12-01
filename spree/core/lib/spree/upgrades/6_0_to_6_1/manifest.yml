@@ -48,14 +48,16 @@ steps:
     name: "Schedule the jobs Spree needs to run on a timer"
     task: "spree:install:recurring_jobs"
     notes: |
-      Spree 6.1 adds two scheduled jobs. Spree::Publications::AnnounceJob sends
+      Spree 6.1 adds three scheduled jobs. Spree::Publications::AnnounceJob sends
       the published and unpublished events of publishing windows that open or
-      close on schedule, and Spree::Collections::RegenerateAllJob rebuilds
-      rule-based collection membership once a day. Their classes come with
+      close on schedule, Spree::Collections::RegenerateAllJob rebuilds
+      rule-based collection membership once a day, and
+      Spree::Integrations::PurgeLogsJob deletes integration call logs past their
+      retention period once a day. Their classes come with
       the gem, but the schedule is config/recurring.yml, a file of your
       application.
 
-      In development this step adds every Spree job the file lacks, these two
+      In development this step adds every Spree job the file lacks, these three
       included: review the change and commit it. Anywhere else it changes
       nothing and fails, naming the jobs, while any is missing, because a
       deployed file is not the one to edit.

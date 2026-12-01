@@ -18,23 +18,23 @@ import type { TFunction } from 'i18next'
 import { type ReactNode, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod/v4'
-import { ConfigureIntegrationSheet } from '../../../../components/spree/integrations/configure-integration-sheet'
-import { IntegrationCard } from '../../../../components/spree/integrations/integration-card'
+import { ConfigureIntegrationSheet } from '../../../../../components/spree/integrations/configure-integration-sheet'
+import { IntegrationCard } from '../../../../../components/spree/integrations/integration-card'
 import {
   CreatePaymentMethodSheet,
   EditPaymentMethodSheet,
-} from '../../../../components/spree/payment-method-editors/payment-method-sheets'
+} from '../../../../../components/spree/payment-method-editors/payment-method-sheets'
 import {
   PaymentMethodCard,
   PaymentProviderCard,
-} from '../../../../components/spree/payments/payment-cards'
+} from '../../../../../components/spree/payments/payment-cards'
 import {
   useIntegrations,
   useIntegrationTypes,
   useUpdateIntegration,
-} from '../../../../hooks/use-integrations'
-import { usePaymentMethods, usePaymentMethodTypes } from '../../../../hooks/use-payment-methods'
-import { filterPaymentMethodProviderTypes } from '../../../../schemas/payment-method'
+} from '../../../../../hooks/use-integrations'
+import { usePaymentMethods, usePaymentMethodTypes } from '../../../../../hooks/use-payment-methods'
+import { filterPaymentMethodProviderTypes } from '../../../../../schemas/payment-method'
 
 const PAYMENTS_GROUP = 'payments'
 const ALL_TAB = 'all'
@@ -49,7 +49,7 @@ const integrationsSearchSchema = z.object({
 
 type IntegrationsSearch = z.infer<typeof integrationsSearchSchema>
 
-export const Route = createFileRoute('/_authenticated/$storeId/settings/integrations')({
+export const Route = createFileRoute('/_authenticated/$storeId/settings/integrations/')({
   validateSearch: integrationsSearchSchema,
   component: IntegrationsPage,
 })

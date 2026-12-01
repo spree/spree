@@ -3738,7 +3738,7 @@ paths:
           const { data: catalogs } = await client.catalogs.list({ active_eq: true })
       - lang: bash
         label: Spree CLI
-        source: spree api get /catalogs -d '{"active_eq":true}'
+        source: spree api get /catalogs -q active_eq=true
       parameters:
       - name: x-spree-api-key
         in: header
@@ -4157,7 +4157,7 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /catalogs/{catalog_id}/products -d '{"expand":["catalog_price"]}'
+        source: spree api get /catalogs/{catalog_id}/products --expand catalog_price
       parameters:
       - name: x-spree-api-key
         in: header
@@ -5049,7 +5049,7 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /categories -d '{"name_cont":"Shirts","limit":25}'
+        source: spree api get /categories -q name_cont=Shirts --limit 25
       parameters:
       - name: x-spree-api-key
         in: header
@@ -5323,7 +5323,7 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /categories/{id} -d '{"expand":["children","ancestors"]}'
+        source: spree api get /categories/{id} --expand children,ancestors
       parameters:
       - name: x-spree-api-key
         in: header
@@ -5642,7 +5642,7 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /categories/{category_id}/products -d '{"limit":25}'
+        source: spree api get /categories/{category_id}/products --limit 25
       parameters:
       - name: x-spree-api-key
         in: header
@@ -7675,7 +7675,7 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /collections -d '{"name_cont":"Sale","limit":25}'
+        source: spree api get /collections -q name_cont=Sale --limit 25
       parameters:
       - name: x-spree-api-key
         in: header
@@ -7924,7 +7924,7 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /collections/{id} -d '{"expand":["rules"]}'
+        source: spree api get /collections/{id} --expand rules
       parameters:
       - name: x-spree-api-key
         in: header
@@ -8143,7 +8143,7 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /collections/{collection_id}/products -d '{"limit":25}'
+        source: spree api get /collections/{collection_id}/products --limit 25
       parameters:
       - name: x-spree-api-key
         in: header
@@ -9082,7 +9082,7 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /collections/{collection_id}/exclusions -d '{"expand":["product"]}'
+        source: spree api get /collections/{collection_id}/exclusions --expand product
       parameters:
       - name: x-spree-api-key
         in: header
@@ -9443,7 +9443,7 @@ paths:
           const { data: commissionLines } = await client.commissionLines.list({ page: 1, limit: 25 })
       - lang: bash
         label: Spree CLI
-        source: spree api get /commission_lines -d '{"page":1,"limit":25}'
+        source: spree api get /commission_lines --page 1 --limit 25
       parameters:
       - name: x-spree-api-key
         in: header
@@ -9710,7 +9710,7 @@ paths:
           const { data: commissionRates } = await client.commissionRates.list({ page: 1, limit: 25 })
       - lang: bash
         label: Spree CLI
-        source: spree api get /commission_rates -d '{"page":1,"limit":25}'
+        source: spree api get /commission_rates --page 1 --limit 25
       parameters:
       - name: x-spree-api-key
         in: header
@@ -11775,7 +11775,7 @@ paths:
           const { data: companies } = await client.companies.list({ search: 'Acme' })
       - lang: bash
         label: Spree CLI
-        source: spree api get /companies -d '{"search":"Acme"}'
+        source: spree api get /companies -q search=Acme
       parameters:
       - name: x-spree-api-key
         in: header
@@ -12368,7 +12368,7 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /custom_field_definitions -d '{"resource_type_eq":"product"}'
+        source: spree api get /custom_field_definitions -q resource_type_eq=product
       parameters:
       - name: x-spree-api-key
         in: header
@@ -12859,7 +12859,7 @@ paths:
           const { data: groups } = await client.customerGroups.list({ page: 1, limit: 25 })
       - lang: bash
         label: Spree CLI
-        source: spree api get /customer_groups -d '{"page":1,"limit":25}'
+        source: spree api get /customer_groups --page 1 --limit 25
       parameters:
       - name: x-spree-api-key
         in: header
@@ -13103,7 +13103,7 @@ paths:
           const group = await client.customerGroups.get('cg_UkLWZg9DAJ', { expand: ['customers'] })
       - lang: bash
         label: Spree CLI
-        source: spree api get /customer_groups/{id} -d '{"expand":["customers"]}'
+        source: spree api get /customer_groups/{id} --expand customers
       parameters:
       - name: x-spree-api-key
         in: header
@@ -13659,7 +13659,8 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /consent_records -d '{"email_eq":"jane@example.com","sort":"-recorded_at"}'
+        source: spree api get /consent_records -q email_eq=jane@example.com --sort
+          -recorded_at
       parameters:
       - name: x-spree-api-key
         in: header
@@ -13777,7 +13778,7 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /data_requests -d '{"kind_eq":"erasure","sort":"-requested_at"}'
+        source: spree api get /data_requests -q kind_eq=erasure --sort -requested_at
       parameters:
       - name: x-spree-api-key
         in: header
@@ -15326,7 +15327,8 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /customers -d '{"search":"jane","sort":"-created_at","limit":25}'
+        source: spree api get /customers -q search=jane --sort -created_at --limit
+          25
       parameters:
       - name: x-spree-api-key
         in: header
@@ -15621,7 +15623,7 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /customers/{id} -d '{"expand":["addresses","store_credits"]}'
+        source: spree api get /customers/{id} --expand addresses,store_credits
       parameters:
       - name: x-spree-api-key
         in: header
@@ -17756,7 +17758,7 @@ paths:
           const { data: deliveryZones } = await client.deliveryZones.list({ name_cont: 'US' })
       - lang: bash
         label: Spree CLI
-        source: spree api get /delivery_zones -d '{"name_cont":"US"}'
+        source: spree api get /delivery_zones -q name_cont=US
       parameters:
       - name: x-spree-api-key
         in: header
@@ -18605,7 +18607,7 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /email_templates/{id} -d '{"language":"de","expand":["draft.updated_by"]}'
+        source: spree api get /email_templates/{id} -q language=de --expand draft.updated_by
       parameters:
       - name: x-spree-api-key
         in: header
@@ -19468,7 +19470,8 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /email_templates/{email_template_id}/revisions -d '{"expand":["published_by"]}'
+        source: spree api get /email_templates/{email_template_id}/revisions --expand
+          published_by
       parameters:
       - name: x-spree-api-key
         in: header
@@ -21283,7 +21286,7 @@ paths:
           const { data: batches } = await client.giftCardBatches.list({ page: 1, limit: 25 })
       - lang: bash
         label: Spree CLI
-        source: spree api get /gift_card_batches -d '{"page":1,"limit":25}'
+        source: spree api get /gift_card_batches --page 1 --limit 25
       parameters:
       - name: x-spree-api-key
         in: header
@@ -21574,7 +21577,7 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /gift_cards -d '{"page":1,"limit":25,"expand":["customer","created_by"]}'
+        source: spree api get /gift_cards --page 1 --limit 25 --expand customer,created_by
       parameters:
       - name: x-spree-api-key
         in: header
@@ -21924,7 +21927,7 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /gift_cards/{id} -d '{"expand":["customer","created_by","orders"]}'
+        source: spree api get /gift_cards/{id} --expand customer,created_by,orders
       parameters:
       - name: x-spree-api-key
         in: header
@@ -22133,7 +22136,7 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /imports -d '{"status_eq":"failed","sort":"-created_at"}'
+        source: spree api get /imports -q status_eq=failed --sort -created_at
       parameters:
       - name: x-spree-api-key
         in: header
@@ -23875,7 +23878,7 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /imports/{import_id}/rows -d '{"status_eq":"failed"}'
+        source: spree api get /imports/{import_id}/rows -q status_eq=failed
       parameters:
       - name: x-spree-api-key
         in: header
@@ -23967,6 +23970,231 @@ paths:
                 required:
                 - data
                 - meta
+  "/api/v3/admin/integrations/{integration_id}/logs":
+    get:
+      summary: List integration call logs
+      tags:
+      - Integrations
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        The calls an integration made to its service, newest first: what was
+        called, the HTTP status (or the error when nothing answered) and how long
+        it took. Fetch one call for its request and response bodies. Only
+        integrations with
+        `call_log: true` on `GET /integrations/types` record calls, and only while
+        their own logging is switched on. Entries are kept for
+        `Spree::Config.integration_log_retention_days` (30 by default).
+
+
+        **Required scope:** `read_integrations` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const { data: logs } = await client.integrations.logs.list('int_UkLWZg9DAJ', {
+            failed: true,
+          })
+      - lang: bash
+        label: Spree CLI
+        source: spree api get /integrations/{integration_id}/logs -q failed=true
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: integration_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: q[failed]
+        in: query
+        required: false
+        schema:
+          type: boolean
+        description: true for calls the service refused (status 400 or above, or an
+          error in its answer) or that nothing answered; false for the rest.
+      - name: q
+        in: query
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: object
+          additionalProperties: true
+        description: Attribute filters, as `q[<attribute>_<predicate>]=value`. See
+          Filters above for the list.
+      x-mint:
+        content: |-
+          ## Filters
+
+          Filter with `q[<attribute>_<predicate>]=value`, for example `q[operation_cont]=…`. Send a list as `q[<attribute>_in][]=a&q[<attribute>_in][]=b`. [How filters work](/api-reference/admin-api/querying#which-filters-an-endpoint-accepts).
+
+          | Attribute | Kind | Predicates |
+          |---|---|---|
+          | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `operation` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
+          | `status` | Number | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+
+          **Sort by:** `created_at`, `id`, `operation`, `status`. Prefix a field with `-` to sort descending.
+      x-spree-filters:
+        table: IntegrationLog
+        sortable:
+        - created_at
+        - id
+        - operation
+        - status
+      responses:
+        '200':
+          description: call logs filtered to successes
+          content:
+            application/json:
+              example:
+                data:
+                - id: intlog_UkLWZg9DAJ
+                  operation: create_transaction
+                  status: 201
+                  error:
+                  duration_ms: 120
+                  created_at: '2026-01-15T09:00:00.000Z'
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 1
+                  pages: 1
+                  from: 1
+                  to: 1
+                  in: 1
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/IntegrationLog"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
+        '404':
+          description: integration not found
+          content:
+            application/json:
+              example:
+                error:
+                  code: record_not_found
+                  message: Integration not found
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+        '401':
+          description: unauthorized
+          content:
+            application/json:
+              example:
+                error:
+                  code: authentication_required
+                  message: Authentication required
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+  "/api/v3/admin/integrations/{integration_id}/logs/{id}":
+    get:
+      summary: Get an integration call log
+      tags:
+      - Integrations
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        One call an integration made to its service, with the request and response bodies it recorded.
+        The bodies carry what the service was sent, such as an order's addresses, so they are included
+        only for a caller who also holds the permission the integration names for them (`read_orders`
+        unless the integration says otherwise).
+
+
+        **Required scope:** `read_integrations` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const log = await client.integrations.logs.get('int_UkLWZg9DAJ', 'intlog_UkLWZg9DAJ')
+      - lang: bash
+        label: Spree CLI
+        source: spree api get /integrations/{integration_id}/logs/{id}
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: integration_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: call log found
+          content:
+            application/json:
+              example:
+                id: intlog_UkLWZg9DAJ
+                operation: create_transaction
+                status: 201
+                error:
+                duration_ms: 120
+                created_at: '2026-01-15T12:00:00.000Z'
+                request:
+                  code: R123456789
+                response:
+                  totalTax: 8.88
+              schema:
+                "$ref": "#/components/schemas/IntegrationLog"
+        '404':
+          description: call log of another integration
+          content:
+            application/json:
+              example:
+                error:
+                  code: record_not_found
+                  message: Integration log not found
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
   "/api/v3/admin/integrations":
     get:
       summary: List integrations
@@ -24188,6 +24416,7 @@ paths:
                   description:
                   logo_url:
                   docs_url:
+                  call_log: false
                   schema:
                     type: object
                     properties:
@@ -24289,7 +24518,9 @@ paths:
       - api_key: []
         bearer_auth: []
       description: |-
-        Runs a live connection check against the provider. Nothing is persisted; a failed check reports the seller error message.
+        Runs a live connection check against the provider. It saves no settings, though a type with a
+        call log records the check's calls; a failed check reports the seller error message.
+
 
         **Required scope:** `write_integrations` (for API-key authentication).
       x-codeSamples:
@@ -24365,7 +24596,7 @@ paths:
           const { data: runs } = await client.maintenanceTaskRuns.list({ status_eq: 'succeeded' })
       - lang: bash
         label: Spree CLI
-        source: spree api get /maintenance_task_runs -d '{"status_eq":"succeeded"}'
+        source: spree api get /maintenance_task_runs -q status_eq=succeeded
       parameters:
       - name: x-spree-api-key
         in: header
@@ -25393,7 +25624,8 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /media -d '{"unattached":true,"media_type_eq":"image","limit":25}'
+        source: spree api get /media -q unattached=true -q media_type_eq=image --limit
+          25
       parameters:
       - name: x-spree-api-key
         in: header
@@ -26693,7 +26925,8 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /oauth/applications/{application_id}/tokens -d '{"expand":["owner"]}'
+        source: spree api get /oauth/applications/{application_id}/tokens --expand
+          owner
       security:
       - api_key: []
         bearer_auth: []
@@ -26871,8 +27104,9 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /oauth/authorize -d '{"client_id":"abc123","redirect_uri":"https://claude.ai/api/mcp/auth_callback","response_type":"code","scope":"read_products
-          write_orders","code_challenge":"E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM","code_challenge_method":"S256"}'
+        source: spree api get /oauth/authorize -q client_id=abc123 -q redirect_uri=https://claude.ai/api/mcp/auth_callback
+          -q response_type=code -q 'scope=read_products write_orders' -q code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM
+          -q code_challenge_method=S256
       security:
       - bearer_auth: []
       description: |
@@ -27729,7 +27963,7 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /claims -d '{"status_eq":"open","sort":"-created_at"}'
+        source: spree api get /claims -q status_eq=open --sort -created_at
       parameters:
       - name: x-spree-api-key
         in: header
@@ -28690,7 +28924,7 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /digital_links -d '{"sort":"-created_at"}'
+        source: spree api get /digital_links --sort -created_at
       parameters:
       - name: x-spree-api-key
         in: header
@@ -28956,7 +29190,7 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /exchanges -d '{"status_eq":"received","sort":"-created_at"}'
+        source: spree api get /exchanges -q status_eq=received --sort -created_at
       parameters:
       - name: x-spree-api-key
         in: header
@@ -30478,7 +30712,8 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /order_groups -d '{"email_cont":"jane@example.com","sort":"-created_at"}'
+        source: spree api get /order_groups -q email_cont=jane@example.com --sort
+          -created_at
       parameters:
       - name: x-spree-api-key
         in: header
@@ -31732,7 +31967,8 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /orders -d '{"status_eq":"complete","completed_at_gt":"2026-01-01","sort":"-completed_at","limit":25}'
+        source: spree api get /orders -q status_eq=complete -q completed_at_gt=2026-01-01
+          --sort -completed_at --limit 25
       parameters:
       - name: x-spree-api-key
         in: header
@@ -32277,7 +32513,7 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /orders/{id} -d '{"expand":["items","fulfillments","payments","customer"]}'
+        source: spree api get /orders/{id} --expand items,fulfillments,payments,customer
       parameters:
       - name: x-spree-api-key
         in: header
@@ -33388,7 +33624,7 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /returns -d '{"status_eq":"requested","sort":"-created_at"}'
+        source: spree api get /returns -q status_eq=requested --sort -created_at
       parameters:
       - name: x-spree-api-key
         in: header
@@ -37134,7 +37370,7 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /price_lists/{price_list_id}/products -d '{"expand":["price_list_price"]}'
+        source: spree api get /price_lists/{price_list_id}/products --expand price_list_price
       parameters:
       - name: x-spree-api-key
         in: header
@@ -38161,7 +38397,8 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /prices -d '{"price_list_id_eq":"pl_xxx","currency_eq":"USD","expand":["variant"]}'
+        source: spree api get /prices -q price_list_id_eq=pl_xxx -q currency_eq=USD
+          --expand variant
       parameters:
       - name: x-spree-api-key
         in: header
@@ -38855,7 +39092,7 @@ paths:
           const { data: productTypes } = await client.productTypes.list({ name_cont: 'shirt' })
       - lang: bash
         label: Spree CLI
-        source: spree api get /product_types -d '{"name_cont":"shirt"}'
+        source: spree api get /product_types -q name_cont=shirt
       parameters:
       - name: x-spree-api-key
         in: header
@@ -40141,7 +40378,8 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /products -d '{"search":"shirt","status_eq":"active","sort":"-created_at","limit":25}'
+        source: spree api get /products -q search=shirt -q status_eq=active --sort
+          -created_at --limit 25
       parameters:
       - name: x-spree-api-key
         in: header
@@ -40621,7 +40859,7 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /products/{id} -d '{"expand":["variants","option_types"]}'
+        source: spree api get /products/{id} --expand variants,option_types
       parameters:
       - name: x-spree-api-key
         in: header
@@ -42573,7 +42811,7 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /translations -d '{"search":"espresso","limit":25}'
+        source: spree api get /translations -q search=espresso --limit 25
       parameters:
       - name: x-spree-api-key
         in: header
@@ -44530,7 +44768,7 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /purchase_orders -d '{"status_eq":"ordered","expand":["supplier"]}'
+        source: spree api get /purchase_orders -q status_eq=ordered --expand supplier
       parameters:
       - name: x-spree-api-key
         in: header
@@ -44848,7 +45086,7 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /purchase_orders/{id} -d '{"expand":["items","supplier"]}'
+        source: spree api get /purchase_orders/{id} --expand items,supplier
       parameters:
       - name: x-spree-api-key
         in: header
@@ -45151,7 +45389,7 @@ paths:
       - lang: bash
         label: Spree CLI
         source: spree api get /purchase_orders/{purchase_order_id}/stock_receipts
-          -d '{"expand":["items"]}'
+          --expand items
       parameters:
       - name: x-spree-api-key
         in: header
@@ -48283,7 +48521,7 @@ paths:
           const { data: sellerRequirements } = await client.sellerRequirements.list({ page: 1, limit: 25 })
       - lang: bash
         label: Spree CLI
-        source: spree api get /seller_requirements -d '{"page":1,"limit":25}'
+        source: spree api get /seller_requirements --page 1 --limit 25
       parameters:
       - name: x-spree-api-key
         in: header
@@ -49480,7 +49718,7 @@ paths:
           const { data: sellers } = await client.sellers.list({ page: 1, limit: 25 })
       - lang: bash
         label: Spree CLI
-        source: spree api get /sellers -d '{"page":1,"limit":25}'
+        source: spree api get /sellers --page 1 --limit 25
       parameters:
       - name: x-spree-api-key
         in: header
@@ -51003,7 +51241,8 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /seller_transfers -d '{"seller_name_cont":"Acme","created_at_gteq":"2026-09-01","sort":"-created_at"}'
+        source: spree api get /seller_transfers -q seller_name_cont=Acme -q created_at_gteq=2026-09-01
+          --sort -created_at
       parameters:
       - name: x-spree-api-key
         in: header
@@ -51174,7 +51413,8 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /seller_payouts -d '{"period_end_gteq":"2026-09-01","sort":"-created_at"}'
+        source: spree api get /seller_payouts -q period_end_gteq=2026-09-01 --sort
+          -created_at
       parameters:
       - name: x-spree-api-key
         in: header
@@ -52656,7 +52896,7 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /tags -d '{"taggable_type":"customer","q":"vip"}'
+        source: spree api get /tags -q taggable_type=customer -q q=vip
       parameters:
       - name: x-spree-api-key
         in: header
@@ -53016,7 +53256,7 @@ paths:
           const { data: codes } = await client.taxProviders.taxCodes('avalara', { q: 'clothing' })
       - lang: bash
         label: Spree CLI
-        source: spree api get /tax_providers/{id}/tax_codes -d '{"q":"clothing"}'
+        source: spree api get /tax_providers/{id}/tax_codes -q q=clothing
       parameters:
       - name: x-spree-api-key
         in: header
@@ -53125,7 +53365,7 @@ paths:
           const { data: taxRates } = await client.taxRates.list({ country_code_eq: 'DE' })
       - lang: bash
         label: Spree CLI
-        source: spree api get /tax_rates -d '{"country_code_eq":"DE"}'
+        source: spree api get /tax_rates -q country_code_eq=DE
       parameters:
       - name: x-spree-api-key
         in: header
@@ -55916,7 +56156,7 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /stock_levels -d '{"stock_location_id_eq":"sloc_xxx"}'
+        source: spree api get /stock_levels -q stock_location_id_eq=sloc_xxx
       parameters:
       - name: x-spree-api-key
         in: header
@@ -56307,7 +56547,7 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /stock_reservations -d '{"sort":"expires_at"}'
+        source: spree api get /stock_reservations --sort expires_at
       parameters:
       - name: x-spree-api-key
         in: header
@@ -57051,7 +57291,7 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /stock_movements -d '{"kind_eq":"allocated"}'
+        source: spree api get /stock_movements -q kind_eq=allocated
       parameters:
       - name: x-spree-api-key
         in: header
@@ -57478,7 +57718,7 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /stock_transfers -d '{"open":true,"sort":"-created_at"}'
+        source: spree api get /stock_transfers -q open=true --sort -created_at
       parameters:
       - name: x-spree-api-key
         in: header
@@ -57775,7 +58015,7 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /stock_transfers/{id} -d '{"expand":["items"]}'
+        source: spree api get /stock_transfers/{id} --expand items
       parameters:
       - name: x-spree-api-key
         in: header
@@ -58239,7 +58479,7 @@ paths:
       - lang: bash
         label: Spree CLI
         source: spree api get /stock_transfers/{stock_transfer_id}/stock_receipts
-          -d '{"expand":["items"]}'
+          --expand items
       parameters:
       - name: x-spree-api-key
         in: header
@@ -58881,7 +59121,8 @@ paths:
           const outstanding = meta.totals
       - lang: bash
         label: Spree CLI
-        source: spree api get /store_credits -d '{"page":1,"limit":25,"outstanding":true,"expand":["customer","created_by"]}'
+        source: spree api get /store_credits --page 1 --limit 25 -q outstanding=true
+          --expand customer,created_by
       parameters:
       - name: x-spree-api-key
         in: header
@@ -59084,7 +59325,7 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /store_credits/{id} -d '{"expand":["customer","created_by"]}'
+        source: spree api get /store_credits/{id} --expand customer,created_by
       parameters:
       - name: x-spree-api-key
         in: header
@@ -59298,7 +59539,7 @@ paths:
           const { data: suppliers } = await client.suppliers.list({ search: 'Acme' })
       - lang: bash
         label: Spree CLI
-        source: spree api get /suppliers -d '{"search":"Acme"}'
+        source: spree api get /suppliers -q search=Acme
       parameters:
       - name: x-spree-api-key
         in: header
@@ -59873,7 +60114,7 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /products/{product_id}/variants -d '{"expand":["prices","stock_levels"]}'
+        source: spree api get /products/{product_id}/variants --expand prices,stock_levels
       parameters:
       - name: x-spree-api-key
         in: header
@@ -60387,7 +60628,7 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /products/{product_id}/variants/{id} -d '{"expand":["prices","stock_levels"]}'
+        source: spree api get /products/{product_id}/variants/{id} --expand prices,stock_levels
       parameters:
       - name: x-spree-api-key
         in: header
@@ -60737,7 +60978,7 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /variants -d '{"sku_cont":"TSHIRT","limit":25}'
+        source: spree api get /variants -q sku_cont=TSHIRT --limit 25
       parameters:
       - name: x-spree-api-key
         in: header
@@ -61697,7 +61938,7 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 disabled_at:
-                secret_key: f44b508d518f47b9d42ae8a67ba913f7f7c4ee25be2e4dda1fbc06370fe29854
+                secret_key: 507fa8041773b106ae4242f7458a20bdbf22bcda1eaaafaafe5199e035271094
                 last_delivery_at:
                 recent_delivery_count: 0
                 recent_failure_count: 0
@@ -71434,6 +71675,39 @@ components:
       - connected
       - error_message
       x-typelizer: true
+    IntegrationLog:
+      type: object
+      properties:
+        id:
+          type: string
+        operation:
+          type: string
+          description: What the integration called, in its own words
+        status:
+          type: number
+          nullable: true
+          description: The HTTP status answered; null when nothing answered
+        error:
+          type: string
+          nullable: true
+          description: 'What failed: the network error when nothing answered, or a
+            refusal in an answer'
+        duration_ms:
+          type: number
+        created_at:
+          type: string
+        request:
+          description: The body sent; only when one call is fetched
+        response:
+          description: The body received; only when one call is fetched
+      required:
+      - id
+      - operation
+      - status
+      - error
+      - duration_ms
+      - created_at
+      x-typelizer: true
     Integration:
       type: object
       properties:
@@ -71456,6 +71730,16 @@ components:
           nullable: true
         preferences:
           "$ref": "#/components/schemas/IntegrationPreferences"
+        call_log_count:
+          type: number
+          nullable: true
+          description: Calls in its call log; null when its type keeps none. Only
+            when one integration is fetched
+        failed_call_log_count:
+          type: number
+          nullable: true
+          description: Logged calls the service refused or nothing answered; null
+            when its type keeps none. Only when one integration is fetched
       required:
       - id
       - name
@@ -71489,6 +71773,9 @@ components:
           type: string
           nullable: true
           description: Absolute URL of the integration's setup guide
+        call_log:
+          type: boolean
+          description: Whether the integration records its calls, listed at GET /integrations/{id}/logs
         schema:
           allOf:
           - "$ref": "#/components/schemas/PreferenceSchema"
@@ -71500,6 +71787,7 @@ components:
       - description
       - logo_url
       - docs_url
+      - call_log
       - schema
       x-typelizer: true
     InvitationAcceptanceLink:
@@ -94907,6 +95195,15 @@ components:
         updated_at: datetime
       associations: {}
       scopes: {}
+    IntegrationLog:
+      attributes:
+        created_at: datetime
+        id: id
+        operation: text
+        status: integer
+      associations: {}
+      scopes:
+        failed: boolean
     Invitation:
       attributes:
         created_at: datetime

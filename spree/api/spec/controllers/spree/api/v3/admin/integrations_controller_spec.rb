@@ -71,6 +71,71 @@ RSpec.describe Spree::Api::V3::Admin::IntegrationsController, type: :controller 
     end
   end
 
+  describe 'call log counts' do
+    let(:logging_class) do
+      Class.new(Spree::Integration) do
+        def self.name = 'TestIntegrations::TaxService'
+        def self.call_log? = true
+      end
+    end
+
+    before do
+      stub_const('TestIntegrations::TaxService', logging_class)
+      Spree.integrations << 'TestIntegrations::TaxService'
+    end
+
+    after { Spree.integrations.delete('TestIntegrations::TaxService') }
+
+    it 'counts the calls and the failed calls of an integration that keeps a call log' do
+      integration = TestIntegrations::TaxService.create!(store: store)
+      create(:integration_log, integration: integration, status: 201)
+      create(:integration_log, integration: integration, status: 400)
+      create(:integration_log, integration: integration, status: nil, error: 'Faraday::TimeoutError')
+
+      get :show, params: { id: integration.prefixed_id }, as: :json
+
+      expect(json_response).to include('call_log_count' => 3, 'failed_call_log_count' => 2)
+    end
+
+    it 'leaves the counts out of a list, which would count each record' do
+      create(:integration_log, integration: TestIntegrations::TaxService.create!(store: store), status: 200)
+
+      get :index, as: :json
+
+      expect(json_response['data'].pluck('type')).to include('tax_service')
+      expect(json_response['data']).to all(satisfy { |row| !row.key?('call_log_count') && !row.key?('failed_call_log_count') })
+    end
+
+    it_behaves_like 'a list without N+1 queries' do
+      subject { get :index, as: :json }
+
+      let(:second_logging_class) do
+        Class.new(Spree::Integration) do
+          def self.name = 'TestIntegrations::Erp'
+          def self.call_log? = true
+        end
+      end
+
+      before do
+        stub_const('TestIntegrations::Erp', second_logging_class)
+        Spree.integrations << 'TestIntegrations::Erp'
+        [TestIntegrations::TaxService, TestIntegrations::Erp].each do |klass|
+          create(:integration_log, integration: klass.create!(store: store), status: 200)
+        end
+      end
+
+      after { Spree.integrations.delete('TestIntegrations::Erp') }
+    end
+
+    it 'answers null for an integration whose type keeps none' do
+      integration = TestIntegrations::Carrier.create!(store: store)
+
+      get :show, params: { id: integration.prefixed_id }, as: :json
+
+      expect(json_response).to include('call_log_count' => nil, 'failed_call_log_count' => nil)
+    end
+  end
+
   describe 'POST #create' do
     it 'creates from the wire shorthand with typed preferences' do
       post :create, params: { type: 'carrier', preferences: { api_key: 'valid-key', account_number: '123' } }, as: :json

@@ -35,6 +35,7 @@ Scheduled work is defined in `config/recurring.yml`, Solid Queue's built-in cron
 | Daily | `Spree::Collections::RegenerateAllJob` | Rebuilds the rule-based membership of every collection, catching product changes that skipped the usual triggers |
 | Daily | `spree:price_history:prune` task | Deletes price history older than each store's retention period (EU Omnibus) |
 | Daily | `Spree::SellerPayouts::SweepDueJob` | Settles marketplace sellers who are due a payout (see below) |
+| Daily | `Spree::Integrations::PurgeLogsJob` | Deletes integration call logs older than `Spree::Config.integration_log_retention_days` (30 days by default, or `SPREE_INTEGRATION_LOG_RETENTION_DAYS`) |
 | Hourly | `Spree::SellerTransfers::ExecutePendingDueJob` | Retries seller earnings a payout provider refused |
 
 The marketplace jobs do nothing on a store with no sellers, so keep them enabled.
@@ -82,6 +83,17 @@ out; whether a given seller is due — and when they were last settled — is
 decided per seller, because a cron expression cannot say "weekly, counted
 from that seller's own last payout". A seller whose interval is `manual` is
 skipped here by design and is settled by hand from the operator dashboard.
+
+### Integration call logs
+
+An integration that records its calls, such as Avalara AvaTax with logging switched on, keeps each one for the admin to read. The purge runs daily so the log never grows without limit, and `spree:install:recurring_jobs` adds it to a schedule that lacks it:
+
+```yaml config/recurring.yml
+production:
+  purge_integration_logs:
+    class: Spree::Integrations::PurgeLogsJob
+    schedule: at 4am every day
+```
 
 ## Queues
 

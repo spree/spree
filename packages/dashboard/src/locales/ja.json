@@ -2854,6 +2854,37 @@
         "shipping": "配送",
         "tax": "税"
       },
+      "logs": {
+        "columns": {
+          "operation": "操作",
+          "code": "HTTPステータス",
+          "duration": "所要時間",
+          "time": "時刻"
+        },
+        "copy_request": "リクエストをコピー",
+        "copy_response": "レスポンスをコピー",
+        "detail_title": "呼び出し",
+        "duration": "{{count}} ms",
+        "empty": "記録された呼び出しはありません。",
+        "help": "ログ記録が有効な間のサービスへのすべての呼び出し（新しい順）。エントリはデフォルトで30日後に削除されます。",
+        "load_failed": "呼び出しログを読み込めませんでした",
+        "bodies_hidden": "あなたのロールでは、この呼び出しのリクエストとレスポンスを表示できません。注文の住所など、サービスに送信された情報が含まれるためです。",
+        "call_load_failed": "この呼び出しを読み込めませんでした",
+        "metric_calls": "呼び出し",
+        "metric_failure_rate": "失敗率",
+        "no_answer": "応答なし",
+        "operation_filter": "操作で検索",
+        "page_title": "{{name}} の呼び出しログ",
+        "recent_help": "ログ記録が有効な間のサービスへの最新の呼び出しです。",
+        "request": "リクエスト",
+        "response": "レスポンス",
+        "status": {
+          "succeeded": "成功",
+          "failed": "失敗"
+        },
+        "title": "呼び出しログ",
+        "view_all": "すべての呼び出しを表示"
+      },
       "manage_payment_methods": "決済を管理",
       "messages": {
         "connected": "連携を接続しました",
@@ -6359,6 +6390,7 @@
     },
     "tax_providers": {
       "limitations_title": "{{name}}では扱いません",
+      "setup_issues_title": "これを修正するまで {{name}} は税金を計算できません",
       "unavailable_option": "{{name}}（未設定）",
       "use_default": "既定のエンジンを使う",
       "use_default_named": "既定（{{name}}）"

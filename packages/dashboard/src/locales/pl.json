@@ -2872,6 +2872,37 @@
         "shipping": "Dostawa",
         "tax": "Podatki"
       },
+      "logs": {
+        "columns": {
+          "operation": "Operacja",
+          "code": "Status HTTP",
+          "duration": "Czas trwania",
+          "time": "Czas"
+        },
+        "copy_request": "Kopiuj żądanie",
+        "copy_response": "Kopiuj odpowiedź",
+        "detail_title": "Wywołanie",
+        "duration": "{{count}} ms",
+        "empty": "Brak zarejestrowanych wywołań.",
+        "help": "Każde wywołanie usługi przy włączonym logowaniu, od najnowszych. Wpisy są domyślnie usuwane po 30 dniach.",
+        "load_failed": "Nie udało się wczytać dziennika wywołań",
+        "bodies_hidden": "Twoja rola nie pozwala zobaczyć żądania i odpowiedzi tego wywołania. Zawierają one dane wysłane do usługi, np. adresy zamówień.",
+        "call_load_failed": "Nie udało się wczytać tego wywołania",
+        "metric_calls": "Wywołania",
+        "metric_failure_rate": "Odsetek błędów",
+        "no_answer": "Brak odpowiedzi",
+        "operation_filter": "Szukaj po operacji",
+        "page_title": "Dziennik wywołań {{name}}",
+        "recent_help": "Ostatnie wywołania usługi przy włączonym logowaniu.",
+        "request": "Żądanie",
+        "response": "Odpowiedź",
+        "status": {
+          "succeeded": "Udane",
+          "failed": "Nieudane"
+        },
+        "title": "Dziennik wywołań",
+        "view_all": "Pokaż wszystkie wywołania"
+      },
       "manage_payment_methods": "Zarządzaj płatnościami",
       "messages": {
         "connected": "Integracja połączona",
@@ -6428,6 +6459,7 @@
     },
     "tax_providers": {
       "limitations_title": "{{name}} nie obsługuje",
+      "setup_issues_title": "{{name}} nie obliczy podatku, dopóki tego nie poprawisz",
       "unavailable_option": "{{name}} (nieskonfigurowany)",
       "use_default": "Użyj domyślnego mechanizmu",
       "use_default_named": "Domyślny ({{name}})"
