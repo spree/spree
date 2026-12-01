@@ -1,6 +1,9 @@
 import { expect, type Page, test } from '@playwright/test'
 import {
   addNewOrderItem,
+  adminRequest,
+  createPlacedOrder,
+  FIXTURE_PROMO_CUSTOMER_EMAIL,
   FIXTURE_PROMO_CUSTOMER_GROUP,
   FIXTURE_PROMO_PRODUCT,
   fillAddressForm,
@@ -92,6 +95,27 @@ test.describe('customers', () => {
     await comment.getByRole('button', { name: /^save$/i }).click()
     await expect(comment.getByText('Prefers calls after 6pm')).toBeVisible()
     await expect(comment).toContainText('edited')
+  })
+
+  test('shows store credit issued to a customer and spent on their order', async ({ page }) => {
+    const creds = await login(page)
+    const order = await createPlacedOrder(page, creds.accessToken, { ship: false })
+    const customers = await adminRequest<{ data: { id: string }[] }>(
+      page,
+      creds,
+      'get',
+      `/customers?q[email_eq]=${encodeURIComponent(FIXTURE_PROMO_CUSTOMER_EMAIL)}`,
+    )
+
+    await page.goto(`${CUSTOMERS_PATH(creds.store_id)}/${customers.data[0].id}`)
+    const timeline = page.getByTestId('activity-timeline')
+    await expect(timeline.locator('li[data-kind="store_credit.created"]').first()).toContainText(
+      /Issued \$[\d,.]+ in store credit/,
+      { timeout: 15_000 },
+    )
+    const spent = timeline.locator('li[data-kind="store_credit.used"]').first()
+    await expect(spent).toContainText(`in store credit on order #${order.number}`)
+    await expect(spent.getByRole('link', { name: `#${order.number}` })).toBeVisible()
   })
 
   test('edits a customer profile', async ({ page }) => {

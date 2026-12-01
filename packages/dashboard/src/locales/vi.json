@@ -6726,7 +6726,14 @@
         "order_placed": "Đã đặt đơn hàng",
         "order_canceled": "Đã hủy đơn hàng",
         "store_credit_created": "Đã cấp {{amount}} tín dụng cửa hàng",
-        "customer_anonymized": "Đã xóa dữ liệu cá nhân"
+        "customer_anonymized": "Đã xóa dữ liệu cá nhân",
+        "store_credit_deleted": "Đã xóa {{amount}} tín dụng cửa hàng",
+        "store_credit_used": "Đã dùng {{amount}} tín dụng cửa hàng cho đơn hàng",
+        "store_credit_returned": "Đã nhận lại {{amount}} tín dụng cửa hàng từ đơn hàng",
+        "gift_card_created": "Đã phát hành thẻ quà tặng {{amount}} có đuôi {{code}}",
+        "gift_card_canceled": "Đã hủy thẻ quà tặng có đuôi {{code}}",
+        "gift_card_used": "Đã dùng {{amount}} từ thẻ quà tặng có đuôi {{code}} cho đơn hàng",
+        "gift_card_returned": "Đã nhận lại {{amount}} vào thẻ quà tặng có đuôi {{code}} từ đơn hàng"
       }
     },
     "translations": {

@@ -6746,7 +6746,14 @@
         "order_placed": "下了订单",
         "order_canceled": "已取消订单",
         "store_credit_created": "已发放 {{amount}} 店铺余额",
-        "customer_anonymized": "已清除个人数据"
+        "customer_anonymized": "已清除个人数据",
+        "store_credit_deleted": "已移除 {{amount}} 店铺余额",
+        "store_credit_used": "在订单中使用了 {{amount}} 店铺余额",
+        "store_credit_returned": "从订单退回 {{amount}} 店铺余额",
+        "gift_card_created": "已发放尾号 {{code}} 的 {{amount}} 礼品卡",
+        "gift_card_canceled": "已取消尾号 {{code}} 的礼品卡",
+        "gift_card_used": "在订单中使用了尾号 {{code}} 的礼品卡 {{amount}}",
+        "gift_card_returned": "从订单退回 {{amount}} 到尾号 {{code}} 的礼品卡"
       }
     },
     "translations": {
