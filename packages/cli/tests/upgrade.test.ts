@@ -38,7 +38,7 @@ vi.mock('../src/commands/add', () => ({
 }))
 
 vi.mock('@clack/prompts', () => ({
-  log: { step: vi.fn(), info: vi.fn(), warn: vi.fn() },
+  log: { step: vi.fn(), info: vi.fn(), warn: vi.fn(), success: vi.fn() },
   note: vi.fn(),
   spinner: () => ({ start: vi.fn(), stop: vi.fn() }),
   confirm: vi.fn(),
@@ -423,7 +423,8 @@ describe('moveToBaseImage', () => {
     fs.writeFileSync(path.join(dir, 'server', 'Gemfile'), "gem 'spree'\n")
     fs.writeFileSync(path.join(dir, 'server', 'Dockerfile'), 'FROM ruby\nRUN echo mine\n')
     vi.mocked(p.log.warn).mockClear()
-    vi.mocked(p.confirm).mockClear()
+    vi.mocked(p.log.info).mockClear()
+    vi.mocked(p.confirm).mockReset()
   })
 
   afterEach(() => fs.rmSync(dir, { recursive: true, force: true }))
@@ -435,14 +436,39 @@ describe('moveToBaseImage', () => {
     expect(fs.readFileSync(path.join(dir, 'server', 'Dockerfile'), 'utf-8')).toContain('mine')
   })
 
-  it('leaves a Dockerfile the project changed alone and says why', async () => {
+  // The CLI cannot tell a Dockerfile the project changed from one it did not.
+  it('never replaces a Dockerfile under --yes, and says how to move it', async () => {
     await moveToBaseImage(dir, { yes: true }, { ...LINE, version: '6.1.0' })
 
-    expect(p.log.warn).toHaveBeenCalledWith(
-      expect.stringContaining('server/Dockerfile has changes of your own'),
-    )
     expect(p.confirm).not.toHaveBeenCalled()
+    expect(p.log.info).toHaveBeenCalledWith(
+      expect.stringContaining('does not replace server/Dockerfile'),
+    )
     expect(fs.readFileSync(path.join(dir, 'server', 'Dockerfile'), 'utf-8')).toContain('mine')
+  })
+
+  it('asks before replacing a Dockerfile, with no as the default', async () => {
+    vi.mocked(p.confirm).mockResolvedValueOnce(false)
+
+    await moveToBaseImage(dir, {}, { ...LINE, version: '6.1.0' })
+
+    expect(p.confirm).toHaveBeenCalledWith(
+      expect.objectContaining({
+        initialValue: false,
+        message: expect.stringContaining('Steps you added to it yourself are not carried over'),
+      }),
+    )
+    expect(fs.readFileSync(path.join(dir, 'server', 'Dockerfile'), 'utf-8')).toContain('mine')
+  })
+
+  it('replaces the Dockerfile when the developer agrees', async () => {
+    vi.mocked(p.confirm).mockResolvedValueOnce(true)
+
+    await moveToBaseImage(dir, {}, { ...LINE, version: '6.1.0' })
+
+    const dockerfile = fs.readFileSync(path.join(dir, 'server', 'Dockerfile'), 'utf-8')
+    expect(dockerfile).toContain('ghcr.io/spree/spree-base:6')
+    expect(dockerfile).not.toContain('mine')
   })
 })
 

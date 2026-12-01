@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   baseImageLine,
   composeOnBaseImage,
-  isStockDockerfile,
   onBaseImageLine,
   planBaseImageMove,
   projectDockerfile,
@@ -64,13 +63,6 @@ describe('projectDockerfile', () => {
   })
 })
 
-describe('isStockDockerfile', () => {
-  it('is false for a Dockerfile the starter never shipped', () => {
-    expect(isStockDockerfile('FROM ruby:4.0\nRUN echo mine\n')).toBe(false)
-    expect(isStockDockerfile(projectDockerfile('6'))).toBe(false)
-  })
-})
-
 describe('composeOnBaseImage', () => {
   it('swaps the stock build block for the build image and sets the development environment', () => {
     expect(composeOnBaseImage(STOCK_DEV_COMPOSE, '6')).toBe(`x-app: &app
@@ -125,8 +117,6 @@ describe('withLooseRubyPin', () => {
 
 describe('planBaseImageMove', () => {
   let projectDir: string
-  const stock = () => true
-  const changed = () => false
 
   beforeEach(() => {
     projectDir = fs.mkdtempSync(path.join(os.tmpdir(), 'spree-base-image-'))
@@ -149,9 +139,10 @@ describe('planBaseImageMove', () => {
     move.writes.map(({ file }) => path.relative(projectDir, file))
 
   it('moves the Dockerfile, the development compose file and the Ruby pin together', () => {
-    const move = planBaseImageMove(projectDir, 'server', '6', stock)
+    const move = planBaseImageMove(projectDir, 'server', '6')
 
     expect(move.skipped).toBeUndefined()
+    expect(move.replaces).toBe('server/Dockerfile')
     expect(written(move)).toEqual(['docker-compose.dev.yml', 'server/Dockerfile', 'server/Gemfile'])
     expect(move.writes[1].content).toBe(projectDockerfile('6'))
   })
@@ -159,16 +150,9 @@ describe('planBaseImageMove', () => {
   it('also moves the active compose file of an ejected project', () => {
     fs.writeFileSync(path.join(projectDir, 'docker-compose.yml'), STOCK_DEV_COMPOSE)
 
-    const move = planBaseImageMove(projectDir, 'server', '6', stock)
+    const move = planBaseImageMove(projectDir, 'server', '6')
 
     expect(written(move)).toContain('docker-compose.yml')
-  })
-
-  it('leaves a Dockerfile the project has changed alone, and says so', () => {
-    const move = planBaseImageMove(projectDir, 'server', '6', changed)
-
-    expect(move.writes).toEqual([])
-    expect(move.skipped).toBe('server/Dockerfile has changes of your own')
   })
 
   it('writes nothing when a compose file builds in its own way', () => {
@@ -177,7 +161,7 @@ describe('planBaseImageMove', () => {
       STOCK_DEV_COMPOSE.replace('target: dev', 'target: custom'),
     )
 
-    const move = planBaseImageMove(projectDir, 'server', '6', stock)
+    const move = planBaseImageMove(projectDir, 'server', '6')
 
     expect(move.writes).toEqual([])
     expect(move.skipped).toBe('docker-compose.dev.yml has a build section of your own')
@@ -186,13 +170,13 @@ describe('planBaseImageMove', () => {
   it('does nothing for a project already on the base image', () => {
     fs.writeFileSync(path.join(projectDir, 'server', 'Dockerfile'), projectDockerfile('6'))
 
-    expect(planBaseImageMove(projectDir, 'server', '6', stock)).toEqual({ writes: [] })
+    expect(planBaseImageMove(projectDir, 'server', '6')).toEqual({ writes: [] })
   })
 
   it('does nothing without a Dockerfile', () => {
     fs.rmSync(path.join(projectDir, 'server', 'Dockerfile'))
 
-    expect(planBaseImageMove(projectDir, 'server', '6', stock)).toEqual({ writes: [] })
+    expect(planBaseImageMove(projectDir, 'server', '6')).toEqual({ writes: [] })
   })
 
   it('finds the Rails app at the root of a bare starter clone', () => {
@@ -204,7 +188,7 @@ describe('planBaseImageMove', () => {
       STOCK_DEV_COMPOSE.replace('context: ./server', 'context: .'),
     )
 
-    const move = planBaseImageMove(projectDir, 'server', '6', stock)
+    const move = planBaseImageMove(projectDir, 'server', '6')
 
     expect(written(move)).toEqual(['docker-compose.dev.yml', 'Dockerfile'])
   })

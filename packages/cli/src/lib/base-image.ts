@@ -1,4 +1,3 @@
-import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -57,35 +56,6 @@ FROM \${SPREE_BASE}
 COPY --chown=rails:rails --from=build /usr/local/bundle /usr/local/bundle
 COPY --chown=rails:rails --from=build /rails /rails
 `
-}
-
-// sha256 of every Dockerfile spree-starter has shipped, line endings
-// normalized. A Dockerfile that matches none of them has been changed by the
-// project and is never overwritten.
-const STOCK_DOCKERFILES = new Set([
-  '1e219ae136d6021b936081a220a9fad2ea7aa71b691dbbde99267ed7200b9109',
-  '1f4fe1dd3445fb0dac80c2a20b98616571c9ab8d1a738ce092f5ab64c19d5647',
-  '32df84f6725c5c7882fbb1bf4e09eeb5bfcae0a31f7251e52b2703948b7434fe',
-  '3f55173b7292144dbcbdaa9aac86e2c86a1553c424de291e59a2dc4e212f6cec',
-  '44d2e633e864d8970d1af206779dc95231a3d974649d131d6e809675379782b1',
-  '45c7525fe0dab966213db76ae8ffef03fed01f301ec44c1720569156b9f528cb',
-  '46a95086267563412f1b2f8dc24621e2891b2cc59db6116164c011db27625b6f',
-  '484d025072c29f9f5527d1ffd99787f9a7702952e84ba300f7e0680f18595c97',
-  '4947bf5a57bd52637d3e747c9fdeec28110961210c70d015ab26598772d11d2a',
-  '6a09887535fdb8e9ace10f2ca28182a8b2c240429a67188a05e46b62743d67c0',
-  '6f7ce40e08177e1e6c2ee571074aeb47efc1b3f141a8461c0f997379b1d6d308',
-  '9d507b128009b7da6c2baf1ba0547cd1bfd5eaa8e535cd51654bd3a5954e46c8',
-  'a6d0d5f9ed70be584a14e056751c3a5fafe6baef4711cbd40eef48b374369751',
-  'af56d0d69b82bf2e00b519d3bb460f0812cb3380755c68d0a26220e3bdfec19a',
-  'b1d20ea929d2b41a0d311676cf691fcac6f372366b47a211aeec171f1650c89b',
-  'b38001ccf462dc67773a094664be458e59f5f5ea1552998c017de407ce34409e',
-  'c7700ae473753362e8d8ef7098d6e1b928baeecfac3ae05abee17bc93cb27428',
-  'e9a75ced4ff1d2932580dad22ccba92450873c69dccc7eb197bcde931dc45fa4',
-])
-
-export function isStockDockerfile(content: string): boolean {
-  const hash = crypto.createHash('sha256').update(content.replace(/\r/g, '')).digest('hex')
-  return STOCK_DOCKERFILES.has(hash)
 }
 
 // The `build:` block every stock development compose file carries, with or
@@ -249,23 +219,22 @@ export interface BaseImageMove {
   skipped?: string
   /** True when the project is already on the base image and only its tag moves to a newer major. */
   lineOnly?: boolean
+  /** The Dockerfile the move replaces, relative to the project. Its own steps are not carried over. */
+  replaces?: string
 }
 
 const COMPOSE_FILES = ['docker-compose.dev.yml', 'docker-compose.yml']
 
 /**
  * What moving a project's Docker build onto the base image of a Spree major
- * would write. For a stock project it is all or nothing: the thin Dockerfile
- * has no `dev` target, so a compose file that still builds one must move with
- * it. A project already on the base image only has its tag moved when it
- * reaches a newer Spree major, so the image keeps matching the Spree it runs.
+ * would write. It is all or nothing: the thin Dockerfile has no `dev` target,
+ * so a compose file that still builds one must move with it. Nothing here can
+ * tell whether the project added steps of its own to its Dockerfile, so the
+ * plan names the file it replaces and the caller asks before writing. A
+ * project already on the base image only has its tag moved when it reaches a
+ * newer Spree major, so the image keeps matching the Spree it runs.
  */
-export function planBaseImageMove(
-  projectDir: string,
-  apiDir: string,
-  line: string,
-  isStock: (dockerfile: string) => boolean = isStockDockerfile,
-): BaseImageMove {
+export function planBaseImageMove(projectDir: string, apiDir: string, line: string): BaseImageMove {
   const nested = path.join(projectDir, apiDir)
   const appDir = fs.existsSync(path.join(nested, 'Gemfile')) ? nested : projectDir
   const relative = (file: string) => path.relative(projectDir, file) || path.basename(file)
@@ -282,10 +251,6 @@ export function planBaseImageMove(
       return content ? [{ file, content }] : []
     })
     return writes.length > 0 ? { writes, lineOnly: true } : { writes }
-  }
-
-  if (!isStock(current)) {
-    return { writes: [], skipped: `${relative(dockerfile)} has changes of your own` }
   }
 
   const appContext = path.relative(projectDir, appDir) || '.'
@@ -311,5 +276,5 @@ export function planBaseImageMove(
     if (loosened) writes.push({ file: gemfile, content: loosened })
   }
 
-  return { writes }
+  return { writes, replaces: relative(dockerfile) }
 }
