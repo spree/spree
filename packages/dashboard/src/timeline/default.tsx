@@ -17,26 +17,21 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
   ExternalLink,
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemMedia,
+  ItemTitle,
+  RelativeTime,
+  Textarea,
   useConfirm,
 } from '@spree/dashboard-ui'
-import {
-  BanIcon,
-  CircleCheckIcon,
-  CreditCardIcon,
-  EllipsisVerticalIcon,
-  MessageSquareIcon,
-  PackageCheckIcon,
-  PencilIcon,
-  RotateCcwIcon,
-  ShoppingCartIcon,
-  Trash2Icon,
-  TruckIcon,
-} from '@spree/dashboard-ui/icons'
+import { EllipsisVerticalIcon, PencilIcon, Trash2Icon } from '@spree/dashboard-ui/icons'
 import type { TFunction } from 'i18next'
-import type { ComponentType } from 'react'
+import { type FormEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActorLabel } from '../components/spree/actor-label'
-import { useDeleteOrderComment } from '../hooks/use-order'
+import { ActorAvatar, ActorLabel } from '../components/spree/actor-label'
+import { useDeleteOrderComment, useUpdateOrderComment } from '../hooks/use-order'
 import { variantLabel } from '../lib/variant-label'
 
 /**
@@ -92,13 +87,20 @@ function KindSummary({ activity, order }: ActivityProps) {
   )
 }
 
-/** Who wrote a comment and what it says; its author can delete it. */
-function CommentSummary({ activity, order }: ActivityProps) {
+/**
+ * A staff comment, as a card across the rail: who wrote it and when, and what
+ * it says. Its author can edit it for a few minutes after posting, and delete
+ * it at any time.
+ */
+function CommentCard({ activity, order }: ActivityProps) {
   const { t } = useTranslation()
   const { user } = useAuth()
   const confirm = useConfirm()
+  const updateComment = useUpdateOrderComment(order.id)
   const deleteComment = useDeleteOrderComment(order.id)
+  const [draft, setDraft] = useState<string | null>(null)
   const ownComment = !!user && activity.actor_id === user.id
+  const editable = !!activity.editable_until && Date.now() < Date.parse(activity.editable_until)
 
   async function handleDelete() {
     const confirmed = await confirm({
@@ -109,24 +111,64 @@ function CommentSummary({ activity, order }: ActivityProps) {
     if (confirmed) deleteComment.mutate(activity.id)
   }
 
+  function handleSave(event: FormEvent) {
+    event.preventDefault()
+    if (!draft?.trim()) return
+    updateComment.mutate({ id: activity.id, body: draft }, { onSuccess: () => setDraft(null) })
+  }
+
   return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex items-center justify-between gap-2">
-        {activity.actor && (
-          <span className="font-medium">
-            <ActorLabel actor={activity.actor} />
+    <Item variant="outline" className="items-start">
+      <ItemMedia>
+        <ActorAvatar actor={activity.actor} />
+      </ItemMedia>
+      <ItemContent className="min-w-0">
+        <ItemTitle className="flex-wrap gap-x-2 gap-y-0">
+          <ActorLabel actor={activity.actor} />
+          <span className="font-normal text-muted-foreground">
+            <RelativeTime iso={activity.created_at} />
+            {activity.edited_at && ` · ${t('admin.orders.detail.timeline.edited')}`}
           </span>
+        </ItemTitle>
+        {draft === null ? (
+          <p className="whitespace-pre-wrap break-words">{activity.body}</p>
+        ) : (
+          <form onSubmit={handleSave} className="flex flex-col gap-2">
+            <Textarea
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              aria-label={t('admin.orders.detail.timeline.edit_comment')}
+              rows={2}
+              autoFocus
+            />
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="outline" size="sm" onClick={() => setDraft(null)}>
+                {t('admin.actions.cancel')}
+              </Button>
+              <Button type="submit" size="sm" disabled={!draft.trim() || updateComment.isPending}>
+                {updateComment.isPending ? t('admin.actions.saving') : t('admin.actions.save')}
+              </Button>
+            </div>
+          </form>
         )}
-        {ownComment && (
-          <Can I="update" a={Subject.Order}>
+      </ItemContent>
+      {ownComment && draft === null && (
+        <Can I="update" a={Subject.Order}>
+          <ItemActions>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon-xs" className="-my-1 ml-auto">
+                <Button variant="ghost" size="icon-xs">
                   <EllipsisVerticalIcon className="size-4" />
                   <span className="sr-only">{t('admin.actions.actions_menu')}</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
+                {editable && (
+                  <DropdownMenuItem onClick={() => setDraft(activity.body ?? '')}>
+                    <PencilIcon className="size-4" />
+                    {t('admin.orders.detail.timeline.edit_comment')}
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem
                   variant="destructive"
                   disabled={deleteComment.isPending}
@@ -137,11 +179,10 @@ function CommentSummary({ activity, order }: ActivityProps) {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-          </Can>
-        )}
-      </div>
-      <p className="whitespace-pre-wrap rounded-lg border bg-card px-3 py-2">{activity.body}</p>
-    </div>
+          </ItemActions>
+        </Can>
+      )}
+    </Item>
   )
 }
 
@@ -228,11 +269,10 @@ function describeAction(
 }
 
 function group(
-  icon: ComponentType<{ className?: string }>,
   names: string[],
   details?: Pick<ActivityKind, 'Details' | 'hasDetails'>,
 ): ActivityKind[] {
-  return names.map((kind) => ({ kind, icon, Summary: KindSummary, ...details }))
+  return names.map((kind) => ({ kind, Summary: KindSummary, ...details }))
 }
 
 const paymentDetails = {
@@ -245,30 +285,32 @@ const changeDetails = {
 }
 
 const kinds: ActivityKind[] = [
-  { kind: 'comment', icon: MessageSquareIcon, Summary: CommentSummary, namesActor: true },
-  ...group(ShoppingCartIcon, ['order.placed']),
-  ...group(CircleCheckIcon, ['order.approved']),
-  ...group(BanIcon, ['order.canceled']),
+  { kind: 'comment', Summary: CommentCard, card: true, namesActor: true },
+  ...group([
+    'order.placed',
+    'order.approved',
+    'order.canceled',
+    'fulfillment.fulfilled',
+    'fulfillment.canceled',
+    'fulfillment.delivered',
+  ]),
   ...group(
-    CreditCardIcon,
-    ['payment.completed', 'payment.capture_failed', 'payment.voided', 'payment.void_failed'],
-    paymentDetails,
-  ),
-  ...group(
-    RotateCcwIcon,
-    ['payment.refunded', 'refund.requested', 'refund.failed'],
-    paymentDetails,
-  ),
-  ...group(TruckIcon, ['fulfillment.fulfilled', 'fulfillment.canceled']),
-  ...group(PackageCheckIcon, ['fulfillment.delivered']),
-  ...group(
-    PencilIcon,
-    ['order_change.requested', 'order_change.confirmed', 'order_change.canceled'],
-    changeDetails,
-  ),
-  ...group(
-    RotateCcwIcon,
     [
+      'payment.completed',
+      'payment.capture_failed',
+      'payment.voided',
+      'payment.void_failed',
+      'payment.refunded',
+      'refund.requested',
+      'refund.failed',
+    ],
+    paymentDetails,
+  ),
+  ...group(
+    [
+      'order_change.requested',
+      'order_change.confirmed',
+      'order_change.canceled',
       'return.requested',
       'return.approved',
       'return.received',

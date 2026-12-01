@@ -3555,6 +3555,8 @@
           "comments_staff_only": "Nur du und andere Mitarbeitende sehen Kommentare.",
           "delete_comment": "Kommentar löschen",
           "delete_comment_confirm": "Diesen Kommentar löschen?",
+          "edit_comment": "Kommentar bearbeiten",
+          "edited": "bearbeitet",
           "comment_deleted": "Kommentar gelöscht",
           "earlier_not_recorded": "Schritte vor Einführung des Verlaufs werden nicht angezeigt.",
           "show_details": "Details anzeigen",

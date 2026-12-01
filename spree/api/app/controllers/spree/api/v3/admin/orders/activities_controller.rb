@@ -9,6 +9,8 @@ module Spree
           class ActivitiesController < BaseController
             scoped_resource :orders
 
+            before_action :ensure_comment_author, only: [:update, :destroy]
+
             request_params :order_activity do |body|
               body.attribute :body, :string, required: true, description: 'The comment.'
             end
@@ -21,19 +23,15 @@ module Spree
               save_and_render(@resource, status: :created)
             end
 
-            # DELETE /api/v3/admin/orders/:order_id/activities/:id
-            #
-            # Only by whoever wrote it; the model refuses anything but a comment.
-            def destroy
-              if @resource.comment? && @resource.actor != current_actor
-                return render_error(code: ERROR_CODES[:access_denied], message: I18n.t('spree.order_activity_not_deletable'),
-                                    status: :forbidden)
-              end
-
-              super
-            end
-
             protected
+
+            # A comment is edited or deleted only by whoever wrote it.
+            def ensure_comment_author
+              return if !@resource.comment? || @resource.actor == current_actor
+
+              message = I18n.t(action_name == 'update' ? 'spree.order_activity_not_editable' : 'spree.order_activity_not_deletable')
+              render_error(code: ERROR_CODES[:access_denied], message: message, status: :forbidden)
+            end
 
             def model_class
               Spree::OrderActivity

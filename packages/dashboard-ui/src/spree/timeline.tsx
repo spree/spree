@@ -4,7 +4,8 @@ import { cn } from '../lib/utils'
 /**
  * A vertical history: a rail down the left, a marker on it per entry, the
  * entry's text beside it and its time on the right. Entries are grouped under
- * a date with `TimelineGroup`.
+ * a date with `TimelineGroup`; `TimelineCard` sets one apart across the rail,
+ * as a comment is.
  *
  *   <Timeline>
  *     <TimelineGroup label="June 13, 2023">
@@ -17,9 +18,9 @@ function Timeline({ className, ...props }: React.ComponentProps<'div'>) {
     <div
       data-slot="timeline"
       className={cn(
-        'relative flex flex-col gap-6 pb-2',
+        'relative flex flex-col gap-6 pb-2 pl-4',
         // The rail runs behind every marker, centred on the 1.5rem gutter.
-        'before:absolute before:top-0 before:bottom-0 before:left-3 before:w-0.5 before:-translate-x-1/2 before:bg-border',
+        'before:absolute before:top-0 before:bottom-0 before:left-7 before:w-0.5 before:-translate-x-1/2 before:bg-border',
         className,
       )}
       {...props}
@@ -78,4 +79,9 @@ function TimelineItem({
   )
 }
 
-export { Timeline, TimelineGroup, TimelineItem }
+/** An entry shown as a card across the rail rather than as a line on it. */
+function TimelineCard({ className, ...props }: React.ComponentProps<'li'>) {
+  return <li data-slot="timeline-card" className={cn('relative -ml-4', className)} {...props} />
+}
+
+export { Timeline, TimelineCard, TimelineGroup, TimelineItem }

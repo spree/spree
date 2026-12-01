@@ -10,7 +10,8 @@ module Spree
         # called the endpoint. See docs/plans/6.0-action-actors.md.
         class ActorSerializer < V3::BaseSerializer
           typelize type: [:string, enum: Spree::Actor::BUILT_IN_KINDS, enum_type_name: 'ActorKind'],
-                   label: [:string, nullable: true]
+                   label: [:string, nullable: true],
+                   avatar_url: [:string, nullable: true]
 
           # `admin_user` / `api_key`, never the Ruby class name.
           attribute :type do |actor|
@@ -20,6 +21,10 @@ module Spree
           # What a timeline shows: a person's name or email, a key's name.
           attribute :label do |actor|
             actor.actor_label
+          end
+
+          attribute :avatar_url do |actor|
+            image_url_for(actor.actor_avatar)
           end
         end
       end

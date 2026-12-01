@@ -3159,6 +3159,8 @@
           "comments_staff_only": "Solo tú y el resto del personal podéis ver los comentarios.",
           "delete_comment": "Eliminar comentario",
           "delete_comment_confirm": "¿Eliminar este comentario?",
+          "edit_comment": "Editar comentario",
+          "edited": "editado",
           "comment_deleted": "Comentario eliminado",
           "earlier_not_recorded": "No se muestran los pasos anteriores a la incorporación del historial.",
           "show_details": "Mostrar detalles",
