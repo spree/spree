@@ -117,8 +117,8 @@ Confirm CI is green on `origin/main` HEAD: `gh run list --branch main --limit 6`
    so its base image is published (`docs/plans/6.1-spree-base-image.md`).
    There is one base image per major, so a minor or patch release changes
    nothing here. The new entry names the major (`7`), the Ruby and Node
-   versions it runs on, and `main` as the ref in this repository and in
-   spree-starter. Point the previous major's entry at the branch that still
+   versions it runs on, and `main` as the ref in this repository. Point the
+   previous major's entry at the branch that still
    receives its releases, and update the base image tag in
    `docker/project/Dockerfile` to the new major; it is the file
    spree-starter ships.

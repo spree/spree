@@ -54,15 +54,31 @@ jobs:
         run: |
           commit() { git ls-remote "$1" "$2" | head -n 1 | cut -f 1; }
 
+          # The stock Spree the gate boots: the newest starter release of the
+          # major (prereleases skipped), because that is what the published
+          # stock image is built from. An unreleased commit on the starter's
+          # main must not stop a rebuild that delivers security fixes. A major
+          # with no release yet is booted from the starter's main.
+          starter=https://github.com/spree/spree-starter.git
+          starter_commit() {
+            local tag peeled
+            tag=$(git ls-remote --tags --refs "$starter" "v$1.*" | sed 's#.*refs/tags/##' \
+              | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)
+            if [ -z "$tag" ]; then commit "$starter" refs/heads/main; return; fi
+            # An annotated tag lists the commit it points at under ^{}.
+            peeled=$(commit "$starter" "refs/tags/$tag^{}")
+            if [ -n "$peeled" ]; then echo "$peeled"; else commit "$starter" "refs/tags/$tag"; fi
+          }
+
           lines=$(jq -c '.[]' docker/base/lines.json | while read -r line; do
             ref=$(jq -r .ref <<< "$line")
             if [ "refs/heads/$ref" = "$GITHUB_REF" ]; then sha=$GITHUB_SHA; else sha=$(commit origin "$ref"); fi
-            starter=$(commit https://github.com/spree/spree-starter.git "$(jq -r .starter_ref <<< "$line")")
-            if [ -z "$sha" ] || [ -z "$starter" ]; then
+            starter_sha=$(starter_commit "$(jq -r .line <<< "$line")")
+            if [ -z "$sha" ] || [ -z "$starter_sha" ]; then
               echo "::error::cannot resolve the refs of line $(jq -r .line <<< "$line")" >&2
               exit 1
             fi
-            jq -c --arg sha "$sha" --arg starter "$starter" '. + {sha: $sha, starter_sha: $starter}' <<< "$line"
+            jq -c --arg sha "$sha" --arg starter "$starter_sha" '. + {sha: $sha, starter_sha: $starter}' <<< "$line"
           done | jq -sc .)
 
           echo "lines=$lines" >> "$GITHUB_OUTPUT"

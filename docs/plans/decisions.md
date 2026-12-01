@@ -7260,3 +7260,13 @@ A session payment's `response_code` stays its Adyen session id, and the PSP refe
 **Consequences:** A base fix lands once, on `main`; twice once `main` is on the next major. The Ruby minor and the Node major are fixed for the whole major. The gate boots only the newest stock Spree, so older minors of a major rely on the image contract. No project loses patches because a newer minor shipped.
 
 **Plan:** `6.1-spree-base-image.md`, `6.1-cli-inside-the-container.md`.
+
+## 2026-12-01 — The base image gate boots the newest starter release, not the starter's `main`
+
+**Context:** The gate built the stock app from `spree/spree-starter` `main`. On 2026-12-01 that branch scheduled two jobs that exist only in Spree 6.1 while it locked Spree 6.0.7, so the app exited seconds after boot and the base image build failed for a reason outside the base. The weekly rebuild would have failed the same way and delivered no security fixes.
+
+**Decision:** The gate boots the newest starter release of the major (`v6.*`, prereleases skipped), the source the published stock image is built from. A major with no release yet is booted from the starter's `main`. `docker/base/lines.json` no longer names a starter ref. The gate also checks that the app is still up half a minute after its first healthy answer.
+
+**Consequences:** A broken commit on the starter's `main` cannot stop a base rebuild. A starter change is first booted on a new base when the starter is released, not when it is merged.
+
+**Plan:** `6.1-spree-base-image.md`.
