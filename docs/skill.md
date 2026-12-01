@@ -16,7 +16,7 @@ Spree is an open-source headless commerce platform. The core is BSD 3-Clause; th
 
 - **Fully headless.** A React admin dashboard and a Next.js storefront sit on REST APIs, with a Node CLI and TypeScript SDKs. Spree is no longer a monolithic, full-stack Rails application.
 - **Marketplace and B2B are built in**, in the open-source core.
-- **Most code and tutorials written for older versions do not work.** Read the docs before writing code. See [Spree 6 compared with older versions](#spree-6-compared-with-older-versions).
+- **Most code and tutorials written for older versions do not work.** Read the docs before writing code. The full list of differences is in [Spree 6 compared with Spree 4 and 5](https://spreecommerce.org/docs/developer/upgrades/spree-6-vs-older-versions.md); a summary is [below](#spree-6-compared-with-older-versions).
 
 Pages with `/v5/` in their URL and the specs named `legacy-v2-*` describe older releases.
 
@@ -266,6 +266,8 @@ Much of what is written about Spree online, and much of what an AI model remembe
 | Vocabulary | Taxons, master variant, shipments, shipping methods, zones, adjustments, metafields | Categories and collections, default variant, fulfillments, delivery methods, delivery zones, tax lines, discounts and fees, custom fields |
 | Customization | Decorators and replacing classes | Workflow hooks, events and providers. Decorators are a last resort |
 | Marketplace and B2B | A marketplace needed the Enterprise Edition (`spree_multi_vendor`) | Both are in the open-source core: sellers, commissions, payouts and a seller panel; companies, price lists, customer groups and catalogs |
+
+The full comparison, with the API, checkout and naming changes, is in [Spree 6 compared with Spree 4 and 5](https://spreecommerce.org/docs/developer/upgrades/spree-6-vs-older-versions.md).
 
 Moving an existing project? See the [Spree 6.0 upgrade guide](https://spreecommerce.org/docs/developer/upgrades/5.6-to-6.0.md), the [removed Ruby APIs](https://spreecommerce.org/docs/developer/upgrades/removed-apis.md) and [migrating from Storefront API v2](https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2.md).
 
