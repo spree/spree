@@ -1,16 +1,14 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import * as p from '@clack/prompts'
-import { type Command, Option } from 'commander'
+import type { Command } from 'commander'
 import pc from 'picocolors'
 import { detectProject, findApiDir } from '../context.js'
 import { dockerCompose, prepareDatabase } from '../docker.js'
 import {
   type CarryOver,
   CarryOverError,
-  type CarryOverOptions,
   carryOverDatabase,
-  type DataChoice,
   DEVELOPMENT_DATABASE,
 } from '../lib/carry-over-database.js'
 
@@ -27,66 +25,19 @@ export function registerEjectCommand(program: Command) {
   program
     .command('eject')
     .description('Switch to the dev compose: bind-mount the backend source with hot reload')
-    .addOption(
-      new Option(
-        '--copy-data',
-        'copy your current data to the development database, without asking',
-      ).conflicts('fresh'),
+    .option(
+      '--fresh',
+      'do not copy your current data: start with a new, empty development database',
     )
-    .option('--fresh', 'start with a new, empty development database, without asking')
-    .action(async (flags: { copyData?: boolean; fresh?: boolean }) => {
+    .action(async (flags: { fresh?: boolean }) => {
       try {
-        await ejectProject(detectProject().projectDir, {
-          data: flags.fresh ? 'fresh' : flags.copyData ? 'copy' : 'ask',
-        })
+        await ejectProject(detectProject().projectDir, { fresh: Boolean(flags.fresh) })
       } catch (error) {
         if (!(error instanceof CarryOverError)) throw error
         console.error(`\n${pc.red('Error:')} ${error.message}\n`)
         process.exit(1)
       }
     })
-}
-
-/** `ask` lets the developer choose, when there is data to copy and a terminal to ask in. */
-export type EjectData = DataChoice | 'ask'
-
-/**
- * Ask in a terminal; copy where there is nobody to ask. Copying is the choice
- * that leaves a script or an agent with a project that still works: the
- * admin account and the API keys are in that data.
- */
-function askOrCopy(): CarryOverOptions['data'] {
-  return process.stdin.isTTY ? askWhatToDoWithData : copyUnasked
-}
-
-async function copyUnasked(): Promise<DataChoice> {
-  console.log(
-    `There is no terminal to ask in, so your current data is copied. To start from scratch, run ${pc.bold('spree eject --fresh')} instead.\n`,
-  )
-  return 'copy'
-}
-
-async function askWhatToDoWithData(source: string): Promise<DataChoice> {
-  const answer = await p.select<DataChoice>({
-    message: `The ejected project uses a new database, ${DEVELOPMENT_DATABASE}. What should it start with?`,
-    options: [
-      {
-        value: 'copy',
-        label: 'Copy my current data',
-        hint: `the admin account, products, orders, settings and API keys; ${source} stays untouched`,
-      },
-      {
-        value: 'fresh',
-        label: 'Start from scratch',
-        hint: `a new, empty database; ${source} stays untouched`,
-      },
-    ],
-  })
-  if (p.isCancel(answer)) {
-    p.cancel('Nothing was ejected.')
-    process.exit(0)
-  }
-  return answer
 }
 
 /**
@@ -96,7 +47,7 @@ async function askWhatToDoWithData(source: string): Promise<DataChoice> {
  */
 export async function ejectProject(
   projectDir: string,
-  { data = 'ask' }: { data?: EjectData } = {},
+  { fresh = false }: { fresh?: boolean } = {},
 ): Promise<void> {
   const apiDir = findApiDir(projectDir)
   const apiPath = path.join(projectDir, apiDir)
@@ -145,10 +96,7 @@ export async function ejectProject(
   // is swapped only once they succeed: the swapped file is what marks a
   // project ejected, so an interrupted eject still reads as prebuilt and
   // the next command that needs it ejects again.
-  const carryOver = await carryOverDatabase(projectDir, {
-    apiPath,
-    data: data === 'ask' ? askOrCopy() : data,
-  })
+  const carryOver = await carryOverDatabase(projectDir, { apiPath, fresh })
 
   console.log(`${pc.bold('Preparing the development database...')}\n`)
   await prepareDatabase(projectDir, { stdio: 'inherit', composeFile: DEV_COMPOSE })

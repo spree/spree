@@ -1,7 +1,6 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { isCancel, select } from '@clack/prompts'
 import { Command } from 'commander'
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest'
 import { registerEjectCommand } from '../src/commands/eject'
@@ -41,14 +40,6 @@ vi.mock('../src/context', () => ({
     ['server', 'backend'].find((name) => fs.existsSync(path.join(dir, name))) ?? 'server',
 }))
 
-// Only the question is replaced; the closing note still prints for real.
-vi.mock('@clack/prompts', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@clack/prompts')>()),
-  select: vi.fn(),
-  isCancel: vi.fn(() => false),
-  cancel: vi.fn(),
-}))
-
 vi.mock('../src/docker', () => ({
   dockerCompose: vi.fn().mockResolvedValue(undefined),
   prepareDatabase: vi.fn().mockResolvedValue(undefined),
@@ -68,15 +59,8 @@ function makeProject(devComposeContent: string, apiDir = 'server'): string {
   return dir
 }
 
-const originalIsTTY = process.stdin.isTTY
-
-function setTTY(value: boolean): void {
-  Object.defineProperty(process.stdin, 'isTTY', { value, configurable: true })
-}
-
 async function runEject(...flags: string[]): Promise<void> {
-  // Throw on a usage error instead of exiting the test run.
-  const program = new Command().exitOverride().configureOutput({ writeErr: () => {} })
+  const program = new Command()
   registerEjectCommand(program)
   await program.parseAsync(['eject', ...flags], { from: 'user' })
 }
@@ -87,7 +71,6 @@ describe('spree eject', () => {
   })
 
   afterEach(() => {
-    setTTY(originalIsTTY)
     if (projectDir) {
       fs.rmSync(projectDir, { recursive: true, force: true })
       projectDir = ''
@@ -172,76 +155,22 @@ describe('spree eject', () => {
 
     expect(carryOverDatabase).toHaveBeenCalledWith(projectDir, {
       apiPath: path.join(projectDir, 'server'),
-      data: expect.any(Function),
+      fresh: false,
     })
     expect(vi.mocked(carryOverDatabase).mock.invocationCallOrder[0]).toBeLessThan(
       (prepareDatabase as Mock).mock.invocationCallOrder[0],
     )
   })
 
-  it.each([
-    ['--fresh', 'fresh'],
-    ['--copy-data', 'copy'],
-  ])('takes %s as the answer, without asking', async (flag, data) => {
+  it('passes --fresh through, to start with an empty database', async () => {
     projectDir = makeProject(COMPOSE_DEV_FIXED)
 
-    await runEject(flag)
+    await runEject('--fresh')
 
-    expect(carryOverDatabase).toHaveBeenCalledWith(projectDir, expect.objectContaining({ data }))
-    expect(select).not.toHaveBeenCalled()
-  })
-
-  it('refuses --fresh together with --copy-data', async () => {
-    projectDir = makeProject(COMPOSE_DEV_FIXED)
-
-    await expect(runEject('--fresh', '--copy-data')).rejects.toThrow(/cannot be used with/)
-
-    expect(carryOverDatabase).not.toHaveBeenCalled()
-  })
-
-  describe('with data that can be copied and no flag', () => {
-    // What the copy step calls once it has found data worth asking about.
-    async function choice(): Promise<unknown> {
-      projectDir = makeProject(COMPOSE_DEV_FIXED)
-      await runEject()
-      const { data } = vi.mocked(carryOverDatabase).mock.calls[0][1]
-      return (data as (source: string) => Promise<unknown>)('spree_production')
-    }
-
-    it.each(['copy', 'fresh'] as const)('asks in a terminal and takes "%s"', async (answer) => {
-      setTTY(true)
-      vi.mocked(select).mockResolvedValueOnce(answer)
-
-      await expect(choice()).resolves.toBe(answer)
-
-      const { options } = vi.mocked(select).mock.calls[0][0]
-      expect(options.map((option) => option.value)).toEqual(['copy', 'fresh'])
-    })
-
-    it('ejects nothing when the question is cancelled', async () => {
-      setTTY(true)
-      vi.mocked(select).mockResolvedValueOnce(Symbol('cancel'))
-      vi.mocked(isCancel).mockReturnValueOnce(true)
-      const exit = vi.spyOn(process, 'exit').mockImplementation(((code?: number) => {
-        throw new Error(`process.exit(${code})`)
-      }) as never)
-
-      await expect(choice()).rejects.toThrow('process.exit(0)')
-
-      exit.mockRestore()
-    })
-
-    // A script or an agent is left with a project that still works.
-    it('copies without asking when there is no terminal, and says so', async () => {
-      setTTY(false)
-      const log = vi.spyOn(console, 'log').mockImplementation(() => {})
-
-      await expect(choice()).resolves.toBe('copy')
-
-      expect(select).not.toHaveBeenCalled()
-      expect(log.mock.calls.flat().join('\n')).toContain('spree eject --fresh')
-      log.mockRestore()
-    })
+    expect(carryOverDatabase).toHaveBeenCalledWith(
+      projectDir,
+      expect.objectContaining({ fresh: true }),
+    )
   })
 
   it.each([

@@ -31,8 +31,8 @@ export async function ejectFirst(
     [
       `This project runs the prebuilt Spree image, which does not load code or gems from ./${apiDir}.`,
       `${task} needs the project ejected first. Ejecting builds the Rails app from ./${apiDir}`,
-      'with live reloading. The first build takes a few minutes. You are then asked whether to copy',
-      'your current data to the new development database or start from scratch. Agreeing up front copies it.',
+      'with live reloading. The first build takes a few minutes. Your current data is copied',
+      'to the new development database, unless one is left from an earlier eject: that one is kept.',
       'Eject now?',
     ].join('\n'),
     yes,
@@ -40,8 +40,7 @@ export async function ejectFirst(
   )
 
   try {
-    // `--yes` agreed up front, so nothing more is asked: the data is copied.
-    await ejectProject(projectDir, { data: yes ? 'copy' : 'ask' })
+    await ejectProject(projectDir)
   } catch (error) {
     if (error instanceof CarryOverError) {
       p.cancel(`${error.message}\nThen run this command again.`)

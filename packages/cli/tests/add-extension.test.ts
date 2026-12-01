@@ -207,7 +207,7 @@ describe('addExtension', () => {
 
     await addExtension(ctx(), EXTENSIONS.klaviyo, { yes: true })
 
-    expect(ejectProject).toHaveBeenCalledWith(projectDir, { data: 'copy' })
+    expect(ejectProject).toHaveBeenCalledWith(projectDir)
     expect(commands()).toEqual([['bin/rails', 'spree:install:migrations', 'db:migrate']])
   })
 
@@ -227,7 +227,7 @@ describe('addExtension', () => {
 
     await addExtension(ctx(), EXTENSIONS.klaviyo, { yes: true })
 
-    expect(ejectProject).toHaveBeenCalledWith(projectDir, { data: 'copy' })
+    expect(ejectProject).toHaveBeenCalledWith(projectDir)
     expect(commands()[0]).toEqual(['bundle', 'add', 'spree_klaviyo'])
   })
 
