@@ -222,15 +222,17 @@ module Spree
     end
 
     # Whether a payment session on this cart may be taking money right now:
-    # one the gateway is collecting (+pending+ and not yet expired) or has
-    # accepted (+processing+ or +completed+). A failed, canceled or expired
-    # session is not, so an abandoned payment does not freeze the cart.
+    # one the gateway is still collecting (+pending+ and not yet expired), or
+    # one whose money the cart still holds (see +payment_session_settled?+).
+    # A failed, canceled or expired session is not, so an abandoned payment
+    # does not freeze the cart, and neither does an accepted one whose
+    # payment was voided.
     #
     # @return [Boolean]
     def payment_session_in_flight?
       return false unless persisted?
 
-      payment_sessions.not_expired.exists?(status: %w[pending processing completed]) ||
+      payment_sessions.not_expired.exists?(status: 'pending') ||
         payment_session_settled?
     end
 
