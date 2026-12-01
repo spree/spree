@@ -5,6 +5,26 @@ RSpec.describe SpreeStripe::Gateway do
   let(:gateway) { create(:stripe_gateway, store: store) }
   let(:amount) { 100 }
 
+  describe '#can_void?' do
+    it 'is false for a completed payment, which Stripe cannot cancel' do
+      expect(gateway.can_void?(build_stubbed(:payment, status: 'completed'))).to be false
+    end
+
+    it 'is true for an authorized payment' do
+      expect(gateway.can_void?(build_stubbed(:payment, status: 'pending'))).to be true
+    end
+  end
+
+  describe '#cancel_voids?' do
+    it 'is false for a completed payment, which is refunded or kept rather than voided' do
+      expect(gateway.cancel_voids?(build_stubbed(:payment, status: 'completed'))).to be false
+    end
+
+    it 'is true for an authorized payment' do
+      expect(gateway.cancel_voids?(build_stubbed(:payment, status: 'pending'))).to be true
+    end
+  end
+
   describe '#payment_intent_accepted?' do
     subject { gateway.payment_intent_accepted?(stripe_payment_intent) }
 
@@ -241,7 +261,13 @@ RSpec.describe SpreeStripe::Gateway do
     subject { gateway.webhook_url }
 
     it 'returns the core payment webhook url' do
-      expect(subject).to eq("#{store.url_or_custom_domain}/api/v3/webhooks/payments/#{gateway.prefixed_id}")
+      expect(subject).to eq("#{store.formatted_url_or_custom_domain}/api/v3/webhooks/payments/#{gateway.prefixed_id}")
+    end
+
+    it 'is an absolute url when the store url is a bare host' do
+      store.update!(url: 'shop.example.com')
+
+      expect(URI.parse(subject).scheme).to be_present
     end
   end
 
@@ -439,6 +465,15 @@ RSpec.describe SpreeStripe::Gateway do
         end
       end
 
+      it 'keeps the payment completed, with the refund recorded, when an order is canceled' do
+        VCR.use_cassette('create_refund') do
+          payment.cancel!(refund: true)
+
+          expect(payment.reload).to be_completed
+          expect(payment.refunds.sum(:amount)).to eq(10.0)
+        end
+      end
+
       # Stripe cannot void a drawn charge, so it refunds on cancellation — but
       # an operator who asked to keep the money must not have it sent back
       # anyway.
@@ -450,6 +485,12 @@ RSpec.describe SpreeStripe::Gateway do
 
           expect(subject.success?).to be true
           expect(subject.authorization).to eq(payment_intent_id)
+        end
+
+        it 'keeps the payment completed' do
+          payment.cancel!(refund: false)
+
+          expect(payment.reload).to be_completed
         end
       end
 
@@ -717,10 +758,62 @@ RSpec.describe SpreeStripe::Gateway do
 
     context 'when the payment has no payment intent' do
       let(:payment_intent_id) { nil }
+      let!(:credit_card) { create(:credit_card, gateway_payment_profile_id: nil, payment_method: gateway) }
 
       it 'returns failure' do
         expect(subject.success?).to be(false)
         expect(subject.message).to eq('Payment is missing a payment intent')
+      end
+    end
+
+    context 'when a saved card has no payment intent' do
+      let(:payment_intent_id) { nil }
+      let(:new_intent_id) { 'pi_off_session' }
+      let(:unconfirmed_intent) do
+        Stripe::StripeObject.construct_from(id: new_intent_id, status: 'requires_confirmation', capture_method: 'automatic')
+      end
+      let(:confirmed_intent) do
+        Stripe::StripeObject.construct_from(id: new_intent_id, status: 'succeeded', capture_method: 'automatic')
+      end
+
+      before do
+        allow(gateway).to receive(:create_payment_intent).with(
+          anything,
+          payment.owner,
+          payment_method_id: payment_method_id,
+          customer_profile_id: credit_card.gateway_customer_profile_id
+        ).and_return(Spree::PaymentResponse.new(true, nil, {}, authorization: new_intent_id))
+        allow(gateway).to receive(:retrieve_payment_intent).with(new_intent_id).and_return(unconfirmed_intent)
+      end
+
+      it 'stores the unconfirmed intent and confirms it off-session' do
+        expect(gateway).to receive(:confirm_payment_intent).with(
+          new_intent_id, payment_method_id: payment_method_id, off_session: true
+        ).and_return(confirmed_intent)
+
+        expect(subject.success?).to be(true)
+        expect(payment.reload.response_code).to eq(new_intent_id)
+      end
+
+      it 'confirms the same intent after a decline' do
+        attempts = 0
+        allow(gateway).to receive(:confirm_payment_intent).with(
+          new_intent_id, payment_method_id: payment_method_id, off_session: true
+        ) do
+          attempts += 1
+          raise Spree::Core::GatewayError, 'Your card has insufficient funds.' if attempts == 1
+
+          confirmed_intent
+        end
+
+        expect(subject.success?).to be(false)
+        expect(payment.reload.response_code).to eq(new_intent_id)
+
+        retry_result = gateway.purchase(amount_in_cents, credit_card, gateway_options)
+
+        expect(retry_result.success?).to be(true)
+        expect(gateway).to have_received(:create_payment_intent).once
+        expect(attempts).to eq(2)
       end
     end
   end
@@ -1236,6 +1329,90 @@ RSpec.describe SpreeStripe::Gateway do
       keys = described_class.serialized_preference_schema.map { |field| field[:key] }
 
       expect(keys).to contain_exactly(:publishable_key, :secret_key)
+    end
+  end
+
+  describe 'the publishable key' do
+    it 'is public, so the storefront can load Stripe.js with this account' do
+      expect(gateway.public_preferences).to eq(publishable_key: gateway.preferred_publishable_key)
+      expect(gateway.serialized_preferences.with_indifferent_access[:publishable_key]).to eq(gateway.preferred_publishable_key)
+    end
+
+    # Before 6.1 the key was stored with the secrets.
+    it 'is read from the secrets until the next save moves it across' do
+      gateway.update_columns(preferences: gateway.preferences.except('publishable_key'),
+                             secret_preferences: { 'secret_key' => 'sk_test_1', 'publishable_key' => 'pk_test_legacy' })
+      legacy = described_class.find(gateway.id)
+
+      expect(legacy.preferred_publishable_key).to eq('pk_test_legacy')
+      expect(legacy.serialized_preferences.with_indifferent_access[:publishable_key]).to eq('pk_test_legacy')
+
+      legacy.save!
+      legacy.reload
+      expect(legacy.preferences['publishable_key']).to eq('pk_test_legacy')
+      expect(legacy.secret_preferences).not_to have_key('publishable_key')
+      expect(legacy.preferred_secret_key).to eq('sk_test_1')
+    end
+
+    it 'is not brought back from the secrets once cleared' do
+      gateway.update_columns(preferences: gateway.preferences.except('publishable_key'),
+                             secret_preferences: { 'secret_key' => 'sk_test_1', 'publishable_key' => 'pk_test_legacy' })
+      legacy = described_class.find(gateway.id)
+      legacy.assign_preferences({ 'publishable_key' => '' })
+
+      expect(legacy).not_to be_valid
+      expect(legacy.errors[:preferred_publishable_key]).to be_present
+    end
+  end
+
+  describe 'running two accounts' do
+    let!(:gateway) { create(:stripe_gateway, store: store, name: 'Stripe US') }
+
+    it 'allows a second active account while sellers are not paid through Connect' do
+      expect(build(:stripe_gateway, store: store, name: 'Stripe EU')).to be_valid
+    end
+
+    context 'while sellers are paid through Stripe Connect' do
+      let(:connect_store) { create(:store) }
+      let!(:gateway) { create(:stripe_gateway, store: connect_store, name: 'Stripe US') }
+
+      before { connect_store.update!(preferred_payout_provider: 'SpreeStripe::PayoutProvider') }
+
+      it 'refuses to activate a second account, naming the active one' do
+        second = build(:stripe_gateway, store: connect_store, name: 'Stripe EU')
+
+        expect(second).not_to be_valid
+        expect(second.errors.full_messages.join).to include('Stripe US')
+        expect(build(:stripe_gateway, store: connect_store, name: 'Stripe EU', active: false)).to be_valid
+      end
+
+      it 'refuses to reactivate a second account' do
+        second = create(:stripe_gateway, store: connect_store, name: 'Stripe EU', active: false)
+
+        expect(second.update(active: true)).to be(false)
+      end
+
+      it 'refuses to move an active account into the store' do
+        other_store_account = create(:stripe_gateway, store: create(:store), name: 'Stripe Other')
+
+        expect(other_store_account.update(store: connect_store)).to be(false)
+      end
+
+      it 'still saves an account that was already active beside another' do
+        second = create(:stripe_gateway, store: connect_store, name: 'Stripe EU', active: false)
+        second.update_columns(active: true)
+
+        expect(gateway.reload.update(name: 'Stripe US (renamed)')).to be(true)
+      end
+
+      it 'stops the store switching to Connect while two accounts are active' do
+        connect_store.update!(preferred_payout_provider: nil)
+        create(:stripe_gateway, store: connect_store, name: 'Stripe EU')
+
+        connect_store.preferred_payout_provider = 'SpreeStripe::PayoutProvider'
+        expect(connect_store).not_to be_valid
+        expect(connect_store.errors[:preferred_payout_provider]).to be_present
+      end
     end
   end
 end

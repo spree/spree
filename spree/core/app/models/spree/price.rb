@@ -67,6 +67,9 @@ module Spree
     scope :non_zero, -> { where.not(amount: [nil, 0]) }
     scope :discounted, -> { where('compare_at_amount > amount') }
     scope :base_prices, -> { where(price_list_id: nil) }
+    # Base prices with an amount: what puts a product on sale to everyone in a
+    # currency (docs/plans/6.0-volume-pricing.md).
+    scope :listing, -> { base_prices.where.not(amount: nil) }
     # A variant's rungs above its ordinary price on a list.
     scope :breaks, -> { where.not(min_quantity: 1) }
     scope :for_price_list, ->(price_list) { where(price_list_id: price_list) }
@@ -85,6 +88,7 @@ module Spree
     self.whitelisted_ransackable_attributes = %w[amount compare_at_amount currency min_quantity price_list_id variant_id]
     self.whitelisted_ransackable_associations = %w[variant price_list]
     self.whitelisted_ransackable_scopes = %i[search]
+    self.ransackable_scope_types = { 'search' => 'text' }
 
     # Free-text search delegated to `Spree::Variant.search` (SKU + product
     # name + option-value presentation), wrapped in a subquery so that
@@ -99,7 +103,7 @@ module Spree
 
     attribute :eligible_for_collection_matching, :boolean, default: false
     before_validation -> { self.eligible_for_collection_matching = new_record? ? discounted? : discounted? != was_discounted? }
-    after_commit -> { variant&.product&.auto_match_collections }, if: -> { eligible_for_collection_matching? }
+    after_commit :auto_match_product_collections
 
     def money
       Spree::Money.new(amount || 0, currency: currency.upcase)
@@ -134,27 +138,38 @@ module Spree
     alias_attribute :price, :amount
     alias_attribute :compare_at_price, :compare_at_amount
 
-    # @deprecated Prices are charged as entered for every buyer since 6.0. Use {#price}; removed in 6.1.
+    # @deprecated Prices are charged as entered for every buyer since 6.0. Use {#price}; removed in 6.3.
     def price_including_vat_for(_price_options = {})
-      Spree::Deprecation.warn('Spree::Price#price_including_vat_for is deprecated and will be removed in Spree 6.1. Prices are charged as entered; use #price instead.')
+      Spree::Deprecation.warn(
+        'Spree::Price#price_including_vat_for is deprecated and will be removed in Spree 6.3. Prices are charged as entered; use #price instead.'
+      )
       price
     end
 
-    # @deprecated Use {#compare_at_price}; removed in 6.1.
+    # @deprecated Use {#compare_at_price}; removed in 6.3.
     def compare_at_price_including_vat_for(_price_options = {})
-      Spree::Deprecation.warn('Spree::Price#compare_at_price_including_vat_for is deprecated and will be removed in Spree 6.1. Prices are charged as entered; use #compare_at_price instead.')
+      Spree::Deprecation.warn(
+        'Spree::Price#compare_at_price_including_vat_for is deprecated and will be removed in Spree 6.3. ' \
+        'Prices are charged as entered; use #compare_at_price instead.'
+      )
       compare_at_price
     end
 
-    # @deprecated Use {#display_price}; removed in 6.1.
+    # @deprecated Use {#display_price}; removed in 6.3.
     def display_price_including_vat_for(_price_options = {})
-      Spree::Deprecation.warn('Spree::Price#display_price_including_vat_for is deprecated and will be removed in Spree 6.1. Prices are charged as entered; use #display_price instead.')
+      Spree::Deprecation.warn(
+        'Spree::Price#display_price_including_vat_for is deprecated and will be removed in Spree 6.3. ' \
+        'Prices are charged as entered; use #display_price instead.'
+      )
       display_price
     end
 
-    # @deprecated Use {#display_compare_at_price}; removed in 6.1.
+    # @deprecated Use {#display_compare_at_price}; removed in 6.3.
     def display_compare_at_price_including_vat_for(_price_options = {})
-      Spree::Deprecation.warn('Spree::Price#display_compare_at_price_including_vat_for is deprecated and will be removed in Spree 6.1. Prices are charged as entered; use #display_compare_at_price instead.')
+      Spree::Deprecation.warn(
+        'Spree::Price#display_compare_at_price_including_vat_for is deprecated and will be removed in Spree 6.3. ' \
+        'Prices are charged as entered; use #display_compare_at_price instead.'
+      )
       display_compare_at_price
     end
 
@@ -240,6 +255,17 @@ module Spree
     end
 
     private
+
+    # A sale flip counts on any row; an amount or currency only on a base
+    # price, which is what price rules read. A row moved onto or off a price
+    # list was or became a base price.
+    def auto_match_product_collections
+      base_price_changed = saved_change_to_price_list_id? ||
+                           (price_list_id.nil? && (destroyed? || saved_change_to_amount? || saved_change_to_currency?))
+      return unless eligible_for_collection_matching? || base_price_changed
+
+      variant&.product&.auto_match_collections(changed: [:prices])
+    end
 
     # Base prices are what a shopper is quoted on a product page, and a
     # quantity-dependent shop price would make every PDP quantity-dependent —

@@ -21,9 +21,15 @@ module Spree
 
     has_many :fulfillments, class_name: 'Spree::Fulfillment'
     has_many :shipments, class_name: 'Spree::Fulfillment', foreign_key: :stock_location_id, deprecated: true
-    has_many :stock_levels, class_name: 'Spree::StockLevel', dependent: :delete_all, inverse_of: :stock_location
+    # Not `dependent: :delete_all`: the levels are soft-deleted with it by
+    # `soft_delete_stock_levels`, never removed, because the stock movements
+    # written at them outlive the shelf.
+    has_many :stock_levels, class_name: 'Spree::StockLevel', dependent: nil, inverse_of: :stock_location
     has_many :variants, through: :stock_levels
-    has_many :stock_movements, through: :stock_levels
+    # The ledger outlives the shelf: a deleted location's movements are still
+    # read through its soft-deleted levels.
+    has_many :stock_levels_with_deleted, -> { with_deleted }, class_name: 'Spree::StockLevel', dependent: nil, inverse_of: false
+    has_many :stock_movements, through: :stock_levels_with_deleted, source: :stock_movements
 
     has_iso_geography
 
@@ -64,6 +70,7 @@ module Spree
     after_create :create_stock_levels, if: :propagate_all_variants?
     after_save :ensure_one_default
     after_update :conditional_touch_records
+    after_destroy :soft_delete_stock_levels
 
     delegate :name, :iso3, :iso_name, to: :country, prefix: true, allow_nil: true
 
@@ -96,27 +103,31 @@ module Spree
       stock_levels.exists?(variant: variant)
     end
 
-    # @deprecated Use {#stock_levels}; removed in 6.1.
+    # @deprecated Use {#stock_levels}; removed in 6.3.
     def stock_items
-      Spree::Deprecation.warn('Spree::StockLocation#stock_items is deprecated and will be removed in Spree 6.1. Use #stock_levels instead.')
+      Spree::Deprecation.warn('Spree::StockLocation#stock_items is deprecated and will be removed in Spree 6.3. Use #stock_levels instead.')
       stock_levels
     end
 
-    # @deprecated Use {#stock_level}; removed in 6.1.
+    # @deprecated Use {#stock_level}; removed in 6.3.
     def stock_item(variant_id)
-      Spree::Deprecation.warn('Spree::StockLocation#stock_item is deprecated and will be removed in Spree 6.1. Use #stock_level instead.')
+      Spree::Deprecation.warn('Spree::StockLocation#stock_item is deprecated and will be removed in Spree 6.3. Use #stock_level instead.')
       stock_level(variant_id)
     end
 
-    # @deprecated Use {#set_up_stock_level}; removed in 6.1.
+    # @deprecated Use {#set_up_stock_level}; removed in 6.3.
     def set_up_stock_item(variant)
-      Spree::Deprecation.warn('Spree::StockLocation#set_up_stock_item is deprecated and will be removed in Spree 6.1. Use #set_up_stock_level instead.')
+      Spree::Deprecation.warn(
+        'Spree::StockLocation#set_up_stock_item is deprecated and will be removed in Spree 6.3. Use #set_up_stock_level instead.'
+      )
       set_up_stock_level(variant)
     end
 
-    # @deprecated Use {#stock_level_or_create}; removed in 6.1.
+    # @deprecated Use {#stock_level_or_create}; removed in 6.3.
     def stock_item_or_create(variant_or_variant_id)
-      Spree::Deprecation.warn('Spree::StockLocation#stock_item_or_create is deprecated and will be removed in Spree 6.1. Use #stock_level_or_create instead.')
+      Spree::Deprecation.warn(
+        'Spree::StockLocation#stock_item_or_create is deprecated and will be removed in Spree 6.3. Use #stock_level_or_create instead.'
+      )
       stock_level_or_create(variant_or_variant_id)
     end
 
@@ -162,8 +173,10 @@ module Spree
     # @param unit_cost [BigDecimal, nil] what each unit landed at, when the
     #   goods were bought. Recorded on the movement so a rolling average cost
     #   has a ledger to read; null for stock the merchant already owned.
-    def restock(variant, quantity, cause = nil, unit_cost: nil)
-      move(variant, quantity, kind: 'received', cause: cause, unit_cost: unit_cost)
+    # @param stock_level [Spree::StockLevel, nil] the variant's level here, when
+    #   the caller loaded it already
+    def restock(variant, quantity, cause = nil, unit_cost: nil, stock_level: nil)
+      move(variant, quantity, kind: 'received', cause: cause, unit_cost: unit_cost, stock_level: stock_level)
     end
 
     # Goods left.
@@ -318,6 +331,18 @@ module Spree
       siblings = self.class.owned_by(store_id: store_id, seller_id: seller_id).where.not(id: id)
       siblings.where(default: true).update_all(default: false)
       siblings.update_all(updated_at: Time.current)
+    end
+
+    # In bulk, as the hard delete it replaces was: a location can hold a level
+    # for every variant in the catalog. The variant ids are read while the
+    # levels still reach them; the levels are then hidden before the variants
+    # are touched, the same level-then-variant lock order stock writes take,
+    # and cached availability drops this shelf.
+    def soft_delete_stock_levels
+      deleted_at = Time.current
+      variant_ids = stock_levels.pluck(:variant_id)
+      stock_levels.update_all(deleted_at: deleted_at, updated_at: deleted_at)
+      Spree::Variant.where(id: variant_ids).update_all(updated_at: deleted_at)
     end
 
     def conditional_touch_records

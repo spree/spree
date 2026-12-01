@@ -16,11 +16,8 @@ import {
   Badge,
   Button,
   Card,
-  CardAction,
   CardContent,
   CardFooter,
-  CardHeader,
-  CardTitle,
   Dialog,
   DialogBody,
   DialogContent,
@@ -45,6 +42,10 @@ import {
   type PostSaleUnit,
   QuantityPicker,
   RelativeTime,
+  Section,
+  SectionActions,
+  SectionHeader,
+  SectionTitle,
   Select,
   SelectContent,
   SelectItem,
@@ -70,11 +71,13 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useFulfillmentActions } from '../../../hooks/use-fulfillments'
 import { printPackingSlip } from '../../../lib/packing-slip'
+import { useProductLink } from '../variant-link'
 import { FulfillmentDeliveries } from './fulfillment-deliveries'
 import { FulfillmentDeliveryDialog } from './fulfillment-delivery-dialog'
 import { FulfillmentEditDialog } from './fulfillment-edit-dialog'
 import { FulfillmentFulfillForm } from './fulfillment-fulfill-form'
 import { FulfillmentLabelUploadDialog } from './fulfillment-label-upload-dialog'
+import { FulfillmentMarkDeliveredDialog } from './fulfillment-mark-delivered-dialog'
 import { LineItemPriceSource } from './line-item-price-source'
 import { ShippingDocuments } from './shipping-documents'
 import { ShippingLabelRow } from './shipping-label-row'
@@ -361,7 +364,7 @@ function CreateFulfillmentDialog({
         <DialogBody>
           <FieldGroup>
             {error && (
-              <p className="text-sm text-destructive" role="alert">
+              <p className="text-base text-destructive" role="alert">
                 {error}
               </p>
             )}
@@ -418,8 +421,12 @@ const CAN_CANCEL = subsetOf(FULFILLMENT_STATUSES, ['unfulfilled'])
 const CAN_EDIT = subsetOf(FULFILLMENT_STATUSES, ['unfulfilled'])
 // Receipt is confirmed after handover, never before.
 const CAN_MARK_DELIVERED = subsetOf(FULFILLMENT_STATUSES, ['fulfilled'])
+// Collected in store or downloaded: the customer gets no delivered email.
+// Mirrors FulfillmentEmailSubscriber::NO_DELIVERED_EMAIL_TYPES in spree_emails.
+const NO_DELIVERED_EMAIL = ['pickup', 'digital']
 
 function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Fulfillment }) {
+  const productLink = useProductLink()
   const { t } = useTranslation()
   const moneyLocale = useMoneyLocale()
   const confirm = useConfirm()
@@ -432,6 +439,7 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
   const [deliveryOpen, setDeliveryOpen] = useState(false)
   const [editingDelivery, setEditingDelivery] = useState<Delivery | undefined>()
   const [uploadOpen, setUploadOpen] = useState(false)
+  const [markDeliveredOpen, setMarkDeliveredOpen] = useState(false)
   const [fulfilling, setFulfilling] = useState(false)
   const metadataSheet = useMetadataSheet()
 
@@ -563,7 +571,7 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
       {(fulfillment.delivery_method ||
         fulfillment.unpriced ||
         isPositiveMoney(fulfillment.cost)) && (
-        <CardContent className="flex items-center justify-between border-b border-border-subtle py-3 text-sm">
+        <CardContent className="mx-4 px-0 flex items-center justify-between border-b border-border-subtle py-3.5 text-base">
           <span className="text-muted-foreground">
             {/* The selected rate names the carrier service that actually
                 carries this parcel ("USPS GroundAdvantage"); the method is
@@ -602,6 +610,7 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
         <FulfillmentDeliveries
           orderId={orderId}
           fulfillmentId={fulfillment.id}
+          sendsDeliveredEmail={!NO_DELIVERED_EMAIL.includes(fulfillment.fulfillment_type)}
           deliveries={deliveries}
           onEdit={(delivery) => {
             setEditingDelivery(delivery)
@@ -619,11 +628,12 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
       ) : (
         <>
           <FulfillmentItemList
+            productLink={productLink}
             rows={withPriceSource(fulfillmentItemRows(fulfillment, order.items ?? []), order)}
           />
 
           {shippable && (
-            <CardFooter className="justify-end gap-2 py-3">
+            <CardFooter className="justify-end gap-2 py-3.5">
               {canBuyLabel && (
                 <Button
                   type="button"
@@ -679,13 +689,17 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
           )}
 
           {deliverable && (
-            <CardFooter className="justify-end gap-2 py-3">
+            <CardFooter className="justify-end gap-2 py-3.5">
               <Button
                 type="button"
                 size="sm"
                 variant={deliveries.length === 0 ? 'outline' : 'default'}
                 disabled={markDelivered.isPending}
-                onClick={() => markDelivered.mutate(fulfillment.id)}
+                onClick={() =>
+                  NO_DELIVERED_EMAIL.includes(fulfillment.fulfillment_type)
+                    ? markDelivered.mutate({ fulfillmentId: fulfillment.id, notifyCustomer: false })
+                    : setMarkDeliveredOpen(true)
+                }
               >
                 <PackageCheckIcon data-icon="inline-start" />
                 {t('admin.orders.detail.fulfillments.mark_delivered')}
@@ -723,6 +737,21 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
           fulfillment={fulfillment}
           open={splitOpen}
           onOpenChange={setSplitOpen}
+        />
+      )}
+
+      {markDeliveredOpen && (
+        <FulfillmentMarkDeliveredDialog
+          checkboxId={`mark-delivered-notify-${fulfillment.id}`}
+          open={markDeliveredOpen}
+          onOpenChange={setMarkDeliveredOpen}
+          pending={markDelivered.isPending}
+          onConfirm={(notifyCustomer) =>
+            markDelivered.mutate(
+              { fulfillmentId: fulfillment.id, notifyCustomer },
+              { onSuccess: () => setMarkDeliveredOpen(false) },
+            )
+          }
         />
       )}
 
@@ -776,6 +805,7 @@ function UnfulfilledItems({
   order: Order
   canCreate: boolean
 }) {
+  const productLink = useProductLink()
   const { t } = useTranslation()
   const totalUnits = rows.reduce((sum, row) => sum + row.quantity, 0)
 
@@ -786,7 +816,7 @@ function UnfulfilledItems({
   return (
     <div className="flex flex-col gap-2 rounded-lg border border-border-subtle border-dashed p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <span className="font-medium text-sm">
+        <span className="font-medium text-base">
           {t('admin.orders.detail.fulfillments.awaiting_fulfillment', { count: totalUnits })}
         </span>
         <span className="text-muted-foreground text-xs">
@@ -796,7 +826,7 @@ function UnfulfilledItems({
         </span>
       </div>
 
-      <FulfillmentItemList rows={withPriceSource(rows, order)} />
+      <FulfillmentItemList productLink={productLink} rows={withPriceSource(rows, order)} />
     </div>
   )
 }
@@ -830,14 +860,14 @@ export function FulfillmentsCard({ order }: { order: Order }) {
 
   return (
     <>
-      <Card variant="container">
-        <CardHeader>
-          <CardTitle>
+      <Section>
+        <SectionHeader>
+          <SectionTitle>
             <TruckIcon className="size-4" />
             {t('admin.pages.orders.detail.section_fulfillments')}
             {groupCount > 0 && <Badge variant="outline">{groupCount}</Badge>}
-          </CardTitle>
-          <CardAction className="flex items-center gap-2">
+          </SectionTitle>
+          <SectionActions className="flex items-center gap-2">
             {order.fulfillment_status && <StatusBadge status={order.fulfillment_status} />}
             {canCreate && (
               <Button size="sm" variant="outline" onClick={() => setCreateOpen(true)}>
@@ -845,25 +875,27 @@ export function FulfillmentsCard({ order }: { order: Order }) {
                 {t('admin.orders.detail.fulfillments.create_title')}
               </Button>
             )}
-          </CardAction>
-        </CardHeader>
+          </SectionActions>
+        </SectionHeader>
         {groupCount === 0 ? (
-          <CardContent>
-            <p className="text-center text-muted-foreground py-8">
-              {t('admin.orders.detail.fulfillments.empty')}
-            </p>
-          </CardContent>
+          <Card>
+            <CardContent>
+              <p className="text-center text-muted-foreground py-8">
+                {t('admin.orders.detail.fulfillments.empty')}
+              </p>
+            </CardContent>
+          </Card>
         ) : (
-          <CardContent className="flex flex-col gap-4">
+          <div className="flex flex-col gap-4">
             {unfulfilled.length > 0 && (
               <UnfulfilledItems rows={unfulfilled} order={order} canCreate={canCreate} />
             )}
             {fulfillments.map((fulfillment) => (
               <FulfillmentRow key={fulfillment.id} order={order} fulfillment={fulfillment} />
             ))}
-          </CardContent>
+          </div>
         )}
-      </Card>
+      </Section>
 
       {createOpen && (
         <CreateFulfillmentDialog order={order} open={createOpen} onOpenChange={setCreateOpen} />

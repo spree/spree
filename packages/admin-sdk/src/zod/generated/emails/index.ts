@@ -2,6 +2,7 @@
 export { EmailAddressSchema, type EmailAddress } from './EmailAddress';
 export { EmailAmountLineSchema, type EmailAmountLine } from './EmailAmountLine';
 export { EmailAppliedPromotionSchema, type EmailAppliedPromotion } from './EmailAppliedPromotion';
+export { EmailCustomFieldSchema, type EmailCustomField } from './EmailCustomField';
 export { EmailCustomerSchema, type EmailCustomer } from './EmailCustomer';
 export { EmailCustomerGroupSchema, type EmailCustomerGroup } from './EmailCustomerGroup';
 export { EmailDeliverySchema, type EmailDelivery } from './EmailDelivery';
@@ -22,5 +23,6 @@ export { EmailParcelItemSchema, type EmailParcelItem } from './EmailParcelItem';
 export { EmailPaymentSchema, type EmailPayment } from './EmailPayment';
 export { EmailPaymentMethodSchema, type EmailPaymentMethod } from './EmailPaymentMethod';
 export { EmailReturnSchema, type EmailReturn } from './EmailReturn';
+export { EmailReturnedItemSchema, type EmailReturnedItem } from './EmailReturnedItem';
 export { EmailStockLocationSchema, type EmailStockLocation } from './EmailStockLocation';
 export { EmailStoreSchema, type EmailStore } from './EmailStore';

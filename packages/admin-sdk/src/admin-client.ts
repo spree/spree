@@ -91,6 +91,8 @@ import type {
   ImportRowSort,
   ImportSort,
   IntegrationFilters,
+  IntegrationLogFilters,
+  IntegrationLogSort,
   IntegrationSort,
   InvitationFilters,
   InvitationSort,
@@ -104,6 +106,8 @@ import type {
   OptionTypeSort,
   OrderCancellationReasonFilters,
   OrderCancellationReasonSort,
+  OrderChangeFilters,
+  OrderChangeSort,
   OrderFilters,
   OrderGroupFilters,
   OrderGroupSort,
@@ -114,6 +118,8 @@ import type {
   PackageTypeSort,
   PaymentFilters,
   PaymentMethodFilters,
+  PaymentMethodRuleFilters,
+  PaymentMethodRuleSort,
   PaymentMethodSort,
   PaymentSort,
   PolicyFilters,
@@ -266,42 +272,6 @@ export type ReportingQuery = {
   currency?: string
 }
 
-export interface ReportingMetricValue {
-  value: number
-  /** Formatted money string — present on money metrics only. */
-  display?: string
-  /** Present when the query requested a comparison. */
-  previous?: number
-  /** Percentage change vs the previous period; null when there is no baseline. */
-  growth?: number | null
-}
-
-/** Hydrated display payload for lookup-backed dimensions. */
-export interface ReportingDimensionValue {
-  /** Prefixed id (e.g. `cust_…`); null when the underlying record is gone (e.g. guest customers). */
-  id: string | null
-  label: string
-  meta: Record<string, unknown>
-}
-
-export interface ReportingRow {
-  /** Raw values for plain dimensions (time buckets, statuses); display payloads for lookups. */
-  dimensions: Record<string, string | ReportingDimensionValue>
-  metrics: Record<string, ReportingMetricValue>
-}
-
-export interface ReportingResult {
-  meta: {
-    currency: string
-    time_range: { since: string; until: string }
-    previous_time_range: { since: string; until: string } | null
-    metrics: string[]
-    dimensions: Array<{ name: string; grain?: string }>
-  }
-  totals: Record<string, ReportingMetricValue>
-  rows: ReportingRow[]
-}
-
 export interface ReportingSchemaMetric {
   name: string
   /** Metrics from different families cannot be combined in one query. */
@@ -417,10 +387,16 @@ import type {
   CatalogProductTermsParams,
   CatalogUpdateParams,
   CategoryCreateParams,
+  CategoryPublicationCreateParams,
+  CategoryPublicationUpdateParams,
   CategoryRepositionParams,
   CategoryUpdateParams,
+  ChannelAddCategoriesParams,
+  ChannelAddCollectionsParams,
   ChannelAddProductsParams,
   ChannelCreateParams,
+  ChannelRemoveCategoriesParams,
+  ChannelRemoveCollectionsParams,
   ChannelRemoveProductsParams,
   ChannelUpdateParams,
   ClaimCancelParams,
@@ -429,6 +405,9 @@ import type {
   ClaimResolveParams,
   ClaimUpdateParams,
   CollectionCreateParams,
+  CollectionExclusionCreateParams,
+  CollectionPublicationCreateParams,
+  CollectionPublicationUpdateParams,
   CollectionUpdateParams,
   CommissionRateCreateParams,
   CommissionRateUpdateParams,
@@ -497,7 +476,6 @@ import type {
   ImportCompleteMappingParams,
   ImportCreateParams,
   IntegrationCreateParams,
-  IntegrationTypeDefinition,
   IntegrationUpdateParams,
   InvitationAcceptParams,
   InvitationCreateParams,
@@ -516,6 +494,8 @@ import type {
   OptionTypeCreateParams,
   OptionTypeUpdateParams,
   OrderCancelParams,
+  OrderChangeCreateParams,
+  OrderChangePreviewParams,
   OrderCompleteParams,
   OrderCreateParams,
   OrderRoutingRuleCreateParams,
@@ -528,7 +508,8 @@ import type {
   PaymentCaptureParams,
   PaymentCreateParams,
   PaymentMethodCreateParams,
-  PaymentMethodType,
+  PaymentMethodRuleCreateParams,
+  PaymentMethodRuleUpdateParams,
   PaymentMethodUpdateParams,
   PolicyCreateParams,
   PolicyUpdateParams,
@@ -545,6 +526,8 @@ import type {
   ProductBulkStatusParams,
   ProductCreateParams,
   ProductMembershipRepositionParams,
+  ProductPublicationCreateParams,
+  ProductPublicationUpdateParams,
   ProductRejectParams,
   ProductTypeApplyToProductsResponse,
   ProductTypeCreateParams,
@@ -564,7 +547,6 @@ import type {
   ReasonUpdateParams,
   ReceivableCloseParams,
   RefundCreateParams,
-  ResourceTypeDefinition,
   ReturnCancelParams,
   ReturnCreateParams,
   ReturnReceiveParams,
@@ -576,6 +558,7 @@ import type {
   SavedReportUpdateParams,
   SellerApproveParams,
   SellerCreateParams,
+  SellerInvitationCreateParams,
   SellerInviteParams,
   SellerOnboarding,
   SellerPayoutCompleteParams,
@@ -590,7 +573,6 @@ import type {
   SellerUpdateParams,
   SetupCountries,
   SetupParams,
-  SetupStatus,
   ShippingLabelCreateParams,
   StockLevelBulkUpsertParams,
   StockLevelUpdateParams,
@@ -610,6 +592,7 @@ import type {
   SupplierUpdateParams,
   TaxCategoryCreateParams,
   TaxCategoryUpdateParams,
+  TaxCodeOption,
   TaxExemptionCertificateCreateParams,
   TaxExemptionCertificateUpdateParams,
   TaxExemptionReasonCreateParams,
@@ -632,15 +615,23 @@ import type {
   AdminUser,
   AllowedOrigin,
   ApiKey,
+  BulkProductResult,
+  BulkPublicationResult,
+  CalculatorType,
   Catalog,
   CatalogAssignment,
   CatalogOrderMinimum,
   CatalogProduct,
   Category,
+  CategoryPublication,
   Channel,
   Claim,
   ClaimReason,
   Collection,
+  CollectionExclusion,
+  CollectionProduct,
+  CollectionPublication,
+  CollectionRuleTypeDefinition,
   CommissionLine,
   CommissionRate,
   Company,
@@ -663,6 +654,7 @@ import type {
   DeliveryProfile,
   DeliveryRateProviderOption,
   DeliveryZone,
+  Diagnostics,
   DigitalAsset,
   DigitalLink,
   Discount,
@@ -681,6 +673,9 @@ import type {
   Import,
   ImportRow,
   Integration,
+  IntegrationConnectionResult,
+  IntegrationLog,
+  IntegrationTypeDefinition,
   Invitation,
   InvitationAcceptanceLink,
   LineItem,
@@ -695,17 +690,23 @@ import type {
   OptionType,
   Order,
   OrderCancellationReason,
+  OrderChange,
+  OrderChangePreview,
   OrderGroup,
   OrderRoutingRule,
   PackageType,
   Payment,
   PaymentMethod,
+  PaymentMethodRule,
+  PaymentMethodType,
   Permission,
   Policy,
   Price,
   PriceList,
   PriceListProduct,
   Product,
+  ProductMembershipResult,
+  ProductPublication,
   ProductType,
   Promotion,
   PromotionAction,
@@ -713,8 +714,10 @@ import type {
   PurchaseOrder,
   Refund,
   RefundReason,
+  ReportingResult,
   ResourceTranslations,
   ResourceTranslationsNode,
+  ResourceTypeDefinition,
   Return,
   ReturnReason,
   Role,
@@ -726,6 +729,7 @@ import type {
   SellerRequirementSubmission,
   SellerTeamMember,
   SellerTransfer,
+  SetupStatus,
   ShippingLabel,
   StockLevel,
   StockLocation,
@@ -737,6 +741,7 @@ import type {
   StoreCredit,
   StoreCreditEvent,
   Supplier,
+  Tag,
   TaxCategory,
   TaxExemptionCertificate,
   TaxExemptionReason,
@@ -916,8 +921,8 @@ export class AdminClient {
         parentId: string,
         productIds: string[],
         options?: RequestOptions,
-      ): Promise<{ added_count: number }> =>
-        this.request<{ added_count: number }>('POST', `${basePath}/${parentId}/products`, {
+      ): Promise<ProductMembershipResult> =>
+        this.request<ProductMembershipResult>('POST', `${basePath}/${parentId}/products`, {
           ...options,
           body: { product_ids: productIds },
         }),
@@ -927,8 +932,8 @@ export class AdminClient {
         parentId: string,
         productIds: string[],
         options?: RequestOptions,
-      ): Promise<{ removed_count: number }> =>
-        this.request<{ removed_count: number }>('DELETE', `${basePath}/${parentId}/products`, {
+      ): Promise<ProductMembershipResult> =>
+        this.request<ProductMembershipResult>('DELETE', `${basePath}/${parentId}/products`, {
           ...options,
           body: { product_ids: productIds },
         }),
@@ -939,9 +944,55 @@ export class AdminClient {
    * `productMembership` plus per-member reposition, for the parents whose
    * membership carries a manual order (categories, collections).
    */
-  private positionedProductMembership(basePath: string) {
+  /**
+   * The channels a product, category or collection is published on, nested under it,
+   * each with an optional `published_at` / `unpublished_at` window.
+   */
+  private channelPublications<Publication, CreateParams, UpdateParams>(basePath: string) {
     return {
-      ...this.productMembership(basePath),
+      list: (
+        parentId: string,
+        params?: ListParams,
+        options?: RequestOptions,
+      ): Promise<PaginatedResponse<Publication>> =>
+        this.request<PaginatedResponse<Publication>>(
+          'GET',
+          `${basePath}/${parentId}/publications`,
+          {
+            ...options,
+            params: params ? transformListParams(params) : undefined,
+          },
+        ),
+
+      create: (
+        parentId: string,
+        params: CreateParams,
+        options?: RequestOptions,
+      ): Promise<Publication> =>
+        this.request<Publication>('POST', `${basePath}/${parentId}/publications`, {
+          ...options,
+          body: params,
+        }),
+
+      update: (
+        parentId: string,
+        id: string,
+        params: UpdateParams,
+        options?: RequestOptions,
+      ): Promise<Publication> =>
+        this.request<Publication>('PATCH', `${basePath}/${parentId}/publications/${id}`, {
+          ...options,
+          body: params,
+        }),
+
+      delete: (parentId: string, id: string, options?: RequestOptions): Promise<void> =>
+        this.request<void>('DELETE', `${basePath}/${parentId}/publications/${id}`, options),
+    }
+  }
+
+  private positionedProductMembership<Row = Product>(basePath: string) {
+    return {
+      ...this.productMembership<Row>(basePath),
 
       /** Persists a drag-to-reorder; `new_position` is a 0-based index. */
       reposition: (
@@ -1179,6 +1230,21 @@ export class AdminClient {
       this.request<UpdateStatus>('GET', '/updates', options),
   }
 
+  readonly diagnostics = {
+    /**
+     * An anonymised report on this installation to attach to a bug report,
+     * with `markdown` ready to paste into a GitHub issue. Needs a client
+     * created with `jwtToken` for an admin who can manage the store; a secret
+     * key gets a 404. `packages` lists the caller's own `@spree/*` packages
+     * as `name@version`, reported in a Dashboard section.
+     */
+    get: (params?: { packages?: string[] }, options?: RequestOptions): Promise<Diagnostics> =>
+      this.request<Diagnostics>('GET', '/diagnostics', {
+        ...options,
+        params: { packages: params?.packages?.join(',') },
+      }),
+  }
+
   // ============================================
   // Dashboard
   // ============================================
@@ -1378,13 +1444,29 @@ export class AdminClient {
       this.request<Product>('PATCH', `/products/${id}/reject`, { ...options, body: params }),
 
     /**
+     * Put one product on sale, running its status workflow so the
+     * `product.activated` event fires. Refuses a product awaiting review,
+     * which is approved or rejected instead.
+     */
+    activate: (id: string, options?: RequestOptions): Promise<Product> =>
+      this.request<Product>('PATCH', `/products/${id}/activate`, options),
+
+    /** Archive one product, taking it off sale. Refuses a product awaiting review. */
+    archive: (id: string, options?: RequestOptions): Promise<Product> =>
+      this.request<Product>('PATCH', `/products/${id}/archive`, options),
+
+    /** Take one product off sale, back to a draft. Refuses a product awaiting review. */
+    draft: (id: string, options?: RequestOptions): Promise<Product> =>
+      this.request<Product>('PATCH', `/products/${id}/draft`, options),
+
+    /**
      * Bulk-set `status` on a list of products. The server validates `status`
      * against the product status enum and reindexes affected products.
      */
     bulkStatusUpdate: (
       params: ProductBulkStatusParams,
       options?: RequestOptions,
-    ): Promise<{ product_count: number; status: string }> =>
+    ): Promise<BulkProductResult> =>
       this.request('POST', '/products/bulk_status_update', { ...options, body: params }),
 
     /**
@@ -1419,68 +1501,76 @@ export class AdminClient {
     bulkAddToCategories: (
       params: ProductBulkCategoriesParams,
       options?: RequestOptions,
-    ): Promise<{ product_count: number; category_count: number }> =>
+    ): Promise<BulkProductResult> =>
       this.request('POST', '/products/bulk_add_to_categories', { ...options, body: params }),
 
     /** Detach every product in `ids` from every category in `category_ids`. */
     bulkRemoveFromCategories: (
       params: ProductBulkCategoriesParams,
       options?: RequestOptions,
-    ): Promise<{ product_count: number; category_count: number }> =>
+    ): Promise<BulkProductResult> =>
       this.request('POST', '/products/bulk_remove_from_categories', { ...options, body: params }),
 
     /**
-     * Attach every product in `ids` to every collection in `collection_ids`.
-     * Automatic collections are skipped (their membership comes from rules), so
-     * `collection_count` reports how many were actually applied.
+     * Hand-pick every product in `ids` into every collection in
+     * `collection_ids`. Products a collection's rules already matched become
+     * hand-picked in place; `collection_count` is how many collections applied.
      */
     bulkAddToCollections: (
       params: ProductBulkCollectionsParams,
       options?: RequestOptions,
-    ): Promise<{ product_count: number; collection_count: number }> =>
+    ): Promise<BulkProductResult> =>
       this.request('POST', '/products/bulk_add_to_collections', { ...options, body: params }),
 
     /** Detach every product in `ids` from every collection in `collection_ids`. */
     bulkRemoveFromCollections: (
       params: ProductBulkCollectionsParams,
       options?: RequestOptions,
-    ): Promise<{ product_count: number; collection_count: number }> =>
+    ): Promise<BulkProductResult> =>
       this.request('POST', '/products/bulk_remove_from_collections', { ...options, body: params }),
 
     /** Publish every product in `ids` on every channel in `channel_ids`. */
     bulkAddToChannels: (
       params: ProductBulkChannelsParams,
       options?: RequestOptions,
-    ): Promise<{ product_count: number; channel_count: number }> =>
+    ): Promise<BulkProductResult> =>
       this.request('POST', '/products/bulk_add_to_channels', { ...options, body: params }),
 
     /** Unpublish every product in `ids` from every channel in `channel_ids`. */
     bulkRemoveFromChannels: (
       params: ProductBulkChannelsParams,
       options?: RequestOptions,
-    ): Promise<{ product_count: number; channel_count: number; removed: number }> =>
+    ): Promise<BulkProductResult> =>
       this.request('POST', '/products/bulk_remove_from_channels', { ...options, body: params }),
 
     /** Add each tag name to every product. Tags are upserted by name. */
-    bulkAddTags: (
-      params: BulkTagsParams,
-      options?: RequestOptions,
-    ): Promise<{ product_count: number; tag_count: number }> =>
+    bulkAddTags: (params: BulkTagsParams, options?: RequestOptions): Promise<BulkProductResult> =>
       this.request('POST', '/products/bulk_add_tags', { ...options, body: params }),
 
     /** Remove each tag name from every product. No-op for non-tagged. */
     bulkRemoveTags: (
       params: BulkTagsParams,
       options?: RequestOptions,
-    ): Promise<{ product_count: number; tag_count: number }> =>
+    ): Promise<BulkProductResult> =>
       this.request('POST', '/products/bulk_remove_tags', { ...options, body: params }),
 
     /** Soft-delete a list of products. */
     bulkDestroy: (
       params: ProductBulkDestroyParams,
       options?: RequestOptions,
-    ): Promise<{ product_count: number }> =>
+    ): Promise<BulkProductResult> =>
       this.request('DELETE', '/products/bulk_destroy', { ...options, body: params }),
+
+    /**
+     * The channels a product is published on, each with an optional window.
+     * A product is sold on a channel only while a publication exists and its
+     * window is open.
+     */
+    publications: this.channelPublications<
+      ProductPublication,
+      ProductPublicationCreateParams,
+      ProductPublicationUpdateParams
+    >('/products'),
 
     media: {
       list: (
@@ -2485,6 +2575,62 @@ export class AdminClient {
         this.request<Refund>('POST', `/orders/${orderId}/refunds`, { ...options, body: params }),
     },
 
+    /**
+     * Changes to a placed order — admin edits, and the restocks and
+     * replacement shipments of its returns, exchanges and claims. Preview a
+     * change, then create it with `confirm: true` to apply it in one call.
+     * Draft orders are edited through `orders.update` instead.
+     */
+    orderChanges: {
+      list: (
+        orderId: string,
+        params?: ListParams<OrderChangeFilters, OrderChangeSort>,
+        options?: RequestOptions,
+      ): Promise<PaginatedResponse<OrderChange>> =>
+        this.request<PaginatedResponse<OrderChange>>('GET', `/orders/${orderId}/order_changes`, {
+          ...options,
+          params: params ? transformListParams(params) : undefined,
+        }),
+
+      get: (orderId: string, id: string, options?: RequestOptions): Promise<OrderChange> =>
+        this.request<OrderChange>('GET', `/orders/${orderId}/order_changes/${id}`, options),
+
+      create: (
+        orderId: string,
+        params: OrderChangeCreateParams,
+        options?: RequestOptions,
+      ): Promise<OrderChange> =>
+        this.request<OrderChange>('POST', `/orders/${orderId}/order_changes`, {
+          ...options,
+          body: params,
+        }),
+
+      /** The totals the order would have after the change. Nothing is saved. */
+      preview: (
+        orderId: string,
+        params: OrderChangePreviewParams,
+        options?: RequestOptions,
+      ): Promise<OrderChangePreview> =>
+        this.request<OrderChangePreview>('POST', `/orders/${orderId}/order_changes/preview`, {
+          ...options,
+          body: params,
+        }),
+
+      confirm: (orderId: string, id: string, options?: RequestOptions): Promise<OrderChange> =>
+        this.request<OrderChange>(
+          'PATCH',
+          `/orders/${orderId}/order_changes/${id}/confirm`,
+          options,
+        ),
+
+      cancel: (orderId: string, id: string, options?: RequestOptions): Promise<OrderChange> =>
+        this.request<OrderChange>(
+          'PATCH',
+          `/orders/${orderId}/order_changes/${id}/cancel`,
+          options,
+        ),
+    },
+
     taxLines: {
       list: (
         orderId: string,
@@ -2683,14 +2829,8 @@ export class AdminClient {
       this.request<void>('DELETE', `/delivery_methods/${id}`, options),
 
     /** Registered delivery calculator classes, each with the JSON Schema of its preferences. */
-    calculators: (
-      options?: RequestOptions,
-    ): Promise<{ data: Array<{ type: string; name: string; schema: PreferenceSchema }> }> =>
-      this.request<{ data: Array<{ type: string; name: string; schema: PreferenceSchema }> }>(
-        'GET',
-        '/delivery_methods/calculators',
-        options,
-      ),
+    calculators: (options?: RequestOptions): Promise<{ data: CalculatorType[] }> =>
+      this.request<{ data: CalculatorType[] }>('GET', '/delivery_methods/calculators', options),
 
     /**
      * Registered fulfillment provider strategies plus the registered
@@ -2974,6 +3114,58 @@ export class AdminClient {
 
     types: (options?: RequestOptions): Promise<{ data: PaymentMethodType[] }> =>
       this.request<{ data: PaymentMethodType[] }>('GET', '/payment_methods/types', options),
+
+    /** Conditions that decide whether a payment method is offered at storefront checkout. */
+    rules: {
+      list: (
+        paymentMethodId: string,
+        params?: ListParams<PaymentMethodRuleFilters, PaymentMethodRuleSort>,
+        options?: RequestOptions,
+      ): Promise<PaginatedResponse<PaymentMethodRule>> =>
+        this.request<PaginatedResponse<PaymentMethodRule>>(
+          'GET',
+          `/payment_methods/${paymentMethodId}/rules`,
+          { ...options, params: params ? transformListParams(params) : undefined },
+        ),
+
+      create: (
+        paymentMethodId: string,
+        params: PaymentMethodRuleCreateParams,
+        options?: RequestOptions,
+      ): Promise<PaymentMethodRule> =>
+        this.request<PaymentMethodRule>('POST', `/payment_methods/${paymentMethodId}/rules`, {
+          ...options,
+          body: params,
+        }),
+
+      update: (
+        paymentMethodId: string,
+        id: string,
+        params: PaymentMethodRuleUpdateParams,
+        options?: RequestOptions,
+      ): Promise<PaymentMethodRule> =>
+        this.request<PaymentMethodRule>(
+          'PATCH',
+          `/payment_methods/${paymentMethodId}/rules/${id}`,
+          {
+            ...options,
+            body: params,
+          },
+        ),
+
+      delete: (paymentMethodId: string, id: string, options?: RequestOptions): Promise<void> =>
+        this.request<void>('DELETE', `/payment_methods/${paymentMethodId}/rules/${id}`, options),
+    },
+
+    /** Registered rule kinds with preference schemas for building pickers. */
+    ruleTypes: (
+      options?: RequestOptions,
+    ): Promise<{
+      data: Array<{ type: string; label: string; description: string; schema: PreferenceSchema }>
+    }> =>
+      this.request<{
+        data: Array<{ type: string; label: string; description: string; schema: PreferenceSchema }>
+      }>('GET', '/payment_method_rules/types', options),
   }
 
   // ============================================
@@ -3010,16 +3202,31 @@ export class AdminClient {
     types: (options?: RequestOptions): Promise<{ data: IntegrationTypeDefinition[] }> =>
       this.request<{ data: IntegrationTypeDefinition[] }>('GET', '/integrations/types', options),
 
-    /** Live connection check; nothing is persisted. */
-    test: (
-      id: string,
-      options?: RequestOptions,
-    ): Promise<{ connected: boolean; error_message: string | null }> =>
-      this.request<{ connected: boolean; error_message: string | null }>(
-        'POST',
-        `/integrations/${id}/test`,
-        options,
-      ),
+    /** Live connection check; saves no settings, though a type with a call log records the check's calls. */
+    test: (id: string, options?: RequestOptions): Promise<IntegrationConnectionResult> =>
+      this.request<IntegrationConnectionResult>('POST', `/integrations/${id}/test`, options),
+
+    /**
+     * The calls an integration recorded to its service, newest first, and one
+     * call with its request and response. Calls are recorded only while its
+     * type has `call_log: true` and its logging is on.
+     */
+    logs: {
+      /** A page of calls, without their bodies. */
+      list: (
+        id: string,
+        params?: ListParams<IntegrationLogFilters, IntegrationLogSort>,
+        options?: RequestOptions,
+      ): Promise<PaginatedResponse<IntegrationLog>> =>
+        this.request<PaginatedResponse<IntegrationLog>>('GET', `/integrations/${id}/logs`, {
+          ...options,
+          params: params ? transformListParams(params) : undefined,
+        }),
+
+      /** One call; its request and response only when the caller holds the permission the integration names for them. */
+      get: (id: string, logId: string, options?: RequestOptions): Promise<IntegrationLog> =>
+        this.request<IntegrationLog>('GET', `/integrations/${id}/logs/${logId}`, options),
+    },
   }
 
   // ============================================
@@ -3323,8 +3530,8 @@ export class AdminClient {
       /** `taggable_type` is the tagged resource's shorthand: `product`, `order` or `customer`. */
       params: { taggable_type: string; q?: string },
       options?: RequestOptions,
-    ): Promise<{ data: Array<{ name: string }> }> =>
-      this.request<{ data: Array<{ name: string }> }>('GET', '/tags', {
+    ): Promise<{ data: Tag[] }> =>
+      this.request<{ data: Tag[] }>('GET', '/tags', {
         ...options,
         params,
       }),
@@ -3455,6 +3662,17 @@ export class AdminClient {
     invitations: {
       list: (sellerId: string, options?: RequestOptions): Promise<{ data: Invitation[] }> =>
         this.request<{ data: Invitation[] }>('GET', `/sellers/${sellerId}/invitations`, options),
+
+      /** Invites someone to the seller's team without changing the seller's status. */
+      create: (
+        sellerId: string,
+        params: SellerInvitationCreateParams,
+        options?: RequestOptions,
+      ): Promise<Invitation> =>
+        this.request<Invitation>('POST', `/sellers/${sellerId}/invitations`, {
+          ...options,
+          body: params,
+        }),
 
       /** Withdraws an offer. */
       delete: (sellerId: string, id: string, options?: RequestOptions): Promise<void> =>
@@ -4017,6 +4235,20 @@ export class AdminClient {
   readonly taxProviders = {
     list: (options?: RequestOptions): Promise<PaginatedResponse<TaxProviderOption>> =>
       this.request<PaginatedResponse<TaxProviderOption>>('GET', '/tax_providers', options),
+    /**
+     * Searches one engine's own tax codes, for the tax category form. Empty for
+     * an engine without a search (`tax_code_lookup: false`) or a query shorter
+     * than two characters.
+     */
+    taxCodes: (
+      id: string,
+      params: { q: string },
+      options?: RequestOptions,
+    ): Promise<{ data: TaxCodeOption[] }> =>
+      this.request<{ data: TaxCodeOption[] }>('GET', `/tax_providers/${id}/tax_codes`, {
+        ...options,
+        params: { q: params.q },
+      }),
   }
 
   /**
@@ -4402,8 +4634,8 @@ export class AdminClient {
      * Explicit by design — an empty assortment is a pricing-only overlay
      * (nothing hidden), so making a catalog restrictive is deliberate.
      */
-    importProducts: (id: string, options?: RequestOptions): Promise<{ added_count: number }> =>
-      this.request<{ added_count: number }>('POST', `/catalogs/${id}/import_products`, options),
+    importProducts: (id: string, options?: RequestOptions): Promise<ProductMembershipResult> =>
+      this.request<ProductMembershipResult>('POST', `/catalogs/${id}/import_products`, options),
 
     /** Shows the catalog to an audience. */
     assign: (
@@ -5057,6 +5289,17 @@ export class AdminClient {
     /** Manual product membership + ordering within a category. */
     products: this.positionedProductMembership('/categories'),
 
+    /**
+     * The channels a category is published on, each with an optional
+     * window. A category is visible on a channel's storefront only while it
+     * and every parent category have a publication there with an open window.
+     */
+    publications: this.channelPublications<
+      CategoryPublication,
+      CategoryPublicationCreateParams,
+      CategoryPublicationUpdateParams
+    >('/categories'),
+
     customFields: this.parentScopedCustomFields(CUSTOM_FIELD_OWNER_PATHS.category),
 
     translations: this.parentScopedTranslations('/categories'),
@@ -5105,11 +5348,55 @@ export class AdminClient {
       this.request<void>('DELETE', `/collections/${id}`, options),
 
     /**
-     * Manual product membership + ordering within a collection. `add`, `remove`
-     * and `reposition` are rejected on an automatic collection, whose members
-     * are materialized from its rules; `list` works on both.
+     * Product membership + ordering within a collection. `list` covers
+     * rule-matched and hand-picked members; `add` hand-picks a product (a
+     * rule-matched one becomes hand-picked in place). Removing a product the
+     * rules still match brings it back on regeneration: exclude it instead.
      */
-    products: this.positionedProductMembership('/collections'),
+    /** Each row says whether the rules matched it or it was hand-picked (`membership_source`). */
+    products: this.positionedProductMembership<CollectionProduct>('/collections'),
+
+    /**
+     * The channels a collection is published on, each with an optional
+     * window. A collection is visible on a channel's storefront only while
+     * a publication exists and its window is open.
+     */
+    publications: this.channelPublications<
+      CollectionPublication,
+      CollectionPublicationCreateParams,
+      CollectionPublicationUpdateParams
+    >('/collections'),
+
+    /**
+     * Products kept out of a collection whatever its rules match or a
+     * merchant picked. Deleting an exclusion brings the product back if the
+     * rules still match.
+     */
+    exclusions: {
+      list: (
+        collectionId: string,
+        params?: ListParams,
+        options?: RequestOptions,
+      ): Promise<PaginatedResponse<CollectionExclusion>> =>
+        this.request<PaginatedResponse<CollectionExclusion>>(
+          'GET',
+          `/collections/${collectionId}/exclusions`,
+          { ...options, params: params ? transformListParams(params) : undefined },
+        ),
+
+      create: (
+        collectionId: string,
+        params: CollectionExclusionCreateParams,
+        options?: RequestOptions,
+      ): Promise<CollectionExclusion> =>
+        this.request<CollectionExclusion>('POST', `/collections/${collectionId}/exclusions`, {
+          ...options,
+          body: params,
+        }),
+
+      delete: (collectionId: string, id: string, options?: RequestOptions): Promise<void> =>
+        this.request<void>('DELETE', `/collections/${collectionId}/exclusions/${id}`, options),
+    },
 
     customFields: this.parentScopedCustomFields(CUSTOM_FIELD_OWNER_PATHS.collection),
 
@@ -5122,8 +5409,12 @@ export class AdminClient {
    * registry-driven server-side, so plugin-registered rules appear here too.
    */
   readonly collectionRules = {
-    types: (options?: RequestOptions): Promise<{ data: ResourceTypeDefinition[] }> =>
-      this.request<{ data: ResourceTypeDefinition[] }>('GET', '/collection_rules/types', options),
+    types: (options?: RequestOptions): Promise<{ data: CollectionRuleTypeDefinition[] }> =>
+      this.request<{ data: CollectionRuleTypeDefinition[] }>(
+        'GET',
+        '/collection_rules/types',
+        options,
+      ),
   }
 
   // ============================================
@@ -5482,8 +5773,8 @@ export class AdminClient {
       id: string,
       params: ChannelAddProductsParams,
       options?: RequestOptions,
-    ): Promise<{ product_count: number }> =>
-      this.request<{ product_count: number }>('POST', `/channels/${id}/add_products`, {
+    ): Promise<BulkProductResult> =>
+      this.request<BulkProductResult>('POST', `/channels/${id}/add_products`, {
         ...options,
         body: params,
       }),
@@ -5493,8 +5784,61 @@ export class AdminClient {
       id: string,
       params: ChannelRemoveProductsParams,
       options?: RequestOptions,
-    ): Promise<{ product_count: number }> =>
-      this.request<{ product_count: number }>('POST', `/channels/${id}/remove_products`, {
+    ): Promise<BulkProductResult> =>
+      this.request<BulkProductResult>('POST', `/channels/${id}/remove_products`, {
+        ...options,
+        body: params,
+      }),
+
+    /**
+     * Publishes the listed categories on this channel, with an optional
+     * window. Use it to fill a channel added after the categories were
+     * created. Publishing again keeps an existing window unless a new one is
+     * given.
+     */
+    addCategories: (
+      id: string,
+      params: ChannelAddCategoriesParams,
+      options?: RequestOptions,
+    ): Promise<BulkPublicationResult> =>
+      this.request<BulkPublicationResult>('POST', `/channels/${id}/add_categories`, {
+        ...options,
+        body: params,
+      }),
+
+    /** Unpublishes the listed categories, and their subcategories, from this channel. */
+    removeCategories: (
+      id: string,
+      params: ChannelRemoveCategoriesParams,
+      options?: RequestOptions,
+    ): Promise<BulkPublicationResult> =>
+      this.request<BulkPublicationResult>('POST', `/channels/${id}/remove_categories`, {
+        ...options,
+        body: params,
+      }),
+
+    /**
+     * Publishes the listed collections on this channel, with an optional
+     * window. Use it to fill a channel added after the collections were
+     * created.
+     */
+    addCollections: (
+      id: string,
+      params: ChannelAddCollectionsParams,
+      options?: RequestOptions,
+    ): Promise<BulkPublicationResult> =>
+      this.request<BulkPublicationResult>('POST', `/channels/${id}/add_collections`, {
+        ...options,
+        body: params,
+      }),
+
+    /** Unpublishes the listed collections from this channel. */
+    removeCollections: (
+      id: string,
+      params: ChannelRemoveCollectionsParams,
+      options?: RequestOptions,
+    ): Promise<BulkPublicationResult> =>
+      this.request<BulkPublicationResult>('POST', `/channels/${id}/remove_collections`, {
         ...options,
         body: params,
       }),
@@ -6346,8 +6690,11 @@ export class AdminClient {
     list: (
       params?: EmailTemplateLanguageParams,
       options?: RequestOptions,
-    ): Promise<{ data: EmailTemplate[] }> =>
-      this.request<{ data: EmailTemplate[] }>('GET', '/email_templates', { ...options, params }),
+    ): Promise<PaginatedResponse<EmailTemplate>> =>
+      this.request<PaginatedResponse<EmailTemplate>>('GET', '/email_templates', {
+        ...options,
+        params,
+      }),
 
     /** One template in one language, with the draft (`expand: ['draft.updated_by']` names who saved it). */
     get: (
@@ -6486,12 +6833,8 @@ export class AdminClient {
    * event that replaces it in `replaced_by`.
    */
   readonly webhookEvents = {
-    list: (options?: RequestOptions): Promise<{ data: WebhookEvent[]; meta: { count: number } }> =>
-      this.request<{ data: WebhookEvent[]; meta: { count: number } }>(
-        'GET',
-        '/webhook_events',
-        options,
-      ),
+    list: (options?: RequestOptions): Promise<PaginatedResponse<WebhookEvent>> =>
+      this.request<PaginatedResponse<WebhookEvent>>('GET', '/webhook_events', options),
   }
 
   /**
@@ -6630,8 +6973,8 @@ export class AdminClient {
   // ============================================
 
   readonly permissions = {
-    list: (options?: RequestOptions): Promise<{ data: Permission[]; meta: { count: number } }> =>
-      this.request<{ data: Permission[]; meta: { count: number } }>('GET', '/permissions', options),
+    list: (options?: RequestOptions): Promise<PaginatedResponse<Permission>> =>
+      this.request<PaginatedResponse<Permission>>('GET', '/permissions', options),
   }
 }
 

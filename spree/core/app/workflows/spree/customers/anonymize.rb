@@ -29,9 +29,9 @@ module Spree
       # like a real person called Anonymized.
       REDACTED_NAME = 'Redacted'.freeze
 
-      # A reserved TLD (RFC 2606), so an anonymized address can never be
-      # delivered to and can never collide with a real one.
-      REDACTED_DOMAIN = 'invalid'.freeze
+      # A domain under a reserved TLD (RFC 2606), so anonymized addresses pass
+      # email validation without being deliverable or colliding with real ones.
+      REDACTED_DOMAIN = 'example.invalid'.freeze
 
       # @param customer [Spree::Customer] the data subject
       # @param store [Spree::Store, nil] the store the request arrived at,
@@ -258,6 +258,13 @@ module Spree
           metadata: {},
           updated_at: Time.current
         }
+
+        # Custom fields on their purchases go too: what the shopper typed at
+        # checkout is about them, and so can be what staff wrote beside it.
+        # Before the scrub, which changes the email a guest purchase is found by.
+        [Spree::Order, Spree::Cart].each do |model|
+          Spree::CustomField.where(resource_type: model.polymorphic_name, resource_id: owned_purchases(model).select(:id)).delete_all
+        end
 
         # Orders carry a staff-written note that carts have no column for, so
         # each is scrubbed to the columns it actually has.

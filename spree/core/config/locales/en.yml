@@ -148,6 +148,7 @@ en:
         discontinue_on: Discontinue On
         less_than: Less than
         make_active_at: Make Active At
+        market_ids: Markets
         master_price: Master Price
         more_than: More than
         name: Name
@@ -285,10 +286,22 @@ en:
           attributes:
             parent:
               must_belong_to_same_store: must belong to the same store
+        spree/category_publication:
+          attributes:
+            unpublished_at:
+              must_be_after_published_at: must be after published date
         spree/classification:
           attributes:
             taxon_id:
               already_linked: is already linked to this product
+        spree/collection_exclusion:
+          attributes:
+            product:
+              hand_picked: is hand-picked into this collection. Remove it from the collection instead.
+        spree/collection_publication:
+          attributes:
+            unpublished_at:
+              must_be_after_published_at: must be after published date
         spree/company:
           attributes:
             base:
@@ -327,8 +340,12 @@ en:
               price_list_required: Choose a price list to export.
         spree/gift_card:
           attributes:
+            amount:
+              cannot_change_once_used: can't be changed once the gift card has been used
             base:
               cannot_destroy_used_gift_card: Can't delete a used gift card
+            currency:
+              cannot_change_once_used: can't be changed once the gift card has been used
         spree/import:
           attributes:
             attachment:
@@ -404,6 +421,8 @@ en:
               invalid_date_range: must be later than available date
             open_to_sellers:
               seller_owned: can only be set on the marketplace's own products
+            market_ids:
+              market_required: must name at least one market when the product is not sold in all markets
         spree/product_publication:
           attributes:
             unpublished_at:
@@ -682,8 +701,24 @@ en:
     api_key_channel_immutable: cannot be changed after the key is created; create a new key bound to the channel you need and revoke this one
     api_key_channel_must_belong_to_store: must belong to the same store as the key
     api_key_channel_publishable_only: can only be set on publishable keys
+    api_key_mailer:
+      secret_key_created:
+        action: Review API keys
+        created_at_label: Created at
+        created_by_label: Created by
+        greeting: Hi %{name},
+        heading: New Admin API key in %{store_name}
+        ip_address_label: IP address
+        key_label: Key
+        message: '%{creator_name} created a new Admin API key named "%{key_name}" in %{store_name}.'
+        message_without_creator: A new Admin API key named "%{key_name}" was created in %{store_name}.
+        name_label: Name
+        scopes_label: Permissions
+        subject: New Admin API key created in %{store_name}
+        warning: If you don't recognize this key, revoke it now and check with the person who created it. Their account may have been compromised.
     api_key_no_current_key: No API key authenticated this request
     api_key_scopes_immutable: cannot be changed after the key is created; create a new key with the scopes you need and revoke this one
+    apply_gift_card_on_completed_order_error: You can't apply a gift card after the order was placed
     approver: Approver
     authorized: Authorized
     availability: availability
@@ -697,6 +732,7 @@ en:
     cannot_be_destroyed: Order cannot be destroyed.
     capture: Capture
     capture_amount_not_positive: The capture amount must be greater than zero.
+    capture_exceeds_amount_owed: The capture amount cannot exceed the %{amount} the order still owes.
     capture_exceeds_payment_amount: The capture amount cannot exceed the payment amount.
     cart: Cart
     cart_already_updated: The cart has already been updated.
@@ -706,6 +742,7 @@ en:
       delivery_unavailable: "%{li_name} cannot be delivered to the selected address"
       discontinued: "%{li_name} was removed because it was discontinued"
       invalid_price: Price must be a non-negative number
+      not_available_in_market: "%{li_name} is not available in %{market}. Remove it to continue."
       not_orderable: "%{li_name} is not available to order. Remove it to continue."
       out_of_stock: "%{li_name} was removed because it was sold out"
       price_override_not_allowed: Prices cannot be changed on a placed order — use fees or discounts instead
@@ -722,24 +759,48 @@ en:
     channels: Sales channels
     checkout: Checkout
     checkout_requirements:
+      custom_field_required: "%{label} is required"
       delivery_method_required: Select a delivery method for all fulfillments
       email_required: Email address is required
       line_items_required: Add at least one item to your cart
       order_minimum_not_met: Orders must come to at least %{minimum}. Add %{shortfall} more to check out.
+      payment_method_unavailable: "%{name} is no longer available for this order. Choose another payment method"
       payment_required: Add a payment method
       po_number_required: A purchase order number is required for this account
+      ship_address_outside_market: This order cannot be shipped to %{country}. Choose another shipping address.
       ship_address_required: Shipping address is required
     city: City
     collection_rule_types:
       available_on:
         description: Products published within the last N days
         name: Recently published
+      category:
+        description: Products in a category, optionally including its subcategories
+        name: Category
+      custom_field:
+        description: Products whose custom field matches a value
+        name: Custom field
+      in_stock:
+        description: Products with a variant that can be sold now
+        name: In stock
+      price:
+        description: Products with a variant priced above or below an amount
+        name: Price
+      product_type:
+        description: Products of a product type
+        name: Product type
       sale:
         description: Products currently discounted below their compare-at price
         name: On sale
+      seller:
+        description: Products a marketplace seller lists
+        name: Seller
       tag:
         description: Products carrying a matching tag
         name: Tag
+      title:
+        description: Products whose name matches a text
+        name: Title
     color_code: Color Code
     commission_rule_types:
       category_rule:
@@ -841,21 +902,23 @@ en:
     draft: Draft
     eligibility_errors:
       messages:
-        has_excluded_product: Your cart contains a product that prevents this coupon code from being applied.
         item_total_less_than: This coupon code can't be applied to orders less than %{amount}.
         item_total_less_than_or_equal: This coupon code can't be applied to orders less than or equal to %{amount}.
         item_total_more_than: This coupon code can't be applied to orders higher than %{amount}.
         item_total_more_than_or_equal: This coupon code can't be applied to orders higher than or equal to %{amount}.
         limit_once_per_user: This coupon code can only be used once per user.
+        missing_collection: You need to add a product from all applicable collections before applying this coupon code.
         missing_product: This coupon code can't be applied because you don't have all of the necessary products in your cart.
         missing_taxon: You need to add a product from all applicable categories before applying this coupon code.
         no_applicable_products: You need to add an applicable product before applying this coupon code.
         no_matching_channel: This coupon code is not eligible for this sales channel.
+        no_matching_collections: You need to add a product from an applicable collection before applying this coupon code.
         no_matching_market: This coupon code is not eligible in your market.
         no_matching_taxons: You need to add a product from an applicable category before applying this coupon code.
         no_user_or_email_specified: You need to login or provide your email before applying this coupon code.
         no_user_specified: You need to login before applying this coupon code.
         not_first_order: This coupon code can only be applied to your first order.
+        only_excluded_products: This coupon code doesn't apply to the products in your cart.
         wrong_country: This coupon code is not eligible in your country
         wrong_currency: This coupon code is not eligible for orders in this currency.
     email: Email
@@ -879,7 +942,37 @@ en:
         channel_store_mismatch: must belong to the same store
         commission_rate_needs_an_amount: needs a flat fee amount in at least one currency
         coupon_code_frozen_after_completion: coupon codes cannot be changed on a completed order — add a manual discount instead
+        custom_field_after_max: must be on or before %{bound}
+        custom_field_before_min: must be on or after %{bound}
+        custom_field_blank: can't be blank
+        custom_field_choice_not_offered: includes %{value}, which is not one of this field's choices
         custom_field_definition_mismatch: must match custom field definition
+        custom_field_greater_than_max: must be less than or equal to %{bound}
+        custom_field_invalid_date: must be a date in the YYYY-MM-DD format
+        custom_field_invalid_date_time: must be a date and time in the ISO 8601 format
+        custom_field_less_than_min: must be greater than or equal to %{bound}
+        custom_field_named_twice: was given more than once in this request
+        custom_field_not_storefront_writable: is not a custom field you can fill in
+        custom_field_regex_mismatch: does not match the required format
+        custom_field_resource_not_storefront_writable: is available only for order and customer fields
+        custom_field_single_choice_only: allows only one choice
+        custom_field_sortable_single_choice_only: is not supported for a choice field that allows several values
+        custom_field_too_long: is too long (maximum is %{bound} characters)
+        custom_field_too_short: is too short (minimum is %{bound} characters)
+        custom_field_type_cannot_change: cannot be changed once the custom field definition is created — create a new definition instead
+        custom_field_type_not_storefront_writable: is not available for JSON and rich text fields
+        custom_field_validation_choices_invalid: must be a list of choices, each with a value and a label
+        custom_field_validation_choices_not_unique: must not repeat a choice value
+        custom_field_validation_choices_required: must list at least one choice
+        custom_field_validation_invalid_bound: "%{rule} is not a valid bound for this field type"
+        custom_field_validation_invalid_regex: regex must be a valid pattern of at most 255 characters, without backreferences
+        custom_field_validation_min_above_max: min must not be greater than max
+        custom_field_validation_multiple_in_use: multiple cannot be turned off while values hold several choices
+        custom_field_validation_not_a_boolean: "%{rule} must be true or false"
+        custom_field_validation_unknown_rule: "%{rules} does not apply to this field type"
+        custom_field_validations_not_an_object: must be an object of rules
+        custom_field_writable_requires_visible: requires the field to be visible on the storefront
+        custom_field_wrong_shape: is not a value this field accepts
         delivery_zone_not_in_origin_group: must belong to the delivery method's origin group
         delivery_zone_not_in_profile: must belong to the delivery method's delivery profile
         delivery_zone_postal_definition_required: postal code member requires a prefix or a from/to range
@@ -903,25 +996,32 @@ en:
         invalid_json: 'must be valid JSON: %{detail}'
         invalid_order_routing_rule: is not a registered order routing rule
         invalid_order_routing_strategy: is not a registered order routing strategy
+        invalid_payment_method_rule: is not a registered payment method rule
         invalid_refund_method: must be one of original_payment, store_credit
         invalid_seller_requirement: is not a registered seller requirement
         invalid_status: Invalid status
         invalid_storefront_access: is not a valid storefront access level
         items_not_a_list: items must be a list of objects
+        min_total_above_max: The minimum order total for %{currency} is above its maximum
+        missing_row_type: 'is required (expected one of: %{types})'
         money_preference_too_many_decimals: has more than %{count} decimal places for %{currency}
         must_be_greater_than_min_amount: must be greater than or equal to the minimum
+        negative_total: The order total for %{currency} cannot be negative
         no_pickup_point_provider: this delivery method has no pickup point provider configured
         not_cancellable: cannot be canceled once its goods have been dispatched
         oidc_account_not_provisioned: This account is not authorized for this store. Ask an administrator for an invitation.
         oidc_authentication_failed: We could not sign you in with this provider. Please try again.
         oidc_missing_code: The identity provider did not return an authorization code.
         oidc_requires_redirect: This provider requires signing in through its own login page.
+        payout_provider_unavailable: "%{provider} cannot pay sellers on this store yet. Check its requirements, such as having exactly one active payment method of that provider"
         pickup_point_not_found: pickup point could not be found with this provider
+        product_in_review: A product awaiting review is approved or rejected, not moved to another status
         product_not_in_store: must all belong to this store
         profile_does_not_accept_provider: "%{provider} deliveries cannot join the %{profile} profile"
         promotion_discount_not_editable: promotion discounts are managed by recalculation and cannot be edited
         rate_provider_requires_shipping: "%{provider} quotes shipments, so this method must ship to an address"
         rate_provider_unavailable: is not available for this store — connect its integration first
+        received_during_fulfillment: changed while this exchange was being fulfilled. Reload it and try again.
         refund_amount_requires_shared_payment: can only be set when the payment is shared across a split checkout
         same_as_inviter: cannot be the same as the inviter
         seller_delivery_method_not_shareable: only the marketplace's own delivery methods can be shared with sellers
@@ -932,6 +1032,9 @@ en:
         store_is_already_set: Store is already set
         unknown_calculator_type: "%{type} is not a calculator offered here"
         unknown_custom_field_type: 'is not a known custom field type (expected one of: %{types})'
+        unknown_option_type: names %{name}, which is not one of the marketplace's option types
+        unknown_option_value: names %{value}, which is not one of the values of %{option_type}
+        unknown_row_type: "%{type} is not a %{family} offered here (expected one of: %{types})"
         unknown_scopes: 'contains unknown scopes: %{scopes}'
         unregistered_actor: is not a registered actor class
         variant_product_mismatch: must belong to the same product as the variant
@@ -983,6 +1086,7 @@ en:
     gift_card_no_amount_remaining: The Gift Card has no amount remaining.
     gift_card_not_applied: The Gift Card could not be applied.
     gift_card_not_found: The Gift Card was not found.
+    gift_card_paid_by_previous_customer: The previous customer's gift card has already been taken on this order. Refund or void that payment before changing the customer.
     gift_card_removed: The Gift Card was successfully removed from your order
     gift_card_using_store_credit_error: You can't apply the Gift Card after you applied the store credit.
     guest_checkout_not_allowed: You must be signed in to complete checkout.
@@ -1025,7 +1129,9 @@ en:
         link_description: 'To accept this invitation, please click the link below:'
         subject: Invitation to join %{resource_name}
     invitation_not_acceptable: Invitation not found, expired, or already accepted.
+    invitation_revoked: This invitation was revoked. Invite them again to send a new one.
     invitation_role_resource_mismatch: must belong to the same store or seller as the invitation
+    invitation_seller_rejected: This seller was rejected, so nobody can join its team.
     iso: ISO Alpha-2
     item: Item
     items_cannot_be_shipped: We are unable to calculate shipping rates for the selected items.
@@ -1072,6 +1178,18 @@ en:
     order: Order
     order_canceled: Order canceled
     order_cannot_be_deleted: Completed orders and orders with settled payments cannot be deleted
+    order_change_actions_malformed: Each action must be an object with a kind.
+    order_change_empty: Add at least one change before submitting it.
+    order_change_in_progress: Another change to this order is in progress. Confirm or cancel it first.
+    order_change_line_item_gone: A line this change edits is no longer on the order. Cancel the change and make it again.
+    order_change_not_open: This change has already been confirmed or canceled.
+    order_change_not_pending: This change has already been submitted and can no longer be edited.
+    order_change_not_requested: Only a submitted change can be confirmed.
+    order_change_order_canceled: A canceled order cannot be changed.
+    order_change_order_not_placed: Only a placed order can be changed this way. Edit a draft order directly.
+    order_change_requires_post_sale_record: is made by returns, exchanges and claims, which check what came back and what is owed first
+    order_change_update_discount_empty: Give the discount a new label or amount.
+    order_payment_already_covered: The order's other payments already cover what it owes, so this payment was not charged.
     order_routing:
       strategies:
         legacy: Legacy
@@ -1097,8 +1215,25 @@ en:
     payment: Payment
     payment_method: Payment Method
     payment_method_not_supported: That payment method is unsupported. Please choose another one.
+    payment_method_rule_types:
+      channel_rule:
+        description: Offers the payment method only on the selected channels
+        name: Channel
+      company_rule:
+        description: Offers the payment method only to orders placed for a company, or for the selected companies and their divisions
+        name: Company
+      customer_group_rule:
+        description: Offers the payment method only to customers in the selected groups
+        name: Customer group
+      market_rule:
+        description: Offers the payment method only in the selected markets
+        name: Market
+      order_total_rule:
+        description: Limits the payment method to orders within a total range, set per currency
+        name: Order total
     payment_methods: Payment Methods
     payment_processing_failed: Payment could not be processed, please check the details you entered
+    payment_requested_awaiting_provider: The payment provider has not answered yet. Try again once it has.
     payment_source: Payment source
     pending: Pending
     percent: Percent
@@ -1205,6 +1340,8 @@ en:
     privacy_policy: Privacy Policy
     processing: Processing
     product: Product
+    product_import_unknown_option_type: The marketplace has no option type named %{name}.
+    product_import_unknown_option_value: "%{option_type} has no value named %{value}."
     product_import_unknown_stock_location: You have no stock location named %{name}.
     product_translations: Product Translations
     products: Products
@@ -1233,6 +1370,9 @@ en:
       channel:
         description: Limit to orders placed through specified channel(s)
         name: Channel(s)
+      collection:
+        description: Order includes products in specified collections
+        name: Collections
       country:
         description: Limit to orders with shipping address in a specific country
         name: Country
@@ -1271,6 +1411,7 @@ en:
       errors:
         already_closed: This purchase order has already been received or cancelled
         already_receiving: A delivery has already been booked against this purchase order, so it cannot go back to draft
+        destination_location_deleted: The destination warehouse has been deleted — cancel the purchase order instead
         invalid_receipt_quantity: The quantities for %{variant} cannot be negative
         item_not_on_document: One of the lines does not belong to this purchase order
         must_have_variant: You must add at least one variant
@@ -1659,6 +1800,13 @@ en:
         name: Billing address
       complete_profile:
         description: Fill in the public profile shoppers see
+        fields:
+          about: a description
+          contact_email: a contact email
+          cover_photo: a cover photo
+          logo: a logo
+          name: a name
+        missing: 'Still missing: %{fields}.'
         name: Complete profile
       delivery_method:
         description: Offer at least one way to ship your orders
@@ -1734,6 +1882,8 @@ en:
     sort_a_to_z: A-Z
     sort_high_to_low: high-low
     sort_low_to_high: low-high
+    sort_newest_first: newest first
+    sort_oldest_first: oldest first
     sort_z_to_a: Z-A
     source: Source
     status: Status
@@ -1762,6 +1912,7 @@ en:
     stock_transfer:
       errors:
         already_closed: This transfer has already been completed or cancelled
+        destination_location_deleted: The destination warehouse has been deleted — cancel the transfer instead
         in_transit_resolution_required: Choose whether the units come back to the source warehouse or are written off
         invalid_receipt_quantity: The quantities for %{variant} cannot be negative
         item_not_on_document: One of the lines does not belong to this transfer
@@ -1777,6 +1928,8 @@ en:
         only_draft_can_be_deleted: Only a draft transfer can be deleted — cancel it instead
         repeated_item: "%{variant} was listed more than once. Send one entry per line, with what this delivery brought"
         same_location: cannot be the same as the destination location
+        source_location_deleted: The source warehouse has been deleted — write the units off instead
+        source_location_deleted_before_shipping: The source warehouse has been deleted — cancel the transfer instead
         variants_unavailable: Some variants are not available on %{stock}
     store: Store
     store_credit:
@@ -1786,6 +1939,8 @@ en:
       credit: Credit
       eligible: Eligible
     store_credit_name: Store Credit
+    store_credit_not_applied: No Store Credit could be applied to this order.
+    store_credit_paid_by_previous_customer: Store credit from the previous customer has already been taken on this order. Refund or void that payment before changing the customer.
     store_credit_payment_method:
       currency_mismatch: Store credit currency does not match order currency
       insufficient_authorized_amount: Unable to capture more than authorized amount

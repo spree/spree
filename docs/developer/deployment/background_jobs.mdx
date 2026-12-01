@@ -29,13 +29,33 @@ Scheduled work is defined in `config/recurring.yml`, Solid Queue's built-in cron
 |---|---|---|
 | Every minute | `Spree::StockReservations::ExpireJob` | Releases checkout stock reservations whose hold expired |
 | Every 5 minutes | `Spree::Orders::FinalizeStaleDraftsJob` | Finishes orders whose payment succeeded but whose completion never committed; never refunds |
+| Every 5 minutes | `Spree::Publications::AnnounceJob` | Sends the `published` and `unpublished` events of products, categories and collections whose publishing window opened or closed on schedule |
 | Hourly | `Spree::Carts::ReapExpiredJob` | Deletes abandoned carts past their expiry; carts with a live payment are kept |
 | Hourly | `Spree::Collections::RegenerateTimeBasedJob` | Refreshes automatic collections with time-based rules, such as "available on" |
+| Daily | `Spree::Collections::RegenerateAllJob` | Rebuilds the rule-based membership of every collection, catching product changes that skipped the usual triggers |
 | Daily | `spree:price_history:prune` task | Deletes price history older than each store's retention period (EU Omnibus) |
 | Daily | `Spree::SellerPayouts::SweepDueJob` | Settles marketplace sellers who are due a payout (see below) |
+| Daily | `Spree::Integrations::PurgeLogsJob` | Deletes integration call logs older than `Spree::Config.integration_log_retention_days` (30 days by default, or `SPREE_INTEGRATION_LOG_RETENTION_DAYS`) |
 | Hourly | `Spree::SellerTransfers::ExecutePendingDueJob` | Retries seller earnings a payout provider refused |
 
-The marketplace jobs do nothing on a store with no sellers, so keep them enabled. If your project predates any of these, copy the missing entries from the [starter's `config/recurring.yml`](https://github.com/spree/spree-starter/blob/main/config/recurring.yml).
+The marketplace jobs do nothing on a store with no sellers, so keep them enabled.
+
+A Spree release can add a job to this list. [`spree upgrade`](/developer/upgrades/quickstart) adds the entries your `config/recurring.yml` lacks, and you can do the same at any time:
+
+<Tabs>
+  <Tab title="Spree CLI">
+    ```bash
+    spree task install:recurring_jobs
+    ```
+  </Tab>
+  <Tab title="Without CLI">
+    ```bash
+    bin/rails spree:install:recurring_jobs
+    ```
+  </Tab>
+</Tabs>
+
+It only adds, at the end of the `production:` section, and it only writes in development. A job you left in the file as a comment stays out.
 
 Add your own:
 
@@ -63,6 +83,17 @@ out; whether a given seller is due — and when they were last settled — is
 decided per seller, because a cron expression cannot say "weekly, counted
 from that seller's own last payout". A seller whose interval is `manual` is
 skipped here by design and is settled by hand from the operator dashboard.
+
+### Integration call logs
+
+An integration that records its calls, such as Avalara AvaTax with logging switched on, keeps each one for the admin to read. The purge runs daily so the log never grows without limit, and `spree:install:recurring_jobs` adds it to a schedule that lacks it:
+
+```yaml config/recurring.yml
+production:
+  purge_integration_logs:
+    class: Spree::Integrations::PurgeLogsJob
+    schedule: at 4am every day
+```
 
 ## Queues
 
@@ -133,6 +164,12 @@ reap_expired_carts:
 regenerate_time_based_collections:
   cron: "17 * * * *"
   class: Spree::Collections::RegenerateTimeBasedJob
+announce_publications:
+  cron: "*/5 * * * *"
+  class: Spree::Publications::AnnounceJob
+regenerate_all_collections:
+  cron: "30 2 * * *"
+  class: Spree::Collections::RegenerateAllJob
 prune_price_history:
   cron: "0 4 * * *"
   class: PrunePriceHistoryJob

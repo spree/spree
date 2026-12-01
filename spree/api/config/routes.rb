@@ -83,6 +83,9 @@ Spree::Core::Engine.add_routes do
         # Policies (return policy, privacy policy, terms of service, etc.)
         resources :policies, only: [:index, :show]
 
+        # Custom fields shoppers fill in at checkout, registration and in their account
+        resources :custom_field_definitions, only: [:index]
+
         # Password Resets (top-level, no auth required)
         resources :password_resets, only: [:create, :update], controller: 'customer/password_resets'
 
@@ -162,7 +165,7 @@ Spree::Core::Engine.add_routes do
         # customer's own request names, for the same reason.
         get 'data_requests/:token', to: 'data_requests#show', as: :data_request
         post 'data_requests/:token/confirmation', to: 'data_request_confirmations#create', as: :data_request_confirmation
-        # Legacy path — emailed and bookmarked URLs outlive the rename. Removed in 6.1.
+        # Legacy path — emailed and bookmarked URLs outlive the rename. Removed in 6.5.
         get 'digitals/:token', to: 'digital_links#show', as: :digital_download
 
         # Data Feeds (public, no auth required)
@@ -285,6 +288,7 @@ Spree::Core::Engine.add_routes do
         patch 'me', to: 'me#update'
 
         resource :updates, only: :show
+        resource :diagnostics, only: :show
 
         # Store Settings
         resource :store, only: [:show, :update], controller: 'store' do
@@ -366,6 +370,11 @@ Spree::Core::Engine.add_routes do
             # (docs/plans/6.0-seller-product-submission.md).
             patch :approve
             patch :reject
+            # One product's status, through the workflow that publishes its
+            # event; bulk_status_update writes the column for many at once.
+            patch :activate
+            patch :archive
+            patch :draft
           end
           collection do
             post :bulk_status_update
@@ -390,6 +399,8 @@ Spree::Core::Engine.add_routes do
             end
             resources :media, controller: 'media', only: [:index, :create, :update, :destroy]
           end
+          # Per-channel publishing, with an optional window.
+          resources :publications, controller: 'products/publications', only: [:index, :create, :update, :destroy]
           resources :media, controller: 'media', only: [:index, :create, :update, :destroy]
           resources :digital_assets, controller: 'products/digital_assets',
                                      only: [:index, :create, :show, :update, :destroy] do
@@ -416,6 +427,8 @@ Spree::Core::Engine.add_routes do
 
           # Manual product membership + ordering within the category.
           concerns :product_membership, controller: 'categories/products', positioned: true
+          # Per-channel publishing, with an optional window. Unpublishing a category hides its subcategories too.
+          resources :publications, controller: 'categories/publications', only: [:index, :create, :update, :destroy]
         end
 
         # Collections (flat, merchandising). Reordering the collection itself is a
@@ -424,6 +437,10 @@ Spree::Core::Engine.add_routes do
         resources :collections, concerns: [:custom_fieldable, :translatable] do
           # Manual product membership + ordering within the collection.
           concerns :product_membership, controller: 'collections/products', positioned: true
+          # Per-channel publishing, with an optional window.
+          resources :publications, controller: 'collections/publications', only: [:index, :create, :update, :destroy]
+          # Products kept out whatever the rules match or a merchant picked.
+          resources :exclusions, controller: 'collections/exclusions', only: [:index, :create, :destroy]
         end
 
         # Subclass discovery for the collection rules editor, mirroring
@@ -444,7 +461,9 @@ Spree::Core::Engine.add_routes do
         resources :tax_rates, concerns: :custom_fieldable
 
         # Selectable tax engines and their declared limits (discovery only)
-        resources :tax_providers, only: [:index]
+        resources :tax_providers, only: [:index] do
+          member { get :tax_codes }
+        end
         # How sellers get paid. Discovery only — the choice itself is a store
         # preference, so there is nothing here to create.
         resources :payout_providers, only: [:index]
@@ -513,11 +532,14 @@ Spree::Core::Engine.add_routes do
 
         resources :payment_methods, concerns: :custom_fieldable do
           get :types, on: :collection
+          resources :rules, controller: 'payment_methods/rules', only: [:index, :show, :create, :update, :destroy]
         end
+        get 'payment_method_rules/types', to: 'payment_methods/rules#types'
 
         resources :integrations do
           get :types, on: :collection
           post :test, on: :member
+          resources :logs, controller: 'integrations/logs', only: [:index, :show]
         end
 
         # Maintenance tasks — see docs/plans/6.0-maintenance-tasks.md.
@@ -613,7 +635,7 @@ Spree::Core::Engine.add_routes do
           # The operator is the only one who can repair a seller whose team
           # has locked itself out, which the seller's own panel cannot do.
           resources :team, only: [:index, :destroy], controller: 'sellers/team'
-          resources :invitations, only: [:index, :destroy], controller: 'sellers/invitations' do
+          resources :invitations, only: [:index, :create, :destroy], controller: 'sellers/invitations' do
             patch :resend, on: :member
             resource :acceptance_link, only: [:show], controller: 'sellers/invitations/acceptance_links'
           end
@@ -768,6 +790,10 @@ Spree::Core::Engine.add_routes do
           member do
             post :add_products
             post :remove_products
+            post :add_categories
+            post :remove_categories
+            post :add_collections
+            post :remove_collections
           end
 
           resources :order_routing_rules, only: [:index, :show, :create, :update, :destroy]
@@ -861,6 +887,13 @@ Spree::Core::Engine.add_routes do
           resources :discount_codes, controller: 'orders/discount_codes', only: [:create, :destroy]
           resources :fees, controller: 'orders/fees', only: [:index, :show, :create, :update, :destroy]
           resources :gift_cards, controller: 'orders/gift_cards', only: [:create, :destroy]
+          resources :order_changes, controller: 'orders/order_changes', only: [:index, :show, :create] do
+            post :preview, on: :collection
+            member do
+              patch :confirm
+              patch :cancel
+            end
+          end
           resource :store_credits, controller: 'orders/store_credits', only: [:create, :destroy]
         end
       end
@@ -933,6 +966,7 @@ Spree::Core::Engine.add_routes do
 
           resources :digital_assets, controller: 'products/digital_assets',
                                      only: [:index, :create, :show, :update, :destroy]
+          resources :media, controller: 'products/media', only: [:destroy]
         end
 
 
@@ -1032,6 +1066,7 @@ Spree::Core::Engine.add_routes do
         # reason, the operator decides what the reasons are.
         resources :return_reasons, only: [:index]
         resources :claim_reasons, only: [:index]
+        resources :markets, only: [:index]
         resources :order_cancellation_reasons, only: [:index]
 
         # Registry data — which carriers a tracking number can be pinned to.
@@ -1066,6 +1101,11 @@ Spree::Core::Engine.add_routes do
         # The types a seller may list against. Read only — defining a type is
         # the operator's (docs/plans/6.0-seller-product-submission.md).
         resources :product_types, only: [:index, :show]
+
+        # The option types and values a seller builds variants from. Read
+        # only: the vocabulary is the operator's, the variants are the seller's
+        # (docs/plans/6.0-multi-vendor-marketplace.md).
+        resources :option_types, only: [:index, :show]
 
         # The marketplace's delivery vocabulary, for the product form's picker.
         # Read only: a seller assigns a profile, never creates one

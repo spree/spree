@@ -329,6 +329,8 @@ Every attempt carries the same event `id`, so use it to ignore an event your rec
 
 If an endpoint fails 15 deliveries in a row, Spree disables it and emails the store staff. Fix the endpoint, then turn it back on by marking it active again.
 
+Retries cover a delivery that failed, not an event that was never published. When every placed order must reach your system, also reconcile from the Admin API. See [Delivery guarantees](/developer/core-concepts/events#delivery-guarantees).
+
 ### Checking Delivery Status
 
 Inspect an endpoint's delivery log, and re-send a failed delivery, via the Admin API:
@@ -407,6 +409,9 @@ Common webhook events include:
 | `payment.completed` | A payment succeeded |
 | `product.created` / `product.updated` | Catalog changes |
 | `product.out_of_stock` / `product.back_in_stock` | Availability flipped |
+| `product.published` / `product.unpublished` | A product became visible on a channel, or stopped being visible there; `metadata.channel_id` names the channel. Follows the publishing window |
+| `category.published` / `category.unpublished` | A category became visible on a channel, or stopped being visible there; `metadata.channel_id` names the channel. Follows the publishing window, so a scheduled publication sends it when the window opens |
+| `collection.published` / `collection.unpublished` | The same for a collection |
 | `user.created` | A new customer registered |
 | `return.received` | A return arrived |
 

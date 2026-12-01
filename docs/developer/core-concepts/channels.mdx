@@ -35,7 +35,7 @@ erDiagram
 | `name` | Human-readable name, displayed in the admin and reports | `Point of Sale` |
 | `code` | URL-safe slug, stable identifier sent via the `X-Spree-Channel` header | `pos` |
 | `active` | When `false`, the channel stops accepting orders | `true` |
-| `default` | Exactly one channel per store is the default. Used as a fallback when no channel header is present and as the auto-publish target for new products | `true` |
+| `default` | Exactly one channel per store is the default. Used as a fallback when no channel header is present, and preselected for products created in the dashboard (see [Auto-Publish Behavior](#auto-publish-behavior)) | `true` |
 | `storefront_access` | Controls what an anonymous visitor may see: `public`, `prices_hidden`, or `login_required`. Unset inherits the store's setting. See [Storefront Access Gating](#storefront-access-gating) | `login_required` |
 | `guest_checkout` | Whether an order may be placed without an account on this channel. Unset inherits the store's setting | `false` |
 | `order_routing_strategy` | Optional per-channel override of the store's [Order Routing](/developer/how-to/custom-order-routing) strategy | `rules` |
@@ -100,6 +100,8 @@ A product is visible on a channel only when it has a publication record joining 
 | `published_at` is in the future | Scheduled — not yet visible |
 | `unpublished_at` is in the past | Hidden — was visible, now sunset |
 | Within the window | Live |
+
+A product can also be kept out of some markets. A customer sees it only when it is published on their channel and their market may buy it; see [Product availability by market](/developer/core-concepts/markets#product-availability-by-market).
 
 Product status (`draft` / `active` / `archived`) is the **outer gate**: a Draft or Archived product is hidden on every channel regardless of its publication window. The dashboard's Publishing card renders this as a "Not available" badge on every channel row when status isn't `active`.
 
@@ -200,13 +202,13 @@ curl -X POST 'https://api.mystore.com/api/v3/admin/channels/ch_xxx/add_products'
 
 `channels.addProducts` is idempotent: re-publishing an already-published product is a no-op for its window unless `published_at` / `unpublished_at` are explicitly passed. Cross-store onboarding is allowed when the caller's key has update permission on the product.
 
-For per-product updates, use `PATCH /api/v3/admin/products/:id` with a `product_publications` array:
+For per-product updates, use `PATCH /api/v3/admin/products/:id` with a `publications` array:
 
 <CodeGroup>
 
 ```typescript Admin SDK
 await adminClient.products.update('prod_xxx', {
-  product_publications: [
+  publications: [
     { channel_id: 'ch_online' },
     { channel_id: 'ch_pos', published_at: '2026-07-01T00:00:00Z' },
   ],
@@ -218,7 +220,7 @@ curl -X PATCH 'https://api.mystore.com/api/v3/admin/products/prod_xxx' \
   -H 'X-Spree-API-Key: sk_xxx' \
   -H 'Content-Type: application/json' \
   -d '{
-    "product_publications": [
+    "publications": [
       { "channel_id": "ch_online" },
       { "channel_id": "ch_pos", "published_at": "2026-07-01T00:00:00Z" }
     ]
@@ -232,7 +234,7 @@ The write contract is **full-set**: the array represents the complete desired st
 ## Auto-Publish Behavior
 
 - **Dashboard** — new products are auto-published on the store's default channel. The merchant can untick channels via the Publishing card post-create.
-- **Admin API** — new products are **not** auto-published. The caller supplies `product_publications: [{ channel_id }]` on create, or calls `POST /admin/channels/:id/add_products` afterwards.
+- **Admin API** — new products are **not** auto-published. The caller supplies `publications: [{ channel_id }]` on create, or calls `POST /admin/channels/:id/add_products` afterwards.
 - **Sample data** (`spree sample-data`) — all loaded products are explicitly published on the default channel.
 
 ## Related Documentation

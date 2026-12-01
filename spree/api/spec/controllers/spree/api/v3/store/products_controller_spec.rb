@@ -19,6 +19,37 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
     I18n.locale = store.default_locale
   end
 
+  describe 'market availability' do
+    let!(:germany) { create(:country, iso: 'DE', name: 'Germany') }
+    let!(:europe) { create(:market, store: store, name: 'Europe', currency: 'USD', countries: [germany]) }
+
+    before do
+      product.update!(market_availability: 'all_except', market_ids: [europe.prefixed_id])
+      request.headers['x-spree-country'] = 'DE'
+    end
+
+    it 'leaves the product out of the listing in an excluded market' do
+      get :index, as: :json
+
+      ids = json_response['data'].pluck('id')
+      expect(ids).to include(product2.prefixed_id)
+      expect(ids).not_to include(product.prefixed_id)
+    end
+
+    it 'is not found by its own URL there' do
+      get :show, params: { id: product.slug }, as: :json
+
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it 'is shown in a market that does not exclude it' do
+      request.headers['x-spree-country'] = nil
+      get :show, params: { id: product.slug }, as: :json
+
+      expect(response).to have_http_status(:ok)
+    end
+  end
+
   describe 'seller' do
     let!(:seller) { create(:seller, store: store, name: 'Sparks Audio', status: 'approved') }
     let!(:seller_product) { create(:product, store: store, seller: seller, status: 'active') }
@@ -116,6 +147,106 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
       get :show, params: { id: product2.slug }, as: :json
 
       expect(response).to have_http_status(:not_found)
+    end
+  end
+
+  describe 'filtering by collection' do
+    let!(:published) { create(:collection, store: store) }
+    let!(:scheduled) { create(:collection, :unpublished, store: store) }
+
+    before do
+      store.default_channel.publish_records(Spree::Collection, scheduled.id, published_at: 1.week.from_now)
+      Spree::Collections::AddProducts.call(collections: [published, scheduled], products: [product])
+    end
+
+    it 'lists the products of a published collection' do
+      get :index, params: { q: { in_collection: published.prefixed_id } }, as: :json
+
+      expect(json_response['data'].pluck('id')).to eq([product.prefixed_id])
+    end
+
+    it 'ignores collections conditions nested in groupings' do
+      get :index, params: { q: { g: { '0' => { collections_id_eq: scheduled.prefixed_id } } } }, as: :json
+
+      expect(json_response['data'].pluck('id')).to include(product2.prefixed_id)
+    end
+
+    it 'ignores collections conditions in OR attributes' do
+      get :index, params: { q: { name_or_collections_permalink_eq: scheduled.permalink } }, as: :json
+
+      expect(json_response['data'].pluck('id')).to include(product2.prefixed_id)
+    end
+
+    it 'ignores collections attributes named in a condition' do
+      condition = { a: { '0' => { name: 'collections_permalink' } }, p: 'eq', v: { '0' => { value: scheduled.permalink } } }
+      get :index, params: { q: { c: { '0' => condition } } }, as: :json
+
+      expect(json_response['data'].pluck('id')).to include(product2.prefixed_id)
+    end
+
+    it 'ignores collections conditions combined with OR' do
+      get :index, params: { q: { m: 'or', collections_permalink_eq: scheduled.permalink } }, as: :json
+
+      expect(json_response['data'].pluck('id')).to include(product2.prefixed_id)
+    end
+
+    it 'ignores a multiparameter in_collection key' do
+      get :index, params: { q: { 'in_collection(1)' => scheduled.prefixed_id } }, as: :json
+
+      expect(json_response['data'].pluck('id')).to include(product2.prefixed_id)
+    end
+
+    it 'lists nothing for a collection not yet published' do
+      get :index, params: { q: { in_collection: scheduled.prefixed_id } }, as: :json
+
+      expect(json_response['data']).to be_empty
+    end
+  end
+
+  describe 'filtering by category' do
+    let!(:shown) { create(:category, store: store) }
+    let!(:hidden) { create(:category, :unpublished, store: store) }
+
+    before { product.update!(categories: [shown, hidden]) }
+
+    it 'lists nothing for a category not published on the channel' do
+      get :index, params: { q: { in_category: hidden.prefixed_id } }, as: :json
+
+      expect(json_response['data']).to be_empty
+    end
+
+    it 'keeps only the published categories of an in_categories list' do
+      get :index, params: { q: { in_categories: [hidden.prefixed_id] } }, as: :json
+      expect(json_response['data']).to be_empty
+
+      get :index, params: { q: { in_categories: [hidden.prefixed_id, shown.prefixed_id] } }, as: :json
+      expect(json_response['data'].pluck('id')).to eq([product.prefixed_id])
+    end
+
+    it 'leaves unpublished categories out of an expanded product' do
+      get :show, params: { id: product.slug, expand: 'categories' }, as: :json
+
+      expect(json_response['categories'].pluck('id')).to eq([shown.prefixed_id])
+    end
+
+    it 'matches a predicate on the categories association against published categories only' do
+      get :index, params: { q: { categories_id_eq: hidden.prefixed_id } }, as: :json
+      expect(json_response['data']).to be_empty
+
+      get :index, params: { q: { categories_name_cont: hidden.name } }, as: :json
+      expect(json_response['data']).to be_empty
+
+      get :index, params: { q: { categories_id_eq: shown.prefixed_id } }, as: :json
+      expect(json_response['data'].pluck('id')).to eq([product.prefixed_id])
+
+      get :index, params: { q: { name_or_categories_name_cont: hidden.name } }, as: :json
+      expect(json_response['data']).to be_empty
+    end
+
+    it 'leaves a custom field that happens to be called categories alone' do
+      controller.params[:q] = { 'cf_custom_categories_eq' => 'Dogs', 'categories_id_eq' => shown.prefixed_id }
+
+      expect(controller.send(:search_filters).keys).to contain_exactly('cf_custom_categories_eq', 'storefront_categories_id_eq')
     end
   end
 

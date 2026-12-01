@@ -17,6 +17,26 @@ RSpec.describe Spree::Api::V3::Admin::AdminUsersController, type: :controller do
 
   before { request.headers.merge!(headers) }
 
+  describe 'GET #index' do
+    let(:headers) { bearer_headers }
+
+    before { create(:refresh_token, :for_admin, user: target, ip_address: '203.0.113.7') }
+
+    it 'sends when each member was last active' do
+      get :index, as: :json
+
+      row = response.parsed_body['data'].find { |user| user['id'] == target.prefixed_id }
+      expect(row['last_active_at']).to be_present
+    end
+
+    it 'never lists sessions, which carry IP addresses, nor inviters' do
+      get :index, params: { expand: 'sessions,sessions.user,inviter' }, as: :json
+
+      expect(response.body).not_to include('203.0.113.7')
+      expect(response.parsed_body['data']).to all(satisfy { |row| !row.key?('sessions') && !row.key?('inviter') })
+    end
+  end
+
   describe 'PATCH #update — role-grant privilege escalation' do
     context 'authenticated via a secret API key (no human identity)' do
       let(:caller_key) { create(:api_key, :secret, store: store, scopes: ['write_staff']) }
@@ -124,6 +144,42 @@ RSpec.describe Spree::Api::V3::Admin::AdminUsersController, type: :controller do
 
         expect(response).to have_http_status(:no_content)
         expect(target.role_users.where(role: store.roles)).not_to exist
+      end
+
+      it 'revokes the member\'s other pending invitations, so they cannot rejoin' do
+        target.role_users.destroy_all
+        invitation = create(:invitation, resource: store, role: staff_role, email: target.email)
+        create(:role_user, user: target, role: staff_role)
+
+        delete :destroy, params: { id: target.prefixed_id }, as: :json
+
+        expect(response).to have_http_status(:no_content)
+        expect(Spree::Invitation.find_by(id: invitation.id)).to be_nil
+      end
+
+      it 'revokes the member\'s pending invitations when their roles are cleared' do
+        target.role_users.destroy_all
+        invitation = create(:invitation, resource: store, role: staff_role, email: target.email)
+        create(:role_user, user: target, role: staff_role)
+
+        patch :update, params: { id: target.prefixed_id, role_ids: [] }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(target.role_users.where(role: store.roles)).not_to exist
+        expect(Spree::Invitation.find_by(id: invitation.id)).to be_nil
+      end
+
+      it 'revokes the member\'s pending invitations when the roles named are none of this store\'s' do
+        target.role_users.destroy_all
+        invitation = create(:invitation, resource: store, role: staff_role, email: target.email)
+        create(:role_user, user: target, role: staff_role)
+        other_store_role = create(:role, resource: create(:store))
+
+        patch :update, params: { id: target.prefixed_id, role_ids: [other_store_role.prefixed_id] }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(target.role_users.where(role: store.roles)).not_to exist
+        expect(Spree::Invitation.find_by(id: invitation.id)).to be_nil
       end
 
       it 'forbids assigning a role whose permissions exceed its own' do

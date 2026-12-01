@@ -28,7 +28,9 @@ module Spree
             body.attribute :delivery_profile_id, :id,
               nullable: true,
               description: 'The delivery profile deciding how this product ships (`fp_...`); null falls back to the store default.'
-            body.attribute :promotionable, :boolean
+            body.attribute :promotionable, :boolean,
+                           deprecated: 'Add a product or category rule whose `match_policy` is `none` to every ' \
+                                       'promotion that should skip the product. Removed in 6.5.'
             # Closed by default, so opening the shared catalog is always the
             # operator's explicit act
             # (docs/plans/6.0-seller-master-catalog-listings.md, Decision 2).
@@ -38,8 +40,9 @@ module Spree
             body.attribute :category_ids, :array, of: :id
             # Reachable with `write_products` rather than `write_collections`:
             # filing a product into its groupings is part of maintaining it.
-            body.attribute :collection_ids, :array, of: :id,
-              description: 'Manual collections this product belongs to. Automatic collections are kept as they are, since their rules decide membership.'
+            body.attribute :collection_ids, :array,
+                           of: :id,
+                           description: 'Collections this product is hand-picked into. Memberships created by collection rules are kept.'
             body.attribute :metadata, :hash
             body.attribute :prices, :array, of: Spree::Api::V3::PriceRequestSchema,
               description: "Shorthand for a simple (no-options) product: per-currency prices that forward to the product's sole variant. For products with options, set prices per variant under `variants` instead. Don't pass both."
@@ -74,7 +77,19 @@ module Spree
                 nullable: true,
                 description: "Null means the store's download settings apply."
             end
-            body.attribute :product_publications, :array, as: 'ProductPublicationParams' do |product_publication|
+            body.attribute :market_availability, :string,
+                           choices: Spree::Product::MARKET_AVAILABILITY_MODES,
+                           description: 'Which markets may see and buy the product: `all` (the default), ' \
+                                        '`all_except` the markets in `market_ids`, or `only` those markets. ' \
+                                        'A product a market excludes is hidden there everywhere, including its own URL.'
+            body.attribute :market_ids, :array,
+                           of: :id,
+                           description: 'The markets `market_availability` names (`mkt_...`). Required unless the mode is `all`.'
+            body.attribute :publications, :array, of: Spree::Api::V3::Admin::PublicationRequestSchema,
+                                                  description: 'The complete set of channels the product is published on, saved with it. ' \
+                                                               'Channels left out are unpublished. Omit to leave publishing as it is.'
+            body.attribute :product_publications, :array, as: 'ProductPublicationParams',
+                                                          deprecated: 'Use `publications`. Removed in 6.6.' do |product_publication|
               product_publication.attribute :id, :id
               product_publication.attribute :channel_id, :id
               product_publication.attribute :published_at, :datetime, nullable: true
@@ -175,6 +190,28 @@ module Spree
                                 reviewer: try_spree_current_user, reason: params[:reason])
           end
 
+          # PATCH /api/v3/admin/products/:id/activate
+          #
+          # Puts one product on sale.
+          def activate
+            run_product_status_change(Spree.product_activate_workflow, 'active')
+          end
+
+          # PATCH /api/v3/admin/products/:id/archive
+          #
+          # Takes one product off sale, archived; activating it again puts it
+          # back on sale.
+          def archive
+            run_product_status_change(Spree.product_archive_workflow, 'archived')
+          end
+
+          # PATCH /api/v3/admin/products/:id/draft
+          #
+          # Takes one product off sale, back to a draft.
+          def draft
+            run_product_status_change(Spree.product_draft_workflow, 'draft')
+          end
+
           # POST /api/v3/admin/products/bulk_status_update
           # Body: { ids: [...], status: 'draft' | 'active' | 'archived' }
           def bulk_status_update
@@ -204,7 +241,7 @@ module Spree
             # "nothing was skipped" to clients that never skip anything.
             payload[:skipped_in_review_count] = skipped if skipped.positive?
 
-            render json: payload
+            render json: Spree.api.admin_bulk_product_result_serializer.new(payload).to_h
           end
 
           # POST /api/v3/admin/products/bulk_open_to_sellers
@@ -258,7 +295,9 @@ module Spree
             product_ids = bulk_collection.distinct.ids
             channels.add_products(product_ids)
 
-            render json: { product_count: product_ids.size, channel_count: channels.size }
+            render json: Spree.api.admin_bulk_product_result_serializer.new(
+              { product_count: product_ids.size, channel_count: channels.size }
+            ).to_h
           end
 
           # POST /api/v3/admin/products/bulk_remove_from_channels
@@ -270,7 +309,9 @@ module Spree
             product_ids = bulk_collection.distinct.ids
             removed = channels.remove_products(product_ids)
 
-            render json: { product_count: product_ids.size, channel_count: channels.size, removed: removed }
+            render json: Spree.api.admin_bulk_product_result_serializer.new(
+              { product_count: product_ids.size, channel_count: channels.size, removed: removed }
+            ).to_h
           end
 
           # DELETE /api/v3/admin/products/bulk_destroy
@@ -286,7 +327,7 @@ module Spree
                                        .where(id: decode_ids(params[:ids]))
             destroyed = destroy_scope.count(&:destroy)
 
-            render json: { product_count: destroyed }
+            render json: Spree.api.admin_bulk_product_result_serializer.new({ product_count: destroyed }).to_h
           end
 
           # DELETE /api/v3/admin/products/:id
@@ -391,6 +432,33 @@ module Spree
 
           private
 
+          # Unlike bulk_status_update, which writes the column, these run the
+          # status workflow, so its hooks and its event fire. A product in
+          # review is refused: its next status is a decision, made through
+          # approve or reject (docs/plans/6.0-seller-product-submission.md).
+          #
+          # A product already in that status is answered as it is: running the
+          # workflow again would publish its event again, and every webhook
+          # subscriber would see the move twice.
+          #
+          # Not under a row lock taken here: that would wrap the workflow in
+          # a transaction, and it publishes its event once its own
+          # transaction is done, which an outer one would no longer be.
+          def run_product_status_change(workflow, status)
+            set_status_resource
+
+            return render json: serialize_resource(@resource) if @resource.status == status
+
+            if @resource.in_review?
+              return render_error(
+                code: 'product_in_review',
+                message: I18n.t('spree.errors.messages.product_in_review'),
+                status: :unprocessable_content
+              )
+            end
+
+            run_status_workflow(workflow)
+          end
 
           # Only first-party products can be opened: a product a seller owns
           # outright is theirs, and inviting rival offers onto it would be the
@@ -405,7 +473,7 @@ module Spree
 
             payload = { product_count: count, open_to_sellers: open }
             payload[:skipped_seller_owned_count] = skipped if skipped.positive?
-            render json: payload
+            render json: Spree.api.admin_bulk_product_result_serializer.new(payload).to_h
           end
 
           def search_provider
@@ -416,12 +484,16 @@ module Spree
           # touch records via `touch_all` (which skips `after_commit`), so the
           # search index needs an explicit kick.
           def after_bulk_tags_change
-            Spree::Product.bulk_auto_match_collections(current_store, bulk_collection.ids)
+            Spree::Product.bulk_auto_match_collections(current_store, bulk_collection.ids, changed: [:tags])
             bulk_collection.each(&:enqueue_search_index)
           end
 
           def bulk_record_count_key
             :product_count
+          end
+
+          def bulk_tags_response
+            Spree.api.admin_bulk_product_result_serializer.new(super).to_h
           end
 
           def apply_categories(service)
@@ -433,22 +505,22 @@ module Spree
 
             service.call(categories: categories, products: bulk_collection)
 
-            render json: { product_count: bulk_collection.size, category_count: categories.size }
+            render json: Spree.api.admin_bulk_product_result_serializer.new(
+              { product_count: bulk_collection.size, category_count: categories.size }
+            ).to_h
           end
 
           def apply_collections(service)
             authorize! :update, model_class
 
-            # Only manual collections accept curation — automatic membership is
-            # rebuilt from rules, so a manual add/remove would be lost on the next
-            # regeneration (mirrors apply_categories, whose association is manual).
             collection_ids = decode_ids(params[:collection_ids])
-            collections = current_store.collections.manual.
-                          accessible_by(current_ability, :update).where(id: collection_ids)
+            collections = current_store.collections.accessible_by(current_ability, :update).where(id: collection_ids)
 
             service.call(collections: collections, products: bulk_collection)
 
-            render json: { product_count: bulk_collection.size, collection_count: collections.size }
+            render json: Spree.api.admin_bulk_product_result_serializer.new(
+              { product_count: bulk_collection.size, collection_count: collections.size }
+            ).to_h
           end
 
           def scoped_channels

@@ -122,6 +122,38 @@ test.describe('csv import', () => {
     await expect(page.getByText(name)).toBeVisible({ timeout: 15_000 })
   })
 
+  // Customers are validated on save, so a malformed email fails its row
+  // instead of creating an account nobody can email.
+  test('rejects a customer row with a malformed email', async ({ page }) => {
+    test.setTimeout(180_000)
+
+    const creds = await login(page)
+    const suffix = Date.now()
+    const goodEmail = `e2e-import-customer-${suffix}@example.com`
+
+    await page.goto(`/${creds.store_id}/customers`)
+    await page.getByRole('button', { name: /^import$/i }).click()
+    await expect(page.getByRole('heading', { name: /import from csv/i })).toBeVisible()
+
+    await page
+      .getByRole('dialog')
+      .locator('input[type="file"]')
+      .setInputFiles(
+        csvFile(['email,first_name', `${goodEmail},Valid`, `e2e-not-an-email-${suffix},Invalid`]),
+      )
+    await page.getByRole('button', { name: /^continue$/i }).click()
+
+    await expect(page.getByText('Map columns')).toBeVisible({ timeout: 15_000 })
+    await page.getByRole('button', { name: /start import/i }).click()
+
+    await expect(page.getByText(/import completed/i)).toBeVisible({ timeout: 120_000 })
+    await expect(page.getByText(/1 failed/i).first()).toBeVisible()
+    await expect(page.getByText(/email is invalid/i).first()).toBeVisible()
+
+    await page.getByRole('button', { name: /view customers/i }).click()
+    await expect(page.getByText(goodEmail)).toBeVisible({ timeout: 15_000 })
+  })
+
   test('blocks starting until required fields are mapped', async ({ page }) => {
     const creds = await login(page)
     const suffix = Date.now()

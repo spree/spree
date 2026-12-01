@@ -2,7 +2,7 @@ module Spree
   module Purchase
     # Column-level validations shared by Spree::Cart and Spree::Order: the
     # money-column battery and item counts. Email validation stays
-    # host-specific (orders require one via require_email; carts validate
+    # host-specific (orders require one unless draft; carts validate
     # shape only, with presence enforced by Checkout::Requirements) — as do
     # the order-only status inclusions.
     module Validations

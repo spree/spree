@@ -1,0 +1,345 @@
+name: Backend
+
+# Called by ci.yml, which runs this suite only when relevant files changed.
+on:
+  workflow_call:
+    secrets:
+      CODECOV_TOKEN:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  # Keeps the gem cache the other jobs restore, and nothing waits for it. On
+  # most runs the cache already exists and this ends after the lookup. It is
+  # the only job that saves: it alone installs every gem's bundle, so a test
+  # lane saving its own would leave the shared cache incomplete.
+  build-postgres:
+    name: 'Gem cache (PostgreSQL)'
+    runs-on: ubuntu-latest
+    env:
+      DB: postgres
+      RAILS_VERSION: '~> 8.1.0'
+      BUNDLE_JOBS: 4
+      BUNDLE_RETRY: 3
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Read runner image
+        id: runner-image
+        run: echo "os=$ImageOS" >> "$GITHUB_OUTPUT"
+
+      - name: Look up gem cache
+        id: gems
+        uses: actions/cache/restore@v6
+        with:
+          path: vendor/bundle
+          key: gems-${{ runner.os }}-${{ steps.runner-image.outputs.os }}-ruby4.0-postgres-${{ hashFiles('spree/**/*.gemspec', 'spree/**/Gemfile') }}
+          lookup-only: true
+
+      - uses: ruby/setup-ruby@v1
+        if: steps.gems.outputs.cache-hit != 'true'
+        with:
+          ruby-version: '4.0'
+
+      # Starts from the newest earlier cache, so only changed gems install,
+      # and saves under the new key when the job ends.
+      - name: Cache Ruby gems
+        if: steps.gems.outputs.cache-hit != 'true'
+        uses: actions/cache@v6
+        with:
+          path: vendor/bundle
+          key: gems-${{ runner.os }}-${{ steps.runner-image.outputs.os }}-ruby4.0-postgres-${{ hashFiles('spree/**/*.gemspec', 'spree/**/Gemfile') }}
+          restore-keys: |
+            gems-${{ runner.os }}-${{ steps.runner-image.outputs.os }}-ruby4.0-postgres-
+
+      - name: Install libvips
+        if: steps.gems.outputs.cache-hit != 'true'
+        uses: awalsh128/cache-apt-pkgs-action@v1
+        with:
+          packages: libvips42t64
+          version: 1
+
+      - name: Install root dependencies
+        if: steps.gems.outputs.cache-hit != 'true'
+        working-directory: spree
+        run: |
+          bundle config set --local path ${{ github.workspace }}/vendor/bundle
+          bundle install
+
+      - name: Install all project dependencies
+        if: steps.gems.outputs.cache-hit != 'true'
+        run: |
+          for project in core api emails providers/adyen providers/avalara providers/easypost providers/meilisearch providers/paypal providers/stripe dashboard mcp opentelemetry; do
+            echo "--- Installing gems for $project ---"
+            cd spree/$project
+            bundle config set --local path ${{ github.workspace }}/vendor/bundle
+            bundle install
+            cd ${{ github.workspace }}
+          done
+
+  test-postgres:
+    name: 'Test ${{ matrix.project }} (PostgreSQL, ${{ matrix.shard }}/${{ matrix.total_shards }})'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each runner runs PROCS rspec processes in parallel (ubuntu-latest has
+        # 4 vCPUs), so total parallelism is total_shards × procs. The suite is
+        # split into runtime-weighted groups across that product, replacing the
+        # old filename round-robin (which left core ~1.9x imbalanced).
+        include:
+          # core: 3 runners × 4 procs = 12-way
+          - { project: core, shard: 1, total_shards: 3, procs: 4 }
+          - { project: core, shard: 2, total_shards: 3, procs: 4 }
+          - { project: core, shard: 3, total_shards: 3, procs: 4 }
+          # api: 2 runners × 4 procs = 8-way
+          - { project: api, shard: 1, total_shards: 2, procs: 4 }
+          - { project: api, shard: 2, total_shards: 2, procs: 4 }
+          # providers: 1 runner × 2 procs — every provider gem shares a lane.
+          # The suites are small, so a runner each cost more in queue time than
+          # they saved. This is also the only job with the Meilisearch service,
+          # so spree_meilisearch's integration spec runs here.
+          - {
+              project: providers,
+              dirs: 'providers/adyen providers/avalara providers/easypost providers/meilisearch providers/paypal providers/stripe',
+              shard: 1,
+              total_shards: 1,
+              procs: 2,
+            }
+          # optional-gems: 1 runner × 2 procs — emails, dashboard, mcp and
+          # opentelemetry share a lane. Each suite runs in about a minute or
+          # less, so a runner each only added queue time. Together they still
+          # finish well before the api lane.
+          - {
+              project: optional-gems,
+              dirs: 'emails dashboard mcp opentelemetry',
+              flags: dashboard,
+              shard: 1,
+              total_shards: 1,
+              procs: 2,
+            }
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      meilisearch:
+        image: getmeili/meilisearch:latest
+        ports:
+          - 7700:7700
+        options: >-
+          --health-cmd "curl -f http://localhost:7700/health"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DB: postgres
+      DB_HOST: localhost
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      MEILISEARCH_URL: http://localhost:7700
+      RAILS_VERSION: '~> 8.1.0'
+      CI_ARTIFACTS: /tmp/test-artifacts
+      BUNDLE_JOBS: 4
+      BUNDLE_RETRY: 3
+      # Coverage rides the PostgreSQL run (the suite already executes here) so it
+      # doesn't require a separate full pass. Each parallel process gets its own
+      # report dir, keyed by shard + TEST_ENV_NUMBER (see spec_helper).
+      COVERAGE: true
+      COVERAGE_DIR: ${{ github.workspace }}/coverage
+      CI_SHARD: ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0'
+
+      - name: Read runner image
+        id: runner-image
+        run: echo "os=$ImageOS" >> "$GITHUB_OUTPUT"
+
+      - name: Restore gem cache
+        uses: actions/cache/restore@v6
+        with:
+          path: vendor/bundle
+          key: gems-${{ runner.os }}-${{ steps.runner-image.outputs.os }}-ruby4.0-postgres-${{ hashFiles('spree/**/*.gemspec', 'spree/**/Gemfile') }}
+          restore-keys: |
+            gems-${{ runner.os }}-${{ steps.runner-image.outputs.os }}-ruby4.0-postgres-
+
+      - name: Install libvips
+        uses: awalsh128/cache-apt-pkgs-action@v1
+        with:
+          packages: libvips42t64
+          version: 1
+
+      - name: Install dependencies
+        env:
+          SUITE_DIRS: ${{ matrix.dirs || matrix.project }}
+        run: |
+          cd spree
+          bundle config set --local path ${{ github.workspace }}/vendor/bundle
+          bundle install
+          for suite_dir in $SUITE_DIRS; do
+            (cd "$suite_dir" \
+              && bundle config set --local path ${{ github.workspace }}/vendor/bundle \
+              && bundle install)
+          done
+
+      # Suites in a shared lane set up side by side. Each has its own
+      # spec/dummy and its own databases, and one build keeps one of the
+      # runner's four cores busy, so in turn they took longer than the specs.
+      - name: Setup test apps and parallel databases
+        working-directory: spree
+        env:
+          SUITE_DIRS: ${{ matrix.dirs || matrix.project }}
+        run: |
+          # Output streams as it happens, each line prefixed with its suite.
+          pids=()
+          for suite_dir in $SUITE_DIRS; do
+            (
+              set -eo pipefail
+              {
+                cd "$suite_dir"
+                if [[ "${{ matrix.project }}" == "core" || "${{ matrix.project }}" == "api" ]]; then
+                  bundle exec --gemfile=${{ github.workspace }}/spree/Gemfile rake test_app
+                else
+                  bundle exec rake test_app
+                fi
+                bundle exec rake "parallel_setup[${{ matrix.procs }}]"
+              } 2>&1 | sed -u "s|^|[$suite_dir] |"
+            ) &
+            pids+=("$!")
+          done
+          status=0
+          i=0
+          for suite_dir in $SUITE_DIRS; do
+            if ! wait "${pids[$i]}"; then
+              status=1
+              echo "::error::Setup failed for $suite_dir"
+            fi
+            i=$((i + 1))
+          done
+          exit "$status"
+
+      - name: Run tests
+        working-directory: spree
+        env:
+          SHARD: ${{ matrix.shard }}
+          TOTAL_SHARDS: ${{ matrix.total_shards }}
+          PROCS: ${{ matrix.procs }}
+          SUITE_DIRS: ${{ matrix.dirs || matrix.project }}
+        run: |
+          mkdir -p ${{ github.workspace }}/tmp/test-results/rspec
+          # Run every suite in a shared lane even when an earlier one fails.
+          status=0
+          for suite_dir in $SUITE_DIRS; do
+            suite_name=$(basename "$suite_dir")
+            RSPEC_OPTS="--order random --format progress -r rspec_junit_formatter --format RspecJunitFormatter -o ${{ github.workspace }}/tmp/test-results/rspec/${suite_name}-${{ matrix.shard }}-\$TEST_ENV_NUMBER.xml" \
+              bash -c "cd '$suite_dir' && bundle exec rake parallel_shard" || status=1
+          done
+          exit "$status"
+
+      # Codecov reports one blended figure for every flag on an upload, so the
+      # emails reports leave the shared lane's directory and go up on their own.
+      - name: Set emails coverage apart
+        if: always() && matrix.project == 'optional-gems'
+        run: |
+          mkdir -p coverage-emails
+          if compgen -G 'coverage/emails_*' > /dev/null; then
+            mv coverage/emails_* coverage-emails/
+          fi
+
+      - name: Upload emails coverage to Codecov
+        if: always() && matrix.project == 'optional-gems' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: codecov/codecov-action@v7
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          directory: ${{ github.workspace }}/coverage-emails
+          flags: emails
+          name: emails-shard-${{ matrix.shard }}
+          fail_ci_if_error: false
+
+      - name: Upload coverage to Codecov
+        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: codecov/codecov-action@v7
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          directory: ${{ github.workspace }}/coverage
+          flags: ${{ matrix.flags || matrix.project }}
+          name: ${{ matrix.project }}-shard-${{ matrix.shard }}
+          fail_ci_if_error: false
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-postgres-${{ matrix.project }}-${{ matrix.shard }}
+          path: tmp/test-results/
+          if-no-files-found: ignore
+
+      - name: Upload failed test screenshots
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: failed-screenshots-postgres-${{ matrix.project }}-${{ matrix.shard }}
+          path: /tmp/test-artifacts/
+          if-no-files-found: ignore
+
+  brakeman:
+    name: 'Security scan (Brakeman)'
+    runs-on: ubuntu-latest
+    env:
+      DB: postgres
+      BUNDLE_JOBS: 4
+      BUNDLE_RETRY: 3
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0'
+
+      - name: Read runner image
+        id: runner-image
+        run: echo "os=$ImageOS" >> "$GITHUB_OUTPUT"
+
+      - name: Restore gem cache
+        uses: actions/cache/restore@v6
+        with:
+          path: vendor/bundle
+          key: gems-${{ runner.os }}-${{ steps.runner-image.outputs.os }}-ruby4.0-postgres-${{ hashFiles('spree/**/*.gemspec', 'spree/**/Gemfile') }}
+          restore-keys: |
+            gems-${{ runner.os }}-${{ steps.runner-image.outputs.os }}-ruby4.0-postgres-
+
+      - name: Install dependencies
+        working-directory: spree
+        run: |
+          bundle config set --local path ${{ github.workspace }}/vendor/bundle
+          bundle install
+
+      - name: Run Brakeman
+        working-directory: spree
+        run: |
+          for project in core api; do
+            echo "--- Running Brakeman on $project ---"
+            bundle exec brakeman --ensure-latest -p $project
+          done
+
+      - name: Upload Brakeman reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: brakeman-reports
+          path: spree/brakeman-*.*
+          if-no-files-found: ignore

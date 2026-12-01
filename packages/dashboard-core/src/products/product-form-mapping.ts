@@ -110,6 +110,7 @@ export function mediaToFormValues(media: PanelMedia, index: number, formKey = 'p
     // on a video row resolves to its poster, so none of them work here.
     videoUrl: media.video_url,
     downloadUrl: media.download_url,
+    filename: media.filename ?? null,
   }
 }
 
@@ -139,14 +140,9 @@ export function productToFormValues(
     status: (product.status as ProductFormValues['status']) ?? 'draft',
     open_to_sellers: product.open_to_sellers ?? false,
     category_ids: product.categories?.map((category) => category.id) ?? product.category_ids ?? [],
-    // Manual membership only — this field is what the picker edits, and the
-    // API preserves automatic membership regardless of what it sends. Hydrating
-    // automatic collections here would render chips a merchant can remove to
-    // no effect.
-    collection_ids:
-      product.collections?.filter((collection) => !collection.automatic).map((c) => c.id) ??
-      product.collection_ids ??
-      [],
+    // Hand-picked collections only: the API reads and writes the same set,
+    // and keeps memberships the collections' rules created either way.
+    collection_ids: product.collection_ids ?? [],
     tags: product.tags ?? [],
     tax_category_id: product.tax_category_id ?? null,
     product_type_id: product.product_type_id ?? null,
@@ -162,12 +158,14 @@ export function productToFormValues(
         value: cf.value,
       })) ?? [],
     media: media?.map((m, i) => mediaToFormValues(m, i, formKey)) ?? [],
-    product_publications: (product.product_publications ?? []).map((l) => ({
+    publications: (product.publications ?? []).map((l) => ({
       id: l.id,
       channel_id: l.channel_id,
       published_at: l.published_at ?? null,
       unpublished_at: l.unpublished_at ?? null,
     })),
+    market_availability: product.market_availability ?? 'all',
+    market_ids: product.market_ids ?? [],
   }
 }
 
@@ -196,6 +194,25 @@ export function withExtensionRowValues(
   }
 }
 
+// The API replaces each of these lists with what a save sends.
+const LIST_FIELDS = ['category_ids', 'collection_ids', 'tags'] as const
+
+/**
+ * The save payload without the category, collection and tag lists the merchant
+ * left unchanged, so a save keeps what something else added since the page loaded.
+ */
+export function omitUnchangedListFields(
+  payload: Record<string, unknown>,
+  dirtyFields: Partial<Record<(typeof LIST_FIELDS)[number], unknown>>,
+): Record<string, unknown> {
+  const trimmed = { ...payload }
+  for (const field of LIST_FIELDS) {
+    const dirty = dirtyFields[field]
+    if (!(Array.isArray(dirty) ? dirty.some(Boolean) : dirty)) delete trimmed[field]
+  }
+  return trimmed
+}
+
 // Strip UI-only fields (stock_location_name) and undefined entries so the
 // PATCH body matches the Admin API VariantUpdateParams shape exactly. The
 // Spree::Product#variants= setter reconciles by id, creates new entries,
@@ -208,6 +225,17 @@ export function withExtensionRowValues(
 /** Variants with a non-null tax category id carry their own category on save. */
 export function variantHasTaxCategoryOverride(variant: VariantFormValues): boolean {
   return variant.tax_category_id != null && variant.tax_category_id !== ''
+}
+
+/**
+ * An override that changes the variant's tax: one naming the product's own
+ * category is stored, but taxes the variant exactly as the product does.
+ */
+export function variantTaxCategoryDiffersFromProduct(
+  variant: VariantFormValues,
+  productTaxCategoryId: string | null | undefined,
+): boolean {
+  return variantHasTaxCategoryOverride(variant) && variant.tax_category_id !== productTaxCategoryId
 }
 
 /**

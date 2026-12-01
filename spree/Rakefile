@@ -12,9 +12,13 @@ SPREE_OPTIONAL_GEMS = %w(emails dashboard mcp opentelemetry).freeze
 # Provider gems sit one directory deeper and their gem name doesn't match the
 # directory, so they carry the path explicitly.
 SPREE_PROVIDER_GEMS = {
+  'spree_avalara' => 'providers/avalara',
   'spree_easypost' => 'providers/easypost',
   'spree_meilisearch' => 'providers/meilisearch',
-  'spree_stripe' => 'providers/stripe'
+  'spree_stripe' => 'providers/stripe',
+  # Last, so a failed push leaves every other gem published.
+  'spree_paypal_checkout' => 'providers/paypal',
+  'spree_adyen' => 'providers/adyen'
 }.freeze
 
 task default: :test
@@ -90,6 +94,9 @@ namespace :gem do
   task :build do
     pkgdir = File.expand_path("../pkg", __FILE__)
     FileUtils.mkdir_p pkgdir
+
+    # The changelog covers every gem and sits outside all of them, so the main gem carries it.
+    cp File.expand_path('../CHANGELOG.md', __dir__), 'CHANGELOG.md'
 
     SPREE_CORE_GEMS.each do |gem_name|
       Dir.chdir(gem_name) do

@@ -7,6 +7,10 @@ export type AddressFields = Filter.TextFilters<'address1' | 'address2' | 'city' 
   & Filter.IdFilters<'id'>
   & Filter.CodeFilters<'country_code', Filter.CountryCode>
 
+export type CartFields = Filter.RangeFilters<'completed_at' | 'created_at' | 'updated_at'>
+  & Filter.TextFilters<'email' | 'token'>
+  & Filter.IdFilters<'id'>
+
 export type CategoryFields = Filter.BooleanFilters<'automatic'>
   & Filter.RangeFilters<'children_count' | 'depth' | 'position' | 'products_count', number>
   & Filter.RangeFilters<'created_at' | 'updated_at'>
@@ -33,8 +37,12 @@ export type CompanyMembershipFields = Filter.RangeFilters<'created_at' | 'update
   & Filter.IdFilters<'id'>
 
 export type CreditCardFields = Filter.RangeFilters<'created_at' | 'updated_at'>
-  & Filter.IdFilters<'id'>
+  & Filter.IdFilters<'id' | 'payment_method_id'>
   & Filter.TextFilters<'name'>
+
+export type CustomFieldDefinitionFields = Filter.RangeFilters<'created_at' | 'updated_at'>
+  & Filter.IdFilters<'id' | 'resource_type'>
+  & Filter.TextFilters<'key' | 'namespace'>
 
 export type DataRequestFields = Filter.RangeFilters<'completed_at' | 'created_at' | 'requested_at' | 'updated_at'>
   & Filter.TextFilters<'email' | 'number'>
@@ -118,6 +126,26 @@ export type AddressFilters = AddressFields
   & AddressFilterExtensions
 
 export type AddressSort = Filter.SortKey<'address1' | 'address2' | 'city' | 'company' | 'country_code' | 'created_at' | 'first_name' | 'id' | 'last_name' | 'phone' | 'postal_code' | 'state_code' | 'updated_at' | (keyof AddressSortExtensions & string)>
+
+/**
+ * Filters your app adds to Cart lists. Generate them with `spree filters types`,
+ * or declare them by hand in a file that has an `export`:
+ *
+ *     export {}
+ *     declare module '@spree/sdk' {
+ *       interface CartFilterExtensions { erp_id_eq?: string }
+ *     }
+ */
+export interface CartFilterExtensions {}
+
+/** Sort fields your app adds to Cart lists, as keys: `{ erp_id: true }`. */
+export interface CartSortExtensions {}
+
+export type CartFilters = CartFields
+  & Filter.OrFilters
+  & CartFilterExtensions
+
+export type CartSort = Filter.SortKey<'completed_at' | 'created_at' | 'email' | 'id' | 'token' | 'updated_at' | (keyof CartSortExtensions & string)>
 
 /**
  * Filters your app adds to Category lists. Generate them with `spree filters types`,
@@ -246,7 +274,27 @@ export type CreditCardFilters = CreditCardFields
   & Filter.OrFilters
   & CreditCardFilterExtensions
 
-export type CreditCardSort = Filter.SortKey<'created_at' | 'id' | 'name' | 'updated_at' | (keyof CreditCardSortExtensions & string)>
+export type CreditCardSort = Filter.SortKey<'created_at' | 'id' | 'name' | 'payment_method_id' | 'updated_at' | (keyof CreditCardSortExtensions & string)>
+
+/**
+ * Filters your app adds to CustomFieldDefinition lists. Generate them with `spree filters types`,
+ * or declare them by hand in a file that has an `export`:
+ *
+ *     export {}
+ *     declare module '@spree/sdk' {
+ *       interface CustomFieldDefinitionFilterExtensions { erp_id_eq?: string }
+ *     }
+ */
+export interface CustomFieldDefinitionFilterExtensions {}
+
+/** Sort fields your app adds to CustomFieldDefinition lists, as keys: `{ erp_id: true }`. */
+export interface CustomFieldDefinitionSortExtensions {}
+
+export type CustomFieldDefinitionFilters = CustomFieldDefinitionFields
+  & Filter.OrFilters
+  & CustomFieldDefinitionFilterExtensions
+
+export type CustomFieldDefinitionSort = Filter.SortKey<'created_at' | 'id' | 'key' | 'namespace' | 'resource_type' | 'updated_at' | (keyof CustomFieldDefinitionSortExtensions & string)>
 
 /**
  * Filters your app adds to DataRequest lists. Generate them with `spree filters types`,
@@ -408,7 +456,6 @@ export interface ProductSortExtensions {}
 
 export type ProductFilters = ProductFields
   & Filter.Prefixed<'categories_', CategoryFields>
-  & Filter.Prefixed<'collections_', CollectionFields>
   & Filter.Prefixed<'tags_', TagFields>
   & {
     ascend_by_price?: boolean

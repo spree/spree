@@ -86,15 +86,23 @@ module Spree
     resolve_class_setting(:customer_class, @@customer_class, constantize)
   end
 
-  # @deprecated Spree.user_class was renamed to Spree.customer_class in 6.0; removed in 6.1.
+  # @deprecated Spree.user_class was renamed to Spree.customer_class in 6.0; removed in 6.3.
   def self.user_class(constantize: true)
-    Spree::Deprecation.warn('Spree.user_class is deprecated and will be removed in Spree 6.1. Use Spree.customer_class instead.') if defined?(Spree::Deprecation)
+    if defined?(Spree::Deprecation)
+      Spree::Deprecation.warn(
+        'Spree.user_class is deprecated and will be removed in Spree 6.3. Use Spree.customer_class instead.'
+      )
+    end
     customer_class(constantize: constantize)
   end
 
-  # @deprecated Spree.user_class= was renamed to Spree.customer_class= in 6.0; removed in 6.1.
+  # @deprecated Spree.user_class= was renamed to Spree.customer_class= in 6.0; removed in 6.3.
   def self.user_class=(value)
-    Spree::Deprecation.warn('Spree.user_class= is deprecated and will be removed in Spree 6.1. Use Spree.customer_class= instead.') if defined?(Spree::Deprecation)
+    if defined?(Spree::Deprecation)
+      Spree::Deprecation.warn(
+        'Spree.user_class= is deprecated and will be removed in Spree 6.3. Use Spree.customer_class= instead.'
+      )
+    end
     self.customer_class = value
   end
 
@@ -135,24 +143,38 @@ module Spree
       payouts: :default,
       maintenance_tasks: :default
     ).tap do |queues|
-      # @deprecated The taxons queue was renamed to categories in 6.0; removed in 6.1.
+      # @deprecated The taxons queue was renamed to categories in 6.0; removed in 6.3.
       queues.define_singleton_method(:taxons) do
-        Spree::Deprecation.warn('Spree.queues.taxons is deprecated and will be removed in Spree 6.1. Use Spree.queues.categories instead.') if defined?(Spree::Deprecation)
+        if defined?(Spree::Deprecation)
+          Spree::Deprecation.warn(
+            'Spree.queues.taxons is deprecated and will be removed in Spree 6.3. Use Spree.queues.categories instead.'
+          )
+        end
         categories
       end
 
-      # @deprecated Renamed with the stock level rename in 6.0; removed in 6.1.
+      # @deprecated Renamed with the stock level rename in 6.0; removed in 6.3.
       #
       # The writer matters as much as the reader here: these are ordered options, so
       # an existing initializer assigning the old name would quietly define a
       # field nobody reads and its jobs would fall back to the default queue.
       queues.define_singleton_method(:stock_location_stock_items) do
-        Spree::Deprecation.warn('Spree.queues.stock_location_stock_items is deprecated and will be removed in Spree 6.1. Use Spree.queues.stock_location_stock_levels instead.') if defined?(Spree::Deprecation)
+        if defined?(Spree::Deprecation)
+          Spree::Deprecation.warn(
+            'Spree.queues.stock_location_stock_items is deprecated and will be removed in Spree 6.3. ' \
+            'Use Spree.queues.stock_location_stock_levels instead.'
+          )
+        end
         stock_location_stock_levels
       end
 
       queues.define_singleton_method(:stock_location_stock_items=) do |value|
-        Spree::Deprecation.warn('Spree.queues.stock_location_stock_items= is deprecated and will be removed in Spree 6.1. Use Spree.queues.stock_location_stock_levels= instead.') if defined?(Spree::Deprecation)
+        if defined?(Spree::Deprecation)
+          Spree::Deprecation.warn(
+            'Spree.queues.stock_location_stock_items= is deprecated and will be removed in Spree 6.3. ' \
+            'Use Spree.queues.stock_location_stock_levels= instead.'
+          )
+        end
         self.stock_location_stock_levels = value
       end
     end
@@ -168,6 +190,17 @@ module Spree
 
   def self.search_provider=(value)
     @@search_provider = value.to_s
+  end
+
+  # Sections of the diagnostics report (see Spree::Diagnostics), as class
+  # names so an initializer can add one before its class is autoloaded.
+  #
+  #   Spree.diagnostics_sections << 'MyGem::DiagnosticsSection'
+  #
+  # @return [Array<String>]
+  def self.diagnostics_sections
+    @@diagnostics_sections ||= %w[Platform Runtime Infrastructure Preferences].
+                               map { |name| "Spree::Diagnostics::Sections::#{name}" }
   end
 
   # Tax ID validators, keyed by registration kind.
@@ -275,7 +308,8 @@ module Spree
   singleton_class.delegate :calculators, :calculators=, :validators, :validators=, :payment_methods, :payment_methods=,
                            :adjusters, :adjusters=, :fulfillment_providers, :fulfillment_providers=, :tracking_carriers,
                            :tracking_carriers=, :stock_splitters, :stock_splitters=, :delivery_method_rules,
-                           :delivery_method_rules=, :order_routing, :order_routing=, :promotions, :promotions=,
+                           :delivery_method_rules=, :payment_method_rules, :payment_method_rules=, :order_routing, :order_routing=,
+                           :promotions, :promotions=,
                            :line_item_comparison_hooks, :line_item_comparison_hooks=, :data_feed_types, :data_feed_types=,
                            :export_types, :export_types=, :import_types, :import_types=, :taxon_rules, :taxon_rules=,
                            :translatable_resources, :translatable_resources=, :custom_fields, :integrations, :integrations=,
@@ -298,7 +332,7 @@ module Spree
   # {Spree::Purchase::Taxation#tax_provider}, which is what call sites actually
   # use. Defaults to {Spree::TaxProvider::Internal}.
   #
-  #   Spree.default_tax_provider = SpreeTaxAvalara::TaxProvider
+  #   Spree.default_tax_provider = SpreeAvalara::TaxProvider
   #
   # Returns the class rather than an instance: callers that want one say `.new`,
   # and the ones that only need to name it (market selection constantizing its
@@ -322,6 +356,22 @@ module Spree
   #
   # @return [Array<Class>]
   singleton_class.delegate :tax_providers, :tax_providers=, to: :spree_config
+
+  # Extensions that copy their own cart data onto the order a cart becomes.
+  # Each entry is a class with a class-level +call(cart:, order:,
+  # line_item_map:)+ (a class, so it is re-resolved when code reloads in
+  # development; see {.refresh_provider_registries!}), where the map
+  # pairs each cart line item with its copy on the order. Both copies run them
+  # — checkout ({Spree::Carts::Complete}) and the draft-order copy
+  # ({Spree::Orders::CreateFromCart}) — inside their transaction, once the
+  # order's line items exist, so an entry that raises rolls the order back.
+  #
+  # Append, never assign, so an extension does not drop what another added:
+  #
+  #   Spree.cart_copiers << MyApp::CopyEngravings
+  #
+  # @return [Array<Class>]
+  singleton_class.delegate :cart_copiers, :cart_copiers=, to: :spree_config
 
   # Pricing engines a store can be pointed at. Connector gems append their own,
   # so a merchant picks from what is actually installed.
@@ -400,7 +450,8 @@ module Spree
   def self.refresh_provider_registries!
     [Rails.application.config.spree.delivery_rate_providers,
      Rails.application.config.spree.fulfillment_providers,
-     Rails.application.config.spree.pickup_point_providers].compact.each do |registry|
+     Rails.application.config.spree.pickup_point_providers,
+     Rails.application.config.spree.cart_copiers].compact.each do |registry|
       registry.map! { |entry| entry.is_a?(Module) && entry.name ? entry.name.constantize : entry }
     end
   end
@@ -449,7 +500,11 @@ module Spree
   end
 
   def self.metafields
-    Spree::Deprecation.warn('Spree.metafields is deprecated and will be removed in Spree 6.1. Use Spree.custom_fields instead.') if defined?(Spree::Deprecation)
+    if defined?(Spree::Deprecation)
+      Spree::Deprecation.warn(
+        'Spree.metafields is deprecated and will be removed in Spree 6.3. Use Spree.custom_fields instead.'
+      )
+    end
     custom_fields
   end
 
@@ -603,7 +658,7 @@ module Spree
     def core_dependency?(name)
       return false unless defined?(Spree::Dependencies)
 
-      Spree::Dependencies.class::INJECTION_POINTS.include?(name) ||
+      Spree::Dependencies.injection_point?(name) ||
         Spree::Dependencies.class::LEGACY_WORKFLOW_KEYS.key?(name) ||
         Spree::Dependencies.class::LEGACY_SERVICE_KEYS.key?(name) ||
         Spree::Dependencies.class::RENAMED_SERVICE_KEYS.key?(name)
@@ -656,6 +711,7 @@ require 'spree/core/number_generator'
 require 'spree/number_generators/registry'
 require 'spree/migrations'
 require 'spree/upgrade'
+require 'spree/recurring_jobs'
 require 'spree/validators'
 require 'spree/core/engine'
 
@@ -673,6 +729,7 @@ require 'spree/agent_tool'
 require 'spree/agent_tools'
 require 'spree/events'
 require 'spree/store_scope_guard'
+require 'spree/removed_apis'
 require 'spree/uploads'
 
 # Not autoloaded from app/: the registry keeps registered steps in

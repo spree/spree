@@ -96,16 +96,16 @@ export type CouponCodeFields = Filter.TextFilters<'code'>
   & Filter.EnumFilters<'state', 'unused' | 'used'>
 
 export type CreditCardFields = Filter.RangeFilters<'created_at' | 'updated_at'>
-  & Filter.IdFilters<'id'>
+  & Filter.IdFilters<'id' | 'payment_method_id'>
   & Filter.TextFilters<'name'>
 
 export type CustomFieldFields = Filter.RangeFilters<'created_at' | 'updated_at'>
   & Filter.IdFilters<'id'>
 
-export type CustomFieldDefinitionFields = Filter.RangeFilters<'created_at' | 'updated_at'>
+export type CustomFieldDefinitionFields = Filter.BooleanFilters<'collection_condition' | 'searchable' | 'sortable' | 'storefront_visible' | 'storefront_writable'>
+  & Filter.RangeFilters<'created_at' | 'updated_at'>
   & Filter.IdFilters<'field_type' | 'id' | 'resource_type'>
   & Filter.TextFilters<'key' | 'label' | 'namespace'>
-  & Filter.BooleanFilters<'searchable' | 'sortable' | 'storefront_visible'>
 
 export type CustomerFields = Filter.BooleanFilters<'accepts_email_marketing'>
   & Filter.RangeFilters<'created_at' | 'updated_at'>
@@ -206,6 +206,11 @@ export type ImportRowFields = Filter.RangeFilters<'created_at' | 'updated_at'>
 export type IntegrationFields = Filter.RangeFilters<'created_at' | 'updated_at'>
   & Filter.IdFilters<'id'>
 
+export type IntegrationLogFields = Filter.RangeFilters<'created_at'>
+  & Filter.IdFilters<'id'>
+  & Filter.TextFilters<'operation'>
+  & Filter.RangeFilters<'status', number>
+
 export type InvitationFields = Filter.RangeFilters<'created_at' | 'updated_at'>
   & Filter.IdFilters<'id'>
 
@@ -220,10 +225,10 @@ export type MarketFields = Filter.RangeFilters<'created_at' | 'updated_at'>
   & Filter.CodeFilters<'currency', Filter.CurrencyCode>
   & Filter.CodeFilters<'default_locale', Filter.LocaleCode>
 
-export type MediaFields = Filter.TextFilters<'alt'>
+export type MediaFields = Filter.TextFilters<'alt' | 'filename'>
+  & Filter.RangeFilters<'byte_size' | 'position', number>
   & Filter.RangeFilters<'created_at' | 'updated_at'>
   & Filter.IdFilters<'id'>
-  & Filter.RangeFilters<'position', number>
   & Filter.EnumFilters<'media_type', 'image' | 'video' | 'external_video'>
 
 export type OptionTypeFields = Filter.RangeFilters<'created_at' | 'updated_at'>
@@ -255,6 +260,10 @@ export type OrderCancellationReasonFields = Filter.BooleanFilters<'active'>
   & Filter.IdFilters<'id'>
   & Filter.TextFilters<'name'>
 
+export type OrderChangeFields = Filter.RangeFilters<'confirmed_at' | 'created_at' | 'updated_at'>
+  & Filter.IdFilters<'id'>
+  & Filter.EnumFilters<'status', 'pending' | 'requested' | 'confirmed' | 'canceled' | 'declined'>
+
 export type OrderGroupFields = Filter.RangeFilters<'created_at' | 'updated_at'>
   & Filter.TextFilters<'email' | 'number'>
   & Filter.IdFilters<'id'>
@@ -274,14 +283,17 @@ export type PackageTypeFields = Filter.RangeFilters<'created_at' | 'updated_at'>
 export type PaymentFields = Filter.RangeFilters<'amount' | 'created_at' | 'updated_at'>
   & Filter.TextFilters<'avs_response' | 'cvv_response_code' | 'cvv_response_message' | 'response_code'>
   & Filter.IdFilters<'id'>
-  & Filter.EnumFilters<'state', 'checkout' | 'processing' | 'pending' | 'completed' | 'failed' | 'void' | 'invalid'>
-  & Filter.EnumFilters<'status', 'checkout' | 'processing' | 'pending' | 'completed' | 'failed' | 'void' | 'invalid'>
+  & Filter.EnumFilters<'state', 'checkout' | 'processing' | 'pending' | 'requested' | 'completed' | 'failed' | 'void' | 'invalid'>
+  & Filter.EnumFilters<'status', 'checkout' | 'processing' | 'pending' | 'requested' | 'completed' | 'failed' | 'void' | 'invalid'>
 
 export type PaymentMethodFields = Filter.BooleanFilters<'active' | 'storefront_visible'>
   & Filter.RangeFilters<'created_at' | 'updated_at'>
   & Filter.IdFilters<'id' | 'type'>
   & Filter.TextFilters<'name'>
   & Filter.RangeFilters<'position', number>
+
+export type PaymentMethodRuleFields = Filter.RangeFilters<'created_at' | 'updated_at'>
+  & Filter.IdFilters<'id'>
 
 export type PolicyFields = Filter.RangeFilters<'created_at' | 'updated_at'>
   & Filter.IdFilters<'id' | 'owner_id' | 'owner_type'>
@@ -913,7 +925,7 @@ export type CreditCardFilters = CreditCardFields
   & Filter.OrFilters
   & CreditCardFilterExtensions
 
-export type CreditCardSort = Filter.SortKey<'created_at' | 'id' | 'name' | 'updated_at' | (keyof CreditCardSortExtensions & string)>
+export type CreditCardSort = Filter.SortKey<'created_at' | 'id' | 'name' | 'payment_method_id' | 'updated_at' | (keyof CreditCardSortExtensions & string)>
 
 /**
  * Filters your app adds to Customer lists. Generate them with `spree filters types`,
@@ -1012,7 +1024,7 @@ export type CustomFieldDefinitionFilters = CustomFieldDefinitionFields
   & Filter.OrFilters
   & CustomFieldDefinitionFilterExtensions
 
-export type CustomFieldDefinitionSort = Filter.SortKey<'created_at' | 'field_type' | 'id' | 'key' | 'label' | 'namespace' | 'resource_type' | 'searchable' | 'sortable' | 'storefront_visible' | 'updated_at' | (keyof CustomFieldDefinitionSortExtensions & string)>
+export type CustomFieldDefinitionSort = Filter.SortKey<'collection_condition' | 'created_at' | 'field_type' | 'id' | 'key' | 'label' | 'namespace' | 'resource_type' | 'searchable' | 'sortable' | 'storefront_visible' | 'storefront_writable' | 'updated_at' | (keyof CustomFieldDefinitionSortExtensions & string)>
 
 /**
  * Filters your app adds to DataRequest lists. Generate them with `spree filters types`,
@@ -1448,6 +1460,29 @@ export type IntegrationFilters = IntegrationFields
 export type IntegrationSort = Filter.SortKey<'created_at' | 'id' | 'updated_at' | (keyof IntegrationSortExtensions & string)>
 
 /**
+ * Filters your app adds to IntegrationLog lists. Generate them with `spree filters types`,
+ * or declare them by hand in a file that has an `export`:
+ *
+ *     export {}
+ *     declare module '@spree/admin-sdk' {
+ *       interface IntegrationLogFilterExtensions { erp_id_eq?: string }
+ *     }
+ */
+export interface IntegrationLogFilterExtensions {}
+
+/** Sort fields your app adds to IntegrationLog lists, as keys: `{ erp_id: true }`. */
+export interface IntegrationLogSortExtensions {}
+
+export type IntegrationLogFilters = IntegrationLogFields
+  & {
+    failed?: boolean
+  }
+  & Filter.OrFilters
+  & IntegrationLogFilterExtensions
+
+export type IntegrationLogSort = Filter.SortKey<'created_at' | 'id' | 'operation' | 'status' | (keyof IntegrationLogSortExtensions & string)>
+
+/**
  * Filters your app adds to Invitation lists. Generate them with `spree filters types`,
  * or declare them by hand in a file that has an `export`:
  *
@@ -1536,7 +1571,7 @@ export type MediaFilters = MediaFields
   & Filter.OrFilters
   & MediaFilterExtensions
 
-export type MediaSort = Filter.SortKey<'alt' | 'created_at' | 'id' | 'media_type' | 'position' | 'updated_at' | (keyof MediaSortExtensions & string)>
+export type MediaSort = Filter.SortKey<'alt' | 'byte_size' | 'created_at' | 'filename' | 'id' | 'media_type' | 'position' | 'updated_at' | (keyof MediaSortExtensions & string)>
 
 /**
  * Filters your app adds to OptionType lists. Generate them with `spree filters types`,
@@ -1620,6 +1655,26 @@ export type OrderCancellationReasonFilters = OrderCancellationReasonFields
   & OrderCancellationReasonFilterExtensions
 
 export type OrderCancellationReasonSort = Filter.SortKey<'active' | 'created_at' | 'id' | 'name' | 'updated_at' | (keyof OrderCancellationReasonSortExtensions & string)>
+
+/**
+ * Filters your app adds to OrderChange lists. Generate them with `spree filters types`,
+ * or declare them by hand in a file that has an `export`:
+ *
+ *     export {}
+ *     declare module '@spree/admin-sdk' {
+ *       interface OrderChangeFilterExtensions { erp_id_eq?: string }
+ *     }
+ */
+export interface OrderChangeFilterExtensions {}
+
+/** Sort fields your app adds to OrderChange lists, as keys: `{ erp_id: true }`. */
+export interface OrderChangeSortExtensions {}
+
+export type OrderChangeFilters = OrderChangeFields
+  & Filter.OrFilters
+  & OrderChangeFilterExtensions
+
+export type OrderChangeSort = Filter.SortKey<'confirmed_at' | 'created_at' | 'id' | 'status' | 'updated_at' | (keyof OrderChangeSortExtensions & string)>
 
 /**
  * Filters your app adds to OrderGroup lists. Generate them with `spree filters types`,
@@ -1731,6 +1786,26 @@ export type PaymentMethodFilters = PaymentMethodFields
   & PaymentMethodFilterExtensions
 
 export type PaymentMethodSort = Filter.SortKey<'active' | 'created_at' | 'id' | 'name' | 'position' | 'storefront_visible' | 'type' | 'updated_at' | (keyof PaymentMethodSortExtensions & string)>
+
+/**
+ * Filters your app adds to PaymentMethodRule lists. Generate them with `spree filters types`,
+ * or declare them by hand in a file that has an `export`:
+ *
+ *     export {}
+ *     declare module '@spree/admin-sdk' {
+ *       interface PaymentMethodRuleFilterExtensions { erp_id_eq?: string }
+ *     }
+ */
+export interface PaymentMethodRuleFilterExtensions {}
+
+/** Sort fields your app adds to PaymentMethodRule lists, as keys: `{ erp_id: true }`. */
+export interface PaymentMethodRuleSortExtensions {}
+
+export type PaymentMethodRuleFilters = PaymentMethodRuleFields
+  & Filter.OrFilters
+  & PaymentMethodRuleFilterExtensions
+
+export type PaymentMethodRuleSort = Filter.SortKey<'created_at' | 'id' | 'updated_at' | (keyof PaymentMethodRuleSortExtensions & string)>
 
 /**
  * Filters your app adds to Policy lists. Generate them with `spree filters types`,

@@ -108,6 +108,16 @@ module Spree
       attachment.present? && attachment.attached?
     end
 
+    # Catalog keys a delegated credential must hold, beyond the export type's
+    # own read scope, to create or download this export. Only exports whose
+    # rows depend on what they were asked for (a report) need any; nil means
+    # they could not be worked out, and the export must be refused.
+    #
+    # @return [Array<String>, nil]
+    def required_key_scopes
+      []
+    end
+
     def generate_async
       Spree::Exports::GenerateJob.perform_later(id)
     end
@@ -117,9 +127,12 @@ module Spree
       # read the current one — the product search's custom-field arm, address
       # validation — would otherwise answer for the default store rather than
       # the one whose records are being exported.
+      @filter_locale = I18n.locale
       Spree::Current.set(store: store) do
-        send(:"generate_#{format}")
-        handle_attachment
+        in_store_locale do
+          send(:"generate_#{format}")
+          handle_attachment
+        end
       end
 
       send_export_done_email
@@ -205,6 +218,10 @@ module Spree
     end
 
     def records_to_export
+      in_filter_locale { filtered_records }
+    end
+
+    def filtered_records
       return scope.ransack.result if search_params.blank?
 
       params = decoded_search_params
@@ -309,8 +326,10 @@ module Spree
       "#{type.demodulize.underscore}-#{store.code}-#{created_at.strftime('%Y%m%d%H%M%S')}.#{format}"
     end
 
+    # Unique per run: the file name repeats for every export of a store's type
+    # in the same second, and two workers writing one path corrupt each other.
     def export_tmp_file_path
-      Rails.root.join('tmp', export_file_name)
+      @export_tmp_file_path ||= Rails.root.join('tmp', "#{SecureRandom.hex(8)}-#{export_file_name}")
     end
 
     # Public API name for the +results_url+ preference (read/write symmetry).
@@ -368,6 +387,26 @@ module Spree
     end
 
     private
+
+    # Runs the block reading translated columns the way a request for this
+    # store's own language does. The job otherwise runs in the locale of
+    # whatever enqueued it, with the application's default locale standing in
+    # for the one the base columns are written in, and a store written in
+    # another language exports blank names and descriptions.
+    def in_store_locale(&block)
+      locale = store.default_market&.default_locale
+      return yield if locale.blank?
+
+      Spree::Current.with_content_locale(locale) { I18n.with_locale(locale, &block) }
+    end
+
+    # Builds the query in the locale the export was asked for in, which the job
+    # inherits from the request. A filter on a translated column was written
+    # against the list the admin was looking at, so it selects the same rows
+    # here; only their content is then read in the store's own language.
+    def in_filter_locale(&)
+      I18n.with_locale(@filter_locale || I18n.locale, &)
+    end
 
     def seller_scope_must_be_available
       return if model_class.respond_to?(:for_seller)

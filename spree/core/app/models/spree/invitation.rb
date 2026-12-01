@@ -4,6 +4,12 @@ module Spree
 
     has_prefix_id :inv
 
+    # How long an invitation link works, from the email that carries it.
+    VALID_FOR = 2.weeks
+    # However often it is resent, an invitation stops working this long after
+    # it was first sent.
+    MAX_LIFETIME = 30.days
+
     has_secure_token
     acts_as_paranoid
 
@@ -70,21 +76,28 @@ module Spree
       end
     end
 
-    # returns true if the invitation has expired
+    # returns true if the invitation has expired. An invitation saved without
+    # an expiry (older rows) expires VALID_FOR after it was created, so it can
+    # never be accepted forever.
     # @return [Boolean]
     def expired?
-      expires_at < Time.current
+      deadline = expires_at || created_at&.+(VALID_FOR)
+      deadline.present? && deadline < Time.current
     end
 
-    # @deprecated Call Spree.invitation_accept_workflow — removed in 6.1.
+    # @deprecated Call Spree.invitation_accept_workflow — removed in 6.3.
     def accept
-      Spree::Deprecation.warn('Spree::Invitation#accept is deprecated and will be removed in Spree 6.1. Call Spree.invitation_accept_workflow instead.')
+      Spree::Deprecation.warn(
+        'Spree::Invitation#accept is deprecated and will be removed in Spree 6.3. Call Spree.invitation_accept_workflow instead.'
+      )
       Spree.invitation_accept_workflow.call(invitation: self).success?
     end
 
-    # @deprecated Call Spree.invitation_accept_workflow — removed in 6.1.
+    # @deprecated Call Spree.invitation_accept_workflow — removed in 6.3.
     def accept!
-      Spree::Deprecation.warn('Spree::Invitation#accept! is deprecated and will be removed in Spree 6.1. Call Spree.invitation_accept_workflow instead.')
+      Spree::Deprecation.warn(
+        'Spree::Invitation#accept! is deprecated and will be removed in Spree 6.3. Call Spree.invitation_accept_workflow instead.'
+      )
       result = Spree.invitation_accept_workflow.call(invitation: self)
 
       if result.failure?
@@ -106,23 +119,48 @@ module Spree
       Rails.application.routes.url_helpers.admin_invitation_acceptance_url(self)
     end
 
+    # Why the last #resend! refused: :expired, :already_accepted or :revoked.
+    # Nil when it sent the email, or when the record failed validation, in
+    # which case `errors` says why.
+    attr_reader :resend_refusal
+
     # Resends the invitation email if the invitation is pending and not expired.
     # The token is rotated first, so a link that leaked with the earlier email
-    # stops working.
+    # stops working, and the invitee gets the full window again from the new
+    # email rather than whatever was left of the old one, up to MAX_LIFETIME
+    # after the invitation was created. The row is locked and re-read first,
+    # so a resend racing an acceptance or a revoke is refused, not reported as
+    # sent.
+    #
+    # @return [Boolean] true when the email went out again, false when refused
     def resend!
-      return if expired? || deleted? || accepted?
+      sent = with_lock do
+        @resend_refusal = resend_refusal_reason
+        next false if @resend_refusal
 
-      regenerate_token
-      publish_event('invitation.resent')
+        self.expires_at = [VALID_FOR.from_now, lifetime_ends_at].min
+        regenerate_token # saves the new expiry along with the token
+        true
+      rescue ActiveRecord::RecordInvalid
+        restore_attributes
+        false
+      end
+
+      publish_event('invitation.resent') if sent
+      sent
     end
 
     # The staff account holding the invited address, if one exists. Matched
     # the way the account's email uniqueness is, case-insensitively, so an
     # address typed in another case still finds the one account it can belong
     # to. Resolved by record rather than by comparing strings in Ruby, whose
-    # case folding is wider than the database's.
+    # case folding is wider than the database's. Failing that, an exact match
+    # through the model, so an app that encrypts email still finds the account.
     def invitee_account
-      Spree.admin_user_class.where('LOWER(email) = LOWER(?)', email).first
+      return if email.blank?
+
+      Spree.admin_user_class.where('LOWER(email) = LOWER(?)', email).first ||
+        Spree.admin_user_class.find_by(email: email)
     end
 
     private
@@ -138,7 +176,21 @@ module Spree
     end
 
     def set_defaults
-      self.expires_at ||= 2.weeks.from_now
+      self.expires_at ||= VALID_FOR.from_now
+    end
+
+    def resend_refusal_reason
+      if deleted?
+        :revoked
+      elsif accepted?
+        :already_accepted
+      elsif expired? || lifetime_ends_at <= Time.current
+        :expired
+      end
+    end
+
+    def lifetime_ends_at
+      created_at + MAX_LIFETIME
     end
 
     # A role names what it governs, so the invitation follows it — one carrying

@@ -5,11 +5,15 @@ module Spree
 
       def call(guest_cart: nil, guest_order: nil, customer: nil, user: nil, override_email: true, guest_only: false)
         if guest_order
-          Spree::Deprecation.warn('Calling Spree::Carts::Associate with guest_order: is deprecated and will be removed in Spree 6.1. Pass guest_cart: instead.')
+          Spree::Deprecation.warn(
+            'Calling Spree::Carts::Associate with guest_order: is deprecated and will be removed in Spree 6.3. Pass guest_cart: instead.'
+          )
           guest_cart ||= guest_order
         end
         if user && customer.nil?
-          Spree::Deprecation.warn('Calling Spree::Carts::Associate with user: is deprecated and will be removed in Spree 6.1. Pass customer: instead.')
+          Spree::Deprecation.warn(
+            'Calling Spree::Carts::Associate with user: is deprecated and will be removed in Spree 6.3. Pass customer: instead.'
+          )
           customer = user
         end
         return failure(guest_cart, 'Already assigned to a customer') if guest_only && guest_cart.customer.present? && guest_cart.customer != customer
@@ -20,7 +24,7 @@ module Spree
         # validations, so a broken address-book entry must not land on the
         # cart. Digital-only checkouts never receive a ship address.
         guest_cart.bill_address ||= customer.bill_address if customer.bill_address&.valid?
-        guest_cart.ship_address ||= customer.ship_address if customer.ship_address&.valid? && guest_cart.delivery_step_required?
+        guest_cart.ship_address ||= customer.ship_address if default_ship_address_usable?(guest_cart, customer.ship_address)
 
         changes = {
           customer_id: guest_cart.customer&.id,
@@ -40,6 +44,12 @@ module Spree
         guest_cart.publish_event("#{guest_cart.event_prefix}.updated") if changes.present?
 
         success(guest_cart)
+      end
+
+      private
+
+      def default_ship_address_usable?(guest_cart, address)
+        address&.valid? && guest_cart.delivery_step_required? && guest_cart.market_serves_address?(address)
       end
     end
   end

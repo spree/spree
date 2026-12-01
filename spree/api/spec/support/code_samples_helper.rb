@@ -1,8 +1,11 @@
 # frozen_string_literal: true
 
 require 'json'
+require 'spree/api/testing_support/openapi'
 
 module CodeSamplesHelper
+  include Spree::Api::TestingSupport::AdminScope
+
   SDK_CLIENT_INIT = <<~JS.strip
     import { createClient } from '@spree/sdk'
 
@@ -116,7 +119,8 @@ module CodeSamplesHelper
         source: "#{signed_in ? ADMIN_SDK_JWT_CLIENT_INIT : ADMIN_SDK_CLIENT_INIT}\n\n#{source}\n"
       }
     )
-    admin_cli_example(sdk_body_json(source), sdk_call_has_args(source))
+    # `spree api` signs in with a secret key, which these endpoints refuse.
+    admin_cli_example(sdk_body_json(source), sdk_call_has_args(source)) unless signed_in
   end
 
   # Mirrors `sdk_example` for the Seller SDK — examples live under
@@ -167,7 +171,10 @@ module CodeSamplesHelper
 
     cli_path = template.sub(%r{\A/api/v3/admin}, '')
     source = "spree api #{verb} #{cli_path}"
-    if sdk_body_json && !sdk_body_json.empty?
+    if verb == 'get'
+      # `spree api get` takes no body, so the SDK's params become its flags.
+      source += cli_get_flags(sdk_body_json) if sdk_body_json.present?
+    elsif sdk_body_json.present?
       # A real body was extracted — show it for ANY verb, including bulk
       # DELETEs (e.g. `delete /products/bulk_destroy` carries `{ ids: [...] }`).
       source += " -d '#{sdk_body_json}'"
@@ -182,6 +189,27 @@ module CodeSamplesHelper
       label: 'Spree CLI',
       source: source
     )
+  end
+
+  # The list options `spree api get` has flags of its own for; any other param
+  # is a Ransack predicate, which it takes as `-q key=value`.
+  CLI_GET_OPTIONS = %w[sort page limit expand fields].freeze
+
+  def cli_get_flags(body_json)
+    params = JSON.parse(body_json)
+    return '' unless params.is_a?(Hash)
+
+    params.map do |key, value|
+      value = Array(value).join(',')
+      CLI_GET_OPTIONS.include?(key) ? " --#{key} #{cli_word(value)}" : " -q #{cli_word("#{key}=#{value}")}"
+    end.join
+  rescue JSON::ParserError
+    ''
+  end
+
+  # Single-quoted only when the shell would otherwise split or expand it.
+  def cli_word(text)
+    text.match?(%r{\A[\w.,=:@/+-]+\z}) ? text : "'#{text.gsub("'") { "'\\''" }}'"
   end
 
   # True when the first `await client.<...>(...)` call passes any argument (vs
@@ -404,23 +432,6 @@ module CodeSamplesHelper
     body.rstrip.strip_heredoc.strip
   end
 
-  # Appends a `**Required scope:**` line to the operation description.
-  # Use in admin integration specs to surface scope requirements in the
-  # rendered Mintlify docs without inventing a custom OpenAPI extension.
-  #
-  #   admin_scope :read, :orders
-  #   admin_scope :write, :customers
-  def admin_scope(action, resource)
-    admin_scope_note("`#{action}_#{resource}`")
-  end
-
-  # Free-form variant for endpoints whose required scope is resolved at
-  # request time (e.g. exports — gated by the exported resource's scope).
-  def admin_scope_note(text)
-    line = "**Required scope:** #{text} (for API-key authentication)."
-    existing = metadata[:operation][:description].to_s
-    metadata[:operation][:description] = existing.empty? ? line : "#{existing}\n\n#{line}"
-  end
 end
 
 RSpec.configure do |config|

@@ -12,6 +12,7 @@ import type {
   Account,
   AuthTokens,
   Balance,
+  BulkProductResult,
   Claim,
   Country,
   Delivery,
@@ -31,9 +32,12 @@ import type {
   ImportSort,
   Invitation,
   InvitationAcceptanceLink,
+  Market,
+  OptionType,
   Order,
   PackageType,
   Payout,
+  PayoutAccountLink,
   Policy,
   Product,
   ProductType,
@@ -58,6 +62,8 @@ import type {
   DeliveryProfileSort,
   DigitalAssetFilters,
   DigitalAssetSort,
+  OptionTypeFilters,
+  OptionTypeSort,
   OrderFilters,
   OrderSort,
   PackageTypeFilters,
@@ -549,6 +555,15 @@ export class SellerClient {
 
       delete: (productId: string, id: string, options?: RequestOptions): Promise<void> =>
         this.request<void>('DELETE', `/products/${productId}/digital_assets/${id}`, options),
+    },
+
+    /**
+     * The product's gallery. Files are added and updated through the
+     * product's own `media`; removing one is its own call.
+     */
+    media: {
+      delete: (productId: string, id: string, options?: RequestOptions): Promise<void> =>
+        this.request<void>('DELETE', `/products/${productId}/media/${id}`, options),
     },
   }
 
@@ -1209,6 +1224,44 @@ export class SellerClient {
   }
 
   /**
+   * The marketplace's option types (Size, Colour), which a seller builds
+   * their variants from. Read only — the vocabulary is the operator's. Pass
+   * `expand: ['option_values']` for the values a variant may take.
+   */
+  readonly optionTypes = {
+    list: (
+      params?: ListParams<OptionTypeFilters, OptionTypeSort>,
+      options?: RequestOptions,
+    ): Promise<PaginatedResponse<OptionType>> =>
+      this.request<PaginatedResponse<OptionType>>('GET', '/option_types', {
+        ...options,
+        params: params ? transformListParams(params) : undefined,
+      }),
+
+    get: (
+      id: string,
+      params?: { expand?: string[] },
+      options?: RequestOptions,
+    ): Promise<OptionType> =>
+      this.request<OptionType>('GET', `/option_types/${id}`, {
+        ...options,
+        params: params?.expand?.length ? { expand: params.expand.join(',') } : undefined,
+      }),
+  }
+
+  /**
+   * The marketplace's markets, for choosing where a product may be sold. Read
+   * only: send the chosen ids as a product's `market_ids`.
+   */
+  readonly markets = {
+    list: (params?: ListParams, options?: RequestOptions): Promise<PaginatedResponse<Market>> =>
+      this.request<PaginatedResponse<Market>>('GET', '/markets', {
+        ...options,
+        params: params ? transformListParams(params) : undefined,
+      }),
+  }
+
+  /**
    * The marketplace's delivery profiles — what kind of goods a product is
    * (parcel, digital, pallet). Read only: a seller assigns one to their
    * product and never defines one.
@@ -1590,12 +1643,6 @@ export type SellerExportType = 'orders' | 'products'
 /** A country as the address form needs it. Name it from `iso` with `Intl.DisplayNames`. */
 export type SellerCountry = Country
 
-/** Where to send a seller to set up how they get paid. */
-export interface PayoutAccountLink {
-  /** Null when the provider hosts no onboarding of its own. */
-  url: string | null
-}
-
 /** What `/seller/onboarding` answers. */
 export interface OnboardingResponse {
   /** The seller's lifecycle status, e.g. `onboarding`, `ready_for_review`. */
@@ -1610,16 +1657,6 @@ export interface OnboardingResponse {
 }
 
 /** The fields a seller may set on their own product. */
-/**
- * What a bulk product action did. `skipped_count` is present only when the
- * action left something alone — a key on every response would tell a caller
- * that never skips anything that nothing was skipped.
- */
-export interface BulkProductResult {
-  product_count: number
-  skipped_count?: number
-}
-
 /** What `/seller/me` answers. */
 /**
  * One CanCanCan rule, in the shape the panels' `<Can>` reads. Identical to

@@ -40,6 +40,14 @@ module Spree
         super
         @warnings = []
 
+        # A cart a completion attempt holds, or one a gateway has already
+        # taken money for, must not change under the purchase it supplies —
+        # emptied, it can no longer complete and the buyer stays charged
+        # without an order. The Store API fences this under its cart lock;
+        # direct callers (the out-of-stock sweep on a cart read, the
+        # line-item removal job) have to be refused here.
+        step :guard_completion_claim
+
         step :resolve_items
         return success(cart) if resolved_items.empty?
 
@@ -50,6 +58,9 @@ module Spree
         external_step :resolve_prices
 
         ApplicationRecord.transaction do
+          # Again under the row lock: the external steps above can take a
+          # while, and the cart may have been claimed or paid since.
+          step :guard_completion_claim_in_lock
           step :apply_items
           step :handle_stock_reservations if cart.in_checkout?
           step :recalculate, with: -> { Spree.cart_recalculate_workflow } if recalculate?
@@ -69,6 +80,40 @@ module Spree
       private
 
       attr_reader :resolved_items
+
+      # Draft orders (the admin path, Spree::Orders::UpsertItems) carry no
+      # completion claim — only a cart does. Read from a fresh copy of the
+      # row: the caller's instance may predate the claim. Mirrors
+      # Spree::Carts::AddItem, with the same error code.
+      def guard_completion_claim
+        return unless guarded_cart?
+        return unless completion_holds?(Spree::Cart.find(cart.id))
+
+        reject_claimed_cart
+      end
+
+      def guard_completion_claim_in_lock
+        return unless guarded_cart?
+        # Uncached: the query cache could answer the settlement queries with
+        # the unlocked read +guard_completion_claim+ made before the lock.
+        return unless Spree::Cart.uncached { completion_holds?(Spree::Cart.lock.find(cart.id)) }
+
+        reject_claimed_cart
+      end
+
+      def guarded_cart?
+        cart.is_a?(Spree::Cart) && cart.persisted?
+      end
+
+      # A finished cart answers false to +completion_claimed?+ (finalize
+      # clears the claim) and is refused on its own.
+      def completion_holds?(fresh_cart)
+        fresh_cart.completed_at.present? || fresh_cart.completion_claimed?
+      end
+
+      def reject_claimed_cart
+        failure(cart, code: 'completion_in_progress', message: I18n.t('spree.cart_completion_in_progress'))
+      end
 
       # The cart side recalculates here because nothing else will. The order
       # side overrides this: admin edits run items, fulfillments and coupons
@@ -160,9 +205,11 @@ module Spree
       # One provider round per batch rather than one per line: a fifty-line
       # cart restore must not become fifty calls to an ERP. Lines arriving
       # with a negotiated price are not asked about — the caller already
-      # answered; reverts still are, they need the catalog answer back.
+      # answered; reverts still are, they need the catalog answer back. Nor
+      # are saved lines that may not be re-priced (a placed order's), whose
+      # answer apply_resolved_price would only throw away.
       def resolve_prices
-        priceable = additions.reject(&:manual_price?)
+        priceable = additions.reject { |item| item.manual_price? || keeps_saved_price?(item) }
         return if priceable.empty?
 
         probes = priceable.map do |item|
@@ -179,7 +226,19 @@ module Spree
         @additions ||= resolved_items.reject(&:remove?)
       end
 
+      def keeps_saved_price?(item)
+        return false if item.price_provided
+
+        line_item = cart.line_items.detect { |line| line.variant_id == item.variant.id }
+        line_item.present? && !line_item.should_update_price?
+      end
+
+      # A saved line is re-priced only when the line itself allows it
+      # (Spree::LineItem#should_update_price?): never once its order is
+      # placed, and never a negotiated price.
       def apply_resolved_price(line_item)
+        return unless line_item.new_record? || line_item.should_update_price?
+
         resolution = resolved_prices[line_item.variant_id]
         return if resolution.blank?
 
@@ -231,8 +290,10 @@ module Spree
           # A provider that already quoted this line is proof the currency is
           # sellable, even when the local catalog holds no price for it — an
           # external system can be the only source for a currency. A
-          # negotiated price is a quote too, made by the merchant.
-          if !item.manual_price? && resolved_prices[item.variant.id]&.at(1)&.amount.nil? && item.variant.amount_in(cart.currency).nil?
+          # negotiated price is a quote too, made by the merchant, and so is
+          # the price a saved line keeps.
+          if !item.manual_price? && !keeps_saved_price?(item) &&
+             resolved_prices[item.variant.id]&.at(1)&.amount.nil? && item.variant.amount_in(cart.currency).nil?
             message = I18n.t('spree.cart_line_item.currency_unavailable', li_name: item.variant.name, currency: cart.currency)
             failure(item.variant, message) unless partial_success?
 

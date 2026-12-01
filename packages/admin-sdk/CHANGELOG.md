@@ -1,5 +1,91 @@
 # @spree/admin-sdk
 
+## 6.0.7
+
+### Patch Changes
+
+- [#15331](https://github.com/spree/spree/pull/15331) [`627f0f6`](https://github.com/spree/spree/commit/627f0f6e8c8802664abe2d41e86c9c454a8c3dba) Thanks [@bardrop](https://github.com/bardrop)! - A retried request now waits for a `Retry-After` header given as an HTTP date (`Retry-After: Wed, 21 Oct 2026 07:28:00 GMT`). Before, the SDK read the date as no delay and retried at once. A header it cannot read falls back to the usual backoff.
+
+- [#15313](https://github.com/spree/spree/pull/15313) [`6cdc30d`](https://github.com/spree/spree/commit/6cdc30d5bc2b1ed1f417743169b7439e54352f01) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `DeliveryMethod.deleted_at` is now typed `string | null`. The Admin API has always returned `null` for a delivery method that is not deleted; the type said it was always a string.
+
+- [#15313](https://github.com/spree/spree/pull/15313) [`ae0e83a`](https://github.com/spree/spree/commit/ae0e83add5ef76f59e066248cc1ccb6a64c2db3d) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `ResourceTypeDefinition`, `PaymentMethodType`, `IntegrationTypeDefinition` and `SetupStatus` are now generated from the API's serializers. Their shape is unchanged.
+  
+  Responses that were typed inline now have a generated type: `BulkProductResult`, `ProductMembershipResult`, `BulkStockLevelResult`, `CalculatorType`, `Tag`, `IntegrationConnectionResult` and `PasswordResetAcknowledgement`. Every bulk product action returns `BulkProductResult`: `product_count` is always there, and the figures only some actions send (`category_count`, `collection_count`, `channel_count`, `tag_count`, `status`, `removed`, `skipped_in_review_count`) are optional. Adding and removing products on a category, collection, price list or catalog returns `ProductMembershipResult`, with `added_count` and `removed_count` optional.
+  
+  `permissions.list()` and `emailTemplates.list()` return the standard pagination `meta` (`page`, `limit`, `count`, `pages` and the rest). Both still return every row in one page.
+  
+  `CompanyMembership` and `CompanyInvitation` accept `expand: ['company']`.
+
+- [#15326](https://github.com/spree/spree/pull/15326) [`ef3d2d5`](https://github.com/spree/spree/commit/ef3d2d5b865d222cc9f1b66d242e20794bd11b0e) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `PaymentFilters` now accepts `requested` for `status_eq`, `status_in` and the other status filters, so you can list payments waiting for the payment provider to confirm a capture or void.
+  
+  `CreditCardFilters` and `CreditCardSort` now accept `payment_method_id`, so you can list a customer's saved cards for one payment method.
+
+- [#15323](https://github.com/spree/spree/pull/15323) [`6edb91d`](https://github.com/spree/spree/commit/6edb91d19aba80d846983e09452dd6527662763f) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The types of `client.reporting.query()` results (`ReportingResult`, `ReportingRow`, `ReportingMetricValue`, `ReportingDimensionValue`) are now generated from the API's serializers, so they match what the API returns. In `ReportingMetricValue`, `value` and `previous` are a decimal string for money, decimal and percent metrics (`"110.00"`) and a number for integer metrics, and `growth` is a decimal string such as `"12.5"` or `null`; all three were typed as `number`. `value` can also be `null` in `totals`, and a dimension value in a `ReportingRow` can be `null` for a group that has none. Convert a value before calculating with it, and never parse a money string into a float. `ReportingResultMeta` is exported as its own type, and the matching Zod schemas are in `@spree/admin-sdk/zod`.
+
+- [#15313](https://github.com/spree/spree/pull/15313) [`9c0c36d`](https://github.com/spree/spree/commit/9c0c36d8efc3231aac36ea0df2c9f5fd8816bd51) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `auth.setupCountries()` now returns `Country` objects: read the country code from `iso` instead of `code`. `currency` and `locales` are unchanged, and every `Country` the Admin API returns now carries them. The `SetupCountry` type is removed; use `Country`.
+  
+  `webhookEvents.list()` returns the standard pagination `meta` (`page`, `limit`, `count`, `pages` and the rest) instead of `{ count }` alone. It still returns every event unless you pass `limit`.
+  
+  `TranslatableResource` and `TranslationCoverage` are now generated from the API's serializers. Their shape is unchanged, except that a translatable field's `type` is typed `string`.
+
+- [#14467](https://github.com/spree/spree/pull/14467) [`0ade431`](https://github.com/spree/spree/commit/0ade431d2215ad38c59bd72c4d01cc485a400eba) Thanks [@mad-eel](https://github.com/mad-eel)! - `taxProviders.taxCodes(id, { q })` searches a tax engine's own tax codes, and `TaxProviderOption` gains `tax_code_lookup`, true when the engine offers that search. Adds the `TaxCodeOption` type.
+
+## 6.0.6
+
+### Patch Changes
+
+- [#15236](https://github.com/spree/spree/pull/15236) [`321d9f0`](https://github.com/spree/spree/commit/321d9f0b0d00e71e0354a686b1dcf2a95d99bd54) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `@spree/admin-sdk` now ships its `CHANGELOG.md`, so what changed in the installed version can be read in `node_modules/@spree/admin-sdk/`.
+
+- [#15271](https://github.com/spree/spree/pull/15271) [`d6f8de8`](https://github.com/spree/spree/commit/d6f8de8207db74e72c0ea23d247f51745946a36a) Thanks [@mad-eel](https://github.com/mad-eel)! - The Admin API types gain `Payment.requested_action`, `PaymentCaptureEvent.status`, `Refund.status` and `Refund.failure_reason`, with the `PaymentCaptureEventStatus` and `RefundStatus` types, and `PaymentStatus` gains `requested`. A saved card (`CreditCard`) names the payment method it was saved with as `payment_method_id`.
+
+## 6.0.5
+
+### Patch Changes
+
+- [#15216](https://github.com/spree/spree/pull/15216) [`40fe3a3`](https://github.com/spree/spree/commit/40fe3a3640c3964ddcf78842f7af36f31be059b1) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `client.store.update()` now accepts `meta_keywords`, `facebook`, `twitter` and `instagram`, and the store the Admin API returns includes `logo_url` and those fields. Social accounts must be a handle, a scheme-less address or an `http(s)` URL.
+
+## 6.0.4
+
+### Patch Changes
+
+- [#15136](https://github.com/spree/spree/pull/15136) [`b67452b`](https://github.com/spree/spree/commit/b67452b2ef9ca9802de1d6cab3c88d98da1ebe76) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Adding a company member takes `customer_id` for an existing customer, as an alternative to `customer_email`, so `CompanyMembershipCreateParams.customer_email` is now optional.
+
+- [#15136](https://github.com/spree/spree/pull/15136) [`7a5dca8`](https://github.com/spree/spree/commit/7a5dca8d999cc5132c083ce68476492165794521) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `CompanyMembership` can carry its `customer` when listed with `expand: ['customer']`, so a members list can show each member's name.
+
+- [#15176](https://github.com/spree/spree/pull/15176) [`8a1a876`](https://github.com/spree/spree/commit/8a1a8765c15209a60e4eb8bfc447fb90adfbebd9) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Added `adminClient.diagnostics.get()`, which reads the anonymised diagnostics report behind the dashboard's Settings → System info. The client takes an optional `onRequestComplete` option, called after every request with its request ID, and gains `getStore()`. File downloads now send the store header.
+
+- [#15136](https://github.com/spree/spree/pull/15136) [`6f3de61`](https://github.com/spree/spree/commit/6f3de6138e6879caf065798ddd2462360d5b06f6) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Order line items carry `product_id`, so an order page can link each line to its product without expanding the variant.
+
+- [#15136](https://github.com/spree/spree/pull/15136) [`fd2364a`](https://github.com/spree/spree/commit/fd2364a3b8de751d4e115ea8786da47de91431ae) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Media can be filtered and sorted by file name and file size (`filename`, `byte_size`).
+
+- [#15145](https://github.com/spree/spree/pull/15145) [`6bb42c3`](https://github.com/spree/spree/commit/6bb42c3aa3a8feab481996580e8566ffd3f9624f) Thanks [@beobungbu](https://github.com/beobungbu)! - Avoid reading browser location when an explicit base URL is configured, and support native environments where window exists without location.
+
+- [#15177](https://github.com/spree/spree/pull/15177) [`ab8f82f`](https://github.com/spree/spree/commit/ab8f82fc5d4f91beb42447f84df9106d79e7a39a) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - A seller now carries `products_count_by_status`, how many of their products are in each status, read in the same query as `products_count`.
+
+- [#15177](https://github.com/spree/spree/pull/15177) [`ab8f82f`](https://github.com/spree/spree/commit/ab8f82fc5d4f91beb42447f84df9106d79e7a39a) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Updating a seller takes `returns_address`, written inline like `billing_address`. It is saved onto the seller's returns stock location, or a new one for a seller who has none, so the seller page edits it in place instead of opening the stock location. `@spree/dashboard-core` exports `EditStockLocationSheet`, so a record page can open a location's editor without leaving the page.
+
+- [#15136](https://github.com/spree/spree/pull/15136) [`c7ba0e1`](https://github.com/spree/spree/commit/c7ba0e18b28b17ef454e2e6dedae4ed4885ac794) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Added `returns_location_id` to `Seller`: the stock location its `returns_address` is read from, which is where that address is edited.
+
+- [#15170](https://github.com/spree/spree/pull/15170) [`09b1cde`](https://github.com/spree/spree/commit/09b1cdefb6742aa9e293369b6f77e02bb5e6499b) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Added `sellers.invitations.create`, which invites someone to a seller's team without changing the seller's status. The seller page's team card uses it, so an approved seller can get its first user, and each pending invitation now has a Copy invitation link action.
+
+## 6.0.3
+
+### Patch Changes
+
+- [#15092](https://github.com/spree/spree/pull/15092) [`54d3227`](https://github.com/spree/spree/commit/54d32275ed2254e1f1d09da67bb80b8073a154a1) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Added `client.products.activate`, `archive` and `draft`, which move one product to that status through its workflow, so the status event fires. Unlike `bulkStatusUpdate`, they refuse a product awaiting review.
+
+- [#15087](https://github.com/spree/spree/pull/15087) [`5de3074`](https://github.com/spree/spree/commit/5de3074693359ad16623f9d522a6d5ab64d4b5f6) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The Admin API client now works in browsers on pages served over plain HTTP at an address other than `localhost`, for example a server's IP address. It used `crypto.randomUUID` for the key that makes a retried write safe, and browsers only provide that on secure pages; it now uses `randomUUID()` from `@spree/core`.
+
+- [#15113](https://github.com/spree/spree/pull/15113) [`41bbba3`](https://github.com/spree/spree/commit/41bbba3272d9ebd8817842456670db0b72cd3b34) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Added `client.extend()` and `defineAdminExtension`, so a package can add a typed namespace for an extension's own endpoints to the client, such as `client.quotes`. The extension calls through the client's own request function, so it shares the client's auth, locale defaults and retries; `extend` returns a new client and refuses a name the client already has. An extension's `build` also gets `listParams` and `readParams`, which build list and read queries the way the built-in methods do, and the package now exports the `Extension` and `RequestFn` types its published declarations reference.
+
+## 6.0.2
+
+### Patch Changes
+
+- [#15057](https://github.com/spree/spree/pull/15057) [`ab0dec3`](https://github.com/spree/spree/commit/ab0dec332d93bf69deaa2ff794f5cfd7c2c75e79) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Admin API payments now return `can_void` and `can_capture`, which the payment method decides. The order page uses them to hide Void on captured payments that the gateway cannot void, such as Stripe. The dashboard no longer checks the payment status itself, so it needs a server that returns them.
+
+- [#15040](https://github.com/spree/spree/pull/15040) [`7416961`](https://github.com/spree/spree/commit/7416961c06767a0ab558b0f244b41eaaef831c3b) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The staff settings page shows each member's status (active, locked or deactivated) and when they were last active. A new "View details" action opens a sheet with when they joined, who invited them and their signed-in sessions, each with its browser, IP address and last use. The admin SDK types gain `status`, `last_active_at`, the `inviter` and `sessions` expands, and the `Session` and `AdminUserStatus` types; `@spree/dashboard-ui` adds `BrowserIcon`.
+
 ## 6.0.1
 
 ### Patch Changes

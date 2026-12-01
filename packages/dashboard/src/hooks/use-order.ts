@@ -23,6 +23,7 @@ export function useOrder(orderId: string) {
           'payments',
           'payments.payment_method',
           'payments.capture_events',
+          'payments.refunds',
           // An order from a split checkout has no payments of its own; what
           // it has is a share of each payment made against its group.
           'payment_splits',
@@ -106,6 +107,24 @@ export function useOrderFees(orderId: string) {
   return useQuery({
     queryKey: useResourceKey('orders', orderId, 'fees'),
     queryFn: () => adminClient.orders.fees.list(orderId),
+    enabled: !!orderId,
+  })
+}
+
+/**
+ * Keyed under the order, so anything that refreshes the order — saving an
+ * edit, receiving a return — refreshes its change history too.
+ */
+export function useOrderChanges(orderId: string, page: number) {
+  return useQuery({
+    queryKey: useResourceKey('orders', orderId, 'order_changes', page),
+    queryFn: () =>
+      adminClient.orders.orderChanges.list(orderId, {
+        page,
+        limit: 10,
+        sort: '-created_at',
+        expand: ['requested_by', 'actions.variant'],
+      }),
     enabled: !!orderId,
   })
 }

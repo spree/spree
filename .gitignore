@@ -21,6 +21,8 @@ doc/**/*
 spree/Gemfile.lock
 spree/*/Gemfile.lock
 spree/providers/*/Gemfile.lock
+# Copied from the root when the gems are built (spree/Rakefile)
+spree/CHANGELOG.md
 log/*.log
 pkg
 public/assets
@@ -61,7 +63,7 @@ server/
 .env
 .env.*
 !.env.example
-# Per-worktree clone of spree/storefront (branch 6-0-dev), provisioned by
+# Per-worktree clone of spree/storefront (branch main), provisioned by
 # scripts/worktree/setup.sh. Keeps its own .git — commit and push from inside it.
 storefront/
 **/node_modules

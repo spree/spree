@@ -1,6 +1,7 @@
 {
   "$schema": "https://mintlify.com/docs.json",
   "name": "Spree Commerce documentation",
+  "description": "Spree Commerce is an open-source headless commerce platform. The backend runs as a Docker image (ghcr.io/spree/spree) and exposes REST Store and Admin APIs with OpenAPI specs, TypeScript SDKs (@spree/sdk, @spree/admin-sdk), webhooks and an MCP server with read and write tools, plus a React admin dashboard, a Next.js storefront, B2B and wholesale (companies, customer-specific catalogs and price lists) and a built-in multi-vendor marketplace. Start with `npx create-spree-app@latest my-store`: you need only Node.js, Git and Docker.",
   "theme": "almond",
   "colors": {
     "primary": "#0077ff",
@@ -32,6 +33,10 @@
     "library": "lucide"
   },
   "redirects": [
+    {
+      "source": "/api-reference/admin-api/delivery/:slug*",
+      "destination": "/api-reference/admin-api/delivery-settings/:slug*"
+    },
     {
       "source": "/user/settings/payouts",
       "destination": "/user/settings/marketplace"
@@ -493,6 +498,10 @@
       "destination": "/user/sellers/sellers"
     },
     {
+      "source": "/user/vendors/vendor-onboarding",
+      "destination": "/user/sellers/onboarding"
+    },
+    {
       "source": "/user/vendors/vendor-onboarding-manual",
       "destination": "/user/sellers/onboarding"
     },
@@ -725,6 +734,14 @@
       "destination": "/user/sellers/sellers"
     }
   ],
+  "markdown": {
+    "instructions": [
+      "Spree 6 (v6.x) is the current version. Pages with /v5/ in their URL document Spree 5: follow them in a project that runs Spree 5, or to see what an upgrade changes.",
+      "Spree 6 differs greatly from Spree 4 and 5: it is fully headless, and older code and tutorials mostly do not apply. Before relying on what you remember about Spree, read https://spreecommerce.org/docs/developer/upgrades/spree-6-vs-older-versions.md",
+      "The current REST APIs are the Store API (store.yaml), the Admin API (admin.yaml) and the Seller API (seller.yaml), all under /api/v3.",
+      "The specs named legacy-v2-*, the Storefront API and Platform API pages and their tutorials document the older API v2, which Spree 5 and earlier serve. Read them to maintain or migrate an API v2 client, and build new work on the current APIs."
+    ]
+  },
   "contextual": {
     "options": [
       "copy",
@@ -884,6 +901,7 @@
                         "pages": [
                           "developer/dashboard/recipes/attribute-end-to-end",
                           "developer/dashboard/recipes/custom-form-field",
+                          "developer/dashboard/recipes/error-tracking",
                           "developer/dashboard/recipes/page-action-button",
                           "developer/dashboard/recipes/sidebar-widget"
                         ]
@@ -1000,7 +1018,8 @@
                       {
                         "group": "Tax",
                         "pages": [
-                          "integrations/tax/avalara"
+                          "integrations/tax/avalara",
+                          "developer/how-to/custom-tax-provider"
                         ]
                       },
                       {
@@ -1049,6 +1068,7 @@
                     "group": "Extending the Backend",
                     "pages": [
                       "developer/customization/quickstart",
+                      "developer/customization/extend-without-ruby",
                       "developer/customization/configuration",
                       "developer/customization/workflows",
                       "developer/customization/validations",
@@ -1121,7 +1141,10 @@
                         "group": "Upgrading",
                         "pages": [
                           "developer/upgrades/quickstart",
+                          "developer/upgrades/spree-6-vs-older-versions",
+                          "developer/upgrades/6.0-to-6.1",
                           "developer/upgrades/5.6-to-6.0",
+                          "developer/upgrades/removed-apis",
                           "v5/developer/upgrades/5.5-to-5.6",
                           "v5/developer/upgrades/5.4-to-5.5",
                           "v5/developer/upgrades/5.3-to-5.4",
@@ -1388,6 +1411,7 @@
                         "icon": "store",
                         "pages": [
                           "user/settings/store-details",
+                          "user/settings/storefront",
                           "user/settings/emails",
                           "user/settings/policies",
                           "user/settings/sales-channels",
@@ -2003,7 +2027,7 @@
                       "api-reference/storefront/authentication"
                     ],
                     "openapi": {
-                      "source": "api-reference/storefront.yaml",
+                      "source": "api-reference/legacy-v2-storefront.yaml",
                       "directory": "api-reference/storefront"
                     }
                   },
@@ -2013,7 +2037,7 @@
                       "api-reference/platform/authentication"
                     ],
                     "openapi": {
-                      "source": "api-reference/platform.yaml",
+                      "source": "api-reference/legacy-v2-platform.yaml",
                       "directory": "api-reference/platform"
                     }
                   }
@@ -2490,6 +2514,7 @@
                 "pages": [
                   "developer/dashboard/recipes/attribute-end-to-end",
                   "developer/dashboard/recipes/custom-form-field",
+                  "developer/dashboard/recipes/error-tracking",
                   "developer/dashboard/recipes/page-action-button",
                   "developer/dashboard/recipes/sidebar-widget"
                 ]
@@ -2593,7 +2618,8 @@
                 "pages": [
                   "developer/contributing/quickstart",
                   "developer/contributing/developing-spree",
-                  "developer/contributing/creating-an-extension"
+                  "developer/contributing/creating-an-extension",
+                  "developer/contributing/reporting-issues"
                 ]
               },
               {
@@ -2822,7 +2848,7 @@
                   "api-reference/storefront/authentication"
                 ],
                 "openapi": {
-                  "source": "api-reference/storefront.yaml",
+                  "source": "api-reference/legacy-v2-storefront.yaml",
                   "directory": "api-reference/storefront"
                 }
               },
@@ -2832,7 +2858,7 @@
                   "api-reference/platform/authentication"
                 ],
                 "openapi": {
-                  "source": "api-reference/platform.yaml",
+                  "source": "api-reference/legacy-v2-platform.yaml",
                   "directory": "api-reference/platform"
                 }
               }
@@ -3032,6 +3058,7 @@
             "group": "Settings",
             "pages": [
               "user/settings/store-details",
+              "user/settings/storefront",
               "user/settings/sales-channels",
               "user/settings/users",
               "user/settings/emails",
@@ -3064,7 +3091,8 @@
   },
   "logo": {
     "light": "/logo/logo_light.png",
-    "dark": "/logo/logo_dark.png"
+    "dark": "/logo/logo_dark.png",
+    "href": "https://spreecommerce.org"
   },
   "api": {
     "examples": {
@@ -3075,8 +3103,8 @@
     },
     "openapi": [
       "api-reference/store.yaml",
-      "api-reference/storefront.yaml",
-      "api-reference/platform.yaml"
+      "api-reference/legacy-v2-storefront.yaml",
+      "api-reference/legacy-v2-platform.yaml"
     ],
     "mdx": {
       "server": [

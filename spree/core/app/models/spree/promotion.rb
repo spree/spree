@@ -30,9 +30,13 @@ module Spree
     # Associations
     #
     belongs_to :promotion_category, optional: true
-    has_many :promotion_rules, autosave: true, dependent: :destroy
+    # Rules and actions are ordered so they read in creation order:
+    # PostgreSQL moves an updated row within unordered results.
+    has_many :promotion_rules, -> { order(:id) }, class_name: 'Spree::PromotionRule', autosave: true,
+                                                  dependent: :destroy, inverse_of: :promotion
     alias rules promotion_rules
-    has_many :promotion_actions, autosave: true, dependent: :destroy
+    has_many :promotion_actions, -> { order(:id) }, class_name: 'Spree::PromotionAction', autosave: true,
+                                                    dependent: :destroy, inverse_of: :promotion
     alias actions promotion_actions
     has_many :coupon_codes, -> { order(created_at: :asc) }, dependent: :destroy, class_name: 'Spree::CouponCode'
     has_many :order_promotions, class_name: 'Spree::OrderPromotion'
@@ -51,7 +55,8 @@ module Spree
     before_validation :set_starts_at_to_current_time, if: -> { starts_at.blank? }
     after_commit :generate_coupon_codes, if: -> { multi_codes? }, on: [:create, :update]
     after_commit :remove_coupons, on: :update
-    before_destroy :not_used?
+    before_destroy :detach_from_open_carts, prepend: true
+    before_destroy :not_used?, prepend: true
 
     #
     # Validations
@@ -240,6 +245,16 @@ module Spree
       specific_rules = rules.select { |rule| rule.applicable?(promotable) }
       return [] if specific_rules.none?
 
+      # Exclusion rules only narrow a promotion: each must hold whatever the
+      # match policy, and none counts towards it or picks the lines to discount.
+      exclusion_rules, specific_rules = specific_rules.partition(&:exclusion?)
+      failed_exclusion_rule = exclusion_rules.find { |rule| !rule.eligible?(promotable, options) }
+      if failed_exclusion_rule
+        @eligibility_errors = failed_exclusion_rule.eligibility_errors
+        return nil
+      end
+      return [] if specific_rules.none?
+
       rule_eligibility = Hash[specific_rules.map do |rule|
         [rule, rule.eligible?(promotable, options)]
       end]
@@ -301,7 +316,20 @@ module Spree
       checkouts_credited(credits)
     end
 
+    # Whether this promotion's discounts stay off +line_item+: its product is
+    # never discounted, or one of the promotion's rules excludes it.
+    def excludes_line_item?(line_item)
+      !line_item.product.discountable? || rules.any? { |rule| rule.excludes?(line_item) }
+    end
+
+    # The order lines this promotion may discount.
+    def discountable_line_items(order)
+      order.line_items.reject { |line_item| excludes_line_item?(line_item) }
+    end
+
     def line_item_actionable?(order, line_item, options = {})
+      return false if excludes_line_item?(line_item)
+
       if eligible?(order, options)
         rules = eligible_rules(order, options)
         if rules.blank?
@@ -372,8 +400,15 @@ module Spree
     end
 
     def apply_pending_rules_and_actions
-      flush_pending_typed_association(:promotion_rules)
-      flush_pending_typed_association(:promotion_actions)
+      flush_pending_typed_associations(:promotion_rules, :promotion_actions)
+    end
+
+    # Runs before the promotion's actions are destroyed, since the carts'
+    # discounts are tied back to the promotion through them.
+    def detach_from_open_carts
+      Spree::Cart.where(id: order_promotions.where.not(cart_id: nil).select(:cart_id)).find_each do |cart|
+        Spree::Promotions::DetachFromOwner.call(owner: cart, promotion: self, clear_coupon_code: true)
+      end
     end
 
     def not_used?
@@ -433,10 +468,10 @@ module Spree
     def blacklisted?(promotable)
       case promotable
       when Spree::LineItem
-        !promotable.product.promotionable?
-      when Spree::Order
-        (promotable.total_quantity.positive? || promotable.line_items.any?) &&
-          promotable.line_items.joins(:product).where(spree_products: { promotionable: true }).none?
+        !promotable.product.discountable?
+      when Spree::Order, Spree::Cart
+        # Each exclusion rule may leave a line the others exclude.
+        promotable.line_items.any? && discountable_line_items(promotable).empty?
       end
     end
 

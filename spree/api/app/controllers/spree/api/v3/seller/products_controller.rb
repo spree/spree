@@ -26,7 +26,9 @@ module Spree
         # to pick — from the marketplace's list — because the type is what
         # hands their product its option types, and the profile is what
         # decides how their goods can be shipped at all
-        # (docs/plans/6.0-multi-vendor-marketplace.md, Decision 13).
+        # (docs/plans/6.0-multi-vendor-marketplace.md, Decision 13). So are
+        # the markets a product is kept out of: a distribution agreement is
+        # the seller's to honour (docs/plans/6.1-product-market-availability.md).
         #
         # Tags are the clearest case — they are tenanted to the store
         # (`acts_as_taggable_tenant :store_id`), so a seller typing one would
@@ -62,14 +64,24 @@ module Spree
               description: "The marketplace's product type this product is listed against, from the product types endpoint. Null detaches it. Saving with a type seeds its option types onto the product."
             body.attribute :delivery_profile_id, :id,
               description: "Which of the marketplace's delivery profiles the product ships under. A new product sent without one lands on the profile marked default."
+            body.attribute :market_availability, :string,
+                           choices: Spree::Product::MARKET_AVAILABILITY_MODES,
+                           description: 'Which markets may see and buy the product: `all` (the default), ' \
+                                        '`all_except` the markets in `market_ids`, or `only` those markets. ' \
+                                        'A product a market excludes is hidden there everywhere, including its own URL.'
+            body.attribute :market_ids, :array,
+                           of: :id,
+                           description: 'The markets `market_availability` names (`mkt_...`). Required unless the mode is `all`.'
             body.attribute :prices, :array, of: Spree::Api::V3::Seller::PriceRequestSchema,
               description: "Shorthand for a simple (no-options) product: per-currency prices that forward to the product's sole variant."
             # `external_url` stays out for the same reason it does on the
             # operator's endpoint: it would make the server fetch a URL the
             # caller chose.
             body.attribute :media, :array,
-              as: 'SellerProductMediaParams',
-              description: 'The gallery, as a whole: a file absent from the list is removed. `signed_id` attaches a fresh upload; `id` updates one already there.' do |media_item|
+                           as: 'SellerProductMediaParams',
+                           description: 'Files to add or update: `signed_id` attaches a fresh upload; ' \
+                                        '`id` updates one already there. A file left out stays; remove ' \
+                                        'one with `DELETE /products/{product_id}/media/{id}`.' do |media_item|
               media_item.attribute :id, :id
               media_item.attribute :signed_id, :string, description: 'A `signed_id` from `POST /files`.'
               media_item.include_attributes Spree::Api::V3::MediaRequestSchema
@@ -106,6 +118,7 @@ module Spree
 
           before_action :set_status_resource, only: [:submit, :draft, :archive]
           before_action :require_ids!, only: [:bulk_submit, :bulk_status_update, :bulk_destroy]
+          before_action :refuse_unknown_variant_options, only: [:create, :update]
 
           # PATCH /api/v3/seller/products/:id/submit
           #
@@ -251,10 +264,44 @@ module Spree
           end
 
           def collection_includes
-            [:default_variant, :primary_media]
+            [:default_variant, :primary_media, :market_availability_entries]
           end
 
           private
+
+          # A seller builds variants from the marketplace's option types and
+          # values and never adds to them, but `Variant#options=` creates
+          # whatever a payload names. Each option is matched here the way that
+          # writer matches it, against this store's vocabulary, so an unknown
+          # name is a 422 before anything is written.
+          def refuse_unknown_variant_options
+            # `create` authorizes inside the action, after this filter: a
+            # caller who may not create a product is told that, not which of
+            # the marketplace's options their payload missed.
+            authorize_resource!(build_resource, :create) if action_name == 'create'
+
+            requested = Array(params[:variants]).grep(ActionController::Parameters).
+                        flat_map { |variant| Array(variant[:options]).grep(ActionController::Parameters) }.
+                        select { |option| option[:name].present? && option[:value].present? }.
+                        map { |option| [option[:name], option[:value]] }
+            unknown = Spree::OptionType.unknown_options(current_store, requested)
+            return if unknown.empty?
+
+            errors = ActiveModel::Errors.new(Spree::Product.new)
+            unknown.each do |option|
+              if option[:option_type].nil?
+                errors.add(:variants, :unknown_option_type,
+                           message: I18n.t('spree.errors.messages.unknown_option_type', name: option[:name]))
+              else
+                errors.add(:variants, :unknown_option_value,
+                           message: I18n.t('spree.errors.messages.unknown_option_value',
+                                           value: option[:value],
+                                           option_type: option[:option_type].label.presence || option[:option_type].name))
+              end
+            end
+
+            render_validation_error(errors)
+          end
 
           # 422s when the caller omits `ids` entirely, matching the operator's
           # bulk endpoints. An explicit empty array is a no-op, which is what a
@@ -331,7 +378,7 @@ module Spree
             # Only when it happened: a key on every response would tell clients
             # that never skip anything that nothing was skipped.
             payload[:skipped_count] = skipped if skipped.positive?
-            payload
+            Spree.api.seller_bulk_product_result_serializer.new(payload).to_h
           end
 
           # A block may answer with the workflow's own Result, or with a plain

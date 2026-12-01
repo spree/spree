@@ -1,3 +1,4 @@
+import { randomUUID } from '@spree/core'
 import type { ErrorResponse, LocaleDefaults, ValidationErrorDetail } from './types'
 
 export interface RetryConfig {
@@ -63,12 +64,22 @@ function calculateDelay(attempt: number, config: Required<RetryConfig>): number 
   return Math.min(exponentialDelay + jitter, config.maxDelay)
 }
 
+// Retry-After is either a number of seconds or an HTTP date (RFC 9110).
+// Answers undefined when the value is neither, so the caller backs off instead.
+function retryAfterDelay(retryAfter: string | null): number | undefined {
+  if (!retryAfter) return undefined
+
+  const seconds = Number(retryAfter)
+  const delay = Number.isNaN(seconds) ? Date.parse(retryAfter) - Date.now() : seconds * 1000
+  return Number.isNaN(delay) ? undefined : Math.max(delay, 0)
+}
+
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
 function generateIdempotencyKey(): string {
-  return `spree-sdk-retry-${crypto.randomUUID()}`
+  return `spree-sdk-retry-${randomUUID()}`
 }
 
 function shouldRetryOnStatus(
@@ -102,6 +113,32 @@ export interface RequestConfig {
    * Defaults to fetch's built-in default (`'same-origin'` in browsers) when omitted.
    */
   credentials?: RequestCredentials
+  /**
+   * Called once per HTTP attempt, after it succeeds or fails. Bodies and
+   * headers are passed by reference, credentials included, so a listener that
+   * stores them must copy and redact first.
+   */
+  onRequestComplete?: (event: RequestCompleteEvent) => void
+}
+
+/** One finished HTTP attempt, as `onRequestComplete` receives it. */
+export interface RequestCompleteEvent {
+  method: string
+  /** Path including the API prefix, e.g. `/api/v3/admin/products`. */
+  path: string
+  query?: InternalRequestOptions['params']
+  /** The full URL requested, with the base and the serialised query. */
+  url: string
+  /** `null` when no response arrived (network error). */
+  status: number | null
+  durationMs: number
+  /** The `X-Request-Id` response header, for matching server logs. */
+  requestId: string | null
+  requestHeaders: Record<string, string>
+  requestBody: unknown
+  /** Parsed JSON, or `undefined` when the body was empty or not read. */
+  responseBody: unknown
+  error?: unknown
 }
 
 export interface AuthConfig {
@@ -134,8 +171,8 @@ export function createRequestFn(
     // Build URL with query params.
     // `new URL(path)` throws on a relative path. When baseUrl is empty (browser
     // hitting a same-origin proxy like Vite dev), resolve against window.location.
-    const browserOrigin = typeof window !== 'undefined' ? window.location.origin : undefined
-    const urlBase = config.baseUrl || browserOrigin
+    const urlBase =
+      config.baseUrl || (typeof window !== 'undefined' ? window.location?.origin : undefined)
     if (!urlBase) {
       throw new TypeError(
         'sdk-core: baseUrl is required in non-browser environments (no window.location to resolve relative URLs against)',
@@ -205,7 +242,45 @@ export function createRequestFn(
     const hasIdempotencyKey = !!effectiveIdempotencyKey
     const maxAttempts = config.retryConfig ? config.retryConfig.maxRetries + 1 : 1
 
+    const onComplete = config.onRequestComplete
+    let startedAt = 0
+    const report = (response: Response | null, responseBody: unknown, error?: unknown) => {
+      if (!onComplete) return
+      try {
+        onComplete({
+          method,
+          path: `${basePath}${path}`,
+          query: params,
+          url: url.toString(),
+          status: response?.status ?? null,
+          durationMs: performance.now() - startedAt,
+          requestId: response?.headers.get('x-request-id') ?? null,
+          requestHeaders,
+          requestBody: body,
+          responseBody,
+          ...(error === undefined ? {} : { error }),
+        })
+      } catch {
+        // A broken listener must never fail the request it observes.
+      }
+    }
+    // Not awaited, so a body that fails to parse still rejects past the retry loop.
+    const reportBody = <R>(response: Response, parsed: Promise<R>): Promise<R> => {
+      if (!onComplete) return parsed
+      return parsed.then(
+        (data) => {
+          report(response, data)
+          return data
+        },
+        (error) => {
+          report(response, undefined, error)
+          throw error
+        },
+      )
+    }
+
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      if (onComplete) startedAt = performance.now()
       try {
         const response = await config.fetchFn(url.toString(), {
           method,
@@ -222,36 +297,38 @@ export function createRequestFn(
             config.retryConfig &&
             shouldRetryOnStatus(method, response.status, config.retryConfig, hasIdempotencyKey)
           ) {
-            const retryAfter = response.headers.get('Retry-After')
-            const delay = retryAfter
-              ? Math.min(parseInt(retryAfter, 10) * 1000, config.retryConfig.maxDelay)
-              : calculateDelay(attempt, config.retryConfig)
+            report(response, undefined)
+            const retryAfter = retryAfterDelay(response.headers.get('Retry-After'))
+            const delay =
+              retryAfter === undefined
+                ? calculateDelay(attempt, config.retryConfig)
+                : Math.min(retryAfter, config.retryConfig.maxDelay)
             await sleep(delay)
             continue
           }
 
           const errorBody: ErrorResponse | null = await response.json().catch(() => null)
-          if (
+          // Proxy error pages and empty bodies must not turn HTTP failures into network retries.
+          const spreeError =
             typeof errorBody?.error?.code === 'string' &&
             typeof errorBody.error.message === 'string'
-          ) {
-            throw new SpreeError(errorBody, response.status)
-          }
-
-          // Proxy error pages and empty bodies must not turn HTTP failures into network retries.
-          throw new SpreeError(
-            {
-              error: {
-                code: 'http_error',
-                message: `Request failed with status ${response.status}`,
-              },
-            },
-            response.status,
-          )
+              ? new SpreeError(errorBody, response.status)
+              : new SpreeError(
+                  {
+                    error: {
+                      code: 'http_error',
+                      message: `Request failed with status ${response.status}`,
+                    },
+                  },
+                  response.status,
+                )
+          report(response, errorBody ?? undefined, spreeError)
+          throw spreeError
         }
 
         // Handle 204 No Content (empty body)
         if (response.status === 204) {
+          report(response, undefined)
           return undefined as T
         }
 
@@ -259,16 +336,19 @@ export function createRequestFn(
         if (response.status === 202) {
           const contentType = response.headers.get('content-type')
           if (contentType?.includes('application/json')) {
-            return response.json() as Promise<T>
+            return reportBody(response, response.json() as Promise<T>)
           }
+          report(response, undefined)
           return undefined as T
         }
 
-        return response.json() as Promise<T>
+        return reportBody(response, response.json() as Promise<T>)
       } catch (error) {
         if (error instanceof SpreeError) {
           throw error
         }
+
+        report(null, undefined, error)
 
         const isLastAttempt = attempt >= maxAttempts - 1
 

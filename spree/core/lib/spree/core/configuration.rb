@@ -132,6 +132,10 @@ module Spree
       # before the daily purge deletes it. Longer than an upload reference
       # stays valid (one day), so nothing a client can still attach is lost.
       preference :unattached_upload_retention_days, :integer, default: 2, env: 'SPREE_UNATTACHED_UPLOAD_RETENTION_DAYS'
+
+      # Days an integration's call log is kept before the daily purge deletes
+      # it. One setting for every integration that keeps a log.
+      preference :integration_log_retention_days, :integer, default: 30, env: 'SPREE_INTEGRATION_LOG_RETENTION_DAYS'
       preference :non_expiring_credit_types, :array, default: [], deprecated: 'Nothing reads this in Spree 6 — store credits no longer carry a category, and expiry lives on Spree::GiftCard'
       preference :products_per_page, :integer, default: 12, deprecated: 'Nothing reads this in Spree 6 — pass per_page to the API instead'
       preference :restock_inventory, :boolean, default: true, deprecated: 'Restocking is decided per line item by Spree::ReturnLineItem#resellable'

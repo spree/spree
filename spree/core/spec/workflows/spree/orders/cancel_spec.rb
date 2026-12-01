@@ -59,6 +59,16 @@ module Spree
           to change { stock_level.reload.allocated_count }.by(-(placed_quantity + 1))
       end
 
+      # A canceled parcel's items keep their backordered status, but the stock
+      # they waited on is no longer owed, so the order stops reading backorder.
+      it 'moves a backordered order to canceled' do
+        order.fulfillment_items.update_all(status: 'backordered')
+        order.update_statuses!
+
+        expect { subject.call(order: order, canceler: user) }.
+          to change { order.reload.fulfillment_status }.from('backorder').to('canceled')
+      end
+
       # The carrier calls are batched after the order transaction commits, so
       # they must still happen — just not from inside the fulfillment workflow.
       it 'tells each provider to stand down' do
@@ -190,6 +200,214 @@ module Spree
         subject.call(order: order, canceler: user)
 
         expect(payment.reload).to be_void
+      end
+
+      # Stripe and PayPal cannot void a drawn charge: they refund it or, when
+      # the operator keeps the money, leave it standing. The order must then
+      # still read as paid.
+      context 'on a gateway that cannot void a captured charge' do
+        before do
+          allow_any_instance_of(Spree::Gateway::Bogus).to receive(:can_void?) { |_gateway, payment| !payment.completed? }
+          allow_any_instance_of(Spree::Gateway::Bogus).to receive(:cancel).and_wrap_original do |original, response_code, payment, refund:|
+            next original.call(response_code, payment, refund: refund) unless refund
+
+            Spree.refund_create_workflow.call(payment: payment, reason: Spree::RefundReason.order_canceled_reason(payment.owner.store))
+            Spree::PaymentResponse.new(true, 'refunded', {}, authorization: payment.response_code)
+          end
+        end
+
+        it 'keeps the payment completed and the order paid when the money is kept' do
+          subject.call(order: order, canceler: user)
+
+          expect(payment.reload).to be_completed
+          expect(order.reload.payment_total).to eq(payment.amount)
+        end
+
+        it 'keeps the payment completed with the refund recorded when the money is given back' do
+          subject.call(order: order, canceler: user, refund_payments: true)
+
+          expect(payment.reload).to be_completed
+          expect(payment.refunds.sum(:amount)).to eq(payment.amount)
+          expect(order.reload.payment_total).to eq(0)
+        end
+      end
+    end
+
+    # A gift card pays through store credit drawn from it. Cancelling the order
+    # gives that money back to the card itself, so it can be spent again.
+    describe 'an order paid by a gift card' do
+      let(:store) { @default_store }
+      let(:customer) { create(:user) }
+      let(:cart) { create(:cart_ready_for_delivery, store: store, line_items_count: 1, customer: customer) }
+      let(:gift_card) { create(:gift_card, store: store, amount: cart.total + 56) }
+      let(:order) { place_order_with_gift_card(cart) }
+
+      before do
+        create(:store_credit_payment_method, store: store) unless Spree::PaymentMethod::StoreCredit.exists?
+        cart.recalculate_totals!
+      end
+
+      def place_order_with_gift_card(cart)
+        expect(cart.apply_gift_card(gift_card)).to be_success
+        Spree::Carts::Complete.call(cart: cart.reload).value
+      end
+
+      def store_credit_for(order)
+        order.payments.store_credits.first.source.reload
+      end
+
+      shared_examples 'returns the money to the card' do
+        it 'restores the whole balance on the card' do
+          spent = order.total
+          expect(gift_card.reload.amount_used).to eq(spent)
+
+          expect(subject.call(order: order, canceler: user)).to be_success
+
+          gift_card.reload
+          expect(gift_card.amount_used).to eq(0)
+          expect(gift_card.amount_remaining).to eq(gift_card.amount)
+          expect(gift_card.status).to eq('active')
+          expect(gift_card.redeemed_at).to be_nil
+          expect(gift_card.spendable_amount).to eq(gift_card.amount)
+        end
+
+        # The store credit only carried the card's money; what it gives back
+        # is the card's, never a second balance the customer can spend.
+        it 'releases the store credit made from the card without crediting the customer' do
+          subject.call(order: order, canceler: user)
+
+          expect(store_credit_for(order).amount_used).to eq(0)
+          expect(order.payments.store_credits.reload).to all(be_void)
+          expect(customer.total_available_store_credit(order.currency, store)).to eq(0) if customer
+        end
+
+        it 'gives the money back once when the order is cancelled again' do
+          subject.call(order: order, canceler: user)
+          subject.call(order: order.reload, canceler: user)
+
+          expect(gift_card.reload.amount_used).to eq(0)
+        end
+      end
+
+      context 'for a signed-in customer' do
+        it_behaves_like 'returns the money to the card'
+      end
+
+      context 'for a guest' do
+        let(:customer) { nil }
+
+        it_behaves_like 'returns the money to the card'
+      end
+
+      context 'when the card was only authorized at checkout' do
+        before { Spree::PaymentMethod::StoreCredit.first.update!(capture_method: 'manual') }
+
+        it 'releases the authorization back to the card' do
+          expect(order.payments.store_credits.first).to be_pending
+
+          subject.call(order: order, canceler: user)
+
+          expect(gift_card.reload.amount_used).to eq(0)
+          expect(store_credit_for(order).amount_authorized).to eq(0)
+          expect(order.payments.store_credits.reload).to all(be_void)
+        end
+      end
+
+      context 'when another order still holds part of the card' do
+        let(:other_cart) { create(:cart_ready_for_delivery, store: store, line_items_count: 1, customer: customer) }
+        let(:gift_card) { create(:gift_card, store: store, amount: cart.total + other_cart.total + 10) }
+
+        it 'gives back only this order and keeps the card partly redeemed' do
+          other_cart.recalculate_totals!
+          other_order = place_order_with_gift_card(other_cart)
+
+          subject.call(order: order, canceler: user)
+
+          gift_card.reload
+          expect(gift_card.amount_used).to eq(other_order.total)
+          expect(gift_card.status).to eq('partially_redeemed')
+        end
+      end
+
+      # Older data can hold a completed payment with no store credit record
+      # behind its code. The cancellation still finishes rather than stopping
+      # after the order was marked canceled.
+      it 'finishes the cancellation when the payment has no store credit record' do
+        payment = order.payments.store_credits.first
+        payment.update_column(:response_code, 'LEGACY-CODE')
+        allow(Rails.error).to receive(:report)
+
+        expect(subject.call(order: order, canceler: user)).to be_success
+        expect(payment.reload).to be_void
+        expect(Rails.error).to have_received(:report).with(an_instance_of(Spree::Core::GatewayError), hash_including(handled: true))
+      end
+
+      it 'gives the money back once when the payment is refunded before the order is cancelled' do
+        payment = order.payments.store_credits.first
+        Spree.refund_create_workflow.call(payment: payment, amount: payment.amount, reason: create(:refund_reason))
+
+        expect(gift_card.reload.amount_used).to eq(0)
+
+        subject.call(order: order.reload, canceler: user)
+
+        expect(gift_card.reload.amount_used).to eq(0)
+      end
+    end
+
+    describe 'a payment waiting on its provider' do
+      let(:order) { create(:completed_order_with_totals) }
+      let!(:payment) { create(:payment, order: order, amount: order.total, status: 'requested') }
+
+      it 'refuses to cancel the order' do
+        result = subject.call(order: order, canceler: user)
+
+        expect(result).to be_failure
+        expect(order.errors[:base]).to include(I18n.t('spree.payment_requested_awaiting_provider'))
+        expect(order.reload).not_to be_canceled
+        expect(payment.reload).to be_requested
+      end
+    end
+
+    describe 'a payment whose capture or void is in flight' do
+      let(:order) { create(:completed_order_with_totals) }
+      let!(:payment) { create(:payment, order: order, amount: order.total, status: 'processing') }
+
+      it 'refuses to cancel the order, since the provider may yet capture it' do
+        result = subject.call(order: order, canceler: user)
+
+        expect(result).to be_failure
+        expect(order.errors[:base]).to include(I18n.t('spree.payment_requested_awaiting_provider'))
+        expect(order.reload).not_to be_canceled
+      end
+    end
+
+    describe 'a provider that answers a cancel later' do
+      let(:order) { create(:completed_order_with_totals) }
+
+      before { payment.payment_method.update!(preferred_requested_mode: true) }
+
+      context 'with an uncaptured payment' do
+        let!(:payment) { create(:payment, order: order, amount: order.total, status: 'pending') }
+
+        it 'leaves the payment requested, waiting on the void' do
+          subject.call(order: order, canceler: user)
+
+          expect(payment.reload).to be_requested
+          expect(payment.requested_action).to eq('void')
+        end
+      end
+
+      context 'with a completed payment' do
+        let!(:payment) { create(:payment, order: order, amount: order.total, status: 'completed') }
+
+        # A provider answers this only after recording the refund its outcome settles.
+        it 'keeps the payment completed' do
+          allow_any_instance_of(Spree::Gateway::Bogus).to receive(:cancel).and_return(Spree::PaymentResponse.new(true, 'Refund requested', {}, requested: true))
+
+          subject.call(order: order, canceler: user)
+
+          expect(payment.reload).to be_completed
+        end
       end
     end
 

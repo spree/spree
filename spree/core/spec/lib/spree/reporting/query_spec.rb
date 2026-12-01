@@ -59,6 +59,29 @@ RSpec.describe Spree::Reporting::Query do
       expect { run(metrics: %w[orders], time_range: 'last_month') }.to raise_error(Spree::Reporting::InvalidQuery)
     end
 
+    it 'refuses a filter value that is a nested list or an object' do
+      expect { run(metrics: %w[orders], filters: [{ dimension: 'country', op: 'in', value: [%w[US CA]] }]) }.
+        to raise_error(Spree::Reporting::InvalidQuery, /country takes a string/)
+      expect { run(metrics: %w[orders], filters: [{ dimension: 'payment_status', op: 'eq', value: { a: 'b' } }]) }.
+        to raise_error(Spree::Reporting::InvalidQuery, /payment_status takes a string/)
+    end
+
+    it 'takes false as a filter value and still refuses a missing one' do
+      result = run(metrics: %w[orders], filters: [{ dimension: 'payment_status', op: 'eq', value: false }])
+      expect(result.totals[:orders][:value]).to eq(0)
+
+      [nil, '', []].each do |missing|
+        expect { run(metrics: %w[orders], filters: [{ dimension: 'payment_status', op: 'eq', value: missing }]) }.
+          to raise_error(Spree::Reporting::InvalidQuery, /requires a value/)
+      end
+    end
+
+    it 'compares a numeric filter value as text instead of failing in the database' do
+      result = run(metrics: %w[orders], filters: [{ dimension: 'country', op: 'in', value: [123] }])
+
+      expect(result.totals[:orders][:value]).to eq(0)
+    end
+
     it 'refuses a limit that is not a positive integer' do
       expect { run(metrics: %w[orders], dimensions: %w[channel], limit: 'abc') }
         .to raise_error(Spree::Reporting::InvalidQuery, /limit/)
@@ -613,7 +636,7 @@ RSpec.describe Spree::Reporting::Query do
       end
 
       it 'ranks categories by net revenue' do
-        category = create(:category, store: store)
+        category = create(:category)
         order1.products.each { |product| product.categories << category }
 
         result = run(metrics: %w[net_sales units_sold], dimensions: %w[category], sort: '-net_sales')
@@ -1061,6 +1084,116 @@ RSpec.describe Spree::Reporting::Query do
       result = run(metrics: %w[promotion_discounts])
 
       expect(result.totals[:promotion_discounts][:value]).to eq(5.0)
+    end
+
+    # Only the promotion dimensions join the discount rows. Grouped by
+    # anything else, the joined aggregate named a table missing from the FROM
+    # clause and the query failed outright.
+    it 'breaks discounts down by a dimension that does not join them' do
+      result = run(metrics: %w[promotion_discounts], dimensions: %w[product])
+
+      expect(result.rows.size).to eq(1)
+      expect(result.rows.first[:metrics][:promotion_discounts][:value]).to eq(5.0)
+      expect(result.totals[:promotion_discounts][:value]).to eq(5.0)
+    end
+
+    it 'sorts and filters discounts grouped by a dimension that does not join them' do
+      result = run(metrics: %w[promotion_discounts net_sales], dimensions: %w[product],
+                   sort: '-promotion_discounts', limit: 5,
+                   metric_filters: [{ metric: 'promotion_discounts', op: 'gt', value: 0 }])
+
+      expect(result.rows.size).to eq(1)
+      expect(result.rows.first[:metrics][:promotion_discounts][:value]).to eq(5.0)
+    end
+
+    context 'with a line carrying two promotions' do
+      let!(:second) { create(:promotion, store: store, name: 'Summer Sale') }
+
+      before do
+        Spree::Discount.create!(order: order, line_item: order.line_items.first, promotion: second,
+                                kind: 'promotion', label: 'Summer Sale', amount: -2)
+      end
+
+      it 'credits the line its combined discount once when grouped by product' do
+        result = run(metrics: %w[promotion_discounts], dimensions: %w[product])
+
+        expect(result.rows.size).to eq(1)
+        expect(result.rows.first[:metrics][:promotion_discounts][:value]).to eq(7.0)
+        expect(result.totals[:promotion_discounts][:value]).to eq(7.0)
+      end
+
+      # Filtered to one promotion, the line must contribute only that
+      # promotion's money, not the line's combined discount.
+      it 'counts only the filtered promotion when grouped by product' do
+        result = run(metrics: %w[promotion_discounts], dimensions: %w[product],
+                     filters: [{ dimension: 'promotion', op: 'eq', value: promotion.prefixed_id }])
+
+        expect(result.rows.first[:metrics][:promotion_discounts][:value]).to eq(5.0)
+        expect(result.totals[:promotion_discounts][:value]).to eq(5.0)
+      end
+
+      # A quoted `?` inside the discount subquery used to be counted as a bind
+      # placeholder for the HAVING value, and the statement was refused.
+      it 'filters on discount money while filtered by a code containing a question mark' do
+        Spree::Discount.where(promotion: promotion).update_all(code: 'SAVE?10')
+
+        result = run(metrics: %w[promotion_discounts], dimensions: %w[product],
+                     filters: [{ dimension: 'coupon_code', op: 'eq', value: 'SAVE?10' }],
+                     metric_filters: [{ metric: 'promotion_discounts', op: 'gte', value: 1 }])
+
+        expect(result.rows.size).to eq(1)
+        expect(result.rows.first[:metrics][:promotion_discounts][:value]).to eq(5.0)
+
+        excluded = run(metrics: %w[promotion_discounts], dimensions: %w[product],
+                       filters: [{ dimension: 'coupon_code', op: 'eq', value: 'SAVE?10' }],
+                       metric_filters: [{ metric: 'promotion_discounts', op: 'gt', value: 5 }])
+
+        expect(excluded.rows).to be_empty
+      end
+
+      it 'reports only the filtered promotion when grouped by promotion' do
+        result = run(metrics: %w[promotion_discounts], dimensions: %w[promotion],
+                     filters: [{ dimension: 'promotion', op: 'eq', value: promotion.prefixed_id }])
+
+        expect(result.rows.map { |row| row[:dimensions][:promotion] }).to eq([promotion.id])
+        expect(result.rows.first[:metrics][:promotion_discounts][:value]).to eq(5.0)
+        expect(result.totals[:promotion_discounts][:value]).to eq(5.0)
+      end
+
+      # The product dimension joins the variant, the first hop of the category
+      # path; the category's own table must not be assumed joined from that.
+      it 'filters by category while grouped by product' do
+        category = create(:category)
+        order.line_items.first.product.categories << category
+
+        result = run(metrics: %w[promotion_discounts net_sales], dimensions: %w[product],
+                     filters: [{ dimension: 'category', op: 'eq', value: category.prefixed_id }])
+
+        expect(result.rows.size).to eq(1)
+        expect(result.rows.first[:metrics][:promotion_discounts][:value]).to eq(7.0)
+      end
+
+      # A filter dimension joining past the discount rows names a table the
+      # per-line subquery never reads, so it narrows through the outer
+      # query's id filter instead of inside the subquery.
+      it 'filters by a dimension that joins past the discount rows' do
+        registry = Spree::Reporting::Registry.new
+        Spree::Reporting::DefaultVocabulary.install(registry)
+        registry.dimension :promotion_name, base: :line_items,
+                                            column: '%{promotions}.name',
+                                            joins: [{ promotion_discounts: :promotion }]
+        query = described_class.new(store: store, registry: registry,
+                                    params: { metrics: %w[promotion_discounts],
+                                              filters: [{ dimension: 'promotion_name', op: 'eq', value: 'Spring Sale' }] })
+
+        expect(query.execute.totals[:promotion_discounts][:value]).to eq(7.0)
+      end
+
+      it 'counts only the filtered code in the dimensionless total' do
+        result = run(metrics: %w[promotion_discounts], filters: [{ dimension: 'coupon_code', op: 'eq', value: 'SPRING' }])
+
+        expect(result.totals[:promotion_discounts][:value]).to eq(5.0)
+      end
     end
 
     it 'breaks discounts down by the redeemed code' do

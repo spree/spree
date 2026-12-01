@@ -11,7 +11,7 @@ RSpec.describe Spree::Customers::Anonymize do
       result
       customer.reload
 
-      expect(customer.email).to match(/\Aanonymized-[0-9a-f-]+@invalid\z/)
+      expect(customer.email).to match(/\Aanonymized-[0-9a-f-]+@example\.invalid\z/)
       expect(customer.first_name).to eq('Redacted')
       expect(customer.last_name).to eq('Redacted')
       expect(customer.phone).to be_nil
@@ -138,6 +138,12 @@ RSpec.describe Spree::Customers::Anonymize do
       expect(order.email).to eq(customer.reload.email)
       expect(order.customer_note).to be_nil
       expect(order.last_ip_address).to be_nil
+    end
+
+    it 'leaves the retained order valid for later saves' do
+      result
+
+      expect(order.reload).to be_valid
     end
 
     it 'redacts the address snapshot but leaves the tax jurisdiction readable' do
@@ -311,6 +317,21 @@ RSpec.describe Spree::Customers::Anonymize do
       expect(cart.email).to eq(customer.reload.email)
       expect(cart.last_ip_address).to be_nil
       expect(cart.customer_note).to be_nil
+    end
+
+    it 'leaves the retained cart valid for later saves' do
+      result
+
+      expect(cart.reload).to be_valid
+    end
+
+    it 'erases what the shopper typed into checkout fields' do
+      definition = create(:custom_field_definition, :for_order, store: store, key: 'gift_message', storefront_writable: true)
+      cart.set_custom_field(definition, 'Happy birthday, Sam')
+
+      result
+
+      expect(cart.reload.custom_fields).to be_empty
     end
   end
 
@@ -551,6 +572,15 @@ RSpec.describe Spree::Customers::Anonymize do
 
       expect(guest_order.email).to eq(customer.reload.email)
       expect(guest_order.last_ip_address).to be_nil
+    end
+
+    it 'erases what the shopper typed into its checkout fields' do
+      definition = create(:custom_field_definition, :for_order, store: store, key: 'gift_message', storefront_writable: true)
+      guest_order.set_custom_field(definition, 'Happy birthday, Sam')
+
+      result
+
+      expect(guest_order.reload.custom_fields).to be_empty
     end
 
     it 'redacts the address that came with it' do

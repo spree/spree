@@ -62,14 +62,13 @@ describe Spree::FulfillmentMailer, type: :mailer do
         I18n.enforce_available_locales = false
         pt_br_fulfilled_email = { spree: { fulfillment_mailer: { fulfilled_email: { dear_customer: 'Caro Cliente,' } } } }
         I18n.backend.store_translations :'pt-BR', pt_br_fulfilled_email
-        store.update(default_locale: 'pt-BR')
+        store.default_market.update!(default_locale: 'pt-BR', supported_locales: 'en,pt-BR')
         order.update_column(:locale, 'pt-BR')
       end
 
       after do
         I18n.enforce_available_locales = true
         I18n.locale = :en
-        store.update(default_locale: 'en')
       end
 
       specify do
@@ -111,6 +110,15 @@ describe Spree::FulfillmentMailer, type: :mailer do
   context 'fulfilled_email' do
     let(:fulfilled_email) { described_class.fulfilled_email(fulfillment) }
 
+    context 'when the order is in German' do
+      before { order.update_column(:locale, 'de') }
+
+      it 'sends the shipped translation' do
+        expect(fulfilled_email.subject).to include('Versandbestätigung')
+        expect(fulfilled_email).to have_body_text("Ihre Bestellung #{order.number} wurde versandt")
+      end
+    end
+
     specify do
       expect(fulfilled_email).to have_body_text(order.number)
     end
@@ -127,6 +135,38 @@ describe Spree::FulfillmentMailer, type: :mailer do
       expect(fulfilled_email).to have_body_text("Dear #{order.name}")
     end
 
+    # V-3834: an exchange ships its replacement against the original line item,
+    # so only the fulfillment's units name what is actually in the parcel.
+    context 'for an exchange replacement parcel' do
+      let(:color) { create(:option_type, name: 'color', label: 'Color') }
+      let(:white) { create(:option_value, option_type: color, name: 'white', label: 'White') }
+      let(:black) { create(:option_value, option_type: color, name: 'black', label: 'Black') }
+      let(:product) { create(:product, name: 'Electric Kettle 1.7L', store: store) }
+      let(:white_kettle) { create(:variant, product: product, option_values: [white], sku: 'KETTLE-WHITE') }
+      let(:black_kettle) { create(:variant, product: product, option_values: [black], sku: 'KETTLE-BLACK', price: 55) }
+      let(:order) do
+        create(:shipped_order, store: store, email: 'test@example.com', customer: nil, variants: [white_kettle])
+      end
+      let(:exchange) { create(:received_exchange, order: order, store: store, replacement_variant: black_kettle) }
+      let(:fulfillment) do
+        black_kettle.stock_levels.each { |stock_level| stock_level.set_count_on_hand(10) }
+        Spree::Exchanges::Fulfill.call(exchange: exchange)
+        order.fulfillment_items.find_by!(variant: black_kettle).fulfillment
+      end
+
+      it 'names the replacement variant in both parts' do
+        message = described_class.fulfilled_email(fulfillment)
+
+        [message.html_part, message.text_part].each do |part|
+          body = part.body.to_s
+          expect(body).to include('Electric Kettle 1.7L')
+          expect(body).to include('Color: Black')
+          expect(body).not_to include('Color: White')
+          expect(body).to include('1 x $55.00')
+        end
+      end
+    end
+
     # Every order-facing document renders the buyer's reference when present —
     # and both parts of it, not just the HTML one.
     context 'when the order carries a purchase order number' do
@@ -138,6 +178,39 @@ describe Spree::FulfillmentMailer, type: :mailer do
         expect(message.html_part.body.to_s).to include('PO-4471')
         expect(message.text_part.body.to_s).to include('PO-4471')
       end
+    end
+  end
+
+  context 'delivered_email' do
+    let(:delivered_email) { described_class.delivered_email(fulfillment) }
+
+    it 'tells the customer a package from the order arrived' do
+      expect(delivered_email.subject).to include('Your package has been delivered', order.number)
+      expect(delivered_email).to have_body_text("Dear #{order.name}")
+      expect(delivered_email).to have_body_text("A package from your order #{order.number} has been delivered.")
+    end
+
+    it 'links the tracking page and asks to hear about a missing parcel' do
+      expect(delivered_email).to have_body_text("href=\"#{fulfillment.tracking_url}\"")
+      expect(delivered_email).to have_body_text("href=\"mailto:#{store.customer_support_email}\"")
+    end
+
+    it 'lists the items in the delivery without order totals' do
+      expect(delivered_email).to have_body_text(order.line_items.first.name)
+      expect(delivered_email).not_to have_body_text(I18n.t('spree.order_mailer.total'))
+    end
+
+    context 'when the order is in German' do
+      before { order.update_column(:locale, 'de') }
+
+      it 'sends the shipped translation' do
+        expect(delivered_email.subject).to include('Ihr Paket wurde zugestellt')
+        expect(delivered_email).to have_body_text("Ein Paket aus Ihrer Bestellung #{order.number} wurde zugestellt.")
+      end
+    end
+
+    it 'accepts a fulfillment id' do
+      expect(described_class.delivered_email(fulfillment.id).to).to eq(['test@example.com'])
     end
   end
 end

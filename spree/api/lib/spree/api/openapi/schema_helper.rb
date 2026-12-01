@@ -29,6 +29,11 @@ module Spree
           }
         end
 
+        # A list that is not paginated
+        def list(items)
+          { type: :object, properties: { data: { type: :array, items: items } }, required: %w[data] }
+        end
+
         # Error response schema
         def error_response
           ref('ErrorResponse')
@@ -57,6 +62,10 @@ module Spree
             required: %w[type preferences]
           }]
         }.freeze
+
+        # What a `Record<string, …>` type may hold for its values to be documented.
+        PUBLISHED_TYPE_NAME = /\A[A-Z]\w*\z/
+        RECORD_VALUE_TYPES = %w[string number boolean].freeze
 
         def common_schemas
           {
@@ -122,71 +131,6 @@ module Spree
               },
               required: %w[allow actions subjects has_conditions]
             },
-            ImportSchemaField: {
-              type: :object,
-              description: 'A canonical column of an import type, including per-store custom field columns',
-              properties: {
-                name: { type: :string, description: 'Canonical field name used in mappings', example: 'slug' },
-                label: { type: :string, description: 'Human-readable label', example: 'Slug' },
-                required: { type: :boolean, description: 'Whether the field must be mapped before processing' }
-              },
-              required: %w[name label required]
-            },
-            CheckoutRequirement: {
-              type: :object,
-              properties: {
-                step: { type: :string, description: 'Checkout step this requirement belongs to', example: 'payment' },
-                field: { type: :string, description: 'Field that needs to be satisfied', example: 'payment' },
-                message: { type: :string, description: 'Human-readable requirement message', example: 'Add a payment method' }
-              },
-              required: %w[step field message]
-            },
-            CartWarning: {
-              type: :object,
-              description: 'A warning about a cart issue (e.g., item removed due to stock change)',
-              properties: {
-                code: { type: :string, description: 'Machine-readable warning code', example: 'line_item_removed' },
-                message: { type: :string, description: 'Human-readable warning message', example: 'Blue T-Shirt was removed because it was sold out' },
-                line_item_id: { type: :string, nullable: true, description: 'Prefixed line item ID (when applicable)', example: 'li_abc123' },
-                variant_id: { type: :string, nullable: true, description: 'Prefixed variant ID (when applicable)', example: 'variant_abc123' },
-                item_index: {
-                  type: :integer,
-                  nullable: true,
-                  description: 'Position in the submitted items array, for warnings raised while applying a batch of item changes',
-                  example: 1
-                }
-              },
-              required: %w[code message]
-            },
-            FulfillmentManifestItem: {
-              type: :object,
-              description: 'An item within a fulfillment — which line item and how many units are in this fulfillment',
-              properties: {
-                item_id: { type: :string, description: 'Line item ID', example: 'li_abc123' },
-                variant_id: { type: :string, description: 'Variant ID', example: 'variant_abc123' },
-                quantity: { type: :integer, description: 'Quantity in this fulfillment', example: 2 }
-              },
-              required: %w[item_id variant_id quantity]
-            },
-            AdminUserRoleAssignment: {
-              type: :object,
-              description: 'A role assignment for the current store on a staff member',
-              properties: {
-                id: { type: :string, description: 'Prefixed role ID', example: 'role_abc123' },
-                name: { type: :string, description: 'Role name', example: 'admin' }
-              },
-              required: %w[id name]
-            },
-            AdminUserStore: {
-              type: :object,
-              description: 'A store the staff member can access through a role assignment',
-              properties: {
-                id: { type: :string, description: 'Prefixed store ID', example: 'store_abc123' },
-                name: { type: :string, description: 'Store name', example: 'My Store' },
-                code: { type: :string, description: 'Store code', example: 'my-store' }
-              },
-              required: %w[id name code]
-            },
             PreferenceSchema: {
               type: :object,
               description: 'The JSON Schema (draft 2020-12) of a type\'s `preferences`: one property per setting, ' \
@@ -194,15 +138,6 @@ module Spree
                            '`x-spree-secret` for a secret and `x-spree-prefix` for an id list. Unknown keys are refused.',
               additionalProperties: true,
               example: { type: 'object', properties: { amount: { type: 'string', format: 'money', default: '0.0' } }, additionalProperties: false }
-            },
-            PromotionActionLineItem: {
-              type: :object,
-              description: 'One row in a `create_line_items` action — the variant added to the order and how many',
-              properties: {
-                variant_id: { type: :string, example: 'variant_abc123' },
-                quantity: { type: :integer, example: 1 }
-              },
-              required: %w[variant_id quantity]
             }
           }
         end
@@ -247,6 +182,45 @@ module Spree
               user: { '$ref' => '#/components/schemas/AdminUser' }
             },
             required: %w[token user]
+          }
+
+          # Written by hand: the payload is computed, so its serializer declares
+          # no types to generate from.
+          schemas[:ResourceTranslations] = {
+            type: :object,
+            description: "A record's translatable fields and their value in each locale",
+            properties: {
+              resource_id: { type: :string, example: 'prod_UkLWZg9DAJ' },
+              resource_type: { type: :string, example: 'product' },
+              translations: {
+                type: :object,
+                description: 'Keyed by locale. Each entry holds every field\'s translation, null where there is none, ' \
+                             'and `translated_field_count`.',
+                additionalProperties: { type: :object, additionalProperties: true },
+                example: { de: { name: 'Espressomaschine', description: nil, translated_field_count: 1 } }
+              },
+              fields: {
+                type: :array,
+                description: 'The translatable fields and their value in the default locale. Present when reading a record.',
+                items: {
+                  type: :object,
+                  properties: {
+                    key: { type: :string, example: 'name' },
+                    type: { type: :string, example: 'string', description: 'How the field is edited: `string` or `html`' },
+                    source: { type: :string, nullable: true, example: 'Espresso Machine' }
+                  },
+                  required: %w[key type source]
+                }
+              },
+              default_locale: { type: :string, example: 'en', description: 'Absent on nested `children`' },
+              supported_locales: { type: :array, items: { type: :string }, example: %w[en de], description: 'Absent on nested `children`' },
+              children: {
+                type: :array,
+                description: 'Nested translatable records, such as the option values of an option type',
+                items: { '$ref' => '#/components/schemas/ResourceTranslations' }
+              }
+            },
+            required: %w[resource_id resource_type translations]
           }
 
           begin
@@ -383,27 +357,22 @@ module Spree
         private
 
         def typelizer_schemas(writer_name)
-          with_typelizer_enabled do
-            schemas = Typelizer.openapi_schemas(writer_name: writer_name)
-            schemas.each_value do |s|
-              s[:'x-typelizer'] = true
-              strip_null_from_enums(s)
-            end
-            patch_typescript_only_types(schemas, writer_name)
-            patch_cart_schema(schemas)
-            patch_fulfillment_schema(schemas)
-            patch_admin_user_schema(schemas)
-            patch_promotion_rule_schema(schemas)
-            patch_promotion_action_schema(schemas)
-            patch_import_schema(schemas)
-            schemas
+          schemas = Typelizer.openapi_schemas(writer_name: writer_name)
+          schemas.each_value do |s|
+            s[:'x-typelizer'] = true
+            strip_null_from_enums(s)
+            patch_nullable_unions(s)
           end
+          patch_typescript_only_types(schemas, writer_name)
+          patch_promotion_action_calculator(schemas)
+          schemas
         end
 
         # Typelizer publishes a type only TypeScript can express (`Array<{ … }>`,
         # `any`) as a plain object. Give each such property the shape the API
-        # sends — an array, or any value — so responses validate against it;
-        # the patches below then point some arrays at a named item component.
+        # sends — an array, or any value — so responses validate against it.
+        # A list of objects is better declared as an inline shape
+        # (`typelize({ id: :string }, multi: true)`), which documents its fields.
         def patch_typescript_only_types(schemas, writer_name)
           Typelizer.interfaces(writer_name: writer_name).each do |interface|
             properties = (schemas[interface.name] || schemas[interface.name.to_sym])&.dig(:properties)
@@ -424,129 +393,53 @@ module Spree
           case type.delete_suffix(' | null')
           when /\AArray<(string|number|boolean)>\z/ then { type: :array, items: { type: Regexp.last_match(1).to_sym } }
           when /\AArray</ then { type: :array, items: { type: :object } }
+          when /\ARecord<string, (.+)>\z/ then record_schema(Regexp.last_match(1).split(' | '))
           when 'any', 'unknown' then {}
           end
         end
 
-        # Same Array<{...}> issue as cart/fulfillment — patch Import#schema_fields
-        # to reference the ImportSchemaField component schema.
-        def patch_import_schema(schemas)
-          import = schemas['Import'] || schemas[:Import]
-          return unless import
+        # A map whose values are a published type keeps the link to it, so the
+        # reference documents what is under each key. A map of plain values
+        # stays the plain object Typelizer publishes.
+        def record_schema(value_types)
+          nullable = value_types.delete('null')
+          return unless value_types.any? { |type| type.match?(PUBLISHED_TYPE_NAME) } &&
+                        value_types.all? { |type| RECORD_VALUE_TYPES.include?(type) || type.match?(PUBLISHED_TYPE_NAME) }
 
-          props = import[:properties]
-          return unless props
+          values = value_types.map { |type| RECORD_VALUE_TYPES.include?(type) ? { type: type.to_sym } : ref(type) }
+          value = values.one? ? values.first : { anyOf: values }
+          value = nullable_union(value[:anyOf] || [value]) if nullable
+          { type: :object, additionalProperties: value }
+        end
 
-          fields_key = props.key?('schema_fields') ? 'schema_fields' : :schema_fields
-          if props[fields_key]
-            props[fields_key] = {
-              type: :array,
-              items: { '$ref' => '#/components/schemas/ImportSchemaField' }
-            }
+        # OpenAPI 3.0 reads `nullable` only beside a `type`, so null gets a
+        # branch of its own, as a nullable reference does.
+        def nullable_union(alternatives)
+          { anyOf: [*alternatives, Typelizer::NullableReferences::NULL] }
+        end
+
+        # Typelizer writes a nullable union (`string | number | null`) as
+        # `nullable` beside an untyped `anyOf`, which admits no null.
+        def patch_nullable_unions(schema)
+          case schema
+          when Hash
+            schema.each_value { |value| patch_nullable_unions(value) }
+            if schema[:anyOf] && schema[:nullable] && !schema.key?(:type)
+              documentation = schema.except(:anyOf, :nullable)
+              schema.replace(nullable_union(schema[:anyOf]).merge(documentation))
+            end
+          when Array then schema.each { |item| patch_nullable_unions(item) }
           end
         end
 
-        # Typelizer cannot represent Array<{...}> inline object types in OpenAPI,
-        # so we patch them to reference manually-defined component schemas.
-        def patch_cart_schema(schemas)
-          cart = schemas['Cart'] || schemas[:Cart]
-          return unless cart
-
-          props = cart[:properties]
-          return unless props
-
-          req_key = props.key?('requirements') ? 'requirements' : :requirements
-          if props[req_key]
-            props[req_key] = {
-              type: :array,
-              items: { '$ref' => '#/components/schemas/CheckoutRequirement' }
-            }
-          end
-
-          warn_key = props.key?('warnings') ? 'warnings' : :warnings
-          if props[warn_key]
-            props[warn_key] = {
-              type: :array,
-              items: { '$ref' => '#/components/schemas/CartWarning' }
-            }
-          end
-        end
-
-        # Same Array<{...}> issue as cart/fulfillment — patch AdminUser#roles
-        # to reference the AdminUserRoleAssignment component schema.
-        def patch_admin_user_schema(schemas)
-          admin_user = schemas['AdminUser'] || schemas[:AdminUser]
-          return unless admin_user
-
-          props = admin_user[:properties]
-          return unless props
-
-          roles_key = props.key?('roles') ? 'roles' : :roles
-          if props[roles_key]
-            props[roles_key] = {
-              type: :array,
-              items: { '$ref' => '#/components/schemas/AdminUserRoleAssignment' }
-            }
-          end
-
-          stores_key = props.key?('stores') ? 'stores' : :stores
-          if props[stores_key]
-            props[stores_key] = {
-              type: :array,
-              items: { '$ref' => '#/components/schemas/AdminUserStore' }
-            }
-          end
-        end
-
-        # Same Array<{...}> + Array<string> typelize hints that Typelizer
-        # collapses to `object` in OpenAPI. Patch the affected properties to
-        # their correct array shapes.
-        def patch_promotion_rule_schema(schemas)
-          rule = schemas['PromotionRule'] || schemas[:PromotionRule]
-          return unless rule
-
-          patch_id_arrays(rule, %w[product_ids category_ids customer_ids option_value_ids])
-        end
-
-        def patch_promotion_action_schema(schemas)
+        # The calculator's TypeScript type has another name than its component.
+        def patch_promotion_action_calculator(schemas)
           action = schemas['PromotionAction'] || schemas[:PromotionAction]
-          return unless action
-
-          props = action[:properties]
+          props = action&.dig(:properties)
           return unless props
 
-          calc_key = props.key?('calculator') ? 'calculator' : :calculator
-          if props[calc_key]
-            props[calc_key] = {
-              allOf: [{ '$ref' => '#/components/schemas/PromotionActionCalculator' }],
-              nullable: true
-            }
-          end
-
-          items_key = props.key?('line_items') ? 'line_items' : :line_items
-          if props[items_key]
-            props[items_key] = {
-              type: :array,
-              items: { '$ref' => '#/components/schemas/PromotionActionLineItem' },
-              nullable: true
-            }
-          end
-        end
-
-        def patch_id_arrays(schema, keys)
-          props = schema[:properties]
-          return unless props
-
-          keys.each do |key|
-            actual = props.key?(key) ? key : key.to_sym
-            next unless props[actual]
-
-            props[actual] = {
-              type: :array,
-              items: { type: :string },
-              nullable: true
-            }
-          end
+          key = props.key?('calculator') ? 'calculator' : :calculator
+          props[key] = Typelizer::NullableReferences.wrap(ref('PromotionActionCalculator')) if props[key]
         end
 
         # One component per subtype Spree ships (`PromotionRuleItemTotalPreferences`)
@@ -614,25 +507,7 @@ module Spree
           return unless props
 
           key = props.key?('calculator') ? 'calculator' : :calculator
-          props[key] = { allOf: [{ '$ref' => '#/components/schemas/DeliveryMethodCalculator' }], nullable: true } if props[key]
-        end
-
-        # Typelizer cannot represent Array<{...}> inline object types in OpenAPI,
-        # so we patch Fulfillment#items to reference the FulfillmentManifestItem component schema.
-        def patch_fulfillment_schema(schemas)
-          fulfillment = schemas['Fulfillment'] || schemas[:Fulfillment]
-          return unless fulfillment
-
-          props = fulfillment[:properties]
-          return unless props
-
-          items_key = props.key?('items') ? 'items' : :items
-          if props[items_key]
-            props[items_key] = {
-              type: :array,
-              items: { '$ref' => '#/components/schemas/FulfillmentManifestItem' }
-            }
-          end
+          props[key] = Typelizer::NullableReferences.wrap(ref('DeliveryMethodCalculator')) if props[key]
         end
 
         # Typelizer adds nil to enum arrays for nullable fields.
@@ -646,16 +521,6 @@ module Spree
 
             prop[:enum] = prop[:enum].compact
           end
-        end
-
-        # Typelizer is normally disabled in test/production, but we need it
-        # enabled to generate OpenAPI schemas from serializer type hints
-        def with_typelizer_enabled
-          original = ENV['DISABLE_TYPELIZER']
-          ENV['DISABLE_TYPELIZER'] = 'false'
-          yield
-        ensure
-          ENV['DISABLE_TYPELIZER'] = original
         end
       end
     end

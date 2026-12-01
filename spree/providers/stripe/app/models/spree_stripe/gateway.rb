@@ -10,7 +10,9 @@ module SpreeStripe
     include SpreeStripe::Gateway::Webhooks
     include SpreeStripe::Gateway::Connect
 
-    preference :publishable_key, :password
+    # Public by design — Stripe.js is initialised with it in the browser — so
+    # it travels with the method to the storefront and is never masked.
+    preference :publishable_key, :string
     preference :secret_key, :password
 
     # Written by CreateGatewayWebhooks, never by an operator.
@@ -23,6 +25,29 @@ module SpreeStripe
 
     validates :preferred_secret_key, :preferred_publishable_key, presence: true
     validate :validate_secret_key, unless: -> { Rails.env.test? }, if: -> { preferred_secret_key.present? }
+    # Stripe Connect pays sellers from the account that took the charge, and a
+    # seller's connected account belongs to one platform account — so while
+    # the store pays sellers through Connect, it runs one Stripe account.
+    validate :single_account_while_paying_sellers,
+             if: -> { active? && (new_record? || will_save_change_to_active? || will_save_change_to_store_id?) }
+
+    before_save :move_publishable_key_out_of_secrets
+
+    # Stores before 6.1 kept the publishable key with the secrets. Read from
+    # there until the next save moves it across — through the stored value, so
+    # the admin form shows it as well as the reader. A key cleared through
+    # the preferences is left blank, so presence validation still refuses it.
+    def stored_preference(name)
+      return super unless name.to_sym == :publishable_key
+      return super if @publishable_key_assigned
+
+      super { nil }.presence || legacy_publishable_key || yield
+    end
+
+    def set_preference(name, value)
+      @publishable_key_assigned = true if name.to_sym == :publishable_key
+      super
+    end
 
     def self.logo_url
       'https://spreecommerce.org/docs/images/integrations/logos/stripe.png'
@@ -86,9 +111,9 @@ module SpreeStripe
       "https://dashboard.stripe.com/#{mode_path}payments/#{payment.transaction_id}"
     end
 
-    # Called by core when a session-created payment moves to pending. The intent
-    # is already confirmed client-side in the session flow, so this reads back the
-    # intent rather than initiating a charge.
+    # Called by core when a payment moves to pending. A storefront session already
+    # confirmed the intent. An admin saved-card payment has none yet, so one is
+    # created and then confirmed off-session.
     #
     # @param money [Spree::Money]
     # @param payment_source [Spree::PaymentSource, Spree::CreditCard]
@@ -128,6 +153,12 @@ module SpreeStripe
 
         success(response.id, response)
       end
+    end
+
+    # Voiding cancels the PaymentIntent, which Stripe refuses once it has
+    # succeeded; a captured payment has to be refunded instead.
+    def can_void?(payment)
+      !payment.completed?
     end
 
     def void(response_code, _source, _gateway_options)
@@ -273,7 +304,7 @@ module SpreeStripe
 
     private
 
-    def handle_authorize_or_purchase(_money, _payment_source, gateway_options)
+    def handle_authorize_or_purchase(money, payment_source, gateway_options)
       # Scoped through this gateway's own payments — a cart-owned payment
       # (checkout is still in flight) has no order to join through, and the
       # payment method already belongs to exactly one store. Found by the
@@ -290,20 +321,51 @@ module SpreeStripe
         payment = payments.find_by(number: payment_number)
       end
       return failure('Payment not found') if payment.blank?
-      return failure('Payment is missing a payment intent') if payment.response_code.blank?
 
       protect_from_error do
+        # eg. payment created via admin
+        payment = ensure_payment_intent_exists_for_payment(payment, money, payment_source)
+        return failure('Payment is missing a payment intent') if payment.response_code.blank?
+
         stripe_payment_intent = retrieve_payment_intent(payment.response_code)
 
         response = if payment_intent_accepted?(stripe_payment_intent)
                      # already confirmed via the session flow
                      stripe_payment_intent
                    else
-                     confirm_payment_intent(stripe_payment_intent.id)
+                     confirm_payment_intent(stripe_payment_intent.id, **off_session_confirmation(payment, payment_source))
                    end
 
         success(response.id, response)
       end
+    rescue Spree::Core::GatewayError => error
+      failure(error.message)
+    end
+
+    def public_preference_keys
+      [:publishable_key]
+    end
+
+    def legacy_publishable_key
+      (secret_preferences || {})['publishable_key'].presence
+    end
+
+    def move_publishable_key_out_of_secrets
+      legacy = legacy_publishable_key
+      return if legacy.nil?
+
+      self.preferred_publishable_key = legacy if !@publishable_key_assigned && (preferences || {}).with_indifferent_access[:publishable_key].blank?
+      self.secret_preferences = secret_preferences.except('publishable_key')
+    end
+
+    def single_account_while_paying_sellers
+      return if store.nil? || store.payout_provider_class != SpreeStripe::PayoutProvider
+
+      other = SpreeStripe::PayoutProvider.active_gateways(store).where.not(id: id).first
+      return if other.nil?
+
+      errors.add(:base, :single_account_while_paying_sellers,
+                 message: I18n.t('spree.stripe.errors.single_account_while_paying_sellers', name: other.name))
     end
 
     def validate_secret_key
@@ -340,6 +402,16 @@ module SpreeStripe
       yield
     rescue Stripe::StripeError => e
       raise Spree::Core::GatewayError, e.message
+    end
+
+    # A saved card has no checkout session. Confirming it is the charge, and a
+    # decline keeps the intent id so the next attempt confirms that same intent.
+    # A session payment was confirmed by the shopper, so this sends nothing.
+    def off_session_confirmation(payment, payment_source)
+      profile_id = payment_source&.gateway_payment_profile_id
+      return {} if profile_id.blank? || payment.payment_session.present?
+
+      { payment_method_id: profile_id, off_session: true }
     end
   end
 end

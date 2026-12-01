@@ -52,6 +52,9 @@ export const ProductSchema = z.object({
   updated_at: z.string(),
   product_type_id: z.string().nullable(),
   delivery_profile_id: z.string().nullable(),
+  total_on_hand: z.number().nullable(),
+  market_availability: z.string(),
+  market_ids: z.array(z.string()),
   submission: ProductSubmissionSchema.nullable().optional(),
 }) as unknown as z.ZodObject<{
   id: z.ZodType<Product['id']>;
@@ -93,6 +96,9 @@ export const ProductSchema = z.object({
   updated_at: z.ZodType<Product['updated_at']>;
   product_type_id: z.ZodType<Product['product_type_id']>;
   delivery_profile_id: z.ZodType<Product['delivery_profile_id']>;
+  total_on_hand: z.ZodType<Product['total_on_hand']>;
+  market_availability: z.ZodType<Product['market_availability']>;
+  market_ids: z.ZodType<Product['market_ids']>;
   submission: z.ZodOptional<z.ZodType<Exclude<Product['submission'], undefined>>>;
 }>;
 

@@ -7,6 +7,9 @@ module Spree
 
           without_formatted_money
 
+          # The admin reads the counter from the order's preferred_stock_location.
+          _attributes.delete(:pickup_location)
+
           # The Admin API has no guest gating — money fields inherited from the
           # store serializer are always present, so override their nullability.
           typelize cost: [:string, nullable: false],
@@ -17,7 +20,6 @@ module Spree
                    tax_total: [:string, nullable: false]
 
           typelize metadata: 'Record<string, unknown>',
-                   documents: "Array<{ kind: string; url: string }>",
                    provider_generates_labels: :boolean,
                    order_id: [:string, nullable: true],
                    stock_location_id: [:string, nullable: true]
@@ -31,6 +33,7 @@ module Spree
 
           # Customs forms and other paperwork the provider produced beside the
           # label; the labels themselves are listed under +labels+.
+          typelize({ kind: :string, url: :string }, multi: true)
           attribute :documents do |fulfillment|
             fulfillment.provider.documents(fulfillment).map(&:as_json)
           end

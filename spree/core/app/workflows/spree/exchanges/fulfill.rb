@@ -14,7 +14,7 @@ module Spree
     class Fulfill < Spree::Workflow
       include Spree::Refunds::OrderPayments
       include Spree::Refunds::TaxCredit
-      include Spree::Fulfillments::Replacements
+      include Spree::OrderChanges::Replacements
 
       hooks :validate, :before_settle, :after_fulfill
 
@@ -36,6 +36,7 @@ module Spree
         run_hooks :validate
 
         ApplicationRecord.transaction do
+          step :lock_received_counts
           step :build_replacement_fulfillments
           run_hooks :before_settle
           step :issue_store_credit if credit_due? && internal_refund?
@@ -87,6 +88,31 @@ module Spree
 
       def ensure_received
         failure(exchange, :not_received) unless exchange.received?
+        # Asked before settle_tax writes the rows, which run outside the
+        # transaction a refused replacement would roll back.
+        refusal = Spree::OrderChanges::Begin.refusal_for(exchange.order)
+        failure(exchange, refusal) if refusal
+      end
+
+      # A received exchange can take another receipt while units are still
+      # due, and a receipt locks the exchange. Taking the same lock here, and
+      # finding the counts this fulfillment priced unchanged, means no unit
+      # lands after the replacements were decided — one that did would be
+      # restocked with nothing sent for it, and the fulfilled exchange could
+      # no longer receive it.
+      def lock_received_counts
+        priced = received_lines.to_h { |line| [line.id, line.received_quantity.to_i] }
+        exchange.lock!
+        failure(exchange, :not_received) unless exchange.received?
+
+        current = exchange.exchange_line_items.reload.each_with_object({}) do |line, counts|
+          counts[line.id] = line.received_quantity.to_i if line.received_quantity.to_i.positive?
+        end
+        return if current == priced
+
+        exchange.errors.add(:base, :received_during_fulfillment,
+                            message: I18n.t('spree.errors.messages.received_during_fulfillment'))
+        failure(exchange)
       end
 
       # Rewrites both halves' rows for the units that arrived, before any money
@@ -115,7 +141,7 @@ module Spree
 
         failure(exchange, :nothing_to_fulfill) if items.empty?
 
-        @fulfillments = build_replacements(exchange, items)
+        @fulfillments = ship_replacements(exchange, items, requested_by: refunder)
       end
 
       def issue_store_credit

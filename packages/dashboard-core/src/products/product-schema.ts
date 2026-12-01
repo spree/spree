@@ -1,4 +1,10 @@
-import { MEDIA_TYPES, type MediaType, PRODUCT_STATUSES, subsetOf } from '@spree/core'
+import {
+  MEDIA_TYPES,
+  type MediaType,
+  PRODUCT_MARKET_AVAILABILITIES,
+  PRODUCT_STATUSES,
+  subsetOf,
+} from '@spree/core'
 import { requiredMessage } from '@spree/dashboard-ui'
 import i18n from 'i18next'
 import { z } from 'zod/v4'
@@ -129,6 +135,8 @@ export const mediaFormSchema = z
     focal_point_y: z.number().min(0).max(1).nullable().optional(),
     // UI-only — strip at submit.
     previewUrl: z.string().optional(),
+    // The file's name, to tell rows apart where alt text is blank. UI-only.
+    filename: z.string().nullable().optional(),
     // Larger rendition for the edit sheet; previewUrl is grid-sized and
     // visibly pixelates when blown up. Absent before save, where the blob URL
     // in previewUrl is full resolution anyway.
@@ -231,12 +239,20 @@ export const productFormSchema = z.object({
   // new uploads ride the same product PATCH.
   media: z.array(mediaFormSchema).optional(),
 
+  // Saved media the merchant removed. The product save leaves omitted media
+  // alone, so these go through the media DELETE endpoint once the save
+  // succeeds — removal stays an unsaved change, undone by Discard.
+  removed_media_ids: z.array(z.string()).optional(),
+
   // Downloadable files, staged pre-save on the new product page and shipped in
   // the product POST. Edit uses the live API-driven card instead, so this stays
   // empty there.
   digital_assets: z.array(digitalFileFormSchema).optional(),
 
-  product_publications: z.array(productPublicationFormSchema).optional(),
+  publications: z.array(productPublicationFormSchema).optional(),
+
+  market_availability: z.enum(PRODUCT_MARKET_AVAILABILITIES).optional(),
+  market_ids: z.array(z.string()).optional(),
 })
 
 export type ProductFormValues = z.infer<typeof productFormSchema>
@@ -281,8 +297,11 @@ export function newProductFormDefaults(): ProductFormValues {
     ],
     custom_fields: [],
     media: [],
+    removed_media_ids: [],
     digital_assets: [],
-    product_publications: [],
+    publications: [],
+    market_availability: 'all',
+    market_ids: [],
   }
 }
 

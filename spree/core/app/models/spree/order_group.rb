@@ -40,6 +40,7 @@ module Spree
 
     publishes_lifecycle_events
     publishes_events :completed, :resend_confirmation_email
+    self.event_payload_expands = %w[orders.custom_fields]
 
     #
     # Associations
@@ -139,6 +140,17 @@ module Spree
       orders.first&.po_number
     end
 
+    # The custom fields the shopper filled in at checkout. The split copies
+    # them onto every child order; a field only some children carry still
+    # counts, and the first child's value wins where they differ.
+    #
+    # @return [Array<Spree::CustomField>] storefront-visible values only
+    def storefront_custom_fields
+      Spree::CustomField.storefront_visible.includes(:custom_field_definition).
+        where(resource_type: Spree::Order.polymorphic_name, resource_id: orders.select(:id)).
+        order(:custom_field_definition_id, :resource_id).to_a.uniq(&:custom_field_definition_id)
+    end
+
     # Who to address the purchase to, read off the addresses the checkout
     # copied onto the group — the same answer +Spree::Order#name+ gives, so a
     # customer-facing document greets them identically either way.
@@ -230,7 +242,7 @@ module Spree
     def payment_total
       @payment_total ||= begin
         settled = payments.completed.to_a
-        settled.sum(&:amount) - Spree::Refund.where(payment_id: settled.map(&:id)).sum(:amount)
+        settled.sum(&:amount) - Spree::Refund.completed_or_unset.where(payment_id: settled.map(&:id)).sum(:amount)
       end
     end
 
@@ -271,7 +283,7 @@ module Spree
     # @return [BigDecimal] what refunds for returns, claims and exchanges on
     #   this checkout's payments have given back
     def returned_items_refund_total
-      Spree::Refund.for_returned_items.where(payment_id: payments.completed.select(:id)).sum(:amount)
+      Spree::Refund.for_returned_items.completed_or_unset.where(payment_id: payments.completed.select(:id)).sum(:amount)
     end
 
     # @return [Boolean]

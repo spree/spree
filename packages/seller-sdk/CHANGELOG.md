@@ -1,5 +1,51 @@
 # @spree/seller-sdk
 
+## 6.0.7
+
+### Patch Changes
+
+- [#15313](https://github.com/spree/spree/pull/15313) [`ae0e83a`](https://github.com/spree/spree/commit/ae0e83add5ef76f59e066248cc1ccb6a64c2db3d) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `BulkProductResult` is now generated from the API's serializer; its shape is unchanged. `PasswordResetAcknowledgement` is new and types the answer to a password reset request.
+
+- [#15331](https://github.com/spree/spree/pull/15331) [`627f0f6`](https://github.com/spree/spree/commit/627f0f6e8c8802664abe2d41e86c9c454a8c3dba) Thanks [@bardrop](https://github.com/bardrop)! - A retried request now waits for a `Retry-After` header given as an HTTP date (`Retry-After: Wed, 21 Oct 2026 07:28:00 GMT`). Before, the SDK read the date as no delay and retried at once. A header it cannot read falls back to the usual backoff.
+
+- [#15240](https://github.com/spree/spree/pull/15240) [`99daac6`](https://github.com/spree/spree/commit/99daac661d33c8b1a54f145a9b3689b558f0d11b) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `StockLocation` now includes `pickup_enabled`, `pickup_stock_policy`, `admin_name`, `backorderable_default` and `propagate_all_variants`, which the Seller API now returns. Before, a client that read a location and saved it back reset these settings to their defaults.
+
+## 6.0.6
+
+### Patch Changes
+
+- [#15236](https://github.com/spree/spree/pull/15236) [`321d9f0`](https://github.com/spree/spree/commit/321d9f0b0d00e71e0354a686b1dcf2a95d99bd54) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `@spree/seller-sdk` now ships its `CHANGELOG.md`, so what changed in the installed version can be read in `node_modules/@spree/seller-sdk/`.
+
+## 6.0.5
+
+### Patch Changes
+
+- [#15219](https://github.com/spree/spree/pull/15219) [`8092164`](https://github.com/spree/spree/commit/8092164492d6f006adb766d6f309255a6cf8c26f) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Added `client.optionTypes.list()` and `client.optionTypes.get()` for the new read-only `GET /api/v3/seller/option_types` endpoint. Pass `expand: ['option_values']` for the values. Product types now carry `option_type_ids` next to `option_type_labels`. A product or variant written through `/api/v3/seller/products` that names an option type or value the store does not already have is now refused with a 422 naming `variants` instead of creating it.
+
+## 6.0.4
+
+### Patch Changes
+
+- [#15136](https://github.com/spree/spree/pull/15136) [`6f3de61`](https://github.com/spree/spree/commit/6f3de6138e6879caf065798ddd2462360d5b06f6) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Order line items carry `product_id`, so an order page can link each line to its product without expanding the variant.
+
+- [#15145](https://github.com/spree/spree/pull/15145) [`6bb42c3`](https://github.com/spree/spree/commit/6bb42c3aa3a8feab481996580e8566ffd3f9624f) Thanks [@beobungbu](https://github.com/beobungbu)! - Avoid reading browser location when an explicit base URL is configured, and support native environments where window exists without location.
+
+- [#15190](https://github.com/spree/spree/pull/15190) [`f9db63d`](https://github.com/spree/spree/commit/f9db63d5f25d75938bd813d14e5edf57580c470c) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `profile.update` accepts `holiday_mode_until`, so a seller can set or end their own holiday mode.
+
+- [#15136](https://github.com/spree/spree/pull/15136) [`fd2364a`](https://github.com/spree/spree/commit/fd2364a3b8de751d4e115ea8786da47de91431ae) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Added `products.media.delete` for removing a file from a product's gallery. A product update never removes a file it was not sent, so this is the only way to take one off; the `media` description on product create and update now says so.
+
+## 6.0.3
+
+### Patch Changes
+
+- [#15087](https://github.com/spree/spree/pull/15087) [`5de3074`](https://github.com/spree/spree/commit/5de3074693359ad16623f9d522a6d5ab64d4b5f6) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The Seller API client now works in browsers on pages served over plain HTTP at an address other than `localhost`, for example a server's IP address. It used `crypto.randomUUID` for the key that makes a retried write safe, and browsers only provide that on secure pages; it now uses `randomUUID()` from `@spree/core`.
+
+- [#15113](https://github.com/spree/spree/pull/15113) [`41bbba3`](https://github.com/spree/spree/commit/41bbba3272d9ebd8817842456670db0b72cd3b34) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Added `client.extend()` and `defineSellerExtension`, so a package can add a typed namespace for an extension's own endpoints to the client, such as `client.quotes`. The extension calls through the client's own request function, so it shares the client's auth, seller, locale defaults and retries; `extend` returns a new client and refuses a name the client already has. An extension's `build` also gets `listParams` and `readParams`, which build list and read queries the way the built-in methods do, and the package now exports the `Extension` and `RequestFn` types its published declarations reference.
+
+## 6.0.2
+
+Released with Spree 6.0.2, with no changes of its own.
+
 ## 6.0.1
 
 ### Patch Changes

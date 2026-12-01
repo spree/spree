@@ -1,5 +1,5 @@
 ---
-title: "Payment Methods"
+title: "Payments"
 description: "Learn how to set up the ways customers can pay in Spree Commerce, and control when their money is taken."
 ---
 
@@ -7,51 +7,57 @@ A payment method is a way for a customer to pay, and the provider that handles i
 
 A typical setup might pair a card gateway for everyday retail with one or two methods your team uses on back-office orders. A business customer placing a large order may need to pay on invoice rather than by card, and a shop with a counter may take payment in person. Each of those is its own payment method, and each can be shown to customers or kept for staff only.
 
-To manage payment methods, navigate to **Settings → Payment methods**, under the **Selling** group.
+To manage them, navigate to **Settings → Payments**, under the **Selling** group.
 
 <Note>Stripe is included with Spree out of the box, so you can take card payments by connecting an account rather than installing anything first.</Note>
 
-## Reviewing Your Payment Methods
+## Reviewing Your Payments
 
-![The Payment methods list, showing each method's provider, storefront visibility and status](/docs/images/user/settings/payments/1-payments-methods-overview.png)
+The page has three sections:
 
-Each row shows:
+- **Payment providers** - Outside providers that process cards and wallets, such as Stripe. Each connected provider has its own card, with a row for each of its accounts showing its logo and status: **Active**, **Disabled** or **Not connected**. The switch on a row turns that account on or off.
+- **Manual payment methods** - Methods your store handles itself, such as Check and Store Credit. Each row shows the method's name, its description, and badges for its status and for **Admin only** methods.
+- **Payment capture** - When customers are charged, for every method that doesn't set its own. See [When to Charge Customers](#when-to-charge-customers) below.
 
-- **Name** - What the method is called, with its customer-facing description beneath.
-- **Provider** - What handles the payment behind the scenes.
-- **Storefront** - **Visible** if customers can choose it, **Admin only** if it is reserved for staff.
-- **Status** - Whether the method is active or disabled.
+A note at the top of the page reminds you that each method can be limited to where it fits. A method limited under **Availability** lists its conditions on its row, each with the icon of what it checks: a globe for a market, a tower for a channel. For example, a globe with **Europe**, or **from $500.00** for an order total.
 
-The order of this list is the order customers see at checkout. Drag the handle on any row to move it, and put your most-used method at the top.
+## Ordering Methods at Checkout
+
+Click **Checkout order** at the top of the page. A panel lists the methods customers can choose at checkout, which are the active ones visible on the storefront, in the order checkout shows them. Drag a method by its handle to move it, and put your most-used method at the top. Each move saves straight away.
+
+Providers and manual methods share one order, so a manual method can come before a provider.
 
 ## How to Add a Payment Method
 
-Click **Add payment method**. A panel opens, and the first thing to choose is the provider.
+To connect an outside provider, click **Connect** on its card under **Payment providers**. A panel opens with that provider already chosen.
+
+To add a method your store handles itself, click **Add manual method** under **Manual payment methods**, then choose its type.
 
 ![The Add payment method panel, with the provider dropdown and visibility settings](/docs/images/user/settings/payments/2-add-payment-method.png)
 
 ### Choosing a provider
 
-The **Provider** decides what actually processes the payment, and which settings appear afterwards. There are two kinds.
+The provider decides what actually processes the payment, and which settings appear afterwards. There are two kinds.
 
-**Third-party providers**, such as Stripe, connect to an outside payment processor. They need credentials from that provider, which you enter in the same panel while creating the method.
+**Payment providers**, such as Stripe, connect to an outside payment processor. They need credentials from that provider, which you enter in the same panel while creating the method.
 
-**Built-in methods** need no credentials because nothing is being processed elsewhere:
+**Manual payment methods** need no credentials because nothing is being processed elsewhere:
 
 - **Check** - Records that a customer will pay by cheque or bank transfer. The order is created and your team marks it paid when the money arrives.
 - **Store Credit** - Lets customers pay with credit already on their account.
 - **Custom Payment Source Method** - A generic method for payment arrangements handled outside Spree, such as an account customer paying on invoice.
-- **Bogus** - A test method that simulates payments without moving money. Use it to try a checkout end to end, and keep it **Admin only** so customers never see it.
+
+**Bogus** is a test provider that simulates payments without moving money. It appears under **Payment providers**. Use it to try a checkout end to end, and keep it **Admin only** so customers never see it.
 
 ### Provider configuration
 
-Third-party providers need credentials before they will work. The fields differ by provider, and they appear in the panel as soon as you choose one.
+Third-party providers need credentials before they will work. The fields differ by provider, and they appear at the top of the panel as soon as you choose one, above the method's name and visibility.
 
-![The Provider configuration section, with the credential fields a provider needs](/docs/images/user/settings/payments/3-provider-configuration.png)
+![The credential fields a provider needs, at the top of the panel](/docs/images/user/settings/payments/3-provider-configuration.png)
 
 Enter the keys from your provider's own dashboard. Stored credentials are not shown back to you afterwards, and each has a **Replace** button for rotating a key later.
 
-Built-in methods have no configuration section, because nothing is being processed elsewhere.
+Manual methods have no credential fields, because nothing is being processed elsewhere.
 
 ### Naming and visibility
 
@@ -59,18 +65,18 @@ These settings decide how a method is displayed:
 
 - **Name** - What customers see at checkout, such as "Credit card" or "Pay by invoice".
 - **Description** - The customer-facing description shown at checkout, useful for explaining what happens next on anything other than a card payment.
-- **Visible on storefront** - On by default. When off, only staff see this option, which is what you want for methods used on back-office orders and manual entry.
+- **Visible in storefront** - On by default. When off, only staff see this option, which is what you want for methods used on back-office orders and manual entry.
 - **Active** - On by default. Inactive methods are hidden from checkout entirely.
 
-<Note>**Visible on storefront** and **Active** do different jobs. Turning off **Visible on storefront** keeps a method available to your team; turning off **Active** withdraws it from everyone.</Note>
+<Note>**Visible in storefront** and **Active** do different jobs. Turning off **Visible in storefront** keeps a method available to your team; turning off **Active** withdraws it from everyone.</Note>
 
 ### When to charge customers
 
-This decides the moment a customer's money actually moves. Every method inherits the store default unless you override it here.
+This decides the moment a customer's money actually moves. Set the store default under **Payment capture** on the Payments page, and click **Save** to apply it. Every method follows that default unless you override it in its own panel.
 
 | Option | What happens |
 |---|---|
-| **Use the store setting** | Follows the store default, with the inherited value named in brackets. |
+| **Use the store setting** | Only on a single method. Follows the store default, with the inherited value named in brackets. |
 | **At checkout** | Takes the money as soon as the order is placed. |
 | **On dispatch** | Reserves the amount at checkout and takes it when the goods go out. |
 | **Manually** | Reserves the amount at checkout and lets staff take it later. |
@@ -85,11 +91,33 @@ Which one suits depends on how quickly you fulfil:
 
 <Warning>Reserved amounts do not hold indefinitely. Card authorisations expire after a period set by the card network, so **On dispatch** and **Manually** need the order fulfilled or the payment taken within that window, or the reservation lapses and has to be retaken.</Warning>
 
+### Availability
+
+The **Availability** section of a method's panel decides when customers are offered it at checkout. A method with no conditions is offered at every checkout. Add one with **Add condition**:
+
+| Condition | Offers the method only… |
+|---|---|
+| **Channel** | On the sales channels you pick, such as invoice payment on the wholesale storefront only. |
+| **Market** | In the markets you pick. |
+| **Order total** | When the order total is within a minimum and maximum, set separately for each currency. A currency left blank is not limited. |
+| **Customer group** | To signed-in customers in the groups you pick. Guests never see it. |
+| **Company** | To orders placed for a company. Pick companies to narrow it to those companies and their divisions. |
+
+A **Channel**, **Market** or **Customer group** condition with nothing picked does not limit the method, and a **Customer group** condition left empty also lets guests through. Every condition must be met for the method to appear. To stop using a condition, remove it. **Availability** only appears while **Visible in storefront** is on, because a method only your team sees has no checkout to limit.
+
+<Note>Conditions apply to customers checking out on your storefront. Your team can still record any active method against an order in the dashboard.</Note>
+
+### Running two accounts with one provider
+
+You can add the same provider more than once, for example a Stripe account for Europe and another for the United States. Once a provider is connected, click **Add another account** at the bottom of its card, for example **Add another Stripe account**. Give each method a **Market** condition with its own markets, and make sure no market is in both. Each row lists its markets, so you can tell the accounts apart. A market listed in both would show customers two identical options at checkout.
+
+<Warning>If your marketplace pays sellers through Stripe Connect, only one Stripe method can be active at a time.</Warning>
+
 Click **Create payment method** when you are done.
 
 ## How to Edit a Payment Method
 
-Open the row menu and choose **Edit** to update the name, description, visibility, status or credentials. The edit panel shows the provider in its subtitle rather than as a dropdown.
+Click **Configure** on a provider's card, or click a manual method's row, to update the name, description, visibility, status, credentials or availability. The edit panel shows the provider in its subtitle rather than as a dropdown.
 
 The provider cannot be changed once a method exists. If you need a different provider, create a new method and disable the old one.
 
@@ -97,12 +125,12 @@ The provider cannot be changed once a method exists. If you need a different pro
 
 ## How to Delete a Payment Method
 
-Open the row menu and choose **Delete**. Spree confirms that the method will no longer be available at checkout.
+Open the method's panel and click **Delete**. Spree confirms that the method will no longer be available at checkout.
 
 <Note>Disabling a method is usually better than deleting it. Turning **Active** off withdraws it from checkout while keeping it attached to the orders that used it.</Note>
 
 ## Further Reading
 
-- [<u>Store Details</u>](/user/settings/store-details) - The store-wide default for when customers are charged
+- [<u>Taxes</u>](/user/settings/taxes) - Whether tax follows the shipping or the billing address
 - [<u>Processing Orders</u>](/user/orders/processing-orders) - Taking a payment that was reserved rather than captured
 - [<u>Issue Store Credits</u>](/user/loyalty/store-credits) - Adding credit that the Store Credit method can spend

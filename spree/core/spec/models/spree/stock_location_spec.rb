@@ -167,7 +167,7 @@ module Spree
 
     it 'restocks a variant with a received movement' do
       cause = double
-      expect(subject).to receive(:move).with(variant, 5, kind: 'received', cause: cause, unit_cost: nil)
+      expect(subject).to receive(:move).with(variant, 5, kind: 'received', cause: cause, unit_cost: nil, stock_level: nil)
       subject.restock(variant, 5, cause)
     end
 
@@ -175,7 +175,7 @@ module Spree
     # makes possible. Null for stock the merchant already owned.
     it 'records the unit cost of a purchase when one is given' do
       cause = double
-      expect(subject).to receive(:move).with(variant, 5, kind: 'received', cause: cause, unit_cost: 12.5)
+      expect(subject).to receive(:move).with(variant, 5, kind: 'received', cause: cause, unit_cost: 12.5, stock_level: nil)
       subject.restock(variant, 5, cause, unit_cost: 12.5)
     end
 
@@ -341,6 +341,36 @@ module Spree
         subject { described_class.create(name: 'testing', country_code: 'US', state_code: 'VA', state_name: nil) }
 
         specify { expect(subject.state_text).to eq('VA') }
+      end
+    end
+
+    describe '#destroy' do
+      # The ledger outlives the warehouse: its levels are soft-deleted with it,
+      # never removed, so the movements written at them keep their shelf.
+      it 'soft-deletes its stock levels and keeps their movements' do
+        movement = subject.restock(variant, 5)
+
+        subject.destroy
+
+        expect(StockLevel.find_by(id: stock_level.id)).to be_nil
+        expect(StockLevel.with_deleted.find(stock_level.id).deleted_at).to be_present
+        expect(movement.reload.stock_level).to eq(stock_level)
+        expect(StockMovement.for_store(subject.store)).to include(movement)
+      end
+
+      it 'still lists its movements through its own association once deleted' do
+        movement = subject.restock(variant, 5)
+
+        subject.destroy
+
+        expect(described_class.with_deleted.find(subject.id).stock_movements).to include(movement)
+      end
+
+      it 'touches the variants it stocked' do
+        variant
+        travel(1.minute) do
+          expect { subject.destroy }.to change { variant.reload.updated_at }
+        end
       end
     end
 

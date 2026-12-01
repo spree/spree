@@ -38,16 +38,19 @@ module Spree
           r << req('cart', 'line_items', I18n.t('spree.checkout_requirements.line_items_required')) unless @cart.line_items.any?
           r << req('address', 'email', I18n.t('spree.checkout_requirements.email_required')) unless @cart.email.present?
           r << req('address', 'ship_address', I18n.t('spree.checkout_requirements.ship_address_required')) if @cart.shipping_address_required? && @cart.ship_address.blank?
+          r << ship_address_outside_market_requirement unless @cart.market_serves_address?(@cart.ship_address)
           r << req('delivery', 'delivery_method', I18n.t('spree.checkout_requirements.delivery_method_required')) if delivery_step_required? && !delivery_method_selected?
           r.concat(undeliverable_errors)
+          r.concat(market_exclusion_errors)
           r << req('payment', 'payment', I18n.t('spree.checkout_requirements.payment_required')) if payment_required? && !payment_satisfied?
           r << req('address', 'po_number', I18n.t('spree.checkout_requirements.po_number_required')) if po_number_missing?
+          r.concat(missing_custom_field_requirements)
           r << order_minimum_requirement if below_order_minimum?
         end
       end
 
       def completion_requirements
-        errors = stock_errors + quantity_rule_errors + assortment_errors
+        errors = stock_errors + quantity_rule_errors + assortment_errors + payment_rule_errors
         errors << req('address', 'email', I18n.t('spree.guest_checkout_not_allowed'), code: 'guest_checkout_not_allowed') if @cart.guest_checkout_disallowed?
         errors
       end
@@ -70,11 +73,50 @@ module Spree
       def assortment_errors
         return [] unless @cart.is_a?(Spree::Cart)
 
-        line_items = completion_line_items.reject { |line_item| discontinued?(line_item) }
+        line_items = completion_line_items.reject do |line_item|
+          discontinued?(line_item) || market_excluded_line_items.include?(line_item)
+        end
         orderable_ids = @cart.orderable_variants.where(id: line_items.map(&:variant_id)).pluck(:id).to_set
 
         line_items.reject { |line_item| orderable_ids.include?(line_item.variant_id) }.map do |line_item|
           req('cart', 'line_items', I18n.t('spree.cart_line_item.not_orderable', li_name: line_item.name), code: 'not_orderable')
+        end
+      end
+
+      # Carts::Update refuses a new address outside the market, but a cart can
+      # come to hold one without anyone writing it: the merchant took the
+      # country out of the market, or the address was set before the rule.
+      def ship_address_outside_market_requirement
+        req('address', 'ship_address', @cart.ship_address_outside_market_message, code: 'ship_address_outside_market')
+      end
+
+      # Advisory, so a buyer whose market changed with their country reads it
+      # while they can still switch back or remove the line; the line is kept
+      # rather than dropped, since switching back makes it sellable again.
+      # Staff orders are held to it too: an exclusion is a distribution right,
+      # not a commercial term (docs/plans/6.1-product-market-availability.md).
+      def market_exclusion_errors
+        market_excluded_line_items.map do |line_item|
+          req('cart', 'line_items',
+              I18n.t('spree.cart_line_item.not_available_in_market', li_name: line_item.name, market: @cart.market.name),
+              code: 'not_available_in_market')
+        end
+      end
+
+      # Variants and products come from the cart's own (lazily preloaded)
+      # lines, so a list of carts pays no query per cart; only restricted
+      # products read their markets. A discontinued line has its own
+      # requirement; only excluded lines pay for that check.
+      def market_excluded_line_items
+        return [] if @cart.market.nil?
+
+        @market_excluded_line_items ||= begin
+          restricted = @cart.line_items.filter_map { |line_item| line_item.variant&.product }.select(&:market_availability).uniq
+          ActiveRecord::Associations::Preloader.new(records: restricted, associations: :market_availability_entries).call
+          excluded = @cart.line_items.select do |line_item|
+            line_item.variant && !line_item.variant.product.available_in_market?(@cart.market)
+          end
+          excluded.reject { |line_item| discontinued?(line_item) }
         end
       end
 
@@ -142,6 +184,24 @@ module Spree
         @completion_line_items ||= @cart.line_items.includes(STOCK_CHECK_ASSOCIATIONS).to_a
       end
 
+      # Rules are checked when a payment is added, but the cart can change
+      # afterwards — grow past an order-total limit, move market — so a payment
+      # not yet processed on a method the rules no longer offer is refused
+      # here. One a provider has already taken or reserved money for is left
+      # alone: refusing it would strand the money on a cart. Staff keying an
+      # order in bypass rules, as they do everywhere else.
+      def payment_rule_errors
+        return [] if keyed_in_by_staff?
+
+        excluded = @cart.payments.checkout.includes(payment_method: :payment_method_rules).filter_map(&:payment_method).
+                   uniq.reject { |method| method.rules_pass?(@cart) }
+        return [] if excluded.empty?
+
+        [req('payment', 'payment', I18n.t('spree.checkout_requirements.payment_method_unavailable',
+                                          name: excluded.map(&:name).to_sentence),
+             code: 'payment_method_unavailable')]
+      end
+
       def delivery_step_required?
         @cart.delivery_step_required?
       end
@@ -176,6 +236,32 @@ module Spree
       # step the buyer never visits is one they cannot clear.
       def po_number_missing?
         @cart.po_number.blank? && @cart.po_number_required? && !keyed_in_by_staff?
+      end
+
+      # Required order fields a shopper can fill in and has not. Like the PO
+      # number, they are shopper input, so an order staff key in is never
+      # blocked on them.
+      def missing_custom_field_requirements
+        return [] if keyed_in_by_staff?
+
+        required = @cart.required_storefront_writable_custom_field_definitions
+        return [] if required.empty?
+
+        filled = @cart.filled_custom_field_definition_ids
+        step = custom_field_step
+        required.reject { |definition| filled.include?(definition.id) }.map do |definition|
+          req(step, definition.full_key, I18n.t('spree.checkout_requirements.custom_field_required', label: definition.label),
+              code: 'custom_field_required')
+        end
+      end
+
+      # The last step before completion, where storefronts collect order
+      # details: `payment`, or the step before it on a cart that owes nothing,
+      # which has no payment step to clear it on.
+      def custom_field_step
+        return 'payment' unless @cart.is_a?(Spree::Cart)
+
+        @cart.has_checkout_step?('payment') ? 'payment' : @cart.final_checkout_step
       end
 
       # Narrower than {Spree::Purchase::QuantityRules#staff_initiated?} on

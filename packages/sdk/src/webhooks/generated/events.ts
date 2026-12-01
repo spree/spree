@@ -1,7 +1,10 @@
 // This file is auto-generated from Spree's event catalog by `rake typelizer:generate`. Do not edit directly.
 import type {
   Cart,
+  CatalogProduct,
+  Category,
   Claim,
+  Collection,
   Company,
   CompanyInvitation,
   Customer,
@@ -23,13 +26,17 @@ import type {
   NewsletterSubscriber,
   NewsletterSubscriberRequestEvent,
   Order,
+  OrderChangeEvent,
   OrderGroup,
   PasswordResetRequestedEvent,
   Payment,
   PaymentSession,
   PaymentSetupSession,
   Price,
+  PriceListProduct,
   Product,
+  ProductCategory,
+  ProductCollection,
   ProductSubmission,
   Promotion,
   PurchaseOrderEvent,
@@ -43,6 +50,7 @@ import type {
   StockReceiptEvent,
   StockReservation,
   StockTransfer,
+  Store,
   StoreCredit,
   SupplierEvent,
   TaxIdentifier,
@@ -71,6 +79,10 @@ export interface WebhookEventMap {
   'catalog.created': WebhookRecordReference
   'catalog.deleted': WebhookRecordReference
   'catalog.updated': WebhookRecordReference
+  'catalog_product.created': CatalogProduct
+  'catalog_product.deleted': CatalogProduct
+  'category.published': Category
+  'category.unpublished': Category
   'claim.approved': Claim
   'claim.canceled': Claim
   'claim.created': Claim
@@ -79,6 +91,8 @@ export interface WebhookEventMap {
   'claim.opened': Claim
   'claim.resolved': Claim
   'claim.updated': Claim
+  'collection.published': Collection
+  'collection.unpublished': Collection
   'company.created': Company
   'company.deleted': Company
   'company.updated': Company
@@ -186,11 +200,19 @@ export interface WebhookEventMap {
   /** @deprecated Use `order.fulfilled` instead. */
   'order.shipped': Order
   'order.updated': Order
+  'order_change.canceled': OrderChangeEvent
+  'order_change.confirmed': OrderChangeEvent
+  'order_change.created': OrderChangeEvent
+  'order_change.deleted': OrderChangeEvent
+  'order_change.requested': OrderChangeEvent
+  'order_change.updated': OrderChangeEvent
   'order_group.completed': OrderGroup
   'order_group.created': OrderGroup
   'order_group.deleted': OrderGroup
   'order_group.resend_confirmation_email': OrderGroup
   'order_group.updated': OrderGroup
+  'payment.capture_failed': Payment
+  'payment.capture_requested': Payment
   'payment.captured': Payment
   'payment.completed': Payment
   'payment.created': Payment
@@ -198,6 +220,8 @@ export interface WebhookEventMap {
   'payment.paid': Payment
   'payment.refunded': Payment
   'payment.updated': Payment
+  'payment.void_failed': Payment
+  'payment.void_requested': Payment
   'payment.voided': Payment
   'payment_session.canceled': PaymentSession
   'payment_session.completed': PaymentSession
@@ -218,6 +242,8 @@ export interface WebhookEventMap {
   'price.created': Price
   'price.deleted': Price
   'price.updated': Price
+  'price_list_product.created': PriceListProduct
+  'price_list_product.deleted': PriceListProduct
   'product.activated': Product
   'product.approved': Product
   'product.archived': Product
@@ -227,8 +253,14 @@ export interface WebhookEventMap {
   'product.drafted': Product
   'product.out_of_stock': Product
   'product.proposed': Product
+  'product.published': Product
   'product.rejected': Product
+  'product.unpublished': Product
   'product.updated': Product
+  'product_category.created': ProductCategory
+  'product_category.deleted': ProductCategory
+  'product_collection.created': ProductCollection
+  'product_collection.deleted': ProductCollection
   'product_submission.created': ProductSubmission
   'product_submission.deleted': ProductSubmission
   'product_submission.updated': ProductSubmission
@@ -246,6 +278,8 @@ export interface WebhookEventMap {
   'purchase_order.updated': PurchaseOrderEvent
   'refund.created': Refund
   'refund.deleted': Refund
+  'refund.failed': Refund
+  'refund.requested': Refund
   'refund.updated': Refund
   'return.approved': Return
   'return.canceled': Return
@@ -313,6 +347,7 @@ export interface WebhookEventMap {
   'stock_transfer.received': StockTransfer
   'stock_transfer.shipped': StockTransfer
   'stock_transfer.updated': StockTransfer
+  'store.updated': Store
   'store_credit.created': StoreCredit
   'store_credit.deleted': StoreCredit
   'store_credit.updated': StoreCredit

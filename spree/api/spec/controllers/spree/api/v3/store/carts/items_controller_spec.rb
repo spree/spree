@@ -46,6 +46,18 @@ RSpec.describe Spree::Api::V3::Store::Carts::ItemsController, type: :controller 
   end
 
   describe 'POST #create' do
+    # An excluded product does not exist in that market, so its variant is
+    # not found rather than refused (docs/plans/6.1-product-market-availability.md).
+    it "does not find a variant the cart's market excludes" do
+      product.update!(market_availability: 'all_except', market_ids: [order.market.prefixed_id])
+
+      expect {
+        post :create, params: { cart_id: order.prefixed_id, variant_id: variant.prefixed_id, quantity: 1 }
+      }.not_to change(Spree::LineItem, :count)
+
+      expect(response).to have_http_status(:not_found)
+    end
+
     it 'adds a line item and returns updated cart' do
       expect do
         post :create, params: { cart_id: order.prefixed_id, variant_id: variant.prefixed_id, quantity: 2 }
@@ -276,6 +288,24 @@ RSpec.describe Spree::Api::V3::Store::Carts::ItemsController, type: :controller 
 
       expect(response).to have_http_status(:ok)
       expect(json_response['id']).to start_with('cart_')
+    end
+
+    # The gateway already took the buyer's money for this cart: emptied, it
+    # could never complete and the buyer stayed charged without an order
+    # (SANDBOX-V2-1Y).
+    context 'when a payment session has settled' do
+      before do
+        create(:bogus_payment_session, cart: order, amount: 10).update_column(:status, 'completed')
+      end
+
+      it 'refuses the removal with a conflict' do
+        expect do
+          delete :destroy, params: { cart_id: order.prefixed_id, id: line_item.prefixed_id }
+        end.not_to change(Spree::LineItem, :count)
+
+        expect(response).to have_http_status(:conflict)
+        expect(json_response['error']['code']).to eq('completion_in_progress')
+      end
     end
 
     context 'error handling' do

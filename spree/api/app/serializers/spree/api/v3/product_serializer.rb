@@ -24,7 +24,15 @@ module Spree
                    :variant_count,
                    available_on: :iso8601, preorder_ships_at: :iso8601
 
-        attribute :purchasable, &:purchasable?
+        # A variant priced only for this shopper (a price list, a pricing
+        # provider) has no base price, so when none has one the shopper's own
+        # quotes are asked, resolving them only for variants that have stock.
+        attribute :purchasable do |product|
+          product.any_variant_available?(current_currency) ||
+            product.sellable_variants.any? do |variant|
+              variant.purchasable? && variant.purchasable_in?(current_currency, quote: price_for(variant))
+            end
+        end
 
         # True when this product is currently offered as a pre-order on the
         # requesting channel.
@@ -137,10 +145,11 @@ module Spree
              resource: proc { Spree.api.option_value_serializer },
              if: proc { expand?('option_values') }
 
+        # Only the categories this channel shows (Spree::Category.published_on).
         many :categories,
              proc { |categories, params|
                store_id = params[:store].id
-               categories.select { |c| c.store_id == store_id }
+               categories.select { |c| c.store_id == store_id && Spree::Current.storefront_category_ids.include?(c.id) }
              },
              resource: proc { Spree.api.category_serializer },
              if: proc { expand?('categories') }

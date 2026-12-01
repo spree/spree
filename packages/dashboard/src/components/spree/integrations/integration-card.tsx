@@ -112,11 +112,11 @@ export function IntegrationCard({
 
   return (
     <Card>
-      <CardContent className="flex flex-1 flex-col gap-3 p-4">
+      <CardContent className="flex flex-1 flex-col gap-3">
         <div className="flex items-start gap-3">
           <IntegrationLogo name={name} logoUrl={logoUrl ?? null} />
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="truncate font-semibold text-sm">{name}</span>
+            <span className="truncate font-semibold text-base">{name}</span>
             <span className="flex items-center gap-1.5 text-muted-foreground text-xs">
               <span
                 aria-hidden
@@ -139,10 +139,12 @@ export function IntegrationCard({
             />
           )}
         </div>
-        {description && <p className="line-clamp-2 text-muted-foreground text-sm">{description}</p>}
+        {description && (
+          <p className="line-clamp-2 text-muted-foreground text-base">{description}</p>
+        )}
         {tags && <div className="mt-auto flex flex-wrap gap-1.5">{tags}</div>}
       </CardContent>
-      <CardFooter className="justify-between gap-2 bg-muted/40 px-4 py-2">
+      <CardFooter className="mx-0 justify-between gap-2 rounded-b-[calc(var(--radius-card)-1px)] bg-muted/40 px-4 py-2">
         <SetupGuideLink url={docsUrl} />
         <Button
           size="sm"
@@ -160,17 +162,20 @@ export function IntegrationCard({
 // Gem-declared logo (hosted URL or data URI); the Avatar compound shows the
 // initial-letter fallback until the image loads, covering unset and
 // unreachable URLs alike — same pattern as the store switcher.
-function IntegrationLogo({ name, logoUrl }: { name: string; logoUrl: string | null }) {
+export function IntegrationLogo({ name, logoUrl }: { name: string; logoUrl: string | null }) {
   return (
     // Brand logos are drawn for a light background, so the tile behind one
     // stays white in dark mode too; the letter fallback follows the theme.
+    // The tile is 16:9 because most logos are wordmarks, and every tile shares
+    // the shape so names line up. A logo fills it, clipped to its corners so
+    // it never spills past the border drawn over it.
     <Avatar
       className={cn(
-        'size-10 shrink-0 rounded-lg p-1.5 after:rounded-lg after:border-border-subtle',
-        logoUrl ? 'bg-white' : 'bg-background',
+        'aspect-video h-10 w-auto shrink-0 rounded-lg after:rounded-lg after:border-border-subtle',
+        logoUrl ? 'overflow-hidden bg-white' : 'bg-background p-1.5',
       )}
     >
-      {logoUrl && <AvatarImage src={logoUrl} className="rounded-none object-contain" />}
+      {logoUrl && <AvatarImage src={logoUrl} className="aspect-auto rounded-lg object-contain" />}
       <AvatarFallback className="rounded-md bg-transparent font-semibold">
         {name.charAt(0).toUpperCase()}
       </AvatarFallback>

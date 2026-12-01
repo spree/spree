@@ -18,11 +18,24 @@ module Spree
           typelize status: [:string, enum: Spree::Product.statuses, enum_type_name: 'ProductStatus'], metadata: 'Record<string, unknown>',
                    product_type_id: [:string, nullable: true],
                    delivery_profile_id: [:string, nullable: true],
+                   total_on_hand: [:number, nullable: true],
+                   market_availability: [:string, enum: Spree::Product::MARKET_AVAILABILITY_MODES, enum_type_name: 'ProductMarketAvailability'],
+                   market_ids: [:string, multi: true],
                    submission: ['ProductSubmission', nullable: true]
 
           attributes :status, :metadata, created_at: :iso8601, updated_at: :iso8601
 
           prefixed_id_attributes :product_type, :delivery_profile
+
+          # Null when any variant is not tracked: its stock is unlimited, which
+          # is not a number to send.
+          attribute :total_on_hand do |product|
+            total = product.total_on_hand
+            total.to_i unless total.infinite?
+          end
+
+          attribute :market_availability, &:market_availability_mode
+          attribute :market_ids, &:market_availability_prefixed_market_ids
 
           many :variants,
                resource: proc { Spree.api.seller_variant_serializer },
@@ -38,7 +51,7 @@ module Spree
                if: proc { expand?('media') }
 
           many :option_types,
-               resource: proc { Spree.api.option_type_serializer },
+               resource: proc { Spree.api.seller_option_type_serializer },
                if: proc { expand?('option_types') }
 
           # Why the marketplace sent this back, so the panel can show it

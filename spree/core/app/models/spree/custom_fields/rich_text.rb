@@ -18,6 +18,10 @@ module Spree
 
         Nokogiri::HTML.fragment(value).text
       end
+
+      def display_value
+        Spree::RichTextHelper.to_plain_text(value)
+      end
     end
   end
 end

@@ -199,7 +199,10 @@ module Spree
       # a red XL. Every axis is therefore counted against the same variant row
       # rather than asked of the product separately — which is also what keeps
       # a filter honest once several sellers list variants on one product.
-      def self.with_option_value_ids(*ids)
+      #
+      # +variants+ narrows which variants may answer: the storefront passes
+      # +Variant.for_option_filters+, while the admin keeps every variant.
+      def self.with_option_value_ids(*ids, variants: nil)
         ids = ids.flatten.compact
         return none if ids.empty?
 
@@ -213,7 +216,7 @@ module Spree
         # the Store API serializes: a filter must not surface a product
         # through a seller's offer nobody has approved yet
         # (docs/plans/6.0-seller-master-catalog-listings.md, Decision 3).
-        matching_product_ids = Variant.where(deleted_at: nil).listed.
+        matching_product_ids = (variants || Variant).where(deleted_at: nil).listed.
                                joins(option_value_variants: :option_value).
                                where(OptionValue.table_name => { id: actual_ids }).
                                group(Variant.arel_table[:id]).
@@ -253,8 +256,8 @@ module Spree
       # badge (docs/plans/6.0-seller-master-catalog-listings.md).
       def self.with_currency(currency)
         joins(listed_variants: :prices).
-          where(Price.table_name => { currency: currency.upcase, price_list_id: nil }).
-          where.not(Price.table_name => { amount: nil }).
+          where(Price.table_name => { currency: currency.upcase }).
+          merge(Price.listing).
           distinct
       end
 

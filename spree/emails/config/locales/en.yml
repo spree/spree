@@ -43,6 +43,14 @@ en:
         instructions: The files from your order %{number} are ready to download.
         subject: Your files are ready
     fulfillment_mailer:
+      delivered_email:
+        dear_customer: Dear %{name},
+        instructions: A package from your order %{number} has been delivered.
+        items_heading: Items in this delivery
+        let_us_know: Let us know
+        not_received: Haven't received your package?
+        subject: Your package has been delivered
+        track_information: 'Tracking Information: %{tracking}'
       fulfilled_email:
         dear_customer: Dear %{name},
         delivery_method: 'Delivery method: %{delivery_method}'
@@ -93,6 +101,7 @@ en:
         message_copy_link: 'If the button doesn''t work please copy and paste the following link to your browser:'
         pay_for_order: Pay for order
         subject: 'Payment link for order #%{number}'
+      pickup_location: Pickup location
       po_number: 'PO Number: %{number}'
       store_owner_notification_email:
         heading: New Order Received

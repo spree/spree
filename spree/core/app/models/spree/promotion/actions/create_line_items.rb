@@ -123,7 +123,7 @@ module Spree
         # @param line_item [Spree::LineItem]
         # @return [Integer]
         def gifted_quantity_of(line_item)
-          gifted = promotion_action_line_items.detect { |item| item.variant_id == line_item.variant_id }
+          gifted = giftable_items.detect { |item| item.variant_id == line_item.variant_id }
           return 0 if gifted.nil?
 
           [[line_item.quantity, gifted.quantity.to_i].min, 0].max
@@ -151,10 +151,19 @@ module Spree
           end
         end
 
+        # A product the promotion may not discount, such as a gift card or one
+        # its rules exclude, is never given away either, nor is a variant
+        # deleted since.
+        def giftable_items
+          promotion_action_line_items.select do |item|
+            item.variant.present? && !promotion.excludes_line_item?(Spree::LineItem.new(variant: item.variant))
+          end
+        end
+
         def add_missing_line_items(order)
-          added_results = promotion_action_line_items.map do |item|
+          added_results = giftable_items.map do |item|
             missing = item.quantity.to_i - order.quantity_of(item.variant)
-            next false unless missing.positive? && item_available?(item, missing)
+            next false unless missing.positive? && item_available?(item, missing) && sold_in_market?(item, order)
 
             add_service = order.is_a?(Spree::Cart) ? Spree.cart_add_item_workflow : Spree.order_add_item_service
             result = add_service.call(**{ (order.is_a?(Spree::Cart) ? :cart : :order) => order },
@@ -166,6 +175,13 @@ module Spree
           order.line_items.reload if added_results.any?
 
           added_results.any?
+        end
+
+        # A gift the order's market may not buy is left out, like one that is
+        # out of stock: added, it would hold checkout back over a line the
+        # shopper never chose (docs/plans/6.1-product-market-availability.md).
+        def sold_in_market?(item, order)
+          item.variant.product.available_in_market?(order.market)
         end
 
         def promotion_variants_scope

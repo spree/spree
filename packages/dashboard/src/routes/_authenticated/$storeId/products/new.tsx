@@ -8,6 +8,7 @@ import {
   GeneralCard,
   InventoryCard,
   isPlaceholderDefaultVariant,
+  MarketAvailabilityCard,
   MediaCard,
   mapSpreeErrorsToForm,
   newProductFormDefaults,
@@ -34,11 +35,15 @@ import {
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { FormProvider, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { CustomFieldsInlineCard } from '../../../../components/spree/custom-fields/custom-fields-inline'
+import {
+  CustomFieldsInlineCard,
+  customFieldsAllowSubmit,
+} from '../../../../components/spree/custom-fields/custom-fields-inline'
 import { MediaRichTextEditor } from '../../../../components/spree/media-rich-text-editor'
 import { DigitalFilesFormCard } from '../../../../components/spree/products/digital-files-form-card'
+import { MissingPriceAlert } from '../../../../components/spree/products/missing-price-alert'
 import { ProductCustomFieldsProvider } from '../../../../components/spree/products/product-custom-fields-provider'
-import { PublishingCard } from '../../../../components/spree/products/publishing-card'
+import { PublishingCard } from '../../../../components/spree/publishing-card'
 import { useCreateProduct } from '../../../../hooks/use-product'
 
 export const Route = createFileRoute('/_authenticated/$storeId/products/new')({
@@ -59,10 +64,20 @@ function NewProductPage() {
   })
 
   const onSubmit = async (submitted: ProductFormValues) => {
+    if (!(await customFieldsAllowSubmit(form))) return
     // Before the placeholder variant is filtered out below, so row `i` of the
     // parse still lines up with row `i` of the form.
     const data = withExtensionRowValues('product', submitted, form.getValues())
-    const { variants, custom_fields, media, digital_assets, ...rest } = data
+    // `removed_media_ids` is UI-only: the edit page commits it after saving,
+    // and a product being created has nothing to remove.
+    const {
+      variants,
+      custom_fields,
+      media,
+      digital_assets,
+      removed_media_ids: _removedMediaIds,
+      ...rest
+    } = data
 
     // Strip the placeholder default variant if the merchant didn't touch it.
     // Spree::Product#variants= auto-creates the canonical default variant
@@ -91,10 +106,12 @@ function NewProductPage() {
     // The server's Product#media= setter attaches each blob via signed_id
     // after the product is created (deferred to after_save).
     if (media && media.length > 0) {
-      payload.media = media.map(({ previewUrl, posterUrl, videoUrl, uploadId, ...rest }, i) => ({
-        ...rest,
-        position: i + 1,
-      }))
+      payload.media = media.map(
+        ({ previewUrl, posterUrl, videoUrl, uploadId, filename, ...rest }, i) => ({
+          ...rest,
+          position: i + 1,
+        }),
+      )
     }
 
     // Pre-save digital files: strip the UI-only fields (filename/byteSize are
@@ -194,7 +211,7 @@ function NewProductPage() {
     <FormProvider {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)}>
         {form.formState.errors.root?.message && (
-          <p className="text-sm text-destructive" role="alert">
+          <p className="text-base text-destructive" role="alert">
             {form.formState.errors.root.message}
           </p>
         )}
@@ -212,10 +229,10 @@ function NewProductPage() {
           main={
             <>
               <GeneralCard form={form} descriptionEditor={MediaRichTextEditor} />
-              <VariantsCard form={form} seedFromType />
               {/* Form-backed media uploader — files are uploaded to ActiveStorage
                 pre-save and their signed_ids ride the product POST. */}
               <MediaCard form={form} />
+              <VariantsCard form={form} seedFromType />
               <PricesCard
                 form={form}
                 productName={form.watch('name') || t('admin.pages.products.new.title')}
@@ -234,7 +251,14 @@ function NewProductPage() {
           sidebar={
             <>
               <StatusCard form={form} />
-              <PublishingCard form={form} seedDefaultChannel />
+              <PublishingCard
+                form={form}
+                name="publications"
+                statusField="status"
+                seed="default"
+                notice={<MissingPriceAlert form={form} />}
+              />
+              <MarketAvailabilityCard form={form} />
               <CategorizationCard form={form} />
               <TaxCard form={form} />
               <SEOCard form={form} />

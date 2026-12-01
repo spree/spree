@@ -7,8 +7,19 @@ module SpreeMeilisearch
   class SearchProvider < Spree::SearchProvider::Base
     PREFIXED_ID_PATTERN = /\A[a-z]+_[A-Za-z0-9]+\z/
     ALLOWED_STATUSES = %w[active draft archived paused].freeze
-    BUILT_IN_FILTERABLE_ATTRIBUTES = %w[product_id status in_stock preorder store_ids channel_ids locale currency available_on discontinue_on price category_ids collection_ids grouping_id tags option_value_ids option_value_combination_ids].freeze
+    BUILT_IN_FILTERABLE_ATTRIBUTES = %w[
+      product_id status in_stock preorder store_ids channel_ids market_availability market_ids locale currency
+      available_on discontinue_on price category_ids collection_ids grouping_id tags option_value_ids
+      option_value_combination_ids in_stock_option_value_ids in_stock_option_value_combination_ids
+    ].freeze
     CUSTOM_FIELD_RANGE_OPERATORS = { 'gt' => '>', 'gteq' => '>=', 'lt' => '<', 'lteq' => '<=' }.freeze
+    # How long a settings push is remembered. The entry holds a digest of the
+    # settings last applied, so a schema change pushes at once; the expiry only
+    # bounds how long an index recreated outside Spree stays unconfigured.
+    SETTINGS_CACHE_TTL = 1.hour
+    SETTINGS_TASK_TIMEOUT_MS = 5_000
+    # The client's default of 50ms is 20 requests a second per waiting job.
+    SETTINGS_TASK_POLL_INTERVAL_MS = 250
 
     def self.indexing_required?
       true
@@ -31,7 +42,7 @@ module SpreeMeilisearch
       # Intersect with AR scope for security/visibility, preserving Meilisearch sort order.
       # When the index could only pre-filter the option values, the database
       # answers the same-variant question exactly here.
-      scope = scope.with_option_value_ids(@inexact_option_value_ids) if @inexact_option_value_ids.present?
+      scope = scope.with_option_value_ids(@inexact_option_value_ids, variants: option_filter_variants(filters)) if @inexact_option_value_ids.present?
       products = if raw_ids.any?
                    records = scope.where(id: raw_ids).reorder(nil).index_by(&:id)
                    raw_ids.filter_map { |id| records[id] }
@@ -131,22 +142,43 @@ module SpreeMeilisearch
     # subsequent add_documents calls use the correct filterable/sortable attributes.
     def ensure_index_settings!
       index = client.index(index_name)
+      # Forget the last applied settings first: a push that raises partway
+      # leaves the index in between, and the next job must push again.
+      Rails.cache.delete(index_settings_cache_key)
       tasks = []
       tasks << index.update_filterable_attributes(filterable_attributes)
       tasks << index.update_sortable_attributes(sortable_attributes)
       tasks << index.update_searchable_attributes(searchable_attributes)
       tasks << index.update_distinct_attribute(distinct_attribute)
-      tasks.each { |task| task&.await }
+      tasks.each { |task| task&.await(SETTINGS_TASK_TIMEOUT_MS, SETTINGS_TASK_POLL_INTERVAL_MS) }
       @index_settings_configured = true
+      # Only a push Meilisearch applied counts: a failed, cancelled or missing
+      # task must be pushed again by the next job.
+      return unless tasks.all? { |task| task&.succeeded? }
+
+      Rails.cache.write(index_settings_cache_key, index_settings_digest, expires_in: SETTINGS_CACHE_TTL)
     end
 
-    # Lightweight guard — configures index settings once per provider instance.
-    # Meilisearch settings updates are idempotent, so repeated calls are safe
-    # but we avoid the overhead by memoizing.
+    # Lightweight guard for single-product writes. Every index job builds a new
+    # provider, so a per-instance memo alone made each product write push four
+    # settings tasks and poll Meilisearch until they finished; a bulk write
+    # (import, sample data) then flooded it into 429 Too Many Requests. The
+    # digest of the settings last applied is remembered in Rails.cache per
+    # index, so the push repeats only when the settings differ from what the
+    # index holds or the entry expires.
     def ensure_index_settings_once!
       return if @index_settings_configured
+      return @index_settings_configured = true if Rails.cache.read(index_settings_cache_key) == index_settings_digest
 
       ensure_index_settings!
+    end
+
+    # The index is the storefront's: shoppers search it and the back office
+    # never does, so its vocabulary is the storefront schema whatever audience
+    # this provider was built for. A back-office reindex must not teach the
+    # shared index about admin-only fields.
+    def custom_field_schema
+      @custom_field_schema ||= storefront_custom_field_schema
     end
 
     private
@@ -183,6 +215,7 @@ module SpreeMeilisearch
       filters = filters.to_unsafe_h if filters.respond_to?(:to_unsafe_h)
       filters = (filters || {}).stringify_keys
 
+      @in_stock_options = in_stock_filter?(filters)
       option_value_ids = extract_and_delete(filters, 'with_option_value_ids')
       grouped_options = group_option_values_by_type(Array(option_value_ids))
       # Handed back to the caller so it can narrow the record scope exactly
@@ -201,8 +234,9 @@ module SpreeMeilisearch
         filter: all_conditions,
         facets: return_facets ? facet_attributes : nil,
         sort: build_sort(sort),
+        attributes_to_search_on: (attributes_to_search_on if query.present?),
         page: page,
-        hitsPerPage: limit
+        hits_per_page: limit
       }.compact
 
       Rails.logger.debug { "[Meilisearch] index=#{index_name} query=#{query.inspect} #{search_params.compact.inspect}" }
@@ -210,11 +244,14 @@ module SpreeMeilisearch
       settings_refreshed = false
       begin
         if return_facets && grouped_options.any?
-          queries = [{ indexUid: index_name, q: query.to_s, **search_params }]
+          queries = [{ index_uid: index_name, q: query.to_s, **search_params }]
           option_type_ids_ordered = grouped_options.keys
           option_type_ids_ordered.each do |option_type_id|
             without_this = build_grouped_option_conditions(grouped_options.except(option_type_id))
-            queries << { indexUid: index_name, q: query.to_s, filter: base_conditions + without_this, facets: ['option_value_ids'], page: 1, hitsPerPage: 0 }
+            queries << {
+              index_uid: index_name, q: query.to_s, filter: base_conditions + without_this,
+              facets: [option_value_field], page: 1, hits_per_page: 0, **search_params.slice(:attributes_to_search_on)
+            }
           end
 
           results = client.multi_search(queries)
@@ -229,10 +266,22 @@ module SpreeMeilisearch
         # is referenced before the index settings were refreshed — otherwise
         # every search on an upgraded store returns empty until a reindex or
         # the next product write.
-        if %w[invalid_search_filter invalid_search_sort].include?(e.code) && !settings_refreshed
+        if %w[invalid_search_filter invalid_search_sort invalid_search_attributes_to_search_on].include?(e.code) && !settings_refreshed
           settings_refreshed = true
           ensure_index_settings!
           retry
+        end
+
+        # The index is created by the first product write, so a store nothing
+        # has been indexed for yet has none. It holds no products, which is
+        # exactly what an empty result says — not an error worth reporting on
+        # every listing of every new store.
+        if e.code == 'index_not_found'
+          Rails.logger.info do
+            "[Meilisearch] Index #{index_name} does not exist yet; returning no results. " \
+              'It is created on the first product write or by `rake spree:search:reindex`.'
+          end
+          return nil
         end
 
         Rails.logger.warn { "[Meilisearch] Search failed: #{e.message}. Run `rake spree:search:reindex` to initialize the index." }
@@ -246,12 +295,12 @@ module SpreeMeilisearch
     end
 
     def merge_disjunctive_facets(ms_result, disjunctive_results, option_type_ids_ordered)
-      main_ov_dist = ms_result.dig('facetDistribution', 'option_value_ids') || {}
+      main_ov_dist = ms_result.dig('facetDistribution', option_value_field) || {}
 
       all_ov_prefixed_ids = Set.new
       disjunctive_dists = {}
       disjunctive_results.each_with_index do |r, idx|
-        dist = r.dig('facetDistribution', 'option_value_ids') || {}
+        dist = r.dig('facetDistribution', option_value_field) || {}
         disjunctive_dists[option_type_ids_ordered[idx]] = dist
         all_ov_prefixed_ids.merge(dist.keys)
       end
@@ -270,7 +319,15 @@ module SpreeMeilisearch
         end
       end
 
-      (ms_result['facetDistribution'] || {}).merge('option_value_ids' => merged_ov_dist)
+      (ms_result['facetDistribution'] || {}).merge(option_value_field => merged_ov_dist)
+    end
+
+    def option_value_field
+      @in_stock_options ? 'in_stock_option_value_ids' : 'option_value_ids'
+    end
+
+    def option_combination_field
+      @in_stock_options ? 'in_stock_option_value_combination_ids' : 'option_value_combination_ids'
     end
 
     def presenter_class
@@ -285,12 +342,14 @@ module SpreeMeilisearch
       "#{store.code}_products"
     end
 
-    # The index is the storefront's: shoppers search it and the back office
-    # never does, so its vocabulary is the storefront schema whatever audience
-    # this provider was built for. A back-office reindex must not teach the
-    # shared index about admin-only fields.
-    def custom_field_schema
-      @custom_field_schema ||= storefront_custom_field_schema
+    def index_settings_cache_key
+      "spree_meilisearch/index_settings/#{index_name}"
+    end
+
+    # Searchable attributes keep their order: Meilisearch ranks by it.
+    def index_settings_digest
+      settings = [filterable_attributes.sort, sortable_attributes.sort, searchable_attributes, distinct_attribute]
+      Digest::SHA256.hexdigest(settings.to_json)
     end
 
     def storefront_custom_field_schema
@@ -299,6 +358,19 @@ module SpreeMeilisearch
 
     def searchable_attributes
       %w[name description sku option_values category_names tags] + custom_field_schema.searchable_attribute_keys
+    end
+
+    # A product's document carries the names of all its categories, whichever
+    # channel shows them. On a channel that hides a category its name must not
+    # find the product, so there the names are left out of the search.
+    #
+    # @return [Array<String>, nil] nil to search every searchable attribute
+    def attributes_to_search_on
+      channel = Spree::Current.channel
+      return if channel.nil?
+      return unless store.categories.where.not(id: store.categories.published_on(channel).select(:id)).exists?
+
+      searchable_attributes - ['category_names']
     end
 
     def filterable_attributes
@@ -310,9 +382,10 @@ module SpreeMeilisearch
     end
 
     # Facets stay built-in only — cf_* distributions aren't consumed by
-    # +build_facet_response+, so requesting them would be wasted work.
+    # +build_facet_response+, so requesting them would be wasted work; of the
+    # option fields only the one this request reads is asked for.
     def facet_attributes
-      BUILT_IN_FILTERABLE_ATTRIBUTES
+      BUILT_IN_FILTERABLE_ATTRIBUTES.grep_v(/option_value/) + [option_value_field]
     end
 
     # Collapses the per-grouping membership docs to one row per product on
@@ -356,6 +429,7 @@ module SpreeMeilisearch
       conditions = []
       conditions << "store_ids = '#{store.id}'"
       conditions << "channel_ids = '#{Spree::Current.channel.id}'" if Spree::Current.channel
+      conditions << market_availability_condition(Spree::Current.market) if Spree::Current.market
       conditions << "status = 'active'"
       conditions << "locale = '#{locale.to_s.gsub(/[^a-zA-Z_-]/, '')}'"
       conditions << "currency = '#{currency.to_s.gsub(/[^A-Z]/, '')}'"
@@ -371,6 +445,15 @@ module SpreeMeilisearch
       conditions << "(available_on NOT EXISTS OR available_on IS NULL OR available_on <= '#{now.iso8601}' OR preorder = true)"
       conditions << "(discontinue_on = 0 OR discontinue_on > #{now.to_i})"
       conditions
+    end
+
+    # Mirrors +Product.available_in_market+. Documents indexed before the
+    # attribute existed carry no mode and read as available everywhere.
+    def market_availability_condition(market)
+      market_id = market.id.to_i
+      "(market_availability NOT EXISTS OR market_availability = 'all' OR " \
+        "(market_availability = 'all_except' AND NOT market_ids = '#{market_id}') OR " \
+        "(market_availability = 'only' AND market_ids = '#{market_id}'))"
     end
 
     # User-facing filters — override to add custom filter pre/post processing.
@@ -404,7 +487,7 @@ module SpreeMeilisearch
         price_bound = price_filter_value(value)
         "price <= #{price_bound}" if price_bound
       when 'in_stock'
-        'in_stock = true' if value.to_s != '0'
+        'in_stock = true' if in_stock_filter?(key => value)
       when 'out_of_stock'
         'in_stock = false' if value.to_s != '0'
       when 'in_category'
@@ -424,32 +507,52 @@ module SpreeMeilisearch
       end
     end
 
-    # Meilisearch has stable filter operators for equality, ranges, and
+    # Meilisearch has stable filter operators for equality, ranges, IN and
     # EXISTS — but no string contains/starts/ends (CONTAINS is still
     # experimental), so those predicates are ignored here. The Database
-    # provider supports the full predicate set.
+    # provider supports the full predicate set. Dates are indexed as ISO 8601
+    # strings, which Meilisearch's range operators compare lexicographically.
     def custom_field_filter_condition(key, value)
       parsed = custom_field_schema.parse_filter(key)
       return nil unless parsed
 
-      attribute = parsed[:definition].filter_key
-      numeric = parsed[:definition].field_type == 'number'
+      definition = parsed[:definition]
+      predicate = parsed[:predicate]
+      attribute = definition.filter_key
+      numeric = definition.field_type == 'number'
+      if %w[date date_time].include?(definition.field_type) && %w[present blank].exclude?(predicate)
+        return date_filter_condition(definition, predicate, value)
+      end
 
-      case parsed[:predicate]
+      case predicate
       when 'present'
         "#{attribute} EXISTS"
       when 'blank'
         "#{attribute} NOT EXISTS"
       when 'eq', 'not_eq'
-        operator = parsed[:predicate] == 'eq' ? '=' : '!='
+        operator = predicate == 'eq' ? '=' : '!='
         formatted = format_custom_field_filter_value(value, numeric)
         formatted && "#{attribute} #{operator} #{formatted}"
+      when 'in', 'not_in'
+        formatted = Array(value).map(&:to_s).compact_blank.map { |choice| format_custom_field_filter_value(choice, false) }
+        return nil if formatted.empty?
+
+        # As in the database provider, `not_in` matches only products that have a value.
+        predicate == 'in' ? "#{attribute} IN [#{formatted.join(', ')}]" : "#{attribute} EXISTS AND #{attribute} NOT IN [#{formatted.join(', ')}]"
       when *CUSTOM_FIELD_RANGE_OPERATORS.keys
         return nil unless numeric
 
         formatted = format_custom_field_filter_value(value, numeric)
-        formatted && "#{attribute} #{CUSTOM_FIELD_RANGE_OPERATORS[parsed[:predicate]]} #{formatted}"
+        formatted && "#{attribute} #{CUSTOM_FIELD_RANGE_OPERATORS[predicate]} #{formatted}"
       end
+    end
+
+    # Bounds normalized the way values are indexed, so they compare as strings.
+    def date_filter_condition(definition, predicate, value)
+      conditions = definition.field_type_class&.filter_conditions(predicate, value, store: definition.store)
+      conditions&.map do |operator, bound|
+        "#{definition.filter_key} #{CUSTOM_FIELD_RANGE_OPERATORS.fetch(operator, '=')} #{format_custom_field_filter_value(bound, false)}"
+      end&.join(' AND ')
     end
 
     # The bound as a plain decimal, or nil for anything else, so a malformed
@@ -530,7 +633,7 @@ module SpreeMeilisearch
     # the sanitizer would strip it.
     def option_combination_condition(prefixed_ids)
       token = prefixed_ids.map { |id| sanitize_prefixed_id(id) }.sort.join('|')
-      "option_value_combination_ids = '#{token}'"
+      "#{option_combination_field} = '#{token}'"
     end
 
     # Read off the presenter, since it is what decides how deep the tokens go.
@@ -546,7 +649,7 @@ module SpreeMeilisearch
 
     def single_axis_option_conditions(grouped)
       grouped.map do |_, prefixed_ids|
-        parts = prefixed_ids.map { |id| "option_value_ids = '#{sanitize_prefixed_id(id)}'" }
+        parts = prefixed_ids.map { |id| "#{option_value_field} = '#{sanitize_prefixed_id(id)}'" }
         parts.length > 1 ? "(#{parts.join(' OR ')})" : parts.first
       end
     end
@@ -591,7 +694,7 @@ module SpreeMeilisearch
       facets = []
       facets << build_price_facet(facet_distribution['price'], facet_stats['price']) if facet_distribution['price'].present?
       facets << build_availability_facet(facet_distribution['in_stock']) if facet_distribution['in_stock'].present?
-      facets.concat(build_option_facets(facet_distribution['option_value_ids'])) if facet_distribution['option_value_ids'].present?
+      facets.concat(build_option_facets(facet_distribution[option_value_field])) if facet_distribution[option_value_field].present?
       facets << build_category_facet(facet_distribution['category_ids']) if facet_distribution['category_ids'].present?
       facets.compact
     end
@@ -658,7 +761,7 @@ module SpreeMeilisearch
     def build_category_facet(distribution)
       prefixed_ids = distribution.keys
       raw_ids = prefixed_ids.filter_map { |pid| Spree::Category.decode_prefixed_id(pid) }
-      categories = Spree::Category.where(id: raw_ids).index_by(&:prefixed_id)
+      categories = store.categories.published_on(Spree::Current.channel).where(id: raw_ids).index_by(&:prefixed_id)
 
       {
         id: 'categories',

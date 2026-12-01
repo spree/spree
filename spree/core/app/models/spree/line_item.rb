@@ -106,15 +106,15 @@ module Spree
     # (admin add-to-this-fulfillment flows).
     attr_accessor :target_fulfillment
 
-    # @deprecated Use {#target_fulfillment}; removed in 6.1.
+    # @deprecated Use {#target_fulfillment}; removed in 6.3.
     def target_shipment
-      Spree::Deprecation.warn('Spree::LineItem#target_shipment is deprecated and will be removed in Spree 6.1. Use #target_fulfillment instead.')
+      Spree::Deprecation.warn('Spree::LineItem#target_shipment is deprecated and will be removed in Spree 6.3. Use #target_fulfillment instead.')
       target_fulfillment
     end
 
-    # @deprecated Use {#target_fulfillment=}; removed in 6.1.
+    # @deprecated Use {#target_fulfillment=}; removed in 6.3.
     def target_shipment=(value)
-      Spree::Deprecation.warn('Spree::LineItem#target_shipment= is deprecated and will be removed in Spree 6.1. Use #target_fulfillment= instead.')
+      Spree::Deprecation.warn('Spree::LineItem#target_shipment= is deprecated and will be removed in Spree 6.3. Use #target_fulfillment= instead.')
       self.target_fulfillment = value
     end
 
@@ -347,15 +347,17 @@ module Spree
       end
     end
 
-    # @deprecated Use {#delivery_cost}; removed in 6.1.
+    # @deprecated Use {#delivery_cost}; removed in 6.3.
     def shipping_cost
-      Spree::Deprecation.warn('Spree::LineItem#shipping_cost is deprecated and will be removed in Spree 6.1. Use #delivery_cost instead.')
+      Spree::Deprecation.warn('Spree::LineItem#shipping_cost is deprecated and will be removed in Spree 6.3. Use #delivery_cost instead.')
       delivery_cost
     end
 
-    # @deprecated Use {#display_delivery_cost}; removed in 6.1.
+    # @deprecated Use {#display_delivery_cost}; removed in 6.3.
     def display_shipping_cost
-      Spree::Deprecation.warn('Spree::LineItem#display_shipping_cost is deprecated and will be removed in Spree 6.1. Use #display_delivery_cost instead.')
+      Spree::Deprecation.warn(
+        'Spree::LineItem#display_shipping_cost is deprecated and will be removed in Spree 6.3. Use #display_delivery_cost instead.'
+      )
       display_delivery_cost
     end
 
@@ -404,6 +406,15 @@ module Spree
     # @return [void]
     def recalculate_price
       reprice(persist: true)
+    end
+
+    # Returns true if the price should be updated when quantity changes
+    # Override this method to customize when prices should be recalculated
+    # By default, prices are not updated after an order is completed, and a
+    # negotiated (manual) price is never re-derived by a quantity change.
+    # @return [Boolean]
+    def should_update_price?
+      !owner.completed? && !manual_price?
     end
 
     private
@@ -467,15 +478,6 @@ module Spree
       if saved_change_to_quantity? && owner&.persisted? && !owner.completed?
         recalculate_price if should_update_price? && !previously_new_record? && !already_priced
       end
-    end
-
-    # Returns true if the price should be updated when quantity changes
-    # Override this method to customize when prices should be recalculated
-    # By default, prices are not updated after an order is completed, and a
-    # negotiated (manual) price is never re-derived by a quantity change.
-    # @return [Boolean]
-    def should_update_price?
-      !owner.completed? && !manual_price?
     end
 
     def update_tax_charge

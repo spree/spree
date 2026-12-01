@@ -61,6 +61,7 @@ namespace :spree do
           # Membership is copied verbatim below, so don't rebuild it from the rules.
           collection.marked_for_regenerate_products = false
           collection.save!(validate: false)
+          Spree::Channel.where(store_id: store_id).active.publish_records(Spree::Collection, collection.id, publish_events: false)
 
           # Table-backend translations (collection_translations has no pretty_name;
           # description is ActionText, moved separately below).
@@ -102,6 +103,7 @@ namespace :spree do
             {
               collection_id: collection.id,
               product_id: product_category.product_id,
+              source: 'rule',
               position: product_category.position,
               created_at: Time.current,
               updated_at: Time.current
@@ -132,7 +134,7 @@ namespace :spree do
     puts "\n  migrated #{migrated}, skipped #{skipped}, failed #{failed}. (Manual categories stay as categories.)"
 
     # Sever the taxonomy structure from the surviving (manual) categories — in 6.0
-    # categories are store-owned; Taxonomy + the taxonomy_id column drop in 6.1.
+    # categories are store-owned; Taxonomy + the taxonomy_id column drop in 6.3.
     puts 'Severing taxonomy links from surviving categories...'
 
     # Drop legacy taxonomy roots (parentless, taxonomy-backed containers) left with no

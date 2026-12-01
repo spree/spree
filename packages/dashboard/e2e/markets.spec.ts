@@ -136,6 +136,48 @@ test.describe('markets', () => {
     await expect(page.locator('#market-tax-provider')).toHaveText(/^spree tax rates$/i)
   })
 
+  // The test app installs no engine with setup checks, so one is answered
+  // here: E2E Fussy reports a location it ships from without an address.
+  test('warns when the chosen tax engine finds a problem in the store setup', async ({ page }) => {
+    await page.route('**/api/v3/admin/tax_providers', async (route) => {
+      const body = await (await route.fetch()).json()
+      body.data.push({
+        ...body.data[0],
+        id: 'e2e_fussy',
+        name: 'E2E Fussy',
+        default: false,
+        available: true,
+        unsupported_capabilities: [],
+        setup_issues: [
+          {
+            key: 'origin_address_incomplete',
+            label: 'Back room has no full address',
+            description: 'Add it in Settings → Stock locations.',
+            highlights: ['Back room'],
+          },
+        ],
+      })
+      await route.fulfill({ json: body })
+    })
+    const creds = await login(page)
+    await gotoIndex(page, MARKETS_PATH(creds.store_id), CTA)
+
+    await page.getByRole('button', { name: CTA }).click()
+    await expect(page.getByRole('heading', { name: /add market/i })).toBeVisible()
+    const warning = page.getByText(/^e2e fussy cannot calculate tax until this is fixed$/i)
+    await expect(warning).toHaveCount(0)
+
+    await page.locator('#market-tax-provider').click()
+    await page.getByRole('option', { name: /^e2e fussy$/i }).click()
+    await expect(warning).toBeVisible()
+    await expect(page.getByText(/back room has no full address/i)).toBeVisible()
+    await expect(page.locator('strong', { hasText: /^Back room$/ })).toBeVisible()
+
+    await page.locator('#market-tax-provider').click()
+    await page.getByRole('option', { name: /^spree tax rates$/i }).click()
+    await expect(warning).toHaveCount(0)
+  })
+
   test('deletes a market', async ({ page }) => {
     const creds = await login(page)
     await gotoIndex(page, MARKETS_PATH(creds.store_id), CTA)

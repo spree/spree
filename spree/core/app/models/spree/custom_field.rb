@@ -7,11 +7,14 @@ module Spree
     # registration API lands.
     TYPE_TOKENS = {
       'short_text' => 'Spree::CustomFields::ShortText',
-      'long_text'  => 'Spree::CustomFields::LongText',
-      'rich_text'  => 'Spree::CustomFields::RichText',
-      'number'     => 'Spree::CustomFields::Number',
-      'boolean'    => 'Spree::CustomFields::Boolean',
-      'json'       => 'Spree::CustomFields::Json'
+      'long_text' => 'Spree::CustomFields::LongText',
+      'rich_text' => 'Spree::CustomFields::RichText',
+      'number' => 'Spree::CustomFields::Number',
+      'boolean' => 'Spree::CustomFields::Boolean',
+      'json' => 'Spree::CustomFields::Json',
+      'date' => 'Spree::CustomFields::Date',
+      'date_time' => 'Spree::CustomFields::DateTime',
+      'choice' => 'Spree::CustomFields::Choice'
     }.freeze
     TYPE_CLASS_TO_TOKEN = TYPE_TOKENS.invert.freeze
 
@@ -32,6 +35,63 @@ module Spree
       false
     end
 
+    # Whether shoppers may fill in a field of this type. JSON and rich text
+    # are structure and markup a storefront form cannot collect.
+    def self.storefront_writable?
+      false
+    end
+
+    # Rules a definition of this type may set in `validations`, besides
+    # `required`, which every type takes.
+    #
+    # @return [Array<String>]
+    def self.supported_validation_rules
+      []
+    end
+
+    # The canonical form of a `min` / `max` rule, the one values are compared
+    # against.
+    #
+    # @param value [Object] the bound as sent
+    # @param store [Spree::Store, nil] the definition's store, for its time zone
+    # @param rule [String, nil] `min` or `max`
+    # @return [Object, nil] nil when the bound is not valid for this type
+    def self.normalize_validation_bound(_value, **)
+      nil
+    end
+
+    # A normalized bound in a form that compares with another.
+    def self.comparable_bound(bound)
+      bound
+    end
+
+    # Rows are mostly built from a definition rather than a `type`
+    # (`find_or_initialize_by(custom_field_definition_id:)`, nested
+    # attributes), so the definition picks the typed subclass. Without it a new
+    # row would skip its type's parsing and validations until it was reloaded.
+    def self.subclass_from_attributes(attributes)
+      super || (custom_field_class_from_definition(attributes) if base_class?)
+    end
+    private_class_method :subclass_from_attributes
+
+    def self.custom_field_class_from_definition(attributes)
+      attributes = attributes.to_h if attributes.respond_to?(:permitted?)
+      return unless attributes.is_a?(Hash)
+
+      attributes = attributes.with_indifferent_access
+      return attributes[:custom_field_definition].try(:field_type_class) if attributes[:custom_field_definition]
+
+      id = attributes[:custom_field_definition_id].to_s
+      return if id.blank?
+
+      # Only the type is read, to pick the class. Whether this record may use
+      # the definition is custom_field_definition_must_belong_to_the_resource_store's call.
+      id = Spree::CustomFieldDefinition.decode_prefixed_id(id) if Spree::PrefixedId.prefixed_id?(id)
+      class_name = Spree::CustomFieldDefinition.where(id: id).pick(:field_type)
+      Spree::CustomFieldDefinition.available_types.find { |type| type.name == class_name }
+    end
+    private_class_method :custom_field_class_from_definition
+
     has_prefix_id :cf
 
     #
@@ -39,6 +99,9 @@ module Spree
     #
     belongs_to :resource, polymorphic: true, touch: true
     belongs_to :custom_field_definition, class_name: 'Spree::CustomFieldDefinition'
+
+    after_commit -> { resource.auto_match_collections(changed: [:custom_fields]) },
+                 if: -> { resource.is_a?(Spree::Product) && custom_field_definition&.collection_condition? }
 
     # API-facing form of the STI `type` column. Returns the token
     # (`short_text`) when the row's type is a registered built-in; falls
@@ -68,12 +131,16 @@ module Spree
     validate :type_must_match_custom_field_definition
     validate :resource_type_must_match_custom_field_definition
     validate :custom_field_definition_must_belong_to_the_resource_store
+    # New writes only: a value that met the rules when it was saved stays
+    # readable after a rule changes, and is checked again when rewritten.
+    validate :value_must_follow_definition_rules, if: -> { custom_field_definition && value.present? && (new_record? || will_save_change_to_value?) }
 
     #
     # Scopes
     #
     scope :storefront_visible, -> { joins(:custom_field_definition).merge(Spree::CustomFieldDefinition.storefront_visible) }
     scope :admin_only, -> { joins(:custom_field_definition).merge(Spree::CustomFieldDefinition.admin_only) }
+    scope :storefront_writable, -> { joins(:custom_field_definition).merge(Spree::CustomFieldDefinition.storefront_writable) }
     scope :with_key, ->(namespace, key) {
       joins(:custom_field_definition).
         where(Spree::CustomFieldDefinition.table_name => { namespace: namespace, key: key })
@@ -83,39 +150,76 @@ module Spree
       value
     end
 
-    def csv_value
+    # The value as plain text, for exports and feeds that cannot carry
+    # structure.
+    def text_value
       value.to_s
     end
 
+    def csv_value
+      text_value
+    end
+
+    # The value as plain text to show: a choice's labels, a boolean's Yes or
+    # No, rich text without its markup. Dates stay ISO 8601, for the reader to
+    # format in their zone.
+    def display_value
+      text_value
+    end
+
     #
-    # Deprecated 6.0 names, removed in 6.1
+    # Deprecated 6.0 names, removed in 6.3
     #
     def metafield_definition
-      Spree::Deprecation.warn('#metafield_definition is deprecated and will be removed in Spree 6.1. Use #custom_field_definition instead.')
+      Spree::Deprecation.warn('#metafield_definition is deprecated and will be removed in Spree 6.3. Use #custom_field_definition instead.')
       custom_field_definition
     end
 
     def metafield_definition_id
-      Spree::Deprecation.warn('#metafield_definition_id is deprecated and will be removed in Spree 6.1. Use #custom_field_definition_id instead.')
+      Spree::Deprecation.warn('#metafield_definition_id is deprecated and will be removed in Spree 6.3. Use #custom_field_definition_id instead.')
       custom_field_definition_id
     end
 
     def metafield_definition_id=(value)
-      Spree::Deprecation.warn('#metafield_definition_id= is deprecated and will be removed in Spree 6.1. Use #custom_field_definition_id= instead.')
+      Spree::Deprecation.warn('#metafield_definition_id= is deprecated and will be removed in Spree 6.3. Use #custom_field_definition_id= instead.')
       self.custom_field_definition_id = value
     end
 
     def metafield_definition=(value)
-      Spree::Deprecation.warn('#metafield_definition= is deprecated and will be removed in Spree 6.1. Use #custom_field_definition= instead.')
+      Spree::Deprecation.warn('#metafield_definition= is deprecated and will be removed in Spree 6.3. Use #custom_field_definition= instead.')
       self.custom_field_definition = value
     end
 
     def name
-      Spree::Deprecation.warn('#name is deprecated and will be removed in Spree 6.1. Use #label instead.')
+      Spree::Deprecation.warn('#name is deprecated and will be removed in Spree 6.3. Use #label instead.')
       label
     end
 
     private
+
+    # Types that take `min` / `max` or `choices` check the value here.
+    def value_must_follow_definition_rules; end
+
+    # @return [Hash{String => Object}]
+    def definition_rules
+      custom_field_definition.validation_rules
+    end
+
+    # Adds the `min` / `max` errors, comparing +comparable+ against each bound
+    # as +bound+ reads it.
+    def add_bound_errors(comparable, below:, above:, bound: :itself.to_proc)
+      min, max = definition_rules.values_at('min', 'max')
+      add_value_error(below, min) if min && comparable < bound.call(min)
+      add_value_error(above, max) if max && comparable > bound.call(max)
+    end
+
+    def add_value_error(type, bound)
+      values = { bound: bound }
+      # Rails' own length codes read their limit as `count`, the name a client
+      # translating the code interpolates.
+      values[:count] = bound if %i[too_long too_short].include?(type)
+      errors.add(:value, type, **values, message: I18n.t("spree.errors.messages.custom_field_#{type}", bound: bound))
+    end
 
     def set_type_from_custom_field_definition
       return if custom_field_definition.blank?
@@ -141,6 +245,8 @@ module Spree
 
       definition_type = custom_field_definition.resource_type
       return if resource_type == definition_type
+      # A record may hold another's fields: a cart holds its order's until checkout completes.
+      return if resource_type.safe_constantize.try(:custom_field_definition_resource_type) == definition_type
       return if definition_type.safe_constantize&.base_class&.name == resource_type
 
       errors.add(:resource_type, :custom_field_definition_mismatch,

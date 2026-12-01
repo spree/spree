@@ -50,6 +50,45 @@ module Spree
 
         protected
 
+        # Paginates a list held in memory. The whole list is one page unless the
+        # caller asks for less: clients read these lists in full.
+        #
+        # @param entries [Array]
+        # @return [Array] the requested page
+        def paginate_whole(entries)
+          @pagy, page = pagy(:offset, entries, limit: [entries.size, 1].max)
+          page
+        end
+
+        # Metadata for collection responses
+        # @return [Hash] pagination metadata
+        def collection_meta(_collection)
+          return {} unless @pagy
+
+          {
+            page: @pagy.page,
+            limit: @pagy.limit,
+            count: @pagy.count,
+            pages: @pagy.pages,
+            from: @pagy.from,
+            to: @pagy.to,
+            in: @pagy.in,
+            previous: @pagy.previous,
+            next: @pagy.next
+          }
+        end
+
+        # A request parameter, only when it arrived as a string. `token[]=x`
+        # and `token[k]=x` parse to an Array and a Hash, which token lookups
+        # and verifiers built for a string cannot read.
+        #
+        # @param key [Symbol]
+        # @return [String, nil]
+        def string_param(key)
+          value = params[key]
+          value if value.is_a?(String)
+        end
+
         # Refuses a throttled request. Must render (not return a value) —
         # Rails runs `with:` responders via instance_exec inside a
         # before_action, where only render/redirect halts the chain. Headers
@@ -85,8 +124,9 @@ module Spree
         # Renders a failed service/workflow Result: validation errors become a
         # 422 field-error payload, anything else a plain service error. Shared
         # by both APIs — Store endpoints surface workflow failures (a rejected
-        # return, a vetoed cart add) the same way Admin ones do.
-        def render_result_error(result)
+        # return, a vetoed cart add) the same way Admin ones do. +code+ names
+        # the service error.
+        def render_result_error(result, code: ERROR_CODES[:processing_error])
           error = result.error
           errors = error.respond_to?(:value) ? error.value : error
 
@@ -96,7 +136,7 @@ module Spree
             # The unwrapped value, so a workflow's rejection symbol reaches
             # the branch that translates it rather than the one that prints
             # the wrapper.
-            render_service_error(errors)
+            render_service_error(errors, code: code)
           end
         end
 

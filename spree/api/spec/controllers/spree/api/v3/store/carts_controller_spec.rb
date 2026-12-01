@@ -154,6 +154,19 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       expect(response).to have_http_status(:created)
     end
 
+    it "names the reason when the shipping address is outside the cart's market" do
+      create(:market, :eu, store: store, countries: [create(:country, iso: 'DE', name: 'Germany')])
+
+      post :create, params: {
+        shipping_address: { first_name: 'Anna', last_name: 'Schmidt', address1: 'Unter den Linden 1', city: 'Berlin',
+                            postal_code: '10117', country_code: 'DE', phone: '555-1234' }
+      }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['message']).to include('Germany')
+      expect(json_response['error']['details']).to include('code' => 'ship_address_outside_market')
+    end
+
     it 'creates a new cart' do
       expect do
         post :create
@@ -597,7 +610,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
         expect(response).to have_http_status(:ok)
         expect(json_response['fulfillments']).to be_empty
         expect(json_response['warnings'].map { |warning| warning['code'] }).to include('delivery_unavailable')
-        # The field keeps its 5.6 name until 6.1, so 5.6 storefronts still match it.
+        # The field keeps its 5.6 name until 6.5, so 5.6 storefronts still match it.
         expect(json_response['requirements']).to include(
           a_hash_including('step' => 'delivery', 'field' => 'shipping_method', 'code' => 'delivery_method_required')
         )
@@ -612,6 +625,78 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
 
         expect(response).to have_http_status(:ok)
         expect(json_response['fulfillments']).to be_empty
+      end
+    end
+
+    context 'when a delivery method changed after the delivery options were quoted' do
+      let(:country) { Spree::Country.by_iso('US') }
+      let(:cart) { create(:cart_with_line_items, store: store, email: 'buyer@example.com') }
+      let!(:standard) { create_delivery_method('Standard', 5) }
+      let!(:express) { create_delivery_method('Express', 15, storefront_visible: false) }
+
+      def create_delivery_method(name, amount, **attributes)
+        create(:delivery_method, name: name, store: store, **attributes).tap do |method|
+          method.calculator.update!(preferred_amount: amount, preferred_currency: 'USD')
+        end
+      end
+
+      def offered_rates
+        json_response['fulfillments'].flat_map { |fulfillment| fulfillment['delivery_rates'] }.map { |rate| [rate['name'], rate['cost']] }
+      end
+
+      def selected_rate_name
+        json_response['fulfillments'].flat_map { |fulfillment| fulfillment['delivery_rates'] }.find { |rate| rate['selected'] }['name']
+      end
+
+      before do
+        request.headers['x-spree-token'] = cart.token
+        cart.update!(ship_address: create(:address, country: country, state: country.states.first))
+        cart.recalculate_for_address_change!
+        quoted_a_while_ago
+      end
+
+      # Backdated rather than travelled: only the order of the two moments matters.
+      def quoted_a_while_ago
+        Spree::DeliveryMethod.with_deleted.update_all(updated_at: 2.hours.ago)
+        Spree::DeliveryRate.where(fulfillment: cart.fulfillments).update_all(created_at: 1.hour.ago)
+      end
+
+      it 'offers a method made visible again' do
+        get :show, params: { id: cart.prefixed_id }
+        expect(offered_rates).to contain_exactly(['Standard', '5.00'])
+
+        express.update!(tracking_url: 'https://tracking.example.com/:tracking')
+        express.update!(storefront_visible: true)
+
+        get :show, params: { id: cart.prefixed_id }
+
+        expect(response).to have_http_status(:ok)
+        expect(offered_rates).to contain_exactly(['Standard', '5.00'], ['Express', '15.00'])
+        expect(selected_rate_name).to eq('Standard')
+      end
+
+      it 'moves the selection off a chosen method that was hidden, and reprices the delivery' do
+        express.update!(storefront_visible: true)
+        cart.refresh_stale_delivery_rates!
+        fulfillment = cart.fulfillments.reload.first
+        fulfillment.selected_delivery_rate_id = fulfillment.delivery_rates.find_by!(delivery_method: express).id
+        quoted_a_while_ago
+
+        express.update!(storefront_visible: false)
+
+        get :show, params: { id: cart.prefixed_id }
+
+        expect(offered_rates).to contain_exactly(['Standard', '5.00'])
+        expect(selected_rate_name).to eq('Standard')
+        expect(json_response['delivery_total']).to eq('5.00')
+      end
+
+      it 'leaves delivery options alone when no delivery method changed' do
+        expect_any_instance_of(Spree::Cart).not_to receive(:rebuild_fulfillments!)
+
+        get :show, params: { id: cart.prefixed_id }
+
+        expect(offered_rates).to contain_exactly(['Standard', '5.00'])
       end
     end
 
@@ -689,6 +774,120 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       end
     end
 
+    context 'with custom fields' do
+      let!(:delivery_date) do
+        create(:custom_field_definition, :for_order, :date_field, store: store, namespace: 'checkout', storefront_writable: true)
+      end
+      let!(:gift_message) do
+        create(:custom_field_definition, :for_order, store: store, namespace: 'checkout', key: 'gift_message', storefront_writable: true)
+      end
+
+      it 'writes the named fields, reads them back and leaves the others' do
+        order.set_custom_field(gift_message, 'Happy birthday')
+
+        patch :update, params: { id: order.prefixed_id, custom_fields: [{ key: 'checkout.delivery_date', value: '2026-10-12' }],
+                                 expand: 'custom_fields' }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response['custom_fields']).to contain_exactly(
+          a_hash_including('key' => 'checkout.delivery_date', 'value' => '2026-10-12', 'field_type' => 'date'),
+          a_hash_including('key' => 'checkout.gift_message', 'value' => 'Happy birthday')
+        )
+      end
+
+      it 'removes a field sent blank' do
+        order.set_custom_field(gift_message, 'Happy birthday')
+
+        patch :update, params: { id: order.prefixed_id, custom_fields: [{ key: 'checkout.gift_message', value: '' }] }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(order.reload.custom_fields).to be_empty
+      end
+
+      it 'refuses a key shoppers cannot write, without creating a definition' do
+        create(:custom_field_definition, :for_order, store: store, namespace: 'checkout', key: 'internal')
+
+        %w[checkout.internal checkout.unknown].each do |key|
+          patch :update, params: { id: order.prefixed_id, custom_fields: [{ key: key, value: 'x' }] }, as: :json
+
+          expect(response).to have_http_status(:unprocessable_content)
+        end
+        expect(order.reload.custom_fields).to be_empty
+        expect(Spree::CustomFieldDefinition.where(key: 'unknown')).to be_empty
+      end
+
+      it "refuses a value the field's rules do not allow" do
+        patch :update, params: { id: order.prefixed_id, custom_fields: [{ key: 'checkout.delivery_date', value: 'next week' }] }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response.dig('error', 'details', 'custom_fields.checkout.delivery_date')).to eq(['must be a date in the YYYY-MM-DD format'])
+        expect(order.reload.custom_fields).to be_empty
+      end
+
+      it 'writes nothing when a later value breaks its rules' do
+        patch :update, params: { id: order.prefixed_id, customer_note: 'Leave at the door',
+                                 custom_fields: [{ key: 'checkout.gift_message', value: 'Happy birthday' },
+                                                 { key: 'checkout.delivery_date', value: 'next week' }] }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response.dig('error', 'details').keys).to eq(['custom_fields.checkout.delivery_date'])
+        expect(order.reload.custom_fields).to be_empty
+        expect(order.customer_note).to be_nil
+      end
+
+      it "names every refused field in one response, by its label and under the field's key" do
+        delivery_date.update!(label: 'Delivery date')
+        gift_message.update!(label: 'Gift message', validations: { max: 10 })
+
+        patch :update, params: { id: order.prefixed_id,
+                                 custom_fields: [{ key: 'checkout.delivery_date', value: 'next week' },
+                                                 { key: 'checkout.gift_message', value: 'Happy birthday, Anna!' }] }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']).to eq(
+          'code' => 'validation_error',
+          'message' => 'Delivery date must be a date in the YYYY-MM-DD format and Gift message is too long (maximum is 10 characters)',
+          'details' => {
+            'custom_fields.checkout.delivery_date' => ['must be a date in the YYYY-MM-DD format'],
+            'custom_fields.checkout.gift_message' => ['is too long (maximum is 10 characters)']
+          }
+        )
+        expect(order.reload.custom_fields).to be_empty
+      end
+
+      it 'reports a standard field and a custom field together' do
+        patch :update, params: { id: order.prefixed_id, email: 'not-an-email',
+                                 custom_fields: [{ key: 'checkout.delivery_date', value: 'next week' }] }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response.dig('error', 'details').keys).to contain_exactly('email', 'custom_fields.checkout.delivery_date')
+      end
+
+      it 'creates no cart when the fields are refused, and answers as an update does' do
+        expect do
+          post :create, params: { custom_fields: [{ key: 'checkout.unknown', value: 'x' }, { key: 'checkout.delivery_date', value: 'soon' }] },
+                        as: :json
+        end.not_to change(Spree::Cart, :count)
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response.dig('error', 'code')).to eq('validation_error')
+        expect(json_response.dig('error', 'details')).to eq(
+          'custom_fields[0].key' => ['is not a custom field you can fill in'],
+          'custom_fields.checkout.delivery_date' => ['must be a date in the YYYY-MM-DD format']
+        )
+      end
+
+      it 'lists a required field the cart lacks as a checkout requirement' do
+        delivery_date.update!(validations: { required: true })
+
+        get :show, params: { id: order.prefixed_id }
+
+        expect(json_response['requirements']).to include(
+          a_hash_including('field' => 'checkout.delivery_date', 'code' => 'custom_field_required')
+        )
+      end
+    end
+
     it 'updates the cart through the configured carts update service' do
       custom_service = Class.new(Spree::Carts::Update)
       allow(Spree).to receive(:carts_update_service).and_return(custom_service)
@@ -728,6 +927,52 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
         expect(response).to have_http_status(:unprocessable_content)
         expect(json_response['error']['code']).to eq('tax_calculation_refused')
         expect(json_response['error']['message']).to eq('Zip is not valid for the state')
+      end
+    end
+
+    it "refuses a shipping address outside the cart's market" do
+      germany = create(:country, iso: 'DE', name: 'Germany')
+      create(:market, :eu, store: store, countries: [germany])
+
+      patch :update, params: {
+        id: order.prefixed_id,
+        shipping_address: { first_name: 'Anna', last_name: 'Schmidt', address1: 'Unter den Linden 1', city: 'Berlin',
+                            postal_code: '10117', country_code: 'DE', phone: '555-1234' }
+      }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['message']).to include('Germany')
+      expect(json_response['error']['details']).to include('code' => 'ship_address_outside_market')
+      expect(order.reload.ship_address).to be_nil
+    end
+
+    # The request holds the cart's row lock, so the update runs inside a
+    # transaction that still commits after the refusal.
+    context 'when a refused shipping address was already written' do
+      let(:german_address) do
+        { first_name: 'Anna', last_name: 'Schmidt', address1: 'Unter den Linden 1', city: 'Berlin',
+          postal_code: '10117', country_code: 'DE', phone: '555-1234' }
+      end
+
+      before { create(:market, :eu, store: store, countries: [create(:country, iso: 'DE', name: 'Germany')]) }
+
+      it "adds nothing to the customer's address book" do
+        expect { patch :update, params: { id: order.prefixed_id, shipping_address: german_address }, as: :json }.
+          not_to change(Spree::Address, :count)
+
+        expect(response).to have_http_status(:unprocessable_content)
+      end
+
+      it "leaves a guest's address as it was" do
+        guest_cart = create(:cart_with_line_items, store: store, customer: nil, bill_address: nil,
+                                                   ship_address: create(:address, country: country, state: us_state))
+        request.headers['Authorization'] = nil
+        request.headers['X-Spree-Token'] = guest_cart.token
+
+        patch :update, params: { id: guest_cart.prefixed_id, shipping_address: german_address }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(guest_cart.reload.ship_address.country_code).to eq('US')
       end
     end
 
@@ -1167,6 +1412,43 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
         expect(response).to have_http_status(:no_content)
       end
 
+      it 'rejects deletion while completion holds a live claim' do
+        cart.update_column(:completing_at, Time.current)
+
+        expect { delete :destroy, params: { id: cart.prefixed_id } }.not_to change(Spree::Cart, :count)
+
+        expect(response).to have_http_status(:conflict)
+        expect(json_response['error']['code']).to eq('completion_in_progress')
+        expect(cart.reload.completion_claimed?).to be(true)
+      end
+
+      it 'checks a claim acquired after deletion starts but before the cart lock' do
+        cart_id = cart.id
+        claim_acquired = false
+        allow_any_instance_of(Spree::Cart).to receive(:with_lock).and_wrap_original do |original, *args, &block|
+          if original.receiver.id == cart_id && !claim_acquired
+            Spree::Cart.find(cart_id).update_column(:completing_at, Time.current)
+            claim_acquired = true
+          end
+          original.call(*args, &block)
+        end
+
+        expect { delete :destroy, params: { id: cart.prefixed_id } }.not_to change(Spree::Cart, :count)
+
+        expect(claim_acquired).to be(true)
+        expect(response).to have_http_status(:conflict)
+        expect(json_response['error']['code']).to eq('completion_in_progress')
+        expect(cart.reload.completion_claimed?).to be(true)
+      end
+
+      it 'allows deletion after a completion claim expires' do
+        cart.update_column(:completing_at, 1.hour.ago)
+
+        expect { delete :destroy, params: { id: cart.prefixed_id } }.to change(Spree::Cart, :count).by(-1)
+
+        expect(response).to have_http_status(:no_content)
+      end
+
       it 'removes any stock reservations belonging to the cart' do
         line_item = cart.line_items.first
         line_item.variant.stock_levels.first.update!(backorderable: false)
@@ -1284,6 +1566,47 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
 
         expect(response).to have_http_status(:unprocessable_content)
         expect(json_response['error']['code']).to eq('cart_cannot_complete')
+      end
+
+      # The workflow names what is missing in a hash, which used to reach the
+      # client printed whole as Ruby.
+      it 'says what is missing in words, with the requirements in the details' do
+        incomplete_order.update!(email: user.email, ship_address: create(:address), bill_address: create(:address))
+        incomplete_order.rebuild_fulfillments!
+
+        post :complete, params: { id: incomplete_order.prefixed_id }
+
+        error = json_response['error']
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(error['message']).to include(I18n.t('spree.checkout_requirements.payment_required'))
+        expect(error['message']).not_to include('=>')
+        expect(error['message']).not_to include('{')
+        expect(error['details']['code']).to eq('validation_failed')
+        expect(error['details']['errors']).to include(a_hash_including('code' => 'payment_required'))
+      end
+
+      it 'carries the reason a hash failure gives beside its message' do
+        error = Spree::ServiceModule::ResultError.new({ code: 'cart_changed', current_total: 12.5 })
+        allow(Spree::Carts::Complete).to receive(:call).
+          and_return(Spree::ServiceModule::Result.new(false, incomplete_order, error))
+
+        post :complete, params: { id: incomplete_order.prefixed_id }
+
+        expect(json_response['error']['code']).to eq('cart_cannot_complete')
+        expect(json_response['error']['details']).to include('code' => 'cart_changed', 'current_total' => 12.5)
+        # Named only by its reason, so the reason is what it says.
+        expect(json_response['error']['message']).to eq(I18n.t('spree.cart_changed', default: 'Cart changed'))
+      end
+
+      it 'keeps the message of a hash failure that carries one' do
+        error = Spree::ServiceModule::ResultError.new({ code: 'payment_failed', message: 'Card declined.' })
+        allow(Spree::Carts::Complete).to receive(:call).
+          and_return(Spree::ServiceModule::Result.new(false, incomplete_order, error))
+
+        post :complete, params: { id: incomplete_order.prefixed_id }
+
+        expect(json_response['error']['message']).to eq('Card declined.')
+        expect(json_response['error']['details']).to eq('code' => 'payment_failed')
       end
     end
 

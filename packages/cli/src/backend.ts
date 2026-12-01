@@ -3,6 +3,9 @@
 // changing the backend means changing this file rather than every command.
 // See docs/plans/6.0-backend-agnostic-cli.md.
 
+import fs from 'node:fs'
+import path from 'node:path'
+
 /** A task by its full backend name, e.g. `db:seed` or `spree:cli:create_admin`. */
 export function backendTaskCommand(task: string, args: string[] = []): string[] {
   return railsCommand([task, ...args])
@@ -36,6 +39,34 @@ export const DATABASE_RESET = railsCommand([
 export const UPGRADE = taskCommand('upgrade')
 
 export const PREPARE_DATABASE = backendTaskCommand('db:prepare')
+
+// What `spree eject` has to know about the backend's database to copy the
+// prebuilt stack's data into the development database.
+
+/** The table that records which migrations a database has run. */
+export const MIGRATIONS_TABLE = 'schema_migrations'
+
+export const MIGRATED_VERSIONS_SQL = `SELECT version FROM ${MIGRATIONS_TABLE}`
+
+// A copy of the prebuilt stack's database still says it belongs to the
+// production environment, and the backend refuses to reset or drop it until
+// that record is corrected.
+export const ENVIRONMENT_TABLE = 'ar_internal_metadata'
+
+export const CLAIM_FOR_DEVELOPMENT_SQL = `UPDATE ${ENVIRONMENT_TABLE} SET value = 'development', updated_at = now() WHERE key = 'environment'`
+
+/** The versions of the migrations the code under `apiPath` can run. */
+export function migrationVersions(apiPath: string): Set<string> {
+  const dir = path.join(apiPath, 'db', 'migrate')
+  if (!fs.existsSync(dir)) return new Set()
+
+  return new Set(
+    fs
+      .readdirSync(dir)
+      .map((file) => file.match(/^(\d+)_.+\.rb$/)?.[1])
+      .filter((version): version is string => Boolean(version)),
+  )
+}
 
 export const TEST_ENV = { RAILS_ENV: 'test' }
 
