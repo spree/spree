@@ -164,7 +164,13 @@ jobs:
       # never pushed; spree/spree-starter publishes the stock image.
       - name: Build a stock image on the base (bare-clone layout)
         run: |
+          # The starter release is moved onto the base the way `spree upgrade`
+          # moves a project: the Dockerfile is replaced, and an exact Ruby pin
+          # is loosened to the minor, because the base decides the patch
+          # version. Nothing in the starter has to change for a base rebuild.
           cp docker/project/Dockerfile starter/Dockerfile
+          sed -i -E "s/^ruby file: ['\"]\.ruby-version['\"][[:space:]]*$/ruby '~> ${RUBY_VERSION}.0'/" starter/Gemfile
+          grep -n '^ruby' starter/Gemfile
           docker build starter --build-arg SPREE_BASE="$IMAGE:$LINE" --tag stock:standalone
 
       - name: Build a stock image on the base (create-spree-app layout)
