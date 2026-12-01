@@ -33,8 +33,8 @@ module Spree
     # quantity-1 value (docs/plans/6.0-volume-pricing.md).
     has_many :price_adjustment_tiers, -> { by_quantity }, class_name: 'Spree::PriceAdjustmentTier',
              inverse_of: :price_list, autosave: true, dependent: :destroy
-    has_many :variants, -> { distinct.where(spree_variants: { deleted_at: nil }) }, through: :prices, source: :variant
-    has_many :products, -> { distinct.where(spree_products: { deleted_at: nil }) }, through: :variants, source: :product
+    has_many :variants, -> { distinct.not_deleted }, through: :prices, source: :variant
+    has_many :products, -> { distinct.not_deleted }, through: :variants, source: :product
     alias price_list_products products
 
     after_save :apply_pending_rules
@@ -363,14 +363,15 @@ module Spree
       end
 
       return if prices_to_insert.empty?
+      # Nothing to compare against with no one listening, so no reason to pay
+      # for the lock the comparison needs.
+      return write_placeholders(prices_to_insert) unless Spree::Events.enabled?
 
-      members_before = products.where(id: product_ids).ids
-
-      # Use upsert_all with on_duplicate: :skip to handle race conditions.
-      # Placeholders charge nothing, so the variants are not touched.
-      Spree::Price.upsert_all(prices_to_insert, on_duplicate: :skip)
-      touch
-      publish_membership_events(products.where(id: product_ids).ids - members_before, 'created')
+      with_lock do
+        members_before = products.where(id: product_ids).ids
+        write_placeholders(prices_to_insert)
+        publish_membership_events(products.where(id: product_ids).ids - members_before, 'created')
+      end
     end
 
     # Removes products from the list. Hard-deletes their prices so the
@@ -471,6 +472,13 @@ module Spree
     end
 
     private
+
+    # Use upsert_all with on_duplicate: :skip to handle race conditions.
+    # Placeholders charge nothing, so the variants are not touched.
+    def write_placeholders(rows)
+      Spree::Price.upsert_all(rows, on_duplicate: :skip)
+      touch
+    end
 
     def publish_membership_events(product_ids, action)
       return if product_ids.blank?
