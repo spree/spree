@@ -63,7 +63,13 @@ module SpreeAdyen
         payable: false
       ).compact
       body.merge!(saved_cards(mode: 'askForConsent')) if customer.present?
-      body[:additionalData] = { manualCapture: 'true' } if manual_capture?
+      if manual_capture?
+        body[:additionalData] = { manualCapture: 'true' }
+      else
+        # Overrides a capture delay set in the Customer Area, which would leave
+        # Adyen holding money Spree records as captured.
+        body[:captureDelayHours] = 0
+      end
       items = line_items
       body[:lineItems] = items if items.present?
       body
