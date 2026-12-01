@@ -120,8 +120,9 @@ Confirm CI is green on `origin/main` HEAD: `gh run list --branch main --limit 6`
    versions it runs on, and `main` as the ref in this repository. Point the
    previous major's entry at the branch that still
    receives its releases, and update the base image tag in
-   `docker/project/Dockerfile` to the new major; it is the file
-   spree-starter ships.
+   `docker/project/Dockerfile`, `docker/project/docker-compose.dev.yml` and
+   `packages/cli/templates/project/docker-compose.dev.yml` to the new major;
+   spree-starter ships copies of the first two.
 
 ## 3. Write the release notes
 

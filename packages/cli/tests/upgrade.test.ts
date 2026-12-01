@@ -441,9 +441,7 @@ describe('moveToBaseImage', () => {
     await moveToBaseImage(dir, { yes: true }, { ...LINE, version: '6.1.0' })
 
     expect(p.confirm).not.toHaveBeenCalled()
-    expect(p.log.info).toHaveBeenCalledWith(
-      expect.stringContaining('does not replace server/Dockerfile'),
-    )
+    expect(p.log.info).toHaveBeenCalledWith(expect.stringContaining('does not replace your files'))
     expect(fs.readFileSync(path.join(dir, 'server', 'Dockerfile'), 'utf-8')).toContain('mine')
   })
 
@@ -455,7 +453,7 @@ describe('moveToBaseImage', () => {
     expect(p.confirm).toHaveBeenCalledWith(
       expect.objectContaining({
         initialValue: false,
-        message: expect.stringContaining('Steps you added to it yourself are not carried over'),
+        message: expect.stringContaining('Changes you made to them are not kept'),
       }),
     )
     expect(fs.readFileSync(path.join(dir, 'server', 'Dockerfile'), 'utf-8')).toContain('mine')

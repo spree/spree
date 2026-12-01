@@ -172,15 +172,12 @@ async function confirmStep(message: string, flags: UpgradeFlags): Promise<boolea
 }
 
 /**
- * Moves the project's own Docker build onto the Spree base image, from the
- * first Spree release that has one: the Dockerfile shrinks to a few lines on the
- * base, and the development container runs the base's build variant instead
- * of an image built here. The CLI cannot tell whether the project added steps
- * of its own to its Dockerfile, so it asks first, with "no" as the default,
- * and `--yes` leaves the Dockerfile alone. A compose file that builds in its
- * own way stops the move. A project already on the base image has its tag
- * moved when it reaches a newer Spree major, because the build refuses a base
- * older than the project.
+ * Moves the project's Docker build onto the Spree base image, from the first
+ * Spree release that has one: the Dockerfile and the development compose file
+ * are replaced with the stock ones. It asks first, with "no" as the default,
+ * because changes the project made to those files are not kept, and `--yes`
+ * never replaces them. A project already on the base image has its tag moved
+ * when it reaches a newer Spree major.
  */
 export async function moveToBaseImage(
   projectDir: string,
@@ -191,30 +188,23 @@ export async function moveToBaseImage(
   if (!baseLine) return
 
   const move = planBaseImageMove(projectDir, findApiDir(projectDir), baseLine)
-  if (move.skipped) {
-    p.log.warn(
-      `Your Docker build was not moved onto the Spree base image: ${move.skipped}. ` +
-        `It keeps working as it is. To move it by hand, see ${pc.cyan('https://spreecommerce.org/docs/developer/deployment/docker')}.`,
-    )
-    return
-  }
   if (move.writes.length === 0) return
 
   const files = move.writes.map(({ file }) => path.relative(projectDir, file)).join(', ')
-  if (move.replaces) {
-    const guide = pc.cyan('https://spreecommerce.org/docs/developer/deployment/docker')
+  const guide = pc.cyan('https://spreecommerce.org/docs/developer/deployment/docker')
+  if (move.lineOnly) {
+    const question = `Point your Docker build at the Spree base image for Spree ${baseLine}? Rewrites ${files}.`
+    if (!(await confirmStep(question, flags))) return
+  } else {
     if (flags.yes) {
       p.log.info(
         `Your Docker build can move onto the Spree base image, which gets security fixes by rebuilding. ` +
-          `It was left as it is: ${pc.bold('--yes')} does not replace ${move.replaces}, because you may have added steps of your own to it. ` +
-          `Run ${pc.bold('spree upgrade')} without ${pc.bold('--yes')} to move it, or see ${guide}.`,
+          `${pc.bold('--yes')} does not replace your files: run ${pc.bold('spree upgrade')} without it, or see ${guide}.`,
       )
       return
     }
     const replace = await p.confirm({
-      message:
-        `Replace ${move.replaces} with the short one on the Spree base image, so your image gets security fixes by rebuilding? ` +
-        `Steps you added to it yourself are not carried over. Rewrites ${files}.`,
+      message: `Replace ${files} with the stock ones on the Spree base image, so your image gets security fixes by rebuilding? Changes you made to them are not kept.`,
       initialValue: false,
     })
     if (p.isCancel(replace)) {
@@ -225,14 +215,6 @@ export async function moveToBaseImage(
       p.log.info(`Leaving the Docker build as it is. To move it by hand, see ${guide}.`)
       return
     }
-  } else if (
-    !(await confirmStep(
-      `Point your Docker build at the Spree base image for Spree ${baseLine}, to match the Spree version you now run? Rewrites ${files}.`,
-      flags,
-    ))
-  ) {
-    p.log.info('Leaving the Docker build as it is.')
-    return
   }
 
   for (const { file, content } of move.writes) fs.writeFileSync(file, content)
