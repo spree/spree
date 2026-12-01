@@ -57,6 +57,29 @@ RSpec.describe Spree::PaymentSession, type: :model do
         expect(payment_session.fail).to be true
         expect(payment_session.status).to eq('failed')
       end
+
+      it 'records the attempt as a failed payment without the gateway identifier' do
+        expect { payment_session.fail }.to change { payment_session.owner.payments.failed.count }.by(1)
+
+        failed_payment = payment_session.owner.payments.failed.sole
+        expect(failed_payment).to have_attributes(payment_method: payment_session.payment_method,
+                                                  amount: payment_session.amount, response_code: nil)
+        expect(payment_session.reload.own_payment).to be_nil
+      end
+
+      it 'still fails the session when the payment cannot be recorded' do
+        allow_any_instance_of(Spree::Payment).to receive(:save!).and_raise(ActiveRecord::StatementInvalid, 'boom')
+        expect(Rails.error).to receive(:report).with(instance_of(ActiveRecord::StatementInvalid), hash_including(source: 'spree.payments'))
+
+        expect(payment_session.fail).to be true
+        expect(payment_session.reload.status).to eq('failed')
+      end
+
+      it 'records nothing when the session cannot fail' do
+        payment_session.complete
+
+        expect { payment_session.fail }.not_to change { Spree::Payment.count }
+      end
     end
 
     describe '#cancel' do
