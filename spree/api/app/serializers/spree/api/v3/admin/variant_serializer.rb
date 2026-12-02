@@ -5,6 +5,12 @@ module Spree
         # Admin API Variant Serializer
         # Full variant data including admin-only fields
         class VariantSerializer < V3::VariantSerializer
+          # Back-office lists draw these at 40–48px: the 256px variant, not the
+          # full-size upload the storefront's product cards use (#15385).
+          attribute :thumbnail_url do |variant|
+            image_url_for(variant.primary_media, variant: :small)
+          end
+
           without_formatted_money
 
           include Concerns::ExternalReferencesAttribute

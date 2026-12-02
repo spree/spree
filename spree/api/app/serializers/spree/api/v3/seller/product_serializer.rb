@@ -13,6 +13,12 @@ module Spree
         # both from the marketplace's list
         # (docs/plans/6.0-multi-vendor-marketplace.md, Decision 13).
         class ProductSerializer < V3::ProductSerializer
+          # Back-office lists draw these at 40–48px: the 256px variant, not the
+          # full-size upload the storefront's product cards use (#15385).
+          attribute :thumbnail_url do |product|
+            image_url_for(product.primary_media, variant: :small)
+          end
+
           without_formatted_money(:seller)
 
           typelize status: [:string, enum: Spree::Product.statuses, enum_type_name: 'ProductStatus'], metadata: 'Record<string, unknown>',

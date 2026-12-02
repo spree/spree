@@ -10,6 +10,12 @@ module Spree
         # those are marketplace configuration and the seller cannot write them,
         # so showing them would invite an edit that silently does nothing.
         class VariantSerializer < V3::VariantSerializer
+          # Back-office lists draw these at 40–48px: the 256px variant, not the
+          # full-size upload the storefront's product cards use (#15385).
+          attribute :thumbnail_url do |variant|
+            image_url_for(variant.primary_media, variant: :small)
+          end
+
           without_formatted_money(:seller)
 
           typelize position: :number,

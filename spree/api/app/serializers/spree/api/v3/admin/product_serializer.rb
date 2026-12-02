@@ -6,6 +6,12 @@ module Spree
         # Full product data including admin-only fields
         # Extends the store serializer with additional attributes
         class ProductSerializer < V3::ProductSerializer
+          # Back-office lists draw these at 40–48px: the 256px variant, not the
+          # full-size upload the storefront's product cards use (#15385).
+          attribute :thumbnail_url do |product|
+            image_url_for(product.primary_media, variant: :small)
+          end
+
           without_formatted_money
 
           include Concerns::ExternalReferencesAttribute

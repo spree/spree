@@ -5,6 +5,12 @@ module Spree
         # Admin API Line Item Serializer
         # Extends the store serializer with metadata visibility
         class LineItemSerializer < V3::LineItemSerializer
+          # Back-office lists draw these at 40–48px: the 256px variant, not the
+          # full-size upload the storefront's product cards use (#15385).
+          attribute :thumbnail_url do |line_item|
+            image_url_for(line_item.thumbnail, variant: :small)
+          end
+
           include Concerns::ExternalReferencesAttribute
 
           without_formatted_money
