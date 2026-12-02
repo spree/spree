@@ -136,6 +136,26 @@ test.describe('products list', () => {
     await expect(row(page, cheap.name)).toBeHidden()
   })
 
+  // A tab opened from a bookmark or a typed URL has no referrer; the back
+  // button used to read that as "no history" and open the bare list (#15389).
+  test('back from a product returns to the list with its search and filters', async ({ page }) => {
+    const session = await login(page)
+    const { stamp, cheap, draft } = await seedProducts(page, session)
+    await gotoIndex(page, PRODUCTS_PATH(session.store_id), CTA)
+    await searchList(page, SEARCH, stamp)
+    await narrowQuickFilter(page, /^status/i, /^draft$/i)
+    await expect(row(page, cheap.name)).toBeHidden({ timeout: 15_000 })
+
+    await row(page, draft.name).getByRole('link', { name: draft.name }).click()
+    await expect(page.getByRole('heading', { name: draft.name })).toBeVisible({ timeout: 15_000 })
+
+    await page.getByRole('button', { name: /^back$/i }).click()
+
+    await expect(page.getByPlaceholder(SEARCH)).toHaveValue(stamp, { timeout: 15_000 })
+    await expect(row(page, draft.name)).toBeVisible({ timeout: 15_000 })
+    await expect(row(page, cheap.name)).toBeHidden()
+  })
+
   test('filters by price', async ({ page }) => {
     const session = await login(page)
     const { stamp, cheap, pricey } = await seedProducts(page, session)
