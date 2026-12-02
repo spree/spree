@@ -73,7 +73,9 @@ spree build --production
 docker build --pull . -f server/Dockerfile -t my-store
 ```
 
-In development, `spree build` pulls the newer build image.
+In development, `spree build` pulls the newer build image. `spree dev` tells you when the registry has a newer one than the copy on your machine; it asks the registry at most once a day.
+
+Build your production image with a pull in CI and on deploy, so every deploy ships the newest base without anyone acting. On a CI runner or hosting platform that keeps a Docker cache between builds, a build without `--pull` keeps using the cached base image.
 
 ### Pinning a build
 
