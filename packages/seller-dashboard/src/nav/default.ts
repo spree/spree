@@ -63,7 +63,7 @@ nav.add({
   path: '/offers',
   icon: TagsIcon,
   position: 115,
-  subject: 'Spree::Variant',
+  subject: Subject.Variant,
 })
 
 nav.add({
