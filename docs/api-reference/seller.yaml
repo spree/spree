@@ -15,6 +15,8 @@ info:
     is what makes cross-seller access impossible by construction rather
     than by rule. Sellers never call the Admin API.
 
+    This file describes version 3 of the Seller API, as served by Spree 6.
+
     ## Authentication
 
     Sign in at `POST /api/v3/seller/auth/login` and send the returned JWT as
@@ -56,6 +58,7 @@ paths:
   "/api/v3/seller/auth/login":
     post:
       summary: Login
+      operationId: auth_login_create
       tags:
       - Authentication
       description: |
@@ -89,6 +92,7 @@ paths:
             email: 'seller@example.com',
             password: 'password123',
           })
+      x-spree-sdk-call: client.auth.login
       parameters: []
       responses:
         '200':
@@ -131,6 +135,7 @@ paths:
   "/api/v3/seller/auth/refresh":
     post:
       summary: Refresh token
+      operationId: auth_refresh
       tags:
       - Authentication
       description: |
@@ -153,6 +158,7 @@ paths:
           })
 
           const auth = await client.auth.refresh()
+      x-spree-sdk-call: client.auth.refresh
       responses:
         '200':
           description: refresh successful
@@ -188,6 +194,7 @@ paths:
   "/api/v3/seller/auth/logout":
     post:
       summary: Logout
+      operationId: auth_logout
       tags:
       - Authentication
       description: Revokes the refresh-token cookie, ending the seller session.
@@ -202,12 +209,14 @@ paths:
           })
 
           await client.auth.logout()
+      x-spree-sdk-call: client.auth.logout
       responses:
         '204':
           description: logout successful
   "/api/v3/seller/auth/providers":
     get:
       summary: List authentication providers
+      operationId: auth_providers
       tags:
       - Authentication
       description: |
@@ -225,6 +234,7 @@ paths:
           })
 
           const { providers } = await client.auth.providers()
+      x-spree-sdk-call: client.auth.providers
       responses:
         '200':
           description: providers listed
@@ -246,6 +256,7 @@ paths:
         type: string
     get:
       summary: Look up an invitation
+      operationId: auth_invitations_lookup
       tags:
       - Authentication
       description: |
@@ -270,6 +281,7 @@ paths:
           })
 
           const invitation = await client.auth.lookupInvitation('inv_xxx', 'token-from-email')
+      x-spree-sdk-call: client.auth.lookupInvitation
       parameters:
       - name: token
         in: query
@@ -316,6 +328,7 @@ paths:
         type: string
     post:
       summary: Accept an invitation
+      operationId: auth_invitations_accept
       tags:
       - Authentication
       description: |
@@ -346,6 +359,7 @@ paths:
             first_name: 'Jane',
             last_name: 'Doe',
           })
+      x-spree-sdk-call: client.auth.acceptInvitation
       parameters:
       - name: token
         in: query
@@ -394,6 +408,7 @@ paths:
   "/api/v3/seller/auth/password_resets":
     post:
       summary: Request password reset
+      operationId: auth_password_resets_create
       tags:
       - Authentication
       description: |
@@ -425,6 +440,7 @@ paths:
             email: 'seller@example.com',
             redirect_url: 'https://sellers.your-store.com/reset-password',
           })
+      x-spree-sdk-call: client.auth.requestPasswordReset
       parameters: []
       responses:
         '202':
@@ -445,6 +461,7 @@ paths:
   "/api/v3/seller/auth/password_resets/{id}":
     patch:
       summary: Reset password
+      operationId: auth_password_resets_update
       tags:
       - Authentication
       description: |
@@ -470,6 +487,7 @@ paths:
             password: 'new-password-123',
             password_confirmation: 'new-password-123',
           })
+      x-spree-sdk-call: client.auth.resetPassword
       parameters:
       - name: id
         in: path
@@ -518,6 +536,7 @@ paths:
   "/api/v3/seller/me":
     get:
       summary: Current user
+      operationId: me_get
       tags:
       - Account
       security:
@@ -543,6 +562,7 @@ paths:
           })
 
           const me = await client.me.get()
+      x-spree-sdk-call: client.me.get
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -819,6 +839,7 @@ paths:
                 "$ref": "#/components/schemas/ErrorResponse"
     patch:
       summary: Update your account
+      operationId: me_update
       tags:
       - Account
       security:
@@ -851,6 +872,7 @@ paths:
             last_name: 'Doe',
             selected_locale: 'en',
           })
+      x-spree-sdk-call: client.me.update
       parameters: []
       responses:
         '200':
@@ -947,6 +969,7 @@ paths:
         type: string
     get:
       summary: List claims
+      operationId: orders_claims_list
       tags:
       - Claims
       security:
@@ -965,6 +988,7 @@ paths:
           })
 
           const { data: claims } = await client.orders.claims.list('or_UkLWZg9DAJ')
+      x-spree-sdk-call: client.orders.claims.list
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -1050,6 +1074,7 @@ paths:
                 - data
     post:
       summary: Open a claim
+      operationId: orders_claims_create
       tags:
       - Claims
       security:
@@ -1076,6 +1101,7 @@ paths:
             items: [{ line_item_id: 'li_UkLWZg9DAJ', quantity: 1, description: 'Arrived damaged' }],
             reason_id: 'clr_UkLWZg9DAJ',
           })
+      x-spree-sdk-call: client.orders.claims.create
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -1124,6 +1150,7 @@ paths:
         type: string
     get:
       summary: Show a claim
+      operationId: orders_claims_get
       tags:
       - Claims
       security:
@@ -1143,6 +1170,7 @@ paths:
           })
 
           const claim = await client.orders.claims.get('or_UkLWZg9DAJ', 'claim_UkLWZg9DAJ')
+      x-spree-sdk-call: client.orders.claims.get
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -1183,6 +1211,7 @@ paths:
         type: string
     patch:
       summary: Approve a claim
+      operationId: orders_claims_approve
       tags:
       - Claims
       security:
@@ -1201,6 +1230,7 @@ paths:
           })
 
           const claim = await client.orders.claims.approve('or_UkLWZg9DAJ', 'claim_UkLWZg9DAJ')
+      x-spree-sdk-call: client.orders.claims.approve
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -1241,6 +1271,7 @@ paths:
         type: string
     patch:
       summary: Resolve a claim
+      operationId: orders_claims_resolve
       tags:
       - Claims
       security:
@@ -1267,6 +1298,7 @@ paths:
             refund_method: 'original_payment',
             amount: '19.99',
           })
+      x-spree-sdk-call: client.orders.claims.resolve
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -1313,6 +1345,7 @@ paths:
         type: string
     patch:
       summary: Deny a claim
+      operationId: orders_claims_deny
       tags:
       - Claims
       security:
@@ -1333,6 +1366,7 @@ paths:
           const claim = await client.orders.claims.deny('or_UkLWZg9DAJ', 'claim_UkLWZg9DAJ', {
             reason: 'Reported after the claim window closed',
           })
+      x-spree-sdk-call: client.orders.claims.deny
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -1378,6 +1412,7 @@ paths:
         type: string
     patch:
       summary: Cancel a claim
+      operationId: orders_claims_cancel
       tags:
       - Claims
       security:
@@ -1398,6 +1433,7 @@ paths:
           const claim = await client.orders.claims.cancel('or_UkLWZg9DAJ', 'claim_UkLWZg9DAJ', {
             reason: 'Customer found the missing item',
           })
+      x-spree-sdk-call: client.orders.claims.cancel
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -1432,6 +1468,7 @@ paths:
   "/api/v3/seller/claim_reasons":
     get:
       summary: List claim reasons
+      operationId: claim_reasons_list
       tags:
       - Claims
       security:
@@ -1453,6 +1490,7 @@ paths:
           })
 
           const { data: reasons } = await client.claimReasons.list()
+      x-spree-sdk-call: client.claimReasons.list
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -1524,6 +1562,7 @@ paths:
   "/api/v3/seller/countries":
     get:
       summary: List countries
+      operationId: countries_list
       tags:
       - Countries
       security:
@@ -1549,6 +1588,7 @@ paths:
           })
 
           const { data: countries } = await client.countries.list()
+      x-spree-sdk-call: client.countries.list
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -12882,6 +12922,7 @@ paths:
   "/api/v3/seller/delivery_methods":
     get:
       summary: List delivery methods
+      operationId: delivery_methods_list
       tags:
       - Delivery Methods
       security:
@@ -12906,6 +12947,7 @@ paths:
           })
 
           const { data: deliveryMethods } = await client.deliveryMethods.list()
+      x-spree-sdk-call: client.deliveryMethods.list
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -13044,6 +13086,7 @@ paths:
                 - meta
     post:
       summary: Create a delivery method
+      operationId: delivery_methods_create
       tags:
       - Delivery Methods
       security:
@@ -13072,6 +13115,7 @@ paths:
             delivery_profile_id: 'fp_UkLWZg9DAJ',
             calculator: { type: 'flat_rate', preferences: { amount: '9.99', currency: 'USD' } },
           })
+      x-spree-sdk-call: client.deliveryMethods.create
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -13143,6 +13187,7 @@ paths:
         type: string
     get:
       summary: Retrieve a delivery method
+      operationId: delivery_methods_get
       tags:
       - Delivery Methods
       security:
@@ -13160,6 +13205,7 @@ paths:
           })
 
           const deliveryMethod = await client.deliveryMethods.get('dm_UkLWZg9DAJ')
+      x-spree-sdk-call: client.deliveryMethods.get
       responses:
         '200':
           description: delivery method found
@@ -13193,6 +13239,7 @@ paths:
                 "$ref": "#/components/schemas/DeliveryMethod"
     patch:
       summary: Update a delivery method
+      operationId: delivery_methods_update
       tags:
       - Delivery Methods
       security:
@@ -13216,6 +13263,7 @@ paths:
             estimated_transit_business_days_min: 1,
             estimated_transit_business_days_max: 2,
           })
+      x-spree-sdk-call: client.deliveryMethods.update
       parameters: []
       responses:
         '200':
@@ -13256,6 +13304,7 @@ paths:
         required: true
     delete:
       summary: Retire a delivery method
+      operationId: delivery_methods_delete
       tags:
       - Delivery Methods
       security:
@@ -13273,12 +13322,14 @@ paths:
           })
 
           await client.deliveryMethods.delete('dm_UkLWZg9DAJ')
+      x-spree-sdk-call: client.deliveryMethods.delete
       responses:
         '204':
           description: delivery method retired
   "/api/v3/seller/delivery_methods/rule_types":
     get:
       summary: List the conditions a method can carry
+      operationId: delivery_methods_rule_types
       tags:
       - Delivery Methods
       security:
@@ -13298,6 +13349,7 @@ paths:
           })
 
           const { data: ruleTypes } = await client.deliveryMethods.ruleTypes()
+      x-spree-sdk-call: client.deliveryMethods.ruleTypes
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -13400,6 +13452,7 @@ paths:
   "/api/v3/seller/delivery_methods/calculators":
     get:
       summary: List the ways a method can be priced
+      operationId: delivery_methods_calculators
       tags:
       - Delivery Methods
       security:
@@ -13417,6 +13470,7 @@ paths:
           })
 
           const { data: calculators } = await client.deliveryMethods.calculators()
+      x-spree-sdk-call: client.deliveryMethods.calculators
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -13592,6 +13646,7 @@ paths:
   "/api/v3/seller/delivery_profiles":
     get:
       summary: List delivery profiles
+      operationId: delivery_profiles_list
       tags:
       - Delivery Profiles
       security:
@@ -13617,6 +13672,7 @@ paths:
           })
 
           const { data: deliveryProfiles } = await client.deliveryProfiles.list()
+      x-spree-sdk-call: client.deliveryProfiles.list
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -13714,6 +13770,7 @@ paths:
   "/api/v3/seller/delivery_zones":
     get:
       summary: List delivery zones
+      operationId: delivery_zones_list
       tags:
       - Delivery Zones
       security:
@@ -13740,6 +13797,7 @@ paths:
           const { data: deliveryZones } = await client.deliveryZones.list({
             delivery_profile_id: 'fp_UkLWZg9DAJ',
           })
+      x-spree-sdk-call: client.deliveryZones.list
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -13834,6 +13892,7 @@ paths:
   "/api/v3/seller/balances":
     get:
       summary: List balances
+      operationId: balances_list
       tags:
       - Earnings
       security:
@@ -13860,6 +13919,7 @@ paths:
           })
 
           const { data: balances } = await client.balances.list()
+      x-spree-sdk-call: client.balances.list
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -13893,6 +13953,7 @@ paths:
   "/api/v3/seller/payouts":
     get:
       summary: List payouts
+      operationId: payouts_list
       tags:
       - Earnings
       security:
@@ -13922,6 +13983,7 @@ paths:
             status_eq: 'completed',
             sort: '-period_end',
           })
+      x-spree-sdk-call: client.payouts.list
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -14041,6 +14103,7 @@ paths:
         type: string
     get:
       summary: Get a payout
+      operationId: payouts_get
       tags:
       - Earnings
       security:
@@ -14060,6 +14123,7 @@ paths:
           })
 
           const payout = await client.payouts.get('vpo_UkLWZg9DAJ')
+      x-spree-sdk-call: client.payouts.get
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -14098,6 +14162,7 @@ paths:
   "/api/v3/seller/transfers":
     get:
       summary: List transfers
+      operationId: transfers_list
       tags:
       - Earnings
       security:
@@ -14126,6 +14191,7 @@ paths:
             payout_id_eq: 'vpo_UkLWZg9DAJ',
             sort: '-created_at',
           })
+      x-spree-sdk-call: client.transfers.list
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -14252,6 +14318,7 @@ paths:
         type: string
     get:
       summary: Get a transfer
+      operationId: transfers_get
       tags:
       - Earnings
       security:
@@ -14271,6 +14338,7 @@ paths:
           })
 
           const transfer = await client.transfers.get('vtr_UkLWZg9DAJ')
+      x-spree-sdk-call: client.transfers.get
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -14321,6 +14389,7 @@ paths:
         type: string
     get:
       summary: List exchanges
+      operationId: orders_exchanges_list
       tags:
       - Exchanges
       security:
@@ -14339,6 +14408,7 @@ paths:
           })
 
           const { data: exchanges } = await client.orders.exchanges.list('or_UkLWZg9DAJ')
+      x-spree-sdk-call: client.orders.exchanges.list
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -14424,6 +14494,7 @@ paths:
                 - data
     post:
       summary: Open an exchange
+      operationId: orders_exchanges_create
       tags:
       - Exchanges
       security:
@@ -14452,6 +14523,7 @@ paths:
             ],
             reason_id: 'rar_UkLWZg9DAJ',
           })
+      x-spree-sdk-call: client.orders.exchanges.create
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -14500,6 +14572,7 @@ paths:
         type: string
     get:
       summary: Show an exchange
+      operationId: orders_exchanges_get
       tags:
       - Exchanges
       security:
@@ -14519,6 +14592,7 @@ paths:
           })
 
           const exchange = await client.orders.exchanges.get('or_UkLWZg9DAJ', 'exch_UkLWZg9DAJ')
+      x-spree-sdk-call: client.orders.exchanges.get
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -14559,6 +14633,7 @@ paths:
         type: string
     patch:
       summary: Approve an exchange
+      operationId: orders_exchanges_approve
       tags:
       - Exchanges
       security:
@@ -14578,6 +14653,7 @@ paths:
           })
 
           const exchange = await client.orders.exchanges.approve('or_UkLWZg9DAJ', 'exch_UkLWZg9DAJ')
+      x-spree-sdk-call: client.orders.exchanges.approve
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -14618,6 +14694,7 @@ paths:
         type: string
     patch:
       summary: Receive an exchange
+      operationId: orders_exchanges_receive
       tags:
       - Exchanges
       security:
@@ -14640,6 +14717,7 @@ paths:
           const exchange = await client.orders.exchanges.receive('or_UkLWZg9DAJ', 'exch_UkLWZg9DAJ', {
             items: [{ exchange_line_item_id: 'eli_UkLWZg9DAJ', quantity: 1, resellable: true }],
           })
+      x-spree-sdk-call: client.orders.exchanges.receive
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -14685,6 +14763,7 @@ paths:
         type: string
     patch:
       summary: Send the replacement
+      operationId: orders_exchanges_fulfill
       tags:
       - Exchanges
       security:
@@ -14705,6 +14784,7 @@ paths:
           })
 
           const exchange = await client.orders.exchanges.fulfill('or_UkLWZg9DAJ', 'exch_UkLWZg9DAJ')
+      x-spree-sdk-call: client.orders.exchanges.fulfill
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -14750,6 +14830,7 @@ paths:
         type: string
     patch:
       summary: Cancel an exchange
+      operationId: orders_exchanges_cancel
       tags:
       - Exchanges
       security:
@@ -14770,6 +14851,7 @@ paths:
           const exchange = await client.orders.exchanges.cancel('or_UkLWZg9DAJ', 'exch_UkLWZg9DAJ', {
             reason: 'Customer kept the original',
           })
+      x-spree-sdk-call: client.orders.exchanges.cancel
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -14804,6 +14886,7 @@ paths:
   "/api/v3/seller/exports":
     post:
       summary: Create an export
+      operationId: exports_create
       tags:
       - Exports
       security:
@@ -14834,6 +14917,7 @@ paths:
             type: 'orders',
             search_params: { completed_at_gt: '2026-01-01' },
           })
+      x-spree-sdk-call: client.exports.create
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -14885,6 +14969,7 @@ paths:
         type: string
     get:
       summary: Get an export
+      operationId: exports_get
       tags:
       - Exports
       security:
@@ -14905,6 +14990,7 @@ paths:
           })
 
           const exp = await client.exports.get('exp_UkLWZg9DAJ')
+      x-spree-sdk-call: client.exports.get
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -14950,6 +15036,7 @@ paths:
         type: string
     get:
       summary: Download an export
+      operationId: exports_download
       tags:
       - Exports
       security:
@@ -14993,6 +15080,7 @@ paths:
             link.click()
             URL.revokeObjectURL(url)
           }
+      x-spree-sdk-call: client.exports.get
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -15025,6 +15113,7 @@ paths:
   "/api/v3/seller/files":
     post:
       summary: Upload a file
+      operationId: files_create
       tags:
       - Files
       security:
@@ -15062,6 +15151,7 @@ paths:
             byte_size: 51234,
             visibility: 'private',
           })
+      x-spree-sdk-call: client.files.create
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -15106,6 +15196,7 @@ paths:
         type: string
     get:
       summary: List fulfillments
+      operationId: orders_fulfillments_list
       tags:
       - Fulfillments
       security:
@@ -15129,6 +15220,7 @@ paths:
           })
 
           const { data: fulfillments } = await client.orders.fulfillments.list('or_UkLWZg9DAJ')
+      x-spree-sdk-call: client.orders.fulfillments.list
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -15254,6 +15346,7 @@ paths:
         type: string
     patch:
       summary: Fulfill (ship) a parcel
+      operationId: orders_fulfillments_fulfill
       tags:
       - Fulfillments
       security:
@@ -15284,6 +15377,7 @@ paths:
             tracking_carrier: 'ups',
             notify_customer: true,
           })
+      x-spree-sdk-call: client.orders.fulfillments.fulfill
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -15363,6 +15457,7 @@ paths:
         type: string
     get:
       summary: Show a fulfillment
+      operationId: orders_fulfillments_get
       tags:
       - Fulfillments
       security:
@@ -15382,6 +15477,7 @@ paths:
           })
 
           const fulfillment = await client.orders.fulfillments.get('or_UkLWZg9DAJ', 'ful_UkLWZg9DAJ')
+      x-spree-sdk-call: client.orders.fulfillments.get
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -15444,6 +15540,7 @@ paths:
                 "$ref": "#/components/schemas/Fulfillment"
     patch:
       summary: Update tracking
+      operationId: orders_fulfillments_update
       tags:
       - Fulfillments
       security:
@@ -15468,6 +15565,7 @@ paths:
             tracking: '1Z879E930346834440',
             tracking_carrier: 'ups',
           })
+      x-spree-sdk-call: client.orders.fulfillments.update
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -15548,6 +15646,7 @@ paths:
         type: string
     patch:
       summary: Cancel a parcel
+      operationId: orders_fulfillments_cancel
       tags:
       - Fulfillments
       security:
@@ -15568,6 +15667,7 @@ paths:
           })
 
           const fulfillment = await client.orders.fulfillments.cancel('or_UkLWZg9DAJ', 'ful_UkLWZg9DAJ')
+      x-spree-sdk-call: client.orders.fulfillments.cancel
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -15642,6 +15742,7 @@ paths:
         type: string
     patch:
       summary: Split a parcel
+      operationId: orders_fulfillments_split
       tags:
       - Fulfillments
       security:
@@ -15670,6 +15771,7 @@ paths:
               quantity: 1,
             },
           )
+      x-spree-sdk-call: client.orders.fulfillments.split
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -15794,6 +15896,7 @@ paths:
         type: string
     get:
       summary: List deliveries
+      operationId: orders_fulfillments_deliveries_list
       tags:
       - Fulfillments
       security:
@@ -15816,6 +15919,7 @@ paths:
             'or_UkLWZg9DAJ',
             'ful_UkLWZg9DAJ',
           )
+      x-spree-sdk-call: client.orders.fulfillments.deliveries.list
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -15912,6 +16016,7 @@ paths:
                 - meta
     post:
       summary: Add a delivery
+      operationId: orders_fulfillments_deliveries_create
       tags:
       - Fulfillments
       security:
@@ -15938,6 +16043,7 @@ paths:
               carrier: 'ups',
             },
           )
+      x-spree-sdk-call: client.orders.fulfillments.deliveries.create
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -15992,6 +16098,7 @@ paths:
         type: string
     get:
       summary: Show a delivery
+      operationId: orders_fulfillments_deliveries_get
       tags:
       - Fulfillments
       security:
@@ -16015,6 +16122,7 @@ paths:
             'ful_UkLWZg9DAJ',
             'dlv_UkLWZg9DAJ',
           )
+      x-spree-sdk-call: client.orders.fulfillments.deliveries.get
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -16043,6 +16151,7 @@ paths:
                 "$ref": "#/components/schemas/Delivery"
     patch:
       summary: Correct a delivery
+      operationId: orders_fulfillments_deliveries_update
       tags:
       - Fulfillments
       security:
@@ -16067,6 +16176,7 @@ paths:
             'dlv_UkLWZg9DAJ',
             { tracking_number: '1Z879E930346834441' },
           )
+      x-spree-sdk-call: client.orders.fulfillments.deliveries.update
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -16101,6 +16211,7 @@ paths:
         required: true
     delete:
       summary: Delete a delivery
+      operationId: orders_fulfillments_deliveries_delete
       tags:
       - Fulfillments
       security:
@@ -16124,6 +16235,7 @@ paths:
             'ful_UkLWZg9DAJ',
             'dlv_UkLWZg9DAJ',
           )
+      x-spree-sdk-call: client.orders.fulfillments.deliveries.delete
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -16149,6 +16261,7 @@ paths:
         type: string
     get:
       summary: List shipping labels
+      operationId: orders_fulfillments_labels_list
       tags:
       - Fulfillments
       security:
@@ -16171,6 +16284,7 @@ paths:
             'or_UkLWZg9DAJ',
             'ful_UkLWZg9DAJ',
           )
+      x-spree-sdk-call: client.orders.fulfillments.labels.list
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -16277,6 +16391,7 @@ paths:
                 - meta
     post:
       summary: Upload a shipping label
+      operationId: orders_fulfillments_labels_create
       tags:
       - Fulfillments
       security:
@@ -16304,6 +16419,7 @@ paths:
             cost: '6.50',
             currency: 'USD',
           })
+      x-spree-sdk-call: client.orders.fulfillments.labels.create
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -16366,6 +16482,7 @@ paths:
         type: string
     get:
       summary: Show a shipping label
+      operationId: orders_fulfillments_labels_get
       tags:
       - Fulfillments
       security:
@@ -16389,6 +16506,7 @@ paths:
             'ful_UkLWZg9DAJ',
             'lbl_UkLWZg9DAJ',
           )
+      x-spree-sdk-call: client.orders.fulfillments.labels.get
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -16425,6 +16543,7 @@ paths:
                 "$ref": "#/components/schemas/ShippingLabel"
     delete:
       summary: Delete an uploaded label
+      operationId: orders_fulfillments_labels_delete
       tags:
       - Fulfillments
       security:
@@ -16446,6 +16565,7 @@ paths:
           })
 
           await client.orders.fulfillments.labels.delete('or_UkLWZg9DAJ', 'ful_UkLWZg9DAJ', 'lbl_UkLWZg9DAJ')
+      x-spree-sdk-call: client.orders.fulfillments.labels.delete
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -16477,6 +16597,7 @@ paths:
         type: string
     get:
       summary: Download a shipping label
+      operationId: orders_fulfillments_labels_download
       tags:
       - Fulfillments
       security:
@@ -16519,6 +16640,7 @@ paths:
             link.click()
             URL.revokeObjectURL(url)
           }
+      x-spree-sdk-call: client.orders.fulfillments.labels.get
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -16544,6 +16666,7 @@ paths:
   "/api/v3/seller/tracking_carriers":
     get:
       summary: List tracking carriers
+      operationId: tracking_carriers_list
       tags:
       - Fulfillments
       security:
@@ -16564,6 +16687,7 @@ paths:
           })
 
           const { data: carriers } = await client.trackingCarriers.list()
+      x-spree-sdk-call: client.trackingCarriers.list
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -16629,6 +16753,7 @@ paths:
   "/api/v3/seller/imports":
     get:
       summary: List imports
+      operationId: imports_list
       tags:
       - Imports
       security:
@@ -16651,6 +16776,7 @@ paths:
             status_eq: 'completed',
             sort: '-created_at',
           })
+      x-spree-sdk-call: client.imports.list
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -16899,6 +17025,7 @@ paths:
                 - meta
     post:
       summary: Create an import
+      operationId: imports_create
       tags:
       - Imports
       security:
@@ -16925,6 +17052,7 @@ paths:
             type: 'products',
             attachment_signed_id: 'eyJfcmFpbHMiOnsiZGF0YSI6MTIzLCJwdXIiOiJibG9iX2lkIn19--4b9d',
           })
+      x-spree-sdk-call: client.imports.create
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -17299,6 +17427,7 @@ paths:
         type: string
     get:
       summary: Get an import
+      operationId: imports_get
       tags:
       - Imports
       security:
@@ -17320,6 +17449,7 @@ paths:
           })
 
           const productImport = await client.imports.get('imp_UkLWZg9DAJ')
+      x-spree-sdk-call: client.imports.get
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -17502,6 +17632,7 @@ paths:
                 "$ref": "#/components/schemas/ErrorResponse"
     delete:
       summary: Delete an import
+      operationId: imports_delete
       tags:
       - Imports
       security:
@@ -17521,6 +17652,7 @@ paths:
           })
 
           await client.imports.delete('imp_UkLWZg9DAJ')
+      x-spree-sdk-call: client.imports.delete
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -17540,6 +17672,7 @@ paths:
         type: string
     get:
       summary: List import rows
+      operationId: imports_rows_list
       tags:
       - Imports
       security:
@@ -17561,6 +17694,7 @@ paths:
           const { data: rows } = await client.imports.rows.list('imp_UkLWZg9DAJ', {
             status_eq: 'failed',
           })
+      x-spree-sdk-call: client.imports.rows.list
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -17664,6 +17798,7 @@ paths:
         type: string
     patch:
       summary: Complete mapping and start processing
+      operationId: imports_complete_mapping
       tags:
       - Imports
       security:
@@ -17687,6 +17822,7 @@ paths:
           const productImport = await client.imports.completeMapping('imp_UkLWZg9DAJ', {
             mappings: [{ schema_field: 'name', file_column: 'Product name' }],
           })
+      x-spree-sdk-call: client.imports.completeMapping
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -18052,6 +18188,7 @@ paths:
         type: string
     patch:
       summary: Retry failed rows
+      operationId: imports_retry_failed_rows
       tags:
       - Imports
       security:
@@ -18074,6 +18211,7 @@ paths:
           })
 
           const productImport = await client.imports.retryFailedRows('imp_UkLWZg9DAJ')
+      x-spree-sdk-call: client.imports.retryFailedRows
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -18264,6 +18402,7 @@ paths:
         type: string
     get:
       summary: Download the uploaded file
+      operationId: imports_download
       tags:
       - Imports
       security:
@@ -18303,6 +18442,7 @@ paths:
             link.click()
             URL.revokeObjectURL(url)
           }
+      x-spree-sdk-call: client.imports.get
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -18320,6 +18460,7 @@ paths:
   "/api/v3/seller/markets":
     get:
       summary: List markets
+      operationId: markets_list
       tags:
       - Markets
       security:
@@ -18348,6 +18489,7 @@ paths:
             market_availability: 'all_except',
             market_ids: [markets[0].id],
           })
+      x-spree-sdk-call: client.markets.list
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -18418,6 +18560,7 @@ paths:
   "/api/v3/seller/onboarding":
     get:
       summary: Get onboarding checklist
+      operationId: onboarding_get
       tags:
       - Onboarding
       security:
@@ -18449,6 +18592,7 @@ paths:
           })
 
           const onboarding = await client.onboarding.get()
+      x-spree-sdk-call: client.onboarding.get
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -18481,6 +18625,7 @@ paths:
   "/api/v3/seller/onboarding/submit_for_review":
     post:
       summary: Submit for review
+      operationId: onboarding_submit_for_review
       tags:
       - Onboarding
       security:
@@ -18506,6 +18651,7 @@ paths:
           })
 
           const onboarding = await client.onboarding.submitForReview()
+      x-spree-sdk-call: client.onboarding.submitForReview
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -18541,6 +18687,7 @@ paths:
   "/api/v3/seller/onboarding/payout_account":
     post:
       summary: Get a payout account link
+      operationId: onboarding_payout_account
       tags:
       - Onboarding
       security:
@@ -18566,6 +18713,7 @@ paths:
             refresh_url: 'https://sellers.your-store.com/onboarding',
             return_url: 'https://sellers.your-store.com/onboarding',
           })
+      x-spree-sdk-call: client.onboarding.payoutAccount
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -18597,6 +18745,7 @@ paths:
         type: string
     post:
       summary: Submit against a requirement
+      operationId: requirements_submissions_create
       tags:
       - Onboarding
       security:
@@ -18630,6 +18779,7 @@ paths:
           const submission = await client.requirementSubmissions.create('selreq_xxx', {
             note: 'Confirmed.',
           })
+      x-spree-sdk-call: client.requirementSubmissions.create
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -18680,6 +18830,7 @@ paths:
         type: string
     get:
       summary: Download a submitted document
+      operationId: requirement_submissions_download
       tags:
       - Onboarding
       security:
@@ -18721,6 +18872,7 @@ paths:
             link.click()
             URL.revokeObjectURL(url)
           }
+      x-spree-sdk-call: client.onboarding.get
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -18742,6 +18894,7 @@ paths:
   "/api/v3/seller/option_types":
     get:
       summary: List option types
+      operationId: option_types_list
       tags:
       - Option Types
       security:
@@ -18771,6 +18924,7 @@ paths:
             expand: ['option_values'],
             sort: 'position',
           })
+      x-spree-sdk-call: client.optionTypes.list
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -18892,6 +19046,7 @@ paths:
   "/api/v3/seller/option_types/{id}":
     get:
       summary: Get an option type
+      operationId: option_types_get
       tags:
       - Option Types
       security:
@@ -18911,6 +19066,7 @@ paths:
           const optionType = await client.optionTypes.get('opt_UkLWZg9DAJ', {
             expand: ['option_values'],
           })
+      x-spree-sdk-call: client.optionTypes.get
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -18956,6 +19112,7 @@ paths:
   "/api/v3/seller/orders":
     get:
       summary: List orders
+      operationId: orders_list
       tags:
       - Orders
       security:
@@ -18987,6 +19144,7 @@ paths:
             sort: '-completed_at',
             limit: 25,
           })
+      x-spree-sdk-call: client.orders.list
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -19269,6 +19427,7 @@ paths:
         type: string
     get:
       summary: Get an order
+      operationId: orders_get
       tags:
       - Orders
       security:
@@ -19292,6 +19451,7 @@ paths:
           })
 
           const order = await client.orders.get('or_UkLWZg9DAJ', { expand: ['payment_splits'] })
+      x-spree-sdk-call: client.orders.get
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -19456,6 +19616,7 @@ paths:
         type: string
     patch:
       summary: Cancel an order
+      operationId: orders_cancel
       tags:
       - Orders
       security:
@@ -19489,6 +19650,7 @@ paths:
             cancel_note: 'Out of stock with the supplier',
             refund_payments: true,
           })
+      x-spree-sdk-call: client.orders.cancel
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -19648,6 +19810,7 @@ paths:
         type: string
     patch:
       summary: Correct an order address
+      operationId: orders_address
       tags:
       - Orders
       security:
@@ -19676,6 +19839,7 @@ paths:
           const order = await client.orders.address('or_UkLWZg9DAJ', {
             shipping_address: { address1: '9 Corrected Way', city: 'Portland', postal_code: '97201' },
           })
+      x-spree-sdk-call: client.orders.address
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -19847,6 +20011,7 @@ paths:
         type: string
     get:
       summary: Get order notes
+      operationId: orders_notes_get
       tags:
       - Orders
       security:
@@ -19870,6 +20035,7 @@ paths:
           })
 
           const order = await client.orders.notes.get('or_UkLWZg9DAJ')
+      x-spree-sdk-call: client.orders.notes.get
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -20016,6 +20182,7 @@ paths:
                 "$ref": "#/components/schemas/Order"
     patch:
       summary: Update order notes
+      operationId: orders_notes_update
       tags:
       - Orders
       security:
@@ -20041,6 +20208,7 @@ paths:
           const order = await client.orders.notes.update('or_UkLWZg9DAJ', {
             internal_note: '<p>Packed with the fragile insert.</p>',
           })
+      x-spree-sdk-call: client.orders.notes.update
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -20205,6 +20373,7 @@ paths:
   "/api/v3/seller/order_cancellation_reasons":
     get:
       summary: List order cancellation reasons
+      operationId: order_cancellation_reasons_list
       tags:
       - Orders
       security:
@@ -20227,6 +20396,7 @@ paths:
           })
 
           const { data: reasons } = await client.orderCancellationReasons.list()
+      x-spree-sdk-call: client.orderCancellationReasons.list
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -20298,6 +20468,7 @@ paths:
   "/api/v3/seller/package_types":
     get:
       summary: List package types
+      operationId: package_types_list
       tags:
       - Package Types
       security:
@@ -20327,6 +20498,7 @@ paths:
           })
 
           const { data: packageTypes } = await client.packageTypes.list({ owner: 'mine' })
+      x-spree-sdk-call: client.packageTypes.list
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -20460,6 +20632,7 @@ paths:
                 - meta
     post:
       summary: Create a package type
+      operationId: package_types_create
       tags:
       - Package Types
       security:
@@ -20491,6 +20664,7 @@ paths:
             max_weight: 10,
             weight_unit: 'kg',
           })
+      x-spree-sdk-call: client.packageTypes.create
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -20550,6 +20724,7 @@ paths:
         type: string
     get:
       summary: Get a package type
+      operationId: package_types_get
       tags:
       - Package Types
       security:
@@ -20570,6 +20745,7 @@ paths:
           })
 
           const packageType = await client.packageTypes.get('pkgtype_UkLWZg9DAJ')
+      x-spree-sdk-call: client.packageTypes.get
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -20612,6 +20788,7 @@ paths:
                 "$ref": "#/components/schemas/ErrorResponse"
     patch:
       summary: Update a package type
+      operationId: package_types_update
       tags:
       - Package Types
       security:
@@ -20634,6 +20811,7 @@ paths:
           const packageType = await client.packageTypes.update('pkgtype_UkLWZg9DAJ', {
             max_weight: 15,
           })
+      x-spree-sdk-call: client.packageTypes.update
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -20672,6 +20850,7 @@ paths:
         required: true
     delete:
       summary: Delete a package type
+      operationId: package_types_delete
       tags:
       - Package Types
       security:
@@ -20693,6 +20872,7 @@ paths:
           })
 
           await client.packageTypes.delete('pkgtype_UkLWZg9DAJ')
+      x-spree-sdk-call: client.packageTypes.delete
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -20705,6 +20885,7 @@ paths:
   "/api/v3/seller/policies":
     get:
       summary: List policies
+      operationId: policies_list
       tags:
       - Policies
       security:
@@ -20729,6 +20910,7 @@ paths:
           })
 
           const { data: policies } = await client.policies.list()
+      x-spree-sdk-call: client.policies.list
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -20826,6 +21008,7 @@ paths:
                 - meta
     post:
       summary: Create a policy
+      operationId: policies_create
       tags:
       - Policies
       security:
@@ -20852,6 +21035,7 @@ paths:
             name: 'Returns Policy',
             body: '<p>Return anything unopened within 30 days.</p>',
           })
+      x-spree-sdk-call: client.policies.create
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -20889,6 +21073,7 @@ paths:
         type: string
     get:
       summary: Get a policy
+      operationId: policies_get
       tags:
       - Policies
       security:
@@ -20907,6 +21092,7 @@ paths:
           })
 
           const policy = await client.policies.get('returns-policy')
+      x-spree-sdk-call: client.policies.get
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -20940,6 +21126,7 @@ paths:
                 "$ref": "#/components/schemas/ErrorResponse"
     patch:
       summary: Update a policy
+      operationId: policies_update
       tags:
       - Policies
       security:
@@ -20960,6 +21147,7 @@ paths:
           const policy = await client.policies.update('returns-policy', {
             body: '<p>Return anything unopened within 60 days.</p>',
           })
+      x-spree-sdk-call: client.policies.update
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -20989,6 +21177,7 @@ paths:
         required: true
     delete:
       summary: Delete a policy
+      operationId: policies_delete
       tags:
       - Policies
       security:
@@ -21007,6 +21196,7 @@ paths:
           })
 
           await client.policies.delete('returns-policy')
+      x-spree-sdk-call: client.policies.delete
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -21019,6 +21209,7 @@ paths:
   "/api/v3/seller/product_types":
     get:
       summary: List product types
+      operationId: product_types_list
       tags:
       - Product Types
       security:
@@ -21046,6 +21237,7 @@ paths:
             name_cont: 'apparel',
             sort: 'name',
           })
+      x-spree-sdk-call: client.productTypes.list
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -21137,6 +21329,7 @@ paths:
   "/api/v3/seller/product_types/{id}":
     get:
       summary: Get a product type
+      operationId: product_types_get
       tags:
       - Product Types
       security:
@@ -21154,6 +21347,7 @@ paths:
           })
 
           const productType = await client.productTypes.get('pt_UkLWZg9DAJ')
+      x-spree-sdk-call: client.productTypes.get
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -21188,6 +21382,7 @@ paths:
         type: string
     get:
       summary: List product digital assets
+      operationId: products_digital_assets_list
       tags:
       - Products
       security:
@@ -21207,6 +21402,7 @@ paths:
           })
 
           const { data: digitalAssets } = await client.products.digitalAssets.list('prod_UkLWZg9DAJ')
+      x-spree-sdk-call: client.products.digitalAssets.list
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -21309,6 +21505,7 @@ paths:
                 "$ref": "#/components/schemas/ErrorResponse"
     post:
       summary: Create a product digital asset
+      operationId: products_digital_assets_create
       tags:
       - Products
       security:
@@ -21337,6 +21534,7 @@ paths:
             authorized_clicks: 5,
             authorized_days: 30,
           })
+      x-spree-sdk-call: client.products.digitalAssets.create
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -21400,6 +21598,7 @@ paths:
         type: string
     get:
       summary: Get a product digital asset
+      operationId: products_digital_assets_get
       tags:
       - Products
       security:
@@ -21417,6 +21616,7 @@ paths:
           })
 
           const digitalAsset = await client.products.digitalAssets.get('prod_UkLWZg9DAJ', 'dig_k5nR8xLqPz')
+      x-spree-sdk-call: client.products.digitalAssets.get
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -21447,6 +21647,7 @@ paths:
                 "$ref": "#/components/schemas/DigitalAsset"
     patch:
       summary: Update a product digital asset
+      operationId: products_digital_assets_update
       tags:
       - Products
       security:
@@ -21473,6 +21674,7 @@ paths:
             'dig_k5nR8xLqPz',
             { authorized_clicks: 10, authorized_days: null },
           )
+      x-spree-sdk-call: client.products.digitalAssets.update
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -21509,6 +21711,7 @@ paths:
         required: true
     delete:
       summary: Delete a product digital asset
+      operationId: products_digital_assets_delete
       tags:
       - Products
       security:
@@ -21528,6 +21731,7 @@ paths:
           })
 
           await client.products.digitalAssets.delete('prod_UkLWZg9DAJ', 'dig_k5nR8xLqPz')
+      x-spree-sdk-call: client.products.digitalAssets.delete
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -21553,6 +21757,7 @@ paths:
         type: string
     delete:
       summary: Delete a product media file
+      operationId: products_media_delete
       tags:
       - Products
       security:
@@ -21573,6 +21778,7 @@ paths:
           })
 
           await client.products.media.delete('prod_UkLWZg9DAJ', 'media_k5nR8xLqPz')
+      x-spree-sdk-call: client.products.media.delete
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -21593,6 +21799,7 @@ paths:
   "/api/v3/seller/products":
     get:
       summary: List products
+      operationId: products_list
       tags:
       - Products
       security:
@@ -21620,6 +21827,7 @@ paths:
             sort: '-created_at',
             limit: 25,
           })
+      x-spree-sdk-call: client.products.list
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -21871,6 +22079,7 @@ paths:
                 - meta
     post:
       summary: Create a product
+      operationId: products_create
       tags:
       - Products
       security:
@@ -21901,6 +22110,7 @@ paths:
             description: '<p>Stoneware, glazed by hand.</p>',
             prices: [{ currency: 'USD', amount: '24.00' }],
           })
+      x-spree-sdk-call: client.products.create
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -21981,6 +22191,7 @@ paths:
         type: string
     get:
       summary: Get a product
+      operationId: products_get
       tags:
       - Products
       security:
@@ -22003,6 +22214,7 @@ paths:
           })
 
           const product = await client.products.get('prod_UkLWZg9DAJ', 'variants,media')
+      x-spree-sdk-call: client.products.get
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -22076,6 +22288,7 @@ paths:
                 "$ref": "#/components/schemas/ErrorResponse"
     patch:
       summary: Update a product
+      operationId: products_update
       tags:
       - Products
       security:
@@ -22096,6 +22309,7 @@ paths:
           const product = await client.products.update('prod_UkLWZg9DAJ', {
             name: 'Hand-thrown mug, large',
           })
+      x-spree-sdk-call: client.products.update
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -22161,6 +22375,7 @@ paths:
         required: true
     delete:
       summary: Delete a product
+      operationId: products_delete
       tags:
       - Products
       security:
@@ -22179,6 +22394,7 @@ paths:
           })
 
           await client.products.delete('prod_UkLWZg9DAJ')
+      x-spree-sdk-call: client.products.delete
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -22198,6 +22414,7 @@ paths:
         type: string
     patch:
       summary: Submit a product for review
+      operationId: products_submit
       tags:
       - Products
       security:
@@ -22223,6 +22440,7 @@ paths:
           })
 
           const product = await client.products.submit('prod_UkLWZg9DAJ')
+      x-spree-sdk-call: client.products.submit
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -22321,6 +22539,7 @@ paths:
         type: string
     patch:
       summary: Move a product back to draft
+      operationId: products_draft
       tags:
       - Products
       security:
@@ -22341,6 +22560,7 @@ paths:
           })
 
           const product = await client.products.draft('prod_UkLWZg9DAJ')
+      x-spree-sdk-call: client.products.draft
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -22415,6 +22635,7 @@ paths:
         type: string
     patch:
       summary: Archive a product
+      operationId: products_archive
       tags:
       - Products
       security:
@@ -22434,6 +22655,7 @@ paths:
           })
 
           const product = await client.products.archive('prod_UkLWZg9DAJ')
+      x-spree-sdk-call: client.products.archive
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -22496,6 +22718,7 @@ paths:
   "/api/v3/seller/products/bulk_submit":
     post:
       summary: Submit products for review
+      operationId: products_bulk_submit
       tags:
       - Products
       security:
@@ -22520,6 +22743,7 @@ paths:
           const result = await client.products.bulkSubmit({
             ids: ['prod_UkLWZg9DAJ', 'prod_9XbR2kQwLm'],
           })
+      x-spree-sdk-call: client.products.bulkSubmit
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -22544,6 +22768,7 @@ paths:
   "/api/v3/seller/products/bulk_status_update":
     post:
       summary: Change the status of products
+      operationId: products_bulk_status_update
       tags:
       - Products
       security:
@@ -22567,6 +22792,7 @@ paths:
             ids: ['prod_UkLWZg9DAJ', 'prod_9XbR2kQwLm'],
             status: 'archived',
           })
+      x-spree-sdk-call: client.products.bulkStatusUpdate
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -22591,6 +22817,7 @@ paths:
   "/api/v3/seller/products/bulk_destroy":
     delete:
       summary: Delete products
+      operationId: products_bulk_destroy
       tags:
       - Products
       security:
@@ -22615,6 +22842,7 @@ paths:
           const result = await client.products.bulkDestroy({
             ids: ['prod_UkLWZg9DAJ', 'prod_9XbR2kQwLm'],
           })
+      x-spree-sdk-call: client.products.bulkDestroy
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -22639,6 +22867,7 @@ paths:
   "/api/v3/seller/profile":
     get:
       summary: Get profile
+      operationId: profile_get
       tags:
       - Profile
       security:
@@ -22662,6 +22891,7 @@ paths:
           })
 
           const profile = await client.profile.get()
+      x-spree-sdk-call: client.profile.get
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -22716,6 +22946,7 @@ paths:
                 "$ref": "#/components/schemas/ErrorResponse"
     patch:
       summary: Update profile
+      operationId: profile_update
       tags:
       - Profile
       security:
@@ -22752,6 +22983,7 @@ paths:
             contact_email: 'hello@acme.example',
             legal_name: 'Acme Outfitters Ltd',
           })
+      x-spree-sdk-call: client.profile.update
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -22823,6 +23055,7 @@ paths:
         type: string
     get:
       summary: List returns
+      operationId: orders_returns_list
       tags:
       - Returns
       security:
@@ -22846,6 +23079,7 @@ paths:
           })
 
           const { data: returns } = await client.orders.returns.list('or_UkLWZg9DAJ')
+      x-spree-sdk-call: client.orders.returns.list
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -22934,6 +23168,7 @@ paths:
                 - data
     post:
       summary: Open a return
+      operationId: orders_returns_create
       tags:
       - Returns
       security:
@@ -22961,6 +23196,7 @@ paths:
             items: [{ fulfillment_item_id: 'fi_UkLWZg9DAJ', quantity: 1 }],
             reason_id: 'rar_UkLWZg9DAJ',
           })
+      x-spree-sdk-call: client.orders.returns.create
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -23020,6 +23256,7 @@ paths:
         type: string
     get:
       summary: Show a return
+      operationId: orders_returns_get
       tags:
       - Returns
       security:
@@ -23039,6 +23276,7 @@ paths:
           })
 
           const orderReturn = await client.orders.returns.get('or_UkLWZg9DAJ', 'ret_UkLWZg9DAJ')
+      x-spree-sdk-call: client.orders.returns.get
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -23082,6 +23320,7 @@ paths:
         type: string
     patch:
       summary: Approve a return
+      operationId: orders_returns_approve
       tags:
       - Returns
       security:
@@ -23100,6 +23339,7 @@ paths:
           })
 
           const orderReturn = await client.orders.returns.approve('or_UkLWZg9DAJ', 'ret_UkLWZg9DAJ')
+      x-spree-sdk-call: client.orders.returns.approve
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -23143,6 +23383,7 @@ paths:
         type: string
     patch:
       summary: Receive a return
+      operationId: orders_returns_receive
       tags:
       - Returns
       security:
@@ -23166,6 +23407,7 @@ paths:
           const orderReturn = await client.orders.returns.receive('or_UkLWZg9DAJ', 'ret_UkLWZg9DAJ', {
             items: [{ return_line_item_id: 'rli_UkLWZg9DAJ', quantity: 1, resellable: true }],
           })
+      x-spree-sdk-call: client.orders.returns.receive
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -23214,6 +23456,7 @@ paths:
         type: string
     patch:
       summary: Refund a return
+      operationId: orders_returns_refund
       tags:
       - Returns
       security:
@@ -23240,6 +23483,7 @@ paths:
           const orderReturn = await client.orders.returns.refund('or_UkLWZg9DAJ', 'ret_UkLWZg9DAJ', {
             refund_method: 'original_payment',
           })
+      x-spree-sdk-call: client.orders.returns.refund
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -23296,6 +23540,7 @@ paths:
         type: string
     patch:
       summary: Cancel a return
+      operationId: orders_returns_cancel
       tags:
       - Returns
       security:
@@ -23316,6 +23561,7 @@ paths:
           const orderReturn = await client.orders.returns.cancel('or_UkLWZg9DAJ', 'ret_UkLWZg9DAJ', {
             reason: 'Customer decided to keep the goods',
           })
+      x-spree-sdk-call: client.orders.returns.cancel
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -23353,6 +23599,7 @@ paths:
   "/api/v3/seller/return_reasons":
     get:
       summary: List return reasons
+      operationId: return_reasons_list
       tags:
       - Returns
       security:
@@ -23375,6 +23622,7 @@ paths:
           })
 
           const { data: reasons } = await client.returnReasons.list()
+      x-spree-sdk-call: client.returnReasons.list
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -23446,6 +23694,7 @@ paths:
   "/api/v3/seller/stock_locations":
     get:
       summary: List stock locations
+      operationId: stock_locations_list
       tags:
       - Stock Locations
       security:
@@ -23468,6 +23717,7 @@ paths:
           })
 
           const { data: stockLocations } = await client.stockLocations.list()
+      x-spree-sdk-call: client.stockLocations.list
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -23602,6 +23852,7 @@ paths:
                 - meta
     post:
       summary: Create a stock location
+      operationId: stock_locations_create
       tags:
       - Stock Locations
       security:
@@ -23631,6 +23882,7 @@ paths:
             city: 'Brooklyn',
             zipcode: '11201',
           })
+      x-spree-sdk-call: client.stockLocations.create
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -23700,6 +23952,7 @@ paths:
         type: string
     get:
       summary: Get a stock location
+      operationId: stock_locations_get
       tags:
       - Stock Locations
       security:
@@ -23720,6 +23973,7 @@ paths:
           })
 
           const stockLocation = await client.stockLocations.get('sloc_UkLWZg9DAJ')
+      x-spree-sdk-call: client.stockLocations.get
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -23772,6 +24026,7 @@ paths:
                 "$ref": "#/components/schemas/ErrorResponse"
     patch:
       summary: Update a stock location
+      operationId: stock_locations_update
       tags:
       - Stock Locations
       security:
@@ -23798,6 +24053,7 @@ paths:
             returns_enabled: true,
             phone: '+1 718 555 0100',
           })
+      x-spree-sdk-call: client.stockLocations.update
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -23847,6 +24103,7 @@ paths:
   "/api/v3/seller/tax_identifiers":
     get:
       summary: List tax registrations
+      operationId: tax_identifiers_list
       tags:
       - Tax Identifiers
       security:
@@ -23872,6 +24129,7 @@ paths:
           })
 
           const { data: taxIdentifiers } = await client.taxIdentifiers.list()
+      x-spree-sdk-call: client.taxIdentifiers.list
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -23943,6 +24201,7 @@ paths:
                 - meta
     post:
       summary: Add a tax registration
+      operationId: tax_identifiers_create
       tags:
       - Tax Identifiers
       security:
@@ -23971,6 +24230,7 @@ paths:
             kind: 'eu_vat',
             value: 'DE123456789',
           })
+      x-spree-sdk-call: client.taxIdentifiers.create
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -24016,6 +24276,7 @@ paths:
         type: string
     patch:
       summary: Correct a tax registration
+      operationId: tax_identifiers_update
       tags:
       - Tax Identifiers
       security:
@@ -24038,6 +24299,7 @@ paths:
           const taxIdentifier = await client.taxIdentifiers.update('txi_xxx', {
             value: 'DE987654321',
           })
+      x-spree-sdk-call: client.taxIdentifiers.update
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -24065,6 +24327,7 @@ paths:
         required: true
     delete:
       summary: Remove a tax registration
+      operationId: tax_identifiers_delete
       tags:
       - Tax Identifiers
       security:
@@ -24082,6 +24345,7 @@ paths:
           })
 
           await client.taxIdentifiers.delete('txi_xxx')
+      x-spree-sdk-call: client.taxIdentifiers.delete
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -24100,6 +24364,7 @@ paths:
         type: string
     post:
       summary: Re-check a registration against its registry
+      operationId: tax_identifiers_validate
       tags:
       - Tax Identifiers
       security:
@@ -24123,6 +24388,7 @@ paths:
           })
 
           const taxIdentifier = await client.taxIdentifiers.validate('txi_xxx')
+      x-spree-sdk-call: client.taxIdentifiers.validate
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -24142,6 +24408,7 @@ paths:
   "/api/v3/seller/invitations":
     get:
       summary: List pending invitations
+      operationId: invitations_list
       tags:
       - Team
       security:
@@ -24167,6 +24434,7 @@ paths:
           })
 
           const { data: invitations } = await client.invitations.list()
+      x-spree-sdk-call: client.invitations.list
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -24209,6 +24477,7 @@ paths:
         type: string
     get:
       summary: Get an invitation acceptance link
+      operationId: invitations_acceptance_link_get
       tags:
       - Team
       security:
@@ -24230,6 +24499,7 @@ paths:
           })
 
           const link = await client.invitations.acceptanceLink('inv_xxx')
+      x-spree-sdk-call: client.invitations.acceptanceLink
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -24256,6 +24526,7 @@ paths:
         type: string
     patch:
       summary: Resend an invitation
+      operationId: invitations_resend
       tags:
       - Team
       security:
@@ -24280,6 +24551,7 @@ paths:
           })
 
           const invitation = await client.invitations.resend('inv_xxx')
+      x-spree-sdk-call: client.invitations.resend
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -24335,6 +24607,7 @@ paths:
         type: string
     delete:
       summary: Revoke an invitation
+      operationId: invitations_delete
       tags:
       - Team
       security:
@@ -24353,6 +24626,7 @@ paths:
           })
 
           await client.invitations.delete('inv_xxx')
+      x-spree-sdk-call: client.invitations.delete
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -24375,6 +24649,7 @@ paths:
   "/api/v3/seller/team":
     get:
       summary: List team members
+      operationId: team_list
       tags:
       - Team
       security:
@@ -24397,6 +24672,7 @@ paths:
           })
 
           const { data: members } = await client.team.list()
+      x-spree-sdk-call: client.team.list
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -24428,6 +24704,7 @@ paths:
                 - data
     post:
       summary: Invite a team member
+      operationId: team_create
       tags:
       - Team
       security:
@@ -24457,6 +24734,7 @@ paths:
           const invitation = await client.team.invite({
             email: 'colleague@example.com',
           })
+      x-spree-sdk-call: client.team.invite
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -24511,6 +24789,7 @@ paths:
         type: string
     delete:
       summary: Remove a team member
+      operationId: team_delete
       tags:
       - Team
       security:
@@ -24534,6 +24813,7 @@ paths:
           })
 
           await client.team.delete('adm_xxx')
+      x-spree-sdk-call: client.team.delete
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -24569,6 +24849,14 @@ servers:
   variables:
     defaultHost:
       default: localhost:3000
+- url: https://{store_domain}
+  variables:
+    store_domain:
+      default: your-store.com
+      description: The domain your Spree API is served from
+externalDocs:
+  description: Guides and concepts
+  url: https://spreecommerce.org/docs/api-reference/seller-api/introduction
 tags:
 - name: Authentication
   description: Seller sign-in, token refresh, logout, and invitation acceptance

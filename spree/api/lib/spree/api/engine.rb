@@ -6,6 +6,7 @@ require_relative 'admin_document'
 require_relative 'agent_write_schemas'
 require_relative 'agent_resource_map'
 require_relative 'agent_membership_map'
+require_relative 'openapi/operation_ids'
 require_relative 'agent_operations'
 require_relative 'oauth'
 
