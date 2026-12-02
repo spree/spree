@@ -28,7 +28,7 @@ module Spree
 
           # @return [ActiveRecord::Relation<Spree::Variant>]
           def storefront_variants
-            Spree::Variant.for_products(storefront_products)
+            Spree::Variant.for_products(storefront_products).listed
           end
         end
       end

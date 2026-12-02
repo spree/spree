@@ -34,6 +34,25 @@ RSpec.describe 'Spree::Variants write workflows' do
       expect(variant.stock_levels.find_by(stock_location: stock_location).count_on_hand).to eq(7)
     end
 
+    # An offer goes on sale through Propose and Approve, which record who
+    # decided, so a status in the payload cannot skip them.
+    it 'creates a seller offer as a draft whatever status it is given' do
+      seller = create(:seller, :approved, store: store)
+      master = create(:product, store: store, seller: nil)
+
+      result = described_class.call(product: master, attributes: { sku: 'OFFER-1', seller_id: seller.id, status: 'active' })
+
+      expect(result).to be_success
+      expect(result.value).to be_offer
+      expect(result.value).to be_draft
+    end
+
+    it 'keeps the status of a first-party row' do
+      result = described_class.call(product: product, attributes: { sku: 'OWN-1', status: 'archived' })
+
+      expect(result.value).to be_archived
+    end
+
     it 'can be vetoed before the variant is written' do
       Spree.hooks.clear!
       Spree.hooks.register('variants.create.validate') { |workflow| workflow.reject!('nope') }
@@ -47,6 +66,31 @@ RSpec.describe 'Spree::Variants write workflows' do
 
   describe Spree::Variants::Update do
     let(:variant) { create(:variant, product: product) }
+
+    it 'takes an on-sale row handed to a seller off sale until it is reviewed' do
+      seller = create(:seller, :approved, store: store)
+      master = create(:product, store: store, seller: nil)
+      row = create(:variant, product: master, status: 'active')
+
+      result = described_class.call(variant: row, attributes: { seller_id: seller.id })
+
+      expect(result).to be_success
+      expect(row.reload).to be_offer
+      expect(row).to be_draft
+    end
+
+    it "restarts an offer in review that changes seller, withdrawing the previous seller's review" do
+      master = create(:product, store: store, seller: nil)
+      offer = create(:variant, product: master, seller: create(:seller, :approved, store: store), status: 'draft')
+      offer.set_price('USD', 10)
+      Spree.variant_propose_workflow.call(variant: offer)
+
+      result = described_class.call(variant: offer.reload, attributes: { seller_id: create(:seller, :approved, store: store).id })
+
+      expect(result).to be_success
+      expect(offer.reload).to be_draft
+      expect(offer.latest_submission).to be_withdrawn
+    end
 
     it 'updates plain attributes' do
       result = described_class.call(variant: variant, attributes: { sku: 'CHANGED' })

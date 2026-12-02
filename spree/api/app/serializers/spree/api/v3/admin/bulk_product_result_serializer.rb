@@ -16,7 +16,9 @@ module Spree
             collection_count: [:number, 'Collections the action applied to'],
             channel_count: [:number, 'Channels the action applied to'],
             removed: [:number, 'Publications removed. Sent when unpublishing.'],
-            tag_count: [:number, 'Tags sent in the request']
+            tag_count: [:number, 'Tags sent in the request'],
+            open_to_sellers: [:boolean, 'Whether the products were opened to seller offers or closed to them. Sent by opening or closing.'],
+            skipped_seller_owned_count: [:number, 'Seller-owned products that opening or closing left alone. Sent only when there were any.']
           }.freeze
 
           typelize product_count: [:number, comment: 'Products the action applied to']

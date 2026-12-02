@@ -99,8 +99,10 @@ module Spree
             private
 
             # What the variant payload reads, loaded only when it is expanded.
+            # Publications because `purchasable` asks whether the product is
+            # on sale in the current channel.
             def variant_includes
-              [:product, :prices, :external_references,
+              [{ product: :product_publications }, :prices, :external_references,
                { stock_levels: [:stock_location, :active_stock_reservations] },
                { option_values: :option_type },
                { primary_media: [{ attachment_attachment: :blob }, { poster_attachment: :blob }] }]

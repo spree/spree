@@ -138,6 +138,7 @@ export function productToFormValues(
     // HTML back under the plain `description` param.
     description: product.description_html ?? '',
     status: (product.status as ProductFormValues['status']) ?? 'draft',
+    open_to_sellers: product.open_to_sellers ?? false,
     category_ids: product.categories?.map((category) => category.id) ?? product.category_ids ?? [],
     // Hand-picked collections only: the API reads and writes the same set,
     // and keeps memberships the collections' rules created either way.

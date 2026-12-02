@@ -21,6 +21,8 @@ module Spree
       protected
 
       def duplicate_product(product, include_images)
+        @assigned_skus = Set.new
+
         product.dup.tap do |new_product|
           new_product.translations.each do |t|
             t.name = "COPY OF #{t.name}"
@@ -47,6 +49,16 @@ module Spree
         new_variant = variant.dup
         new_variant.sku = sku_generator(variant)
         new_variant.deleted_at = nil
+        # A clone is the operator's own row, so it never carries somebody
+        # else's listing across: `dup` would copy a seller's offer wholesale,
+        # their id and delivery profile with it
+        # (docs/plans/6.0-seller-master-catalog-listings.md).
+        new_variant.seller_id = nil
+        new_variant.delivery_profile_id = nil
+        # It keeps its source's status, so a draft or archived row stays off
+        # sale. A review status belongs to offers only, so an offer awaiting
+        # or refused review comes across as a draft.
+        new_variant.status = variant.status.in?(Variant::REVIEW_STATUSES) ? 'draft' : variant.status
         new_variant.option_values = variant.option_values.map { |option_value| option_value }
         new_variant.prices = duplicate_prices(variant.prices)
         new_variant.stock_levels = duplicate_stock_levels(variant.stock_levels)
@@ -90,13 +102,19 @@ module Spree
 
         store_product_ids = Product.with_deleted.where(store_id: variant.store_id).select(:id)
         # Matched the way the SKU uniqueness check compares, without regard
-        # to case, and within the same seller scope it reads, so the name taken
-        # from the latest match is one this seller may use.
+        # to case, and within the seller scope the copy will have. A copy drops
+        # an offer's seller, so that is the product's seller, not the source's.
         sku_pattern = Variant.arel_table[:sku].matches("%#{Variant.sanitize_sql_like(variant.sku)}", '\\', false)
-        latest_match = Variant.with_deleted.for_seller(variant.resolved_seller_id).
+        latest_match = Variant.with_deleted.for_seller(variant.product.seller_id).
                        where(product_id: store_product_ids).where(sku_pattern).order(:created_at, :id).last
 
-        "COPY OF #{(latest_match || variant).sku}"
+        # Two sellers may share a SKU on one product, and both copies become
+        # first-party rows saved together, so a copy also avoids the SKUs its
+        # siblings were just given.
+        sku = "COPY OF #{(latest_match || variant).sku}"
+        sku = "COPY OF #{sku}" while @assigned_skus.include?(sku.downcase)
+        @assigned_skus << sku.downcase
+        sku
       end
 
       def duplicate_error_message(new_product)

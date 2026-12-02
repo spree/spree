@@ -35,7 +35,10 @@ export type ProductCreateParams = {
    * sole variant.
    */
   prices?: {
-    /** Omit to price in the store's currency. A seller has no currency of their own. */
+    /**
+     * Omit to price in the request's currency: the `X-Spree-Currency` header or `currency`
+     * parameter when the store supports it, otherwise the store's default currency.
+     */
     currency?: CurrencyCode
     /**
      * A canonical decimal string (`"1234.56"`: period decimal, no grouping). The API does not parse

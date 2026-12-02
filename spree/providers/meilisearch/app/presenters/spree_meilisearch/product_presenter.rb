@@ -78,7 +78,7 @@ module SpreeMeilisearch
         status: product.status,
         sku: product.sku,
         # Read as Spree::Product.in_stock reads it, so both providers agree.
-        in_stock: product.variants.any? { |variant| stocked?(variant) },
+        in_stock: product.visible_variants.any? { |variant| stocked?(variant) },
         # True when the product has an active pre-order variant, so a
         # scheduled (future-published) launch still surfaces in search.
         preorder: product.preorder?,
@@ -228,7 +228,7 @@ module SpreeMeilisearch
 
     def option_filter_variants(currency)
       @option_filter_variants ||= {}
-      @option_filter_variants[currency] ||= product.variants.reject(&:discontinued?).select do |variant|
+      @option_filter_variants[currency] ||= product.visible_variants.reject(&:discontinued?).select do |variant|
         Spree::StorePreferences.read(store, :show_products_without_price) || variant.amount_in(currency).present?
       end
     end
@@ -277,7 +277,7 @@ module SpreeMeilisearch
 
     # Use variants (matches reindex preload) instead of variants.includes
     def variant_option_values_data
-      @variant_option_values_data ||= product.variants.flat_map(&:option_values).uniq
+      @variant_option_values_data ||= product.visible_variants.flat_map(&:option_values).uniq
     end
   end
 end

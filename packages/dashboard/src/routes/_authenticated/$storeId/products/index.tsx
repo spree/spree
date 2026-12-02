@@ -33,6 +33,7 @@ import {
   LayersIcon,
   PlusIcon,
   RadioTowerIcon,
+  StoreIcon,
   TagIcon,
   TagsIcon,
   Trash2Icon,
@@ -55,7 +56,9 @@ import {
   useBulkAddProductsToChannels,
   useBulkAddProductsToCollections,
   useBulkAddProductTags,
+  useBulkCloseProductsToSellers,
   useBulkDestroyProducts,
+  useBulkOpenProductsToSellers,
   useBulkProductStatusUpdate,
   useBulkRemoveProductsFromCategories,
   useBulkRemoveProductsFromChannels,
@@ -63,6 +66,7 @@ import {
   useBulkRemoveProductTags,
   useCloneProduct,
 } from '../../../../hooks/use-products'
+import { useHasSellers } from '../../../../hooks/use-sellers'
 import { formatCustomFieldValue } from '../../../../schemas/custom-field-definition'
 import '../../../../tables/products'
 import { toastManager } from '@spree/dashboard-ui'
@@ -111,6 +115,11 @@ function ProductsPage() {
   const bulkAddTags = useBulkAddProductTags()
   const bulkRemoveTags = useBulkRemoveProductTags()
   const bulkDestroy = useBulkDestroyProducts()
+  const bulkOpenToSellers = useBulkOpenProductsToSellers()
+  const bulkCloseToSellers = useBulkCloseProductsToSellers()
+  // The marketplace bulk actions are hidden entirely on a store selling
+  // purely its own goods.
+  const hasSellers = useHasSellers()
 
   // Memo: rebuilding the array (and the row-actions render-prop) on every
   // mutation `isPending` toggle would force `<ResourceTable>` to re-render
@@ -300,8 +309,37 @@ function ProductsPage() {
       errorMessage: t('admin.pages.products.bulk.delete_failed'),
     }
 
+    // Opening the shared catalog, and closing it again. Only shown where it
+    // can mean something — a store with no sellers has nothing to open to
+    // (docs/plans/6.0-seller-master-catalog-listings.md, Decision 2).
+    const openToSellers: BulkAction<unknown> = {
+      key: 'open-to-sellers',
+      label: t('admin.products.offers.bulk_open'),
+      icon: <StoreIcon className="size-4" />,
+      subject: Subject.Product,
+      // The products actually changed: seller-owned ones are skipped.
+      run: async ({ ids }) => ({
+        count: (await bulkOpenToSellers.mutateAsync({ ids })).product_count,
+      }),
+      successMessage: t('admin.products.offers.bulk_opened'),
+      errorMessage: t('admin.products.offers.bulk_failed'),
+    }
+
+    const closeToSellers: BulkAction<unknown> = {
+      key: 'close-to-sellers',
+      label: t('admin.products.offers.bulk_close'),
+      icon: <StoreIcon className="size-4" />,
+      subject: Subject.Product,
+      run: async ({ ids }) => ({
+        count: (await bulkCloseToSellers.mutateAsync({ ids })).product_count,
+      }),
+      successMessage: t('admin.products.offers.bulk_closed'),
+      errorMessage: t('admin.products.offers.bulk_failed'),
+    }
+
     return [
       statusAction,
+      ...(hasSellers ? [openToSellers, closeToSellers] : []),
       addCategories,
       removeCategories,
       addCollections,
@@ -324,6 +362,9 @@ function ProductsPage() {
     bulkAddTags,
     bulkRemoveTags,
     bulkDestroy,
+    bulkOpenToSellers,
+    bulkCloseToSellers,
+    hasSellers,
   ])
 
   const renderRowActions = useCallback(

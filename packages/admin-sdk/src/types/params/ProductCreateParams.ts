@@ -42,6 +42,11 @@ export type ProductCreateParams = {
    * that should skip the product. Removed in 6.5.
    */
   promotionable?: boolean
+  /**
+   * Whether sellers may list their own offers against this product. Only first-party products can
+   * be opened.
+   */
+  open_to_sellers?: boolean
   tags?: string[]
   category_ids?: string[]
   /**

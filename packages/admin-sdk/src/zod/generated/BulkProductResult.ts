@@ -10,6 +10,8 @@ export const BulkProductResultSchema = z.object({
   channel_count: z.number().optional(),
   removed: z.number().optional(),
   tag_count: z.number().optional(),
+  open_to_sellers: z.boolean().optional(),
+  skipped_seller_owned_count: z.number().optional(),
 });
 
 export type BulkProductResult = z.infer<typeof BulkProductResultSchema>;

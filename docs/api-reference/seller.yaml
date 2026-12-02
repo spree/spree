@@ -108,7 +108,7 @@ paths:
                   selected_locale:
                 sellers:
                 - id: sel_UkLWZg9DAJ
-                  name: Seller 8
+                  name: Seller 11
                   status: approved
               schema:
                 "$ref": "#/components/schemas/AuthResponse"
@@ -171,7 +171,7 @@ paths:
                   selected_locale:
                 sellers:
                 - id: sel_UkLWZg9DAJ
-                  name: Seller 10
+                  name: Seller 13
                   status: approved
               schema:
                 "$ref": "#/components/schemas/AuthResponse"
@@ -293,7 +293,7 @@ paths:
                 invitee_exists: false
                 seller:
                   id: sel_UkLWZg9DAJ
-                  name: Seller 79
+                  name: Seller 82
               schema:
                 "$ref": "#/components/schemas/Invitation"
         '404':
@@ -371,7 +371,7 @@ paths:
                   selected_locale:
                 sellers:
                 - id: sel_UkLWZg9DAJ
-                  name: Seller 81
+                  name: Seller 84
                   status: approved
               schema:
                 "$ref": "#/components/schemas/AuthResponse"
@@ -495,7 +495,7 @@ paths:
                   selected_locale:
                 sellers:
                 - id: sel_UkLWZg9DAJ
-                  name: Seller 123
+                  name: Seller 141
                   status: approved
               schema:
                 "$ref": "#/components/schemas/AuthResponse"
@@ -568,8 +568,8 @@ paths:
                   selected_locale:
                 sellers:
                 - id: sel_UkLWZg9DAJ
-                  name: Seller 93
-                  slug: seller-93
+                  name: Seller 96
+                  slug: seller-96
                   status: approved
                 store:
                   id: store_UkLWZg9DAJ
@@ -869,8 +869,8 @@ paths:
                   selected_locale:
                 sellers:
                 - id: sel_UkLWZg9DAJ
-                  name: Seller 95
-                  slug: seller-95
+                  name: Seller 98
+                  slug: seller-98
                   status: approved
                 store:
                   id: store_UkLWZg9DAJ
@@ -12976,7 +12976,7 @@ paths:
                 data:
                 - id: dm_UkLWZg9DAJ
                   name: My courier
-                  code: UPS_GROUND_130
+                  code: UPS_GROUND_136
                   estimated_transit_business_days_min:
                   estimated_transit_business_days_max:
                   digital: false
@@ -12999,7 +12999,7 @@ paths:
                       currency: USD
                 - id: dm_gbHJdmfrXB
                   name: Marketplace post
-                  code: UPS_GROUND_131
+                  code: UPS_GROUND_137
                   estimated_transit_business_days_min:
                   estimated_transit_business_days_max:
                   digital: false
@@ -13168,7 +13168,7 @@ paths:
               example:
                 id: dm_UkLWZg9DAJ
                 name: My courier
-                code: UPS_GROUND_136
+                code: UPS_GROUND_142
                 estimated_transit_business_days_min:
                 estimated_transit_business_days_max:
                 digital: false
@@ -13225,7 +13225,7 @@ paths:
               example:
                 id: dm_UkLWZg9DAJ
                 name: My express courier
-                code: UPS_GROUND_138
+                code: UPS_GROUND_144
                 estimated_transit_business_days_min:
                 estimated_transit_business_days_max:
                 digital: false
@@ -15183,7 +15183,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   fulfillment_type: shipping
-                  delivery_method_name: UPS Ground 141
+                  delivery_method_name: UPS Ground 147
                   stock_location_name: Vernie Lehner
                   stock_location_id: sloc_UkLWZg9DAJ
                   fulfillment_items:
@@ -15191,13 +15191,13 @@ paths:
                     quantity: 1
                     line_item_id: li_UkLWZg9DAJ
                     variant_id: variant_UkLWZg9DAJ
-                    name: Product 2869315
-                    sku: SKU-374
+                    name: Product 2989315
+                    sku: SKU-391
                     options_text: ''
                   selected_delivery_rate_id: dr_gbHJdmfrXB
                   delivery_rates:
                   - id: dr_gbHJdmfrXB
-                    name: UPS Ground 141
+                    name: UPS Ground 147
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -15306,7 +15306,7 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 fulfillment_type: shipping
-                delivery_method_name: UPS Ground 142
+                delivery_method_name: UPS Ground 148
                 stock_location_name: Mirta Herman
                 stock_location_id: sloc_UkLWZg9DAJ
                 fulfillment_items:
@@ -15314,13 +15314,13 @@ paths:
                   quantity: 1
                   line_item_id: li_UkLWZg9DAJ
                   variant_id: variant_UkLWZg9DAJ
-                  name: Product 287961
-                  sku: SKU-375
+                  name: Product 299961
+                  sku: SKU-392
                   options_text: ''
                 selected_delivery_rate_id: dr_gbHJdmfrXB
                 delivery_rates:
                 - id: dr_gbHJdmfrXB
-                  name: UPS Ground 142
+                  name: UPS Ground 148
                   selected: true
                   cost: '10.00'
                   total: '10.00'
@@ -15404,7 +15404,7 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 fulfillment_type: shipping
-                delivery_method_name: UPS Ground 143
+                delivery_method_name: UPS Ground 149
                 stock_location_name: Melony Block
                 stock_location_id: sloc_UkLWZg9DAJ
                 fulfillment_items:
@@ -15412,13 +15412,13 @@ paths:
                   quantity: 1
                   line_item_id: li_UkLWZg9DAJ
                   variant_id: variant_UkLWZg9DAJ
-                  name: Product 2882065
-                  sku: SKU-376
+                  name: Product 3002065
+                  sku: SKU-393
                   options_text: ''
                 selected_delivery_rate_id: dr_gbHJdmfrXB
                 delivery_rates:
                 - id: dr_gbHJdmfrXB
-                  name: UPS Ground 143
+                  name: UPS Ground 149
                   selected: true
                   cost: '10.00'
                   total: '10.00'
@@ -15490,7 +15490,7 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 fulfillment_type: shipping
-                delivery_method_name: UPS Ground 144
+                delivery_method_name: UPS Ground 150
                 stock_location_name: Eugena Schultz
                 stock_location_id: sloc_UkLWZg9DAJ
                 fulfillment_items:
@@ -15498,13 +15498,13 @@ paths:
                   quantity: 1
                   line_item_id: li_UkLWZg9DAJ
                   variant_id: variant_UkLWZg9DAJ
-                  name: Product 2893170
-                  sku: SKU-377
+                  name: Product 3013170
+                  sku: SKU-394
                   options_text: ''
                 selected_delivery_rate_id: dr_gbHJdmfrXB
                 delivery_rates:
                 - id: dr_gbHJdmfrXB
-                  name: UPS Ground 144
+                  name: UPS Ground 150
                   selected: true
                   cost: '10.00'
                   total: '10.00'
@@ -15590,7 +15590,7 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 fulfillment_type: shipping
-                delivery_method_name: UPS Ground 145
+                delivery_method_name: UPS Ground 151
                 stock_location_name: Karyn Moore
                 stock_location_id: sloc_UkLWZg9DAJ
                 fulfillment_items:
@@ -15598,13 +15598,13 @@ paths:
                   quantity: 1
                   line_item_id: li_UkLWZg9DAJ
                   variant_id: variant_UkLWZg9DAJ
-                  name: Product 2907276
-                  sku: SKU-378
+                  name: Product 3027276
+                  sku: SKU-395
                   options_text: ''
                 selected_delivery_rate_id: dr_gbHJdmfrXB
                 delivery_rates:
                 - id: dr_gbHJdmfrXB
-                  name: UPS Ground 145
+                  name: UPS Ground 151
                   selected: true
                   cost: '10.00'
                   total: '10.00'
@@ -15693,7 +15693,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   fulfillment_type: shipping
-                  delivery_method_name: UPS Ground 146
+                  delivery_method_name: UPS Ground 152
                   stock_location_name: Fred Hand
                   stock_location_id: sloc_UkLWZg9DAJ
                   fulfillment_items:
@@ -15701,13 +15701,13 @@ paths:
                     quantity: 1
                     line_item_id: li_gbHJdmfrXB
                     variant_id: variant_gbHJdmfrXB
-                    name: Product 2921765
-                    sku: SKU-380
+                    name: Product 3041765
+                    sku: SKU-397
                     options_text: ''
                   selected_delivery_rate_id: dr_EfhxLZ9ck8
                   delivery_rates:
                   - id: dr_EfhxLZ9ck8
-                    name: UPS Ground 146
+                    name: UPS Ground 152
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -15739,7 +15739,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   fulfillment_type: shipping
-                  delivery_method_name: UPS Ground 146
+                  delivery_method_name: UPS Ground 152
                   stock_location_name: Fred Hand
                   stock_location_id: sloc_UkLWZg9DAJ
                   fulfillment_items:
@@ -15747,13 +15747,13 @@ paths:
                     quantity: 1
                     line_item_id: li_UkLWZg9DAJ
                     variant_id: variant_UkLWZg9DAJ
-                    name: Product 2913520
-                    sku: SKU-379
+                    name: Product 3033520
+                    sku: SKU-396
                     options_text: ''
                   selected_delivery_rate_id: dr_VqXmZF31wY
                   delivery_rates:
                   - id: dr_VqXmZF31wY
-                    name: UPS Ground 146
+                    name: UPS Ground 152
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -18415,6 +18415,1201 @@ paths:
                 required:
                 - data
                 - meta
+  "/api/v3/seller/master_products":
+    get:
+      summary: List the marketplace catalog
+      tags:
+      - Offers
+      security:
+      - bearer_auth: []
+      description: |
+        The marketplace's own products a seller may list an offer against.
+
+        Read only, and only the products the operator has opened to sellers —
+        a product is closed until they say otherwise. Serialized exactly as
+        the storefront sees it, so a seller compares the offers already on a
+        product without seeing a rival's costs or warehouses.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Seller SDK
+        source: |-
+          import { createSellerClient } from '@spree/seller-sdk'
+
+          const client = createSellerClient({
+            baseUrl: 'https://your-store.com',
+            jwtToken: 'eyJhbGciOi...',
+            sellerId: 'sel_UkLWZg9DAJ',
+          })
+
+          const { data: products, meta } = await client.masterProducts.list({
+            sort: 'name',
+            limit: 25,
+          })
+      parameters:
+      - name: X-Spree-Seller-Id
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        description: Page number
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        required: false
+        description: Records per page (max 100)
+        schema:
+          type: integer
+      - name: sort
+        in: query
+        required: false
+        description: Sort field; prefix with `-` for descending
+        schema:
+          type: string
+      responses:
+        '200':
+          description: catalog listed
+          content:
+            application/json:
+              example:
+                data:
+                - id: prod_UkLWZg9DAJ
+                  name: Shared Lamp
+                  slug: shared-lamp
+                  meta_title:
+                  meta_description:
+                  meta_keywords:
+                  variant_count: 1
+                  available_on:
+                  preorder_ships_at:
+                  purchasable: true
+                  preorder: false
+                  in_stock: false
+                  backorderable: true
+                  available: true
+                  description: Iste temporibus esse veniam et consectetur dolore.
+                    Fuga harum architecto necessitatibus molestiae iusto cumque. Eius
+                    numquam quaerat velit ducimus atque.
+                  description_html: Iste temporibus esse veniam et consectetur dolore.
+                    Fuga harum architecto necessitatibus molestiae iusto cumque. Eius
+                    numquam quaerat velit ducimus atque.
+                  default_variant_id: variant_UkLWZg9DAJ
+                  buy_box_variant_id: variant_UkLWZg9DAJ
+                  thumbnail_url:
+                  tags: []
+                  price:
+                    id: price_UkLWZg9DAJ
+                    currency: USD
+                    amount: '19.99'
+                    compare_at_amount:
+                    amount_in_cents: 1999
+                    compare_at_amount_in_cents:
+                    display_amount: "$19.99"
+                    display_compare_at_amount:
+                    price_list_id:
+                  original_price:
+                  seller_id:
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 1
+                  pages: 1
+                  from: 1
+                  to: 1
+                  in: 1
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/MasterProduct"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
+  "/api/v3/seller/master_products/{id}":
+    get:
+      summary: Get a catalog product
+      tags:
+      - Offers
+      security:
+      - bearer_auth: []
+      description: |
+        One product the marketplace has opened to sellers, serialized as the
+        storefront sees it.
+
+        Expand `option_types.option_values` for the axes an offer must name a
+        value on, and `variants` for the offers already listed. A product that
+        is closed, inactive or owned by a seller answers 404.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Seller SDK
+        source: |-
+          import { createSellerClient } from '@spree/seller-sdk'
+
+          const client = createSellerClient({
+            baseUrl: 'https://your-store.com',
+            jwtToken: 'eyJhbGciOi...',
+            sellerId: 'sel_UkLWZg9DAJ',
+          })
+
+          const product = await client.masterProducts.get('prod_UkLWZg9DAJ', 'option_types.option_values')
+      parameters:
+      - name: X-Spree-Seller-Id
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        description: Master product ID
+        schema:
+          type: string
+      - name: expand
+        in: query
+        required: false
+        description: Comma-separated associations to include, e.g. `option_types.option_values,variants`
+        schema:
+          type: string
+      responses:
+        '200':
+          description: catalog product returned
+          content:
+            application/json:
+              example:
+                id: prod_UkLWZg9DAJ
+                name: Shared Lamp
+                slug: shared-lamp
+                meta_title:
+                meta_description:
+                meta_keywords:
+                variant_count: 1
+                available_on:
+                preorder_ships_at:
+                purchasable: true
+                preorder: false
+                in_stock: false
+                backorderable: true
+                available: true
+                description: Quisquam impedit similique veritatis itaque. Id ab nisi
+                  ratione ad porro maxime. Corporis natus recusandae consequatur delectus
+                  ea. Consectetur ratione fuga voluptatibus omnis est molestias. Harum
+                  iste quasi nihil deleniti occaecati reiciendis delectus. Dignissimos
+                  quaerat accusamus ab earum officiis. Dolorem nulla eum deserunt
+                  consequatur distinctio eaque. Magni unde ullam porro aliquam reprehenderit.
+                  Consequatur libero amet assumenda dolorem. Alias minus illum atque
+                  occaecati fugit veniam. Tempore est at repellat molestias. Explicabo
+                  atque enim harum deleniti fuga amet sapiente quasi. Neque optio
+                  blanditiis maxime tempore recusandae repudiandae at qui. Porro omnis
+                  commodi ut fugit odit veritatis. Ea eligendi voluptatum iste saepe.
+                  In cumque totam quisquam voluptas pariatur dolor vero.
+                description_html: |-
+                  Quisquam impedit similique veritatis itaque. Id ab nisi ratione ad porro maxime. Corporis natus recusandae consequatur delectus ea.
+                  Consectetur ratione fuga voluptatibus omnis est molestias. Harum iste quasi nihil deleniti occaecati reiciendis delectus. Dignissimos quaerat accusamus ab earum officiis. Dolorem nulla eum deserunt consequatur distinctio eaque. Magni unde ullam porro aliquam reprehenderit.
+                  Consequatur libero amet assumenda dolorem. Alias minus illum atque occaecati fugit veniam. Tempore est at repellat molestias. Explicabo atque enim harum deleniti fuga amet sapiente quasi.
+                  Neque optio blanditiis maxime tempore recusandae repudiandae at qui. Porro omnis commodi ut fugit odit veritatis. Ea eligendi voluptatum iste saepe. In cumque totam quisquam voluptas pariatur dolor vero.
+                default_variant_id: variant_UkLWZg9DAJ
+                buy_box_variant_id: variant_UkLWZg9DAJ
+                thumbnail_url:
+                tags: []
+                price:
+                  id: price_UkLWZg9DAJ
+                  currency: USD
+                  amount: '19.99'
+                  compare_at_amount:
+                  amount_in_cents: 1999
+                  compare_at_amount_in_cents:
+                  display_amount: "$19.99"
+                  display_compare_at_amount:
+                  price_list_id:
+                original_price:
+                seller_id:
+                option_types: []
+              schema:
+                "$ref": "#/components/schemas/MasterProduct"
+        '404':
+          description: product not open to sellers
+          content:
+            application/json:
+              example:
+                error:
+                  code: record_not_found
+                  message: Product not found
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+  "/api/v3/seller/master_products/{master_product_id}/variants":
+    get:
+      summary: List your offers on a product
+      tags:
+      - Offers
+      security:
+      - bearer_auth: []
+      description: |
+        This seller's own offers on one of the marketplace's products. A
+        rival's offer on the same product is never listed.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Seller SDK
+        source: |-
+          import { createSellerClient } from '@spree/seller-sdk'
+
+          const client = createSellerClient({
+            baseUrl: 'https://your-store.com',
+            jwtToken: 'eyJhbGciOi...',
+            sellerId: 'sel_UkLWZg9DAJ',
+          })
+
+          const { data: offers, meta } = await client.variants.listFor('prod_UkLWZg9DAJ', {
+            limit: 25,
+          })
+      parameters:
+      - name: X-Spree-Seller-Id
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: master_product_id
+        in: path
+        required: true
+        description: Master product ID
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        description: Page number
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        required: false
+        description: Records per page (max 100)
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: offers listed
+          content:
+            application/json:
+              example:
+                data:
+                - id: variant_gbHJdmfrXB
+                  product_id: prod_UkLWZg9DAJ
+                  sku: OFFER-1
+                  options_text: 'Size: S'
+                  track_inventory: true
+                  media_count: 0
+                  preorder_ships_at:
+                  thumbnail_url:
+                  purchasable: false
+                  in_stock: false
+                  backorderable: true
+                  preorder: false
+                  weight: 149.57
+                  height: 141.45
+                  width: 3.74
+                  depth: 67.55
+                  weight_unit: lb
+                  dimensions_unit: in
+                  minimum_order_quantity:
+                  order_multiple:
+                  purchase_unit:
+                  units_per_carton:
+                  price:
+                    id: price_gbHJdmfrXB
+                    currency: USD
+                    amount: '9.99'
+                    compare_at_amount:
+                    price_list_id:
+                  original_price:
+                  seller_id: sel_UkLWZg9DAJ
+                  option_values:
+                  - id: optval_UkLWZg9DAJ
+                    option_type_id: opt_UkLWZg9DAJ
+                    name: size-95
+                    label: S
+                    position: 1
+                    color_code:
+                    option_type_name: foo-size-105
+                    option_type_label: Size
+                    image_url:
+                  status: draft
+                  metadata: {}
+                  position: 2
+                  cost_currency: USD
+                  barcode:
+                  backorder_limit:
+                  hs_code:
+                  country_of_origin:
+                  customs_description:
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
+                  cost_price: '17.00'
+                  preorderable: false
+                  delivery_profile_id:
+                  available_stock: 0
+                  total_on_hand: 0
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 1
+                  pages: 1
+                  from: 1
+                  to: 1
+                  in: 1
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/Variant"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
+    post:
+      summary: List an offer
+      tags:
+      - Offers
+      security:
+      - bearer_auth: []
+      description: |
+        Lists this seller's own offer against one of the marketplace's
+        products.
+
+        The offer opens as a draft: putting it on sale is the marketplace's
+        decision, asked for with `submit`. Name a value for every option type
+        the product is sold by, chosen from the values that option type
+        already defines. A stock level naming a warehouse that is not this
+        seller's is refused with a 404, and no offer is created.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Seller SDK
+        source: |-
+          import { createSellerClient } from '@spree/seller-sdk'
+
+          const client = createSellerClient({
+            baseUrl: 'https://your-store.com',
+            jwtToken: 'eyJhbGciOi...',
+            sellerId: 'sel_UkLWZg9DAJ',
+          })
+
+          const offer = await client.variants.create('prod_UkLWZg9DAJ', {
+            sku: 'MUG-USED-01',
+            options: [{ name: 'condition', value: 'used' }],
+            prices: [{ currency: 'USD', amount: '18.00' }],
+            stock_levels: [{ stock_location_id: 'sloc_UkLWZg9DAJ', count_on_hand: 4 }],
+          })
+      parameters:
+      - name: X-Spree-Seller-Id
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: master_product_id
+        in: path
+        required: true
+        description: Master product ID
+        schema:
+          type: string
+      responses:
+        '201':
+          description: offer listed
+          content:
+            application/json:
+              example:
+                id: variant_EfhxLZ9ck8
+                product_id: prod_UkLWZg9DAJ
+                sku: OFFER-NEW
+                options_text: ''
+                track_inventory: true
+                media_count: 0
+                preorder_ships_at:
+                thumbnail_url:
+                purchasable: false
+                in_stock: true
+                backorderable: false
+                preorder: false
+                weight: 0.0
+                height:
+                width:
+                depth:
+                weight_unit: lb
+                dimensions_unit: in
+                minimum_order_quantity:
+                order_multiple:
+                purchase_unit:
+                units_per_carton:
+                price:
+                  id: price_EfhxLZ9ck8
+                  currency: USD
+                  amount: '12.50'
+                  compare_at_amount:
+                  price_list_id:
+                original_price:
+                seller_id: sel_UkLWZg9DAJ
+                option_values: []
+                status: draft
+                metadata: {}
+                position: 3
+                cost_currency: USD
+                barcode:
+                backorder_limit:
+                hs_code:
+                country_of_origin:
+                customs_description:
+                created_at: '2026-01-15T12:00:00.000Z'
+                updated_at: '2026-01-15T12:00:00.000Z'
+                cost_price:
+                preorderable: false
+                delivery_profile_id:
+                available_stock: 4
+                total_on_hand: 4
+              schema:
+                "$ref": "#/components/schemas/Variant"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/OfferCreateParams"
+        required: true
+  "/api/v3/seller/variants":
+    get:
+      summary: List your offers
+      tags:
+      - Offers
+      security:
+      - bearer_auth: []
+      description: |
+        Every offer this seller holds, across the marketplace's catalog.
+
+        Rooted in the seller, so another seller's offer on the same product is
+        never listed and its id answers 404. Expand `product` to name what
+        each offer sits on.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Seller SDK
+        source: |-
+          import { createSellerClient } from '@spree/seller-sdk'
+
+          const client = createSellerClient({
+            baseUrl: 'https://your-store.com',
+            jwtToken: 'eyJhbGciOi...',
+            sellerId: 'sel_UkLWZg9DAJ',
+          })
+
+          const { data: offers, meta } = await client.variants.list({
+            sort: '-created_at',
+            limit: 25,
+          })
+      parameters:
+      - name: X-Spree-Seller-Id
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        description: Page number
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        required: false
+        description: Records per page (max 100)
+        schema:
+          type: integer
+      - name: sort
+        in: query
+        required: false
+        description: Sort field; prefix with `-` for descending
+        schema:
+          type: string
+      - name: expand
+        in: query
+        required: false
+        description: Comma-separated associations to include, e.g. `product`
+        schema:
+          type: string
+      responses:
+        '200':
+          description: offers listed
+          content:
+            application/json:
+              example:
+                data:
+                - id: variant_gbHJdmfrXB
+                  product_id: prod_UkLWZg9DAJ
+                  sku: OFFER-1
+                  options_text: 'Size: S'
+                  track_inventory: true
+                  media_count: 0
+                  preorder_ships_at:
+                  thumbnail_url:
+                  purchasable: false
+                  in_stock: false
+                  backorderable: true
+                  preorder: false
+                  weight: 8.17
+                  height: 129.59
+                  width: 69.54
+                  depth: 133.26
+                  weight_unit: lb
+                  dimensions_unit: in
+                  minimum_order_quantity:
+                  order_multiple:
+                  purchase_unit:
+                  units_per_carton:
+                  price:
+                    id: price_gbHJdmfrXB
+                    currency: USD
+                    amount: '9.99'
+                    compare_at_amount:
+                    price_list_id:
+                  original_price:
+                  seller_id: sel_UkLWZg9DAJ
+                  option_values:
+                  - id: optval_UkLWZg9DAJ
+                    option_type_id: opt_UkLWZg9DAJ
+                    name: size-97
+                    label: S
+                    position: 1
+                    color_code:
+                    option_type_name: foo-size-107
+                    option_type_label: Size
+                    image_url:
+                  status: draft
+                  metadata: {}
+                  position: 2
+                  cost_currency: USD
+                  barcode:
+                  backorder_limit:
+                  hs_code:
+                  country_of_origin:
+                  customs_description:
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
+                  cost_price: '17.00'
+                  preorderable: false
+                  delivery_profile_id:
+                  available_stock: 0
+                  total_on_hand: 0
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 1
+                  pages: 1
+                  from: 1
+                  to: 1
+                  in: 1
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/Variant"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
+  "/api/v3/seller/variants/{id}":
+    get:
+      summary: Get an offer
+      tags:
+      - Offers
+      security:
+      - bearer_auth: []
+      description: 'One of this seller''s own offers. Another seller''s offer answers
+        404.
+
+        '
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Seller SDK
+        source: |-
+          import { createSellerClient } from '@spree/seller-sdk'
+
+          const client = createSellerClient({
+            baseUrl: 'https://your-store.com',
+            jwtToken: 'eyJhbGciOi...',
+            sellerId: 'sel_UkLWZg9DAJ',
+          })
+
+          const offer = await client.variants.get('variant_UkLWZg9DAJ', 'prices,stock_levels,product')
+      parameters:
+      - name: X-Spree-Seller-Id
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        description: Offer (variant) ID
+        schema:
+          type: string
+      - name: expand
+        in: query
+        required: false
+        description: Comma-separated associations to include, e.g. `prices,stock_levels,product`
+        schema:
+          type: string
+      responses:
+        '200':
+          description: offer returned
+          content:
+            application/json:
+              example:
+                id: variant_gbHJdmfrXB
+                product_id: prod_UkLWZg9DAJ
+                sku: OFFER-1
+                options_text: 'Size: S'
+                track_inventory: true
+                media_count: 0
+                preorder_ships_at:
+                thumbnail_url:
+                purchasable: false
+                in_stock: false
+                backorderable: true
+                preorder: false
+                weight: 62.21
+                height: 63.61
+                width: 111.5
+                depth: 11.98
+                weight_unit: lb
+                dimensions_unit: in
+                minimum_order_quantity:
+                order_multiple:
+                purchase_unit:
+                units_per_carton:
+                price:
+                  id: price_gbHJdmfrXB
+                  currency: USD
+                  amount: '9.99'
+                  compare_at_amount:
+                  price_list_id:
+                original_price:
+                seller_id: sel_UkLWZg9DAJ
+                option_values:
+                - id: optval_UkLWZg9DAJ
+                  option_type_id: opt_UkLWZg9DAJ
+                  name: size-98
+                  label: S
+                  position: 1
+                  color_code:
+                  option_type_name: foo-size-108
+                  option_type_label: Size
+                  image_url:
+                status: draft
+                metadata: {}
+                position: 2
+                cost_currency: USD
+                barcode:
+                backorder_limit:
+                hs_code:
+                country_of_origin:
+                customs_description:
+                created_at: '2026-01-15T12:00:00.000Z'
+                updated_at: '2026-01-15T12:00:00.000Z'
+                cost_price: '17.00'
+                preorderable: false
+                delivery_profile_id:
+                available_stock: 0
+                total_on_hand: 0
+              schema:
+                "$ref": "#/components/schemas/Variant"
+        '404':
+          description: another seller's offer
+          content:
+            application/json:
+              example:
+                error:
+                  code: variant_not_found
+                  message: Variant not found
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+    patch:
+      summary: Update an offer
+      tags:
+      - Offers
+      security:
+      - bearer_auth: []
+      description: |
+        Edits this seller's own offer.
+
+        `status` and `seller_id` are not writable: an offer changes hands
+        never, and it goes on sale by being approved. `prices` replaces the
+        whole set of base prices, so resend every currency to keep.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Seller SDK
+        source: |-
+          import { createSellerClient } from '@spree/seller-sdk'
+
+          const client = createSellerClient({
+            baseUrl: 'https://your-store.com',
+            jwtToken: 'eyJhbGciOi...',
+            sellerId: 'sel_UkLWZg9DAJ',
+          })
+
+          // `prices` replaces the whole set: resend every currency you want to keep.
+          const offer = await client.variants.update('variant_UkLWZg9DAJ', {
+            prices: [{ currency: 'USD', amount: '16.50' }],
+          })
+      parameters:
+      - name: X-Spree-Seller-Id
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        description: Offer (variant) ID
+        schema:
+          type: string
+      responses:
+        '200':
+          description: offer updated
+          content:
+            application/json:
+              example:
+                id: variant_gbHJdmfrXB
+                product_id: prod_UkLWZg9DAJ
+                sku: OFFER-1
+                options_text: 'Size: S'
+                track_inventory: true
+                media_count: 0
+                preorder_ships_at:
+                thumbnail_url:
+                purchasable: false
+                in_stock: false
+                backorderable: true
+                preorder: false
+                weight: 117.9
+                height: 92.69
+                width: 60.38
+                depth: 36.22
+                weight_unit: lb
+                dimensions_unit: in
+                minimum_order_quantity:
+                order_multiple:
+                purchase_unit:
+                units_per_carton:
+                price:
+                  id: price_gbHJdmfrXB
+                  currency: USD
+                  amount: '16.50'
+                  compare_at_amount:
+                  price_list_id:
+                original_price:
+                seller_id: sel_UkLWZg9DAJ
+                option_values:
+                - id: optval_UkLWZg9DAJ
+                  option_type_id: opt_UkLWZg9DAJ
+                  name: size-101
+                  label: S
+                  position: 1
+                  color_code:
+                  option_type_name: foo-size-111
+                  option_type_label: Size
+                  image_url:
+                status: draft
+                metadata: {}
+                position: 2
+                cost_currency: USD
+                barcode:
+                backorder_limit:
+                hs_code:
+                country_of_origin:
+                customs_description:
+                created_at: '2026-01-15T12:00:00.000Z'
+                updated_at: '2026-01-15T12:00:00.000Z'
+                cost_price: '17.00'
+                preorderable: false
+                delivery_profile_id:
+                available_stock: 0
+                total_on_hand: 0
+              schema:
+                "$ref": "#/components/schemas/Variant"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/OfferUpdateParams"
+        required: true
+    delete:
+      summary: Delete an offer
+      tags:
+      - Offers
+      security:
+      - bearer_auth: []
+      description: 'Removes this seller''s own offer from the product.
+
+        '
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Seller SDK
+        source: |-
+          import { createSellerClient } from '@spree/seller-sdk'
+
+          const client = createSellerClient({
+            baseUrl: 'https://your-store.com',
+            jwtToken: 'eyJhbGciOi...',
+            sellerId: 'sel_UkLWZg9DAJ',
+          })
+
+          await client.variants.delete('variant_UkLWZg9DAJ')
+      parameters:
+      - name: X-Spree-Seller-Id
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        description: Offer (variant) ID
+        schema:
+          type: string
+      responses:
+        '204':
+          description: offer deleted
+  "/api/v3/seller/variants/{id}/submit":
+    patch:
+      summary: Submit an offer for review
+      tags:
+      - Offers
+      security:
+      - bearer_auth: []
+      description: |
+        Asks the marketplace to put this offer on sale.
+
+        Only a `draft` or `rejected` offer can be submitted, and it needs a
+        price first. Where the store approves offers automatically it goes
+        straight on sale; otherwise it waits as `proposed` until the operator
+        decides. A 422 for an offer already `proposed` or `active` means it
+        was submitted before: reload it rather than resubmitting.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Seller SDK
+        source: |-
+          import { createSellerClient } from '@spree/seller-sdk'
+
+          const client = createSellerClient({
+            baseUrl: 'https://your-store.com',
+            jwtToken: 'eyJhbGciOi...',
+            sellerId: 'sel_UkLWZg9DAJ',
+          })
+
+          const offer = await client.variants.submit('variant_UkLWZg9DAJ')
+      parameters:
+      - name: X-Spree-Seller-Id
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        description: Offer (variant) ID
+        schema:
+          type: string
+      responses:
+        '200':
+          description: offer submitted
+          content:
+            application/json:
+              example:
+                id: variant_gbHJdmfrXB
+                product_id: prod_UkLWZg9DAJ
+                sku: OFFER-1
+                options_text: 'Size: S'
+                track_inventory: true
+                media_count: 0
+                preorder_ships_at:
+                thumbnail_url:
+                purchasable: false
+                in_stock: false
+                backorderable: true
+                preorder: false
+                weight: 42.3
+                height: 68.2
+                width: 141.12
+                depth: 46.36
+                weight_unit: lb
+                dimensions_unit: in
+                minimum_order_quantity:
+                order_multiple:
+                purchase_unit:
+                units_per_carton:
+                price:
+                  id: price_gbHJdmfrXB
+                  currency: USD
+                  amount: '9.99'
+                  compare_at_amount:
+                  price_list_id:
+                original_price:
+                seller_id: sel_UkLWZg9DAJ
+                option_values:
+                - id: optval_UkLWZg9DAJ
+                  option_type_id: opt_UkLWZg9DAJ
+                  name: size-103
+                  label: S
+                  position: 1
+                  color_code:
+                  option_type_name: foo-size-113
+                  option_type_label: Size
+                  image_url:
+                status: proposed
+                metadata: {}
+                position: 2
+                cost_currency: USD
+                barcode:
+                backorder_limit:
+                hs_code:
+                country_of_origin:
+                customs_description:
+                created_at: '2026-01-15T12:00:00.000Z'
+                updated_at: '2026-01-15T12:00:00.000Z'
+                cost_price: '17.00'
+                preorderable: false
+                delivery_profile_id:
+                available_stock: 0
+                total_on_hand: 0
+              schema:
+                "$ref": "#/components/schemas/Variant"
+        '422':
+          description: 'offer cannot be submitted: no price, or not a draft or rejected
+            offer'
+          content:
+            application/json:
+              example:
+                error:
+                  code: processing_error
+                  message: An offer needs a price before it can be submitted.
+                  details:
+                    base:
+                    - An offer needs a price before it can be submitted.
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+  "/api/v3/seller/variants/{id}/draft":
+    patch:
+      summary: Move an offer back to draft
+      tags:
+      - Offers
+      security:
+      - bearer_auth: []
+      description: |
+        Takes this seller's offer off sale, or out of review, while it is
+        worked on. Withdrawing your own offer needs nobody's approval; it goes
+        back on sale by being submitted again.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Seller SDK
+        source: |-
+          import { createSellerClient } from '@spree/seller-sdk'
+
+          const client = createSellerClient({
+            baseUrl: 'https://your-store.com',
+            jwtToken: 'eyJhbGciOi...',
+            sellerId: 'sel_UkLWZg9DAJ',
+          })
+
+          const offer = await client.variants.draft('variant_UkLWZg9DAJ')
+      parameters:
+      - name: X-Spree-Seller-Id
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        description: Offer (variant) ID
+        schema:
+          type: string
+      responses:
+        '200':
+          description: offer moved to draft
+          content:
+            application/json:
+              example:
+                id: variant_gbHJdmfrXB
+                product_id: prod_UkLWZg9DAJ
+                sku: OFFER-1
+                options_text: 'Size: S'
+                track_inventory: true
+                media_count: 0
+                preorder_ships_at:
+                thumbnail_url:
+                purchasable: false
+                in_stock: false
+                backorderable: true
+                preorder: false
+                weight: 40.62
+                height: 157.27
+                width: 120.0
+                depth: 125.75
+                weight_unit: lb
+                dimensions_unit: in
+                minimum_order_quantity:
+                order_multiple:
+                purchase_unit:
+                units_per_carton:
+                price:
+                  id: price_gbHJdmfrXB
+                  currency: USD
+                  amount: '9.99'
+                  compare_at_amount:
+                  price_list_id:
+                original_price:
+                seller_id: sel_UkLWZg9DAJ
+                option_values:
+                - id: optval_UkLWZg9DAJ
+                  option_type_id: opt_UkLWZg9DAJ
+                  name: size-106
+                  label: S
+                  position: 1
+                  color_code:
+                  option_type_name: foo-size-116
+                  option_type_label: Size
+                  image_url:
+                status: draft
+                metadata: {}
+                position: 2
+                cost_currency: USD
+                barcode:
+                backorder_limit:
+                hs_code:
+                country_of_origin:
+                customs_description:
+                created_at: '2026-01-15T12:00:00.000Z'
+                updated_at: '2026-01-15T12:00:00.000Z'
+                cost_price: '17.00'
+                preorderable: false
+                delivery_profile_id:
+                available_stock: 0
+                total_on_hand: 0
+              schema:
+                "$ref": "#/components/schemas/Variant"
+  "/api/v3/seller/variants/{id}/archive":
+    patch:
+      summary: Archive an offer
+      tags:
+      - Offers
+      security:
+      - bearer_auth: []
+      description: |
+        Takes this seller's offer off sale for good. An archived offer can be
+        moved back to draft, unless the seller has since listed the same
+        option combination again.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Seller SDK
+        source: |-
+          import { createSellerClient } from '@spree/seller-sdk'
+
+          const client = createSellerClient({
+            baseUrl: 'https://your-store.com',
+            jwtToken: 'eyJhbGciOi...',
+            sellerId: 'sel_UkLWZg9DAJ',
+          })
+
+          const offer = await client.variants.archive('variant_UkLWZg9DAJ')
+      parameters:
+      - name: X-Spree-Seller-Id
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        description: Offer (variant) ID
+        schema:
+          type: string
+      responses:
+        '200':
+          description: offer archived
+          content:
+            application/json:
+              example:
+                id: variant_gbHJdmfrXB
+                product_id: prod_UkLWZg9DAJ
+                sku: OFFER-1
+                options_text: 'Size: S'
+                track_inventory: true
+                media_count: 0
+                preorder_ships_at:
+                thumbnail_url:
+                purchasable: false
+                in_stock: false
+                backorderable: true
+                preorder: false
+                weight: 146.43
+                height: 172.76
+                width: 172.2
+                depth: 194.75
+                weight_unit: lb
+                dimensions_unit: in
+                minimum_order_quantity:
+                order_multiple:
+                purchase_unit:
+                units_per_carton:
+                price:
+                  id: price_gbHJdmfrXB
+                  currency: USD
+                  amount: '9.99'
+                  compare_at_amount:
+                  price_list_id:
+                original_price:
+                seller_id: sel_UkLWZg9DAJ
+                option_values:
+                - id: optval_UkLWZg9DAJ
+                  option_type_id: opt_UkLWZg9DAJ
+                  name: size-107
+                  label: S
+                  position: 1
+                  color_code:
+                  option_type_name: foo-size-117
+                  option_type_label: Size
+                  image_url:
+                status: archived
+                metadata: {}
+                position: 2
+                cost_currency: USD
+                barcode:
+                backorder_limit:
+                hs_code:
+                country_of_origin:
+                customs_description:
+                created_at: '2026-01-15T12:00:00.000Z'
+                updated_at: '2026-01-15T12:00:00.000Z'
+                cost_price: '17.00'
+                preorderable: false
+                delivery_profile_id:
+                available_stock: 0
+                total_on_hand: 0
+              schema:
+                "$ref": "#/components/schemas/Variant"
   "/api/v3/seller/onboarding":
     get:
       summary: Get onboarding checklist
@@ -19138,7 +20333,7 @@ paths:
                   cancel_note:
                   items:
                   - id: li_UkLWZg9DAJ
-                    name: Product 30495
+                    name: Product 31795
                     options_text: ''
                     quantity: 1
                     currency: USD
@@ -19148,7 +20343,7 @@ paths:
                     total: '10.00'
                     variant_id: variant_UkLWZg9DAJ
                     product_id: prod_UkLWZg9DAJ
-                    sku: SKU-392
+                    sku: SKU-426
                     thumbnail_url:
                   fulfillments:
                   - id: ful_UkLWZg9DAJ
@@ -19161,7 +20356,7 @@ paths:
                     created_at: '2026-01-15T12:00:00.000Z'
                     updated_at: '2026-01-15T12:00:00.000Z'
                     fulfillment_type: shipping
-                    delivery_method_name: UPS Ground 159
+                    delivery_method_name: UPS Ground 165
                     stock_location_name: Roseline Roberts
                     stock_location_id: sloc_UkLWZg9DAJ
                     fulfillment_items:
@@ -19169,13 +20364,13 @@ paths:
                       quantity: 1
                       line_item_id: li_UkLWZg9DAJ
                       variant_id: variant_UkLWZg9DAJ
-                      name: Product 30495
-                      sku: SKU-392
+                      name: Product 31795
+                      sku: SKU-426
                       options_text: ''
                     selected_delivery_rate_id: dr_gbHJdmfrXB
                     delivery_rates:
                     - id: dr_gbHJdmfrXB
-                      name: UPS Ground 159
+                      name: UPS Ground 165
                       selected: true
                       cost: '10.00'
                       total: '10.00'
@@ -19203,7 +20398,7 @@ paths:
                     first_name: John
                     last_name: Doe
                     full_name: John Doe
-                    address1: 304 Lovely Street
+                    address1: 316 Lovely Street
                     address2: Northwest
                     postal_code: '10118'
                     city: New York
@@ -19223,7 +20418,7 @@ paths:
                     first_name: John
                     last_name: Doe
                     full_name: John Doe
-                    address1: 303 Lovely Street
+                    address1: 315 Lovely Street
                     address2: Northwest
                     postal_code: '10118'
                     city: New York
@@ -19335,7 +20530,7 @@ paths:
                 cancel_note:
                 items:
                 - id: li_UkLWZg9DAJ
-                  name: Product 3059755
+                  name: Product 3189755
                   options_text: ''
                   quantity: 1
                   currency: USD
@@ -19345,7 +20540,7 @@ paths:
                   total: '10.00'
                   variant_id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
-                  sku: SKU-393
+                  sku: SKU-427
                   thumbnail_url:
                 fulfillments:
                 - id: ful_UkLWZg9DAJ
@@ -19358,7 +20553,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   fulfillment_type: shipping
-                  delivery_method_name: UPS Ground 160
+                  delivery_method_name: UPS Ground 166
                   stock_location_name: Woodrow Hand
                   stock_location_id: sloc_UkLWZg9DAJ
                   fulfillment_items:
@@ -19366,13 +20561,13 @@ paths:
                     quantity: 1
                     line_item_id: li_UkLWZg9DAJ
                     variant_id: variant_UkLWZg9DAJ
-                    name: Product 3059755
-                    sku: SKU-393
+                    name: Product 3189755
+                    sku: SKU-427
                     options_text: ''
                   selected_delivery_rate_id: dr_gbHJdmfrXB
                   delivery_rates:
                   - id: dr_gbHJdmfrXB
-                    name: UPS Ground 160
+                    name: UPS Ground 166
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -19400,7 +20595,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 306 Lovely Street
+                  address1: 318 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -19420,7 +20615,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 305 Lovely Street
+                  address1: 317 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -19532,7 +20727,7 @@ paths:
                 cancel_note:
                 items:
                 - id: li_UkLWZg9DAJ
-                  name: Product 3086554
+                  name: Product 3216554
                   options_text: ''
                   quantity: 1
                   currency: USD
@@ -19542,7 +20737,7 @@ paths:
                   total: '10.00'
                   variant_id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
-                  sku: SKU-396
+                  sku: SKU-430
                   thumbnail_url:
                 fulfillments:
                 - id: ful_UkLWZg9DAJ
@@ -19555,7 +20750,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   fulfillment_type: shipping
-                  delivery_method_name: UPS Ground 163
+                  delivery_method_name: UPS Ground 169
                   stock_location_name: Savanna Hills
                   stock_location_id: sloc_UkLWZg9DAJ
                   fulfillment_items:
@@ -19563,13 +20758,13 @@ paths:
                     quantity: 1
                     line_item_id: li_UkLWZg9DAJ
                     variant_id: variant_UkLWZg9DAJ
-                    name: Product 3086554
-                    sku: SKU-396
+                    name: Product 3216554
+                    sku: SKU-430
                     options_text: ''
                   selected_delivery_rate_id: dr_gbHJdmfrXB
                   delivery_rates:
                   - id: dr_gbHJdmfrXB
-                    name: UPS Ground 163
+                    name: UPS Ground 169
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -19597,7 +20792,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 312 Lovely Street
+                  address1: 324 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -19617,7 +20812,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 311 Lovely Street
+                  address1: 323 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -19719,7 +20914,7 @@ paths:
                 cancel_note:
                 items:
                 - id: li_UkLWZg9DAJ
-                  name: Product 3095038
+                  name: Product 3225038
                   options_text: ''
                   quantity: 1
                   currency: USD
@@ -19729,7 +20924,7 @@ paths:
                   total: '10.00'
                   variant_id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
-                  sku: SKU-397
+                  sku: SKU-431
                   thumbnail_url:
                 fulfillments:
                 - id: ful_UkLWZg9DAJ
@@ -19742,7 +20937,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   fulfillment_type: shipping
-                  delivery_method_name: UPS Ground 164
+                  delivery_method_name: UPS Ground 170
                   stock_location_name: Rudy Mosciski
                   stock_location_id: sloc_UkLWZg9DAJ
                   fulfillment_items:
@@ -19750,13 +20945,13 @@ paths:
                     quantity: 1
                     line_item_id: li_UkLWZg9DAJ
                     variant_id: variant_UkLWZg9DAJ
-                    name: Product 3095038
-                    sku: SKU-397
+                    name: Product 3225038
+                    sku: SKU-431
                     options_text: ''
                   selected_delivery_rate_id: dr_gbHJdmfrXB
                   delivery_rates:
                   - id: dr_gbHJdmfrXB
-                    name: UPS Ground 164
+                    name: UPS Ground 170
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -19804,7 +20999,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 313 Lovely Street
+                  address1: 325 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -19913,7 +21108,7 @@ paths:
                 cancel_note:
                 items:
                 - id: li_UkLWZg9DAJ
-                  name: Product 3113962
+                  name: Product 3243962
                   options_text: ''
                   quantity: 1
                   currency: USD
@@ -19923,7 +21118,7 @@ paths:
                   total: '10.00'
                   variant_id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
-                  sku: SKU-399
+                  sku: SKU-433
                   thumbnail_url:
                 fulfillments:
                 - id: ful_UkLWZg9DAJ
@@ -19936,7 +21131,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   fulfillment_type: shipping
-                  delivery_method_name: UPS Ground 166
+                  delivery_method_name: UPS Ground 172
                   stock_location_name: Kecia Pollich
                   stock_location_id: sloc_UkLWZg9DAJ
                   fulfillment_items:
@@ -19944,13 +21139,13 @@ paths:
                     quantity: 1
                     line_item_id: li_UkLWZg9DAJ
                     variant_id: variant_UkLWZg9DAJ
-                    name: Product 3113962
-                    sku: SKU-399
+                    name: Product 3243962
+                    sku: SKU-433
                     options_text: ''
                   selected_delivery_rate_id: dr_gbHJdmfrXB
                   delivery_rates:
                   - id: dr_gbHJdmfrXB
-                    name: UPS Ground 166
+                    name: UPS Ground 172
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -19978,7 +21173,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 318 Lovely Street
+                  address1: 330 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -19998,7 +21193,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 317 Lovely Street
+                  address1: 329 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -20084,7 +21279,7 @@ paths:
                 cancel_note:
                 items:
                 - id: li_UkLWZg9DAJ
-                  name: Product 3125749
+                  name: Product 3255749
                   options_text: ''
                   quantity: 1
                   currency: USD
@@ -20094,7 +21289,7 @@ paths:
                   total: '10.00'
                   variant_id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
-                  sku: SKU-400
+                  sku: SKU-434
                   thumbnail_url:
                 fulfillments:
                 - id: ful_UkLWZg9DAJ
@@ -20107,7 +21302,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   fulfillment_type: shipping
-                  delivery_method_name: UPS Ground 167
+                  delivery_method_name: UPS Ground 173
                   stock_location_name: Ophelia Hartmann
                   stock_location_id: sloc_UkLWZg9DAJ
                   fulfillment_items:
@@ -20115,13 +21310,13 @@ paths:
                     quantity: 1
                     line_item_id: li_UkLWZg9DAJ
                     variant_id: variant_UkLWZg9DAJ
-                    name: Product 3125749
-                    sku: SKU-400
+                    name: Product 3255749
+                    sku: SKU-434
                     options_text: ''
                   selected_delivery_rate_id: dr_gbHJdmfrXB
                   delivery_rates:
                   - id: dr_gbHJdmfrXB
-                    name: UPS Ground 167
+                    name: UPS Ground 173
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -20149,7 +21344,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 320 Lovely Street
+                  address1: 332 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -20169,7 +21364,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 319 Lovely Street
+                  address1: 331 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -21796,8 +22991,8 @@ paths:
               example:
                 data:
                 - id: prod_UkLWZg9DAJ
-                  name: Product 3293250
-                  slug: product-3293250
+                  name: Product 3423250
+                  slug: product-3423250
                   meta_title:
                   meta_description:
                   meta_keywords:
@@ -22016,8 +23211,8 @@ paths:
             application/json:
               example:
                 id: prod_UkLWZg9DAJ
-                name: Product 3326710
-                slug: product-3326710
+                name: Product 3456710
+                slug: product-3456710
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -22110,7 +23305,7 @@ paths:
               example:
                 id: prod_UkLWZg9DAJ
                 name: Hand-thrown mug, large
-                slug: product-3358212
+                slug: product-3488212
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -22236,15 +23431,15 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 3387816
-                slug: product-3387816
+                name: Product 3517816
+                slug: product-3517816
                 meta_title:
                 meta_description:
                 meta_keywords:
                 variant_count: 1
                 available_on:
                 preorder_ships_at:
-                purchasable: true
+                purchasable: false
                 preorder: false
                 in_stock: false
                 backorderable: true
@@ -22354,15 +23549,15 @@ paths:
             application/json:
               example:
                 id: prod_UkLWZg9DAJ
-                name: Product 340209
-                slug: product-340209
+                name: Product 353209
+                slug: product-353209
                 meta_title:
                 meta_description:
                 meta_keywords:
                 variant_count: 1
                 available_on:
                 preorder_ships_at:
-                purchasable: true
+                purchasable: false
                 preorder: false
                 in_stock: false
                 backorderable: true
@@ -22447,15 +23642,15 @@ paths:
             application/json:
               example:
                 id: prod_UkLWZg9DAJ
-                name: Product 3419405
-                slug: product-3419405
+                name: Product 3549405
+                slug: product-3549405
                 meta_title:
                 meta_description:
                 meta_keywords:
                 variant_count: 1
                 available_on:
                 preorder_ships_at:
-                purchasable: true
+                purchasable: false
                 preorder: false
                 in_stock: false
                 backorderable: true
@@ -22675,8 +23870,8 @@ paths:
             application/json:
               example:
                 id: sel_UkLWZg9DAJ
-                name: Seller 161
-                slug: seller-161
+                name: Seller 179
+                slug: seller-179
                 about: ''
                 about_html: ''
                 logo_url:
@@ -22766,7 +23961,7 @@ paths:
               example:
                 id: sel_UkLWZg9DAJ
                 name: Acme Supplies
-                slug: seller-163
+                slug: seller-181
                 about: ''
                 about_html: ''
                 logo_url:
@@ -22997,7 +24192,7 @@ paths:
               example:
                 error:
                   code: processing_error
-                  message: Only 1 of Product 3487120 can be returned
+                  message: Only 1 of Product 3617120 can be returned
       requestBody:
         content:
           application/json:
@@ -24189,7 +25384,7 @@ paths:
                   inviter_email: jayna_leuschke@hirtheschinner.info
                   seller:
                     id: sel_UkLWZg9DAJ
-                    name: Seller 83
+                    name: Seller 86
               schema:
                 type: object
                 properties:
@@ -24301,7 +25496,7 @@ paths:
                 inviter_email: carmelia_hodkiewicz@donnelly.us
                 seller:
                   id: sel_UkLWZg9DAJ
-                  name: Seller 85
+                  name: Seller 88
               schema:
                 "$ref": "#/components/schemas/Invitation"
         '422':
@@ -24478,7 +25673,7 @@ paths:
                 inviter_email: hal_kiehn@herman.biz
                 seller:
                   id: sel_UkLWZg9DAJ
-                  name: Seller 193
+                  name: Seller 211
               schema:
                 "$ref": "#/components/schemas/Invitation"
         '422':
@@ -24595,6 +25790,7 @@ tags:
 - name: Fulfillments
 - name: Imports
 - name: Markets
+- name: Offers
 - name: Onboarding
   description: The marketplace checklist a seller completes before admission, and
     what they submit against it
@@ -27904,6 +29100,134 @@ components:
       - country_codes
       - supported_locales
       x-typelizer: true
+    MasterProduct:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        slug:
+          type: string
+        meta_title:
+          type: string
+          nullable: true
+        meta_description:
+          type: string
+          nullable: true
+        meta_keywords:
+          type: string
+          nullable: true
+        variant_count:
+          type: number
+        available_on:
+          type: string
+          nullable: true
+        preorder_ships_at:
+          type: string
+          nullable: true
+        purchasable:
+          type: boolean
+        preorder:
+          type: boolean
+        in_stock:
+          type: boolean
+        backorderable:
+          type: boolean
+        available:
+          type: boolean
+        description:
+          type: string
+          nullable: true
+        description_html:
+          type: string
+          nullable: true
+        default_variant_id:
+          type: string
+        buy_box_variant_id:
+          type: string
+          nullable: true
+        thumbnail_url:
+          type: string
+          nullable: true
+        tags:
+          type: array
+          items:
+            type: string
+        price:
+          "$ref": "#/components/schemas/Price"
+        original_price:
+          anyOf:
+          - "$ref": "#/components/schemas/Price"
+          - type: object
+            nullable: true
+            enum:
+            -
+        seller_id:
+          type: string
+          nullable: true
+        seller:
+          "$ref": "#/components/schemas/Seller"
+        primary_media:
+          "$ref": "#/components/schemas/Media"
+        media:
+          type: array
+          items:
+            "$ref": "#/components/schemas/Media"
+        variants:
+          type: array
+          items:
+            "$ref": "#/components/schemas/Variant"
+        default_variant:
+          "$ref": "#/components/schemas/Variant"
+        option_types:
+          type: array
+          items:
+            "$ref": "#/components/schemas/OptionType"
+        option_values:
+          type: array
+          items:
+            "$ref": "#/components/schemas/OptionValue"
+        categories:
+          type: array
+          items:
+            "$ref": "#/components/schemas/Category"
+        custom_fields:
+          type: array
+          items:
+            "$ref": "#/components/schemas/CustomField"
+        prior_price:
+          anyOf:
+          - "$ref": "#/components/schemas/PriceHistory"
+          - type: object
+            nullable: true
+            enum:
+            -
+      required:
+      - id
+      - name
+      - slug
+      - meta_title
+      - meta_description
+      - meta_keywords
+      - variant_count
+      - available_on
+      - preorder_ships_at
+      - purchasable
+      - preorder
+      - in_stock
+      - backorderable
+      - available
+      - description
+      - description_html
+      - default_variant_id
+      - buy_box_variant_id
+      - thumbnail_url
+      - tags
+      - price
+      - original_price
+      - seller_id
+      x-typelizer: true
     Media:
       type: object
       properties:
@@ -29767,6 +31091,9 @@ components:
           type: string
         product_id:
           type: string
+        variant_id:
+          type: string
+          nullable: true
       required:
       - id
       - status
@@ -29774,6 +31101,7 @@ components:
       - reviewed_at
       - created_at
       - product_id
+      - variant_id
       x-typelizer: true
     ProductType:
       type: object
@@ -32008,6 +33336,8 @@ components:
             nullable: true
             enum:
             -
+        status:
+          type: string
         metadata:
           type: object
         position:
@@ -32459,6 +33789,18 @@ components:
           nullable: true
         preorderable:
           type: boolean
+        delivery_profile_id:
+          type: string
+          nullable: true
+        submission:
+          anyOf:
+          - "$ref": "#/components/schemas/ProductSubmission"
+          - type: object
+            nullable: true
+            enum:
+            -
+        product:
+          "$ref": "#/components/schemas/MasterProduct"
         available_stock:
           type: number
           nullable: true
@@ -32500,6 +33842,7 @@ components:
       - original_price
       - seller_id
       - option_values
+      - status
       - metadata
       - position
       - cost_currency
@@ -32512,6 +33855,7 @@ components:
       - updated_at
       - cost_price
       - preorderable
+      - delivery_profile_id
       - available_stock
       - total_on_hand
       x-typelizer: true
@@ -32977,6 +34321,20 @@ components:
       - ZWL
       - ZWN
       - ZWR
+    WeightUnit:
+      type: string
+      enum:
+      - g
+      - kg
+      - lb
+      - oz
+    DimensionUnit:
+      type: string
+      enum:
+      - mm
+      - cm
+      - in
+      - ft
     CountryCode:
       type: string
       enum:
@@ -33220,20 +34578,6 @@ components:
       - ZA
       - ZM
       - ZW
-    DimensionUnit:
-      type: string
-      enum:
-      - mm
-      - cm
-      - in
-      - ft
-    WeightUnit:
-      type: string
-      enum:
-      - g
-      - kg
-      - lb
-      - oz
     AccountUpdateParams:
       type: object
       properties:
@@ -33760,6 +35104,246 @@ components:
       required:
       - email
       - password
+    OfferCreateParams:
+      type: object
+      properties:
+        sku:
+          type: string
+        barcode:
+          type: string
+        cost_price:
+          type: string
+          format: decimal
+          pattern: "^-?\\d+(\\.\\d+)?$"
+          nullable: true
+        cost_currency:
+          "$ref": "#/components/schemas/CurrencyCode"
+        weight:
+          type: number
+          nullable: true
+        height:
+          type: number
+          nullable: true
+        width:
+          type: number
+          nullable: true
+        depth:
+          type: number
+          nullable: true
+        weight_unit:
+          allOf:
+          - "$ref": "#/components/schemas/WeightUnit"
+          nullable: true
+        dimensions_unit:
+          allOf:
+          - "$ref": "#/components/schemas/DimensionUnit"
+          nullable: true
+        hs_code:
+          type: string
+        customs_description:
+          type: string
+        country_of_origin:
+          "$ref": "#/components/schemas/CountryCode"
+        minimum_order_quantity:
+          type: integer
+          nullable: true
+        order_multiple:
+          type: integer
+          nullable: true
+        purchase_unit:
+          type: string
+          enum:
+          - unit
+          - carton
+          nullable: true
+        units_per_carton:
+          type: integer
+          nullable: true
+        track_inventory:
+          type: boolean
+        preorderable:
+          type: boolean
+        preorder_ships_at:
+          type: string
+          format: date-time
+          nullable: true
+        backorder_limit:
+          type: integer
+          nullable: true
+        delivery_profile_id:
+          type: string
+          description: Which of the marketplace's delivery profiles this offer ships
+            under. Blank ships it the way the master product does.
+          nullable: true
+        metadata:
+          type: object
+          additionalProperties: true
+        options:
+          type: array
+          items:
+            "$ref": "#/components/schemas/VariantOptionParams"
+          description: One entry per option type the master product is sold by, each
+            naming a value that option type already defines. A missing axis or an
+            unknown value is refused with a 422. On update, omit `options` or send
+            an empty list to leave them untouched; a list that leaves out an axis
+            is refused.
+        prices:
+          type: array
+          items:
+            type: object
+            properties:
+              currency:
+                allOf:
+                - "$ref": "#/components/schemas/CurrencyCode"
+                description: 'Omit to price in the request''s currency: the `X-Spree-Currency`
+                  header or `currency` parameter when the store supports it, otherwise
+                  the store''s default currency.'
+                example: USD
+              amount:
+                type: string
+                format: decimal
+                pattern: "^-?\\d+(\\.\\d+)?$"
+                description: 'A canonical decimal string (`"1234.56"`: period decimal,
+                  no grouping). The API does not parse localized input.'
+                example: '24.00'
+              compare_at_amount:
+                type: string
+                format: decimal
+                pattern: "^-?\\d+(\\.\\d+)?$"
+                example: '30.00'
+                nullable: true
+            required:
+            - amount
+          description: 'The base price in each currency. Replaces the whole set: a
+            currency left out loses its price, so resend every price to keep. Omit
+            `prices` to leave them unchanged; an empty list removes them all.'
+        stock_levels:
+          type: array
+          items:
+            "$ref": "#/components/schemas/StockLevelParams"
+          description: Stock per location, at this seller's own locations only. A
+            location that is not this seller's is refused with a 404 and nothing is
+            written.
+    OfferUpdateParams:
+      type: object
+      properties:
+        sku:
+          type: string
+        barcode:
+          type: string
+        cost_price:
+          type: string
+          format: decimal
+          pattern: "^-?\\d+(\\.\\d+)?$"
+          nullable: true
+        cost_currency:
+          "$ref": "#/components/schemas/CurrencyCode"
+        weight:
+          type: number
+          nullable: true
+        height:
+          type: number
+          nullable: true
+        width:
+          type: number
+          nullable: true
+        depth:
+          type: number
+          nullable: true
+        weight_unit:
+          allOf:
+          - "$ref": "#/components/schemas/WeightUnit"
+          nullable: true
+        dimensions_unit:
+          allOf:
+          - "$ref": "#/components/schemas/DimensionUnit"
+          nullable: true
+        hs_code:
+          type: string
+        customs_description:
+          type: string
+        country_of_origin:
+          "$ref": "#/components/schemas/CountryCode"
+        minimum_order_quantity:
+          type: integer
+          nullable: true
+        order_multiple:
+          type: integer
+          nullable: true
+        purchase_unit:
+          type: string
+          enum:
+          - unit
+          - carton
+          nullable: true
+        units_per_carton:
+          type: integer
+          nullable: true
+        track_inventory:
+          type: boolean
+        preorderable:
+          type: boolean
+        preorder_ships_at:
+          type: string
+          format: date-time
+          nullable: true
+        backorder_limit:
+          type: integer
+          nullable: true
+        delivery_profile_id:
+          type: string
+          description: Which of the marketplace's delivery profiles this offer ships
+            under. Blank ships it the way the master product does.
+          nullable: true
+        metadata:
+          type: object
+          additionalProperties: true
+        options:
+          type: array
+          items:
+            "$ref": "#/components/schemas/VariantOptionParams"
+          description: One entry per option type the master product is sold by, each
+            naming a value that option type already defines. A missing axis or an
+            unknown value is refused with a 422. On update, omit `options` or send
+            an empty list to leave them untouched; a list that leaves out an axis
+            is refused.
+        prices:
+          type: array
+          items:
+            type: object
+            properties:
+              currency:
+                allOf:
+                - "$ref": "#/components/schemas/CurrencyCode"
+                description: 'Omit to price in the request''s currency: the `X-Spree-Currency`
+                  header or `currency` parameter when the store supports it, otherwise
+                  the store''s default currency.'
+                example: USD
+              amount:
+                type: string
+                format: decimal
+                pattern: "^-?\\d+(\\.\\d+)?$"
+                description: 'A canonical decimal string (`"1234.56"`: period decimal,
+                  no grouping). The API does not parse localized input.'
+                example: '24.00'
+              compare_at_amount:
+                type: string
+                format: decimal
+                pattern: "^-?\\d+(\\.\\d+)?$"
+                example: '30.00'
+                nullable: true
+            required:
+            - amount
+          description: 'The base price in each currency. Replaces the whole set: a
+            currency left out loses its price, so resend every price to keep. Omit
+            `prices` to leave them unchanged; an empty list removes them all.'
+        stock_levels:
+          type: array
+          items:
+            "$ref": "#/components/schemas/StockLevelParams"
+          description: Stock per location, at this seller's own locations only. A
+            location that is not this seller's is refused with a 404 and nothing is
+            written.
     OnboardingPayoutAccountParams:
       type: object
       properties:
@@ -34102,8 +35686,9 @@ components:
               currency:
                 allOf:
                 - "$ref": "#/components/schemas/CurrencyCode"
-                description: Omit to price in the store's currency. A seller has no
-                  currency of their own.
+                description: 'Omit to price in the request''s currency: the `X-Spree-Currency`
+                  header or `currency` parameter when the store supports it, otherwise
+                  the store''s default currency.'
                 example: USD
               amount:
                 type: string
@@ -34190,8 +35775,9 @@ components:
               currency:
                 allOf:
                 - "$ref": "#/components/schemas/CurrencyCode"
-                description: Omit to price in the store's currency. A seller has no
-                  currency of their own.
+                description: 'Omit to price in the request''s currency: the `X-Spree-Currency`
+                  header or `currency` parameter when the store supports it, otherwise
+                  the store''s default currency.'
                 example: USD
               amount:
                 type: string
@@ -34847,6 +36433,11 @@ components:
             naming an option type and value the marketplace already defines (see `GET
             /option_types`). A seller cannot add to that vocabulary, so an unknown
             name is refused with a 422.
+        delivery_profile_id:
+          type: string
+          description: Which of the marketplace's delivery profiles this offer ships
+            under. Ignored on a variant of a product the seller owns.
+          nullable: true
         prices:
           type: array
           items:
@@ -34855,8 +36446,9 @@ components:
               currency:
                 allOf:
                 - "$ref": "#/components/schemas/CurrencyCode"
-                description: Omit to price in the store's currency. A seller has no
-                  currency of their own.
+                description: 'Omit to price in the request''s currency: the `X-Spree-Currency`
+                  header or `currency` parameter when the store supports it, otherwise
+                  the store''s default currency.'
                 example: USD
               amount:
                 type: string
@@ -34873,13 +36465,16 @@ components:
                 nullable: true
             required:
             - amount
-          description: Per-currency prices. Upserted by currency.
+          description: 'The base price in each currency. Replaces the whole set: a
+            currency left out loses its price, so resend every price to keep. Omit
+            `prices` to leave them unchanged.'
         stock_levels:
           type: array
           items:
             "$ref": "#/components/schemas/StockLevelParams"
-          description: 'Stock per location, at this seller''s own locations only:
-            a location belonging to anyone else is ignored.'
+          description: Stock per location, at this seller's own locations only. A
+            location that is not this seller's is refused with a 404 and nothing is
+            written.
   x-spree-filter-tables:
     Claim:
       attributes:

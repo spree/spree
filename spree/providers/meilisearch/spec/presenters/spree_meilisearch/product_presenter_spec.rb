@@ -356,6 +356,20 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
 
         expect(doc[:in_stock]).to be true
       end
+
+      # docs/plans/6.0-seller-master-catalog-listings.md, Decision 3.
+      it "leaves out a seller's offer nobody has approved" do
+        Spree::StockLevel.where(variant: [in_stock_variant, unpriced_variant, backorder_variant]).
+          update_all(count_on_hand: 0, backorderable: false)
+        offer_value = create(:option_value, option_type: grade, name: 'sealed', label: 'Sealed')
+        offer = create(:variant, product: product, option_values: [offer_value],
+                                 seller: create(:seller, store: store), status: 'proposed')
+        Spree::StockLevel.where(variant: offer).update_all(count_on_hand: 5)
+
+        expect(doc[:option_value_ids]).not_to include(offer_value.prefixed_id)
+        expect(doc[:in_stock_option_value_ids]).not_to include(offer_value.prefixed_id)
+        expect(doc[:in_stock]).to be false
+      end
     end
 
     context 'with searchable / sortable custom_fields' do

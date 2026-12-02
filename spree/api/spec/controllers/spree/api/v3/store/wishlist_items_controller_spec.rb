@@ -59,6 +59,15 @@ RSpec.describe Spree::Api::V3::Store::WishlistItemsController, type: :controller
         expect(response).to have_http_status(:not_found)
       end
 
+      it 'refuses a seller offer awaiting review' do
+        seller = create(:seller, :approved, store: store)
+        offer = create(:variant, product: new_product, seller: seller, status: 'proposed')
+
+        post :create, params: { wishlist_id: wishlist.prefixed_id, variant_id: offer.prefixed_id }
+
+        expect(response).to have_http_status(:not_found)
+      end
+
       it 'refuses a raw integer id' do
         post :create, params: { wishlist_id: wishlist.prefixed_id, variant_id: new_variant.id }
 

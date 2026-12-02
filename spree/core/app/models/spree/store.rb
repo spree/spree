@@ -105,6 +105,13 @@ module Spree
     # the product back to review, so an approved listing cannot change what it
     # delivers without anyone looking. Moot when seller products auto-approve.
     preference :review_seller_digital_asset_changes, :boolean, default: true
+    # Put a seller's offer on a master product on sale the moment they submit
+    # it. Separate from auto_approve_seller_products because the decisions
+    # differ: admitting a listing into the catalog is editorial, while an
+    # offer on a product already vetted is a price and a condition, which a
+    # marketplace may reasonably trust its approved sellers with
+    # (docs/plans/6.0-seller-master-catalog-listings.md, Decision 3).
+    preference :auto_approve_seller_offers, :boolean, default: false
     # Who pays this store's sellers. Blank means core's record-only provider,
     # so a marketplace that has connected nothing still keeps a correct ledger
     # and settles by hand.
@@ -218,7 +225,7 @@ module Spree
                         :show_products_without_price, :disable_sku_validation, :order_routing_strategy,
                         :pricing_provider, :inventory_provider, :pricing_provider_failure_policy,
                         :inventory_provider_failure_policy, :payout_provider, :default_payouts_schedule_interval,
-                        :default_minimum_payout_amount, :auto_approve_sellers, :auto_approve_seller_products,
+                        :default_minimum_payout_amount, :auto_approve_sellers, :auto_approve_seller_products, :auto_approve_seller_offers,
                         :seller_digital_assets_enabled, :seller_digital_asset_content_types,
                         :review_seller_digital_asset_changes, :send_seller_transactional_emails, :default_commission_tax_rate, :document_number_format,
                         :order_number_prefix, :order_number_suffix, :order_number_sequence_start,

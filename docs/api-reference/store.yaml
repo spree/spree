@@ -555,7 +555,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 384 Lovely Street
+                  address1: 396 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -580,7 +580,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 385 Lovely Street
+                  address1: 397 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -605,7 +605,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 386 Lovely Street
+                  address1: 398 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -969,8 +969,8 @@ paths:
                     preorder_ships_at:
                     quantity: 1
                     currency: USD
-                    name: Product 363715
-                    slug: product-363715
+                    name: Product 375715
+                    slug: product-375715
                     options_text: ''
                     price: '10.00'
                     display_price: "$10.00"
@@ -1090,8 +1090,8 @@ paths:
                     preorder_ships_at:
                     quantity: 1
                     currency: USD
-                    name: Product 3642171
-                    slug: product-3642171
+                    name: Product 3762171
+                    slug: product-3762171
                     options_text: ''
                     price: '10.00'
                     display_price: "$10.00"
@@ -1401,7 +1401,7 @@ paths:
                 total_quantity: 0
                 warnings:
                 - code: line_item_removed
-                  message: Product 368307 was removed because it was sold out
+                  message: Product 380307 was removed because it was sold out
                   line_item_id: li_UkLWZg9DAJ
                   variant_id: variant_UkLWZg9DAJ
                 coupon_code:
@@ -1647,8 +1647,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 3693263
-                  slug: product-3693263
+                  name: Product 3813263
+                  slug: product-3813263
                   options_text: ''
                   price: '10.00'
                   display_price: "$10.00"
@@ -1872,8 +1872,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 3718992
-                  slug: product-3718992
+                  name: Product 3838992
+                  slug: product-3838992
                   options_text: ''
                   price: '10.00'
                   display_price: "$10.00"
@@ -1903,7 +1903,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 406 Lovely Street
+                  address1: 418 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -1929,7 +1929,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 405 Lovely Street
+                  address1: 417 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -2123,8 +2123,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 3744794
-                  slug: product-3744794
+                  name: Product 3864794
+                  slug: product-3864794
                   options_text: ''
                   price: '10.00'
                   display_price: "$10.00"
@@ -2178,8 +2178,8 @@ paths:
                   deliveries: []
                   delivery_method:
                     id: dm_UkLWZg9DAJ
-                    name: UPS Ground 187
-                    code: UPS_GROUND_205
+                    name: UPS Ground 193
+                    code: UPS_GROUND_211
                     estimated_transit_business_days_min:
                     estimated_transit_business_days_max:
                     digital: false
@@ -2203,7 +2203,7 @@ paths:
                   delivery_rates:
                   - id: dr_gbHJdmfrXB
                     delivery_method_id: dm_UkLWZg9DAJ
-                    name: UPS Ground 187
+                    name: UPS Ground 193
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -2222,8 +2222,8 @@ paths:
                     display_tax_total: "$0.00"
                     delivery_method:
                       id: dm_UkLWZg9DAJ
-                      name: UPS Ground 187
-                      code: UPS_GROUND_205
+                      name: UPS Ground 193
+                      code: UPS_GROUND_211
                       estimated_transit_business_days_min:
                       estimated_transit_business_days_max:
                       digital: false
@@ -2235,7 +2235,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 412 Lovely Street
+                  address1: 424 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -2258,7 +2258,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 411 Lovely Street
+                  address1: 423 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -2456,8 +2456,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4072614
-                  slug: product-4072614
+                  name: Product 4192614
+                  slug: product-4192614
                   options_text: ''
                   price: '10.00'
                   display_price: "$10.00"
@@ -2651,8 +2651,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4083461
-                  slug: product-4083461
+                  name: Product 4203461
+                  slug: product-4203461
                   options_text: ''
                   price: '10.00'
                   display_price: "$10.00"
@@ -2840,8 +2840,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4108182
-                  slug: product-4108182
+                  name: Product 4228182
+                  slug: product-4228182
                   options_text: ''
                   price: '10.00'
                   display_price: "$10.00"
@@ -2895,8 +2895,8 @@ paths:
                   deliveries: []
                   delivery_method:
                     id: dm_UkLWZg9DAJ
-                    name: UPS Ground 208
-                    code: UPS_GROUND_227
+                    name: UPS Ground 214
+                    code: UPS_GROUND_233
                     estimated_transit_business_days_min:
                     estimated_transit_business_days_max:
                     digital: false
@@ -2920,7 +2920,7 @@ paths:
                   delivery_rates:
                   - id: dr_gbHJdmfrXB
                     delivery_method_id: dm_UkLWZg9DAJ
-                    name: UPS Ground 208
+                    name: UPS Ground 214
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -2939,8 +2939,8 @@ paths:
                     display_tax_total: "$0.00"
                     delivery_method:
                       id: dm_UkLWZg9DAJ
-                      name: UPS Ground 208
-                      code: UPS_GROUND_227
+                      name: UPS Ground 214
+                      code: UPS_GROUND_233
                       estimated_transit_business_days_min:
                       estimated_transit_business_days_max:
                       digital: false
@@ -2953,7 +2953,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 531 Lovely Street
+                  address1: 543 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -3163,8 +3163,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4125702
-                  slug: product-4125702
+                  name: Product 4245702
+                  slug: product-4245702
                   options_text: ''
                   price: '10.00'
                   display_price: "$10.00"
@@ -3408,8 +3408,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4169569
-                  slug: product-4169569
+                  name: Product 4289569
+                  slug: product-4289569
                   options_text: ''
                   price: '10.00'
                   display_price: "$10.00"
@@ -3538,10 +3538,10 @@ paths:
                 total_quantity: 2
                 warnings:
                 - code: delivery_unavailable
-                  message: Product 41963 cannot be delivered to the selected address
+                  message: Product 43163 cannot be delivered to the selected address
                   line_item_id: li_UkLWZg9DAJ
                 - code: delivery_unavailable
-                  message: Product 420298 cannot be delivered to the selected address
+                  message: Product 432298 cannot be delivered to the selected address
                   line_item_id: li_gbHJdmfrXB
                 coupon_code:
                 item_total: '29.99'
@@ -3600,8 +3600,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 41963
-                  slug: product-41963
+                  name: Product 43163
+                  slug: product-43163
                   options_text: ''
                   price: '10.00'
                   display_price: "$10.00"
@@ -3631,8 +3631,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 420298
-                  slug: product-420298
+                  name: Product 432298
+                  slug: product-432298
                   options_text: ''
                   price: '19.99'
                   display_price: "$19.99"
@@ -3847,8 +3847,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4269165
-                  slug: product-4269165
+                  name: Product 4389165
+                  slug: product-4389165
                   options_text: ''
                   price: '10.00'
                   display_price: "$10.00"
@@ -4665,8 +4665,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4919789
-                  slug: product-4919789
+                  name: Product 5039789
+                  slug: product-5039789
                   options_text: ''
                   price: '10.00'
                   display_price: "$10.00"
@@ -4850,8 +4850,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 493179
-                  slug: product-493179
+                  name: Product 505179
+                  slug: product-505179
                   options_text: ''
                   price: '10.00'
                   display_price: "$10.00"
@@ -5496,7 +5496,7 @@ paths:
                   first_name:
                   last_name:
                   full_name: ''
-                  address1: 441 Lovely Street
+                  address1: 453 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -5642,7 +5642,7 @@ paths:
                 first_name:
                 last_name:
                 full_name: ''
-                address1: 447 Lovely Street
+                address1: 459 Lovely Street
                 address2: Northwest
                 postal_code: '10118'
                 city: New York
@@ -5912,8 +5912,8 @@ paths:
                     preorder_ships_at:
                     quantity: 1
                     currency: USD
-                    name: Product 3935649
-                    slug: product-3935649
+                    name: Product 4055649
+                    slug: product-4055649
                     options_text: ''
                     price: '10.00'
                     display_price: "$10.00"
@@ -5975,8 +5975,8 @@ paths:
                       delivered_at:
                     delivery_method:
                       id: dm_UkLWZg9DAJ
-                      name: UPS Ground 191
-                      code: UPS_GROUND_209
+                      name: UPS Ground 197
+                      code: UPS_GROUND_215
                       estimated_transit_business_days_min:
                       estimated_transit_business_days_max:
                       digital: false
@@ -6000,7 +6000,7 @@ paths:
                     delivery_rates:
                     - id: dr_gbHJdmfrXB
                       delivery_method_id: dm_UkLWZg9DAJ
-                      name: UPS Ground 191
+                      name: UPS Ground 197
                       selected: true
                       cost: '10.00'
                       total: '10.00'
@@ -6019,8 +6019,8 @@ paths:
                       display_tax_total: "$0.00"
                       delivery_method:
                         id: dm_UkLWZg9DAJ
-                        name: UPS Ground 191
-                        code: UPS_GROUND_209
+                        name: UPS Ground 197
+                        code: UPS_GROUND_215
                         estimated_transit_business_days_min:
                         estimated_transit_business_days_max:
                         digital: false
@@ -6032,7 +6032,7 @@ paths:
                     first_name: John
                     last_name: Doe
                     full_name: John Doe
-                    address1: 455 Lovely Street
+                    address1: 467 Lovely Street
                     address2: Northwest
                     postal_code: '10118'
                     city: New York
@@ -6055,7 +6055,7 @@ paths:
                     first_name: John
                     last_name: Doe
                     full_name: John Doe
-                    address1: 456 Lovely Street
+                    address1: 468 Lovely Street
                     address2: Northwest
                     postal_code: '10118'
                     city: New York
@@ -6462,7 +6462,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 357 Lovely Street
+                  address1: 369 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -6487,7 +6487,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 358 Lovely Street
+                  address1: 370 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -6512,7 +6512,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 359 Lovely Street
+                  address1: 371 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -6726,7 +6726,7 @@ paths:
                 first_name: John
                 last_name: Doe
                 full_name: John Doe
-                address1: 371 Lovely Street
+                address1: 383 Lovely Street
                 address2: Northwest
                 postal_code: '10118'
                 city: New York
@@ -6812,7 +6812,7 @@ paths:
                 first_name: John
                 last_name: Doe
                 full_name: John Doe
-                address1: 377 Lovely Street
+                address1: 389 Lovely Street
                 address2: Northwest
                 postal_code: '10118'
                 city: Los Angeles
@@ -7374,8 +7374,8 @@ paths:
                     preorder_ships_at:
                     quantity: 1
                     currency: USD
-                    name: Product 3945270
-                    slug: product-3945270
+                    name: Product 4065270
+                    slug: product-4065270
                     options_text: ''
                     price: '10.00'
                     display_price: "$10.00"
@@ -7438,8 +7438,8 @@ paths:
                       delivered_at:
                     delivery_method:
                       id: dm_UkLWZg9DAJ
-                      name: UPS Ground 200
-                      code: UPS_GROUND_218
+                      name: UPS Ground 206
+                      code: UPS_GROUND_224
                       estimated_transit_business_days_min:
                       estimated_transit_business_days_max:
                       digital: false
@@ -7463,7 +7463,7 @@ paths:
                     delivery_rates:
                     - id: dr_gbHJdmfrXB
                       delivery_method_id: dm_UkLWZg9DAJ
-                      name: UPS Ground 200
+                      name: UPS Ground 206
                       selected: true
                       cost: '10.00'
                       total: '10.00'
@@ -7482,8 +7482,8 @@ paths:
                       display_tax_total: "$0.00"
                       delivery_method:
                         id: dm_UkLWZg9DAJ
-                        name: UPS Ground 200
-                        code: UPS_GROUND_218
+                        name: UPS Ground 206
+                        code: UPS_GROUND_224
                         estimated_transit_business_days_min:
                         estimated_transit_business_days_max:
                         digital: false
@@ -7495,7 +7495,7 @@ paths:
                     first_name: John
                     last_name: Doe
                     full_name: John Doe
-                    address1: 471 Lovely Street
+                    address1: 483 Lovely Street
                     address2: Northwest
                     postal_code: '10118'
                     city: New York
@@ -7518,7 +7518,7 @@ paths:
                     first_name: John
                     last_name: Doe
                     full_name: John Doe
-                    address1: 472 Lovely Street
+                    address1: 484 Lovely Street
                     address2: Northwest
                     postal_code: '10118'
                     city: New York
@@ -7704,8 +7704,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 3965633
-                  slug: product-3965633
+                  name: Product 4085633
+                  slug: product-4085633
                   options_text: ''
                   price: '10.00'
                   display_price: "$10.00"
@@ -7768,8 +7768,8 @@ paths:
                     delivered_at:
                   delivery_method:
                     id: dm_UkLWZg9DAJ
-                    name: UPS Ground 202
-                    code: UPS_GROUND_220
+                    name: UPS Ground 208
+                    code: UPS_GROUND_226
                     estimated_transit_business_days_min:
                     estimated_transit_business_days_max:
                     digital: false
@@ -7793,7 +7793,7 @@ paths:
                   delivery_rates:
                   - id: dr_gbHJdmfrXB
                     delivery_method_id: dm_UkLWZg9DAJ
-                    name: UPS Ground 202
+                    name: UPS Ground 208
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -7812,8 +7812,8 @@ paths:
                     display_tax_total: "$0.00"
                     delivery_method:
                       id: dm_UkLWZg9DAJ
-                      name: UPS Ground 202
-                      code: UPS_GROUND_220
+                      name: UPS Ground 208
+                      code: UPS_GROUND_226
                       estimated_transit_business_days_min:
                       estimated_transit_business_days_max:
                       digital: false
@@ -7825,7 +7825,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 477 Lovely Street
+                  address1: 489 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -7848,7 +7848,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 478 Lovely Street
+                  address1: 490 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8048,7 +8048,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 483 Lovely Street
+                  address1: 495 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8073,7 +8073,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 484 Lovely Street
+                  address1: 496 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8099,7 +8099,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 484 Lovely Street
+                  address1: 496 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8125,7 +8125,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 483 Lovely Street
+                  address1: 495 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8221,7 +8221,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 485 Lovely Street
+                  address1: 497 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8246,7 +8246,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 486 Lovely Street
+                  address1: 498 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8272,7 +8272,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 486 Lovely Street
+                  address1: 498 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8298,7 +8298,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 485 Lovely Street
+                  address1: 497 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -10993,8 +10993,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 430496
-                  slug: product-430496
+                  name: Product 442496
+                  slug: product-442496
                   options_text: ''
                   price: '10.00'
                   display_price: "$10.00"
@@ -11057,8 +11057,8 @@ paths:
                     delivered_at:
                   delivery_method:
                     id: dm_UkLWZg9DAJ
-                    name: UPS Ground 222
-                    code: UPS_GROUND_241
+                    name: UPS Ground 228
+                    code: UPS_GROUND_247
                     estimated_transit_business_days_min:
                     estimated_transit_business_days_max:
                     digital: false
@@ -11082,7 +11082,7 @@ paths:
                   delivery_rates:
                   - id: dr_gbHJdmfrXB
                     delivery_method_id: dm_UkLWZg9DAJ
-                    name: UPS Ground 222
+                    name: UPS Ground 228
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -11101,8 +11101,8 @@ paths:
                     display_tax_total: "$0.00"
                     delivery_method:
                       id: dm_UkLWZg9DAJ
-                      name: UPS Ground 222
-                      code: UPS_GROUND_241
+                      name: UPS Ground 228
+                      code: UPS_GROUND_247
                       estimated_transit_business_days_min:
                       estimated_transit_business_days_max:
                       digital: false
@@ -11114,7 +11114,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 587 Lovely Street
+                  address1: 599 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -11137,7 +11137,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 588 Lovely Street
+                  address1: 600 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -12242,8 +12242,8 @@ paths:
               example:
                 data:
                 - id: prod_UkLWZg9DAJ
-                  name: Product 3926979
-                  slug: product-3926979
+                  name: Product 4046979
+                  slug: product-4046979
                   meta_title:
                   meta_description:
                   meta_keywords:
@@ -12534,8 +12534,8 @@ paths:
               example:
                 data:
                 - id: prod_UkLWZg9DAJ
-                  name: Product 4409085
-                  slug: product-4409085
+                  name: Product 4529085
+                  slug: product-4529085
                   meta_title:
                   meta_description:
                   meta_keywords:
@@ -12566,8 +12566,8 @@ paths:
                   original_price:
                   seller_id:
                 - id: prod_gbHJdmfrXB
-                  name: Product 4418209
-                  slug: product-4418209
+                  name: Product 4538209
+                  slug: product-4538209
                   meta_title:
                   meta_description:
                   meta_keywords:
@@ -12696,8 +12696,8 @@ paths:
             application/json:
               example:
                 id: prod_UkLWZg9DAJ
-                name: Product 4686885
-                slug: product-4686885
+                name: Product 4806885
+                slug: product-4806885
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -13750,7 +13750,7 @@ paths:
                 variant:
                   id: variant_gbHJdmfrXB
                   product_id: prod_gbHJdmfrXB
-                  sku: SKU-603
+                  sku: SKU-627
                   options_text: ''
                   track_inventory: true
                   media_count: 0
@@ -13836,7 +13836,7 @@ paths:
                 variant:
                   id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
-                  sku: SKU-604
+                  sku: SKU-628
                   options_text: ''
                   track_inventory: true
                   media_count: 0
@@ -19948,6 +19948,10 @@ components:
           type: array
           items:
             "$ref": "#/components/schemas/CustomField"
+        option_values:
+          type: array
+          items:
+            "$ref": "#/components/schemas/OptionValue"
       required:
       - id
       - name
@@ -19992,6 +19996,68 @@ components:
       - option_type_name
       - option_type_label
       - image_url
+      x-typelizer: true
+    OrderChangeEvent:
+      type: object
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+        requested_at:
+          type: string
+          nullable: true
+        confirmed_at:
+          type: string
+          nullable: true
+        canceled_at:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+        updated_at:
+          type: string
+        order_id:
+          type: string
+        return_id:
+          type: string
+          nullable: true
+        exchange_id:
+          type: string
+          nullable: true
+        claim_id:
+          type: string
+          nullable: true
+        previous_total:
+          type: string
+          nullable: true
+          description: The order total before the change was confirmed. Null until
+            it is.
+        new_total:
+          type: string
+          nullable: true
+          description: The order total after the change was confirmed. Null until
+            it is.
+        balance_delta:
+          type: string
+          nullable: true
+          description: 'How far confirming moved the order total: positive when the
+            customer owes more. Null until the change is confirmed.'
+      required:
+      - id
+      - status
+      - requested_at
+      - confirmed_at
+      - canceled_at
+      - created_at
+      - updated_at
+      - order_id
+      - return_id
+      - exchange_id
+      - claim_id
+      - previous_total
+      - new_total
+      - balance_delta
       x-typelizer: true
     OrderGroup:
       type: object
@@ -22564,6 +22630,9 @@ components:
           type: string
         product_id:
           type: string
+        variant_id:
+          type: string
+          nullable: true
       required:
       - id
       - status
@@ -22571,6 +22640,7 @@ components:
       - reviewed_at
       - created_at
       - product_id
+      - variant_id
       x-typelizer: true
     ProductType:
       type: object

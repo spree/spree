@@ -293,5 +293,77 @@ RSpec.describe Spree::Products::Duplicator do
         expect(variant2_gbp_price.compare_at_amount).to eq(14.99)
       end
     end
+
+    # A clone belongs to the operator, so it must not carry a seller's listing
+    # across: `dup` would copy their id, their cost price and an `active`
+    # status, producing a live offer nobody submitted
+    # (docs/plans/6.0-seller-master-catalog-listings.md).
+    context 'when the product carries a seller offer' do
+      let(:seller) { create(:seller, :approved, store: Spree::Store.default) }
+      let!(:offer) do
+        create(:variant, product: product, seller: seller, status: 'active', cost_price: 4)
+      end
+
+      it 'clones the offer as an ordinary first-party row' do
+        new_product = described_class.call(product: product.reload).value
+        cloned = new_product.variants.detect { |variant| variant.cost_price == 4 }
+
+        expect(cloned).to be_present
+        expect(cloned.resolved_seller).to be_nil
+        expect(cloned.status).to eq('active')
+      end
+
+      # The copy is first-party, so its name must not clash with an earlier
+      # first-party copy of the same offer.
+      it 'names a second copy apart from the first' do
+        offer.update!(sku: 'OFFER-A')
+
+        first = described_class.call(product: product.reload)
+        second = described_class.call(product: product.reload)
+
+        expect(first).to be_success
+        expect(second).to be_success
+        expect(second.value.variants.map(&:sku)).to include('COPY OF COPY OF OFFER-A')
+      end
+
+      # SKUs are unique per seller, so two sellers' offers may share one; their
+      # copies are both first-party and must not.
+      it 'gives offers that share a SKU distinct copies' do
+        offer.update!(sku: 'SHARED')
+        other_seller = create(:seller, :approved, store: Spree::Store.default)
+        create(:variant, product: product, seller: other_seller, status: 'active', sku: 'SHARED')
+
+        new_product = described_class.call(product: product.reload).value
+        skus = new_product.variants.map(&:sku)
+
+        expect(skus).to include('COPY OF SHARED', 'COPY OF COPY OF SHARED')
+        expect(skus.uniq.size).to eq(skus.size)
+      end
+
+      it 'keeps a draft or archived source off sale' do
+        offer.update!(status: 'archived')
+        draft = create(:variant, product: product, seller: seller, status: 'draft', cost_price: 6)
+
+        new_product = described_class.call(product: product.reload).value
+
+        expect(new_product.variants.detect { |variant| variant.cost_price == 4 }).to be_archived
+        expect(new_product.variants.detect { |variant| variant.cost_price == draft.cost_price }).to be_draft
+      end
+
+      it 'copies an offer awaiting review as a draft' do
+        offer.update!(status: 'proposed')
+
+        new_product = described_class.call(product: product.reload).value
+
+        expect(new_product.variants.detect { |variant| variant.cost_price == 4 }).to be_draft
+      end
+
+      it 'leaves the original offer alone' do
+        described_class.call(product: product.reload)
+
+        expect(offer.reload.resolved_seller).to eq(seller)
+        expect(offer).to be_active
+      end
+    end
   end
 end

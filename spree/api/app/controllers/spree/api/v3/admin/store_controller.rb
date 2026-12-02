@@ -80,6 +80,8 @@ module Spree
               description: 'Admits a seller as soon as they finish onboarding, with no operator review.'
             body.attribute :auto_approve_seller_products, :boolean,
               description: 'Puts a seller product on sale the moment it is submitted, with no review.'
+            body.attribute :auto_approve_seller_offers, :boolean,
+              description: "Puts a seller's offer on a marketplace product on sale the moment it is submitted, with no review."
             body.attribute :seller_digital_assets_enabled, :boolean,
               description: 'Lets sellers attach downloadable files to their own products.'
             body.attribute :seller_digital_asset_content_types, :array, of: :string,

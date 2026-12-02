@@ -50,6 +50,7 @@ export const StoreSchema = z.object({
   default_payouts_schedule_interval: z.string(),
   auto_approve_sellers: z.boolean(),
   auto_approve_seller_products: z.boolean(),
+  auto_approve_seller_offers: z.boolean(),
   seller_digital_assets_enabled: z.boolean(),
   seller_digital_asset_content_types: z.array(z.string()),
   review_seller_digital_asset_changes: z.boolean(),

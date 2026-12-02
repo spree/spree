@@ -50,6 +50,9 @@ module Spree
         @stock_levels_params = attrs.delete(:stock_levels) || attrs.delete(:stock_levels_attributes)
 
         @variant = product.variants.new(attrs)
+        # A new offer reaches `active` only through Propose and Approve, which
+        # record who decided; a status in the payload must not skip them.
+        @variant.status = 'draft' if @variant.offer?
       end
 
       def save_variant

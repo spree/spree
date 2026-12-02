@@ -92,6 +92,11 @@ export type StoreUpdateParams = {
   auto_approve_sellers?: boolean
   /** Puts a seller product on sale the moment it is submitted, with no review. */
   auto_approve_seller_products?: boolean
+  /**
+   * Puts a seller's offer on a marketplace product on sale the moment it is submitted, with no
+   * review.
+   */
+  auto_approve_seller_offers?: boolean
   /** Lets sellers attach downloadable files to their own products. */
   seller_digital_assets_enabled?: boolean
   /**
