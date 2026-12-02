@@ -880,8 +880,10 @@ module Spree
     end
 
     # determine if any variant is out of stock and backorderable
+    # The same rows as {#backorderable?}, so a feed's availability never
+    # rests on an offer nobody has approved.
     def backordered?
-      variants.any?(&:backordered?)
+      sellable_variants.any?(&:backordered?)
     end
 
     # Suitable for displaying only variants that has at least one option value.
@@ -1164,9 +1166,17 @@ module Spree
     # pricing history. Where the operator sells the item themselves that is the
     # listing that should speak for the product, not whichever seller happens
     # to sort first.
+    #
+    # Listed rows come first, so an offer still in review never becomes the
+    # face while an approved row exists.
     def preferred_default_variant(reload: false)
       candidates = reload ? variants.reload : variants
-      candidates.detect { |variant| variant.resolved_seller_id.nil? } || candidates.first
+      listed, unlisted = candidates.partition(&:active?)
+      first_party_or_first(listed) || first_party_or_first(unlisted)
+    end
+
+    def first_party_or_first(rows)
+      rows.detect { |variant| variant.resolved_seller_id.nil? } || rows.first
     end
 
     def assign_default_tax_category

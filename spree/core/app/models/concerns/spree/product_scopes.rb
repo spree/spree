@@ -285,13 +285,17 @@ module Spree
                     if include_preorderable
                       variants = Spree::Variant.quoted_table_name
                       products = Product.quoted_table_name
+                      # Listed rows only, as `Variant#preorder?` reads it: an
+                      # offer nobody has approved must not publish a product
+                      # the operator scheduled for later.
                       channel_scope.where(
                         "#{pub}.published_at IS NULL OR #{pub}.published_at <= :cutoff OR " \
                         "EXISTS (SELECT 1 FROM #{variants} WHERE #{variants}.product_id = #{products}.id " \
-                        "AND #{variants}.deleted_at IS NULL AND #{variants}.preorderable = :preorderable " \
+                        "AND #{variants}.deleted_at IS NULL AND #{variants}.status = :listed " \
+                        "AND #{variants}.preorderable = :preorderable " \
                         "AND (#{variants}.discontinue_on IS NULL OR #{variants}.discontinue_on > :cutoff) " \
                         "AND (#{variants}.preorder_ships_at IS NULL OR #{variants}.preorder_ships_at > :cutoff))",
-                        cutoff: cutoff, preorderable: true
+                        cutoff: cutoff, preorderable: true, listed: 'active'
                       )
                     else
                       channel_scope.where(pub => { published_at: [nil, ..cutoff] })

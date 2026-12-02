@@ -127,6 +127,45 @@ RSpec.describe 'variant status and shopper-facing visibility' do
     end
   end
 
+  describe 'reads that predate the status' do
+    # The pre-order escape from a future publication is SQL of its own, so it
+    # needed the status as well as `Variant#preorder?` did.
+    it 'does not lift a publication embargo through a preorderable offer awaiting review' do
+      master.product_publications.update_all(published_at: 1.day.from_now)
+      offer.update!(preorderable: true)
+      available = -> { Spree::Product.available(Time.current, 'USD', include_preorderable: true) }
+
+      expect(available.call).not_to include(master)
+
+      offer.update!(status: 'active')
+
+      expect(available.call).to include(master)
+    end
+
+    # The shopping feed publishes `backorder` from this rollup.
+    it 'does not count a backordered offer awaiting review' do
+      master.default_variant.set_stock(5, false, store.stock_locations.first)
+      offer.update!(track_inventory: true)
+      offer.set_stock(0, true, store.stock_locations.first)
+
+      expect(master.reload).not_to be_backordered
+
+      offer.update!(status: 'active')
+
+      expect(master.reload).to be_backordered
+    end
+
+    # With the marketplace's own rows gone the default re-points to an offer,
+    # and it must be one a shopper may see even when an unapproved one sorts first.
+    it 'never makes an offer awaiting review the default variant while an approved one exists' do
+      approved = create(:variant, product: master, seller: create(:seller, :approved, store: store), status: 'active')
+      master.variants.where(seller_id: nil).find_each(&:destroy)
+      master.reload.save!
+
+      expect(master.reload.default_variant).to eq(approved)
+    end
+  end
+
   describe 'option filtering' do
     let(:size) { create(:option_type, name: 'size', label: 'Size') }
     let(:large) { create(:option_value, option_type: size, name: 'large', label: 'Large') }
