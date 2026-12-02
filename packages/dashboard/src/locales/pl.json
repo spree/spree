@@ -7199,9 +7199,10 @@
       "rates_help": "Podatek naliczany według kategorii i regionu. Używane tylko na rynkach korzystających ze stawek Spree: podłączona usługa, np. Avalara, sama oblicza podatek i pomija te stawki.",
       "integration_promo": {
         "title": "Obliczaj podatki automatycznie z {{name}}",
-        "description": "Połącz konto, aby obliczać podatek przy kasie, w tym stawki lokalne i klientów biznesowych."
-      },
-      "provider_unused": "{{provider}} jest połączony, ale żaden rynek jeszcze go nie używa"
+        "description": "Połącz konto, aby obliczać podatek przy kasie, w tym stawki lokalne i klientów biznesowych.",
+        "unused_title": "{{name}} jest połączony",
+        "unused_description": "Żaden rynek jeszcze go nie używa. Wybierz go jako silnik podatkowy rynku, aby z niego korzystać."
+      }
     },
     "mcp_connect": {
       "open_cta": "Połącz agenta",

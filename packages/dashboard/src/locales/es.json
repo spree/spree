@@ -7131,9 +7131,10 @@
       "rates_help": "El impuesto cobrado por categoría y región. Solo lo usan los mercados con los tipos de Spree: un servicio conectado como Avalara calcula el impuesto por su cuenta e ignora estos tipos.",
       "integration_promo": {
         "title": "Calcula impuestos automáticamente con {{name}}",
-        "description": "Conecta tu cuenta para calcular impuestos en el checkout, incluidas tasas locales y compradores empresariales."
-      },
-      "provider_unused": "{{provider}} está conectado, pero ningún mercado lo usa todavía"
+        "description": "Conecta tu cuenta para calcular impuestos en el checkout, incluidas tasas locales y compradores empresariales.",
+        "unused_title": "{{name}} está conectado",
+        "unused_description": "Ningún mercado calcula impuestos con él todavía. Elígelo como motor de impuestos de un mercado para usarlo."
+      }
     },
     "mcp_connect": {
       "open_cta": "Conectar un agente",

@@ -6,7 +6,6 @@ import { useForm } from 'react-hook-form'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import '../../../i18n-setup'
 import { TaxProviderField } from '../tax-provider-field'
-import { TaxProviderSummary } from './market-tax-providers'
 import { TaxIntegrationPromo } from './tax-integrations'
 
 const state = vi.hoisted(() => ({
@@ -103,14 +102,14 @@ describe('the Taxes page promotion', () => {
     expect(html).not.toContain('EasyPost')
   })
 
-  it('says in the summary when a connected service is unused', () => {
+  it('points at the markets once the service is connected but unused', () => {
     state.providers = [internal, avalara(true)]
     state.integrations = [{ id: 'int_1', type: 'avalara', active: true }]
 
-    expect(wrap(<TaxIntegrationPromo />)).toBe('')
-    expect(wrap(<TaxProviderSummary />)).toContain(
-      'Avalara AvaTax is connected, but no market uses it yet',
-    )
+    const html = wrap(<TaxIntegrationPromo />)
+
+    expect(html).not.toContain('Calculate tax automatically')
+    expect(html).toContain('Avalara AvaTax is connected')
   })
 
   it('stays away when every market already uses the service', () => {
