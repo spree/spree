@@ -1046,6 +1046,10 @@
     {
       "source": "/v5/developer/cli/quickstart",
       "destination": "/developer/cli/quickstart"
+    },
+    {
+      "source": "/v5/user/migration/migrate-from-shopify",
+      "destination": "/user/migration/migrate-from-shopify"
     }
   ],
   "markdown": {
@@ -2418,7 +2422,7 @@
               {
                 "group": "Migration",
                 "pages": [
-                  "v5/user/migration/migrate-from-shopify"
+                  "user/migration/migrate-from-shopify"
                 ]
               },
               {
