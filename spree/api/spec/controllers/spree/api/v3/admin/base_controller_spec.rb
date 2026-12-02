@@ -61,6 +61,27 @@ RSpec.describe Spree::Api::V3::Admin::BaseController, type: :controller do
 
         expect(response).to have_http_status(:unauthorized)
       end
+
+      it 'says the key is the wrong type, under the same error code' do
+        get :index
+
+        expect(json_response['error']['code']).to eq('authentication_required')
+        expect(json_response['error']['message']).to include('publishable API key', 'secret API key (sk_)')
+      end
+    end
+
+    context 'with a secret API key sent as a bearer token' do
+      before do
+        request.headers['X-Spree-Api-Key'] = nil
+        request.headers['Authorization'] = 'Bearer sk_sent_the_old_way'
+      end
+
+      it 'names the header the key belongs in' do
+        get :index
+
+        expect(response).to have_http_status(:unauthorized)
+        expect(json_response['error']['message']).to include('X-Spree-Api-Key header')
+      end
     end
 
     context 'with revoked secret API key' do
