@@ -3,6 +3,7 @@ import {
   Alert,
   AlertDescription,
   AlertTitle,
+  Button,
   Field,
   FieldDescription,
   FieldLabel,
@@ -13,9 +14,11 @@ import {
   SelectValue,
 } from '@spree/dashboard-ui'
 import { TriangleAlertIcon } from '@spree/dashboard-ui/icons'
+import { type ReactNode, useEffect, useState } from 'react'
 import { Controller, type UseFormReturn } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { useTaxProviders } from '../../hooks/use-tax-rates'
+import { useConnectableTaxIntegrations, useConnectTaxIntegration } from './taxes/tax-integrations'
 
 /** Any form whose values carry a `tax_provider` string. */
 interface TaxProviderFormShape {
@@ -38,6 +41,20 @@ export function TaxProviderField<T extends TaxProviderFormShape>({
   const providers = data?.data ?? []
 
   const defaultProvider = providers.find((provider) => provider.default)
+  const connectable = useConnectableTaxIntegrations()
+  // Connecting a service from here is an act of intent: choose it for this
+  // market once the refreshed engines say it is ready.
+  const [justConnected, setJustConnected] = useState<string | null>(null)
+  const { connect, sheet } = useConnectTaxIntegration(setJustConnected)
+
+  useEffect(() => {
+    if (!justConnected) return
+    if (!providers.some((provider) => provider.id === justConnected && provider.available)) return
+
+    form.setValue('tax_provider' as never, justConnected as never, { shouldDirty: true })
+    setJustConnected(null)
+  }, [justConnected, providers, form])
+
   const defaultLabel = defaultProvider
     ? t('admin.tax_providers.use_default_named', { name: defaultProvider.name })
     : t('admin.tax_providers.use_default')
@@ -56,6 +73,39 @@ export function TaxProviderField<T extends TaxProviderFormShape>({
         const effective = selected ?? defaultProvider
         const unsupported = effective?.unsupported_capabilities ?? []
         const setupIssues = effective?.setup_issues ?? []
+
+        // Other engines that handle everything the chosen one cannot: one
+        // already connected is offered to switch to, an installed service not
+        // connected yet is offered to connect.
+        const limitationKeys = new Set(unsupported.map((notice) => notice.key))
+        const alternatives = unsupported.length
+          ? providers.flatMap((provider) => {
+              if (provider.id === effective?.id) return []
+              if (provider.unsupported_capabilities.some((c) => limitationKeys.has(c.key))) {
+                return []
+              }
+              if (provider.available) {
+                return [
+                  {
+                    id: provider.id,
+                    name: provider.name,
+                    label: t('admin.tax_providers.use_alternative', { name: provider.name }),
+                    onClick: () => field.onChange(provider.id),
+                  },
+                ]
+              }
+              const integration = connectable.find(({ type }) => type.type === provider.id)
+              if (!integration) return []
+              return [
+                {
+                  id: provider.id,
+                  name: provider.name,
+                  label: t('admin.tax_providers.connect_alternative', { name: provider.name }),
+                  onClick: () => connect(integration),
+                },
+              ]
+            })
+          : []
 
         return (
           <Field>
@@ -92,11 +142,26 @@ export function TaxProviderField<T extends TaxProviderFormShape>({
             <NoticeAlert
               title={t('admin.tax_providers.limitations_title', { name: effective?.name ?? '' })}
               notices={unsupported}
-            />
+            >
+              {alternatives.map((alternative) => (
+                <div
+                  key={alternative.id}
+                  className="mt-2 flex flex-wrap items-center justify-between gap-2"
+                >
+                  <span>
+                    {t('admin.tax_providers.alternative_hint', { name: alternative.name })}
+                  </span>
+                  <Button type="button" variant="outline" size="sm" onClick={alternative.onClick}>
+                    {alternative.label}
+                  </Button>
+                </div>
+              ))}
+            </NoticeAlert>
             <NoticeAlert
               title={t('admin.tax_providers.setup_issues_title', { name: effective?.name ?? '' })}
               notices={setupIssues}
             />
+            {sheet}
           </Field>
         )
       }}
@@ -105,7 +170,15 @@ export function TaxProviderField<T extends TaxProviderFormShape>({
 }
 
 /** A warning listing what the chosen engine reports; nothing when it reports nothing. */
-function NoticeAlert({ title, notices }: { title: string; notices: TaxProviderNotice[] }) {
+function NoticeAlert({
+  title,
+  notices,
+  children,
+}: {
+  title: string
+  notices: TaxProviderNotice[]
+  children?: ReactNode
+}) {
   if (notices.length === 0) return null
 
   return (
@@ -121,6 +194,7 @@ function NoticeAlert({ title, notices }: { title: string; notices: TaxProviderNo
             </li>
           ))}
         </ul>
+        {children}
       </AlertDescription>
     </Alert>
   )

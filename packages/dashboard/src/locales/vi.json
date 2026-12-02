@@ -6394,7 +6394,10 @@
       "setup_issues_title": "{{name}} không thể tính thuế cho đến khi khắc phục điều này",
       "unavailable_option": "{{name}} (không được định cấu hình)",
       "use_default": "Sử dụng công cụ mặc định",
-      "use_default_named": "Mặc định ({{name}})"
+      "use_default_named": "Mặc định ({{name}})",
+      "alternative_hint": "{{name}} xử lý được tất cả những điều này.",
+      "use_alternative": "Dùng {{name}}",
+      "connect_alternative": "Kết nối {{name}}"
     },
     "tax_rates": {
       "add_cta": "Thêm thuế suất",
@@ -7089,7 +7092,13 @@
       },
       "rates_unused_in": "Những mức giá này không được sử dụng trong {{markets}}, nơi tính thuế bằng dịch vụ bên ngoài.",
       "rates_unused_everywhere": "Không có thị trường nào của bạn sử dụng các mức giá sau: {{markets}} tính thuế bằng dịch vụ bên ngoài.",
-      "rates_help": "Thuế được tính theo danh mục và khu vực. Chỉ được các thị trường áp dụng thuế suất Spree sử dụng: một dịch vụ được kết nối như Avalara tự tính thuế và bỏ qua các mức thuế này."
+      "rates_help": "Thuế được tính theo danh mục và khu vực. Chỉ được các thị trường áp dụng thuế suất Spree sử dụng: một dịch vụ được kết nối như Avalara tự tính thuế và bỏ qua các mức thuế này.",
+      "integration_promo": {
+        "title": "Tự động tính thuế với {{name}}",
+        "description": "Kết nối tài khoản để tính thuế khi thanh toán, bao gồm thuế suất địa phương và người mua doanh nghiệp.",
+        "unused_title": "{{name}} đã được kết nối",
+        "unused_description": "Chưa có thị trường nào tính thuế qua dịch vụ này. Chọn nó làm công cụ tính thuế của một thị trường để sử dụng."
+      }
     },
     "mcp_connect": {
       "open_cta": "Kết nối đại lý",
