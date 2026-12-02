@@ -16,6 +16,8 @@ module Spree
         # Far past any catalog an agent pages through, and short of a page
         # number whose offset overflows the database's integer.
         MAX_PAGE = 10_000
+        UNREADABLE_ARGUMENTS = 'The store could not read these arguments. Check filters and sort against ' \
+                               'this tool\'s description and try again.'.freeze
 
         audience :store
         # Nothing a publishable key reaches is gated per permission: the key
@@ -126,7 +128,13 @@ module Spree
           ApiDispatch::Response.new(status: 400, body: { 'error' => { 'message' => 'Pass the id to look up.' } }, headers: {})
         end
 
+        # The Store API's own message, except for an argument it could not
+        # read: that one is a Ruby exception's text ("wrong number of
+        # arguments"), which tells a model nothing it can act on.
         def refusal(response)
+          error = response.body['error'] if response.body.is_a?(Hash)
+          return { error: UNREADABLE_ARGUMENTS } if error.is_a?(Hash) && error['code'] == 'invalid_request'
+
           { error: response.error_message }
         end
 

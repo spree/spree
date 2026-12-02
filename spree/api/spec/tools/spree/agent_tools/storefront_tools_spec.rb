@@ -79,6 +79,14 @@ RSpec.describe 'Storefront agent tools' do
       expect { tool('search_products').call(filters: 'cheap') }.to raise_error(ArgumentError, /filters must be an object/)
     end
 
+    # The Store API answers a filter it cannot apply with the Ruby
+    # exception's own text; the model gets a plain sentence instead.
+    it 'does not repeat an exception message for a filter the store cannot read' do
+      result = tool('search_products').call(filters: { 'price_between' => 'cheap' })
+
+      expect(result[:error]).to eq(Spree::AgentTools::Storefront::BaseTool::UNREADABLE_ARGUMENTS)
+    end
+
     it 'names the next page' do
       result = tool('search_products').call(limit: 1)
 

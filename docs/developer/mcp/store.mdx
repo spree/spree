@@ -91,6 +91,8 @@ Exactly what your storefront sees with the same key, because every tool reads th
 
 Each request to the server, and each Store API call a tool makes for it, counts against the Store API's rate limit for the publishable key and the address the request came from, in the same way as your storefront's own requests.
 
+The server takes one JSON-RPC message per request. It refuses a batch (a JSON array of messages) with error `-32600`. The MCP specification removed batching in its 2025-06-18 revision, so current clients do not send one. A request body is limited to the Store API's maximum, 100 KB by default (`SPREE_MAX_REQUEST_BODY_SIZE`).
+
 ## Turning it off
 
 The store server is on wherever the `spree_mcp` gem is installed, which includes every store that has the back-office server. Anyone who has your publishable key can use it, and your storefront shows that key to every visitor. It reads only what your storefront already shows.

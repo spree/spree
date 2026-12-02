@@ -198,6 +198,48 @@ RSpec.describe 'Store MCP endpoint', type: :request do
     end
   end
 
+  # MCP dropped JSON-RPC batching in its 2025-06-18 revision. Here a batch
+  # would let one rate-limited request carry any number of messages.
+  describe 'a batch' do
+    let(:batch) { Array.new(3) { |i| { jsonrpc: '2.0', id: i, method: 'tools/call', params: { name: 'get_store', arguments: {} } } } }
+
+    it 'is refused before any message is handled' do
+      dispatched = []
+      allow(Rails.application).to receive(:call).and_wrap_original do |original, env|
+        dispatched << env['PATH_INFO'] unless env['PATH_INFO'] == '/api/v3/store/mcp'
+        original.call(env)
+      end
+      expect(Spree::Mcp::Server).not_to receive(:for)
+
+      post '/api/v3/store/mcp', params: "  \n#{batch.to_json}", headers: key_headers.merge('CONTENT_TYPE' => 'application/json')
+
+      expect(response).to have_http_status(:bad_request)
+      expect(response.parsed_body).to eq(
+        'jsonrpc' => '2.0', 'id' => nil,
+        'error' => { 'code' => -32_600,
+                     'message' => 'Batches are not supported on this endpoint. Send one JSON-RPC request at a time.' }
+      )
+      expect(dispatched).to be_empty
+    end
+
+    it 'leaves a single request alone' do
+      expect(call_tool('get_store')['isError']).to be(false)
+    end
+  end
+
+  # The Store API's body limit (Spree::Api::Config[:max_request_body_size])
+  # covers this endpoint like every other one under /api/v3.
+  it 'refuses a body over the Store API limit before reading it' do
+    expect(Spree::Mcp::Server).not_to receive(:for)
+    padding = 'x' * (Spree::Api::Config[:max_request_body_size] + 1)
+
+    post '/api/v3/store/mcp', params: { jsonrpc: '2.0', id: 1, method: 'ping', padding: padding }.to_json,
+                              headers: key_headers.merge('CONTENT_TYPE' => 'application/json')
+
+    expect(response).to have_http_status(:payload_too_large)
+    expect(response.parsed_body).to eq('error' => { 'code' => 'request_too_large', 'message' => 'Request body too large' })
+  end
+
   describe 'authentication' do
     it 'refuses a request without a key' do
       post_rpc('tools/list', headers: {})

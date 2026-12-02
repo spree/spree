@@ -26,11 +26,30 @@ module Spree
           allow_guest_storefront_access!
 
           def create
+            body = request.body.read
+            return refuse_batch if body.lstrip.start_with?('[')
+
             server = Spree::Mcp::Server.for(agent_context, registry: Spree.store_agent_tools)
-            render json: server.handle_json(request.body.read), content_type: 'application/json'
+            render json: server.handle_json(body), content_type: 'application/json'
           end
 
           private
+
+          # One HTTP request is one unit of the rate limit, and a batch would
+          # make it carry any number of messages: a few hundred tools/list
+          # entries build megabytes of response for one unit. MCP removed
+          # JSON-RPC batching in its 2025-06-18 revision, so no current client
+          # sends one.
+          def refuse_batch
+            render json: {
+              jsonrpc: '2.0',
+              id: nil,
+              error: {
+                code: -32_600,
+                message: 'Batches are not supported on this endpoint. Send one JSON-RPC request at a time.'
+              }
+            }, status: :bad_request
+          end
 
           # A dispatched call carries the publishable key and nothing that
           # names a person, so every tool reads as a guest would.
