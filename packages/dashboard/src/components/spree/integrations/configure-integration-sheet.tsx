@@ -35,6 +35,7 @@ export function ConfigureIntegrationSheet({
   defaultActive = false,
   open,
   onOpenChange,
+  onSaved,
 }: {
   type: IntegrationTypeDefinition
   integration?: Integration
@@ -42,6 +43,8 @@ export function ConfigureIntegrationSheet({
   defaultActive?: boolean
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** Called once a save succeeds, before the sheet closes; Cancel never calls it. */
+  onSaved?: () => void
 }) {
   const { t } = useTranslation()
   const confirm = useConfirm()
@@ -61,6 +64,8 @@ export function ConfigureIntegrationSheet({
   const [submitError, setSubmitError] = useState<string | null>(null)
 
   const saving = createMutation.isPending || updateMutation.isPending
+  // Nothing may close the sheet or start another write while one is in flight.
+  const busy = saving || deleteMutation.isPending
 
   async function handleSave() {
     setSubmitError(null)
@@ -70,6 +75,7 @@ export function ConfigureIntegrationSheet({
       } else {
         await createMutation.mutateAsync({ type: type.type, active, preferences })
       }
+      onSaved?.()
       onOpenChange(false)
     } catch (err) {
       // Activation failures come back as a 422 on `active` with the seller's
@@ -92,7 +98,16 @@ export function ConfigureIntegrationSheet({
   }
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <Sheet
+      open={open}
+      // Like the disabled Cancel, closing mid-save or mid-disconnect would let
+      // a late result land after the merchant has moved on, even on another
+      // integration's sheet.
+      onOpenChange={(next) => {
+        if (!next && busy) return
+        onOpenChange(next)
+      }}
+    >
       <SheetContent>
         <SheetHeader>
           <SheetTitle>{type.name}</SheetTitle>
@@ -142,7 +157,7 @@ export function ConfigureIntegrationSheet({
                   type="button"
                   variant="destructive"
                   onClick={handleDisconnect}
-                  disabled={deleteMutation.isPending || saving}
+                  disabled={busy}
                   className="mr-auto"
                 >
                   {t('admin.integrations.disconnect')}
@@ -153,12 +168,12 @@ export function ConfigureIntegrationSheet({
               type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
-              disabled={saving}
+              disabled={busy}
             >
               {t('admin.actions.cancel')}
             </Button>
             <Can I={integration ? 'update' : 'create'} a={Subject.Integration}>
-              <Button type="button" onClick={handleSave} disabled={saving}>
+              <Button type="button" onClick={handleSave} disabled={busy}>
                 {saving
                   ? t('admin.actions.saving')
                   : integration

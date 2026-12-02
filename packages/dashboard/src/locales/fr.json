@@ -6430,7 +6430,10 @@
       "setup_issues_title": "{{name}} ne peut pas calculer les taxes tant que ce n'est pas corrigé",
       "unavailable_option": "{{name}} (non configuré)",
       "use_default": "Utiliser le moteur par défaut",
-      "use_default_named": "Par défaut ({{name}})"
+      "use_default_named": "Par défaut ({{name}})",
+      "alternative_hint": "{{name}} gère tout cela.",
+      "use_alternative": "Utiliser {{name}}",
+      "connect_alternative": "Connecter {{name}}"
     },
     "tax_rates": {
       "add_cta": "Ajouter un taux",
@@ -7125,7 +7128,13 @@
       },
       "rates_unused_in": "Ces taux ne sont pas utilisés dans {{markets}}, où un service externe calcule la taxe.",
       "rates_unused_everywhere": "Aucun de vos marchés n’utilise ces taux : dans {{markets}}, un service externe calcule la taxe.",
-      "rates_help": "La taxe facturée par catégorie et par région. Utilisés uniquement par les marchés sur les taux Spree : un service connecté comme Avalara calcule la taxe lui-même et ignore ces taux."
+      "rates_help": "La taxe facturée par catégorie et par région. Utilisés uniquement par les marchés sur les taux Spree : un service connecté comme Avalara calcule la taxe lui-même et ignore ces taux.",
+      "integration_promo": {
+        "title": "Calculez les taxes automatiquement avec {{name}}",
+        "description": "Connectez votre compte pour calculer les taxes au paiement, y compris les taux locaux et les acheteurs professionnels.",
+        "unused_title": "{{name}} est connecté",
+        "unused_description": "Aucun marché ne calcule encore les taxes avec. Choisissez-le comme moteur de taxes d’un marché pour l’utiliser."
+      }
     },
     "mcp_connect": {
       "open_cta": "Connecter un agent",

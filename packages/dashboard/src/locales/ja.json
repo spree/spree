@@ -6427,7 +6427,10 @@
       "setup_issues_title": "これを修正するまで {{name}} は税金を計算できません",
       "unavailable_option": "{{name}}（未設定）",
       "use_default": "既定のエンジンを使う",
-      "use_default_named": "既定（{{name}}）"
+      "use_default_named": "既定（{{name}}）",
+      "alternative_hint": "{{name}} はこれらすべてに対応しています。",
+      "use_alternative": "{{name}} を使用",
+      "connect_alternative": "{{name}} を接続"
     },
     "tax_rates": {
       "add_cta": "税率を追加",
@@ -7122,7 +7125,13 @@
       },
       "rates_unused_in": "{{markets}}は外部のサービスで税を計算するため、これらの税率は使いません。",
       "rates_unused_everywhere": "これらの税率を使うマーケットはありません: {{markets}}は外部のサービスで税を計算します。",
-      "rates_help": "区分と地域ごとにかける税です。Spree の税率を使うマーケットだけで使います。Avalara などの接続したサービスは自分で税を計算し、これらの税率を無視します。"
+      "rates_help": "区分と地域ごとにかける税です。Spree の税率を使うマーケットだけで使います。Avalara などの接続したサービスは自分で税を計算し、これらの税率を無視します。",
+      "integration_promo": {
+        "title": "{{name}} で税金を自動計算",
+        "description": "アカウントを接続すると、地域税率や法人購入者を含め、チェックアウト時に税金を計算します。",
+        "unused_title": "{{name}} は接続済みです",
+        "unused_description": "まだどのマーケットもこれで税金を計算していません。使用するには、マーケットの税エンジンとして選択してください。"
+      }
     },
     "mcp_connect": {
       "open_cta": "エージェントを接続",
