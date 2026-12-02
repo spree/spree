@@ -170,7 +170,11 @@ export function ConfigureIntegrationSheet({
               {t('admin.actions.cancel')}
             </Button>
             <Can I={integration ? 'update' : 'create'} a={Subject.Integration}>
-              <Button type="button" onClick={handleSave} disabled={saving}>
+              <Button
+                type="button"
+                onClick={handleSave}
+                disabled={saving || deleteMutation.isPending}
+              >
                 {saving
                   ? t('admin.actions.saving')
                   : integration

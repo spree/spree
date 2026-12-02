@@ -109,8 +109,10 @@ test.describe('tax integrations', () => {
     await page.getByRole('button', { name: /add market/i }).click()
     await expect(page.getByRole('heading', { name: /add market/i })).toBeVisible()
 
+    // A new market runs on the installation default, Spree's own rates.
     const engine = page.locator('#market-tax-provider')
-    const initialEngine = (await engine.textContent()) ?? ''
+    const defaultEngine = /^default \(spree tax rates\)$/i
+    await expect(engine).toHaveText(defaultEngine, { timeout: 15_000 })
     await expect(page.getByText(/^e2e tax handles all of these\.$/i)).toBeVisible()
 
     // Cancel leaves the market's engine as it was.
@@ -120,7 +122,7 @@ test.describe('tax integrations', () => {
     await sheet.getByRole('button', { name: /^cancel$/i }).click()
     await expect(sheet).toHaveCount(0)
     expect(service.connectAttempts).toBe(0)
-    await expect(engine).toHaveText(initialEngine)
+    await expect(engine).toHaveText(defaultEngine)
 
     // A successful connection selects the service for this market.
     await page.getByRole('button', { name: /^connect e2e tax$/i }).click()
