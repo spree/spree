@@ -14,20 +14,56 @@ module Spree
         end
 
         def call(env)
-          if file_upload?(env) && chunked?(env)
-            # A chunked body has no length to check here, and these bytes pass
-            # through the application.
-            body = { error: { code: 'request_too_large', message: 'Send the file with a Content-Length header' } }
-            [411, { 'Content-Type' => 'application/json' }, [body.to_json]]
-          elsif api_request?(env) && content_length_exceeded?(env)
-            body = { error: { code: 'request_too_large', message: 'Request body too large' } }
-            [413, { 'Content-Type' => 'application/json' }, [body.to_json]]
-          else
+          return @app.call(env) unless api_request?(env)
+
+          if content_length_exceeded?(env)
+            refuse(413, 'Request body too large')
+          elsif length_stated?(env)
             @app.call(env)
+          elsif file_upload?(env)
+            # A body of unstated length can only be measured by holding it,
+            # and a file is too large to hold.
+            body_follows?(env) ? refuse(411, 'Send the file with a Content-Length header') : @app.call(env)
+          else
+            call_with_measured_body(env)
           end
         end
 
         private
+
+        # A chunked body, or one sent over HTTP/2, need not state its length,
+        # and Rails reads all of it before a controller runs. It is read here
+        # instead, one byte past the limit at most, and passed on the way Puma
+        # passes a chunked body: with its length stated.
+        def call_with_measured_body(env)
+          limit = max_body_size(env)
+          body = read_up_to(limit + 1, env['rack.input'])
+          return @app.call(env) if body.empty?
+          return refuse(413, 'Request body too large') if body.bytesize > limit
+
+          env['rack.input'] = StringIO.new(body)
+          env['CONTENT_LENGTH'] = body.bytesize.to_s
+          env.delete('HTTP_TRANSFER_ENCODING')
+          @app.call(env)
+        end
+
+        # Some servers (Unicorn, Pitchfork) answer a read with whatever part
+        # of a chunked body has arrived, so one read is not the whole body.
+        def read_up_to(length, input)
+          body = String.new(encoding: Encoding::BINARY)
+          while input && body.bytesize < length
+            chunk = input.read(length - body.bytesize).to_s
+            break if chunk.empty?
+
+            body << chunk.b
+          end
+          body
+        end
+
+        def refuse(status, message)
+          body = { error: { code: 'request_too_large', message: message } }
+          [status, { 'Content-Type' => 'application/json' }, [body.to_json]]
+        end
 
         def api_request?(env)
           env['PATH_INFO']&.start_with?('/api/v3/')
@@ -44,8 +80,14 @@ module Spree
           @limit || Spree::Api::Config[:max_request_body_size]
         end
 
-        def chunked?(env)
-          env['CONTENT_LENGTH'].nil? && env['HTTP_TRANSFER_ENCODING'].to_s.include?('chunked')
+        # A Content-Length sent along with a Transfer-Encoding does not
+        # describe the body, so it is not one to rely on.
+        def length_stated?(env)
+          env['CONTENT_LENGTH'].present? && !env.key?('HTTP_TRANSFER_ENCODING')
+        end
+
+        def body_follows?(env)
+          env.key?('HTTP_TRANSFER_ENCODING') || !env['rack.input']&.read(1).to_s.empty?
         end
 
         def file_upload?(env)
