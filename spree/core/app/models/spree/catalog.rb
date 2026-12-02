@@ -20,6 +20,8 @@ module Spree
   class Catalog < Spree.base_class
     has_prefix_id :cat
 
+    acts_as_paranoid
+
     include Spree::SingleStoreResource
     include Spree::HasListPosition
     include Spree::HasCustomFields

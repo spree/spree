@@ -274,6 +274,37 @@ describe Spree::Catalog, type: :model do
     expect(catalog.reload.price_list).to be_nil
   end
 
+  describe 'deletion' do
+    let!(:catalog) { create(:catalog, store: store) }
+
+    it 'soft-deletes, keeping the record readable by name' do
+      catalog.destroy
+
+      expect(Spree::Catalog.find_by(id: catalog.id)).to be_nil
+      expect(Spree::Catalog.with_deleted.find(catalog.id).name).to eq(catalog.name)
+    end
+
+    it 'stops answering for buyers' do
+      company = create(:company, store: store)
+      create(:catalog_assignment, catalog: catalog, assignable: company)
+      expect(store.catalogs.for_company(company)).to eq([catalog])
+
+      catalog.destroy
+
+      expect(store.catalogs.for_company(company)).to eq([])
+    end
+
+    it 'takes its owned list with it, which is readable the same way' do
+      price_list = create(:price_list, store: store)
+      catalog.update!(price_list: price_list)
+
+      catalog.destroy
+
+      expect(Spree::PriceList.find_by(id: price_list.id)).to be_nil
+      expect(Spree::PriceList.with_deleted.find(price_list.id)).to be_present
+    end
+  end
+
   # The FK lives on the list: a list is standalone or owned by exactly one
   # catalog (docs/plans/6.0-catalog-agreement-rework.md).
   describe 'price list ownership' do
