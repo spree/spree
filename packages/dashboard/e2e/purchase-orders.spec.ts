@@ -123,6 +123,11 @@ test.describe('purchase orders', () => {
     await expect(page.getByText(/^ordered$/i).first()).toBeVisible({ timeout: 15_000 })
     // Placed lines are a commitment to the supplier, so they can no longer be edited.
     await expect(page.getByRole('link', { name: /^edit$/i })).toHaveCount(0)
+
+    // The draft replaced the form in history, so Back skips it (#15389).
+    await page.getByRole('button', { name: /^back$/i }).click()
+    await expect(page.getByRole('button', { name: CTA })).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole('heading', { name: /new purchase order/i })).toHaveCount(0)
   })
 
   // A comma is how many merchants write a decimal, and a number input once read
@@ -219,6 +224,11 @@ test.describe('purchase orders', () => {
     const line = page.getByRole('row').filter({ hasText: FIXTURE_TRANSFER_PRODUCT })
     await expect(line).toContainText('8.25')
     await expect(line).toContainText('24.75')
+
+    // Saving stepped back to the detail page rather than pushing a copy, so
+    // Back leaves the order instead of reopening the form (#15389).
+    await page.getByRole('button', { name: /^back$/i }).click()
+    await expect(page.getByRole('button', { name: CTA })).toBeVisible({ timeout: 15_000 })
   })
 
   test('books each delivery as its own stock receipt', async ({ page }) => {

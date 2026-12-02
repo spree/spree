@@ -90,6 +90,11 @@ test.describe('stock transfers', () => {
     await expect(page.getByText(/^in transit$/i).first()).toBeVisible({ timeout: 15_000 })
     await expect(page.getByText('0 received of 3 shipped')).toBeVisible()
     await expect(page.getByText(/no deliveries yet/i)).toBeVisible()
+
+    // The draft replaced the form in history, so Back skips it (#15389).
+    await page.getByRole('button', { name: /^back$/i }).click()
+    await expect(page.getByRole('button', { name: CTA })).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole('heading', { name: /new stock transfer/i })).toHaveCount(0)
   })
 
   test('records a custom field on the transfer', async ({ page }) => {
@@ -254,6 +259,10 @@ test.describe('stock transfers', () => {
     await page.getByRole('button', { name: /^save$/i }).click()
 
     await expect(page.getByText(reference)).toBeVisible({ timeout: 15_000 })
+    // Saving stepped back to the detail page rather than pushing a copy, so
+    // Back leaves the transfer instead of reopening the form (#15389).
+    await page.getByRole('button', { name: /^back$/i }).click()
+    await expect(page.getByRole('button', { name: CTA })).toBeVisible({ timeout: 15_000 })
 
     // Once it has shipped there is nothing to correct: what is in the box is a
     // matter of record.

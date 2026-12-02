@@ -359,6 +359,37 @@ test.describe('order editing', () => {
     await expect(page).toHaveURL(orderUrl, { timeout: 15_000 })
   })
 
+  // Saving steps back to the order rather than pushing a copy, so Back from the
+  // order leaves it instead of reopening the edit form (#15389).
+  test('back after saving an edit leaves the order', async ({ page }) => {
+    const creds = await login(page)
+    await page.goto(NEW_ORDER_PATH(creds.store_id))
+    await expect(page.getByRole('heading', { name: CTA })).toBeVisible({ timeout: 15_000 })
+
+    await fillNewOrderForm(page, `e2e-order-edit-back-${Date.now()}@example.com`)
+    await page.locator('button[type="submit"]').click()
+    await expect(page).toHaveURL(new RegExp(`/${creds.store_id}/orders/or_[^/]+$`), {
+      timeout: 15_000,
+    })
+
+    const orderUrl = page.url()
+    await page.goto(orderUrl)
+    await page.getByRole('link', { name: /^edit order$/i }).click()
+    await expect(page.getByRole('heading', { name: /edit order/i })).toBeVisible({
+      timeout: 15_000,
+    })
+    const quantity = page.locator('input[type="number"]').first()
+    await expect(quantity).toBeVisible({ timeout: 15_000 })
+    await quantity.fill('2')
+    await page.getByRole('button', { name: /^save$/i }).click()
+    await expect(page).toHaveURL(orderUrl, { timeout: 15_000 })
+
+    await page.getByRole('button', { name: /^back$/i }).click()
+    await expect(page).toHaveURL(new RegExp(`/${creds.store_id}/orders(/drafts)?([?].*)?$`), {
+      timeout: 15_000,
+    })
+  })
+
   // Draft orders take a negotiated unit price: editing it stamps the line
   // manual server-side, and coming back to the form shows the marker with
   // the reset-to-catalog action beside it.
