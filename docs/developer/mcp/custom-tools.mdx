@@ -13,7 +13,7 @@ Every documented Admin API action is an agent tool: cancel, approve, send, captu
 | Tool | Comes from |
 | --- | --- |
 | Name | The resource and the action: `PATCH /quotes/:id/send` is `quotes_send`. An `operationId` overrides it, and also makes a create that is really an action, such as receiving stock against a transfer, a tool of its own. |
-| Title | The operation's summary, such as "Approve an order". Clients that list tools show it in place of the name. |
+| Title | The operation's summary without its final period, such as "Approve an order", for a client to show people in place of the name. |
 | Description | The operation's summary, then the first paragraph of its description. |
 | Arguments | The path segments (`id`, and a parent such as `order_id`) beside the request body, under the names the endpoint documents. |
 | Permission | The controller's `scoped_resource` write scope. |
@@ -144,7 +144,7 @@ Spree.admin_agent_tools << 'MyShop::AgentTools::SupplierStock'
 Five things worth knowing when you write one:
 
 - **Registration is by name, not by class**, so your edits to a description or a parameter take effect on the next request rather than needing a restart.
-- **`title` is for people**: clients that list tools show it in place of the name. It is optional.
+- **`title` is for people**: a client can show it in place of the name. It is optional; without one, clients show the name.
 - **`context` is who is asking**: `context.store` is always the caller's store, and `context.principal` is the admin or the API key — pass it to anything that records who acted.
 - **A refusal is `{ error: '…' }`**, not an exception. The model reads that text and corrects itself, so write it as an instruction rather than a stack trace.
 - **Keep the result small.** It lands in the model's context. Return a `summary` line plus the few fields that answer the question, and let the caller ask for more.

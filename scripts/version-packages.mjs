@@ -6,8 +6,9 @@
 // Packages outside the group (`@spree/cli`, `create-spree-app`) keep the
 // version Changesets gives them. `@spree/docs` also takes the Spree version, so
 // a project's local docs match its server; release.yml publishes it with the
-// rest of the release on the `v<version>` tag. So does `spree/mcp/server.json`,
-// the Admin MCP server's entry in the MCP registry.
+// rest of the release on the `v<version>` tag. `spree/mcp/server.json`, the
+// Admin MCP server's entry in the MCP registry, takes the Spree version too,
+// but nothing publishes it: run `mcp-publisher publish` in `spree/mcp`.
 //
 // Bump `Spree::VERSION` first, then run `pnpm version:packages`.
 //
