@@ -447,7 +447,18 @@ module Spree
                     model_name&.humanize || 'record'
                   end
 
-          I18n.t('spree.api.record_not_found', model: label)
+          key = raw_id_lookup?(exception) ? 'spree.api.record_not_found_raw_id' : 'spree.api.record_not_found'
+          I18n.t(key, model: label)
+        end
+
+        # Whether the caller looked a record up by a database number. Spree's
+        # lookups record the value on the error as the caller sent it, a
+        # String; Rails' `find` records an Integer it decoded from a prefixed
+        # ID the caller did send. A lookup that records nothing, such as a
+        # slug's, is judged by the ID in the path.
+        def raw_id_lookup?(exception)
+          sent = exception.id.nil? ? params[:id] : exception.id
+          sent.is_a?(String) && sent.match?(/\A\d+\z/)
         end
 
         # Extract clean model name from exception

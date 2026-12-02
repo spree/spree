@@ -121,6 +121,12 @@ RSpec.describe Spree::PrefixedId do
         Spree::Product.find_by_prefix_id!('prod_nonexistent99')
       }.to raise_error(ActiveRecord::RecordNotFound)
     end
+
+    # The API reads it to tell a caller who sent a database number what an ID looks like.
+    it 'records the value as the caller sent it' do
+      expect { Spree::Product.find_by_prefix_id!(42) }.to raise_error(ActiveRecord::RecordNotFound) { |error| expect(error.id).to eq('42') }
+      expect { Spree::Product.find_by_param!('42') }.to raise_error(ActiveRecord::RecordNotFound) { |error| expect(error.id).to eq('42') }
+    end
   end
 
   describe '.decode_prefixed_id (class-level)' do

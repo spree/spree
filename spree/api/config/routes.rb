@@ -2,6 +2,14 @@ Spree::Core::Engine.add_routes do
   namespace :api, defaults: { format: 'json' } do
     # A JSON API has no form pages, so no resource gets `new` or `edit` routes.
     namespace :v3, except: [:new, :edit] do
+      # What each API is, how to authenticate, and its OpenAPI document.
+      # Unauthenticated: a client that has not found the docs has no key yet.
+      get '/', to: 'discovery#index', as: :index
+      Spree::Api::ReferenceDocument::APIS.each do |api|
+        get api, to: 'discovery#show', defaults: { api: api }, as: "#{api}_index"
+        get "#{api}/openapi.yaml", to: 'discovery#openapi', defaults: { api: api }, format: false, as: "#{api}_openapi"
+      end
+
       namespace :store do
         # Authentication
         post 'auth/login', to: 'auth#create'
