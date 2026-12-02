@@ -63,6 +63,18 @@ RSpec.describe 'Removed API versions', type: :request do
       expect(response).to have_http_status(:not_found)
     end
 
+    it 'answers only on the host Spree is mounted for' do
+      Rails.application.routes.draw { mount Spree::Core::Engine, at: '/', constraints: { host: 'store.example.com' } }
+
+      host! 'store.example.com'
+      get '/api/v2/storefront/products'
+      expect(response).to have_http_status(:gone)
+
+      host! 'other.example.com'
+      get '/api/v2/storefront/products'
+      expect(response).to have_http_status(:not_found)
+    end
+
     it 'answers nothing in an application that does not mount Spree' do
       Rails.application.routes.draw { get 'ping', to: ->(_env) { [200, { 'content-type' => 'text/plain' }, ['pong']] } }
 
