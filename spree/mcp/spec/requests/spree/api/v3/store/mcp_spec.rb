@@ -240,6 +240,39 @@ RSpec.describe 'Store MCP endpoint', type: :request do
     expect(response.parsed_body).to eq('error' => { 'code' => 'request_too_large', 'message' => 'Request body too large' })
   end
 
+  # A chunked body need not carry a Content-Length, which is all the
+  # middleware measures, so the endpoint measures the body it reads too.
+  describe 'a body whose length the middleware cannot see' do
+    let(:limit) { Spree::Api::Config[:max_request_body_size] }
+
+    def ping_of(size)
+      message = { jsonrpc: '2.0', id: 1, method: 'ping', params: { _meta: { pad: '' } } }
+      message[:params][:_meta][:pad] = 'x' * (size - message.to_json.bytesize)
+      message.to_json
+    end
+
+    def post_chunked(body)
+      post '/api/v3/store/mcp', params: body, headers: key_headers.merge('CONTENT_TYPE' => 'application/json'),
+                                env: { 'HTTP_TRANSFER_ENCODING' => 'chunked', 'CONTENT_LENGTH' => '10' }
+    end
+
+    it 'is refused when it is over the limit' do
+      expect(Spree::Mcp::Server).not_to receive(:for)
+
+      post_chunked(ping_of(limit + 1))
+
+      expect(response).to have_http_status(:payload_too_large)
+      expect(response.parsed_body).to eq('error' => { 'code' => 'request_too_large', 'message' => 'Request body too large' })
+    end
+
+    it 'is answered when it is exactly at the limit' do
+      post_chunked(ping_of(limit))
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to eq('jsonrpc' => '2.0', 'id' => 1, 'result' => {})
+    end
+  end
+
   describe 'authentication' do
     it 'refuses a request without a key' do
       post_rpc('tools/list', headers: {})

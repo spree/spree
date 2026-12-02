@@ -87,6 +87,16 @@ RSpec.describe 'Storefront agent tools' do
       expect(result[:error]).to eq(Spree::AgentTools::Storefront::BaseTool::UNREADABLE_ARGUMENTS)
     end
 
+    # A filter the caller wrote is kept unless the matching argument is
+    # given, which then wins, whether the keys are strings or symbols.
+    it 'keeps a category or search the caller put in filters' do
+      expect(tool('search_products').call(filters: { 'in_category' => category.prefixed_id })[:records].pluck('id')).
+        to eq([shirt.prefixed_id])
+      expect(tool('search_products').call(filters: { search: 'Stoneware' })[:records].pluck('id')).to eq([mug.prefixed_id])
+      expect(tool('search_products').call(query: 'Linen', filters: { 'search' => 'Stoneware' })[:records].pluck('id')).
+        to eq([shirt.prefixed_id])
+    end
+
     it 'names the next page' do
       result = tool('search_products').call(limit: 1)
 
@@ -161,17 +171,22 @@ RSpec.describe 'Storefront agent tools' do
   end
 
   # The store's own access setting applies to an agent exactly as to a
-  # storefront visitor without an account.
+  # storefront visitor without an account. Stubbed where the Store API reads
+  # it, so the shared default store is left alone.
   describe 'a store that gates guests' do
+    def gate(access)
+      allow_any_instance_of(Spree::Channel).to receive(:resolved_storefront_access).and_return(access)
+    end
+
     it 'reports a sign-in requirement rather than answering' do
-      store.update!(preferred_storefront_access: 'login_required')
+      gate('login_required')
 
       expect(tool('search_products').call[:error]).to be_present
       expect(tool('get_product').call(id: shirt.slug)[:error]).to be_present
     end
 
     it 'leaves prices out when the store hides them' do
-      store.update!(preferred_storefront_access: 'prices_hidden')
+      gate('prices_hidden')
 
       expect(tool('get_product').call(id: shirt.slug)['price']).to be_nil
       expect(tool('search_products').call(query: 'Linen')[:records].first['price']).to be_nil
@@ -184,6 +199,25 @@ RSpec.describe 'Storefront agent tools' do
 
       expect(ids).to include(category.prefixed_id)
       expect(tool('get_category').call(id: category.prefixed_id)['name']).to eq('Shirts')
+    end
+
+    # The description's example, checked against what the Store API does.
+    it 'finds the roots of the category trees with the filter its description gives' do
+      expect(Spree::AgentTools::Storefront::ListCategories.description).to include('{"depth_eq": 0} for the roots')
+
+      root = category.taxonomy.root
+      child = create(:category, name: 'Tops', taxonomy: root.taxonomy, parent: root)
+
+      ids = tool('list_categories').call(filters: { 'depth_eq' => 0 })[:records].pluck('id')
+      expect(ids).to include(root.prefixed_id)
+      expect(ids).not_to include(child.prefixed_id)
+    end
+
+    it 'keeps a search the caller put in filters when asking for facets' do
+      expect_any_instance_of(Spree::AgentTools::ApiDispatch).to receive(:call).
+        with(hash_including(params: hash_including(q: { 'search' => 'Linen', 'price_gte' => '5' }))).and_call_original
+
+      tool('get_product_filters').call(filters: { search: 'Linen', price_gte: '5' })
     end
 
     it 'lists the facets a search can use' do
@@ -199,6 +233,19 @@ RSpec.describe 'Storefront agent tools' do
       expect(tool('list_policies').call[:records].pluck('id')).to include(policy.prefixed_id)
       expect(tool('get_policy').call(id: policy.prefixed_id)['name']).to eq('Returns')
       expect(tool('list_markets').call[:records]).to be_an(Array)
+    end
+
+    it 'pages through policies and delivery methods past the first page' do
+      3.times { |i| create(:policy, owner: store, name: "Policy #{i}") }
+      3.times { create(:delivery_method, store: store) }
+
+      %w[list_policies list_delivery_methods].each do |name|
+        total = tool(name).call[:total]
+        result = tool(name).call(limit: 2, page: 2)
+
+        expect(total).to be >= 3
+        expect(result).to include(page: 2, count: [total - 2, 2].min)
+      end
     end
 
     it 'lists delivery methods and collections' do

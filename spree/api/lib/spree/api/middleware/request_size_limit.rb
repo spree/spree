@@ -7,6 +7,8 @@ module Spree
         # form fields.
         FILE_UPLOAD_PATH = %r{\A/api/v3/(admin|seller)/files/?\z}
         MULTIPART_ENVELOPE = 64.kilobytes
+        # The 413 answer, for an endpoint that measures a body itself.
+        TOO_LARGE = { error: { code: 'request_too_large', message: 'Request body too large' } }.freeze
 
         def initialize(app, limit: nil)
           @app = app
@@ -20,8 +22,7 @@ module Spree
             body = { error: { code: 'request_too_large', message: 'Send the file with a Content-Length header' } }
             [411, { 'Content-Type' => 'application/json' }, [body.to_json]]
           elsif api_request?(env) && content_length_exceeded?(env)
-            body = { error: { code: 'request_too_large', message: 'Request body too large' } }
-            [413, { 'Content-Type' => 'application/json' }, [body.to_json]]
+            [413, { 'Content-Type' => 'application/json' }, [TOO_LARGE.to_json]]
           else
             @app.call(env)
           end

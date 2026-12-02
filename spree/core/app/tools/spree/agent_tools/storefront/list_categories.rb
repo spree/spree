@@ -5,11 +5,12 @@ module Spree
       class ListCategories < BaseTool
         tool_name 'list_categories'
         title 'List categories'
-        description 'List the categories products are organized in. Filter with {"depth_eq": 1} for the top level, ' \
+        description 'List the categories products are organized in. Each tree starts at a root of depth 0, such as ' \
+                    '"Clothing", whose children are depth 1. Filter with {"depth_eq": 0} for the roots, ' \
                     '{"parent_id_eq": "ctg_…"} for one category\'s children or {"name_cont": "shoe"} by name. ' \
                     'Pass a category\'s id to search_products to browse it.'
 
-        param :filters, type: :object, description: 'Store API filters, e.g. {"depth_eq": 1}'
+        param :filters, type: :object, description: 'Store API filters, e.g. {"depth_eq": 0}'
         param :sort, description: 'A field to sort by, - for descending, e.g. "name"'
         expand_param '["children", "ancestors"]'
         page_params

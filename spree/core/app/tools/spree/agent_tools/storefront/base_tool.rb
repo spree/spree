@@ -36,10 +36,11 @@ module Spree
                                          'Selects the market that sells there, with its currency, language and assortment.'
           end
 
+          # @param default_limit [Integer] the page size when no limit is given
           # @return [void]
-          def page_params
+          def page_params(default_limit: DEFAULT_LIMIT)
             param :limit, type: :integer,
-                          description: "Records per page (default #{DEFAULT_LIMIT}, at most #{MAX_LIMIT}). " \
+                          description: "Records per page (default #{default_limit}, at most #{MAX_LIMIT}). " \
                                        'When total exceeds count, pass next_page as page to fetch the rest.'
             param :page, type: :integer, description: "Page number, starting at 1 (default 1, at most #{MAX_PAGE})"
           end
@@ -103,6 +104,17 @@ module Spree
           end
         end
 
+        # Store API product filters with the tool's own arguments laid over
+        # them. An argument given wins over the same key in `filters`; one left
+        # out keeps whatever `filters` said. Keys are strings either way.
+        #
+        # @param filters [Hash, nil]
+        # @param arguments [Hash] `search:`, `in_category:`…
+        # @return [Hash]
+        def search_filters(filters, **arguments)
+          filters_from(filters).transform_keys(&:to_s).merge(arguments.transform_keys(&:to_s).compact_blank)
+        end
+
         # Store API filters, as the model sent them. Anything but an object
         # is the schema filled in wrongly, which the adapter reports to the
         # model as a tool error.
@@ -132,7 +144,7 @@ module Spree
         # read: that one is a Ruby exception's text ("wrong number of
         # arguments"), which tells a model nothing it can act on.
         def refusal(response)
-          error = response.body['error'] if response.body.is_a?(Hash)
+          error = response.body.is_a?(Hash) ? response.body['error'] : nil
           return { error: UNREADABLE_ARGUMENTS } if error.is_a?(Hash) && error['code'] == 'invalid_request'
 
           { error: response.error_message }

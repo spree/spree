@@ -68,7 +68,7 @@ Twelve tools, all read-only:
 | --- | --- |
 | `search_products` | Finds products by words, category or collection, with filters for price, stock, options and tags, in a chosen order |
 | `get_product` | Reads one product in full, by id or slug, with its variants, media and options on request |
-| `get_product_filters` | Lists what a search can be narrowed by — price range, availability, options, categories — with counts |
+| `get_product_filters` | Lists what a search can be narrowed by — price range, availability, options, a category's subcategories — with counts |
 | `list_categories` | Lists your categories |
 | `get_category` | Reads one category, by id or permalink |
 | `list_collections` | Lists your collections |
@@ -91,7 +91,7 @@ Exactly what your storefront sees with the same key, because every tool reads th
 
 Each request to the server, and each Store API call a tool makes for it, counts against the Store API's rate limit for the publishable key and the address the request came from, in the same way as your storefront's own requests.
 
-The server takes one JSON-RPC message per request. It refuses a batch (a JSON array of messages) with error `-32600`. The MCP specification removed batching in its 2025-06-18 revision, so current clients do not send one. A request body is limited to the Store API's maximum, 100 KB by default (`SPREE_MAX_REQUEST_BODY_SIZE`).
+The server takes one JSON-RPC message per request. It refuses a batch (a JSON array of messages) with error `-32600`. The MCP specification removed batching in its 2025-06-18 revision, so current clients do not send one. A request body is limited to the Store API's maximum, 100 KB by default (`SPREE_MAX_REQUEST_BODY_SIZE`), and a larger one is refused with `413` whether or not it states its length.
 
 ## Turning it off
 

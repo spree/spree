@@ -16,14 +16,16 @@ module Spree
                     'price range, in_stock, with_option_value_ids for sizes or colours (get_product_filters names ' \
                     'them), tags_name_cont. Each result is a summary; call get_product for one product in full.'
 
-        param :query, description: 'Words to search names, descriptions and other text for, e.g. "linen shirt"'
+        param :query, description: 'Words the shopper used, e.g. "linen shirt". Matched against product names and SKUs; ' \
+                                   'a search provider may match more'
         param :category_id, description: 'A category to browse, by id (ctg_…) as list_categories returns it'
         param :collection_id, description: 'A collection to browse, by id (coll_…) or permalink as list_collections returns it'
         param :filters, type: :object,
                         description: 'Store API product filters, e.g. {"price_gte": "20", "price_lte": "50", ' \
                                      '"in_stock": true, "with_option_value_ids": ["optval_…"]}'
         param :sort, description: 'price, -price, name, -name, -available_on for newest, best_selling or manual ' \
-                                  '(the store\'s own order). Default: relevance for a query, else the store\'s order.'
+                                  '(the store\'s own order within a category or collection). Default: manual when ' \
+                                  'browsing a category or collection, otherwise the search provider\'s order.'
         param :fields, type: :array, items: :string,
                        description: "Product fields to return (default #{DEFAULT_FIELDS.join(', ')}). " \
                                     'id is always included.'
@@ -33,7 +35,7 @@ module Spree
 
         def call(query: nil, category_id: nil, collection_id: nil, filters: nil, sort: nil, fields: nil,
                  expand: nil, limit: nil, page: nil, currency: nil, locale: nil, country: nil)
-          search = filters_from(filters).merge('search' => query.presence, 'in_category' => category_id.presence).compact
+          search = search_filters(filters, search: query, in_category: category_id)
           arguments = query_from(q: search.presence, sort: sort, fields: fields.presence || DEFAULT_FIELDS, expand: expand,
                                  limit: limit, page: page, currency: currency, locale: locale, country: country)
 

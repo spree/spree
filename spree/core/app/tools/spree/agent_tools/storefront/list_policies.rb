@@ -8,10 +8,11 @@ module Spree
         description 'List the store\'s policies, such as returns, shipping, privacy and terms of service. ' \
                     'Call get_policy for one policy\'s full text.'
 
+        page_params default_limit: MAX_LIMIT
         param :locale, description: 'Language to answer in, e.g. "de"'
 
-        def call(locale: nil)
-          list('policies', query_from(limit: MAX_LIMIT, locale: locale))
+        def call(limit: nil, page: nil, locale: nil)
+          list('policies', query_from(limit: limit.presence || MAX_LIMIT, page: page, locale: locale))
         end
       end
     end
