@@ -77,13 +77,7 @@ module Spree
       # A mount limited to a host or subdomain limits this route the same way.
       initializer 'spree.api.removed_versions' do |app|
         app.routes.append do
-          mounts = app.routes.routes.filter_map do |route|
-            next unless route.app.respond_to?(:rack_app) && route.app.rack_app == Spree::Core::Engine
-
-            [route.path.spec.to_s, route.constraints.except(:request_method)]
-          end
-
-          mounts.uniq.each do |mount_path, mount_constraints|
+          Spree::Api.mounts(app).each do |mount_path, mount_constraints|
             scope path: mount_path, constraints: mount_constraints do
               match 'api/:removed_version(/*path)', to: 'spree/api/removed_versions#show', via: :all, format: false,
                                                     defaults: { format: 'json' }, constraints: { removed_version: /v[12]/ }

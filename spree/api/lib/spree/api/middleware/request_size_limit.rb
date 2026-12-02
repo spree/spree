@@ -1,7 +1,11 @@
+require_relative 'request_path'
+
 module Spree
   module Api
     module Middleware
       class RequestSizeLimit
+        include RequestPath
+
         # `POST /files` takes a file's bytes in the request itself, so it is
         # held to the multipart upload limit instead, plus room for the other
         # form fields.
@@ -15,24 +19,30 @@ module Spree
 
         def call(env)
           return @app.call(env) unless api_request?(env)
+          return call_file_upload(env) if file_upload?(env)
+          return refuse(413, 'Request body too large') if length_stated?(env) && content_length_exceeded?(env)
 
-          if length_stated?(env)
-            content_length_exceeded?(env) ? refuse(413, 'Request body too large') : @app.call(env)
-          elsif file_upload?(env)
-            # A body of unstated length can only be measured by holding it,
-            # and a file is too large to hold.
-            body_follows?(env) ? refuse_unread(env, 411, 'Send the file with a Content-Length header') : @app.call(env)
-          else
-            call_with_measured_body(env)
-          end
+          call_with_measured_body(env)
         end
 
         private
 
-        # A chunked body, or one sent over HTTP/2, need not state its length,
-        # and Rails reads all of it before a controller runs. It is read here
-        # instead, one byte past the limit at most, and passed on the way Puma
-        # passes a chunked body: with its length stated.
+        # A file is too large to hold, so its stated length is taken, and one
+        # that states none is refused. Rack reads no more of a multipart body
+        # than the length it states.
+        def call_file_upload(env)
+          if length_stated?(env)
+            content_length_exceeded?(env) ? refuse(413, 'Request body too large') : @app.call(env)
+          else
+            body_follows?(env) ? refuse_unread(env, 411, 'Send the file with a Content-Length header') : @app.call(env)
+          end
+        end
+
+        # A stated length is the client's word. A chunked body need not state
+        # one, and a server that speaks HTTP/2 may hand on more than was
+        # stated, which Rack reads a form body past. So the body is read here,
+        # one byte past the limit at most, and passed on with its true length,
+        # the way Puma passes a chunked body.
         def call_with_measured_body(env)
           limit = max_body_size(env)
           body = read_up_to(limit + 1, env['rack.input'])
@@ -73,12 +83,6 @@ module Spree
 
         def api_request?(env)
           request_path(env).start_with?('/api/v3/')
-        end
-
-        # Read as the router reads it: it adds a leading slash and squeezes
-        # repeated ones, so `//api/v3/…` is an API request too.
-        def request_path(env)
-          "/#{env['PATH_INFO']}".squeeze('/')
         end
 
         def content_length_exceeded?(env)

@@ -186,11 +186,22 @@ RSpec.describe Spree::Api::Middleware::RequestSizeLimit do
         expect(received['body'].bytesize).to eq(limit)
       end
 
-      it 'does not read a body whose Content-Length is stated' do
-        env = env_without_length(endless_input, 'CONTENT_LENGTH' => limit.to_s)
+      it 'passes a body of the length it states on as it came' do
+        body = 'a' * limit
 
-        expect(described_class.new(->(_env) { [200, {}, []] }).call(env).first).to eq(200)
-        expect(env['rack.input']).to be(endless_input)
+        expect(middleware.call(env_without_length(body, 'CONTENT_LENGTH' => limit.to_s)).first).to eq(200)
+        expect(received).to eq('CONTENT_LENGTH' => limit.to_s, 'body' => body)
+      end
+
+      it 'measures a body rather than trust the Content-Length it states' do
+        expect(middleware.call(env_without_length(endless_input, 'CONTENT_LENGTH' => '5')).first).to eq(413)
+        expect(received).to be_empty
+        expect(endless_input.bytes_read).to eq(limit + 1)
+        expect(endless_input).to be_closed
+      end
+
+      it 'refuses a stated length over the limit without reading the body' do
+        expect(middleware.call(env_without_length(endless_input, 'CONTENT_LENGTH' => (limit + 1).to_s)).first).to eq(413)
         expect(endless_input.bytes_read).to be_nil
       end
 
@@ -228,6 +239,14 @@ RSpec.describe Spree::Api::Middleware::RequestSizeLimit do
         it 'lets a request with no body through to the application' do
           expect(middleware.call(env_without_length('', path: '/api/v3/admin/files')).first).to eq(200)
         end
+
+        it 'does not read a file whose Content-Length is stated' do
+          env = env_without_length(endless_input, path: '/api/v3/admin/files', 'CONTENT_LENGTH' => limit.to_s)
+
+          expect(described_class.new(->(_env) { [200, {}, []] }).call(env).first).to eq(200)
+          expect(env['rack.input']).to be(endless_input)
+          expect(endless_input.bytes_read).to be_nil
+        end
       end
     end
 
@@ -248,7 +267,11 @@ RSpec.describe Spree::Api::Middleware::RequestSizeLimit do
 
         actions = []
         subscriber = ->(*, payload) { actions << "#{payload[:controller]}##{payload[:action]}" }
-        status, = ActiveSupport::Notifications.subscribed(subscriber, 'start_processing.action_controller') { Rails.application.call(env) }
+        status, _headers, response =
+          ActiveSupport::Notifications.subscribed(subscriber, 'start_processing.action_controller') { Rails.application.call(env) }
+        # As a server closes it. Left open, the request's execution context
+        # stays open too, and the next example's request trips over it.
+        response.close if response.respond_to?(:close)
         [status, actions]
       end
 
@@ -272,8 +295,36 @@ RSpec.describe Spree::Api::Middleware::RequestSizeLimit do
           to eq([413, []])
       end
 
+      it 'refuses a form body over the limit that states a smaller Content-Length' do
+        headers = { 'CONTENT_TYPE' => 'application/x-www-form-urlencoded', 'CONTENT_LENGTH' => '2', 'HTTP_TRANSFER_ENCODING' => nil }
+
+        expect(post_cart("metadata[padding]=#{'a' * limit}", **headers)).to eq([413, []])
+      end
+
       it 'serves a chunked body exactly at the limit' do
         expect(post_cart(cart_json(limit))).to eq([201, ['Spree::Api::V3::Store::CartsController#create']])
+      end
+
+      context 'when Spree is mounted below the root' do
+        before { Rails.application.routes.draw { mount Spree::Core::Engine, at: '/shop' } }
+        after { Rails.application.reload_routes! }
+
+        it 'limits the API where it is served' do
+          expect(post_cart(cart_json(limit + 1), path: '/shop/api/v3/store/carts')).to eq([413, []])
+          expect(post_cart(cart_json(limit), path: '/shop/api/v3/store/carts')).
+            to eq([201, ['Spree::Api::V3::Store::CartsController#create']])
+        end
+
+        it 'holds POST /files to the multipart upload limit there too' do
+          multipart_limit = Spree::Config[:max_multipart_upload_size] + described_class::MULTIPART_ENVELOPE
+
+          expect(middleware.call(env_for('/shop/api/v3/admin/files', content_length: multipart_limit)).first).to eq(200)
+          expect(middleware.call(env_for('/shop/api/v3/admin/files', content_length: multipart_limit + 1)).first).to eq(413)
+        end
+
+        it 'leaves an API path Spree is not mounted at alone' do
+          expect(middleware.call(env_for('/other/api/v3/store/cart', content_length: limit + 1)).first).to eq(200)
+        end
       end
 
       it 'serves a request that states its Content-Length as before' do

@@ -8,6 +8,14 @@ require 'spree/api/extension_fields'
 
 module Spree
   module Api
+    # Where the application mounts Spree: a path and its constraints per mount.
+    def self.mounts(app = Rails.application)
+      app.routes.routes.filter_map do |route|
+        next unless route.app.respond_to?(:rack_app) && route.app.rack_app == Spree::Core::Engine
+
+        [route.path.spec.to_s, route.constraints.except(:request_method)]
+      end.uniq
+    end
   end
 
   # API dependencies accessor for cleaner access to API dependencies
