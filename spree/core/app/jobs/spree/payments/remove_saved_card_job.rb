@@ -8,9 +8,11 @@ module Spree
 
       def perform(credit_card_id)
         card = Spree::CreditCard.with_deleted.find_by(id: credit_card_id)
-        return if card&.payment_method.nil?
+        return if card.nil?
 
-        card.payment_method.remove_payment_source(card)
+        # Deleting a payment method removes its saved cards, so it may be deleted too.
+        payment_method = Spree::PaymentMethod.with_deleted.find_by(id: card.payment_method_id)
+        payment_method&.remove_payment_source(card)
       end
     end
   end

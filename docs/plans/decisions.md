@@ -6,7 +6,7 @@
 
 Rejected: calling the provider from the removal request, which would hold up or fail the customer's removal on a slow or failed call. Also rejected: reviving `disable_customer_profile`, whose default raises for anything but a card and changes the card's columns for every gateway that does not override it.
 
-**Consequences:** Every provider gem can opt in, and Stripe and PayPal are unchanged. A removed card stays at the provider until the job runs. Cards removed before this change are not removed at the provider.
+**Consequences:** Every provider gem can opt in, and Stripe and PayPal are unchanged. Deleting a payment method removes its saved cards at the provider too; if its credentials were revoked first, those jobs fail after their retries. A removed card stays at the provider until the job runs. Cards removed before this change are not removed at the provider.
 
 **Plans amended:** `6.0-adyen-payment-provider.md` (Key Decision 27, Core change: removing saved cards).
 

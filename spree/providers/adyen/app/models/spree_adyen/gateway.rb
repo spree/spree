@@ -202,7 +202,7 @@ module SpreeAdyen
     def remove_payment_source(source)
       return unless source.is_a?(Spree::CreditCard)
       return if source.gateway_payment_profile_id.blank? || source.gateway_customer_profile_id.blank?
-      # A card saved again with the same token before this ran still uses it.
+      # The same card saved again, here or under another Adyen method on the account, still uses it.
       return if token_still_saved?(source)
 
       query = { shopperReference: source.gateway_customer_profile_id, merchantAccount: preferred_merchant_account }
@@ -278,7 +278,7 @@ module SpreeAdyen
     private
 
     def token_still_saved?(source)
-      credit_cards.where.not(id: source.id).exists?(
+      Spree::CreditCard.where.not(id: source.id).exists?(
         gateway_customer_profile_id: source.gateway_customer_profile_id,
         gateway_payment_profile_id: source.gateway_payment_profile_id
       )
