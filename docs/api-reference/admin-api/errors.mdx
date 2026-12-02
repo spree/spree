@@ -73,7 +73,7 @@ Some specialized errors carry structured `details` (for example, scope errors in
 
 | Code | Status | Description |
 |---|---|---|
-| `authentication_required` | 401 | Request reached a protected endpoint with no credentials |
+| `authentication_required` | 401 | Request reached a protected endpoint with no credentials. The message says so when the key is a publishable key (`pk_`), or was sent in the `Authorization` header instead of `X-Spree-Api-Key`. |
 | `authentication_failed` | 401 | Login email/password was wrong |
 | `invalid_token` | 401 | API key or JWT token is invalid or expired |
 | `invalid_refresh_token` | 401 | Refresh token is invalid or expired |

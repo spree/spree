@@ -62,6 +62,14 @@ module Spree
           require_store_membership!
         end
 
+        # Names the mistake when the request shows one: a publishable key, or a
+        # key sent as a bearer token (see ApiKeyAuthentication#secret_key_hint).
+        #
+        # @return [String]
+        def authentication_required_message
+          secret_key_hint || super
+        end
+
         private
 
         # An OAuth bearer token, accepted only when it was issued for this

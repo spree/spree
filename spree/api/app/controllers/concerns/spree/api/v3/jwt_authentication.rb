@@ -42,11 +42,17 @@ module Spree
 
           return true if current_user
 
-          render_error(code: ErrorHandler::ERROR_CODES[:authentication_required], message: 'Authentication required', status: :unauthorized)
+          render_error(code: ErrorHandler::ERROR_CODES[:authentication_required], message: authentication_required_message,
+                       status: :unauthorized)
           false
         end
 
         protected
+
+        # @return [String] what a request with no usable credentials is told
+        def authentication_required_message
+          'Authentication required'
+        end
 
         # Generate a JWT token for a user
         # @param user [Object] The user to generate a token for

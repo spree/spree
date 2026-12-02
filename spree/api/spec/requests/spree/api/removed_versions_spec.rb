@@ -1,0 +1,45 @@
+require 'spec_helper'
+
+# Clients, tutorials and coding agents written for Spree 4 and 5 call API v1
+# and v2. They need to be told the version is gone, not that a record is missing.
+RSpec.describe 'Removed API versions', type: :request do
+  subject(:error) { response.parsed_body['error'] }
+
+  it 'answers a Storefront API v2 path with 410 and names API v3' do
+    get '/api/v2/storefront/products'
+
+    expect(response).to have_http_status(:gone)
+    expect(error['code']).to eq('api_version_removed')
+    expect(error['message']).to include('API v2 was removed in Spree 6', '/api/v3/store', '/api/v3/admin')
+  end
+
+  it 'answers a write to a Platform API v2 path, whatever its format' do
+    post '/api/v2/platform/products.json', params: { product: { name: 'Shirt' } }
+
+    expect(response).to have_http_status(:gone)
+    expect(error['code']).to eq('api_version_removed')
+  end
+
+  it 'answers API v1 and a bare version path' do
+    get '/api/v1/products'
+    expect(error['message']).to include('API v1 was removed')
+
+    get '/api/v2'
+    expect(response).to have_http_status(:gone)
+  end
+
+  # An extension may still serve an older version: its routes must win.
+  it 'is drawn after every other Spree route' do
+    paths = Spree::Core::Engine.routes.routes.map { |route| route.path.spec.to_s }
+
+    expect(paths.last).to start_with('/api/:removed_version')
+  end
+
+  it 'leaves API v3 and unknown versions alone' do
+    get '/api/v3/store/products'
+    expect(response).to have_http_status(:unauthorized)
+
+    get '/api/v4/products'
+    expect(response).to have_http_status(:not_found)
+  end
+end
