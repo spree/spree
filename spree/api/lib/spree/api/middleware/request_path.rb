@@ -10,16 +10,23 @@ module Spree
         def request_path(env)
           env['spree.api.request_path'] ||= begin
             path = "/#{env['PATH_INFO']}".squeeze('/')
-            path.delete_prefix(mount_path(path).to_s)
+            path.include?('/api/') ? path_below_mount(path, env) : path
           end
         end
 
-        # The application's routes are looked through only for a path that
-        # could be an API path below a mount.
-        def mount_path(path)
-          return unless path.include?('/api/') && !path.start_with?('/api/')
+        # Matched the way the router matches a mount, so a dynamic segment in
+        # its path and a host it is limited to count here too.
+        def path_below_mount(path, env)
+          request = ActionDispatch::Request.new(env)
 
-          Spree::Api.mounts.map(&:first).find { |mount| path.start_with?("#{mount}/api/") }
+          Spree::Api.mount_routes.each do |route|
+            match = route.path.to_regexp.match(path)
+            next unless match && route.matches?(request)
+
+            below = "/#{match.post_match}".squeeze('/')
+            return below if below.start_with?('/api/')
+          end
+          path
         end
       end
     end

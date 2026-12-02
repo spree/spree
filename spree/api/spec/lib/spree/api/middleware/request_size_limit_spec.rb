@@ -325,6 +325,27 @@ RSpec.describe Spree::Api::Middleware::RequestSizeLimit do
         it 'leaves an API path Spree is not mounted at alone' do
           expect(middleware.call(env_for('/other/api/v3/store/cart', content_length: limit + 1)).first).to eq(200)
         end
+
+        it 'follows a mount path with a dynamic segment' do
+          Rails.application.routes.draw { mount Spree::Core::Engine, at: '/:locale/shop' }
+
+          expect(middleware.call(env_for('/en/shop/api/v3/store/cart', content_length: limit + 1)).first).to eq(413)
+          expect(middleware.call(env_for('/en/other/api/v3/store/cart', content_length: limit + 1)).first).to eq(200)
+        end
+
+        it 'follows a mount path that starts with /api' do
+          Rails.application.routes.draw { mount Spree::Core::Engine, at: '/api' }
+
+          expect(middleware.call(env_for('/api/api/v3/store/cart', content_length: limit + 1)).first).to eq(413)
+        end
+
+        it 'leaves a host the mount is not for alone' do
+          Rails.application.routes.draw { mount Spree::Core::Engine, at: '/shop', constraints: { host: 'store.example.com' } }
+          request = env_for('/shop/api/v3/store/cart', content_length: limit + 1)
+
+          expect(middleware.call(request.merge('HTTP_HOST' => 'store.example.com')).first).to eq(413)
+          expect(middleware.call(request.merge('HTTP_HOST' => 'other.example.com')).first).to eq(200)
+        end
       end
 
       it 'serves a request that states its Content-Length as before' do
