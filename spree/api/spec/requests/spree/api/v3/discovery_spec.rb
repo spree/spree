@@ -115,6 +115,23 @@ RSpec.describe 'API discovery', type: :request do
     expect(taken.values.uniq).to eq([['spree/api/v3/discovery']])
   end
 
+  it 'answers GET and HEAD only, with forgery protection declared' do
+    discovery = Spree::Core::Engine.routes.routes.select { |route| route.defaults[:controller] == 'spree/api/v3/discovery' }
+
+    expect(discovery.size).to eq(7)
+    expect(discovery.map(&:verb).uniq).to eq(['GET'])
+    expect(Spree::Api::V3::DiscoveryController.forgery_protection_strategy).to eq(
+      ActionController::RequestForgeryProtection::ProtectionMethods::Exception
+    )
+
+    head '/api/v3/store/openapi.yaml'
+
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to be_empty
+  ensure
+    Spree::Api::ReferenceDocument.reset!
+  end
+
   describe 'Link headers' do
     include_context 'API v3 Store'
 
@@ -149,11 +166,29 @@ RSpec.describe 'API discovery', type: :request do
       expect(error['message']).to eq('Product not found. IDs are prefixed strings such as prod_86Rf07xd4z, not database numbers.')
     end
 
-    it 'says it for a lookup by slug too' do
-      get '/api/v3/store/products/123', headers: { 'x-spree-api-key' => create(:api_key, :publishable, store: store).token }
+    it 'says it for a database number sent in the body' do
+      order = create(:order, store: store)
+
+      patch "/api/v3/admin/orders/#{order.prefixed_id}", params: { market_id: '123' }, headers: api_key_headers, as: :json
 
       expect(response).to have_http_status(:not_found)
       expect(response.parsed_body['error']['message']).to include(hint)
+    end
+
+    it 'leaves the message alone where digits can be a real identifier' do
+      publishable = { 'x-spree-api-key' => create(:api_key, :publishable, store: store).token }
+
+      # A product slug made of digits.
+      get '/api/v3/store/products/1984', headers: publishable
+
+      expect(response).to have_http_status(:not_found)
+      expect(response.parsed_body['error']['message']).to eq('Product not found')
+
+      # An order number made of digits.
+      get '/api/v3/store/orders/123456789', headers: publishable
+
+      expect(response).to have_http_status(:not_found)
+      expect(response.parsed_body['error']['message']).not_to include(hint)
     end
 
     it 'leaves the message alone for a prefixed ID or a slug' do

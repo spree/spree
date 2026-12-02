@@ -5,6 +5,13 @@ module Spree
       # documentation lives. Unauthenticated, and never reads the database:
       # the answer is the same for every store, and names no Spree version.
       class DiscoveryController < ActionController::API
+        # `ActionController::API` carries no forgery protection, so the module
+        # has to be included; `:exception` is free here because every action
+        # is a GET, which forgery protection never applies to.
+        include ActionController::RequestForgeryProtection
+
+        protect_from_forgery with: :exception
+
         include Spree::Api::V3::ErrorHandler
         include Spree::Api::V3::SecurityHeaders
         include Spree::Api::V3::ServiceLinks

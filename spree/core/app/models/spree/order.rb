@@ -422,7 +422,7 @@ module Spree
     # @return [Spree::Order] the found order
     # @raise [ActiveRecord::RecordNotFound] if order not found
     def self.find_by_param!(param)
-      find_by_param(param) || raise(ActiveRecord::RecordNotFound.new("Couldn't find Order with param=#{param}", nil, nil, param.to_s))
+      find_by_param(param) || raise(ActiveRecord::RecordNotFound.new("Couldn't find Order with param=#{param}"))
     end
 
     # Use this method in other gems that wish to register their own custom logic

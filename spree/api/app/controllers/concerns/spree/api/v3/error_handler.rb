@@ -451,14 +451,13 @@ module Spree
           I18n.t(key, model: label)
         end
 
-        # Whether the caller looked a record up by a database number. Spree's
-        # lookups record the value on the error as the caller sent it, a
-        # String; Rails' `find` records an Integer it decoded from a prefixed
-        # ID the caller did send. A lookup that records nothing, such as a
-        # slug's, is judged by the ID in the path.
+        # Whether the caller sent a database number where a prefixed ID was
+        # expected. Spree's prefixed ID lookups record the value on the error
+        # as the caller sent it, a String; Rails' `find` records an Integer
+        # when it was decoded from a prefixed ID. Lookups by slug, code or
+        # number record nothing, so a numeric slug never gets the hint.
         def raw_id_lookup?(exception)
-          sent = exception.id.nil? ? params[:id] : exception.id
-          sent.is_a?(String) && sent.match?(/\A\d+\z/)
+          exception.id.is_a?(String) && exception.id.match?(/\A\d+\z/)
         end
 
         # Extract clean model name from exception
