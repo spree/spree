@@ -277,8 +277,13 @@ module SpreeAdyen
 
     private
 
+    # Preferences are serialized, so the methods on the same account are matched in Ruby.
     def token_still_saved?(source)
-      Spree::CreditCard.where.not(id: source.id).exists?(
+      same_account = SpreeAdyen::Gateway.all.select do |gateway|
+        gateway.preferred_merchant_account == preferred_merchant_account && gateway.preferred_test_mode == preferred_test_mode
+      end
+
+      Spree::CreditCard.where(payment_method_id: same_account.map(&:id)).where.not(id: source.id).exists?(
         gateway_customer_profile_id: source.gateway_customer_profile_id,
         gateway_payment_profile_id: source.gateway_payment_profile_id
       )
