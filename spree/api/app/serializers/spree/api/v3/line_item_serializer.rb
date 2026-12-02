@@ -59,7 +59,7 @@ module Spree
 
         # Thumbnail URL for line item (variant thumbnail or product thumbnail)
         attribute :thumbnail_url do |line_item|
-          image_url_for(line_item.thumbnail, variant: thumbnail_variant)
+          image_url_for(line_item.thumbnail)
         end
 
         one :seller,

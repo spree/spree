@@ -4,8 +4,6 @@ module Spree
       module Admin
         # One SKU on a purchase order, with the price the merchant agreed to.
         class PurchaseOrderItemSerializer < V3::BaseSerializer
-          thumbnail_size :small
-
           typelize quantity_ordered: :number,
                    quantity_received: :number,
                    quantity_rejected: :number,
@@ -54,7 +52,7 @@ module Spree
           end
 
           attribute :thumbnail_url do |item|
-            image_url_for(item.thumbnail, variant: thumbnail_variant)
+            image_url_for(item.thumbnail, variant: :small)
           end
         end
       end

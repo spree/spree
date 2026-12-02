@@ -31,16 +31,6 @@ module Spree
           define_method(:price_history_serializer) { Spree.api.public_send(:"#{surface}_price_history_serializer") }
         end
 
-        # Serves every `thumbnail_url` this serializer writes as a resized
-        # variant instead of the original upload. Back-office lists draw dozens
-        # of 40–48px thumbnails per page; the originals are full-size supplier
-        # files, megabytes per page, streamed through Rails on proxy storage.
-        #
-        # @param variant_name [Symbol] a key of Spree::Config.product_image_variant_sizes
-        def self.thumbnail_size(variant_name)
-          private(define_method(:thumbnail_variant) { variant_name })
-        end
-
         # Drops the inherited display_* money attributes, keeping labels.
         # Emails use it alone: their templates format amounts with the `money`
         # Liquid filter.
@@ -378,11 +368,6 @@ module Spree
 
           @price_in_cache[variant.id] = variant.price_in(current_currency)
         end
-
-        # Named image variant (a key of Spree::Config.product_image_variant_sizes)
-        # that `thumbnail_url` serves. Nil serves the original upload, which
-        # storefronts use for full-width product cards and share images.
-        def thumbnail_variant = nil
 
         # Public URL for an image, or nil without a file. With `variant` (a key of
         # Spree::Config.product_image_variant_sizes) a Spree::Media row is served

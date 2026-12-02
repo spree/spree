@@ -5,8 +5,6 @@ module Spree
         # One line of a delivery: how many of a document's line arrived, how
         # many were refused, and why.
         class StockReceiptItemSerializer < V3::BaseSerializer
-          thumbnail_size :small
-
           typelize quantity_accepted: :number,
                    quantity_rejected: :number,
                    rejection_reason: [:string, enum: Spree::StockReceiptItem::REJECTION_REASONS, nullable: true, enum_type_name: 'StockReceiptRejectionReason'],
@@ -44,7 +42,7 @@ module Spree
           end
 
           attribute :thumbnail_url do |item|
-            image_url_for(item.line&.thumbnail, variant: thumbnail_variant)
+            image_url_for(item.line&.thumbnail, variant: :small)
           end
         end
       end

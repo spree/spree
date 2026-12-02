@@ -13,23 +13,26 @@ RSpec.describe 'thumbnail_url sizes' do
     viewable.reload
   end
 
-  it 'sets the small size on every back-office serializer that renders thumbnail_url' do
-    serializers = [
-      Spree::Api::V3::Admin::ProductSerializer,
-      Spree::Api::V3::Admin::VariantSerializer,
-      Spree::Api::V3::Admin::LineItemSerializer,
-      Spree::Api::V3::Admin::StockLevelSerializer,
-      Spree::Api::V3::Admin::MembershipProductSerializer,
-      Spree::Api::V3::Admin::PurchaseOrderItemSerializer,
-      Spree::Api::V3::Admin::StockReceiptItemSerializer,
-      Spree::Api::V3::Admin::StockTransferItemSerializer,
-      Spree::Api::V3::Seller::ProductSerializer,
-      Spree::Api::V3::Seller::VariantSerializer,
-      Spree::Api::V3::Seller::OrderLineItemSerializer
-    ]
+  it 'serves the small variant for an admin line item and keeps the original for the storefront' do
+    variant = create(:variant, product: product)
+    attach_image(variant)
+    variant.update_thumbnail!
+    line_item = create(:line_item, variant: variant)
 
-    expect(serializers.map { |klass| klass.allocate.send(:thumbnail_variant) }).to all(eq(:small))
-    expect(Spree::Api::V3::ProductSerializer.allocate.send(:thumbnail_variant)).to be_nil
+    admin_url = Spree::Api::V3::Admin::LineItemSerializer.new(line_item, params: params).to_h['thumbnail_url']
+    store_url = Spree::Api::V3::LineItemSerializer.new(line_item, params: params).to_h['thumbnail_url']
+
+    expect(admin_url).to include('/representations/')
+    expect(store_url).to include('/blobs/')
+  end
+
+  it 'serves the small variant for a seller variant' do
+    variant = create(:variant, product: product)
+    attach_image(variant)
+
+    url = Spree::Api::V3::Seller::VariantSerializer.new(variant, params: params).to_h['thumbnail_url']
+
+    expect(url).to include('/representations/')
   end
 
   it 'serves the small variant for an admin variant' do

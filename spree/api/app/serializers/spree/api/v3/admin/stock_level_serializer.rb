@@ -3,8 +3,6 @@ module Spree
     module V3
       module Admin
         class StockLevelSerializer < V3::StockLevelSerializer
-          thumbnail_size :small
-
           include Concerns::ExternalReferencesAttribute
 
           typelize metadata: 'Record<string, unknown>',
@@ -36,7 +34,7 @@ module Spree
           end
 
           attribute :thumbnail_url do |stock_level|
-            image_url_for(stock_level.thumbnail, variant: thumbnail_variant)
+            image_url_for(stock_level.thumbnail, variant: :small)
           end
 
           # Units promised to placed orders but not yet dispatched. Raised by an
