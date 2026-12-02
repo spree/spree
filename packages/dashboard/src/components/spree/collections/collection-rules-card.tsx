@@ -343,6 +343,8 @@ function RuleRow({
           type="button"
           variant="destructive-ghost"
           size="icon"
+          // Field height (34px), so the button lines up with the row's controls.
+          className="size-8.5"
           aria-label={t('admin.collections.rules.remove')}
           onClick={onRemove}
         >
