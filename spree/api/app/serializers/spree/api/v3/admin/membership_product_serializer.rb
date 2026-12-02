@@ -14,13 +14,15 @@ module Spree
         # is one line in the subclass that needs it
         # (docs/plans/6.0-volume-pricing.md).
         class MembershipProductSerializer < V3::BaseSerializer
+          thumbnail_size :mini
+
           typelize name: :string, thumbnail_url: [:string, nullable: true]
 
           attributes :name
 
           # The card's row image.
           attribute :thumbnail_url do |product|
-            image_url_for(product.primary_media)
+            thumbnail_url_for(product.primary_media)
           end
         end
       end

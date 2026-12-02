@@ -5,6 +5,8 @@ module Spree
         # Admin API Line Item Serializer
         # Extends the store serializer with metadata visibility
         class LineItemSerializer < V3::LineItemSerializer
+          thumbnail_size :mini
+
           include Concerns::ExternalReferencesAttribute
 
           without_formatted_money
