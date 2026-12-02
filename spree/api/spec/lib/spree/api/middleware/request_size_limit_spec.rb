@@ -42,7 +42,7 @@ RSpec.describe Spree::Api::Middleware::RequestSizeLimit do
       it 'limits a path the router reads as an API path' do
         large_size = Spree::Api::Config[:max_request_body_size] + 1
 
-        %w[//api/v3/store/cart /api//v3/store/cart].each do |path|
+        %w[//api/v3/store/cart /api//v3/store/cart api/v3/store/cart].each do |path|
           expect(middleware.call(env_for(path, content_length: large_size)).first).to eq(413)
         end
       end
@@ -158,6 +158,11 @@ RSpec.describe Spree::Api::Middleware::RequestSizeLimit do
 
         expect(middleware.call(env).first).to eq(413)
         expect(received).to be_empty
+
+        env = env_without_length('a' * limit, 'HTTP_TRANSFER_ENCODING' => 'chunked', 'CONTENT_LENGTH' => (limit + 1).to_s)
+
+        expect(middleware.call(env).first).to eq(200)
+        expect(received).to eq('CONTENT_LENGTH' => limit.to_s, 'body' => 'a' * limit)
       end
 
       it 'stops reading one byte past the limit' do

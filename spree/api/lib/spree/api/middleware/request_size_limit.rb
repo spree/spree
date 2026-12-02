@@ -16,10 +16,8 @@ module Spree
         def call(env)
           return @app.call(env) unless api_request?(env)
 
-          if content_length_exceeded?(env)
-            refuse(413, 'Request body too large')
-          elsif length_stated?(env)
-            @app.call(env)
+          if length_stated?(env)
+            content_length_exceeded?(env) ? refuse(413, 'Request body too large') : @app.call(env)
           elsif file_upload?(env)
             # A body of unstated length can only be measured by holding it,
             # and a file is too large to hold.
@@ -77,10 +75,10 @@ module Spree
           request_path(env).start_with?('/api/v3/')
         end
 
-        # The router squeezes repeated slashes, so `//api/v3/…` is an API
-        # request too.
+        # Read as the router reads it: it adds a leading slash and squeezes
+        # repeated ones, so `//api/v3/…` is an API request too.
         def request_path(env)
-          env['PATH_INFO'].to_s.squeeze('/')
+          "/#{env['PATH_INFO']}".squeeze('/')
         end
 
         def content_length_exceeded?(env)
