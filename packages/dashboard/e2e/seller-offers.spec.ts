@@ -86,7 +86,12 @@ test.describe('seller offers', () => {
     try {
       const offer = await seedOffer(request, headers, product.id, {
         sku: `E2E-OFFER-${Date.now()}`,
-        prices: [{ amount: '18.00', currency: 'USD' }],
+        // A compare-at price, and a price in a currency the store does not
+        // trade in, which the form has no column for.
+        prices: [
+          { amount: '18.00', compare_at_amount: '25.00', currency: 'USD' },
+          { amount: '2000', currency: 'JPY' },
+        ],
       })
 
       await adminRequest(page, session, 'patch', `/products/${product.id}`, {
@@ -114,16 +119,25 @@ test.describe('seller offers', () => {
       await sellerPage.getByRole('button', { name: /^save$/i }).click()
       await expect(sellerPage.getByText('Offer saved')).toBeVisible({ timeout: 20_000 })
 
-      // The edit landed, and saving the loaded form kept the price rather
-      // than replacing the set with an empty one.
+      // The edit landed, and saving the loaded form kept every price as it
+      // was: `prices` replaces the set, so anything not sent back is deleted.
       const saved = await request.get(
         `${SELLER_PANEL}/api/v3/seller/variants/${offer.id}?expand=prices`,
         { headers },
       )
       const body = await saved.json()
       expect(body.sku).toBe(sku)
-      const prices = body.prices as { amount: string; currency: string }[]
-      expect(prices.map((price) => [price.currency, price.amount])).toEqual([['USD', '18.00']])
+      const prices = body.prices as {
+        amount: string
+        compare_at_amount: string | null
+        currency: string
+      }[]
+      expect(
+        prices.map((price) => [price.currency, price.amount, price.compare_at_amount]).sort(),
+      ).toEqual([
+        ['JPY', '2000', null],
+        ['USD', '18.00', '25.00'],
+      ])
     } finally {
       await context.close()
     }

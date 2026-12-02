@@ -197,10 +197,14 @@ export function OfferPage({ mode }: { mode: 'new' | 'edit' }) {
             })),
             // Every currency the store trades in, so the spreadsheet has a
             // column per currency rather than only the ones already priced.
-            prices: currencies.map((currency) => ({
-              currency,
-              amount: offer.prices?.find((price) => price.currency === currency)?.amount ?? '',
-            })),
+            prices: currencies.map((currency) => {
+              const price = offer.prices?.find((stored) => stored.currency === currency)
+              return {
+                currency,
+                amount: price?.amount ?? '',
+                compare_at_amount: price?.compare_at_amount ?? null,
+              }
+            }),
             stock_levels: (offer.stock_levels ?? []).flatMap((level) =>
               level.stock_location_id
                 ? [
@@ -243,14 +247,36 @@ export function OfferPage({ mode }: { mode: 'new' | 'edit' }) {
         track_inventory: row.track_inventory,
         preorderable: row.preorderable,
         options: (row.options ?? []).filter((option) => option.value),
-        // Only the currencies actually priced: `prices` is a full
-        // replacement, and an empty amount would clear a price rather than
-        // leave it alone.
-        prices: (row.prices ?? []).flatMap((price) =>
-          price.amount === '' || price.amount == null
-            ? []
-            : [{ currency: price.currency, amount: price.amount }],
-        ),
+        // `prices` is a full replacement. So only the currencies actually
+        // priced, since an empty amount would clear a price, plus the stored
+        // prices the form has no column for (a currency the store no longer
+        // trades in), sent back as they are rather than deleted.
+        prices: [
+          ...(row.prices ?? []).flatMap((price) =>
+            price.amount === '' || price.amount == null
+              ? []
+              : [
+                  {
+                    currency: price.currency,
+                    amount: price.amount,
+                    compare_at_amount: price.compare_at_amount || null,
+                  },
+                ],
+          ),
+          ...(offer?.prices ?? []).flatMap((price) =>
+            price.currency &&
+            price.amount != null &&
+            !(row.prices ?? []).some((shown) => shown.currency === price.currency)
+              ? [
+                  {
+                    currency: price.currency,
+                    amount: price.amount,
+                    compare_at_amount: price.compare_at_amount ?? null,
+                  },
+                ]
+              : [],
+          ),
+        ],
         // The spreadsheet writes a row per warehouse it shows, including
         // untouched ones, so a blank count means "nothing here" rather than
         // an instruction to skip the shelf.
