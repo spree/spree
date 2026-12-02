@@ -1038,6 +1038,14 @@
     {
       "source": "/v5/developer/upgrades/quickstart",
       "destination": "/developer/upgrades/quickstart"
+    },
+    {
+      "source": "/v5/developer/cli/admin-api",
+      "destination": "/developer/cli/admin-api"
+    },
+    {
+      "source": "/v5/developer/cli/quickstart",
+      "destination": "/developer/cli/quickstart"
     }
   ],
   "markdown": {
@@ -2196,8 +2204,8 @@
                   {
                     "group": "CLI",
                     "pages": [
-                      "v5/developer/cli/quickstart",
-                      "v5/developer/cli/admin-api"
+                      "developer/cli/quickstart",
+                      "developer/cli/admin-api"
                     ]
                   }
                 ]
