@@ -17,8 +17,8 @@ RSpec.describe 'API discovery', type: :request do
       expect(response).to have_http_status(:ok)
       body = response.parsed_body
       expect(body['version']).to eq('v3')
-      expect(body['apis'].pluck('url')).to eq(
-        %w[store admin seller].map { |api| "http://www.example.com/api/v3/#{api}" }
+      expect(body['apis'].pluck('path')).to eq(
+        %w[store admin seller].map { |api| "/api/v3/#{api}" }
       )
       expect(body['links']).to eq('docs' => 'https://spreecommerce.org/docs/api-reference',
                                   'agent_docs' => 'https://spreecommerce.org/docs/llms.txt')
@@ -40,7 +40,7 @@ RSpec.describe 'API discovery', type: :request do
     it 'builds its links under the path Spree is mounted at' do
       get '/api/v3', env: { 'SCRIPT_NAME' => '/shop' }
 
-      expect(response.parsed_body['apis'].first['url']).to eq('http://www.example.com/shop/api/v3/store')
+      expect(response.parsed_body['apis'].first['path']).to eq('/shop/api/v3/store')
     end
   end
 
@@ -57,7 +57,7 @@ RSpec.describe 'API discovery', type: :request do
         body = response.parsed_body
         expect(body['description']).to be_present
         expect(body['authentication']).to include(credential)
-        expect(body['links']).to include('openapi' => "http://www.example.com/api/v3/#{api}/openapi.yaml",
+        expect(body['links']).to include('openapi' => "/api/v3/#{api}/openapi.yaml",
                                          'docs' => 'https://spreecommerce.org/docs/api-reference',
                                          'agent_docs' => 'https://spreecommerce.org/docs/llms.txt')
         expect(response.headers['Cache-Control']).to include('public')
@@ -139,7 +139,7 @@ RSpec.describe 'API discovery', type: :request do
       get '/api/v3/store/products', headers: api_key_headers
 
       expect(response.headers['Link']).to eq(
-        '<http://www.example.com/api/v3/store/openapi.yaml>; rel="service-desc"; type="application/yaml", ' \
+        '</api/v3/store/openapi.yaml>; rel="service-desc"; type="application/yaml", ' \
         '<https://spreecommerce.org/docs/api-reference>; rel="service-doc"; type="text/html"'
       )
     end
@@ -148,7 +148,41 @@ RSpec.describe 'API discovery', type: :request do
       get '/api/v3/admin/products'
 
       expect(response).to have_http_status(:unauthorized)
-      expect(response.headers['Link']).to include('<http://www.example.com/api/v3/admin/openapi.yaml>; rel="service-desc"')
+      expect(response.headers['Link']).to include('</api/v3/admin/openapi.yaml>; rel="service-desc"')
+
+      get '/api/v3/store/products'
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(response.headers['Link']).to include('</api/v3/store/openapi.yaml>; rel="service-desc"')
+    end
+
+    context 'for a seller who names no seller' do
+      include_context 'API v3 Seller'
+
+      it 'are on the refusal' do
+        get '/api/v3/seller/products', headers: seller_headers.except('X-Spree-Seller-Id')
+
+        expect(response).to have_http_status(:forbidden)
+        expect(response.headers['Link']).to include('</api/v3/seller/openapi.yaml>; rel="service-desc"')
+      end
+    end
+  end
+
+  # The Host header is the caller's to choose, and these responses can be
+  # stored by a shared cache: a forged host must not reach any emitted URL.
+  describe 'a forged host' do
+    include_context 'API v3 Store'
+
+    let(:forged) { { 'Host' => 'evil.example', 'X-Forwarded-Host' => 'evil.example' } }
+
+    it 'appears nowhere in a response' do
+      ['/api/v3', '/api/v3/store', '/api/v3/store/products'].each do |path|
+        get path, headers: forged.merge(api_key_headers)
+
+        expect(response).to have_http_status(:ok)
+        expect(response.body).not_to include('evil.example')
+        expect(response.headers.to_h.values.join(' ')).not_to include('evil.example')
+      end
     end
   end
 

@@ -45,7 +45,7 @@ module Spree
           render json: api_summary(described_api).merge(
             version: 'v3',
             authentication: AUTHENTICATION[described_api],
-            links: { openapi: openapi_url(described_api) }.merge(docs_links)
+            links: { openapi: openapi_path(described_api) }.merge(docs_links)
           )
         end
 
@@ -71,7 +71,7 @@ module Spree
           {
             name: "#{api.capitalize} API",
             description: DESCRIPTIONS[api],
-            url: public_send("api_v3_#{api}_index_url")
+            path: public_send("api_v3_#{api}_index_path")
           }
         end
 

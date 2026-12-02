@@ -10,7 +10,7 @@ All routes are prefixed with `/api/v3/seller`. During development the API is ava
 
 ## Discovering the API from a server
 
-A Spree server describes its APIs without credentials. `GET /api/v3/seller` returns what the Seller API is for, how to authenticate and where its docs are, and `GET /api/v3/seller/openapi.yaml` returns the OpenAPI document for the Spree version the server runs. Every Seller API response also carries `Link` headers pointing at both, and `GET /api/v3` lists the Store, Admin and Seller APIs.
+A Spree server describes its APIs without credentials. `GET /api/v3/seller` returns what the Seller API is for, how to authenticate and where its docs are, and `GET /api/v3/seller/openapi.yaml` returns the OpenAPI document for the Spree version the server runs. Every Seller API response also carries `Link` headers pointing at both, and `GET /api/v3` lists the Store, Admin and Seller APIs. Links to the server itself are paths, relative to the API's own origin.
 
 ## A branch of its own, not a narrowing of the Admin API
 
