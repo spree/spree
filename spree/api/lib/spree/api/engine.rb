@@ -69,10 +69,21 @@ module Spree
       # engine: the engine is mounted first, so a route there would answer
       # before the application's own /api/v1 or /api/v2 routes, or another
       # engine that still serves them, got the request.
+      #
+      # Drawn under each path Spree is mounted at, which is where its API v1
+      # and v2 answered, and not at all in an application that never mounts it.
       initializer 'spree.api.removed_versions' do |app|
         app.routes.append do
-          match 'api/:removed_version(/*path)', to: 'spree/api/removed_versions#show', via: :all, format: false,
-                                                defaults: { format: 'json' }, constraints: { removed_version: /v[12]/ }
+          mount_paths = app.routes.routes.filter_map do |route|
+            route.path.spec.to_s if route.app.respond_to?(:rack_app) && route.app.rack_app == Spree::Core::Engine
+          end
+
+          mount_paths.uniq.each do |mount_path|
+            scope path: mount_path do
+              match 'api/:removed_version(/*path)', to: 'spree/api/removed_versions#show', via: :all, format: false,
+                                                    defaults: { format: 'json' }, constraints: { removed_version: /v[12]/ }
+            end
+          end
         end
       end
 

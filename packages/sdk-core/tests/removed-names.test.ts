@@ -74,6 +74,8 @@ describe('names Spree 6 replaced', () => {
 
     await request('GET', '/carts/cart_1', legacyOptions)
     await request('GET', '/carts/cart_1', legacyOptions)
+    // An option that shares a name with an Object member is not an old option.
+    await request('GET', '/carts/cart_1', { constructor: 'abc' } as unknown as RequestOptions)
 
     expect(warn).toHaveBeenCalledTimes(1)
     expect(warn).toHaveBeenCalledWith(

@@ -39,6 +39,39 @@ RSpec.describe 'Removed API versions', type: :request do
     expect(engine_paths.grep(/removed_version/)).to be_empty
   end
 
+  context 'when the application draws other routes' do
+    after { Rails.application.reload_routes! }
+
+    it 'leaves a version the application serves itself to the application' do
+      Rails.application.routes.draw do
+        mount Spree::Core::Engine, at: '/'
+        get 'api/v1/ping', to: ->(_env) { [200, { 'content-type' => 'text/plain' }, ['pong']] }
+      end
+
+      get '/api/v1/ping'
+
+      expect(response.body).to eq('pong')
+    end
+
+    it 'answers under the path Spree is mounted at, and nowhere else' do
+      Rails.application.routes.draw { mount Spree::Core::Engine, at: '/shop' }
+
+      get '/shop/api/v2/storefront/products'
+      expect(response).to have_http_status(:gone)
+
+      get '/api/v2/storefront/products'
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it 'answers nothing in an application that does not mount Spree' do
+      Rails.application.routes.draw { get 'ping', to: ->(_env) { [200, { 'content-type' => 'text/plain' }, ['pong']] } }
+
+      get '/api/v2/storefront/products'
+
+      expect(response).to have_http_status(:not_found)
+    end
+  end
+
   it 'leaves API v3 and unknown versions alone' do
     get '/api/v3/store/products'
     expect(response).to have_http_status(:unauthorized)
