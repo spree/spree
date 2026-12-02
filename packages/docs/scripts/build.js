@@ -28,6 +28,8 @@ const INCLUDE_DIRS = ['developer', 'api-reference', 'integrations']
 
 // Paths to exclude (relative to DOCS_DIR)
 const EXCLUDE_PATHS = [
+  // Spree 5 docs: the package documents the version a project runs, which is Spree 6.
+  'v5/',
   'developer/storefront/rails',
   // API v2 (Spree 5): an agent reading these writes code Spree 6 does not run.
   'api-reference/v2/',
