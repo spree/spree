@@ -10,6 +10,18 @@ Rejected: deriving the store map from the controllers, which declare nothing to 
 
 **Plans amended:** `6.1-store-mcp-server.md` (Key Decisions, Migration Path, Constraints).
 
+## 2026-12-02: Payment methods hear when a saved card is removed
+
+**Context:** Removing a saved card in My Account or the admin only soft-deletes the `Spree::CreditCard`. Nothing tells the provider. The legacy `Gateway#disable_customer_profile` hook is called only by `User#drop_payment_source`, which nothing calls. For Stripe nothing shows, because the storefront lists Spree's saved cards. Adyen's Drop-in lists the cards Adyen stores for the shopper, so a removed card kept appearing at checkout, and paying with it saved it again (V-3819 QA).
+
+**Decision:** `Spree::PaymentMethod#remove_payment_source(source)`, a no-op by default, is called by `Spree::Payments::RemoveSavedCardJob`, which a `Spree::CreditCard` with a payment profile enqueues after its destroy commits. The job retries whatever the hook raises. `spree_adyen` implements it by deleting the stored payment method at Adyen.
+
+Rejected: calling the provider from the removal request, which would hold up or fail the customer's removal on a slow or failed call. Also rejected: reviving `disable_customer_profile`, whose default raises for anything but a card and changes the card's columns for every gateway that does not override it.
+
+**Consequences:** Every provider gem can opt in, and Stripe and PayPal are unchanged. Deleting a payment method removes its saved cards at the provider too; if its credentials were revoked first, those jobs fail after their retries. A removed card stays at the provider until the job runs. Cards removed before this change are not removed at the provider.
+
+**Plans amended:** `6.0-adyen-payment-provider.md` (Key Decision 27, Core change: removing saved cards).
+
 ## 2026-11-30: Tax providers report setup issues beside their limits
 
 **Context:** A stock location without an address reaches Avalara as an incomplete ship-from, and the shopper is shown "The address value was incomplete", which only the merchant can fix (found in review on V-3536). Nothing in the admin warned about it.

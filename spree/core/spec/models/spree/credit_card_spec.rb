@@ -192,6 +192,22 @@ describe Spree::CreditCard, type: :model do
     end
   end
 
+  describe '#destroy' do
+    it 'asks the payment method to remove a card the provider holds' do
+      card = create(:credit_card, payment_method: payment_method, gateway_payment_profile_id: 'TOKEN1')
+
+      expect { card.destroy }.to have_enqueued_job(Spree::Payments::RemoveSavedCardJob).with(card.id)
+      expect(card.reload).to be_deleted
+    end
+
+    it 'asks nothing for a card the provider never held' do
+      card = create(:credit_card, payment_method: payment_method, gateway_customer_profile_id: nil,
+                                  gateway_payment_profile_id: nil)
+
+      expect { card.destroy }.not_to have_enqueued_job(Spree::Payments::RemoveSavedCardJob)
+    end
+  end
+
   describe '#number=' do
     it 'strips non-numeric characters from card input' do
       credit_card.number = '6011000990139424'

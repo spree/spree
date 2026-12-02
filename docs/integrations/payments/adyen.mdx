@@ -96,6 +96,8 @@ A signed-in shopper sees a **Save for my next payment** checkbox on card payment
 
 A shopper can also save a card without buying anything, from their account, through a payment setup session. Spree saves the card from the token Adyen returns with the session's result.
 
+When a shopper or staff remove a saved card in Spree, Spree deletes it at Adyen too, in a background job, so Drop-in stops offering it. On `spree_adyen` 6.0.7 and earlier, removing a card left it stored at Adyen, so cards removed then still appear in Drop-in; delete them in your Customer Area if needed.
+
 ## What to watch for
 
 - **Captures, voids and refunds wait for Adyen.** Adyen accepts each request and reports its outcome by webhook, usually within seconds. Until then the dashboard shows **Capture requested**, **Void requested** or a requested refund, and the payment takes no other action. If one waits long, check it in Adyen: Adyen retries an undelivered webhook for up to 30 days.

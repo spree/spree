@@ -183,6 +183,17 @@ module Spree
       false
     end
 
+    # Called after a customer's saved card is removed from Spree. Override it
+    # where the provider keeps saved cards of its own and offers them to the
+    # buyer, so a removed card stops appearing and cannot be charged. The
+    # default does nothing.
+    #
+    # Called from a job, which retries whatever this raises.
+    #
+    # @param source [Spree::CreditCard] the removed card
+    # @return [void]
+    def remove_payment_source(source); end
+
     # Parses an incoming webhook payload from the payment provider.
     # Override in gateway subclasses to implement provider-specific webhook parsing.
     #
