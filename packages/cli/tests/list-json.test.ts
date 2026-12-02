@@ -34,9 +34,9 @@ async function run(register: (program: Command) => void, argv: string[]): Promis
 }
 
 describe('spree api-key list --json', () => {
-  it('prints the keys the server listed', async () => {
+  it('prints the keys the server listed, with only a prefix of a secret key', async () => {
     vi.mocked(captureTask).mockResolvedValue(
-      'key_abc|Storefront|publishable|pk_123|2026-01-02 10:00|active\nkey_def|Agent|secret|sk_9f8e|2026-01-01 09:00|revoked\n',
+      'key_abc|Storefront|publishable|pk_1234567890abcdef|2026-01-02 10:00|active\nkey_def|Agent|secret|sk_9f8e7d6c5b4a|2026-01-01 09:00|revoked\n',
     )
 
     await run(registerApiKeyCommand, ['api-key', 'list', '--json'])
@@ -46,19 +46,34 @@ describe('spree api-key list --json', () => {
         id: 'key_abc',
         name: 'Storefront',
         type: 'publishable',
-        token: 'pk_123',
-        created: '2026-01-02 10:00',
+        token: 'pk_1234567890abcdef',
+        token_prefix: 'pk_123456789',
+        created_at: '2026-01-02 10:00',
         status: 'active',
       },
       {
         id: 'key_def',
         name: 'Agent',
         type: 'secret',
-        token: 'sk_9f8e',
-        created: '2026-01-01 09:00',
+        token: null,
+        token_prefix: 'sk_9f8e7d6c5',
+        created_at: '2026-01-01 09:00',
         status: 'revoked',
       },
     ])
+  })
+
+  it('never prints more of a secret key than its prefix', async () => {
+    // A server that printed a whole secret key must not get it onto the screen.
+    vi.mocked(captureTask).mockResolvedValue(
+      'key_def|Agent|secret|sk_9f8e7d6c5b4a3210fedcba|2026-01-01 09:00|active\n',
+    )
+
+    await run(registerApiKeyCommand, ['api-key', 'list', '--json'])
+    await run(registerApiKeyCommand, ['api-key', 'list'])
+
+    expect(output).toContain('sk_9f8e7d6c5')
+    expect(output).not.toContain('b4a3210fedcba')
   })
 
   it('prints an empty list when there are no keys', async () => {

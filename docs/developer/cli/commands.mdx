@@ -225,6 +225,8 @@ spree api-key create --name "Admin" --type secret --scopes read_all     # Admin 
 spree api-key revoke <id>                              # Revoke a key
 ```
 
+`spree api-key list --json` prints `[{ id, name, type, token, token_prefix, created_at, status }]`. A secret key is stored only as a digest, so its `token` is `null` and `token_prefix` holds its first 12 characters.
+
 ### `spree encryption init`
 
 Generate [Active Record encryption](/developer/deployment/environment_variables#active-record-encryption) keys — Spree encrypts webhook signing secrets, payment gateway customer IDs and OAuth tokens with them. New projects already have keys; use this for projects created before they were generated at setup.
@@ -256,6 +258,7 @@ Save Admin API credentials for remote stores as named profiles.
 spree auth login --profile prod --base-url https://store.example.com
 spree api get /orders --profile prod
 spree auth status
+spree auth list                  # saved profiles (--json: [{ name, base_url, key_prefix, default }])
 spree auth logout --profile prod
 ```
 
@@ -270,7 +273,7 @@ spree docs order.placed --limit 5  # at most 5 matches (default 10)
 spree docs price list --json       # { docs: { path, version }, query, results: [{ path, title, heading, excerpt }] }
 ```
 
-It exits with 1 when nothing matches or `@spree/docs` is not installed.
+It exits with 1 when nothing matches or `@spree/docs` is not installed, and with 2 on a usage error. With `--json`, standard output holds only the JSON, in every case but a usage error; messages go to standard error.
 
 ## Dev workflow commands
 

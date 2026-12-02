@@ -3,7 +3,7 @@ import type { Command } from 'commander'
 import { printTable } from 'console-table-printer'
 import pc from 'picocolors'
 import { spreeTask } from '../backend.js'
-import { mintApiKey } from '../config.js'
+import { mintApiKey, tokenPrefix } from '../config.js'
 import { detectProject } from '../context.js'
 import { captureTask } from '../docker.js'
 
@@ -125,14 +125,19 @@ export function registerApiKeyCommand(program: Command): void {
         .split('\n')
         .filter(Boolean)
         .map((line) => {
-          const [id, name, type, token, created, status] = line.split('|')
+          const [id = '', name = '', type = '', token = '', created = '', status = ''] =
+            line.split('|')
+          // The server keeps only a secret key's digest and prints its prefix;
+          // cutting it here too means a full secret key is never printed.
+          const secret = type === 'secret'
           return {
-            id: id ?? '',
-            name: name ?? '',
-            type: type ?? '',
-            token: token ?? '',
-            created: created ?? '',
-            status: status ?? '',
+            id,
+            name,
+            type,
+            token: secret ? null : token,
+            token_prefix: tokenPrefix(token),
+            created_at: created,
+            status,
           }
         })
 
@@ -151,8 +156,8 @@ export function registerApiKeyCommand(program: Command): void {
           ID: key.id,
           Name: key.name,
           Type: key.type,
-          Token: key.token,
-          Created: key.created,
+          Token: key.token ?? `${key.token_prefix}…`,
+          Created: key.created_at,
           Status: key.status === 'active' ? pc.green(key.status) : pc.red(key.status),
         })),
       )

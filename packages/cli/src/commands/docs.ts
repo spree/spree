@@ -16,6 +16,9 @@ export const ONLINE_DOCS = [
 
 const DEFAULT_LIMIT = 10
 
+// Docs pages are tens of kilobytes; anything far larger is not a page.
+const MAX_PAGE_BYTES = 2 * 1024 * 1024
+
 export interface LocalDocs {
   /** Absolute path to the package's `dist/` folder. */
   path: string
@@ -107,7 +110,7 @@ export function registerDocsCommand(program: Command): void {
       }
       for (const result of results) {
         const where = result.heading ? `${result.title} › ${result.heading}` : result.title
-        console.log(`${pc.bold(path.relative(cwd, path.join(docs.path, result.path)))}`)
+        console.log(pc.bold(plain(path.relative(cwd, path.join(docs.path, result.path)))))
         console.log(`  ${where}`)
         if (result.excerpt) console.log(`  ${pc.dim(result.excerpt)}`)
         console.log('')
@@ -232,6 +235,7 @@ export function searchDocs(dist: string, query: string, limit: number): DocsMatc
   const scored: { score: number; match: DocsMatch }[] = []
   for (const file of markdownFiles(dist)) {
     const page = readPage(dist, file)
+    if (!page) continue
     const title = page.title.toLowerCase()
     const headings = page.sections.map((section) => (section.heading ?? '').toLowerCase())
     const text = [title, page.description.toLowerCase(), ...headings]
@@ -240,6 +244,7 @@ export function searchDocs(dist: string, query: string, limit: number): DocsMatc
     if (!words.every((word) => text.includes(word))) continue
 
     let score = 0
+    if (title === phrase) score += 15
     if (title.includes(phrase)) score += 20
     if (headings.some((heading) => heading.includes(phrase))) score += 10
     for (const word of words) {
@@ -248,6 +253,9 @@ export function searchDocs(dist: string, query: string, limit: number): DocsMatc
       if (page.description.toLowerCase().includes(word)) score += 2
       score += Math.min(occurrences(text, word), 5) / 5
     }
+    // The concept page wins a tie; the changelog mentions everything, so it rarely should.
+    if (page.path.startsWith('developer/core-concepts/')) score += 3
+    if (page.path === 'CHANGELOG.md') score -= 10
 
     scored.push({ score, match: bestSection(page, words) })
   }
@@ -311,20 +319,44 @@ function excerpt(line: string, words: string[]): string {
   return `${start > 0 ? '…' : ''}${text.slice(start, end).trim()}${end < text.length ? '…' : ''}`
 }
 
+/**
+ * Regular files and folders only: a symbolic link inside the package could
+ * point outside it, or loop.
+ */
 function markdownFiles(dir: string, base = dir): string[] {
-  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+  let found: fs.Dirent[]
+  try {
+    found = fs.readdirSync(dir, { withFileTypes: true })
+  } catch {
+    return []
+  }
+  return found.flatMap((entry) => {
     const full = path.join(dir, entry.name)
     if (entry.isDirectory()) return markdownFiles(full, base)
-    return entry.name.endsWith('.md') ? [path.relative(base, full)] : []
+    return entry.isFile() && entry.name.endsWith('.md') ? [path.relative(base, full)] : []
   })
 }
 
-function readPage(dist: string, file: string): Page {
-  let content = fs.readFileSync(path.join(dist, file), 'utf-8')
+/** Removes ANSI escape sequences and control characters, which docs text has no use for. */
+function plain(text: string): string {
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: matching them is the point
+  return text.replace(/\u001b\[[0-9;?]*[ -/]*[@-~]|[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, '')
+}
+
+/** Null when the file cannot be read or is too large to be a page. */
+function readPage(dist: string, file: string): Page | null {
+  let content: string
+  try {
+    const full = path.join(dist, file)
+    if (fs.statSync(full).size > MAX_PAGE_BYTES) return null
+    content = plain(fs.readFileSync(full, 'utf-8').replace(/\r\n?/g, '\n'))
+  } catch {
+    return null
+  }
   let title = ''
   let description = ''
 
-  const frontmatter = content.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/)
+  const frontmatter = content.match(/^---\n([\s\S]*?)\n---(?:\n|$)/)
   if (frontmatter) {
     title = frontmatterValue(frontmatter[1], 'title')
     description = frontmatterValue(frontmatter[1], 'description')

@@ -103,6 +103,50 @@ describe('searchDocs', () => {
   it('stops at the limit', () => {
     expect(searchDocs(dist, 'price', 2)).toHaveLength(2)
   })
+
+  it('puts the page titled with the query first, and the changelog after concept pages', () => {
+    writePage('developer/core-concepts/carts.md', '---\ntitle: Carts\n---\n\nA cart holds items.\n')
+    writePage(
+      'api-reference/store-api/cart-items.md',
+      '---\ntitle: Carts and items\n---\n\nCarts carts carts.\n',
+    )
+    writePage('CHANGELOG.md', '# Changelog\n\n## Carts\n\nCarts changed.\n')
+
+    expect(searchDocs(dist, 'carts', 10).map((result) => result.path)).toEqual([
+      'developer/core-concepts/carts.md',
+      'api-reference/store-api/carts.md',
+      'api-reference/store-api/cart-items.md',
+      'CHANGELOG.md',
+    ])
+  })
+
+  it('strips terminal escape sequences and control characters from what it prints', () => {
+    writePage(
+      'developer/evil.md',
+      '---\ntitle: "Evil \u001b]0;owned\u0007page"\n---\n\n## Head\u001b[2J\n\nGrab \u001b[31mthe\u001b[0m \u0008widget\r\n',
+    )
+
+    expect(searchDocs(dist, 'widget', 10)).toEqual([
+      {
+        path: 'developer/evil.md',
+        title: 'Evil ]0;ownedpage',
+        heading: 'Head',
+        excerpt: 'Grab the widget',
+      },
+    ])
+  })
+
+  it('skips unreadable, oversized and linked files instead of failing the search', () => {
+    writePage('developer/broken.md', '---\ntitle: [unclosed\n\nwidget\n')
+    writePage('developer/huge.md', `# Huge widget\n${'x'.repeat(3 * 1024 * 1024)}`)
+    fs.writeFileSync(path.join(projectDir, 'outside.md'), '# Outside widget\n')
+    fs.symlinkSync(path.join(projectDir, 'outside.md'), path.join(dist, 'developer', 'linked.md'))
+    fs.symlinkSync(projectDir, path.join(dist, 'developer', 'loop'))
+
+    expect(searchDocs(dist, 'widget', 10).map((result) => result.path)).toEqual([
+      'developer/broken.md',
+    ])
+  })
 })
 
 describe('spree docs', () => {
