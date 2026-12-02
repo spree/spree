@@ -63,6 +63,24 @@ describe('spree api-key list --json', () => {
     ])
   })
 
+  it('keeps a name that holds a `|`, from old and new servers alike', async () => {
+    vi.mocked(captureTask).mockResolvedValue(
+      'key_abc|Ops|EU|publishable|pk_1234567890abcdef|2026-01-02 10:00|active\n',
+    )
+
+    await run(registerApiKeyCommand, ['api-key', 'list', '--json'])
+
+    expect(JSON.parse(output)).toEqual([
+      expect.objectContaining({
+        id: 'key_abc',
+        name: 'Ops|EU',
+        type: 'publishable',
+        token: 'pk_1234567890abcdef',
+        status: 'active',
+      }),
+    ])
+  })
+
   it('never prints more of a secret key than its prefix', async () => {
     // A server that printed a whole secret key must not get it onto the screen.
     vi.mocked(captureTask).mockResolvedValue(

@@ -187,12 +187,12 @@ function entries(dir: string): fs.Dirent[] {
 
 function printOverview(docs: LocalDocs, cwd: string): void {
   console.log(
-    `Spree docs for this project: ${pc.bold(path.relative(cwd, docs.path) || '.')} (@spree/docs ${docs.version})`,
+    `Spree docs for this project: ${pc.bold(plain(path.relative(cwd, docs.path)) || '.')} (@spree/docs ${plain(docs.version)})`,
   )
   console.log('')
   console.log('Sections:')
   for (const { name, contents } of docsSections(docs.path)) {
-    console.log(`  ${name.padEnd(16)}${contents.join(' ')}`.trimEnd())
+    console.log(plain(`  ${name.padEnd(16)}${contents.join(' ')}`.trimEnd()))
   }
   console.log('')
   console.log(`Search them: ${pc.bold('spree docs <words>')}, e.g. spree docs price list`)
@@ -232,7 +232,7 @@ export function searchDocs(dist: string, query: string, limit: number): DocsMatc
   if (words.length === 0) return []
   const phrase = words.join(' ')
 
-  const scored: { score: number; match: DocsMatch }[] = []
+  const scored: { exact: boolean; score: number; match: DocsMatch }[] = []
   for (const file of markdownFiles(dist)) {
     const page = readPage(dist, file)
     if (!page) continue
@@ -244,7 +244,6 @@ export function searchDocs(dist: string, query: string, limit: number): DocsMatc
     if (!words.every((word) => text.includes(word))) continue
 
     let score = 0
-    if (title === phrase) score += 15
     if (title.includes(phrase)) score += 20
     if (headings.some((heading) => heading.includes(phrase))) score += 10
     for (const word of words) {
@@ -257,13 +256,21 @@ export function searchDocs(dist: string, query: string, limit: number): DocsMatc
     if (page.path.startsWith('developer/core-concepts/')) score += 3
     if (page.path === 'CHANGELOG.md') score -= 10
 
-    scored.push({ score, match: bestSection(page, words) })
+    scored.push({ exact: title === phrase, score, match: bestSection(page, words) })
   }
 
-  return scored
-    .sort((a, b) => b.score - a.score || a.match.path.localeCompare(b.match.path))
-    .slice(0, limit)
-    .map(({ match }) => match)
+  return (
+    scored
+      // A page titled exactly with the query comes first, whatever the others score.
+      .sort(
+        (a, b) =>
+          Number(b.exact) - Number(a.exact) ||
+          b.score - a.score ||
+          a.match.path.localeCompare(b.match.path),
+      )
+      .slice(0, limit)
+      .map(({ match }) => match)
+  )
 }
 
 function occurrences(text: string, word: string): number {
@@ -384,8 +391,18 @@ function readPage(dist: string, file: string): Page | null {
   }
 }
 
+/** A one-line value, or a `>` / `|` block scalar on the indented lines below the key. */
 function frontmatterValue(frontmatter: string, key: string): string {
-  const match = frontmatter.match(new RegExp(`^${key}:\\s*(.*)$`, 'm'))
-  if (!match) return ''
-  return match[1].trim().replace(/^(["'])(.*)\1$/, '$2')
+  const lines = frontmatter.split('\n')
+  const at = lines.findIndex((line) => line.startsWith(`${key}:`))
+  if (at === -1) return ''
+  const value = lines[at].slice(key.length + 1).trim()
+  if (!/^[>|][-+]?$/.test(value)) return value.replace(/^(["'])(.*)\1$/, '$2')
+
+  const block: string[] = []
+  for (const line of lines.slice(at + 1)) {
+    if (line.trim() && !/^\s/.test(line)) break
+    block.push(line.trim())
+  }
+  return block.join(value.startsWith('>') ? ' ' : '\n').trim()
 }

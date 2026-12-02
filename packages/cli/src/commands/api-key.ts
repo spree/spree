@@ -125,8 +125,11 @@ export function registerApiKeyCommand(program: Command): void {
         .split('\n')
         .filter(Boolean)
         .map((line) => {
-          const [id = '', name = '', type = '', token = '', created = '', status = ''] =
-            line.split('|')
+          // Only the name can hold a `|`: it sits between the first field and the last four.
+          const fields = line.split('|')
+          const [id = ''] = fields
+          const [type = '', token = '', created = '', status = ''] = fields.slice(-4)
+          const name = fields.slice(1, -4).join('|')
           // The server keeps only a secret key's digest and prints its prefix;
           // cutting it here too means a full secret key is never printed.
           const secret = type === 'secret'

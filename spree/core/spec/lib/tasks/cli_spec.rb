@@ -8,7 +8,7 @@ describe 'spree:cli:create_api_key' do
 
   before(:all) do
     Rake::Task.define_task(:environment)
-    load Spree::Core::Engine.root.join('lib', 'tasks', 'cli.rake')
+    load Spree::Core::Engine.root.join('lib', 'tasks', 'cli.rake') unless Rake::Task.task_defined?('spree:cli:list_api_keys')
   end
 
   before { subject.reenable }
@@ -100,5 +100,26 @@ describe 'spree:cli:create_api_key' do
 
       expect(store.api_keys.publishable.order(:created_at).last.scopes).to eq([])
     end
+  end
+end
+
+describe 'spree:cli:list_api_keys' do
+  subject { Rake::Task['spree:cli:list_api_keys'] }
+
+  before(:all) do
+    Rake::Task.define_task(:environment)
+    load Spree::Core::Engine.root.join('lib', 'tasks', 'cli.rake') unless Rake::Task.task_defined?('spree:cli:list_api_keys')
+  end
+
+  before { subject.reenable }
+
+  let!(:store) { Spree::Store.default || create(:store, default: true) }
+
+  it 'prints one row per key, with line breaks in a name turned into spaces' do
+    key = create(:api_key, :publishable, name: "Ops|EU\r\nnight shift", store: store)
+
+    expect { subject.invoke }.to output(
+      /\A#{key.prefixed_id}\|Ops\|EU night shift\|publishable\|#{key.token}\|[^|\n]+\|active\n\z/
+    ).to_stdout
   end
 end

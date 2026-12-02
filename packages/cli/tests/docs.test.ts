@@ -136,6 +136,35 @@ describe('searchDocs', () => {
     ])
   })
 
+  it('puts a page titled exactly with the query ahead of a higher-scoring partial match', () => {
+    writePage(
+      'api-reference/store-api/cart-items.md',
+      '---\ntitle: Carts and items\ndescription: Carts hold items.\n---\n\n## Carts\n\nCarts carts carts.\n',
+    )
+
+    expect(searchDocs(dist, 'carts', 1).map((result) => result.path)).toEqual([
+      'api-reference/store-api/carts.md',
+    ])
+  })
+
+  it('reads folded and literal block values in the frontmatter', () => {
+    writePage(
+      'developer/deployment/cdn.md',
+      '---\ntitle: CDN\ndescription: >-\n  Serve images through a\n  content delivery network.\nsidebar: |\n  ignored\n---\n\nBody.\n',
+    )
+    writePage('developer/deployment/literal.md', '---\ntitle: |-\n  Literal title\n---\n\nBody.\n')
+
+    expect(searchDocs(dist, 'delivery network', 10)).toEqual([
+      {
+        path: 'developer/deployment/cdn.md',
+        title: 'CDN',
+        heading: null,
+        excerpt: 'Serve images through a content delivery network.',
+      },
+    ])
+    expect(searchDocs(dist, 'literal', 10)[0]?.title).toBe('Literal title')
+  })
+
   it('skips unreadable, oversized and linked files instead of failing the search', () => {
     writePage('developer/broken.md', '---\ntitle: [unclosed\n\nwidget\n')
     writePage('developer/huge.md', `# Huge widget\n${'x'.repeat(3 * 1024 * 1024)}`)
@@ -198,7 +227,27 @@ describe('spree docs', () => {
 
     const text = await runDocs(projectDir, [])
     expect(text.out).toContain('(@spree/docs 6.0.7)')
+    expect(text.out).toContain('Spree docs for this project: node_modules/@spree/docs/dist')
     expect(text.out).toContain('Add .md to any docs page URL')
+  })
+
+  it('strips control characters from names it prints, and keeps them in JSON', async () => {
+    fs.mkdirSync(path.join(dist, 'evil\u001b[2Jdir'))
+    fs.writeFileSync(
+      path.join(projectDir, 'node_modules', '@spree', 'docs', 'package.json'),
+      JSON.stringify({ version: '6.0.7\u001b]0;owned\u0007' }),
+    )
+
+    const text = await runDocs(projectDir, [])
+    expect(text.out).not.toContain('\u001b')
+    expect(text.out).not.toContain('\u0007')
+    expect(text.out).toContain('evildir/')
+    expect(text.out).toContain('(@spree/docs 6.0.7]0;owned)')
+
+    const json = await runDocs(projectDir, ['--json'])
+    expect(
+      JSON.parse(json.out).sections.map((section: { name: string }) => section.name),
+    ).toContain('evil\u001b[2Jdir/')
   })
 
   it('exits 1 when nothing matches', async () => {
