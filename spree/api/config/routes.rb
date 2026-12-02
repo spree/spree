@@ -1190,12 +1190,3 @@ Spree::Core::Engine.add_routes do
     skip_controllers :applications, :authorized_applications
   end
 end
-
-# Spree 6 serves API v3 only. Clients written for Spree 4 and 5 still call v1
-# and v2, so those paths answer 410 Gone and name the replacement. Appended
-# after every other Spree route, so an extension that still serves an older
-# version keeps its own routes.
-Spree::Core::Engine.append_routes do
-  match 'api/:removed_version(/*path)', to: 'api/removed_versions#show', via: :all, format: false,
-                                        defaults: { format: 'json' }, constraints: { removed_version: /v[12]/ }
-end

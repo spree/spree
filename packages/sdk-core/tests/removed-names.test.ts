@@ -52,6 +52,7 @@ describe('names Spree 6 replaced', () => {
 
   it('stays quiet for current list params and for filters', () => {
     transformListParams({ limit: 12, expand: ['media'], name_cont: 'shirt', q: { per_page_eq: 1 } })
+    transformListParams({ constructor: 'a filter that shares a name with an Object member' })
 
     expect(warn).not.toHaveBeenCalled()
   })

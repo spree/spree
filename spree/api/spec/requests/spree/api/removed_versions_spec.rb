@@ -30,11 +30,13 @@ RSpec.describe 'Removed API versions', type: :request do
     expect(response).to have_http_status(:gone)
   end
 
-  # An extension may still serve an older version: its routes must win.
-  it 'is drawn after every other Spree route' do
-    paths = Spree::Core::Engine.routes.routes.map { |route| route.path.spec.to_s }
+  # Spree is mounted first. An application or another engine may still serve
+  # /api/v1 or /api/v2 from routes of its own, and those must get the request.
+  it 'is the last route of the host application, and not a route of the Spree engine' do
+    engine_paths = Spree::Core::Engine.routes.routes.map { |route| route.path.spec.to_s }
 
-    expect(paths.last).to start_with('/api/:removed_version')
+    expect(Rails.application.routes.routes.to_a.last.path.spec.to_s).to start_with('/api/:removed_version')
+    expect(engine_paths.grep(/removed_version/)).to be_empty
   end
 
   it 'leaves API v3 and unknown versions alone' do

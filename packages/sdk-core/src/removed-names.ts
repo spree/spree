@@ -32,7 +32,7 @@ function warnOnce(kind: string, name: string, replacement: string): void {
 /** Warns once for each list param in `params` that Spree 6 replaced. */
 export function warnOnRemovedListParams(params: object): void {
   for (const name of Object.keys(params)) {
-    const replacement = REMOVED_LIST_PARAMS[name]
+    const replacement = Object.hasOwn(REMOVED_LIST_PARAMS, name) && REMOVED_LIST_PARAMS[name]
     if (replacement && (params as Record<string, unknown>)[name] !== undefined) {
       warnOnce('list param', name, replacement)
     }
@@ -42,7 +42,8 @@ export function warnOnRemovedListParams(params: object): void {
 /** Warns once for each request option in `options` that Spree 6 replaced. */
 export function warnOnRemovedRequestOptions(options: object): void {
   for (const name of Object.keys(options)) {
-    const replacement = REMOVED_REQUEST_OPTIONS[name]
+    const replacement =
+      Object.hasOwn(REMOVED_REQUEST_OPTIONS, name) && REMOVED_REQUEST_OPTIONS[name]
     if (replacement && (options as Record<string, unknown>)[name] !== undefined) {
       warnOnce('request option', name, replacement)
     }
