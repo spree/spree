@@ -21,6 +21,8 @@ module Spree
       protected
 
       def duplicate_product(product, include_images)
+        @assigned_skus = Set.new
+
         product.dup.tap do |new_product|
           new_product.translations.each do |t|
             t.name = "COPY OF #{t.name}"
@@ -106,7 +108,13 @@ module Spree
         latest_match = Variant.with_deleted.for_seller(variant.product.seller_id).
                        where(product_id: store_product_ids).where(sku_pattern).order(:created_at, :id).last
 
-        "COPY OF #{(latest_match || variant).sku}"
+        # Two sellers may share a SKU on one product, and both copies become
+        # first-party rows saved together, so a copy also avoids the SKUs its
+        # siblings were just given.
+        sku = "COPY OF #{(latest_match || variant).sku}"
+        sku = "COPY OF #{sku}" while @assigned_skus.include?(sku.downcase)
+        @assigned_skus << sku.downcase
+        sku
       end
 
       def duplicate_error_message(new_product)

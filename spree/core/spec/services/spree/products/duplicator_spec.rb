@@ -326,6 +326,20 @@ RSpec.describe Spree::Products::Duplicator do
         expect(second.value.variants.map(&:sku)).to include('COPY OF COPY OF OFFER-A')
       end
 
+      # SKUs are unique per seller, so two sellers' offers may share one; their
+      # copies are both first-party and must not.
+      it 'gives offers that share a SKU distinct copies' do
+        offer.update!(sku: 'SHARED')
+        other_seller = create(:seller, :approved, store: Spree::Store.default)
+        create(:variant, product: product, seller: other_seller, status: 'active', sku: 'SHARED')
+
+        new_product = described_class.call(product: product.reload).value
+        skus = new_product.variants.map(&:sku)
+
+        expect(skus).to include('COPY OF SHARED', 'COPY OF COPY OF SHARED')
+        expect(skus.uniq.size).to eq(skus.size)
+      end
+
       it 'keeps a draft or archived source off sale' do
         offer.update!(status: 'archived')
         draft = create(:variant, product: product, seller: seller, status: 'draft', cost_price: 6)
