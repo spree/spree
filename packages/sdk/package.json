@@ -50,6 +50,8 @@
   },
   "files": [
     "dist",
+    "flows",
+    "AGENTS.md",
     "README.md",
     "CHANGELOG.md",
     "LICENSE"
