@@ -326,6 +326,24 @@ RSpec.describe Spree::Products::Duplicator do
         expect(second.value.variants.map(&:sku)).to include('COPY OF COPY OF OFFER-A')
       end
 
+      it 'keeps a draft or archived source off sale' do
+        offer.update!(status: 'archived')
+        draft = create(:variant, product: product, seller: seller, status: 'draft', cost_price: 6)
+
+        new_product = described_class.call(product: product.reload).value
+
+        expect(new_product.variants.detect { |variant| variant.cost_price == 4 }).to be_archived
+        expect(new_product.variants.detect { |variant| variant.cost_price == draft.cost_price }).to be_draft
+      end
+
+      it 'copies an offer awaiting review as a draft' do
+        offer.update!(status: 'proposed')
+
+        new_product = described_class.call(product: product.reload).value
+
+        expect(new_product.variants.detect { |variant| variant.cost_price == 4 }).to be_draft
+      end
+
       it 'leaves the original offer alone' do
         described_class.call(product: product.reload)
 

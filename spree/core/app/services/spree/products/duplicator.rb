@@ -47,14 +47,16 @@ module Spree
         new_variant = variant.dup
         new_variant.sku = sku_generator(variant)
         new_variant.deleted_at = nil
-        # A clone is the operator's own draft, so it never carries somebody
-        # else's listing across: `dup` would copy a seller's offer wholesale —
-        # their id, their cost price and an `active` status — producing a live
-        # row nobody submitted and nobody reviewed
+        # A clone is the operator's own row, so it never carries somebody
+        # else's listing across: `dup` would copy a seller's offer wholesale,
+        # their id and delivery profile with it
         # (docs/plans/6.0-seller-master-catalog-listings.md).
         new_variant.seller_id = nil
         new_variant.delivery_profile_id = nil
-        new_variant.status = 'active'
+        # It keeps its source's status, so a draft or archived row stays off
+        # sale. A review status belongs to offers only, so an offer awaiting
+        # or refused review comes across as a draft.
+        new_variant.status = variant.status.in?(Variant::REVIEW_STATUSES) ? 'draft' : variant.status
         new_variant.option_values = variant.option_values.map { |option_value| option_value }
         new_variant.prices = duplicate_prices(variant.prices)
         new_variant.stock_levels = duplicate_stock_levels(variant.stock_levels)
