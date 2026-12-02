@@ -14992,6 +14992,7 @@ paths:
   "/api/v3/admin/customers/{customer_id}/activities":
     get:
       summary: List customer activities
+      operationId: customers_activities_list
       tags:
       - Customers
       security:
@@ -15018,6 +15019,7 @@ paths:
       - lang: bash
         label: Spree CLI
         source: spree api get /customers/{customer_id}/activities --expand actor
+      x-spree-sdk-call: client.customers.activities.list
       parameters:
       - name: x-spree-api-key
         in: header
@@ -15153,6 +15155,7 @@ paths:
                 - meta
     post:
       summary: Comment on a customer
+      operationId: customers_activities_create
       tags:
       - Customers
       security:
@@ -15180,6 +15183,7 @@ paths:
         label: Spree CLI
         source: spree api post /customers/{customer_id}/activities -d '{"body":"Prefers
           calls after 5pm."}'
+      x-spree-sdk-call: client.customers.activities.create
       parameters:
       - name: x-spree-api-key
         in: header
@@ -15255,6 +15259,7 @@ paths:
         type: string
     patch:
       summary: Edit a customer comment
+      operationId: customers_activities_update
       tags:
       - Customers
       security:
@@ -15282,6 +15287,7 @@ paths:
         label: Spree CLI
         source: spree api patch /customers/{customer_id}/activities/{id} -d '{"body":"Prefers
           calls after 6pm."}'
+      x-spree-sdk-call: client.customers.activities.update
       parameters:
       - name: x-spree-api-key
         in: header
@@ -15322,6 +15328,7 @@ paths:
         required: true
     delete:
       summary: Delete a customer comment
+      operationId: customers_activities_delete
       tags:
       - Customers
       security:
@@ -15346,6 +15353,7 @@ paths:
       - lang: bash
         label: Spree CLI
         source: spree api delete /customers/{customer_id}/activities/{id}
+      x-spree-sdk-call: client.customers.activities.delete
       parameters:
       - name: x-spree-api-key
         in: header
@@ -35352,6 +35360,7 @@ paths:
   "/api/v3/admin/orders/{order_id}/activities":
     get:
       summary: List order activities
+      operationId: orders_activities_list
       tags:
       - Orders
       security:
@@ -35377,7 +35386,8 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /orders/{order_id}/activities -d '{"expand":["actor","order_change.actions.variant"]}'
+        source: spree api get /orders/{order_id}/activities --expand actor,order_change.actions.variant
+      x-spree-sdk-call: client.orders.activities.list
       parameters:
       - name: x-spree-api-key
         in: header
@@ -35498,6 +35508,7 @@ paths:
                 - meta
     post:
       summary: Comment on an order
+      operationId: orders_activities_create
       tags:
       - Orders
       security:
@@ -35525,6 +35536,7 @@ paths:
         label: Spree CLI
         source: spree api post /orders/{order_id}/activities -d '{"body":"Customer
           asked to hold the parcel until Monday."}'
+      x-spree-sdk-call: client.orders.activities.create
       parameters:
       - name: x-spree-api-key
         in: header
@@ -35587,6 +35599,7 @@ paths:
   "/api/v3/admin/orders/{order_id}/activities/{id}":
     patch:
       summary: Edit a comment
+      operationId: orders_activities_update
       tags:
       - Orders
       security:
@@ -35614,6 +35627,7 @@ paths:
         label: Spree CLI
         source: spree api patch /orders/{order_id}/activities/{id} -d '{"body":"Customer
           asked to hold the parcel until Tuesday."}'
+      x-spree-sdk-call: client.orders.activities.update
       parameters:
       - name: x-spree-api-key
         in: header
@@ -35692,6 +35706,7 @@ paths:
         required: true
     delete:
       summary: Delete a comment
+      operationId: orders_activities_delete
       tags:
       - Orders
       security:
@@ -35716,6 +35731,7 @@ paths:
       - lang: bash
         label: Spree CLI
         source: spree api delete /orders/{order_id}/activities/{id}
+      x-spree-sdk-call: client.orders.activities.delete
       parameters:
       - name: x-spree-api-key
         in: header
