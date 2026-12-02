@@ -31,7 +31,7 @@ module Spree
     # @return [String, nil]
     def self.image_url(media, variant_name: :mini)
       url_helpers = Rails.application.routes.url_helpers
-      still = media.still_image if media.is_a?(Spree::Media)
+      still = media.is_a?(Spree::Media) ? media.still_image : nil
       if still&.variable? && Spree::Config.product_image_variant_sizes.key?(variant_name)
         return url_helpers.cdn_image_url(still.variant(variant_name))
       end

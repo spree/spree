@@ -391,7 +391,7 @@ module Spree
         # configuration no longer has.
         def thumbnail_url_for(image)
           name = thumbnail_variant
-          source = image.still_image if image.is_a?(Spree::Media)
+          source = image.is_a?(Spree::Media) ? image.still_image : nil
           if name && source&.variable? && Spree::Config.product_image_variant_sizes.key?(name)
             return Rails.application.routes.url_helpers.cdn_image_url(source.variant(name))
           end
