@@ -1830,136 +1830,89 @@
         "version": "v5.x",
         "tabs": [
           {
-            "tab": "Guides",
-            "menu": [
+            "tab": "Documentation",
+            "groups": [
               {
-                "item": "Getting Started",
-                "icon": "rocket",
-                "description": "Quickstart guide and core concepts",
-                "groups": [
+                "group": "Develop",
+                "pages": [
                   {
-                    "group": "Getting started",
-                    "icon": "rocket",
+                    "group": "Getting Started",
                     "pages": [
-                      "developer/getting-started/quickstart"
-                    ]
+                      "developer/getting-started/quickstart",
+                      "v5/developer/core-concepts/architecture"
+                    ],
+                    "icon": "rocket"
                   },
                   {
-                    "group": "Platform",
-                    "icon": "settings",
+                    "group": "Core Concepts",
                     "pages": [
-                      "v5/developer/core-concepts/architecture",
-                      "v5/developer/core-concepts/stores",
-                      "v5/developer/core-concepts/channels",
-                      "v5/developer/core-concepts/markets",
-                      "v5/developer/core-concepts/customers",
-                      "v5/developer/core-concepts/staff-roles"
-                    ]
+                      {
+                        "group": "Platform",
+                        "pages": [
+                          "v5/developer/core-concepts/stores",
+                          "v5/developer/core-concepts/channels",
+                          "v5/developer/core-concepts/markets",
+                          "v5/developer/core-concepts/customers",
+                          "v5/developer/core-concepts/staff-roles"
+                        ]
+                      },
+                      {
+                        "group": "Catalog",
+                        "pages": [
+                          "v5/developer/core-concepts/products",
+                          "v5/developer/core-concepts/pricing",
+                          "v5/developer/core-concepts/inventory",
+                          "v5/developer/core-concepts/media",
+                          "v5/developer/core-concepts/search-filtering"
+                        ]
+                      },
+                      {
+                        "group": "Cart & Checkout",
+                        "pages": [
+                          "v5/developer/core-concepts/orders",
+                          "v5/developer/core-concepts/payments",
+                          "v5/developer/core-concepts/taxes",
+                          "v5/developer/core-concepts/promotions",
+                          "v5/developer/core-concepts/store-credits-gift-cards"
+                        ]
+                      },
+                      {
+                        "group": "Fulfillment",
+                        "pages": [
+                          "v5/developer/core-concepts/shipments",
+                          "v5/developer/core-concepts/addresses",
+                          "v5/developer/core-concepts/adjustments",
+                          "v5/developer/core-concepts/calculators"
+                        ]
+                      },
+                      {
+                        "group": "Extensibility",
+                        "pages": [
+                          "v5/developer/core-concepts/events",
+                          "v5/developer/core-concepts/webhooks",
+                          "v5/developer/core-concepts/translations",
+                          "v5/developer/core-concepts/slugs",
+                          "v5/developer/core-concepts/metafields",
+                          "v5/developer/core-concepts/reports",
+                          "v5/developer/core-concepts/imports-exports"
+                        ]
+                      }
+                    ],
+                    "icon": "book-open"
                   },
                   {
-                    "group": "Catalog",
-                    "icon": "package",
+                    "group": "Agentic Development",
                     "pages": [
-                      "v5/developer/core-concepts/products",
-                      "v5/developer/core-concepts/pricing",
-                      "v5/developer/core-concepts/inventory",
-                      "v5/developer/core-concepts/media",
-                      "v5/developer/core-concepts/search-filtering"
-                    ]
+                      "developer/agentic/overview",
+                      "developer/agentic/agent-skills",
+                      "developer/agentic/docs-mcp",
+                      "developer/agentic/llm-docs",
+                      "developer/cli/admin-api"
+                    ],
+                    "icon": "sparkles"
                   },
-                  {
-                    "group": "Cart & Checkout",
-                    "icon": "shopping-cart",
-                    "pages": [
-                      "v5/developer/core-concepts/orders",
-                      "v5/developer/core-concepts/payments",
-                      "v5/developer/core-concepts/taxes",
-                      "v5/developer/core-concepts/promotions",
-                      "v5/developer/core-concepts/store-credits-gift-cards"
-                    ]
-                  },
-                  {
-                    "group": "Fulfillment",
-                    "icon": "truck",
-                    "pages": [
-                      "v5/developer/core-concepts/shipments",
-                      "v5/developer/core-concepts/addresses",
-                      "v5/developer/core-concepts/adjustments",
-                      "v5/developer/core-concepts/calculators"
-                    ]
-                  },
-                  {
-                    "group": "Extensibility",
-                    "icon": "plug",
-                    "pages": [
-                      "v5/developer/core-concepts/events",
-                      "v5/developer/core-concepts/webhooks",
-                      "v5/developer/core-concepts/translations",
-                      "v5/developer/core-concepts/slugs",
-                      "v5/developer/core-concepts/metafields",
-                      "v5/developer/core-concepts/reports",
-                      "v5/developer/core-concepts/imports-exports"
-                    ]
-                  }
-                ]
-              },
-              {
-                "item": "Building a Storefront",
-                "icon": "store",
-                "description": "Next.js, custom frontend, or Rails engine",
-                "groups": [
-                  {
-                    "group": "Next.js Storefront",
-                    "pages": [
-                      "v5/developer/storefront/nextjs/quickstart",
-                      "v5/developer/storefront/nextjs/architecture",
-                      "v5/developer/storefront/nextjs/multi-region",
-                      "v5/developer/storefront/nextjs/customization",
-                      "v5/developer/storefront/nextjs/emails",
-                      "v5/developer/storefront/nextjs/wholesale",
-                      "v5/developer/storefront/nextjs/wallet-payments",
-                      "v5/developer/storefront/nextjs/testing",
-                      "v5/developer/storefront/nextjs/environment-variables",
-                      "v5/developer/storefront/nextjs/deployment"
-                    ]
-                  }
-                ]
-              },
-              {
-                "item": "Use Cases",
-                "icon": "book-open",
-                "description": "Multi-store/multi-tenant, and marketplace setups",
-                "groups": [
-                  {
-                    "group": "Multi-Tenant / Multi-Store",
-                    "pages": [
-                      "v5/developer/multi-tenant/quickstart",
-                      "v5/developer/multi-tenant/core-concepts",
-                      "v5/developer/multi-tenant/configuration"
-                    ]
-                  },
-                  {
-                    "group": "Multi-Vendor Marketplace",
-                    "pages": [
-                      "v5/developer/multi-vendor/quickstart",
-                      "v5/developer/multi-vendor/installation"
-                    ]
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "tab": "Framework",
-            "menu": [
-              {
-                "item": "Extending",
-                "icon": "puzzle",
-                "description": "Customize admin panel, API, and business logic",
-                "groups": [
                   {
                     "group": "Tutorial",
-                    "icon": "graduation-cap",
                     "pages": [
                       "v5/developer/tutorial/introduction",
                       "v5/developer/tutorial/model",
@@ -1969,11 +1922,11 @@
                       "v5/developer/tutorial/events",
                       "v5/developer/tutorial/sdk",
                       "v5/developer/tutorial/testing"
-                    ]
+                    ],
+                    "icon": "graduation-cap"
                   },
                   {
-                    "group": "Admin Panel",
-                    "icon": "gauge",
+                    "group": "Admin Dashboard",
                     "pages": [
                       "v5/developer/admin/admin",
                       "v5/developer/admin/extending-ui",
@@ -1984,93 +1937,150 @@
                       "v5/developer/admin/helper-methods",
                       "v5/developer/admin/authentication",
                       "v5/developer/admin/custom-javascript",
-                      "v5/developer/admin/custom-css"
-                    ]
+                      "v5/developer/admin/custom-css",
+                      {
+                        "group": "Admin SDK",
+                        "pages": [
+                          "developer/sdk/admin/quickstart",
+                          "developer/sdk/admin/authentication",
+                          "developer/sdk/admin/resources",
+                          "developer/sdk/admin/querying-and-errors",
+                          "developer/sdk/admin/extending"
+                        ]
+                      }
+                    ],
+                    "icon": "layout-dashboard"
                   },
                   {
-                    "group": "Customization Reference",
-                    "icon": "wrench",
+                    "group": "Building a Storefront",
+                    "pages": [
+                      {
+                        "group": "Store SDK",
+                        "pages": [
+                          "developer/sdk/quickstart",
+                          "developer/sdk/authentication",
+                          "developer/sdk/configuration",
+                          "developer/sdk/extending"
+                        ]
+                      },
+                      {
+                        "group": "Working with the Store API",
+                        "pages": [
+                          "developer/sdk/store/products",
+                          "developer/sdk/store/cart-checkout",
+                          "developer/sdk/store/payments",
+                          "developer/sdk/store/markets",
+                          "developer/sdk/store/account",
+                          "developer/sdk/store/wishlists"
+                        ]
+                      },
+                      {
+                        "group": "Next.js Storefront",
+                        "pages": [
+                          "v5/developer/storefront/nextjs/quickstart",
+                          "v5/developer/storefront/nextjs/architecture",
+                          "v5/developer/storefront/nextjs/multi-region",
+                          "v5/developer/storefront/nextjs/customization",
+                          "v5/developer/storefront/nextjs/emails",
+                          "v5/developer/storefront/nextjs/wholesale",
+                          "v5/developer/storefront/nextjs/wallet-payments",
+                          "v5/developer/storefront/nextjs/testing",
+                          "v5/developer/storefront/nextjs/environment-variables",
+                          "v5/developer/storefront/nextjs/deployment"
+                        ]
+                      }
+                    ],
+                    "icon": "store"
+                  },
+                  {
+                    "group": "Providers & Integrations",
+                    "pages": [
+                      "integrations/integrations",
+                      {
+                        "group": "Payments",
+                        "pages": [
+                          "developer/how-to/custom-payment-method",
+                          "integrations/payments/stripe",
+                          "integrations/payments/adyen",
+                          "integrations/payments/paypal",
+                          "integrations/payments/razorpay"
+                        ]
+                      },
+                      {
+                        "group": "Tax",
+                        "pages": [
+                          "integrations/tax/avalara"
+                        ]
+                      },
+                      {
+                        "group": "Search",
+                        "pages": [
+                          "developer/how-to/custom-search-provider",
+                          "integrations/search/meilisearch"
+                        ]
+                      },
+                      {
+                        "group": "Identity & SSO",
+                        "pages": [
+                          "developer/how-to/custom-api-authentication"
+                        ]
+                      },
+                      {
+                        "group": "Marketing & Analytics",
+                        "pages": [
+                          "integrations/analytics/google-analytics",
+                          "integrations/analytics/google-tag-manager",
+                          "integrations/marketing/klaviyo"
+                        ]
+                      }
+                    ],
+                    "icon": "plug"
+                  },
+                  {
+                    "group": "Extending the Backend",
                     "pages": [
                       "v5/developer/customization/quickstart",
                       "v5/developer/customization/configuration",
-                      "v5/developer/customization/authentication",
-                      "v5/developer/customization/checkout",
-                      "v5/developer/customization/permissions",
                       "v5/developer/customization/workflows",
+                      "v5/developer/customization/checkout",
                       "v5/developer/customization/dependencies",
-                      "v5/developer/customization/decorators",
+                      "v5/developer/customization/api",
                       "v5/developer/customization/model-preferences",
                       "v5/developer/customization/metadata",
-                      "v5/developer/customization/routes",
-                      "v5/developer/customization/api"
-                    ]
-                  }
-                ]
-              },
-              {
-                "item": "How-to Guides",
-                "icon": "book-open",
-                "description": "Step-by-step guides for common tasks",
-                "groups": [
-                  {
-                    "group": "Order Routing",
-                    "icon": "route",
-                    "pages": [
-                      "developer/how-to/custom-order-routing"
-                    ]
+                      "v5/developer/customization/permissions",
+                      "v5/developer/customization/decorators",
+                      "v5/developer/customization/authentication",
+                      "v5/developer/customization/routes"
+                    ],
+                    "icon": "code"
                   },
                   {
-                    "group": "Stock Splitters",
-                    "icon": "boxes-stacked",
+                    "group": "Guides",
                     "pages": [
+                      {
+                        "group": "Multi-Vendor Marketplace",
+                        "pages": [
+                          "v5/developer/multi-vendor/quickstart",
+                          "v5/developer/multi-vendor/installation"
+                        ]
+                      },
+                      {
+                        "group": "Multi-Tenant Platform",
+                        "pages": [
+                          "v5/developer/multi-tenant/quickstart",
+                          "v5/developer/multi-tenant/core-concepts",
+                          "v5/developer/multi-tenant/configuration"
+                        ]
+                      },
+                      "developer/how-to/custom-promotion",
+                      "developer/how-to/extend-reporting",
+                      "developer/how-to/custom-order-routing",
                       "developer/how-to/custom-stock-splitter"
-                    ]
+                    ],
+                    "icon": "compass"
                   },
-                  {
-                    "group": "Payments",
-                    "icon": "credit-card",
-                    "pages": [
-                      "developer/how-to/custom-payment-method"
-                    ]
-                  },
-                  {
-                    "group": "Promotions",
-                    "icon": "tag",
-                    "pages": [
-                      "developer/how-to/custom-promotion"
-                    ]
-                  },
-                  {
-                    "group": "Reports",
-                    "icon": "chart-bar",
-                    "pages": [
-                      "developer/how-to/extend-reporting"
-                    ]
-                  },
-                  {
-                    "group": "Search",
-                    "icon": "search",
-                    "pages": [
-                      "developer/how-to/custom-search-provider"
-                    ]
-                  },
-                  {
-                    "group": "Authentication",
-                    "icon": "key",
-                    "pages": [
-                      "developer/how-to/custom-api-authentication"
-                    ]
-                  }
-                ]
-              },
-              {
-                "item": "Operations",
-                "icon": "server",
-                "description": "Deploy, upgrade, and maintain your store",
-                "groups": [
                   {
                     "group": "Deployment",
-                    "icon": "server",
                     "pages": [
                       "developer/deployment/quickstart",
                       "developer/deployment/docker",
@@ -2089,157 +2099,71 @@
                       "developer/deployment/background_jobs",
                       "developer/deployment/caching",
                       "developer/deployment/database"
-                    ]
+                    ],
+                    "icon": "server"
                   },
                   {
-                    "group": "Upgrading",
-                    "icon": "circle-arrow-up",
+                    "group": "Operations",
                     "pages": [
-                      "developer/upgrades/quickstart",
+                      "developer/create-spree-app/quickstart",
+                      "developer/cli/quickstart",
                       {
-                        "group": "Upgrade Guides",
+                        "group": "Upgrading",
                         "pages": [
+                          "developer/upgrades/quickstart",
                           "developer/upgrades/5.5-to-5.6",
                           "developer/upgrades/5.4-to-5.5",
                           "developer/upgrades/5.3-to-5.4",
                           "developer/upgrades/5.2-to-5.3",
                           "developer/upgrades/5.1-to-5.2",
                           "developer/upgrades/5.0-to-5.1",
-                          "developer/upgrades/4.10-to-5.0",
-                          "developer/upgrades/4.9-to-4.10",
-                          "developer/upgrades/4.8-to-4.9",
-                          "developer/upgrades/4.x-to-4.8",
-                          "developer/upgrades/4.6-to-4.7",
-                          "developer/upgrades/4.5-to-4.6",
-                          "developer/upgrades/4.4-to-4.5",
-                          "developer/upgrades/4.3-to-4.4",
-                          "developer/upgrades/4.2-to-4.3",
-                          "developer/upgrades/4.1-to-4.2",
-                          "developer/upgrades/4.0-to-4.1",
-                          "developer/upgrades/3.7-to-4.0",
-                          "developer/upgrades/3.6-to-3.7",
-                          "developer/upgrades/3.5-to-3.6",
-                          "developer/upgrades/3.4-to-3.5",
-                          "developer/upgrades/3.3-to-3.4",
-                          "developer/upgrades/3.2-to-3.3",
-                          "developer/upgrades/3.1-to-3.2",
-                          "developer/upgrades/3.0-to-3.1",
-                          "developer/upgrades/2.3-to-2.4",
-                          "developer/upgrades/2.2-to-2.3",
-                          "developer/upgrades/2.1-to-2.2",
-                          "developer/upgrades/2.0-to-2.1"
+                          {
+                            "group": "Spree 4 and earlier",
+                            "pages": [
+                              "developer/upgrades/4.10-to-5.0",
+                              "developer/upgrades/4.9-to-4.10",
+                              "developer/upgrades/4.8-to-4.9",
+                              "developer/upgrades/4.x-to-4.8",
+                              "developer/upgrades/4.6-to-4.7",
+                              "developer/upgrades/4.5-to-4.6",
+                              "developer/upgrades/4.4-to-4.5",
+                              "developer/upgrades/4.3-to-4.4",
+                              "developer/upgrades/4.2-to-4.3",
+                              "developer/upgrades/4.1-to-4.2",
+                              "developer/upgrades/4.0-to-4.1",
+                              "developer/upgrades/3.7-to-4.0",
+                              "developer/upgrades/3.6-to-3.7",
+                              "developer/upgrades/3.5-to-3.6",
+                              "developer/upgrades/3.4-to-3.5",
+                              "developer/upgrades/3.3-to-3.4",
+                              "developer/upgrades/3.2-to-3.3",
+                              "developer/upgrades/3.1-to-3.2",
+                              "developer/upgrades/3.0-to-3.1",
+                              "developer/upgrades/2.3-to-2.4",
+                              "developer/upgrades/2.2-to-2.3",
+                              "developer/upgrades/2.1-to-2.2",
+                              "developer/upgrades/2.0-to-2.1"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "group": "Contributing",
+                        "pages": [
+                          "developer/contributing/quickstart",
+                          "developer/contributing/developing-spree",
+                          "developer/contributing/creating-an-extension"
+                        ]
+                      },
+                      {
+                        "group": "Security",
+                        "pages": [
+                          "developer/security/security_policy",
+                          "developer/security/pci_compliance"
                         ]
                       }
-                    ]
-                  },
-                  {
-                    "group": "Contributing",
-                    "icon": "heart",
-                    "pages": [
-                      "developer/contributing/quickstart",
-                      "developer/contributing/developing-spree",
-                      "developer/contributing/creating-an-extension"
-                    ]
-                  },
-                  {
-                    "group": "Security",
-                    "icon": "shield",
-                    "pages": [
-                      "developer/security/security_policy",
-                      "developer/security/pci_compliance"
-                    ]
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "tab": "SDK & Tools",
-            "menu": [
-              {
-                "item": "Store SDK",
-                "icon": "code",
-                "description": "TypeScript SDK for the Store API",
-                "groups": [
-                  {
-                    "group": "Getting Started",
-                    "pages": [
-                      "developer/sdk/quickstart",
-                      "developer/sdk/authentication",
-                      "developer/sdk/configuration",
-                      "developer/sdk/extending"
-                    ]
-                  },
-                  {
-                    "group": "Store API",
-                    "pages": [
-                      "developer/sdk/store/products",
-                      "developer/sdk/store/cart-checkout",
-                      "developer/sdk/store/payments",
-                      "developer/sdk/store/markets",
-                      "developer/sdk/store/account",
-                      "developer/sdk/store/wishlists"
-                    ]
-                  }
-                ]
-              },
-              {
-                "item": "Admin SDK",
-                "icon": "shield-check",
-                "description": "TypeScript SDK for the Admin API",
-                "groups": [
-                  {
-                    "group": "Admin SDK",
-                    "pages": [
-                      "developer/sdk/admin/quickstart",
-                      "developer/sdk/admin/authentication",
-                      "developer/sdk/admin/resources",
-                      "developer/sdk/admin/querying-and-errors",
-                      "developer/sdk/admin/extending"
-                    ]
-                  }
-                ]
-              },
-              {
-                "item": "CLI",
-                "icon": "square-terminal",
-                "description": "Command-line interface for Spree",
-                "groups": [
-                  {
-                    "group": "CLI",
-                    "pages": [
-                      "developer/cli/quickstart",
-                      "developer/cli/admin-api"
-                    ]
-                  }
-                ]
-              },
-              {
-                "item": "create-spree-app",
-                "icon": "rocket",
-                "description": "Scaffold a new Spree project",
-                "groups": [
-                  {
-                    "group": "create-spree-app",
-                    "pages": [
-                      "developer/create-spree-app/quickstart"
-                    ]
-                  }
-                ]
-              },
-              {
-                "item": "Agentic Development",
-                "icon": "bot",
-                "description": "Build Spree with AI coding agents",
-                "groups": [
-                  {
-                    "group": "Agentic Development",
-                    "pages": [
-                      "developer/agentic/overview",
-                      "developer/agentic/agent-skills",
-                      "developer/agentic/docs-mcp",
-                      "developer/agentic/llm-docs"
-                    ]
+                    ],
+                    "icon": "settings"
                   }
                 ]
               }
@@ -2359,51 +2283,6 @@
                       "directory": "api-reference/platform"
                     }
                   }
-                ]
-              }
-            ]
-          },
-          {
-            "tab": "Integrations",
-            "groups": [
-              {
-                "group": "Integrations",
-                "pages": [
-                  "integrations/integrations"
-                ]
-              },
-              {
-                "group": "Payments",
-                "pages": [
-                  "integrations/payments/stripe",
-                  "integrations/payments/adyen",
-                  "integrations/payments/paypal",
-                  "integrations/payments/razorpay"
-                ]
-              },
-              {
-                "group": "Tax",
-                "pages": [
-                  "integrations/tax/avalara"
-                ]
-              },
-              {
-                "group": "Search",
-                "pages": [
-                  "integrations/search/meilisearch"
-                ]
-              },
-              {
-                "group": "Analytics",
-                "pages": [
-                  "integrations/analytics/google-analytics",
-                  "integrations/analytics/google-tag-manager"
-                ]
-              },
-              {
-                "group": "Marketing",
-                "pages": [
-                  "integrations/marketing/klaviyo"
                 ]
               }
             ]
