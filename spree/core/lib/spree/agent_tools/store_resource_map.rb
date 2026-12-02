@@ -19,18 +19,24 @@ module Spree
       # One resource an agent can read, and the Store API paths that serve it.
       Entry = Struct.new(:key, :controller, :paths, keyword_init: true) do
         # The operation's path with its segments filled, each one
-        # percent-encoded so an id cannot reach a different route.
+        # percent-encoded so an id cannot reach a different route. Dots are
+        # encoded too, which `url_encode` leaves alone, so `..` stays one
+        # segment rather than a step up the path.
         #
         # @param action [Symbol]
         # @param segments [Hash{Symbol => String}] `id:`, `collection_id:`…
-        # @return [String, nil] nil when a segment was not given
+        # @return [String, nil] nil when a segment was not given, or was not
+        #   a string or a number
         def path_for(action, **segments)
           path = paths[action.to_sym]
           return if path.nil?
 
           filled = path.gsub(/:([a-z_]+)/) do
             value = segments[Regexp.last_match(1).to_sym]
-            value.present? ? ERB::Util.url_encode(value.to_s) : Regexp.last_match(0)
+            next Regexp.last_match(0) unless value.is_a?(String) || value.is_a?(Integer)
+            next Regexp.last_match(0) if value.to_s.strip.empty?
+
+            ERB::Util.url_encode(value.to_s).gsub('.', '%2E')
           end
           filled unless filled.include?(':')
         end

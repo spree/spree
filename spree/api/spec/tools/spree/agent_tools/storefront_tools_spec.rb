@@ -68,6 +68,17 @@ RSpec.describe 'Storefront agent tools' do
       tool('search_products').call(limit: 5000)
     end
 
+    it 'never asks for a page whose offset the database cannot hold' do
+      expect_any_instance_of(Spree::AgentTools::ApiDispatch).to receive(:call).
+        with(hash_including(params: hash_including(page: Spree::AgentTools::Storefront::BaseTool::MAX_PAGE))).and_call_original
+
+      expect(tool('search_products').call(page: 10**20)[:records]).to eq([])
+    end
+
+    it 'refuses filters that are not an object' do
+      expect { tool('search_products').call(filters: 'cheap') }.to raise_error(ArgumentError, /filters must be an object/)
+    end
+
     it 'names the next page' do
       result = tool('search_products').call(limit: 1)
 
@@ -97,6 +108,65 @@ RSpec.describe 'Storefront agent tools' do
     it 'cannot read a draft, or another store\'s product' do
       expect(tool('get_product').call(id: draft.prefixed_id)[:error]).to be_present
       expect(tool('get_product').call(id: elsewhere.prefixed_id)[:error]).to be_present
+    end
+  end
+
+  # An id comes from whoever holds the public key, and becomes a path in
+  # this process. Whatever it holds, it is one segment of the tool's own
+  # path, read with GET.
+  describe 'an id that tries to reach another route' do
+    let(:hostile_ids) do
+      ['..', '../carts', '../../customers/me', 'a/../../carts', '%2e%2e/carts', '..%2Fcarts', '/api/v3/store/carts',
+       'x?expand=variants', 'x#fragment', 'http://evil.test/x', "a\nb", ['a'], { 'id' => 'a' }]
+    end
+
+    def routed_requests
+      requests = []
+      subscriber = ActiveSupport::Notifications.subscribe('process_action.action_controller') do |*, payload|
+        requests << [payload[:controller], payload[:action], payload[:method]]
+      end
+      yield
+      requests
+    ensure
+      ActiveSupport::Notifications.unsubscribe(subscriber)
+    end
+
+    it 'reaches only the product route, as a GET' do
+      requests = routed_requests { hostile_ids.each { |id| tool('get_product').call(id: id) } }
+
+      expect(requests.uniq).to eq([['Spree::Api::V3::Store::ProductsController', 'show', 'GET']])
+    end
+
+    it 'encodes every character that could leave the segment' do
+      entry = Spree::AgentTools::StoreResourceMap.fetch('products')
+
+      expect(entry.path_for(:show, id: '../carts?x=1#y')).to eq('/api/v3/store/products/%2E%2E%2Fcarts%3Fx%3D1%23y')
+      expect(entry.path_for(:show, id: ['a'])).to be_nil
+      expect(entry.path_for(:show, id: ' ')).to be_nil
+    end
+
+    it 'still reads a category by a permalink with a slash in it' do
+      child = create(:category, name: 'Linen', parent: category, taxonomy: category.taxonomy)
+
+      expect(tool('get_category').call(id: child.permalink)['id']).to eq(child.prefixed_id)
+    end
+  end
+
+  # The store's own access setting applies to an agent exactly as to a
+  # storefront visitor without an account.
+  describe 'a store that gates guests' do
+    it 'reports a sign-in requirement rather than answering' do
+      store.update!(preferred_storefront_access: 'login_required')
+
+      expect(tool('search_products').call[:error]).to be_present
+      expect(tool('get_product').call(id: shirt.slug)[:error]).to be_present
+    end
+
+    it 'leaves prices out when the store hides them' do
+      store.update!(preferred_storefront_access: 'prices_hidden')
+
+      expect(tool('get_product').call(id: shirt.slug)['price']).to be_nil
+      expect(tool('search_products').call(query: 'Linen')[:records].first['price']).to be_nil
     end
   end
 

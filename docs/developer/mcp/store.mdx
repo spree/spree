@@ -89,8 +89,19 @@ Exactly what your storefront sees with the same key, because every tool reads th
 - Only what the Store API returns: no cost prices, no back-office fields, nothing from another store.
 - When a channel hides prices from guests, an assistant does not see them either. When a channel requires sign-in, the tools say so instead of answering.
 
-Each call counts against the Store API's rate limit for the publishable key and the shopper's address, in the same way as your storefront's own requests.
+Each request to the server, and each Store API call a tool makes for it, counts against the Store API's rate limit for the publishable key and the address the request came from, in the same way as your storefront's own requests.
 
 ## Turning it off
 
-The store server comes with the `spree_mcp` gem, like the back-office server. Removing the gem removes both.
+The store server is on wherever the `spree_mcp` gem is installed, which includes every store that has the back-office server. Anyone who has your publishable key can use it, and your storefront shows that key to every visitor. It reads only what your storefront already shows.
+
+There is no setting for it. To keep the back-office server and turn this one off, answer its address in your own routes, ahead of Spree's:
+
+```ruby config/routes.rb
+Rails.application.routes.draw do
+  match '/api/v3/store/mcp', to: proc { [404, {}, []] }, via: :all
+  mount Spree::Core::Engine, at: '/'
+end
+```
+
+Removing the `spree_mcp` gem turns off both servers.

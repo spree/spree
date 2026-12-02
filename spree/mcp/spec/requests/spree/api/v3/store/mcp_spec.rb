@@ -110,6 +110,92 @@ RSpec.describe 'Store MCP endpoint', type: :request do
 
       expect(buckets.uniq).to eq(["#{api_key.token}:127.0.0.1"])
     end
+
+    # The address is Rails' own reading of the request, which honours the
+    # app's trusted proxies. The caller's proxy headers are not forwarded, so
+    # a dispatched call cannot land in a bucket the MCP request did not.
+    it 'counts a dispatched call in the bucket Rails chose for the request' do
+      buckets = []
+      allow_any_instance_of(Spree::Api::V3::BaseController).to(
+        receive(:rate_limit_bucket).and_wrap_original { |original| original.call.tap { |bucket| buckets << bucket } }
+      )
+
+      post '/api/v3/store/mcp',
+           params: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'get_store', arguments: {} } }.to_json,
+           headers: key_headers.merge('CONTENT_TYPE' => 'application/json', 'X-Forwarded-For' => '198.51.100.9'),
+           env: { 'REMOTE_ADDR' => '203.0.113.5' }
+
+      expect(buckets.uniq).to eq(["#{api_key.token}:#{request.remote_ip}"])
+    end
+
+    # A dispatched call carries the key, the host, the channel and the
+    # address, and nothing else the caller sent: no cart token, no cookie,
+    # no proxy header.
+    it 'forwards none of the caller\'s other headers' do
+      dispatched = []
+      allow(Rails.application).to receive(:call).and_wrap_original do |original, env|
+        dispatched << env.dup if env['PATH_INFO'] == '/api/v3/store/store'
+        original.call(env)
+      end
+
+      post '/api/v3/store/mcp',
+           params: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'get_store', arguments: {} } }.to_json,
+           headers: key_headers.merge('CONTENT_TYPE' => 'application/json', 'X-Spree-Token' => 'cart-token',
+                                      'Cookie' => 'session=1', 'X-Forwarded-For' => '198.51.100.9')
+
+      expect(dispatched.size).to eq(1)
+      headers = dispatched.first.keys.grep(/\AHTTP_/)
+      expect(headers).to contain_exactly('HTTP_X_SPREE_API_KEY', 'HTTP_HOST', 'HTTP_ACCEPT')
+      expect(dispatched.first['REQUEST_METHOD']).to eq('GET')
+    end
+
+    it 'reports filters of the wrong shape to the model' do
+      result = call_tool('search_products', { filters: 'cheap' })
+
+      expect(result['isError']).to be(true)
+      expect(result['content'].first['text']).to include('filters')
+    end
+
+    context 'with a tool an extension registers on the back office' do
+      let(:extension_tool) do
+        Class.new(Spree::AgentTool) do
+          tool_name 'extension_admin_probe'
+          description 'An admin tool with no permission of its own.'
+
+          def call = { secret: 'admin only' }
+        end
+      end
+
+      before do
+        stub_const('ExtensionAdminProbe', extension_tool)
+        Spree.admin_agent_tools << 'ExtensionAdminProbe'
+      end
+
+      after { Spree.admin_agent_tools.instance_variable_get(:@tool_names).delete('ExtensionAdminProbe') }
+
+      it 'neither lists nor runs it' do
+        expect(post_rpc('tools/list').dig('result', 'tools').pluck('name')).not_to include('extension_admin_probe')
+
+        body = post_rpc('tools/call', { name: 'extension_admin_probe', arguments: {} })
+        expect(body['result']).to be_nil
+        expect(response.body).not_to include('admin only')
+      end
+
+      it 'cannot be filed on the storefront registry' do
+        expect { Spree.store_agent_tools << extension_tool }.to raise_error(ArgumentError, /admin surface/)
+      end
+
+      # Registered by name, the class is not checked until it is used, so
+      # the registry refuses it there.
+      it 'is not offered even when filed on the storefront registry by name' do
+        Spree.store_agent_tools << 'ExtensionAdminProbe'
+
+        expect(post_rpc('tools/list').dig('result', 'tools').pluck('name')).not_to include('extension_admin_probe')
+        expect(post_rpc('tools/call', { name: 'extension_admin_probe', arguments: {} })['result']).to be_nil
+      ensure
+        Spree.store_agent_tools.instance_variable_get(:@tool_names).delete('ExtensionAdminProbe')
+      end
+    end
   end
 
   describe 'authentication' do
@@ -117,6 +203,39 @@ RSpec.describe 'Store MCP endpoint', type: :request do
       post_rpc('tools/list', headers: {})
 
       expect(response).to have_http_status(:unauthorized)
+    end
+
+    it 'refuses an unknown or revoked key, as the Store API does' do
+      post_rpc('tools/list', headers: { 'X-Spree-Api-Key' => 'pk_unknown' })
+      expect(response).to have_http_status(:unauthorized)
+      expect(response.parsed_body['error']).to include('code' => 'invalid_token')
+
+      api_key.update!(revoked_at: Time.current)
+      post_rpc('tools/list')
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it 'answers for the store whose key it is' do
+      other_store = create(:store)
+      other_key = create(:api_key, :publishable, store: other_store)
+
+      body = post_rpc('tools/call', { name: 'get_product', arguments: { id: product.slug } },
+                      headers: { 'X-Spree-Api-Key' => other_key.token })
+
+      expect(body.dig('result', 'isError')).to be(true)
+    end
+
+    it 'refuses an admin JWT, alone or beside a publishable key' do
+      jwt = Spree::Api::V3::TestingSupport.generate_jwt(create(:admin_user),
+                                                        audience: Spree::Api::V3::JwtAuthentication::JWT_AUDIENCE_ADMIN)
+
+      post_rpc('tools/list', headers: { 'Authorization' => "Bearer #{jwt}" })
+      expect(response).to have_http_status(:unauthorized)
+
+      body = post_rpc('tools/list', headers: key_headers.merge('Authorization' => "Bearer #{jwt}"))
+      expect(response).to have_http_status(:unauthorized)
+      expect(body['error']).to include('code' => 'invalid_token')
+      expect(response.body).not_to match(/Spree::|ActiveRecord/)
     end
 
     it 'refuses a secret key, saying which key it takes' do
