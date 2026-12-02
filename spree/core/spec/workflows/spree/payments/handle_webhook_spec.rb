@@ -143,9 +143,20 @@ RSpec.describe Spree::Payments::HandleWebhook do
         expect(payment_session.reload.status).to eq('failed')
       end
 
-      it 'does not create a payment' do
+      it 'records the declined attempt as a failed payment that takes no money' do
         expect {
           subject.call(payment_method: payment_method, action: :failed, payment_session: payment_session)
+        }.to change { order.payments.failed.count }.by(1)
+
+        expect(order.payments.valid).to be_empty
+        expect(order.reload.payment_total).to eq(0)
+      end
+
+      it 'records nothing more on a replayed failure' do
+        subject.call(payment_method: payment_method, action: :failed, payment_session: payment_session)
+
+        expect {
+          subject.call(payment_method: payment_method, action: :failed, payment_session: payment_session.reload)
         }.not_to change { order.payments.count }
       end
 
@@ -153,6 +164,44 @@ RSpec.describe Spree::Payments::HandleWebhook do
         subject.call(payment_method: payment_method, action: :failed, payment_session: payment_session)
 
         expect(order.reload.completed_at).to be_nil
+      end
+    end
+
+    # A declined card leaves a Stripe intent payable, so the buyer pays the
+    # same session again with another card. The decline stays on record as a
+    # failed payment while the retry places the order.
+    context 'when a declined session is paid on a retry' do
+      let(:cart) { create(:cart_ready_for_delivery, store: store) }
+      let(:cart_session) do
+        create(:bogus_payment_session, cart: cart, payment_method: payment_method, amount: cart.total)
+      end
+
+      before do
+        subject.call(payment_method: payment_method, action: :failed, payment_session: cart_session)
+      end
+
+      it 'places the order paid, keeping the decline as a failed payment' do
+        result = subject.call(payment_method: payment_method, action: :captured, payment_session: cart_session.reload)
+
+        expect(result).to be_success
+        placed_order = cart.reload.order
+        expect(placed_order).to be_placed
+        expect(placed_order.payment_status).to eq('paid')
+        expect(placed_order.payment_total).to eq(placed_order.total)
+        expect(placed_order.payments.map(&:status)).to contain_exactly('failed', 'completed')
+        expect(placed_order.payments.completed.sole.response_code).to eq(cart_session.external_id)
+      end
+
+      it 'counts the decline in the failed payments report' do
+        subject.call(payment_method: payment_method, action: :captured, payment_session: cart_session.reload)
+
+        result = Spree::Reporting::Query.new(
+          store: store, params: { metrics: %w[payments_failed payments_count], dimensions: %w[payment_method] }
+        ).execute
+
+        expect(result.rows.sole[:dimensions][:payment_method]).to eq(payment_method.id)
+        expect(result.rows.sole[:metrics][:payments_failed][:value]).to eq(1)
+        expect(result.rows.sole[:metrics][:payments_count][:value]).to eq(1)
       end
     end
 

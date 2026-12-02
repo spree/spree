@@ -191,6 +191,19 @@ module Spree
       end
     end
 
+    # Fails the session and keeps the declined attempt as a failed payment,
+    # the record a declined direct charge leaves, so reports count it. Only
+    # the writer that moved the session records it, so a redelivered failure
+    # adds nothing.
+    #
+    # @return [Boolean] whether the session was failed
+    def fail
+      return false unless super
+
+      record_failed_payment
+      true
+    end
+
     # @return [Spree::Cart, Spree::Order, nil]
     def owner
       order || cart
@@ -228,6 +241,33 @@ module Spree
     def skip_source_requirement(payment_record)
       payment_record.skip_source_requirement = true if payment_record&.source.blank?
       payment_record
+    end
+
+    # The payment carries no gateway identifier: settlement finds the
+    # session's payment by it, and a retry that pays the same intent must get
+    # its own row. Saved without validation because it records an attempt
+    # that already happened — the checks on a payment about to be taken (the
+    # amount still owed, the method still offered) do not apply. Failing to
+    # record it must not undo the failed session, nor raise out of +fail+.
+    #
+    # Built apart from the owner's +payments+ collection: a row that fails to
+    # save must not linger there for the owner's next save to autosave.
+    def record_failed_payment
+      return if owner.nil?
+
+      owner_key = owner.is_a?(Spree::Cart) ? :cart_id : :order_id
+
+      Rails.error.handle(StandardError, context: { payment_session_id: id }, source: 'spree.payments') do
+        Spree::Payment.transaction(requires_new: true) do
+          Spree::Payment.new(
+            owner_key => owner.id,
+            payment_method: payment_method,
+            amount: amount,
+            status: 'failed',
+            skip_source_requirement: true
+          ).save!(validate: false)
+        end
+      end
     end
 
     def exactly_one_owner
