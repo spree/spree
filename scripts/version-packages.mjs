@@ -6,7 +6,8 @@
 // Packages outside the group (`@spree/cli`, `create-spree-app`) keep the
 // version Changesets gives them. `@spree/docs` also takes the Spree version, so
 // a project's local docs match its server; release.yml publishes it with the
-// rest of the release on the `v<version>` tag.
+// rest of the release on the `v<version>` tag. So does `spree/mcp/server.json`,
+// the Admin MCP server's entry in the MCP registry.
 //
 // Bump `Spree::VERSION` first, then run `pnpm version:packages`.
 //
@@ -260,11 +261,14 @@ function main() {
     setPeerRanges(manifestPath, names, peerRange(target))
   }
 
-  const docsManifest = path.join(repoRoot, 'packages/docs/package.json')
-  const docsVersion = readJson(docsManifest).version
-  if (docsVersion !== target) {
-    setVersion(docsManifest, docsVersion, target)
-    console.log(`@spree/docs: ${docsVersion} → ${target}`)
+  // The local docs and the Admin MCP server's MCP registry entry match the
+  // Spree version too.
+  for (const manifest of ['packages/docs/package.json', 'spree/mcp/server.json']) {
+    const manifestPath = path.join(repoRoot, manifest)
+    const { name, version } = readJson(manifestPath)
+    if (version === target) continue
+    setVersion(manifestPath, version, target)
+    console.log(`${name}: ${version} → ${target}`)
   }
 }
 
