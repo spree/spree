@@ -16,7 +16,7 @@ export function agentsMdContent(
   const lines = [
     '# Spree Commerce Project',
     '',
-    'Instructions for coding agents. This is the only instruction file: every agent reads `AGENTS.md`.',
+    'Instructions for coding agents. This is the only agent instruction file in this project.',
     '',
     '## Project Structure',
     '',

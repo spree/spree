@@ -1,6 +1,6 @@
 # Agent Instructions
 
-This is the only instruction file: every agent reads `AGENTS.md`.
+This is the only agent instruction file in this project.
 
 This is the Spree seller panel for this marketplace — a Vite + React app. The
 shell ships in `@spree/seller-dashboard`; this project holds your

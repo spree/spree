@@ -42,7 +42,14 @@ gem 'spree_dashboard'  # optional
 gem 'spree_emails'     # optional
 ```
 
-Then run `bin/rails generate spree:install`. Or generate a new application from the template:
+Then install them and run the installer:
+
+```bash
+bundle install
+bin/rails generate spree:install
+```
+
+Or generate a new application from the template:
 
 ```bash
 rails new my_store -m https://raw.githubusercontent.com/spree/spree/main/spree/template.rb

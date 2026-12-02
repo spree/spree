@@ -41,7 +41,7 @@ POST   /api/v3/store/auth/login
 GET    /api/v3/store/customers/me
 ```
 
-A cart holds checkout. Completing it creates the order; there is no checkout state machine.
+A cart holds checkout. Completing it creates the order; there is no checkout state machine. When a marketplace cart holds items from several sellers, completion returns an order group with one order per seller instead of a single order.
 
 ### Admin API
 
@@ -113,7 +113,7 @@ TypeScript types are automatically generated from serializers using [typelizer](
 bundle exec rake typelizer:generate
 ```
 
-Types are written to `packages/sdk/src/types/generated/`, `packages/admin-sdk/src/types/generated/` and `packages/seller-sdk/src/types/generated/`. Each SDK exports them under the resource's name: `Product`, `Order`, `Cart`.
+Types are written to `packages/sdk/src/types/generated/`, `packages/admin-sdk/src/types/generated/` and `packages/seller-sdk/src/types/generated/`. Each SDK exports them under the resource's name, for example `Product` and `Order`.
 
 ## Testing
 

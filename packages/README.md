@@ -2,7 +2,7 @@
 
 This directory contains the TypeScript side of the Spree monorepo: the shared core library, the SDKs, the admin dashboard and seller panel, the CLI, project scaffolding, and the docs bundle. Everything here is managed with **pnpm workspaces** + **Turbo**, built with **tsup** (or Vite for the admin SPA), tested with **Vitest**, and linted with **Biome**. Versioning for published packages is handled by **Changesets**.
 
-For monorepo-wide conventions (type generation pipeline, code style, testing) see the root [`AGENTS.md`](../AGENTS.md) and [`packages/AGENTS.md`](AGENTS.md). For backend conventions see [`spree/AGENTS.md`](../spree/AGENTS.md).
+For monorepo-wide conventions (code style, testing) see the root [`AGENTS.md`](../AGENTS.md) and [`packages/AGENTS.md`](AGENTS.md). For backend conventions and the type generation pipeline see [`spree/AGENTS.md`](../spree/AGENTS.md).
 
 ## Status legend
 
