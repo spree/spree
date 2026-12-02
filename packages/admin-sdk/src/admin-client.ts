@@ -3909,6 +3909,15 @@ export class AdminClient {
      * shipments, changes, returns, exchanges and claims, and staff comments.
      */
     activities: {
+      /**
+       * @example
+       * ```ts
+       * const activities = await client.orders.activities.list('or_UkLWZg9DAJ', {
+       *   expand: ['actor', 'order_change.actions.variant'],
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/orders/list-order-activities | API reference}
+       */
       list: (
         orderId: string,
         params?: ListParams<ActivityFilters, ActivitySort>,
@@ -3919,7 +3928,17 @@ export class AdminClient {
           params: params ? transformListParams(params) : undefined,
         }),
 
-      /** Adds a staff comment. */
+      /**
+       * Adds a staff comment.
+       *
+       * @example
+       * ```ts
+       * const comment = await client.orders.activities.create('or_UkLWZg9DAJ', {
+       *   body: 'Customer asked to hold the parcel until Monday.',
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/orders/comment-on-an-order | API reference}
+       */
       create: (
         orderId: string,
         params: ActivityCreateParams,
@@ -3930,7 +3949,17 @@ export class AdminClient {
           body: params,
         }),
 
-      /** Rewrites a comment the caller wrote. */
+      /**
+       * Rewrites a comment the caller wrote.
+       *
+       * @example
+       * ```ts
+       * const comment = await client.orders.activities.update('or_UkLWZg9DAJ', 'act_UkLWZg9DAJ', {
+       *   body: 'Customer asked to hold the parcel until Tuesday.',
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/orders/edit-a-comment | API reference}
+       */
       update: (
         orderId: string,
         id: string,
@@ -3942,7 +3971,15 @@ export class AdminClient {
           body: params,
         }),
 
-      /** Deletes a comment the caller wrote. */
+      /**
+       * Deletes a comment the caller wrote.
+       *
+       * @example
+       * ```ts
+       * await client.orders.activities.delete('or_UkLWZg9DAJ', 'act_UkLWZg9DAJ')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/orders/delete-a-comment | API reference}
+       */
       delete: (orderId: string, id: string, options?: RequestOptions): Promise<void> =>
         this.request<void>('DELETE', `/orders/${orderId}/activities/${id}`, options),
     },
@@ -8853,6 +8890,15 @@ export class AdminClient {
      * orders and store credit, and the comments staff left on them.
      */
     activities: {
+      /**
+       * @example
+       * ```ts
+       * const activities = await client.customers.activities.list('cust_UkLWZg9DAJ', {
+       *   expand: ['actor'],
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/customers/list-customer-activities | API reference}
+       */
       list: (
         customerId: string,
         params?: ListParams<ActivityFilters, ActivitySort>,
@@ -8863,7 +8909,17 @@ export class AdminClient {
           params: params ? transformListParams(params) : undefined,
         }),
 
-      /** Adds a staff comment. */
+      /**
+       * Adds a staff comment.
+       *
+       * @example
+       * ```ts
+       * const comment = await client.customers.activities.create('cust_UkLWZg9DAJ', {
+       *   body: 'Prefers calls after 5pm.',
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/customers/comment-on-a-customer | API reference}
+       */
       create: (
         customerId: string,
         params: ActivityCreateParams,
@@ -8874,7 +8930,17 @@ export class AdminClient {
           body: params,
         }),
 
-      /** Rewrites a comment the caller wrote. */
+      /**
+       * Rewrites a comment the caller wrote.
+       *
+       * @example
+       * ```ts
+       * const comment = await client.customers.activities.update('cust_UkLWZg9DAJ', 'act_UkLWZg9DAJ', {
+       *   body: 'Prefers calls after 6pm.',
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/customers/edit-a-customer-comment | API reference}
+       */
       update: (
         customerId: string,
         id: string,
@@ -8886,7 +8952,15 @@ export class AdminClient {
           body: params,
         }),
 
-      /** Deletes a comment the caller wrote. */
+      /**
+       * Deletes a comment the caller wrote.
+       *
+       * @example
+       * ```ts
+       * await client.customers.activities.delete('cust_UkLWZg9DAJ', 'act_UkLWZg9DAJ')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/customers/delete-a-customer-comment | API reference}
+       */
       delete: (customerId: string, id: string, options?: RequestOptions): Promise<void> =>
         this.request<void>('DELETE', `/customers/${customerId}/activities/${id}`, options),
     },
