@@ -17,7 +17,7 @@ import { createClient } from '@spree/sdk';
 
 const client = createClient({
   baseUrl: 'https://api.mystore.com',
-  publishableKey: 'spree_pk_xxx',
+  publishableKey: 'pk_xxx',
 });
 
 // Browse the catalog

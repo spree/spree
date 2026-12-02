@@ -23,7 +23,7 @@ const client = createAdminClient({
 })
 
 const { data: orders } = await client.orders.list({
-  status_eq: 'complete',
+  status_eq: 'placed',
   sort: '-completed_at',
   limit: 25,
 })

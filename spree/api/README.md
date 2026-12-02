@@ -2,17 +2,22 @@
 
 [![Gem Version](https://badge.fury.io/rb/spree_api.svg)](https://badge.fury.io/rb/spree_api)
 
-Spree API provides RESTful API endpoints for building custom storefronts, mobile applications, and third-party integrations with Spree Commerce.
+Spree API serves the REST APIs that storefronts, mobile apps, the admin dashboard and integrations use to talk to Spree Commerce.
+
+Spree 6 serves API v3 only. API v2 (`/api/v2/storefront` and `/api/v2/platform`) is removed: see [Migrating from the Storefront API v2](https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2).
 
 ## Overview
 
 This gem includes:
 
-- **Store API v3** - Customer-facing endpoints for cart, checkout, products, and accounts
-- **Admin API v3** - Administrative endpoints for managing orders, products, and store settings
-- **Webhooks** - Event-driven notifications to external systems
-- **API Key Authentication** - Secure token-based authentication with scopes
-- **Alba Serializers** - Fast, flexible JSON serialization with TypeScript type generation
+- **Store API v3** (`/api/v3/store`) - Customer-facing endpoints for products, carts, checkout and customer accounts
+- **Admin API v3** (`/api/v3/admin`) - Back-office endpoints for orders, products and store setup
+- **Seller API v3** (`/api/v3/seller`) - Endpoints for marketplace sellers
+- **Webhooks** - Signed event notifications to external systems
+- **API keys** - Publishable keys (`pk_`) for the Store API, and secret keys (`sk_`) with scopes for the Admin API
+- **Alba Serializers** - Fast JSON serialization with TypeScript type generation
+
+Each API has an OpenAPI specification ([`store.yaml`](https://spreecommerce.org/docs/api-reference/store.yaml), [`admin.yaml`](https://spreecommerce.org/docs/api-reference/admin.yaml), [`seller.yaml`](https://spreecommerce.org/docs/api-reference/seller.yaml)) and a TypeScript SDK (`@spree/sdk`, `@spree/admin-sdk`, `@spree/seller-sdk`).
 
 ## Installation
 
@@ -20,73 +25,62 @@ This gem is included in every Spree installation. No additional steps are requir
 
 ## API v3 Endpoints
 
+The full list is in the [API reference](https://spreecommerce.org/docs/api-reference) and the OpenAPI specifications. In a project, `spree api endpoints` lists the Admin API endpoints.
+
 ### Store API
 
-The Store API is designed for building custom storefronts:
+The Store API is designed for building storefronts and apps:
 
 ```
-GET    /api/v3/products
-GET    /api/v3/products/:id
-GET    /api/v3/taxons
-GET    /api/v3/taxonomies
-POST   /api/v3/cart
-PATCH  /api/v3/cart/add_item
-PATCH  /api/v3/checkout
-GET    /api/v3/account
+GET    /api/v3/store/products
+GET    /api/v3/store/categories
+POST   /api/v3/store/carts
+POST   /api/v3/store/carts/:cart_id/items
+POST   /api/v3/store/carts/:id/complete
+POST   /api/v3/store/auth/login
+GET    /api/v3/store/customers/me
 ```
+
+A cart holds checkout. Completing it creates the order; there is no checkout state machine.
 
 ### Admin API
 
-The Admin API provides full administrative access:
+The Admin API manages the store:
 
 ```
 GET    /api/v3/admin/orders
 POST   /api/v3/admin/products
-PATCH  /api/v3/admin/variants/:id
-DELETE /api/v3/admin/line_items/:id
+PATCH  /api/v3/admin/products/:id
 ```
+
+Records are identified by prefixed IDs such as `prod_86Rf07xd4z`, never by database IDs.
 
 ## Authentication
 
-### API Key Authentication
+### API keys
 
-Create API keys with appropriate scopes:
-
-```ruby
-# Store API key (customer-facing)
-api_key = Spree::ApiKey.create!(
-  name: 'My Storefront',
-  scope: 'store',
-  store: current_store
-)
-
-# Admin API key (full access)
-admin_key = Spree::ApiKey.create!(
-  name: 'Admin Integration',
-  scope: 'admin',
-  store: current_store
-)
-```
-
-Use the API key in requests:
+Create keys in the dashboard under **Settings → API Keys**, or with `spree api-key create` in a project. Pass a key in the `X-Spree-Api-Key` header:
 
 ```bash
-# Store API
-curl -H "Authorization: Bearer spree_pk_xxx" \
-  https://your-store.com/api/v3/products
+# Store API: a publishable key, safe to use in a browser
+curl -H "X-Spree-Api-Key: pk_xxx" \
+  https://your-store.com/api/v3/store/products
 
-# Admin API
-curl -H "Authorization: Bearer spree_sk_xxx" \
+# Admin API: a secret key, limited to the scopes it was given. Server-side only
+curl -H "X-Spree-Api-Key: sk_xxx" \
   https://your-store.com/api/v3/admin/orders
 ```
 
+A signed-in customer or admin also sends a JWT in `Authorization: Bearer <token>`.
+
 ### Guest Cart Token
 
-For guest checkout, use the `X-Spree-Token` header:
+A guest's cart is identified by the token returned when the cart is created. Send it in the `X-Spree-Token` header:
 
 ```bash
-curl -H "X-Spree-Token: ORDER_TOKEN" \
-  https://your-store.com/api/v3/cart
+curl -H "X-Spree-Api-Key: pk_xxx" \
+  -H "X-Spree-Token: CART_TOKEN" \
+  https://your-store.com/api/v3/store/carts/cart_xxx
 ```
 
 ## Serializers
@@ -119,9 +113,7 @@ TypeScript types are automatically generated from serializers using [typelizer](
 bundle exec rake typelizer:generate
 ```
 
-Types are output to `sdk/src/types/generated/` with naming:
-- Store types: `StoreProduct`, `StoreOrder`, etc.
-- Admin types: `AdminProduct`, `AdminOrder`, etc.
+Types are written to `packages/sdk/src/types/generated/`, `packages/admin-sdk/src/types/generated/` and `packages/seller-sdk/src/types/generated/`. Each SDK exports them under the resource's name: `Product`, `Order`, `Cart`.
 
 ## Testing
 
