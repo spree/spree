@@ -17,9 +17,9 @@ const client = createAdminClient({
 // `client.auth.login(...)` and then `client.setToken(token)`.
 ```
 
-Other options: `storeId`, `retry`, `fetch`, `credentials`, `onRequestComplete`. Per-request options are the last argument of every method (`idempotencyKey`, `headers`, …).
+Other options: `storeId`, `retry`, `fetch`, `credentials`, `onRequestComplete`. Per-request options are the last argument of most methods (`idempotencyKey`, `headers`, …).
 
-A secret key carries the scopes it was granted. A call outside them fails with `code: 'access_denied'`, and `error.details.required_scope` names the missing scope.
+A secret key carries the scopes it was granted. A call outside them fails with `code: 'access_denied'`, and `error.details.required_scope` names the missing scope (for a signed-in admin, `required_permission`).
 
 ## If you remember this → use this
 
@@ -42,7 +42,7 @@ A secret key carries the scopes it was granted. A call outside them fails with `
 
 - List calls return `{ data, meta }`. `meta` has `page`, `limit`, `count`, `pages`, `next`, `previous`.
 - A failed request throws `SpreeError` (exported from this package) with `code` (stable, machine-readable), `status` (HTTP), `message` and `details`. On a 422, `details` maps each field to a list of `{ code, message, … }` objects.
-- Money is a decimal string such as `"129.99"`, never a float, in responses and in params. Do not `parseFloat` it; use the exported `formatMoney`, `sumMoney`, `compareMoney`, `multiplyMoney`.
+- Money is a decimal string such as `"129.99"`, never a float, in responses and in params; a number in params is refused with `invalid_money_format`. Do not `parseFloat` it; use the exported `formatMoney`, `sumMoney`, `compareMoney`, `multiplyMoney`.
 - Sort with `sort: '-created_at'` (a leading `-` is descending); trim fields with `fields: ['name', 'status']`.
 - Subpath exports: `@spree/admin-sdk/types` (entity and param types) and `@spree/admin-sdk/zod` (Zod schemas, needs `zod`). Webhook signature helpers are in `@spree/sdk/webhooks`.
 

@@ -18,7 +18,7 @@ try {
   const created = await client.carts.create()
   const auth = { spreeToken: created.token }
 
-  // 3. Add an item. Cart calls answer with the whole updated cart.
+  // 3. Add an item. Item calls answer with the whole updated cart.
   await client.carts.items.create(created.id, { variant_id: variantId, quantity: 1 }, auth)
 
   // 4. Set the email and the addresses. `use_shipping` bills the shipping address.
@@ -41,8 +41,9 @@ try {
     auth,
   )
 
-  // 5. Choose a delivery rate for every fulfillment. The address creates the
-  //    fulfillments, each with the rates it can be delivered at.
+  // 5. Choose a delivery rate. The address creates the fulfillments, each with
+  //    the rates it can be delivered at and its cheapest rate already
+  //    selected. Send the rate the customer picks; here, the first one.
   for (const fulfillment of cart.fulfillments) {
     const rate = fulfillment.delivery_rates[0]
     if (!rate) continue
@@ -54,18 +55,26 @@ try {
     )
   }
 
-  // 6. Pay. A method with `session_required: false` (check, cash on delivery)
-  //    takes a payment directly. A gateway such as Stripe needs a payment
-  //    session: the storefront confirms it in the browser with the data in
-  //    `session.external_data`, then completes it.
-  const method = cart.payment_methods.find((m) => !m.session_required) ?? cart.payment_methods[0]
+  // 6. Pay, after delivery: the amount defaults to the cart total at this
+  //    moment. A method that needs neither a session nor a source (a check,
+  //    a bank transfer) takes a payment directly. A gateway such as Stripe
+  //    needs a payment session.
+  const method =
+    cart.payment_methods.find((m) => !m.session_required && !m.source_required) ??
+    cart.payment_methods[0]
+  if (!method) throw new Error('The store offers no payment method for this cart')
   if (method.session_required) {
     const session = await client.carts.paymentSessions.create(
       cart.id,
       { payment_method_id: method.id },
       auth,
     )
-    await client.carts.paymentSessions.complete(cart.id, session.id, {}, auth)
+    // Here the customer confirms the payment in the browser, with the
+    // gateway's own SDK and the data in `session.external_data`. Complete the
+    // session only after that; only the test gateway completes without it.
+    // A declined payment answers normally, with `status: 'failed'`.
+    const result = await client.carts.paymentSessions.complete(cart.id, session.id, {}, auth)
+    if (result.status === 'failed') throw new Error('The payment was declined')
   } else {
     await client.carts.payments.create(cart.id, { payment_method_id: method.id }, auth)
   }
@@ -75,9 +84,10 @@ try {
   //    one order per seller.
   const placed = await client.carts.complete(cart.id, auth)
 
-  // 8. Read the order. The same cart token still reads it; amounts are
+  // 8. Read the order, as a confirmation page does. The same cart token still
+  //    reads it; items and fulfillments are always included, and amounts are
   //    decimal strings in the order's currency.
-  const order = await client.orders.get(placed.id, { expand: ['items', 'fulfillments'] }, auth)
+  const order = await client.orders.get(placed.id, {}, auth)
   if (isOrderGroup(order)) {
     console.log(order.number, order.total, order.orders.length)
   } else {
