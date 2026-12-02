@@ -152,6 +152,20 @@ RSpec.describe Spree::PriceList, 'membership events', events: true do
       expect(events['price_list_product.created']).to be_empty
       expect(catalog.reload.product_ids).to eq([product.id])
     end
+
+    it 'announces the assortment change when only lifecycle events are silenced' do
+      catalog
+
+      events = published('catalog_product.created') do
+        Spree::Events.disable_lifecycle do
+          Spree::Prices::BulkUpsert.call(rows: [{ variant_id: product.default_variant.id, currency: 'USD',
+                                                  price_list_id: price_list.id, amount: 5 }])
+        end
+      end
+
+      expect(events.size).to eq(1)
+      expect(catalog.reload.product_ids).to eq([product.id])
+    end
   end
 
   # Every price edit reaches Prices::BulkUpsert, which writes rows directly

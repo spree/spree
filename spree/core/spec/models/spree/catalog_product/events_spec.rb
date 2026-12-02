@@ -100,10 +100,13 @@ RSpec.describe Spree::CatalogProduct, 'membership events', events: true do
       expect(price_list.reload.product_ids).to eq([product.id])
     end
 
-    it 'still announces a product added to the list in its own right' do
-      events = published('price_list_product.created') { price_list.add_products([product.id]) }
+    it 'announces an addition made on the list itself as the catalog too' do
+      events = published('catalog_product.created', 'price_list_product.created') do
+        price_list.add_products([product.id])
+      end
 
-      expect(events['price_list_product.created'].size).to eq(1)
+      expect(events['catalog_product.created'].size).to eq(1)
+      expect(events['price_list_product.created']).to be_empty
     end
   end
 
