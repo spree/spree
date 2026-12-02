@@ -106,6 +106,9 @@ en:
         instructions: Please review and retain the following order information for your records.
         order_summary: Order %{number} Summary
         subject: Order Confirmation
+      gift_card_recipient: For %{email}
+      gift_card_recipient_named: For %{name} (%{email})
+      gift_card_send_on: Emailed on %{date}
       payment_link_email:
         message: Please click the button below to pay for your order.
         message_copy_link: 'If the button doesn''t work please copy and paste the following link to your browser:'

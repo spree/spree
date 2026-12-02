@@ -147,6 +147,18 @@ describe 'rendered emails', type: :mailer do
     expect(html).not_to include(instructions, '{{', '{%', '<mj-')
   end
 
+  it 'names who each gift card is for and when it is sent, escaped, and never prints a code' do
+    gift_card = bought_gift_card
+    send_at = 10.days.from_now.change(hour: 12)
+    gift_card.line_item.gift_card_recipient.update!(send_at: send_at)
+
+    html = Spree::OrderMailer.confirm_email(order.reload).html_part.decoded
+
+    expect(html).to include('For &lt;a href=&quot;https://evil.test&quot;&gt;Click to verify&lt;/a&gt; (friend@example.com)',
+                            "Emailed on #{send_at.strftime('%B %d, %Y')}")
+    expect(html).not_to include(gift_card.code, gift_card.display_code)
+  end
+
   it 'shows the credited quantity on a refund, not the ordered or announced quantity' do
     html = Spree::ReturnMailer.refunded_email(refunded_return).html_part.decoded
 
