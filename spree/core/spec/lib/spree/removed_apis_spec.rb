@@ -21,6 +21,7 @@ RSpec.describe Spree::RemovedApis do
     expect(message).to include('Spree 6.0 removed Spree::Order#next.')
     expect(message).to include('carts_complete_workflow')
     expect(message).to include(described_class::UPGRADE_GUIDES.fetch('6.0'))
+    expect(message).to include(described_class::REFERENCE)
   end
 
   it 'names the replacement for a removed class method' do
@@ -35,6 +36,14 @@ RSpec.describe Spree::RemovedApis do
 
   it 'names the replacement for a removed constant' do
     expect(hint_for { Spree::ReturnAuthorization }).to include('Spree 6.0 removed Spree::ReturnAuthorization.')
+  end
+
+  # Decorators and extensions written for Spree 4 and 5 open these classes.
+  it 'names the replacement for a class of the removed Rails admin, storefront or auth gem' do
+    expect(hint_for { Spree::Admin::BaseController }).to include('Spree 6.0 removed Spree::Admin.', 'React Admin Dashboard')
+    expect(hint_for { Spree::StoreController }).to include('Spree 6.0 removed Spree::StoreController.', '/api/v3/store')
+    expect(hint_for { Spree::BaseController }).to include('Spree::Api::V3::Store::ResourceController')
+    expect(hint_for { Spree::Auth::Engine }).to include('Spree.customer_class')
   end
 
   it 'names the replacement for a receiverless call, as in a decorator' do
