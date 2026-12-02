@@ -39,6 +39,14 @@ RSpec.describe Spree::Api::Middleware::RequestSizeLimit do
         expect(status).to eq(200)
       end
 
+      it 'limits a path the router reads as an API path' do
+        large_size = Spree::Api::Config[:max_request_body_size] + 1
+
+        %w[//api/v3/store/cart /api//v3/store/cart].each do |path|
+          expect(middleware.call(env_for(path, content_length: large_size)).first).to eq(413)
+        end
+      end
+
       it 'respects custom limit passed via constructor' do
         custom_middleware = described_class.new(app, limit: 500)
 
@@ -225,9 +233,9 @@ RSpec.describe Spree::Api::Middleware::RequestSizeLimit do
 
       let(:limit) { Spree::Api::Config[:max_request_body_size] }
 
-      def post_cart(body, **headers)
+      def post_cart(body, path: '/api/v3/store/carts', **headers)
         env = Rack::MockRequest.env_for(
-          '/api/v3/store/carts',
+          "http://www.example.com#{path}",
           { method: 'POST', input: body, 'CONTENT_TYPE' => 'application/json', 'HTTP_X_SPREE_API_KEY' => api_key.token,
             'HTTP_TRANSFER_ENCODING' => 'chunked' }.merge(headers).compact
         )
@@ -250,6 +258,13 @@ RSpec.describe Spree::Api::Middleware::RequestSizeLimit do
 
       it 'refuses a chunked body over the limit that came with a smaller Content-Length' do
         expect(post_cart(cart_json(limit + 1), 'CONTENT_LENGTH' => '2')).to eq([413, []])
+      end
+
+      it 'refuses a body over the limit sent to a doubled-slash path the router still serves' do
+        body = cart_json(limit + 1)
+
+        expect(post_cart(body, path: '//api/v3/store/carts', 'CONTENT_LENGTH' => body.bytesize.to_s, 'HTTP_TRANSFER_ENCODING' => nil)).
+          to eq([413, []])
       end
 
       it 'serves a chunked body exactly at the limit' do

@@ -73,8 +73,10 @@ module Spree
           [status, { 'Content-Type' => 'application/json' }, [body.to_json]]
         end
 
+        # The router squeezes repeated slashes, so `//api/v3/…` is an API
+        # request too.
         def api_request?(env)
-          env['PATH_INFO']&.start_with?('/api/v3/')
+          env['PATH_INFO'].to_s.squeeze('/').start_with?('/api/v3/')
         end
 
         def content_length_exceeded?(env)
