@@ -1,7 +1,7 @@
 ---
 title: Channels
 description: Per-store distribution surfaces — online storefront, POS, marketplace, wholesale — each with its own product catalog and order attribution.
-canonical: "https://spreecommerce.org/docs/developer/core-concepts/channels"
+noindex: true
 ---
 
 import { Since } from '/snippets/since.mdx';
@@ -45,7 +45,7 @@ The resolved channel is then available to controllers, models, and serializers t
 
 ### Selecting a channel from the Store SDK
 
-The Store SDK sends `X-Spree-Channel` on every request when configured. The value can be either the channel `code` (merchant-meaningful, recommended) or the prefixed ID (`ch_…`). `setChannel` is a sticky setter that [mirrors `setLocale` / `setCurrency` / `setCountry`](/v5/developer/sdk/configuration).
+The Store SDK sends `X-Spree-Channel` on every request when configured. The value can be either the channel `code` (merchant-meaningful, recommended) or the prefixed ID (`ch_…`). `setChannel` is a sticky setter that [mirrors `setLocale` / `setCurrency` / `setCountry`](/developer/sdk/configuration).
 
 <CodeGroup>
 
@@ -233,6 +233,6 @@ The write contract is **full-set**: the array represents the complete desired st
 - [Markets](/v5/developer/core-concepts/markets) — Different from channels: markets segment geography/currency, channels segment selling surfaces
 - [Products](/v5/developer/core-concepts/products) — Product catalog and publication
 - [Order Routing](/v5/developer/core-concepts/shipments#order-routing) — Channels can override the store's routing strategy
-- [Store SDK: Products](/v5/developer/sdk/store/products) — Channel-scoped product listing and filtering
-- [Admin SDK: Resources](/v5/developer/sdk/admin/resources) — How `adminClient.channels.addProducts` and other resource methods are structured
+- [Store SDK: Products](/developer/sdk/store/products) — Channel-scoped product listing and filtering
+- [Admin SDK: Resources](/developer/sdk/admin/resources) — How `adminClient.channels.addProducts` and other resource methods are structured
 - [Wholesale Portal](/v5/developer/storefront/nextjs/wholesale) — A gated channel driving the Next.js storefront's B2B surface

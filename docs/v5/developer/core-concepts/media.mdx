@@ -2,7 +2,7 @@
 title: Media
 sidebarTitle: "Media"
 description: Manage product media in Spree — images, hosted and external video, named variants, focal points, and how media is uploaded, resized, and served via the Store API.
-canonical: "https://spreecommerce.org/docs/developer/core-concepts/media"
+noindex: true
 ---
 
 import { Since } from '/snippets/since.mdx';
@@ -368,7 +368,7 @@ Spree supports two storage service types:
 | Private storage | CSV exports, digital downloads | S3 private bucket |
 
 <Info>
-For production deployments, use cloud storage (S3, GCS, Azure) instead of local disk storage. See [Asset Deployment](/v5/developer/deployment/assets) for configuration details.
+For production deployments, use cloud storage (S3, GCS, Azure) instead of local disk storage. See [Asset Deployment](/developer/deployment/assets) for configuration details.
 </Info>
 
 ## Best Practices
@@ -382,6 +382,6 @@ For production deployments, use cloud storage (S3, GCS, Azure) instead of local 
 ## Related Documentation
 
 - [Products](/v5/developer/core-concepts/products) — Product catalog and media
-- [Products & Categories](/v5/developer/sdk/store/products) — Store SDK guide for fetching products, `thumbnail_url`, and expanded media
-- [Admin SDK](/v5/developer/sdk/admin/resources) — Admin SDK resource methods, including the nested `products.media` create/update calls
-- [Deployment — Assets](/v5/developer/deployment/assets) — Storage and CDN configuration
+- [Products & Categories](/developer/sdk/store/products) — Store SDK guide for fetching products, `thumbnail_url`, and expanded media
+- [Admin SDK](/developer/sdk/admin/resources) — Admin SDK resource methods, including the nested `products.media` create/update calls
+- [Deployment — Assets](/developer/deployment/assets) — Storage and CDN configuration

@@ -1,7 +1,7 @@
 ---
 title: Customers
 description: How Spree models customer accounts — registration, authentication, addresses, order history, store credits, and guest checkout behavior.
-canonical: "https://spreecommerce.org/docs/developer/core-concepts/customers"
+noindex: true
 ---
 
 import { Since } from '/snippets/since.mdx';
@@ -79,7 +79,7 @@ curl -X POST 'https://api.mystore.com/api/v3/store/customers' \
 </CodeGroup>
 
 <Note>
-The Store API flow above is **customer self-registration** — the customer sets a password and gets a JWT back. To [create a customer record from the back office](/v5/developer/sdk/admin/resources) (importers, CRM sync, phone orders), use the [Admin SDK](/v5/developer/sdk/admin/quickstart) instead. No password is set, so it's a managed record rather than a sign-up:
+The Store API flow above is **customer self-registration** — the customer sets a password and gets a JWT back. To [create a customer record from the back office](/developer/sdk/admin/resources) (importers, CRM sync, phone orders), use the [Admin SDK](/developer/sdk/admin/quickstart) instead. No password is set, so it's a managed record rather than a sign-up:
 
 ```typescript
 import { createAdminClient } from '@spree/admin-sdk'
@@ -126,7 +126,7 @@ The response includes a JWT `token` and a `user` object. Pass the token in subse
 
 ## Token Refresh
 
-Refresh an expiring token to keep the session alive. For how `client.auth.login` and `client.auth.refresh` fit into configuring the SDK for guest vs customer (JWT) auth, see the [SDK authentication guide](/v5/developer/sdk/authentication):
+Refresh an expiring token to keep the session alive. For how `client.auth.login` and `client.auth.refresh` fit into configuring the SDK for guest vs customer (JWT) auth, see the [SDK authentication guide](/developer/sdk/authentication):
 
 <CodeGroup>
 
@@ -326,7 +326,7 @@ Customers don't need to register to purchase. Guest checkout uses an order token
 
 ## Related Documentation
 
-- [Account (Store SDK)](/v5/developer/sdk/store/account) — Task-oriented walkthrough of registration, login, profile, addresses, and order history
+- [Account (Store SDK)](/developer/sdk/store/account) — Task-oriented walkthrough of registration, login, profile, addresses, and order history
 - [Addresses](/v5/developer/core-concepts/addresses) — Customer address management
 - [Orders](/v5/developer/core-concepts/orders) — Order history and checkout
 - [Authentication](/v5/developer/customization/authentication) — Custom authentication setup
