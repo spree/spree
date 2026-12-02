@@ -16,7 +16,7 @@ if (api !== 'store' && api !== 'admin' && api !== 'seller') {
 
 const result = renderMethodDocs(api, process.cwd())
 const summary =
-  `${result.methods} methods: ${result.withExample.length} with an example, ` +
+  `${result.methods} methods: ${result.withExample} with an example, ` +
   `${result.withLink} with an API reference link`
 
 for (const example of result.unmatchedExamples) {

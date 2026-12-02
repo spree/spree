@@ -45,15 +45,8 @@ export interface MethodDocsResult {
   current: string
   generated: string
   methods: number
-  withExample: string[]
-  withoutExample: string[]
+  withExample: number
   withLink: number
-  /**
-   * Resources a shared helper builds (`products.customFields`) and client
-   * methods that return one (`customFields(type, id)`). Their docs sit on the
-   * helper, so their examples are not injected.
-   */
-  helperBuilt: string[]
   /** Examples whose call matches nothing on the client, as `file: call`. */
   unmatchedExamples: string[]
 }
@@ -73,21 +66,20 @@ export function renderMethodDocs(api: Api, packageDir: string): MethodDocsResult
   const operations = loadOperations(path.join(packageDir, `../../docs/api-reference/${api}.yaml`))
 
   const edits: { start: number; end: number; text: string }[] = []
-  const withExample: string[] = []
-  const withoutExample: string[] = []
+  let withExample = 0
   let withLink = 0
 
   for (const method of methods) {
     const example = examples.get(method.name)
     const operation = method.endpoint ? operations.get(method.endpoint) : undefined
-    ;(example ? withExample : withoutExample).push(method.name)
+    if (example) withExample++
     if (operation) withLink++
-    if (!example && !operation) continue
 
     const url =
       operation &&
       `${DOCS_URL}/${client.docsDirectory}/${slug(operation.tag)}/${slug(operation.summary)}`
-    edits.push(docEdit(sourceFile, method.docNode, example, url))
+    const edit = docEdit(sourceFile, method.docNode, example, url)
+    if (edit) edits.push(edit)
   }
 
   let generated = current
@@ -101,9 +93,7 @@ export function renderMethodDocs(api: Api, packageDir: string): MethodDocsResult
     generated,
     methods: methods.length,
     withExample,
-    withoutExample,
     withLink,
-    helperBuilt,
     unmatchedExamples: unmatched,
   }
 }
@@ -112,6 +102,9 @@ export function renderMethodDocs(api: Api, packageDir: string): MethodDocsResult
 
 function collectMethods(sourceFile: ts.SourceFile, className: string) {
   const methods: ClientMethod[] = []
+  // Resources a shared helper builds (`products.customFields`) and client
+  // methods that return one (`customFields(type, id)`). Their docs sit on the
+  // helper, so examples calling them are not injected.
   const helperBuilt: string[] = []
   const interfaces = new Map<string, ts.InterfaceDeclaration>()
   let clientClass: ts.ClassDeclaration | undefined
@@ -337,8 +330,15 @@ function docEdit(
   const generated: string[] = []
   if (example) generated.push('@example', '```ts', ...example.body.split('\n'), '```')
   if (url) generated.push(`@see {@link ${url} | API reference}`)
+
+  // Nothing to write: leave the comment as it is, unless it only held a link
+  // to an operation the API reference no longer has.
+  if (!generated.length) {
+    if (!comment || kept.length === lines.length) return undefined
+    if (!kept.length) return { start: comment.pos, end: start, text: '' }
+  }
   // A blank line between the description and the first tag.
-  if (kept.length && !hasTags(kept)) kept.push('')
+  if (generated.length && kept.length && !hasTags(kept)) kept.push('')
 
   const body = [...kept, ...generated]
     .map((line) => (line ? `${indent} * ${line.replaceAll('*/', '*\\/')}` : `${indent} *`))

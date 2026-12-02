@@ -57,15 +57,26 @@ pre-commit:
         git add packages/sdk/src/types/params/ packages/admin-sdk/src/types/params/ packages/seller-sdk/src/types/params/
 
     method-docs:
-      # The SDK client methods' @example and @see tags come from the examples
-      # and the API references; changing either needs fresh client docs.
+      # The SDK client methods' @example and @see tags come from the examples,
+      # the API references and the clients' own request paths; changing any of
+      # them needs fresh client docs. The clients are hand-written, so one with
+      # unstaged edits is left for you to stage rather than committed whole.
       glob:
         - "packages/{sdk,admin-sdk,seller-sdk}/examples/**/*.ts"
+        - "packages/{sdk,admin-sdk,seller-sdk}/src/*-client.ts"
         - "docs/api-reference/{store,admin,seller}.yaml"
         - "packages/sdk-core/scripts/method-docs.ts"
       run: |
+        clients="packages/sdk/src/store-client.ts packages/admin-sdk/src/admin-client.ts packages/seller-sdk/src/seller-client.ts"
+        unstaged=$(git diff --name-only -- $clients)
         pnpm docs:examples
-        git add packages/sdk/src/store-client.ts packages/admin-sdk/src/admin-client.ts packages/seller-sdk/src/seller-client.ts
+        for client in $clients; do
+          if echo "$unstaged" | grep -qx "$client"; then
+            echo "$client has unstaged changes, so it was not staged. Check its docs and stage it yourself."
+          else
+            git add "$client"
+          fi
+        done
 
     code-lists:
       # The country, currency, locale and unit lists come from the Store and
