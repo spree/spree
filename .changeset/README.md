@@ -69,6 +69,9 @@ workflow npm Trusted Publishing checks.
 4. Merge. For a patch release, `release-on-merge.yml` does the rest. For any
    other release, push the Spree tag, plus a tag for each tool whose version
    changed: `git push origin v6.0.0.rc7 @spree/cli@3.5.0`.
+5. Once the gems and packages are published, a human publishes
+   `spree/mcp/server.json` to the MCP registry for the newest stable release
+   (`/release`, phase 5, step 5). No workflow does this, a patch included.
 
 **A tool release between Spree releases:** run `pnpm version:tools`, which
 versions only the tools and leaves the group's changesets for the next Spree

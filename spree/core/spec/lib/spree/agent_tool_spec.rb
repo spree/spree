@@ -32,6 +32,15 @@ RSpec.describe Spree::AgentTool do
     end
   end
 
+  describe '.title' do
+    it 'is inherited, like the name' do
+      titled = Class.new(described_class) { title 'Check supplier stock' }
+
+      expect(Class.new(titled).title).to eq('Check supplier stock')
+      expect(read.title).to be_nil
+    end
+  end
+
   describe '.input_schema' do
     def items_for(items)
       tool = Class.new(described_class) { param :values, type: :array, items: items }

@@ -9,6 +9,7 @@ module Spree
     # uniform and the registry derives which parents have it.
     class CurateProducts < Spree::AgentTool
       tool_name 'curate_products'
+      title 'Add or remove products'
       description 'Add products to a category, collection, catalog or price list, or remove ' \
                   'them. Find the parent and the products with search_resources first and pass ' \
                   'their ids. The result says how many memberships actually changed.'

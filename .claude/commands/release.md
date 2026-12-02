@@ -257,7 +257,7 @@ the release starts once it passes. Each `release.yml` run it starts shows in
 its log; when one fails, re-run that run's failed jobs, then re-run
 `release-on-merge.yml` with `gh run rerun <id> --failed`. Every step skips
 what already exists, so re-running is always safe. When it concluded
-`success`, go to step 4 below, which every release runs. When it cannot finish (say, GitHub Actions is down),
+`success`, go to steps 4 and 5 below, which every release runs. When it cannot finish (say, GitHub Actions is down),
 run the manual commands below: they skip nothing that it did, but each one
 is safe to repeat.
 
@@ -368,6 +368,29 @@ in order.
    each still retries its own install, because the index a resolver reads can
    trail the API the checks above hit.
 
+5. Publish the Admin MCP server's entry in the MCP registry, for the newest
+   stable release only (one that took `--latest`). Skip a prerelease: the
+   registry sorts by semver, so `6.1.0-rc.1` would be listed above `6.0.x`.
+   `pnpm version:packages` set the version in `spree/mcp/server.json`, but no
+   workflow publishes it, so a human runs this, also for a patch. Publishing
+   under `io.github.spree/*` needs a token from an Owner of the `spree` GitHub
+   organization: a classic personal access token with `read:org`, or a
+   fine-grained one with Organization permissions → Members → Read-only, and
+   no repository scopes. `mcp-publisher login github` without `--token`
+   grants only a personal namespace for now.
+
+   ```bash
+   cd spree/mcp   # mcp-publisher publish reads ./server.json
+   read -rs MCP_TOKEN   # paste the token: not echoed, not saved in shell history
+   mcp-publisher login github --token "$MCP_TOKEN"
+   unset MCP_TOKEN
+   mcp-publisher publish
+   curl -s https://registry.modelcontextprotocol.io/v0.1/servers/io.github.spree%2Fecommerce-b2b-marketplace/versions/latest | jq -r .server.version
+   ```
+
+   The last command prints `<npm version>`. A published version cannot be
+   changed or published again.
+
 ## 6. Bump spree-starter
 
 New projects come from [spree/spree-starter](https://github.com/spree/spree-starter),
@@ -449,5 +472,6 @@ The pull request URL, the audit items the user accepted or deferred, the tool
 versions bumped or kept, the follow-ups the audit produced (regenerated docs, a
 changeset a commit forgot, an upgrade note) and, after the merge, the release
 URL (or the tag and release commands for a human), the registry checks, the
+MCP registry publish (done, or printed for a human), the
 agent-skills tag, the spree-starter and storefront pull requests and the
 starter's image release run.
