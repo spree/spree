@@ -12,9 +12,9 @@
   ],
   "excludeFiles": ["legacy-v2-platform.yaml", "legacy-v2-storefront.yaml"],
   "rules": [
-    "Spree 6 is the current major version. Pages under docs/v5, the Platform API, the Storefront API v2 and OAuth are Spree 5 legacy; don't use them for Spree 6 code.",
-    "Call the Store, Admin and Seller REST APIs through the TypeScript SDKs @spree/sdk, @spree/admin-sdk and @spree/seller-sdk instead of hand-written HTTP requests.",
+    "Spree 6 is the current major version. Pages under docs/v5, the Platform API and the Storefront API v2 are Spree 5 legacy; don't use them for Spree 6 code.",
+    "From TypeScript, call the Store, Admin and Seller REST APIs through the SDKs @spree/sdk, @spree/admin-sdk and @spree/seller-sdk instead of hand-written HTTP requests.",
     "Start a new Spree project with: npx create-spree-app@latest my-store",
-    "Run Rails commands and rake tasks through the spree CLI (@spree/cli)."
+    "In a create-spree-app project, run Rails commands and rake tasks through the Spree CLI (@spree/cli), not bin/rails or bin/rake."
   ]
 }
