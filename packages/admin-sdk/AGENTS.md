@@ -40,7 +40,7 @@ A secret key carries the scopes it was granted. A call outside them fails with `
 
 ## Conventions that cause most mistakes
 
-- List calls return `{ data, meta }`. `meta` has `page`, `limit`, `count`, `pages`, `next`, `previous`.
+- Paginated list calls return `{ data, meta }`; `meta` has `page`, `limit`, `count`, `pages`, `next`, `previous`. Some lists return `{ data }` only (`tags.list`, the `types` and `ruleTypes` lookups, a seller's team), and `locales.list` returns a bare array. Check the return type.
 - A failed request throws `SpreeError` (exported from this package) with `code` (stable, machine-readable), `status` (HTTP), `message` and `details`. On a 422, `details` maps each field to a list of `{ code, message, … }` objects.
 - Money is a decimal string such as `"129.99"`, never a float, in responses and in params; a number in params is refused with `invalid_money_format`. Do not `parseFloat` it; use the exported `formatMoney`, `sumMoney`, `compareMoney`, `multiplyMoney`.
 - Sort with `sort: '-created_at'` (a leading `-` is descending); trim fields with `fields: ['name', 'status']`.

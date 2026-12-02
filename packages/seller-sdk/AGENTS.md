@@ -34,7 +34,7 @@ The config also takes `jwtToken` and `sellerId` directly, plus `retry`, `fetch` 
 
 ## Conventions that cause most mistakes
 
-- List calls return `{ data, meta }`. `meta` has `page`, `limit`, `count`, `pages`, `next`, `previous`.
+- Paginated list calls return `{ data, meta }`; `meta` has `page`, `limit`, `count`, `pages`, `next`, `previous`. Short lists (an order's fulfillments, returns and claims, `team`, `countries`, the reasons) return `{ data }` only. Check the return type.
 - `expand` is an array in list params (`expand: ['variants']`). Check each `get` signature: `products.get(id, expand)` takes a comma-separated string, while `orders.get(id, params)` takes `{ expand: [...] }`.
 - A failed request throws `SpreeError` (exported from this package) with `code` (stable, machine-readable), `status` (HTTP), `message` and `details` (per-field message strings on a 422).
 - On a 401, `client.onUnauthorized(handler)` can refresh the token with `client.auth.refresh()`, call `setToken`, and return `true` to retry the request.

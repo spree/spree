@@ -16,7 +16,7 @@ const client = createClient({
 
 Per-request options are the last argument of most methods: `token` (customer JWT, from `client.auth.login`), `spreeToken` (a guest cart's `cart.token`), `locale`, `currency`, `country`, `channel`, `idempotencyKey`, `headers`.
 
-A complete guest checkout, from an empty cart to a placed order, is in `flows/checkout.ts` in this package.
+`flows/checkout.ts` in this package is a guest checkout from an empty cart to a placed order. A directly paid method finishes in one call; a gateway stops at the payment session, the browser confirms it, and a second call completes the session and the cart.
 
 ## If you remember this → use this
 
@@ -42,7 +42,7 @@ A complete guest checkout, from an empty cart to a placed order, is in `flows/ch
 
 ## Conventions that cause most mistakes
 
-- List calls return `{ data, meta }`. `meta` has `page`, `limit`, `count`, `pages`, `next`, `previous`.
+- Paginated list calls return `{ data, meta }`; `meta` has `page`, `limit`, `count`, `pages`, `next`, `previous`. Short fixed lists (`countries`, `currencies`, `locales`, `markets`, `policies`, `deliveryMethods`) return `{ data }` only. Check the return type.
 - A failed request throws `SpreeError` (exported from this package) with `code` (stable, machine-readable), `status` (HTTP), `message`, and `details` (per-field message strings on a 422).
 - Money is a decimal string such as `"129.99"`, never a float. Do not `parseFloat` it; use the exported `formatMoney`, `sumMoney`, `compareMoney`, `multiplyMoney`. The `display_*` fields are deprecated.
 - `carts.update`, `carts.items.*`, `carts.fulfillments.update` and the discount code, gift card and store credit calls answer with the whole updated cart, so keep the latest one instead of fetching again. `carts.payments.create` answers with the payment, `carts.paymentSessions.*` with the session.

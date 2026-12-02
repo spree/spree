@@ -1,14 +1,31 @@
 // A guest checkout from an empty cart to a placed order, in the order a
 // storefront makes the calls. Each call is a real `@spree/sdk` method; replace
 // the base URL, the key and the addresses with your own.
-import { createClient, isOrderGroup, SpreeError } from '@spree/sdk'
+//
+// `startCheckout` runs on the server. With a method that is paid directly (a
+// check, a bank transfer) it places the order in the same call. With a gateway
+// such as Stripe it stops at the payment session: the browser confirms the
+// payment with the gateway's own SDK and `session.external_data`, then the
+// server calls `finishSessionCheckout`.
+import {
+  createClient,
+  isOrderGroup,
+  type Order,
+  type OrderGroup,
+  type PaymentSession,
+  type RequestOptions,
+} from '@spree/sdk'
 
 const client = createClient({
   baseUrl: 'https://your-store.com',
   publishableKey: 'pk_xxx',
 })
 
-try {
+export type CheckoutResult =
+  | { kind: 'placed'; order: Order | OrderGroup }
+  | { kind: 'confirm_payment'; cartId: string; spreeToken: string; session: PaymentSession }
+
+export async function startCheckout(): Promise<CheckoutResult> {
   // 1. Pick something to buy. A product lists the variant to add by default.
   const { data: products } = await client.products.list({ limit: 1 })
   const variantId = products[0].default_variant_id
@@ -56,45 +73,56 @@ try {
   }
 
   // 6. Pay, after delivery: the amount defaults to the cart total at this
-  //    moment. A method that needs neither a session nor a source (a check,
-  //    a bank transfer) takes a payment directly. A gateway such as Stripe
-  //    needs a payment session.
-  const method =
-    cart.payment_methods.find((m) => !m.session_required && !m.source_required) ??
-    cart.payment_methods[0]
-  if (!method) throw new Error('The store offers no payment method for this cart')
-  if (method.session_required) {
-    const session = await client.carts.paymentSessions.create(
-      cart.id,
-      { payment_method_id: method.id },
-      auth,
-    )
-    // Here the customer confirms the payment in the browser, with the
-    // gateway's own SDK and the data in `session.external_data`. Complete the
-    // session only after that; only the test gateway completes without it.
-    // A declined payment answers normally, with `status: 'failed'`.
-    const result = await client.carts.paymentSessions.complete(cart.id, session.id, {}, auth)
-    if (result.status === 'failed') throw new Error('The payment was declined')
-  } else {
-    await client.carts.payments.create(cart.id, { payment_method_id: method.id }, auth)
+  //    moment. A method that needs neither a session nor a source is paid
+  //    directly; a gateway needs a payment session.
+  const direct = cart.payment_methods.find((m) => !m.session_required && !m.source_required)
+  if (direct) {
+    await client.carts.payments.create(cart.id, { payment_method_id: direct.id }, auth)
+    return { kind: 'placed', order: await placeOrder(cart.id, auth) }
   }
 
-  // 7. Complete the cart. `cart.requirements` lists anything still missing.
-  //    The answer is an order, or in a marketplace an order group holding
-  //    one order per seller.
-  const placed = await client.carts.complete(cart.id, auth)
+  const gateway = cart.payment_methods.find((m) => m.session_required)
+  if (!gateway) {
+    // A method that pays with a stored source, such as a saved card, needs
+    // that source, which this example does not cover.
+    throw new Error('No payment method here works without a stored payment source')
+  }
+  const session = await client.carts.paymentSessions.create(
+    cart.id,
+    { payment_method_id: gateway.id },
+    auth,
+  )
+  // The browser confirms the payment with `session.external_data` (for
+  // Stripe, its client secret), then calls back into `finishSessionCheckout`.
+  return { kind: 'confirm_payment', cartId: cart.id, spreeToken: created.token, session }
+}
 
-  // 8. Read the order, as a confirmation page does. The same cart token still
-  //    reads it; items and fulfillments are always included, and amounts are
-  //    decimal strings in the order's currency.
+// Called once the customer has confirmed the payment with the gateway.
+export async function finishSessionCheckout(
+  cartId: string,
+  spreeToken: string,
+  sessionId: string,
+): Promise<Order | OrderGroup> {
+  const auth = { spreeToken }
+  // A declined payment answers normally, with `status: 'failed'`.
+  const session = await client.carts.paymentSessions.complete(cartId, sessionId, {}, auth)
+  if (session.status !== 'completed') throw new Error(`The payment is ${session.status}`)
+
+  return placeOrder(cartId, auth)
+}
+
+// 7. Complete the cart, then read the order as a confirmation page does.
+//    `cart.requirements` lists anything still missing before completion. The
+//    answer is an order, or in a marketplace an order group holding one order
+//    per seller. The same cart token still reads it; items and fulfillments are
+//    always included, and amounts are decimal strings in the order's currency.
+async function placeOrder(cartId: string, auth: RequestOptions): Promise<Order | OrderGroup> {
+  const placed = await client.carts.complete(cartId, auth)
   const order = await client.orders.get(placed.id, {}, auth)
   if (isOrderGroup(order)) {
     console.log(order.number, order.total, order.orders.length)
   } else {
     console.log(order.number, order.total, order.payment_status)
   }
-} catch (error) {
-  // Every failed request throws a SpreeError with a stable `code`.
-  if (error instanceof SpreeError) console.error(error.status, error.code, error.details)
-  throw error
+  return order
 }

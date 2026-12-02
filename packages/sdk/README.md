@@ -47,7 +47,7 @@ The full guides live on the docs site — this README intentionally stays short:
 
 ## For AI coding agents
 
-- [`AGENTS.md`](./AGENTS.md) in this package: what changed since Spree 4 and 5, old names and their replacements, and the conventions that cause most mistakes. [`flows/checkout.ts`](./flows/checkout.ts) is a whole guest checkout, step by step.
+- [`AGENTS.md`](./AGENTS.md) in this package: what changed since Spree 4 and 5, old names and their replacements, and the conventions that cause most mistakes. [`flows/checkout.ts`](./flows/checkout.ts) is a guest checkout, step by step, with direct and gateway payments.
 - The full docs offline in the `@spree/docs` package (`node_modules/@spree/docs/dist/`), or online through [llms.txt](https://spreecommerce.org/docs/llms.txt).
 - The OpenAPI spec: [store.yaml](https://spreecommerce.org/docs/api-reference/store.yaml).
 
