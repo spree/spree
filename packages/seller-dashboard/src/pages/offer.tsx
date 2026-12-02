@@ -307,14 +307,18 @@ export function OfferPage({ mode }: { mode: 'new' | 'edit' }) {
     return <CenteredMessage>{t('offers.pick_a_product_first')}</CenteredMessage>
   // The option and price rows are seeded from these. A form shown without
   // them would save `prices: []`, which replaces every price the offer has.
-  if (masterLoading || profileLoading)
+  // The catalog product is asked for on a new offer only, so only a new
+  // offer waits on it or retries it: refetching it for an existing offer
+  // whose product was closed would 404 and keep the retry screen up.
+  const fromCatalog = mode === 'new'
+  if ((fromCatalog && masterLoading) || profileLoading)
     return <CenteredMessage>{t('common.loading')}</CenteredMessage>
-  if (masterError || profileError)
+  if ((fromCatalog && masterError) || profileError)
     return (
       <RetryableError
         onRetry={() => {
-          void refetchMaster()
-          void refetchProfile()
+          if (fromCatalog && masterError) void refetchMaster()
+          if (profileError) void refetchProfile()
         }}
       />
     )

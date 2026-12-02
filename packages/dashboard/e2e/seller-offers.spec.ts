@@ -84,7 +84,19 @@ test.describe('seller offers', () => {
 
       // The form, not a retry screen: the product no longer appears in the
       // catalog the seller browses, but their own offer still carries it.
+      //
+      // The seller profile fails on the first load, so the page offers a
+      // retry. Retrying must not ask the catalog for the closed product, which
+      // would 404 and keep the retry screen up.
+      let failProfile = true
+      await sellerPage.route('**/api/v3/seller/profile*', (route) =>
+        failProfile ? route.fulfill({ status: 500, body: '{}' }) : route.continue(),
+      )
       await sellerPage.goto(`${home}/offers/${offer.id}`)
+      const retry = sellerPage.getByRole('button', { name: 'Try again' })
+      await expect(retry).toBeVisible({ timeout: 20_000 })
+      failProfile = false
+      await retry.click()
       await expect(sellerPage.getByRole('heading', { name })).toBeVisible({ timeout: 20_000 })
       const sku = `E2E-OFFER-EDITED-${Date.now()}`
       await sellerPage.getByRole('textbox', { name: 'SKU', exact: true }).fill(sku)
