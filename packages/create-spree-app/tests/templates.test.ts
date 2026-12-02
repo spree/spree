@@ -293,6 +293,8 @@ describe('agentsMdContent', () => {
   it('points agents at the version-matched local docs and skills', () => {
     const content = agentsMdContent(true, true, 'pnpm')
     expect(content).toContain('node_modules/@spree/docs/dist/')
+    expect(content).toContain('`pnpm spree docs <words>` searches the Markdown pages')
+    expect(content).toContain('`pnpm spree api schema "POST /orders"`')
     expect(content).toContain('for the Spree version this project runs')
     expect(content).not.toMatch(/if `@spree\/docs` is installed/i)
     expect(content).toContain('check `pnpm spree info` first')

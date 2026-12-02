@@ -10,6 +10,7 @@ import { registerCompletionCommand } from './commands/completion.js'
 import { registerConsoleCommand } from './commands/console.js'
 import { registerDbCommand } from './commands/db.js'
 import { registerDevCommand } from './commands/dev.js'
+import { registerDocsCommand } from './commands/docs.js'
 import { registerEjectCommand } from './commands/eject.js'
 import { registerEncryptionCommand } from './commands/encryption.js'
 import { registerExecCommand } from './commands/exec.js'
@@ -104,6 +105,7 @@ registerSampleDataCommand(program)
 registerFiltersCommand(program)
 registerSdkCommand(program)
 registerPluginCommand(program)
+registerDocsCommand(program)
 
 // Admin API access (works against any Spree 5.5+ instance, not just local projects)
 registerApiCommand(program)

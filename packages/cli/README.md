@@ -30,6 +30,7 @@ Run from your Spree project directory:
 | `spree task <name>` | Run a Spree maintenance task (e.g. `search:reindex`) |
 | `spree user create` / `spree api-key …` | Admin users and scoped API keys |
 | `spree encryption init` | Add encryption keys to `.env` (`--print` to only print a set) |
+| `spree docs [words…]` | Search the Spree docs installed with the project (`@spree/docs`), offline; `--json` for JSON |
 | `spree api get/post/patch/delete <path>` | Call the Admin API directly (`spree api endpoints` lists routes + scopes) |
 | `spree test` | Run the backend test suite inside the container |
 | `spree exec <command>` | Run any other command inside the container |
