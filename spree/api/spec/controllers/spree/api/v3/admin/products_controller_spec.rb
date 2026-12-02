@@ -195,6 +195,15 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
         expect(json_response['data'].map { |p| p['id'] }).to eq([other_product.prefixed_id])
       end
 
+      it 'filters to gift card products' do
+        gift_card_product = create(:gift_card_product, store: store)
+
+        get :index, params: { q: { gift_card_eq: true } }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response['data'].pluck('id')).to eq([gift_card_product.prefixed_id])
+      end
+
       context 'filtering by channel via channels_id_in' do
         let(:pos_channel) { create(:channel, store: store, code: 'pos', name: 'POS') }
         let!(:pos_product) { create(:product, store: store) }

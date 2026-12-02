@@ -440,7 +440,9 @@ module Spree
       @picked_collection_ids = picked_ids
     end
 
-    self.whitelisted_ransackable_attributes = %w[description name slug discontinue_on status available_on created_at updated_at seller_id price]
+    self.whitelisted_ransackable_attributes = %w[
+      description name slug discontinue_on status available_on created_at updated_at seller_id price gift_card
+    ]
 
     # The default variant's base price in the current currency — what the
     # product lists show — so a list can filter on it like a column.

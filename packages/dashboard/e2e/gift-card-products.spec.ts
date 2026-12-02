@@ -1,5 +1,13 @@
 import { expect, type Page, test } from '@playwright/test'
-import { login, waitForToastsToClear } from './helpers'
+import {
+  addListFilter,
+  deleteSeededRecords,
+  gotoIndex,
+  login,
+  searchList,
+  seedRecord,
+  waitForToastsToClear,
+} from './helpers'
 import { card, categorizationCard, createProduct, inventoryCard } from './products-helpers'
 
 const STORE_PATH = (storeId: string) => `/${storeId}/settings/store`
@@ -13,7 +21,11 @@ async function saveProduct(page: Page) {
   await waitForToastsToClear(page)
 }
 
+const row = (page: Page, name: string) => page.getByRole('row').filter({ hasText: name })
+
 test.describe('gift card products', () => {
+  test.afterEach(({ page }) => deleteSeededRecords(page))
+
   test('selling a product as a gift card hides stock, tax and shipping', async ({ page }) => {
     const creds = await login(page)
     await createProduct(page, creds.store_id, `E2E Gift Card ${Date.now()}`)
@@ -56,5 +68,32 @@ test.describe('gift card products', () => {
     await expect(page.getByRole('button', { name: /^save$/i })).toBeDisabled({ timeout: 15_000 })
     await page.reload()
     await expect(page.getByLabel(/gift card validity/i)).toHaveValue('', { timeout: 15_000 })
+  })
+
+  test('the products list filters to gift cards', async ({ page }) => {
+    const session = await login(page)
+    const stamp = `${Date.now()}`
+    const giftCard = `E2E Filter Gift Card ${stamp}`
+    const regular = `E2E Filter Regular ${stamp}`
+    for (const [name, gift_card] of [
+      [giftCard, true],
+      [regular, false],
+    ] as const) {
+      await seedRecord(page, session, '/products', {
+        name,
+        status: 'active',
+        gift_card,
+        prices: [{ amount: '25.00', currency: 'USD' }],
+      })
+    }
+
+    await gotoIndex(page, `/${session.store_id}/products`, /add product/i)
+    await searchList(page, /^search…$/i, stamp)
+    await expect(row(page, regular)).toBeVisible({ timeout: 15_000 })
+
+    await addListFilter(page, /^gift card$/i, /^yes$/i)
+
+    await expect(row(page, giftCard)).toBeVisible({ timeout: 15_000 })
+    await expect(row(page, regular)).toBeHidden()
   })
 })
