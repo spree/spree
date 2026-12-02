@@ -1,0 +1,178 @@
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { Command } from 'commander'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { findLocalDocs, registerDocsCommand, searchDocs } from '../src/commands/docs'
+
+let projectDir: string
+let dist: string
+
+function writePage(relative: string, content: string): void {
+  const file = path.join(dist, relative)
+  fs.mkdirSync(path.dirname(file), { recursive: true })
+  fs.writeFileSync(file, content)
+}
+
+beforeEach(() => {
+  projectDir = fs.mkdtempSync(path.join(os.tmpdir(), 'spree-docs-'))
+  const pkgDir = path.join(projectDir, 'node_modules', '@spree', 'docs')
+  dist = path.join(pkgDir, 'dist')
+  fs.mkdirSync(dist, { recursive: true })
+  fs.writeFileSync(path.join(pkgDir, 'package.json'), JSON.stringify({ version: '6.0.7' }))
+  fs.mkdirSync(path.join(projectDir, 'server'))
+  fs.mkdirSync(path.join(projectDir, 'apps', 'dashboard'), { recursive: true })
+
+  writePage(
+    'developer/core-concepts/pricing.md',
+    '---\ntitle: "Price Lists"\ndescription: Prices per market.\n---\n\nIntro.\n\n## Overview\n\nA price list overrides the base price.\n',
+  )
+  writePage(
+    'developer/customization/events.md',
+    '---\ntitle: Events\n---\n\n## Price list events\n\nPublished when a price list changes.\n',
+  )
+  writePage(
+    'developer/tutorial/catalog.md',
+    '# Catalog tutorial\n\nSome text.\n\n## Prices\n\nSet a price on the default variant, then add it to a price list.\n',
+  )
+  writePage('api-reference/store-api/carts.md', '---\ntitle: Carts\n---\n\nAdd items.\n')
+  fs.writeFileSync(path.join(dist, 'api-reference', 'store.yaml'), 'openapi: 3.0.0\n')
+})
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  process.exitCode = undefined
+  fs.rmSync(projectDir, { recursive: true, force: true })
+})
+
+async function runDocs(cwd: string, argv: string[]): Promise<{ out: string; err: string }> {
+  let out = ''
+  let err = ''
+  vi.spyOn(process, 'cwd').mockReturnValue(cwd)
+  vi.spyOn(console, 'log').mockImplementation((line = '') => {
+    out += `${line}\n`
+  })
+  vi.spyOn(process.stderr, 'write').mockImplementation((chunk) => {
+    err += String(chunk)
+    return true
+  })
+  const program = new Command().exitOverride()
+  registerDocsCommand(program)
+  await program.parseAsync(['docs', ...argv], { from: 'user' })
+  return { out, err }
+}
+
+describe('findLocalDocs', () => {
+  it('finds the package from the project root, server/ and apps/*', () => {
+    for (const dir of ['.', 'server', 'apps/dashboard']) {
+      expect(findLocalDocs(path.join(projectDir, dir))).toEqual({ path: dist, version: '6.0.7' })
+    }
+  })
+
+  it('returns null when the package is not installed', () => {
+    fs.rmSync(path.join(projectDir, 'node_modules'), { recursive: true })
+    expect(findLocalDocs(path.join(projectDir, 'server'))).toBeNull()
+  })
+})
+
+describe('searchDocs', () => {
+  it('ranks title matches, then heading matches, then body matches', () => {
+    expect(searchDocs(dist, 'Price List', 10).map((result) => result.path)).toEqual([
+      'developer/core-concepts/pricing.md',
+      'developer/customization/events.md',
+      'developer/tutorial/catalog.md',
+    ])
+  })
+
+  it('requires every word, ignoring case', () => {
+    expect(searchDocs(dist, 'PRICE default', 10).map((result) => result.path)).toEqual([
+      'developer/tutorial/catalog.md',
+    ])
+    expect(searchDocs(dist, 'price carts', 10)).toEqual([])
+  })
+
+  it('returns the section and line that hold the words', () => {
+    expect(searchDocs(dist, 'default variant', 10)[0]).toEqual({
+      path: 'developer/tutorial/catalog.md',
+      title: 'Catalog tutorial',
+      heading: 'Prices',
+      excerpt: 'Set a price on the default variant, then add it to a price list.',
+    })
+  })
+
+  it('stops at the limit', () => {
+    expect(searchDocs(dist, 'price', 2)).toHaveLength(2)
+  })
+})
+
+describe('spree docs', () => {
+  it('prints matches as paths relative to the current folder', async () => {
+    const { out } = await runDocs(path.join(projectDir, 'server'), [
+      'price',
+      'list',
+      '--limit',
+      '1',
+    ])
+
+    expect(out).toContain('../node_modules/@spree/docs/dist/developer/core-concepts/pricing.md')
+    expect(out).toContain('Price Lists › Overview')
+    expect(out).not.toContain('events.md')
+    expect(process.exitCode).toBeUndefined()
+  })
+
+  it('prints JSON with paths relative to the docs folder', async () => {
+    const { out } = await runDocs(path.join(projectDir, 'apps', 'dashboard'), ['carts', '--json'])
+
+    expect(JSON.parse(out)).toEqual({
+      docs: { path: dist, version: '6.0.7' },
+      query: 'carts',
+      results: [
+        {
+          path: 'api-reference/store-api/carts.md',
+          title: 'Carts',
+          heading: null,
+          excerpt: 'Add items.',
+        },
+      ],
+    })
+  })
+
+  it('lists the sections and online docs without a query', async () => {
+    const { out } = await runDocs(projectDir, ['--json'])
+
+    expect(JSON.parse(out)).toEqual({
+      docs: { path: dist, version: '6.0.7' },
+      sections: [
+        { name: 'api-reference/', contents: ['store-api/', 'store.yaml'] },
+        { name: 'developer/', contents: ['core-concepts/', 'customization/', 'tutorial/'] },
+      ],
+      online: [
+        'https://spreecommerce.org/docs/llms.txt',
+        'https://spreecommerce.org/docs/developer/upgrades/spree-6-vs-older-versions',
+      ],
+    })
+
+    const text = await runDocs(projectDir, [])
+    expect(text.out).toContain('(@spree/docs 6.0.7)')
+    expect(text.out).toContain('Add .md to any docs page URL')
+  })
+
+  it('exits 1 when nothing matches', async () => {
+    const { err } = await runDocs(projectDir, ['nothing-like-this'])
+
+    expect(err).toContain('No pages match "nothing-like-this"')
+    expect(process.exitCode).toBe(1)
+  })
+
+  it('says the package is missing and points online', async () => {
+    fs.rmSync(path.join(projectDir, 'node_modules'), { recursive: true })
+
+    const { out, err } = await runDocs(projectDir, ['price'])
+    expect(err).toContain('@spree/docs is not installed here')
+    expect(out).toContain('https://spreecommerce.org/docs/llms.txt')
+    expect(process.exitCode).toBe(1)
+
+    const json = await runDocs(projectDir, ['price', '--json'])
+    expect(JSON.parse(json.out)).toEqual({ docs: null, query: 'price', results: [] })
+  })
+})

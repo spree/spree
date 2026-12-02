@@ -109,35 +109,53 @@ export function registerApiKeyCommand(program: Command): void {
   apiKey
     .command('list')
     .description('List API keys')
-    .action(async () => {
+    .option('--json', 'print the keys as JSON')
+    .action(async (flags: { json?: boolean }) => {
       const ctx = detectProject()
 
-      const s = p.spinner()
-      s.start('Fetching API keys...')
+      // The spinner writes to stdout, which --json keeps for the JSON alone.
+      const s = flags.json ? null : p.spinner()
+      s?.start('Fetching API keys...')
 
       const stdout = await captureTask(spreeTask('cli:list_api_keys'), ctx.projectDir)
-      s.stop('')
+      s?.stop('')
 
-      const lines = stdout.trim().split('\n').filter(Boolean)
+      const keys = stdout
+        .trim()
+        .split('\n')
+        .filter(Boolean)
+        .map((line) => {
+          const [id, name, type, token, created, status] = line.split('|')
+          return {
+            id: id ?? '',
+            name: name ?? '',
+            type: type ?? '',
+            token: token ?? '',
+            created: created ?? '',
+            status: status ?? '',
+          }
+        })
 
-      if (lines.length === 0) {
+      if (flags.json) {
+        console.log(JSON.stringify(keys, null, 2))
+        return
+      }
+
+      if (keys.length === 0) {
         p.log.info('No API keys found.')
         return
       }
 
-      const rows = lines.map((line) => {
-        const [id, name, type, token, created, status] = line.split('|')
-        return {
-          ID: id ?? '',
-          Name: name ?? '',
-          Type: type ?? '',
-          Token: token ?? '',
-          Created: created ?? '',
-          Status: status === 'active' ? pc.green(status) : pc.red(status ?? ''),
-        }
-      })
-
-      printTable(rows)
+      printTable(
+        keys.map((key) => ({
+          ID: key.id,
+          Name: key.name,
+          Type: key.type,
+          Token: key.token,
+          Created: key.created,
+          Status: key.status === 'active' ? pc.green(key.status) : pc.red(key.status),
+        })),
+      )
     })
 
   apiKey

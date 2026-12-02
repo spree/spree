@@ -129,6 +129,8 @@ export function agentsMdContent(
     '└── CHANGELOG.md           # What each Spree release changed, newest first',
     '```',
     '',
+    `\`${spree} docs <words>\` searches these files and prints the matching pages, offline (\`--json\` for JSON).`,
+    '',
     `The \`@spree/docs\` range spans the Spree major, so check \`${spree} info\` first: when its`,
     "`@spree/docs` version differs from the server's Spree version, the running server wins. Otherwise,",
     'when these files and anything else disagree, these files are right for this project.',

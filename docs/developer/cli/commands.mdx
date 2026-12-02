@@ -218,7 +218,7 @@ spree user create --email admin@example.com --password secret123
 Manage Store and Admin API keys. Secret keys carry [scopes](/api-reference/admin-api/authentication) and require at least one.
 
 ```bash
-spree api-key list                                     # List all keys
+spree api-key list                                     # List all keys (--json for JSON)
 spree api-key create                                   # Interactive
 spree api-key create --name "Storefront" --type publishable             # Store API key
 spree api-key create --name "Admin" --type secret --scopes read_all     # Admin API key
@@ -258,6 +258,19 @@ spree api get /orders --profile prod
 spree auth status
 spree auth logout --profile prod
 ```
+
+### `spree docs`
+
+Search the Spree docs installed with the project by the `@spree/docs` package, which match the project's Spree version. It works offline. With no words, it prints where the docs are, their sections and the online entry points. With words, it prints the best matching pages: a page must contain every word, and pages whose title or headings match come first. The [docs MCP server](/developer/agentic/docs-mcp) searches the latest published docs instead.
+
+```bash
+spree docs                         # where the docs are and their sections
+spree docs price list              # matching pages: path, title, heading, one line of context
+spree docs order.placed --limit 5  # at most 5 matches (default 10)
+spree docs price list --json       # { docs: { path, version }, query, results: [{ path, title, heading, excerpt }] }
+```
+
+It exits with 1 when nothing matches or `@spree/docs` is not installed.
 
 ## Dev workflow commands
 
