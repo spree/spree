@@ -29,6 +29,7 @@ module Spree
     UPGRADE_GUIDES = {
       '6.0' => 'https://spreecommerce.org/docs/developer/upgrades/5.6-to-6.0'
     }.freeze
+    REFERENCE = 'https://spreecommerce.org/docs/developer/upgrades/removed-apis'.freeze
 
     # @return [Hash{String => String}] each name in +entries+, prefixed with each owner
     def self.expand(owners, separator, entries)
@@ -89,6 +90,12 @@ module Spree
     }.freeze
 
     REPORTS = 'Use reporting queries for aggregates, or a Spree::Export subclass for CSV rows.'.freeze
+    STOREFRONT = 'The Rails storefront is gone. Build the storefront on the Store API (/api/v3/store), ' \
+                 'for example with the Next.js storefront and @spree/sdk.'.freeze
+    STOREFRONT_CONTROLLERS = %w[StoreController CheckoutController OrdersController ProductsController HomeController
+                                TaxonsController].freeze
+    ADMIN = 'The Rails admin is gone. The back office is the React Admin Dashboard on the Admin API (/api/v3/admin); ' \
+            'extend it with dashboard plugins.'.freeze
 
     # Removed APIs by the release that removed them.
     REMOVED = {
@@ -154,10 +161,15 @@ module Spree
         'Spree::Report' => REPORTS,
         'Spree::ReportLineItem' => REPORTS,
         'Spree::ImageMethods' => 'Use Active Storage variants with cdn_image_url.',
-        'Spree::Frontend' => 'The Rails storefront is gone. Build the storefront on the Store API (/api/v3/store), ' \
-                             'for example with the Next.js storefront and @spree/sdk.',
-        'Spree::Backend' => 'The Rails admin is gone. The back office is the React Admin Dashboard on the Admin API (/api/v3/admin); ' \
-                            'extend it with dashboard plugins.',
+        'Spree::Frontend' => STOREFRONT,
+        **expand(%w[Spree], '::', STOREFRONT_CONTROLLERS.index_with(STOREFRONT)),
+        'Spree::BaseController' => 'Spree serves no HTML pages. API controllers inherit from Spree::Api::V3::Store::ResourceController ' \
+                                   'or Spree::Api::V3::Admin::ResourceController; generate one with spree generate api_resource.',
+        'Spree::Backend' => ADMIN,
+        'Spree::Admin' => ADMIN,
+        'Spree::Auth' => 'spree_auth_devise is gone. Customers and staff are Spree.customer_class and Spree.admin_user_class, ' \
+                         'and sign in through the Store API and Admin API auth endpoints.',
+        'Spree::Api::V1' => 'API v1 is gone. Use the Store API (/api/v3/store) or the Admin API (/api/v3/admin).',
         'Spree::Api::V2' => 'API v2 is gone. Use the Store API (/api/v3/store) or the Admin API (/api/v3/admin).'
       }.freeze
     }.freeze
@@ -171,7 +183,8 @@ module Spree
       return unless key
 
       version, entries = REMOVED.find { |_release, removed| removed.key?(key) }
-      "Spree #{version} removed #{key}. #{entries[key]}\nUpgrade guide: #{UPGRADE_GUIDES.fetch(version)}"
+      "Spree #{version} removed #{key}. #{entries[key]}\nUpgrade guide: #{UPGRADE_GUIDES.fetch(version)}\n" \
+        "Every removed API: #{REFERENCE}"
     rescue StandardError
       nil
     end
@@ -216,10 +229,21 @@ module Spree
     # constant, so 'Spree::OrderDecorator::Adjustment' also tries 'Spree::Adjustment'.
     # Deeper namespaces don't, so a missing Spree::Reporting::Report is not
     # mistaken for the removed Spree::Report.
+    #
+    # A decorator that opens a removed namespace (`module Spree; module Admin`)
+    # defines it, so the missing constant is reported inside it: a missing
+    # 'Spree::Admin::ProductsController' tries 'Spree::Admin' before the
+    # fallback above would name the storefront's Spree::ProductsController.
     def constant_lookup(receiver, name)
-      candidates = receiver == Object ? [name] : ["#{receiver.name}::#{name}"]
+      candidates = receiver == Object ? [name] : ["#{receiver.name}::#{name}", *enclosing_namespaces(receiver)]
       candidates << "Spree::#{name}" if receiver.name.to_s.match?(/\ASpree::\w+\z/)
       candidates.find { |candidate| known?(candidate) }
+    end
+
+    # 'Spree::Admin::Orders' gives ['Spree::Admin::Orders', 'Spree::Admin', 'Spree'].
+    def enclosing_namespaces(receiver)
+      parts = receiver.name.to_s.split('::')
+      parts.each_index.map { |index| parts[0..-(index + 1)].join('::') }
     end
 
     # @return [String] the documentation page listing every removed API

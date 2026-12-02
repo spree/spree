@@ -62,6 +62,35 @@ module Spree
         app.middleware.insert_before Rack::Runtime, Spree::Api::Middleware::RequestSizeLimit
       end
 
+      # Spree 6 serves API v3 only. Clients written for Spree 4 and 5 still
+      # call v1 and v2, so those paths answer 410 Gone and name the replacement
+      # (Spree::Api::RemovedVersionsController).
+      #
+      # Drawn as the last route of the host application, not inside the Spree
+      # engine: the engine is mounted first, so a route there would answer
+      # before the application's own /api/v1 or /api/v2 routes, or another
+      # engine that still serves them, got the request.
+      #
+      # Drawn under each path Spree is mounted at, which is where its API v1
+      # and v2 answered, and not at all in an application that never mounts it.
+      # A mount limited to a host or subdomain limits this route the same way.
+      initializer 'spree.api.removed_versions' do |app|
+        app.routes.append do
+          mounts = app.routes.routes.filter_map do |route|
+            next unless route.app.respond_to?(:rack_app) && route.app.rack_app == Spree::Core::Engine
+
+            [route.path.spec.to_s, route.constraints.except(:request_method)]
+          end
+
+          mounts.uniq.each do |mount_path, mount_constraints|
+            scope path: mount_path, constraints: mount_constraints do
+              match 'api/:removed_version(/*path)', to: 'spree/api/removed_versions#show', via: :all, format: false,
+                                                    defaults: { format: 'json' }, constraints: { removed_version: /v[12]/ }
+            end
+          end
+        end
+      end
+
       # Outside ShowExceptions, so an unknown API path's 404 carries it too.
       initializer 'spree.api.no_index' do |app|
         require_relative 'middleware/no_index'
