@@ -5,6 +5,10 @@ import { Command } from 'commander'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { findLocalDocs, registerDocsCommand, searchDocs } from '../src/commands/docs'
 
+// The colours the CLI adds itself, which are on in CI and off in a plain shell.
+// biome-ignore lint/suspicious/noControlCharactersInRegex: matching ANSI SGR escapes
+const stripColors = (text: string) => text.replace(/\x1b\[[0-9;]*m/g, '')
+
 let projectDir: string
 let dist: string
 
@@ -225,10 +229,10 @@ describe('spree docs', () => {
       ],
     })
 
-    const text = await runDocs(projectDir, [])
-    expect(text.out).toContain('(@spree/docs 6.0.7)')
-    expect(text.out).toContain('Spree docs for this project: node_modules/@spree/docs/dist')
-    expect(text.out).toContain('Add .md to any docs page URL')
+    const text = stripColors((await runDocs(projectDir, [])).out)
+    expect(text).toContain('(@spree/docs 6.0.7)')
+    expect(text).toContain('Spree docs for this project: node_modules/@spree/docs/dist')
+    expect(text).toContain('Add .md to any docs page URL')
   })
 
   it('strips control characters from names it prints, and keeps them in JSON', async () => {
@@ -238,11 +242,13 @@ describe('spree docs', () => {
       JSON.stringify({ version: '6.0.7\u001b]0;owned\u0007' }),
     )
 
-    const text = await runDocs(projectDir, [])
-    expect(text.out).not.toContain('\u001b')
-    expect(text.out).not.toContain('\u0007')
-    expect(text.out).toContain('evildir/')
-    expect(text.out).toContain('(@spree/docs 6.0.7]0;owned)')
+    // Only the CLI's own colours are removed here: the planted sequences are
+    // not colour codes, so one that got through would still fail below.
+    const text = stripColors((await runDocs(projectDir, [])).out)
+    expect(text).not.toContain('\u001b')
+    expect(text).not.toContain('\u0007')
+    expect(text).toContain('evildir/')
+    expect(text).toContain('(@spree/docs 6.0.7]0;owned)')
 
     const json = await runDocs(projectDir, ['--json'])
     expect(
