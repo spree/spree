@@ -7,6 +7,7 @@ en:
       cannot_modify_seller_import: This import belongs to a seller. It can be viewed here, but only the seller can retry or delete it.
       current_password_invalid: Current password is invalid or missing
       errors:
+        api_version_removed: 'API %{version} was removed in Spree 6. Use API v3: the Store API (/api/v3/store) for storefronts and apps, or the Admin API (/api/v3/admin) for the back office. See https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2'
         channel_inactive: The channel this API key is bound to is not active.
         channel_mismatch: The requested channel does not match the channel this API key is bound to.
         guest_checkout_not_allowed: You must be signed in to complete checkout.
@@ -15,7 +16,11 @@ en:
         media_not_deleted: The file could not be deleted. Nothing was changed.
         media_url_import_requires_product: Importing media from a URL needs a product to import it into. Upload the file instead, or post it to a product's media.
         order_sales_context_exclusive: An order already fixes its sales context, so order_id cannot be combined with %{params}.
+        publishable_key_not_accepted: This is a publishable API key (pk_). The Admin API takes a secret API key (sk_) in the X-Spree-Api-Key header, or an admin's JWT in the Authorization header.
+        publishable_key_sent_as_bearer: Send the publishable API key in the X-Spree-Api-Key header. The Authorization header carries a customer's JWT.
         request_failed: The request could not be completed.
+        secret_key_not_accepted: This is a secret API key (sk_). The Store API takes a publishable API key (pk_) in the X-Spree-Api-Key header. Secret keys are for the Admin API and must never leave your server.
+        secret_key_sent_as_bearer: Send the secret API key in the X-Spree-Api-Key header. The Authorization header carries an admin's JWT.
         store_mismatch: The requested store does not match the store this API key belongs to.
         storefront_login_required: Authentication required to access this store.
         unsupported_export_type: 'Unsupported export type. Supported types: %{types}'

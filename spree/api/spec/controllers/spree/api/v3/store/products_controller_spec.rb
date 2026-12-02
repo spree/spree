@@ -552,6 +552,33 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
 
           expect(response).to have_http_status(:unauthorized)
           expect(json_response['error']['code']).to eq('invalid_token')
+          expect(json_response['error']['message']).to eq('Valid API key required')
+        end
+      end
+
+      context 'with a secret API key' do
+        before { request.headers['X-Spree-Api-Key'] = 'sk_a_secret_key_in_a_storefront' }
+
+        it 'says the key is the wrong type, under the same error code' do
+          get :index
+
+          expect(response).to have_http_status(:unauthorized)
+          expect(json_response['error']['code']).to eq('invalid_token')
+          expect(json_response['error']['message']).to include('secret API key', 'publishable API key (pk_)')
+        end
+      end
+
+      context 'with the API key sent as a bearer token' do
+        before do
+          request.headers['X-Spree-Api-Key'] = nil
+          request.headers['Authorization'] = 'Bearer pk_sent_the_old_way'
+        end
+
+        it 'names the header the key belongs in' do
+          get :index
+
+          expect(response).to have_http_status(:unauthorized)
+          expect(json_response['error']['message']).to include('X-Spree-Api-Key header')
         end
       end
     end

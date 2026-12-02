@@ -92,6 +92,8 @@ module Spree
 
           # Request errors
           request_too_large: 'request_too_large',
+          # The path names an API version this release no longer serves (v1, v2).
+          api_version_removed: 'api_version_removed',
 
           # Tax engine errors — the same two codes the completion workflow
           # reports, so a client sees one vocabulary wherever tax failed.
