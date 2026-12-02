@@ -32,7 +32,7 @@ RSpec.describe 'Order Invoices API', type: :request, swagger_doc: 'api-reference
 
         run_test! do |response|
           row = JSON.parse(response.body)['data'].first
-          expect(row).to include('id' => invoice.prefixed_id, 'issuer_type' => 'store')
+          expect(row).to include('id' => invoice.prefixed_id, 'issuer_type' => 'business_entity')
           expect(row).not_to have_key('source')
           expect(row['download_url']).to eq("/api/v3/store/orders/#{order.prefixed_id}/invoices/#{invoice.prefixed_id}/download")
         end

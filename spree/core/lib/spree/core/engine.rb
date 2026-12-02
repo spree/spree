@@ -597,7 +597,8 @@ module Spree
           Spree::AdminUserEmailSubscriber,
           Spree::SellerUserEmailSubscriber,
           Spree::ProductMetricsSubscriber,
-          Spree::TaxIdentifierValidationSubscriber
+          Spree::TaxIdentifierValidationSubscriber,
+          Spree::InvoiceIssuingSubscriber
         )
 
         # Pre-load authentication strategy classes to avoid reflection at request time

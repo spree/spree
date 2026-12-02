@@ -59,7 +59,8 @@ RSpec.describe 'Admin Seller Payout Invoices API', type: :request, swagger_doc: 
         schema '$ref' => '#/components/schemas/Invoice'
 
         run_test! do |response|
-          expect(JSON.parse(response.body)).to include('issuer_type' => 'store', 'seller_payout_id' => payout.prefixed_id, 'order_id' => nil)
+          expect(JSON.parse(response.body)).to include('issuer_type' => 'business_entity', 'seller_payout_id' => payout.prefixed_id,
+                                                       'order_id' => nil)
         end
       end
     end

@@ -183,6 +183,8 @@ module Spree
 
         # invoices (docs/plans/6.1-invoices-and-receipts.md)
         invoice_create_workflow: 'Spree::Invoices::Create',
+        invoice_generate_workflow: 'Spree::Invoices::Generate',
+        invoice_renderer: 'Spree::Invoices::PdfRenderer',
         invoice_request_create_workflow: 'Spree::InvoiceRequests::Create',
 
         # customers

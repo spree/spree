@@ -35,7 +35,7 @@ RSpec.describe 'Admin Invoices API', type: :request, swagger_doc: 'api-reference
         run_test! do |response|
           data = JSON.parse(response.body)['data']
           expect(data.pluck('id')).to eq([invoice.prefixed_id])
-          expect(data.first).to include('kind' => 'invoice', 'number' => 'FV/2026/11/1', 'issuer_type' => 'store', 'source' => 'uploaded')
+          expect(data.first).to include('kind' => 'invoice', 'number' => 'FV/2026/11/1', 'issuer_type' => 'business_entity', 'source' => 'uploaded')
         end
       end
     end

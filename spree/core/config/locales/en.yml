@@ -248,9 +248,10 @@ en:
       messages:
         already_linked: is already linked to this product
         blank: can't be blank
+        business_entity_default_required: A store always has a default business entity. Make another one the default first.
         invoice_cannot_be_deleted: An invoice can be deleted only while it is an upload that has not been sent
         invoice_immutable: cannot be changed once the invoice exists
-        invoice_issuer_mismatch: must be the order's seller, or the store when the store invoices the sale
+        invoice_issuer_mismatch: must be the order's seller, or the store's business entity when the store invoices the sale
         invoice_parent_required: An invoice belongs to either an order or a seller payout
         invoice_request_already_open: This order already has an open invoice request
         must_apply_to_products: must be a custom field definition for products, or a line item field customers fill in
@@ -1158,7 +1159,46 @@ en:
         window_closed: The time to request an invoice for this order has passed.
     invoices:
       errors:
+        already_issued: This order already has this document. Issue a credit note to correct it.
+        amount_invalid: The amount must be more than zero and no more than what the order's credit notes have not yet given back.
+        kind_invalid: The document must be an invoice, a receipt or a credit note.
+        no_consumer_document: This business entity gives consumers no document. Choose one to issue it anyway.
+        nothing_left_to_credit: This order's credit notes already give back its whole total.
+        nothing_to_correct: This order has no invoice or receipt for a credit note to correct.
+        order_not_placed: Only a placed order can be invoiced.
+        seller_invoices_order: The seller invoices this order, so its invoices are uploaded by the seller.
         store_invoices_order: The marketplace invoices this order, so its invoices are uploaded by the marketplace.
+        unsupported_characters: 'The invoice font cannot print these characters: %{characters}. Set a font that covers them on the invoice renderer, or upload the invoice.'
+      pdf:
+        buyer: Buyer
+        correction_of: Correction of %{number}
+        corrects: Corrects
+        delivery: Delivery
+        description: Description
+        issued_on: Issue date
+        kinds:
+          credit_note: Credit note
+          invoice: Invoice
+          receipt: Receipt
+        net: Net
+        order: Order
+        other_adjustments: Other adjustments
+        quantity: Qty
+        reasons:
+          customer_exempt: The buyer is exempt from tax.
+          export: Export of goods, exempt from VAT.
+          intra_community_supply: Intra-Community supply of goods, exempt from VAT.
+          not_subject_to_tax: Not subject to tax.
+          product_exempt: Exempt from tax.
+          reverse_charge: 'Reverse charge: the buyer accounts for the VAT.'
+        registration_number: Registration number
+        seller: Seller
+        supplied_on: Date of supply
+        tax: Tax
+        tax_id: Tax number
+        tax_rate: Tax rate
+        total: Total
+        unit_price: Unit price
     iso: ISO Alpha-2
     item: Item
     items_cannot_be_shipped: We are unable to calculate shipping rates for the selected items.

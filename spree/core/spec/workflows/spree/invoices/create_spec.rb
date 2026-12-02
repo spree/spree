@@ -17,7 +17,7 @@ RSpec.describe Spree::Invoices::Create do
 
   it "creates an uploaded invoice issued by the order's seller of record" do
     expect(result).to be_success
-    expect(result.value).to have_attributes(source: 'uploaded', issuer: store, currency: order.currency, store: store)
+    expect(result.value).to have_attributes(source: 'uploaded', issuer: store.default_business_entity, currency: order.currency, store: store)
     expect(result.value.file).to be_attached
   end
 
@@ -35,6 +35,22 @@ RSpec.describe Spree::Invoices::Create do
     expect(request.reload.status).to eq('open')
   end
 
+  it 'fills in the dates and totals an upload leaves out from the order' do
+    result = described_class.call(parent: order, attributes: attributes.slice(:kind, :number, :file_signed_id))
+
+    expect(result.value).to have_attributes(
+      issued_on: Date.current, supplied_on: order.completed_at.to_date, total: order.total,
+      tax_total: order.tax_total, net_total: order.total - order.tax_total
+    )
+  end
+
+  it 'asks a credit note for its own total' do
+    result = described_class.call(parent: order, attributes: attributes.slice(:number, :file_signed_id).merge(kind: 'credit_note'))
+
+    expect(result).to be_failure
+    expect(result.value.errors[:total]).to be_present
+  end
+
   it 'fails with the validation errors' do
     result = described_class.call(parent: order, attributes: attributes.except(:number))
 
@@ -42,12 +58,12 @@ RSpec.describe Spree::Invoices::Create do
     expect(result.value.errors[:number]).to be_present
   end
 
-  it 'records a commission invoice on a seller payout, issued by the store' do
+  it "records a commission invoice on a seller payout, issued by the store's business entity" do
     payout = create(:seller_payout, store: store)
     result = described_class.call(parent: payout, attributes: attributes)
 
     expect(result).to be_success
-    expect(result.value).to have_attributes(seller_payout: payout, issuer: store, order: nil)
+    expect(result.value).to have_attributes(seller_payout: payout, issuer: store.default_business_entity, order: nil)
   end
 
   it 'publishes invoice.created', :events do

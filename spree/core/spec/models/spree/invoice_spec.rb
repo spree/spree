@@ -5,8 +5,8 @@ RSpec.describe Spree::Invoice, type: :model do
   let(:order) { create(:completed_order_with_totals, store: store) }
 
   describe '.issuer_for' do
-    it 'is the store for a first-party order' do
-      expect(described_class.issuer_for(order)).to eq(store)
+    it "is the store's business entity for a first-party order" do
+      expect(described_class.issuer_for(order)).to eq(store.default_business_entity)
     end
 
     it "is the seller for a seller's order" do
@@ -16,11 +16,11 @@ RSpec.describe Spree::Invoice, type: :model do
       expect(described_class.issuer_for(order.reload)).to eq(seller)
     end
 
-    it 'is the store for a platform-remitted seller' do
+    it "is the store's business entity for a platform-remitted seller" do
       seller = create(:seller, store: store, tax_remittance: 'platform')
       order.update_columns(seller_id: seller.id)
 
-      expect(described_class.issuer_for(order.reload)).to eq(store)
+      expect(described_class.issuer_for(order.reload)).to eq(store.default_business_entity)
     end
   end
 

@@ -19,12 +19,17 @@ module Spree
               body.attribute :number, :string,
                              required: true, example: 'FV/2026/11/042',
                              description: "The number the issuing system gave it. Unique per issuer and kind; never Spree's order number."
-              body.attribute :issued_on, :date, required: true
-              body.attribute :supplied_on, :date, nullable: true, description: 'When the goods or service were supplied, if not the issue date.'
+              body.attribute :issued_on, :date, description: 'Defaults to today.'
+              body.attribute :supplied_on, :date,
+                             nullable: true,
+                             description: 'When the goods or service were supplied. Defaults to the day the order was placed.'
               body.attribute :currency, :currency, description: "Defaults to the order's or payout's currency."
-              body.attribute :total, :decimal, required: true, description: 'Gross total. Zero or more, or zero or less for a credit note.'
-              body.attribute :net_total, :decimal, nullable: true
-              body.attribute :tax_total, :decimal, nullable: true
+              body.attribute :total, :decimal,
+                             description: 'Gross total. Zero or more, or zero or less for a credit note. An invoice or ' \
+                                          "receipt on an order defaults to the order's total; a credit note and a " \
+                                          'commission invoice must state it.'
+              body.attribute :net_total, :decimal, nullable: true, description: 'Defaults with `total`, from the order.'
+              body.attribute :tax_total, :decimal, nullable: true, description: 'Defaults with `total`, from the order.'
               body.attribute :original_invoice_id, :id,
                              nullable: true,
                              description: 'The invoice a credit note corrects, on the same order or payout.'

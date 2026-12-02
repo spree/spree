@@ -92,4 +92,5 @@ Gem::Specification.new do |s|
   s.add_dependency 'sqids', '~> 0.2'
   s.add_dependency 'ssrf_filter', '~> 1.0'
   s.add_dependency 'pagy', '>= 43.6.3'
+  s.add_dependency 'receipts', '~> 3.0'
 end

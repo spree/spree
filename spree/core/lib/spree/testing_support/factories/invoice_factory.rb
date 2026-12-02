@@ -2,7 +2,7 @@ FactoryBot.define do
   factory :invoice, class: Spree::Invoice do
     association :order, factory: :completed_order_with_totals
     store { order&.store || seller_payout&.store }
-    issuer { order ? Spree::Invoice.issuer_for(order) : store }
+    issuer { order ? Spree::Invoice.issuer_for(order) : store.default_business_entity }
     kind { 'invoice' }
     source { 'uploaded' }
     sequence(:number) { |n| "INV-2026-#{n.to_s.rjust(4, '0')}" }

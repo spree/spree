@@ -111,7 +111,9 @@ See `docs/plans/6.1-invoices-and-receipts.md`.
 
 - Every invoice, receipt and credit note is a `Spree::Invoice`, uploaded or generated — never an `OrderDocument` row or a loose attachment. Anonymization and seller deletion leave invoices untouched.
 - Invoices are never edited: corrections are credit notes, and an upload may be deleted only until it is sent.
-- An order, payment or other `HasNumber` value is never an invoice number. Numbering series, snapshots and PDF generation are Enterprise (`ee/docs/plans/invoice-generation.md`); core's model works without them.
+- An order, payment or other `HasNumber` value is never an invoice number. A generated number comes from `Spree::InvoiceSequence`, drawn inside the transaction that saves the invoice, never from `spree_number_sequences`.
+- The store's legal identity is a `Spree::BusinessEntity`, read through `Spree::Invoice.issuer_for(order)`; never add legal name or tax columns to the store. Core generates only for orders a business entity invoices, never in a seller's name.
+- A renderer takes a `Spree::Invoices::Document` of plain values, never records, and is replaced through `Spree::Dependencies.invoice_renderer`.
 
 ## Emails (Liquid + MJML)
 

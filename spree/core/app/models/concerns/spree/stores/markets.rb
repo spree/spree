@@ -11,6 +11,21 @@ module Spree
         validates_with Spree::LocaleCodesValidator, attributes: %i[default_locale supported_locales]
 
         after_create :ensure_default_market
+
+        # The companies the store sells as (docs/plans/6.1-invoices-and-receipts.md).
+        has_many :business_entities, class_name: 'Spree::BusinessEntity', dependent: :destroy, inverse_of: :store
+        has_one :default_business_entity, -> { default }, class_name: 'Spree::BusinessEntity', dependent: nil, inverse_of: :store
+
+        after_create :ensure_default_business_entity
+
+        # Every store owns a default business entity, named after it until the
+        # merchant enters the legal name: invoices need an issuer. A store from
+        # before 6.1 gets its own the first time it is asked for.
+        #
+        # @return [Spree::BusinessEntity, nil]
+        def default_business_entity
+          super || (ensure_default_business_entity if persisted?)
+        end
       end
 
       # Returns the default country, derived from the default market
@@ -131,6 +146,12 @@ module Spree
       end
 
       private
+
+      def ensure_default_business_entity
+        entity = business_entities.default.first
+        entity ||= Spree::Events.disable { business_entities.create!(name: name, default: true) }
+        association(:default_business_entity).target = entity
+      end
 
       # Every store owns a default market — Cart and Order require one.
       # Resolution order: the country given at creation, the stored default,

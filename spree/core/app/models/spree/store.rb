@@ -80,6 +80,10 @@ module Spree
     # the second off.
     preference :invoice_request_window_days, :integer, default: 90
     preference :send_invoice_email, :boolean, default: true
+    # Issues a receipt or an invoice when an order is paid, the invoice a
+    # buyer asks for, and a credit note on a refund. Off by default: a store
+    # fills in its business entity's legal details first.
+    preference :auto_issue_invoices, :boolean, default: false
     # Marketplace preferences
     #
     # VAT on the commission itself, as a fraction, when neither the rate nor
@@ -235,7 +239,7 @@ module Spree
                         :limit_digital_download_days, :digital_asset_authorized_days, :gift_card_default_validity_days,
                         :send_consumer_transactional_emails, :email_accent_color, :email_background_color,
                         :email_card_color, :email_text_color, :email_heading_color, :email_font,
-                        :invoice_request_window_days, :send_invoice_email
+                        :invoice_request_window_days, :send_invoice_email, :auto_issue_invoices
 
     #
     # Associations

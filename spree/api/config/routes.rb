@@ -487,6 +487,8 @@ Spree::Core::Engine.add_routes do
 
         # Markets
         resources :markets
+        # The companies the store sells as, printed on its invoices.
+        resources :business_entities
 
         # Inventory
         resources :stock_locations
@@ -915,7 +917,9 @@ Spree::Core::Engine.add_routes do
             end
           end
           resource :store_credits, controller: 'orders/store_credits', only: [:create, :destroy]
-          resources :invoices, controller: 'orders/invoices', only: [:index, :create]
+          resources :invoices, controller: 'orders/invoices', only: [:index, :create] do
+            post :generate, on: :collection
+          end
           resources :invoice_requests, controller: 'orders/invoice_requests', only: [:index]
           resources :documents, controller: 'orders/documents', only: [:index, :show, :create, :update, :destroy] do
             get :download, on: :member
