@@ -87,6 +87,7 @@ function NewReportPage() {
             navigate({
               to: '/$storeId/reports/$reportId',
               params: { storeId, reportId: report.id },
+              replace: true,
             })
           }}
         />

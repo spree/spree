@@ -13,7 +13,7 @@ import {
   useFormSubmitShortcut,
 } from '@spree/dashboard-ui'
 import { InfoIcon, PackageIcon, PlusIcon } from '@spree/dashboard-ui/icons'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AddLineItemDialog } from '../../../../../components/spree/orders/line-item-dialogs'
@@ -39,6 +39,7 @@ function OrderEditPage() {
   const { t } = useTranslation()
   const { storeId, orderId } = Route.useParams()
   const navigate = useNavigate()
+  const router = useRouter()
   const { data: order, isLoading, error, refetch } = useOrder(orderId)
   const [addingItem, setAddingItem] = useState(false)
   const editor = useOrderItemsEditor(order)
@@ -49,7 +50,11 @@ function OrderEditPage() {
     // Editing is a detour from the order, not a place to stay: hand the
     // merchant back the view that shows what the edit did.
     if (await editor.save(values)) {
-      navigate({ to: '/$storeId/orders/$orderId', params: { storeId, orderId } })
+      // The edit page is opened from its detail page, so step back to that entry
+      // rather than pushing a second copy: the back button would otherwise land
+      // on this form again (#15389). A deep link has nothing to return to.
+      if (router.history.canGoBack()) return router.history.back()
+      navigate({ to: '/$storeId/orders/$orderId', params: { storeId, orderId }, replace: true })
     }
   }
 

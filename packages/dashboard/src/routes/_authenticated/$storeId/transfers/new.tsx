@@ -48,6 +48,7 @@ function NewStockTransferPage() {
     navigate({
       to: '/$storeId/transfers/$transferId',
       params: { storeId, transferId: transfer.id },
+      replace: true,
     })
   }
 
