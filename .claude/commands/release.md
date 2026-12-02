@@ -381,7 +381,9 @@ in order.
 
    ```bash
    cd spree/mcp   # mcp-publisher publish reads ./server.json
-   mcp-publisher login github --token <token>
+   read -rs MCP_TOKEN   # paste the token: not echoed, not saved in shell history
+   mcp-publisher login github --token "$MCP_TOKEN"
+   unset MCP_TOKEN
    mcp-publisher publish
    curl -s https://registry.modelcontextprotocol.io/v0.1/servers/io.github.spree%2Fecommerce-b2b-marketplace/versions/latest | jq -r .server.version
    ```
