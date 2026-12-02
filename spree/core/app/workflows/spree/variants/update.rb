@@ -19,6 +19,7 @@ module Spree
 
         step :assign_attributes
         step :refuse_review_status_write
+        step :draft_reassigned_offer
         run_hooks :validate
 
         ApplicationRecord.transaction do
@@ -63,6 +64,12 @@ module Spree
         return unless variant.offer? || variant.status_was.in?(Spree::Variant::REVIEW_STATUSES)
 
         reject!(:status_decided_by_review, message: I18n.t('activerecord.errors.models.spree/variant.attributes.base.status_decided_by_review'))
+      end
+
+      # Handing an on-sale row to a seller makes it a new offer, so it starts
+      # as a draft like one created that way rather than skipping review.
+      def draft_reassigned_offer
+        variant.status = 'draft' if variant.active? && variant.seller_id_changed? && variant.offer?
       end
 
       def save_variant
