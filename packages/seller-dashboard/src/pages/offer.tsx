@@ -76,9 +76,18 @@ const OFFER_FIELDS = [
   'delivery_profile_id',
 ] as const
 
-/** Copies the plain fields across, turning every empty value into `undefined`. */
-function pickOfferFields(source: Record<string, unknown>): Record<string, unknown> {
-  return Object.fromEntries(OFFER_FIELDS.map((field) => [field, source[field] ?? undefined]))
+/**
+ * Copies the plain fields across. Loading turns every empty value into
+ * `undefined` so the form starts blank; saving keeps an explicit `null`,
+ * which is how a cleared field (an inherited delivery profile) reaches the API.
+ */
+function pickOfferFields(
+  source: Record<string, unknown>,
+  { keepNull = false }: { keepNull?: boolean } = {},
+): Record<string, unknown> {
+  return Object.fromEntries(
+    OFFER_FIELDS.map((field) => [field, keepNull ? source[field] : (source[field] ?? undefined)]),
+  )
 }
 
 /** Everything the offer form edits, in one request. */
@@ -123,7 +132,12 @@ export function OfferPage({ mode }: { mode: 'new' | 'edit' }) {
   // On a new offer the product comes from the picker; on an existing one it
   // is whatever the offer already sits on.
   const masterProductId = offer?.product_id ?? search.product
-  const { data: master } = useQuery({
+  const {
+    data: master,
+    isLoading: masterLoading,
+    isError: masterError,
+    refetch: refetchMaster,
+  } = useQuery({
     queryKey: ['seller', sellerId, 'master-product', masterProductId],
     // Dotted: a bare `option_types` expand hands the child serializer an
     // empty expand list, so its own `option_values` association never fires
@@ -133,7 +147,12 @@ export function OfferPage({ mode }: { mode: 'new' | 'edit' }) {
     enabled: !!masterProductId,
   })
 
-  const { data: profile } = useQuery({
+  const {
+    data: profile,
+    isLoading: profileLoading,
+    isError: profileError,
+    refetch: refetchProfile,
+  } = useQuery({
     queryKey: ['seller', sellerId, 'profile'],
     queryFn: () => sellerClient().profile.get(),
   })
@@ -214,7 +233,7 @@ export function OfferPage({ mode }: { mode: 'new' | 'edit' }) {
     mutationFn: (values: OfferFormValues) => {
       const row = values.variants[0]
       const payload: OfferCreateParams = {
-        ...pickOfferFields(row),
+        ...pickOfferFields(row, { keepNull: true }),
         track_inventory: row.track_inventory,
         preorderable: row.preorderable,
         options: (row.options ?? []).filter((option) => option.value),
@@ -280,6 +299,19 @@ export function OfferPage({ mode }: { mode: 'new' | 'edit' }) {
   if (mode === 'edit' && !offer) return <CenteredMessage>{t('offers.not_found')}</CenteredMessage>
   if (mode === 'new' && !masterProductId)
     return <CenteredMessage>{t('offers.pick_a_product_first')}</CenteredMessage>
+  // The option and price rows are seeded from these. A form shown without
+  // them would save `prices: []`, which replaces every price the offer has.
+  if (masterLoading || profileLoading)
+    return <CenteredMessage>{t('common.loading')}</CenteredMessage>
+  if (masterError || profileError)
+    return (
+      <RetryableError
+        onRetry={() => {
+          void refetchMaster()
+          void refetchProfile()
+        }}
+      />
+    )
 
   const axes = master?.option_types ?? []
 
