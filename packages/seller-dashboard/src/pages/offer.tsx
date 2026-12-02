@@ -91,7 +91,10 @@ function pickOfferFields(
 }
 
 /** Everything the offer form edits, in one request. */
-const OFFER_EXPAND = 'prices,stock_levels,product,submission,option_values'
+// The product comes with its option types and values, so an offer stays editable after the
+// operator closes its product to sellers and the catalog endpoint stops returning it.
+const OFFER_EXPAND =
+  'prices,stock_levels,product.option_types.option_values,submission,option_values'
 
 /**
  * One offer, listed or edited.
@@ -133,7 +136,7 @@ export function OfferPage({ mode }: { mode: 'new' | 'edit' }) {
   // is whatever the offer already sits on.
   const masterProductId = offer?.product_id ?? search.product
   const {
-    data: master,
+    data: catalogProduct,
     isLoading: masterLoading,
     isError: masterError,
     refetch: refetchMaster,
@@ -144,8 +147,11 @@ export function OfferPage({ mode }: { mode: 'new' | 'edit' }) {
     // and every axis renders an empty picker.
     queryFn: () =>
       sellerClient().masterProducts.get(masterProductId as string, 'option_types.option_values'),
-    enabled: !!masterProductId,
+    // A new offer only: an existing one reads its product from the offer,
+    // which a closed product does not hide.
+    enabled: mode === 'new' && !!masterProductId,
   })
+  const master = mode === 'edit' ? offer?.product : catalogProduct
 
   const {
     data: profile,
