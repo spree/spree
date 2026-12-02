@@ -257,6 +257,46 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
     end
   end
 
+  describe '#remove_payment_source' do
+    let(:customer) { create(:customer) }
+    let(:card) do
+      create(:credit_card, payment_method: gateway, customer: customer, gateway_customer_profile_id: "customer_#{customer.id}",
+                           gateway_payment_profile_id: 'TOKEN0000000001')
+    end
+    let(:stored_url) do
+      "#{AdyenHelpers::CHECKOUT_URL}/storedPaymentMethods/TOKEN0000000001?merchantAccount=#{gateway.preferred_merchant_account}" \
+        "&shopperReference=customer_#{customer.id}"
+    end
+
+    it 'deletes the card from what Adyen stores for the shopper' do
+      stub = stub_request(:delete, stored_url).to_return(status: 204)
+
+      gateway.remove_payment_source(card)
+
+      expect(stub).to have_been_requested
+    end
+
+    it 'counts a card Adyen no longer holds as deleted' do
+      stub_request(:delete, stored_url).
+        to_return(adyen_json({ 'status' => 422, 'errorCode' => '803', 'message' => 'PaymentDetail not found' }, status: 422))
+
+      expect { gateway.remove_payment_source(card) }.not_to raise_error
+    end
+
+    it "raises Adyen's other refusals, so the job asks again" do
+      stub_request(:delete, stored_url).
+        to_return(adyen_json({ 'status' => 422, 'errorCode' => '000', 'message' => 'Unknown' }, status: 422))
+
+      expect { gateway.remove_payment_source(card) }.to raise_error(Spree::Core::GatewayError, /Unknown/)
+    end
+
+    it 'asks nothing for a card Adyen never stored' do
+      card.update_columns(gateway_customer_profile_id: nil)
+
+      expect { gateway.remove_payment_source(card) }.not_to raise_error
+    end
+  end
+
   describe '#authorize' do
     it 'answers with the session id and makes no call' do
       response = gateway.authorize(money, nil, payment_prefixed_id: payment.prefixed_id)

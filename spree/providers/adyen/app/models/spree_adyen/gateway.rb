@@ -194,6 +194,23 @@ module SpreeAdyen
       !payment.completed?
     end
 
+    # Deletes a card the customer removed in Spree from what Adyen stores for
+    # them, so Drop-in stops offering it. A card Adyen no longer holds counts
+    # as deleted.
+    #
+    # @param source [Spree::CreditCard] the removed card
+    def remove_payment_source(source)
+      return unless source.is_a?(Spree::CreditCard)
+      return if source.gateway_payment_profile_id.blank? || source.gateway_customer_profile_id.blank?
+
+      query = { shopperReference: source.gateway_customer_profile_id, merchantAccount: preferred_merchant_account }
+      adyen_call(:delete_stored_payment_method) do |client|
+        client.checkout.recurring_api.delete_token_for_stored_payment_details(source.gateway_payment_profile_id, query_params: query)
+      end
+    rescue StoredPaymentMethodMissing
+      nil
+    end
+
     # What is wrong with the credential, in words the operator can act on, or
     # nil when it reaches the merchant account with the roles the gem needs.
     #
@@ -221,6 +238,9 @@ module SpreeAdyen
     class CredentialRejected < Spree::Core::GatewayError; end
     # The API key lacks a role a call needs.
     class RoleMissing < Spree::Core::GatewayError; end
+    # Adyen holds no stored payment method by that id for the shopper.
+    class StoredPaymentMethodMissing < Spree::Core::GatewayError; end
+    STORED_PAYMENT_METHOD_MISSING = '803'.freeze
 
     # Calls Adyen through the library, retrying a timeout or a 5xx with the same
     # idempotency key. Logs status lines only: bodies carry names, emails and
@@ -305,6 +325,8 @@ module SpreeAdyen
       message = body['message'].presence || body['detail'].presence || error.msg.to_s
       code = body['errorCode'].presence
       text = I18n.t('spree.adyen.errors.refused', message: [message, code && "(#{code})"].compact.join(' '))
+
+      return StoredPaymentMethodMissing.new(text) if code == STORED_PAYMENT_METHOD_MISSING
 
       case error
       when Adyen::AuthenticationError then CredentialRejected.new(text)
