@@ -130,6 +130,10 @@ module Spree
           puts 'link printed by the seed (reprint it with: bin/rails spree:setup:token).'
         end
         puts ' '
+        puts 'Store API: /api/v3/store   Admin API: /api/v3/admin'
+        puts 'Admin dashboard: /dashboard' if defined?(Spree::Dashboard)
+        puts 'Docs: https://spreecommerce.org/docs'
+        puts ' '
         puts 'Enjoy!'
       end
     end
