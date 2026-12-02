@@ -70,6 +70,12 @@ interface PageParams {
   expand?: string[]
   /** Fields to include in response, e.g. ['name', 'slug', 'price']. Omit to return all fields. 'id' is always included. */
   fields?: string[]
+  /** @deprecated Not a param in Spree 6. Use `limit`. */
+  per_page?: never
+  /** @deprecated Not a param in Spree 6. Use `expand`, an array: `expand: ['variants', 'media']`. */
+  include?: never
+  /** @deprecated Not a param in Spree 6. Use `expand`, an array: `expand: ['variants', 'media']`. */
+  includes?: never
 }
 
 /**
