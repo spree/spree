@@ -32460,6 +32460,7 @@ paths:
                       id: variant_UkLWZg9DAJ
                       product_id: prod_UkLWZg9DAJ
                       sku: SKU-117
+                      barcode:
                       options_text: ''
                       track_inventory: true
                       media_count: 0
@@ -32496,7 +32497,6 @@ paths:
                       metadata: {}
                       position: 1
                       cost_currency: USD
-                      barcode:
                       backorder_limit:
                       hs_code:
                       country_of_origin:
@@ -61987,6 +61987,7 @@ paths:
                 - id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
                   sku: SKU-321
+                  barcode:
                   options_text: ''
                   track_inventory: true
                   media_count: 0
@@ -62023,7 +62024,6 @@ paths:
                   metadata: {}
                   position: 1
                   cost_currency: USD
-                  barcode:
                   backorder_limit:
                   hs_code:
                   country_of_origin:
@@ -62046,6 +62046,7 @@ paths:
                 - id: variant_gbHJdmfrXB
                   product_id: prod_UkLWZg9DAJ
                   sku: SKU-322
+                  barcode:
                   options_text: 'Size: S'
                   track_inventory: true
                   media_count: 0
@@ -62094,7 +62095,6 @@ paths:
                   metadata: {}
                   position: 2
                   cost_currency: USD
-                  barcode:
                   backorder_limit:
                   hs_code:
                   country_of_origin:
@@ -62206,6 +62206,7 @@ paths:
                 id: variant_EfhxLZ9ck8
                 product_id: prod_UkLWZg9DAJ
                 sku: NEW-SKU-001
+                barcode:
                 options_text: 'Size: XL'
                 track_inventory: true
                 media_count: 0
@@ -62254,7 +62255,6 @@ paths:
                 metadata: {}
                 position: 3
                 cost_currency: USD
-                barcode:
                 backorder_limit:
                 hs_code:
                 country_of_origin:
@@ -62377,6 +62377,7 @@ paths:
                 id: variant_gbHJdmfrXB
                 product_id: prod_UkLWZg9DAJ
                 sku: SKU-328
+                barcode:
                 options_text: 'Size: S'
                 track_inventory: true
                 media_count: 0
@@ -62425,7 +62426,6 @@ paths:
                 metadata: {}
                 position: 2
                 cost_currency: USD
-                barcode:
                 backorder_limit:
                 hs_code:
                 country_of_origin:
@@ -62521,6 +62521,7 @@ paths:
                 id: variant_gbHJdmfrXB
                 product_id: prod_UkLWZg9DAJ
                 sku: UPDATED-SKU
+                barcode:
                 options_text: 'Size: S'
                 track_inventory: true
                 media_count: 0
@@ -62569,7 +62570,6 @@ paths:
                 metadata: {}
                 position: 2
                 cost_currency: USD
-                barcode:
                 backorder_limit:
                 hs_code:
                 country_of_origin:
@@ -62885,6 +62885,7 @@ paths:
                 - id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
                   sku: SKU-335
+                  barcode:
                   options_text: ''
                   track_inventory: true
                   media_count: 0
@@ -62921,7 +62922,6 @@ paths:
                   metadata: {}
                   position: 1
                   cost_currency: USD
-                  barcode:
                   backorder_limit:
                   hs_code:
                   country_of_origin:
@@ -62944,6 +62944,7 @@ paths:
                 - id: variant_gbHJdmfrXB
                   product_id: prod_UkLWZg9DAJ
                   sku: SKU-336
+                  barcode:
                   options_text: 'Size: S'
                   track_inventory: true
                   media_count: 0
@@ -62992,7 +62993,6 @@ paths:
                   metadata: {}
                   position: 2
                   cost_currency: USD
-                  barcode:
                   backorder_limit:
                   hs_code:
                   country_of_origin:
@@ -86588,6 +86588,9 @@ components:
         sku:
           type: string
           nullable: true
+        barcode:
+          type: string
+          nullable: true
         options_text:
           type: string
         track_inventory:
@@ -86872,9 +86875,6 @@ components:
           - ZWL
           - ZWN
           - ZWR
-        barcode:
-          type: string
-          nullable: true
         backorder_limit:
           type: number
           nullable: true
@@ -87180,6 +87180,7 @@ components:
       - id
       - product_id
       - sku
+      - barcode
       - options_text
       - track_inventory
       - media_count
@@ -87207,7 +87208,6 @@ components:
       - metadata
       - position
       - cost_currency
-      - barcode
       - backorder_limit
       - hs_code
       - country_of_origin

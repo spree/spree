@@ -21,7 +21,6 @@ module Spree
           typelize position: :number,
                    cost_price: [:string, nullable: true],
                    cost_currency: [:string, nullable: true, enum: Spree::Money::Rounding::CURRENCY_CODES, enum_type_name: 'CurrencyCode'],
-                   barcode: [:string, nullable: true],
                    available_stock: [:number, nullable: true],
                    total_on_hand: [:number, nullable: true],
                    preorderable: :boolean,
@@ -35,7 +34,7 @@ module Spree
                    metadata: 'Record<string, unknown>'
 
           attributes :metadata, :position, :cost_currency,
-                     :barcode, :backorder_limit,
+                     :backorder_limit,
                      :hs_code, :country_of_origin, :customs_description,
                      preorder_ships_at: :iso8601,
                      created_at: :iso8601, updated_at: :iso8601

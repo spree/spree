@@ -4,7 +4,7 @@ module Spree
       # Store API Variant Serializer
       # Customer-facing variant data with limited fields
       class VariantSerializer < BaseSerializer
-        typelize product_id: :string, sku: [:string, nullable: true],
+        typelize product_id: :string, sku: [:string, nullable: true], barcode: [:string, nullable: true],
                  options_text: :string, track_inventory: :boolean, media_count: :number,
                  thumbnail_url: [:string, nullable: true],
                  purchasable: :boolean, in_stock: :boolean, backorderable: :boolean, preorder: :boolean,
@@ -19,7 +19,7 @@ module Spree
 
         prefixed_id_attributes :product
 
-        attributes :sku, :options_text, :track_inventory, :media_count
+        attributes :sku, :barcode, :options_text, :track_inventory, :media_count
 
         # Customer-facing "ships by" promise — only while the variant is a
         # pre-order (nil otherwise, even if a stale date lingers on the column).

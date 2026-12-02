@@ -13949,6 +13949,7 @@ paths:
                   id: variant_gbHJdmfrXB
                   product_id: prod_gbHJdmfrXB
                   sku: SKU-603
+                  barcode:
                   options_text: ''
                   track_inventory: true
                   media_count: 0
@@ -14036,6 +14037,7 @@ paths:
                   id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
                   sku: SKU-604
+                  barcode:
                   options_text: ''
                   track_inventory: true
                   media_count: 0
@@ -24048,6 +24050,9 @@ components:
         sku:
           type: string
           nullable: true
+        barcode:
+          type: string
+          nullable: true
         options_text:
           type: string
         track_inventory:
@@ -24145,6 +24150,7 @@ components:
       - id
       - product_id
       - sku
+      - barcode
       - options_text
       - track_inventory
       - media_count
