@@ -115,6 +115,31 @@ RSpec.describe Spree::PriceList, 'membership events', events: true do
       expect(catalog.reload.product_ids).to eq([product.id])
     end
 
+    it 'carries it into the assortment even with nothing listening' do
+      catalog
+
+      events = published('catalog_product.created') do
+        Spree::Events.disable { price_list.add_products([product.id]) }
+      end
+
+      expect(catalog.reload.product_ids).to eq([product.id])
+      expect(events).to be_empty
+    end
+
+    it 'carries it into the assortment when the price writer is muted' do
+      catalog
+
+      events = published('catalog_product.created') do
+        Spree::Events.disable do
+          Spree::Prices::BulkUpsert.call(rows: [{ variant_id: product.default_variant.id, currency: 'USD',
+                                                  price_list_id: price_list.id, amount: 5 }])
+        end
+      end
+
+      expect(catalog.reload.product_ids).to eq([product.id])
+      expect(events).to be_empty
+    end
+
     it 'carries a product the price writer adds into the assortment' do
       catalog
 

@@ -98,12 +98,10 @@ module Spree
       private
 
       def write_and_announce(base_rows, override_rows, upsert_rows, clear_rows, affected_keys)
-        announcing = Spree::Events.enabled?
-
         Spree::Price.transaction do
-          products_before = current_products(affected_keys) if announcing
+          products_before = current_products(affected_keys)
           write_rows(base_rows, override_rows, upsert_rows, clear_rows, affected_keys)
-          register_new_products(products_before) if announcing
+          register_new_products(products_before)
         end
       end
 

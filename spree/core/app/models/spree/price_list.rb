@@ -363,9 +363,7 @@ module Spree
       end
 
       return if prices_to_insert.empty?
-      # Nothing to compare against with no one listening, so no reason to pay
-      # for the lock the comparison needs.
-      return write_placeholders(prices_to_insert) unless Spree::Events.enabled?
+      return write_placeholders(prices_to_insert) if catalog.nil? && !Spree::Events.enabled?
 
       with_lock do
         product_ids_before = products.where(id: product_ids).ids
