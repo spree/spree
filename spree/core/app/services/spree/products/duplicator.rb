@@ -98,10 +98,10 @@ module Spree
 
         store_product_ids = Product.with_deleted.where(store_id: variant.store_id).select(:id)
         # Matched the way the SKU uniqueness check compares, without regard
-        # to case, and within the same seller scope it reads, so the name taken
-        # from the latest match is one this seller may use.
+        # to case, and within the seller scope the copy will have. A copy drops
+        # an offer's seller, so that is the product's seller, not the source's.
         sku_pattern = Variant.arel_table[:sku].matches("%#{Variant.sanitize_sql_like(variant.sku)}", '\\', false)
-        latest_match = Variant.with_deleted.for_seller(variant.resolved_seller_id).
+        latest_match = Variant.with_deleted.for_seller(variant.product.seller_id).
                        where(product_id: store_product_ids).where(sku_pattern).order(:created_at, :id).last
 
         "COPY OF #{(latest_match || variant).sku}"

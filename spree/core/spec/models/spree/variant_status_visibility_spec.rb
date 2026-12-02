@@ -59,6 +59,16 @@ RSpec.describe 'variant status and shopper-facing visibility' do
     end
   end
 
+  # A pre-order sells before the product's publication date by design.
+  it 'keeps a pre-order purchasable before its product is published' do
+    product = create(:product, store: store, status: 'active', available_on: 1.day.from_now)
+    variant = product.default_variant
+    variant.update!(preorderable: true, track_inventory: true)
+    variant.set_stock(0, false, store.stock_locations.first)
+
+    expect(variant.reload).to be_purchasable
+  end
+
   describe 'the product rollups' do
     # Both routes, because they are different code: the association narrows in
     # SQL, and `visible_variants` answers from the preloaded array so a
@@ -177,13 +187,21 @@ RSpec.describe 'variant status and shopper-facing visibility' do
       offer.option_values << large
       master.option_types << size
 
-      expect(Spree::Product.with_option_value_ids(large.id)).not_to include(master)
+      expect(Spree::Product.with_option_value_ids(large.id, variants: Spree::Variant.for_option_filters('USD'))).not_to include(master)
     end
 
     it 'matches once the offer is approved' do
       offer.option_values << large
       master.option_types << size
       offer.update!(status: 'active')
+
+      expect(Spree::Product.with_option_value_ids(large.id, variants: Spree::Variant.for_option_filters('USD'))).to include(master)
+    end
+
+    # The operator sees every seller's rows, so their filter does too.
+    it "matches through an offer awaiting review on the operator's filter" do
+      offer.option_values << large
+      master.option_types << size
 
       expect(Spree::Product.with_option_value_ids(large.id)).to include(master)
     end
@@ -221,6 +239,14 @@ RSpec.describe 'variant status and shopper-facing visibility' do
     it 'counts only the variants on sale' do
       expect { offer.update!(status: 'active') }.to change { master.reload.variant_count }.by(1)
       expect { offer.update!(status: 'archived') }.to change { master.reload.variant_count }.by(-1)
+    end
+
+    it 'answers the variant picker the same whether or not the variants are loaded' do
+      single = create(:product, store: store, seller: nil, status: 'active')
+      create(:variant, product: single, seller: seller, status: 'draft')
+
+      expect(single.reload.has_multiple_variants?).to be(false)
+      expect(Spree::Product.includes(:variants).find(single.id).has_multiple_variants?).to be(false)
     end
 
     it 'does not count an offer created awaiting review' do

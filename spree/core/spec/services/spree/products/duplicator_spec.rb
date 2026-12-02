@@ -313,6 +313,19 @@ RSpec.describe Spree::Products::Duplicator do
         expect(cloned.status).to eq('active')
       end
 
+      # The copy is first-party, so its name must not clash with an earlier
+      # first-party copy of the same offer.
+      it 'names a second copy apart from the first' do
+        offer.update!(sku: 'OFFER-A')
+
+        first = described_class.call(product: product.reload)
+        second = described_class.call(product: product.reload)
+
+        expect(first).to be_success
+        expect(second).to be_success
+        expect(second.value.variants.map(&:sku)).to include('COPY OF COPY OF OFFER-A')
+      end
+
       it 'leaves the original offer alone' do
         described_class.call(product: product.reload)
 

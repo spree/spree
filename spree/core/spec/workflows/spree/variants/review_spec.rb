@@ -65,6 +65,14 @@ RSpec.describe 'Spree::Variants review workflows' do
 
     # The buy box ranks on price and would drop a priceless row, so the
     # marketplace would be reviewing something nobody could buy.
+    it 'refuses a first-party variant' do
+      first_party = create(:variant, product: master, status: 'draft').tap { |variant| variant.set_price('USD', 10) }
+
+      expect(Spree.variant_propose_workflow.call(variant: first_party)).not_to be_success
+      expect(first_party.reload).to be_draft
+      expect(first_party.submissions).to be_empty
+    end
+
     it 'refuses an offer with no price' do
       unpriced = create(:variant, product: master, seller: seller, status: 'draft')
       unpriced.prices.destroy_all
@@ -192,6 +200,17 @@ RSpec.describe 'Spree::Variants review workflows' do
 
       expect(offer.reload).to be_draft
       expect(offer.latest_submission).to be_withdrawn
+    end
+
+    # The controller preloads submissions; a list read before the proposal
+    # committed must not leave its row pending.
+    it 'withdraws the open submission when the preloaded list predates it' do
+      Spree.variant_draft_workflow.call(variant: offer)
+      stale = Spree::Variant.includes(:submissions).find(offer.id)
+      Spree.variant_propose_workflow.call(variant: Spree::Variant.find(offer.id))
+
+      expect(Spree.variant_draft_workflow.call(variant: stale)).to be_success
+      expect(Spree::ProductSubmission.where(variant_id: offer.id).pending).to be_empty
     end
 
     it 'withdraws the open submission when the seller archives the offer' do

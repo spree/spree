@@ -37,8 +37,10 @@ module Spree
       # Taking an offer back before the marketplace ruled on it settles the
       # open row, so `pending` never means "abandoned". Only an open row: a
       # rejected offer has already been decided.
+      # Asked of the database: a caller that preloaded `submissions` may hold
+      # a list from before a concurrent proposal.
       def withdraw_submission
-        return unless variant.latest_submission&.pending?
+        return unless variant.submissions.latest_first.first&.pending?
 
         Spree::ProductSubmissions::Close.call(product: variant.product, variant: variant, status: 'withdrawn')
       end

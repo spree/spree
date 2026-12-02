@@ -691,7 +691,9 @@ module Spree
     # Uses the variant_count counter cache for performance.
     # @return [Boolean]
     def has_multiple_variants?
-      return variants.size > 1 if variants.loaded?
+      # The listed rows, as the counter counts them, so preloading never
+      # changes the answer.
+      return visible_variants.size > 1 if variants.loaded?
 
       variant_count > 1
     end

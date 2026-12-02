@@ -24,6 +24,7 @@ module Spree
 
         ApplicationRecord.transaction do
           step :save_variant
+          step :withdraw_reassigned_review
           step :apply_nested_attributes
           run_hooks :after_update
         end
@@ -66,10 +67,21 @@ module Spree
         reject!(:status_decided_by_review, message: I18n.t('activerecord.errors.models.spree/variant.attributes.base.status_decided_by_review'))
       end
 
-      # Handing an on-sale row to a seller makes it a new offer, so it starts
-      # as a draft like one created that way rather than skipping review.
+      # Handing a row to a seller makes it a new offer, so it starts over as a
+      # draft like one created that way: it neither stays on sale unreviewed
+      # nor inherits the previous seller's review.
       def draft_reassigned_offer
-        variant.status = 'draft' if variant.active? && variant.seller_id_changed? && variant.offer?
+        return unless variant.seller_id_changed? && variant.offer?
+
+        @reassigned_in_review = variant.status_was == 'proposed'
+        variant.status = 'draft'
+      end
+
+      # The previous seller's open review is settled rather than left pending.
+      def withdraw_reassigned_review
+        return unless @reassigned_in_review
+
+        Spree::ProductSubmissions::Close.call(product: variant.product, variant: variant, status: 'withdrawn')
       end
 
       def save_variant

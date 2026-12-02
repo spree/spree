@@ -44,7 +44,6 @@ module Spree
     # winner to insertion order.
     scope :latest_first, -> { order(created_at: :desc, id: :desc) }
 
-
     self.whitelisted_ransackable_attributes = %w[status reviewed_at created_at]
 
     # A row built through `variant.submissions` names only the variant, and

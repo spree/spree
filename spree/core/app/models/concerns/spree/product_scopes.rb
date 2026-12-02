@@ -53,7 +53,8 @@ module Spree
       # when combined with other scopes (e.g., price sorting) that also join
       # spree_variants through associations which generate aliases.
       def self.join_variants_and_stock_levels
-        joins("INNER JOIN #{Variant.table_name} ON #{Variant.table_name}.deleted_at IS NULL AND #{Variant.table_name}.status = 'active' AND #{Variant.table_name}.product_id = #{Product.table_name}.id").
+        joins("INNER JOIN #{Variant.table_name} ON #{Variant.table_name}.deleted_at IS NULL " \
+              "AND #{Variant.table_name}.status = 'active' AND #{Variant.table_name}.product_id = #{Product.table_name}.id").
           joins("LEFT OUTER JOIN #{StockLevel.table_name} ON #{StockLevel.table_name}.deleted_at IS NULL AND #{StockLevel.table_name}.variant_id = #{Variant.table_name}.id")
       end
       private_class_method :join_variants_and_stock_levels
@@ -212,11 +213,12 @@ module Spree
         grouped = OptionValue.where(id: actual_ids).group_by(&:option_type_id)
         return none if grouped.empty?
 
-        # Active rows only, matching what the search providers index and what
-        # the Store API serializes: a filter must not surface a product
-        # through a seller's offer nobody has approved yet
+        # A shopper's filter counts listed rows only, matching what the search
+        # providers index and what the Store API serializes, so it never
+        # surfaces a product through an offer nobody has approved
         # (docs/plans/6.0-seller-master-catalog-listings.md, Decision 3).
-        matching_product_ids = (variants || Variant).where(deleted_at: nil).listed.
+        candidates = variants ? variants.listed : Variant
+        matching_product_ids = candidates.where(deleted_at: nil).
                                joins(option_value_variants: :option_value).
                                where(OptionValue.table_name => { id: actual_ids }).
                                group(Variant.arel_table[:id]).

@@ -16,6 +16,10 @@ module Spree
       def perform(variant:, submitted_by: nil)
         super
 
+        # Review is for a seller's offer; a first-party row's status is the
+        # operator's own, as Draft and Archive also hold.
+        reject!(:not_an_offer, message: I18n.t('activerecord.errors.models.spree/variant.attributes.base.not_an_offer')) unless variant.offer?
+
         # Only a row being worked on can be submitted. An offer already in
         # review, on sale or taken down has nothing to ask for.
         unless variant.draft? || variant.rejected?

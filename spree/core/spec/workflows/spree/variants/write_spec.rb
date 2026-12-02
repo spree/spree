@@ -79,6 +79,19 @@ RSpec.describe 'Spree::Variants write workflows' do
       expect(row).to be_draft
     end
 
+    it "restarts an offer in review that changes seller, withdrawing the previous seller's review" do
+      master = create(:product, store: store, seller: nil)
+      offer = create(:variant, product: master, seller: create(:seller, :approved, store: store), status: 'draft')
+      offer.set_price('USD', 10)
+      Spree.variant_propose_workflow.call(variant: offer)
+
+      result = described_class.call(variant: offer.reload, attributes: { seller_id: create(:seller, :approved, store: store).id })
+
+      expect(result).to be_success
+      expect(offer.reload).to be_draft
+      expect(offer.latest_submission).to be_withdrawn
+    end
+
     it 'updates plain attributes' do
       result = described_class.call(variant: variant, attributes: { sku: 'CHANGED' })
 

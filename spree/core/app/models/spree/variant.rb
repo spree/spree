@@ -1089,9 +1089,12 @@ module Spree
     # product rollups, the exchange workflow) already meant the narrower
     # question (docs/plans/6.0-seller-master-catalog-listings.md, Decision 3).
     #
+    # A pre-order is the exception: it is sold before the product's publication
+    # date by design, and `preorder?` applies the same status test.
+    #
     # @return [Boolean]
     def purchasable?
-      available? && (in_stock? || oversellable_now?)
+      (available? || preorder?) && (in_stock? || oversellable_now?)
     end
 
     # Whether a shopper could put this in a cart in the currency. Stock alone
