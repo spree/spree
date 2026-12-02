@@ -8,6 +8,17 @@ require 'spree/api/openapi/schema_helper'
 require 'spree/api/openapi/filter_documentation'
 require 'spree/api/testing_support/openapi'
 
+# Local development first, then the installation's own domain.
+openapi_servers = [
+  { url: 'http://{defaultHost}', variables: { defaultHost: { default: 'localhost:3000' } } },
+  {
+    url: 'https://{store_domain}',
+    variables: {
+      store_domain: { default: 'store.example.com', description: 'The domain your Spree API is served from' }
+    }
+  }
+]
+
 RSpec.configure do |config|
   # Output to the main spree docs directory at /docs/api-reference/
   config.openapi_root = Rails.root.join('../../../../docs').to_s
@@ -26,9 +37,11 @@ RSpec.configure do |config|
         description: <<~DESC,
           Spree Store API v3 - Customer-facing storefront API for building headless commerce experiences.
 
+          This file describes version 3 of the Store API, as served by Spree 6.
+
           ## Authentication
 
-          The Store API uses two authentication methods:
+          The Store API uses three authentication methods:
 
           ### API Key (Required)
           All requests must include a publishable API key in the `x-spree-api-key` header.
@@ -36,9 +49,11 @@ RSpec.configure do |config|
           ### JWT Bearer Token (For authenticated customers)
           After login, include the JWT token in the `Authorization: Bearer <token>` header.
 
-          ### Order Token (For guest checkout)
-          When creating an order, a `token` is returned. Include this in the `x-spree-token` header
-          for guest access to that specific order.
+          ### Guest cart token (For guest checkout)
+          Creating a cart as a guest returns a `token`. Send it in the `X-Spree-Token` header to
+          read and change that cart, to complete its checkout and then to read the order it
+          placed. After the guest signs in, associate the cart with their account
+          (`PATCH /api/v3/store/carts/{id}/associate`).
 
           ## Response Format
 
@@ -59,16 +74,8 @@ RSpec.configure do |config|
         version: 'v3'
       },
       paths: {},
-      servers: [
-        {
-          url: 'http://{defaultHost}',
-          variables: {
-            defaultHost: {
-              default: 'localhost:3000'
-            }
-          }
-        }
-      ],
+      servers: openapi_servers,
+      externalDocs: { description: 'Guides and concepts', url: 'https://spreecommerce.org/docs/api-reference/store-api/introduction' },
       tags: [
         { name: 'Authentication', description: 'Customer authentication (login, logout, token refresh)' },
         { name: 'Product Catalog', description: 'Products and categories' },
@@ -114,6 +121,8 @@ RSpec.configure do |config|
         description: <<~DESC,
           Spree Admin API v3 - Administrative API for managing products, orders, and store settings.
 
+          This file describes version 3 of the Admin API, as served by Spree 6.
+
           ## Authentication
 
           The Admin API requires a secret API key passed in the `x-spree-api-key` header.
@@ -146,16 +155,8 @@ RSpec.configure do |config|
         version: 'v3'
       },
       paths: {},
-      servers: [
-        {
-          url: 'http://{defaultHost}',
-          variables: {
-            defaultHost: {
-              default: 'localhost:3000'
-            }
-          }
-        }
-      ],
+      servers: openapi_servers,
+      externalDocs: { description: 'Guides and concepts', url: 'https://spreecommerce.org/docs/api-reference/admin-api/introduction' },
       # Descriptions for the sidebar groups. Order doesn't matter: the
       # rswag:specs:swaggerize task sorts groups alphabetically, Authentication
       # first (Spree::Api::OpenAPI::PathSorter).
@@ -232,6 +233,8 @@ RSpec.configure do |config|
           is what makes cross-seller access impossible by construction rather
           than by rule. Sellers never call the Admin API.
 
+          This file describes version 3 of the Seller API, as served by Spree 6.
+
           ## Authentication
 
           Sign in at `POST /api/v3/seller/auth/login` and send the returned JWT as
@@ -272,16 +275,8 @@ RSpec.configure do |config|
         version: 'v3'
       },
       paths: {},
-      servers: [
-        {
-          url: 'http://{defaultHost}',
-          variables: {
-            defaultHost: {
-              default: 'localhost:3000'
-            }
-          }
-        }
-      ],
+      servers: openapi_servers,
+      externalDocs: { description: 'Guides and concepts', url: 'https://spreecommerce.org/docs/api-reference/seller-api/introduction' },
       # See the Admin API's note above.
       tags: [
         { name: 'Authentication', description: 'Seller sign-in, token refresh, logout, and invitation acceptance' },
@@ -315,6 +310,11 @@ RSpec.configure do |config|
   }
 
   config.openapi_format = :yaml
+
+  # Runs once every operation is collected and before rswag writes the files.
+  config.after(:suite) do
+    config.openapi_specs.each_value { |document| Spree::Api::OpenAPI::OperationIds.fill!(document) }
+  end
 
   config.extend Spree::Api::TestingSupport::AdminOperation, type: :request
   config.extend Spree::Api::TestingSupport::ResponseSchema, type: :request

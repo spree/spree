@@ -74,6 +74,11 @@ module CodeSamplesHelper
 
   EXAMPLE_CACHE = {}
 
+  # The SDK method an operation's example calls, such as
+  # `client.carts.items.create`, so a tool can map an operation to its SDK
+  # method without reading the sample.
+  SDK_CALL_KEY = :'x-spree-sdk-call'
+
   # Appends code samples to the operation's `x-codeSamples`, so several
   # example helpers (Admin SDK, CLI, …) can contribute to the same endpoint
   # without clobbering each other. Order of calls is the order shown in docs.
@@ -103,6 +108,7 @@ module CodeSamplesHelper
         source: "#{SDK_CLIENT_INIT}\n\n#{source}\n"
       }
     )
+    sdk_call(source)
   end
 
   # Mirrors `sdk_example` for the admin SDK — examples live under
@@ -119,6 +125,7 @@ module CodeSamplesHelper
         source: "#{signed_in ? ADMIN_SDK_JWT_CLIENT_INIT : ADMIN_SDK_CLIENT_INIT}\n\n#{source}\n"
       }
     )
+    sdk_call(source)
     # `spree api` signs in with a secret key, which these endpoints refuse.
     admin_cli_example(sdk_body_json(source), sdk_call_has_args(source)) unless signed_in
   end
@@ -139,6 +146,7 @@ module CodeSamplesHelper
         source: "#{SELLER_SDK_CLIENT_INITS.fetch(as)}\n\n#{source}\n"
       }
     )
+    sdk_call(source)
   end
 
   # Emits a `spree api` CLI code sample for the current operation, derived from
@@ -189,6 +197,21 @@ module CodeSamplesHelper
       label: 'Spree CLI',
       source: source
     )
+  end
+
+  # Records the first `await client.<...>(` call of an example, the one every
+  # example makes to the operation it documents. An example that fetches a
+  # file directly reaches the operation through no SDK method, even when it
+  # reads the record first, and one that builds an accessor
+  # (`client.customFields('product', id).list()`) names no single method:
+  # neither records one.
+  def sdk_call(source)
+    return if source.include?('fetch(')
+
+    call = source[/await (client(?:\.\w+)+)\(/, 1]
+    return if call.nil? || source.match?(/await #{Regexp.escape(call)}\([^()]*\)\./)
+
+    metadata[:operation][SDK_CALL_KEY] = call
   end
 
   # The list options `spree api get` has flags of its own for; any other param
