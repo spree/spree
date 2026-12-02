@@ -25,7 +25,8 @@ module Spree
         private
 
         def api_request?(env)
-          env['PATH_INFO']&.start_with?('/api/')
+          # Squeezed as the router squeezes it: `//api/…` is routed here too.
+          env['PATH_INFO'].to_s.squeeze('/').start_with?('/api/')
         end
       end
     end

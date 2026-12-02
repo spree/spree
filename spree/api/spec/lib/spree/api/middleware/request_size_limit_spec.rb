@@ -62,7 +62,7 @@ RSpec.describe Spree::Api::Middleware::RequestSizeLimit do
       let(:multipart_limit) { Spree::Config[:max_multipart_upload_size] + described_class::MULTIPART_ENVELOPE }
 
       it 'holds POST /files to the multipart upload limit instead' do
-        %w[/api/v3/admin/files /api/v3/seller/files].each do |path|
+        %w[/api/v3/admin/files /api/v3/seller/files //api/v3/admin/files].each do |path|
           expect(middleware.call(env_for(path, content_length: multipart_limit)).first).to eq(200)
           expect(middleware.call(env_for(path, content_length: multipart_limit + 1)).first).to eq(413)
         end

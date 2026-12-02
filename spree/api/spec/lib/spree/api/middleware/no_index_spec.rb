@@ -11,6 +11,12 @@ RSpec.describe Spree::Api::Middleware::NoIndex do
     expect(headers['x-robots-tag']).to eq('noindex, nofollow')
   end
 
+  it 'marks an API response reached through a doubled slash' do
+    _status, headers, _body = middleware.call('PATH_INFO' => '//api/v3/store/products')
+
+    expect(headers['x-robots-tag']).to eq('noindex, nofollow')
+  end
+
   context 'when the response is an error' do
     let(:status) { 404 }
 

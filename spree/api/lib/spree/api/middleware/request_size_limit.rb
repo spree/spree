@@ -73,10 +73,14 @@ module Spree
           [status, { 'Content-Type' => 'application/json' }, [body.to_json]]
         end
 
+        def api_request?(env)
+          request_path(env).start_with?('/api/v3/')
+        end
+
         # The router squeezes repeated slashes, so `//api/v3/…` is an API
         # request too.
-        def api_request?(env)
-          env['PATH_INFO'].to_s.squeeze('/').start_with?('/api/v3/')
+        def request_path(env)
+          env['PATH_INFO'].to_s.squeeze('/')
         end
 
         def content_length_exceeded?(env)
@@ -101,7 +105,7 @@ module Spree
         end
 
         def file_upload?(env)
-          env['REQUEST_METHOD'] == 'POST' && FILE_UPLOAD_PATH.match?(env['PATH_INFO'])
+          env['REQUEST_METHOD'] == 'POST' && FILE_UPLOAD_PATH.match?(request_path(env))
         end
       end
     end
