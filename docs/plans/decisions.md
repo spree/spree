@@ -258,6 +258,14 @@ Cards are issued on `order.placed` as well as `order.paid`, whichever finds the 
 
 **Plan:** `6.1-payment-method-rules.md` (renamed from `6.0-payment-method-rules.md`; links updated in seven plans). **Plans amended:** `6.0-integrations-admin.md` (multi-account note).
 
+## 2026-12-02: Invoice generation moves to open source, with business entities
+
+**Context:** Reviewing the invoice upload form on spree/spree#15080 showed it asked merchants to retype numbers, dates and totals that Spree already holds. Everything an EU invoice must show (VAT Directive Art. 226) is on the order except the store's legal identity, a gapless number and the PDF. The 2026-11-01 entry below had left all three to Enterprise.
+
+**Decision:** `6.1-invoices-and-receipts.md` now generates invoices, receipts and credit notes in open source for orders the store itself invoices. `Spree::BusinessEntity` is the store's legal identity (legal name, registration number, address, tax identifiers); a store has one or more and each market points at one, as in Shopify. `Spree::InvoiceSequence` is a gapless counter per entity, kind and period, advanced inside the transaction that saves the invoice. PDFs are rendered in Ruby with the `receipts` gem (pure Ruby, no dependencies) behind `Spree::Dependencies.invoice_renderer`. Issuing is manual or automatic on `order.paid`. Enterprise keeps structured e-invoicing, issuing on sellers' behalf, commission invoices and document design.
+
+**Consequences:** Supersedes the Enterprise split of 2026-11-01 and the "no PDF stack in core" half of 2026-08-30. An invoice's issuer is a business entity or a seller, never the store. Never draw invoice numbers from `spree_number_sequences`. Rendering in Node was rejected for 6.1 (gem installs have no Node); the renderer seam is where it would go in Spree 7. Payment accounts per entity stay parked (2026-07-23). An uploaded invoice needs only its file, kind and number; the rest defaults from the order.
+
 ## 2026-11-01: The invoice record is open source; invoice generation is Enterprise
 
 **Context:** Two European marketplace prospects asked for automatic PDF invoices per seller, with the seller's business details and VAT. On 2026-08-30 `6.1-b2b-order-documents.md` kept invoices out of open source entirely ("no invoice vocabulary in OSS, no PDF stack in core"). An earlier version of today's plan moved all of invoicing, generation included, into open source; it was revised the same day.
