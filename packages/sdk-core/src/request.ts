@@ -1,4 +1,5 @@
 import { randomUUID } from '@spree/core'
+import { warnOnRemovedRequestOptions } from './removed-names'
 import type { ErrorResponse, LocaleDefaults, ValidationErrorDetail } from './types'
 
 export interface RetryConfig {
@@ -31,6 +32,10 @@ export interface RequestOptions {
   idempotencyKey?: string
   /** Custom headers */
   headers?: Record<string, string>
+  /** @deprecated Not an option in Spree 6. The guest cart token is `spreeToken`. */
+  orderToken?: never
+  /** @deprecated Not an option in Spree 6. The customer or admin JWT is `token`. */
+  bearerToken?: never
 }
 
 export interface InternalRequestOptions extends RequestOptions {
@@ -161,6 +166,7 @@ export function createRequestFn(
     options: InternalRequestOptions = {},
   ): Promise<T> {
     const { token, spreeToken, idempotencyKey, headers = {}, body, params } = options
+    warnOnRemovedRequestOptions(options)
 
     // Per-request options override client-level defaults
     const locale = options.locale ?? defaults?.locale
