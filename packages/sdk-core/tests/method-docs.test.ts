@@ -113,4 +113,45 @@ const products = await client.products.list()
 }
 `)
   })
+
+  it('drops an example whose file is gone and keeps the one on request', () => {
+    const client = `export class StoreClient {
+  /**
+   * Calls any endpoint.
+   *
+   * @example
+   * \`\`\`ts
+   * await client.request('GET', '/brands')
+   * \`\`\`
+   */
+  readonly request: RequestFn
+  readonly products = {
+    /**
+     * Updates a product.
+     *
+     * @example
+     * \`\`\`ts
+     * await client.products.update('prod_1')
+     * \`\`\`
+     */
+    update: (id: string) => this.request('PATCH', \`/products/\${id}\`),
+  }
+}
+`
+    const packageDir = setUp(client)
+
+    expect(render(packageDir).generated).toBe(
+      client.replace(
+        `     * Updates a product.
+     *
+     * @example
+     * \`\`\`ts
+     * await client.products.update('prod_1')
+     * \`\`\`
+     */`,
+        `     * Updates a product.
+     */`,
+      ),
+    )
+  })
 })

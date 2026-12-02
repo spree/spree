@@ -1990,11 +1990,15 @@ export class SellerClient {
      * @example
      * ```ts
      * const { data: markets } = await client.markets.list()
+     * const [market] = markets
      *
-     * await client.products.update('prod_86Rf07xd4z', {
-     *   market_availability: 'all_except',
-     *   market_ids: [markets[0].id],
-     * })
+     * // Sell everywhere except the first market, when the store has one.
+     * if (market) {
+     *   await client.products.update('prod_86Rf07xd4z', {
+     *     market_availability: 'all_except',
+     *     market_ids: [market.id],
+     *   })
+     * }
      * ```
      * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/markets/list-markets | API reference}
      */

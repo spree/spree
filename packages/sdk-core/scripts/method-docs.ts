@@ -13,9 +13,9 @@ import { parse } from 'yaml'
  * - `@see` links the method's page in the API reference, found from the HTTP
  *   verb and path the method requests.
  *
- * Hand-written description and other tags are kept. On a method that has an
- * example file, every `@example` is replaced; elsewhere a hand-written
- * `@example` stays.
+ * Hand-written description and other tags are kept. A method's `@example`
+ * comes only from its example file, so one whose file is gone is removed.
+ * (The client's `request` property is not a method and keeps its own.)
  */
 
 type Api = 'store' | 'admin' | 'seller'
@@ -324,15 +324,16 @@ function docEdit(
     .pop()
 
   const lines = comment ? commentLines(text.slice(comment.pos, comment.end)) : []
-  const kept = withoutGeneratedTags(lines, Boolean(example))
+  const kept = withoutGeneratedTags(lines)
 
   while (kept.length && !kept[kept.length - 1].trim()) kept.pop()
   const generated: string[] = []
   if (example) generated.push('@example', '```ts', ...example.body.split('\n'), '```')
   if (url) generated.push(`@see {@link ${url} | API reference}`)
 
-  // Nothing to write: leave the comment as it is, unless it only held a link
-  // to an operation the API reference no longer has.
+  // Nothing to write: leave the comment as it is, unless it held an example
+  // whose file is gone or a link to an operation the API reference no longer
+  // has.
   if (!generated.length) {
     if (!comment || kept.length === lines.length) return undefined
     if (!kept.length) return { start: comment.pos, end: start, text: '' }
@@ -373,13 +374,12 @@ function splitTags(lines: string[]) {
   return blocks
 }
 
-/** Drops the tags this script writes: API reference links, and examples when there is a file for them. */
-function withoutGeneratedTags(lines: string[], hasExample: boolean): string[] {
+/** Drops the tags this script writes: examples and API reference links. */
+function withoutGeneratedTags(lines: string[]): string[] {
   return splitTags(lines)
     .filter(
       (block) =>
-        !(block.tag === '@see' && block.lines[0].includes(DOCS_URL)) &&
-        !(block.tag === '@example' && hasExample),
+        !(block.tag === '@see' && block.lines[0].includes(DOCS_URL)) && block.tag !== '@example',
     )
     .flatMap((block) => block.lines)
 }
