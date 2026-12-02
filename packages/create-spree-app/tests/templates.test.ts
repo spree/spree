@@ -247,6 +247,13 @@ describe('agentsMdContent', () => {
     expect(content).toContain('apps/seller-dashboard/AGENTS.md')
   })
 
+  // AGENTS.md is the only instruction file an app carries.
+  it('points at the storefront AGENTS.md when the storefront is included', () => {
+    expect(agentsMdContent(true)).toContain('apps/storefront/AGENTS.md')
+    expect(agentsMdContent(true, true)).not.toContain('CLAUDE.md')
+    expect(agentsMdContent(false)).not.toContain('apps/storefront')
+  })
+
   it('renders CLI commands for the chosen package manager', () => {
     const content = agentsMdContent(true, true, 'pnpm')
     expect(content).toContain('pnpm spree dev')
