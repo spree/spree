@@ -374,6 +374,7 @@
     "archive_confirm_description": "此报价将停止销售。你可以稍后将其恢复为草稿。",
     "archive_confirm_title": "归档此报价？",
     "bulk": {
+      "not_submitted": "未能提交的报价：{{count}} 个。请逐个打开查看还缺少什么。",
       "submit_confirm_description": "市场会在上架前审核每一个报价。",
       "submit_confirm_title": "提交这些报价审核？",
       "submit_failed": "无法提交这些报价",
@@ -406,6 +407,7 @@
     "picker": {
       "confirm": "添加报价",
       "description": "搜索此市场向卖家开放的商品。",
+      "pick_one": "请选择一个商品。每个报价只对应一个商品。",
       "search_placeholder": "按商品名称搜索",
       "title": "你要销售哪个商品？"
     },

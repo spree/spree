@@ -374,6 +374,7 @@
     "archive_confirm_description": "This offer comes off sale. You can restore it to a draft later.",
     "archive_confirm_title": "Archive this offer?",
     "bulk": {
+      "not_submitted": "Offers not submitted: {{count}}. Open each one to see what it still needs.",
       "submit_confirm_description": "The marketplace will review each of these offers before it goes on sale.",
       "submit_confirm_title": "Submit these offers for review?",
       "submit_failed": "Could not submit these offers",
@@ -406,6 +407,7 @@
     "picker": {
       "confirm": "List an offer",
       "description": "Search the products this marketplace has opened to sellers.",
+      "pick_one": "Pick one product. An offer is listed against a single product.",
       "search_placeholder": "Search by product name",
       "title": "Which product do you sell?"
     },

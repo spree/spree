@@ -374,6 +374,7 @@
     "archive_confirm_description": "この出品は販売停止になります。あとで下書きとして元に戻せます。",
     "archive_confirm_title": "この出品をアーカイブしますか？",
     "bulk": {
+      "not_submitted": "申請できなかった出品: {{count}} 件。各出品を開いて、足りない項目を確認してください。",
       "submit_confirm_description": "マーケットプレイスが各出品を審査してから販売を始めます。",
       "submit_confirm_title": "これらの出品の審査を申請しますか？",
       "submit_failed": "これらの出品を申請できませんでした",
@@ -406,6 +407,7 @@
     "picker": {
       "confirm": "出品を追加",
       "description": "このマーケットプレイスが販売者に公開している商品を検索します。",
+      "pick_one": "商品を1つ選んでください。出品は1つの商品に対して行います。",
       "search_placeholder": "商品名で検索",
       "title": "どの商品を販売しますか？"
     },

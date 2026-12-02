@@ -374,6 +374,7 @@
     "archive_confirm_description": "Ta oferta zostanie wycofana ze sprzedaży. Później możesz przywrócić ją jako wersję roboczą.",
     "archive_confirm_title": "Zarchiwizować tę ofertę?",
     "bulk": {
+      "not_submitted": "Niewysłane oferty: {{count}}. Otwórz każdą, aby sprawdzić, czego jej brakuje.",
       "submit_confirm_description": "Marketplace sprawdzi każdą z tych ofert, zanim trafi do sprzedaży.",
       "submit_confirm_title": "Wysłać te oferty do weryfikacji?",
       "submit_failed": "Nie udało się wysłać tych ofert",
@@ -406,6 +407,7 @@
     "picker": {
       "confirm": "Dodaj ofertę",
       "description": "Przeszukaj produkty, które ten marketplace udostępnił sprzedawcom.",
+      "pick_one": "Wybierz jeden produkt. Oferta dotyczy zawsze jednego produktu.",
       "search_placeholder": "Szukaj po nazwie produktu",
       "title": "Który produkt sprzedajesz?"
     },

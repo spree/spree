@@ -374,6 +374,7 @@
     "archive_confirm_description": "Tin chào bán này sẽ ngừng bán. Bạn có thể khôi phục nó về bản nháp sau.",
     "archive_confirm_title": "Lưu trữ tin chào bán này?",
     "bulk": {
+      "not_submitted": "Số tin chào bán chưa gửi được: {{count}}. Mở từng tin để xem còn thiếu gì.",
       "submit_confirm_description": "Sàn sẽ duyệt từng tin chào bán trước khi mở bán.",
       "submit_confirm_title": "Gửi các tin chào bán này để duyệt?",
       "submit_failed": "Không thể gửi các tin chào bán này",
@@ -406,6 +407,7 @@
     "picker": {
       "confirm": "Đăng tin chào bán",
       "description": "Tìm trong các sản phẩm mà sàn này đã mở cho người bán.",
+      "pick_one": "Hãy chọn một sản phẩm. Mỗi tin chào bán chỉ dành cho một sản phẩm.",
       "search_placeholder": "Tìm theo tên sản phẩm",
       "title": "Bạn bán sản phẩm nào?"
     },

@@ -374,6 +374,7 @@
     "archive_confirm_description": "Dieses Angebot wird aus dem Verkauf genommen. Sie können es später als Entwurf wiederherstellen.",
     "archive_confirm_title": "Dieses Angebot archivieren?",
     "bulk": {
+      "not_submitted": "Nicht eingereichte Angebote: {{count}}. Öffnen Sie jedes, um zu sehen, was noch fehlt.",
       "submit_confirm_description": "Der Marktplatz prüft jedes dieser Angebote, bevor es in den Verkauf geht.",
       "submit_confirm_title": "Diese Angebote zur Prüfung einreichen?",
       "submit_failed": "Diese Angebote konnten nicht eingereicht werden",
@@ -406,6 +407,7 @@
     "picker": {
       "confirm": "Angebot erstellen",
       "description": "Durchsuchen Sie die Produkte, die dieser Marktplatz für Verkäufer geöffnet hat.",
+      "pick_one": "Wählen Sie ein Produkt. Ein Angebot gilt immer für genau ein Produkt.",
       "search_placeholder": "Nach Produktname suchen",
       "title": "Welches Produkt verkaufen Sie?"
     },

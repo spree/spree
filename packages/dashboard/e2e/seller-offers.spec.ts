@@ -1,6 +1,8 @@
-import { expect, test } from '@playwright/test'
+import { type APIRequestContext, type Browser, expect, type Page, test } from '@playwright/test'
 import {
   adminRequest,
+  clickBulkAction,
+  type E2ELoginSession,
   FIXTURE_SELLER_PASSWORD,
   FIXTURE_SELLER_WRITER_EMAIL,
   login,
@@ -9,7 +11,65 @@ import {
   sellerLogin,
 } from './helpers'
 
+/**
+ * A marketplace product open to sellers. Published on the default channel:
+ * the seller catalog lists only what the store sells there.
+ */
+async function seedOpenProduct(page: Page, session: E2ELoginSession, name: string) {
+  const channels = await adminRequest<{ data: { id: string; default: boolean }[] }>(
+    page,
+    session,
+    'get',
+    '/channels',
+  )
+  const product = await seedRecord(page, session, '/products', {
+    name,
+    status: 'active',
+    publications: [{ channel_id: channels.data.find((channel) => channel.default)?.id }],
+    variants: [{ options: [], prices: [{ amount: '20.00', currency: 'USD' }] }],
+  })
+  await adminRequest(page, session, 'patch', `/products/${product.id}`, { open_to_sellers: true })
+  return product
+}
+
+/**
+ * The panel seller signed in on its own page, plus Seller API headers for
+ * seeding. A separate request context keeps the panel's session intact.
+ */
+async function signInSeller(browser: Browser, request: APIRequestContext) {
+  const context = await browser.newContext()
+  const sellerPage = await context.newPage()
+  const home = await sellerLogin(sellerPage, FIXTURE_SELLER_WRITER_EMAIL)
+  const auth = await request.post(`${SELLER_PANEL}/api/v3/seller/auth/login`, {
+    data: { email: FIXTURE_SELLER_WRITER_EMAIL, password: FIXTURE_SELLER_PASSWORD },
+  })
+  const { token } = await auth.json()
+  const headers = {
+    Authorization: `Bearer ${token}`,
+    'X-Spree-Seller-Id': home.split('/').pop() as string,
+  }
+  return { context, sellerPage, home, headers }
+}
+
+/** Lists an offer through the Seller API, which is not what these specs test. */
+async function seedOffer(
+  request: APIRequestContext,
+  headers: Record<string, string>,
+  productId: string,
+  data: object,
+) {
+  const created = await request.post(
+    `${SELLER_PANEL}/api/v3/seller/master_products/${productId}/variants`,
+    { headers, data },
+  )
+  expect(created.ok(), await created.text()).toBeTruthy()
+  return (await created.json()) as { id: string }
+}
+
 test.describe('seller offers', () => {
+  // Two sign-ins and seeded products before the page under test opens.
+  test.beforeEach(() => test.setTimeout(60_000))
+
   // Closing a product stops new offers and leaves the existing ones, so the
   // seller still opens, edits and takes down what they listed
   // (docs/plans/6.0-seller-master-catalog-listings.md, Decision 2).
@@ -18,65 +78,16 @@ test.describe('seller offers', () => {
     browser,
     request,
   }) => {
-    // Two sign-ins and a seeded product before the page under test opens.
-    test.setTimeout(60_000)
     const session = await login(page)
-    const channels = await adminRequest<{ data: { id: string; default: boolean }[] }>(
-      page,
-      session,
-      'get',
-      '/channels',
-    )
     const name = `E2E Offer Lamp ${Date.now()}`
-    // Published on the default channel: the seller catalog lists only what the
-    // store sells there.
-    const product = await seedRecord(page, session, '/products', {
-      name,
-      status: 'active',
-      publications: [{ channel_id: channels.data.find((channel) => channel.default)?.id }],
-      variants: [
-        {
-          options: [],
-          prices: [{ amount: '20.00', currency: 'USD' }],
-        },
-      ],
-    })
-
-    const opened = await adminRequest<{ open_to_sellers: boolean; status: string }>(
-      page,
-      session,
-      'patch',
-      `/products/${product.id}`,
-      { open_to_sellers: true },
-    )
-    expect(opened.open_to_sellers).toBe(true)
-
-    const context = await browser.newContext()
-    const sellerPage = await context.newPage()
+    const product = await seedOpenProduct(page, session, name)
+    const { context, sellerPage, home, headers } = await signInSeller(browser, request)
 
     try {
-      const home = await sellerLogin(sellerPage, FIXTURE_SELLER_WRITER_EMAIL)
-      const sellerId = home.split('/').pop() as string
-
-      // Seeded through the API: listing an offer is not what this spec is
-      // about, and a separate request context keeps the panel's session.
-      const auth = await request.post(`${SELLER_PANEL}/api/v3/seller/auth/login`, {
-        data: { email: FIXTURE_SELLER_WRITER_EMAIL, password: FIXTURE_SELLER_PASSWORD },
+      const offer = await seedOffer(request, headers, product.id, {
+        sku: `E2E-OFFER-${Date.now()}`,
+        prices: [{ amount: '18.00', currency: 'USD' }],
       })
-      const { token } = await auth.json()
-      const headers = { Authorization: `Bearer ${token}`, 'X-Spree-Seller-Id': sellerId }
-      const created = await request.post(
-        `${SELLER_PANEL}/api/v3/seller/master_products/${product.id}/variants`,
-        {
-          headers,
-          data: {
-            sku: `E2E-OFFER-${Date.now()}`,
-            prices: [{ amount: '18.00', currency: 'USD' }],
-          },
-        },
-      )
-      expect(created.ok(), await created.text()).toBeTruthy()
-      const offer = await created.json()
 
       await adminRequest(page, session, 'patch', `/products/${product.id}`, {
         open_to_sellers: false,
@@ -113,6 +124,79 @@ test.describe('seller offers', () => {
       expect(body.sku).toBe(sku)
       const prices = body.prices as { amount: string; currency: string }[]
       expect(prices.map((price) => [price.currency, price.amount])).toEqual([['USD', '18.00']])
+    } finally {
+      await context.close()
+    }
+  })
+
+  // Each submission is its own review, so one can be refused while another
+  // goes through; the seller must hear about both.
+  test('a bulk submit reports the offers it could not send', async ({ page, browser, request }) => {
+    const session = await login(page)
+    const stamp = Date.now()
+    const priced = await seedOpenProduct(page, session, `E2E Bulk Offer Priced ${stamp}`)
+    const unpriced = await seedOpenProduct(page, session, `E2E Bulk Offer Unpriced ${stamp}`)
+    const { context, sellerPage, home, headers } = await signInSeller(browser, request)
+
+    try {
+      const pricedSku = `E2E-BULK-PRICED-${stamp}`
+      const unpricedSku = `E2E-BULK-UNPRICED-${stamp}`
+      await seedOffer(request, headers, priced.id, {
+        sku: pricedSku,
+        prices: [{ amount: '18.00', currency: 'USD' }],
+      })
+      // No price: submitting it is refused.
+      await seedOffer(request, headers, unpriced.id, { sku: unpricedSku })
+
+      await sellerPage.goto(`${home}/offers`)
+      for (const sku of [pricedSku, unpricedSku]) {
+        await sellerPage
+          .getByRole('row')
+          .filter({ hasText: sku })
+          .getByRole('checkbox', { name: /select row/i })
+          .check({ timeout: 20_000 })
+      }
+      await clickBulkAction(sellerPage, /submit for review/i)
+      await sellerPage
+        .getByRole('alertdialog')
+        .or(sellerPage.getByRole('dialog'))
+        .getByRole('button', { name: /submit for review/i })
+        .click()
+
+      await expect(sellerPage.getByText('Submitted 1 offers for review')).toBeVisible({
+        timeout: 20_000,
+      })
+      await expect(sellerPage.getByText(/Offers not submitted: 1\./)).toBeVisible()
+    } finally {
+      await context.close()
+    }
+  })
+
+  // An offer is listed against one product, so picking two must say so
+  // rather than quietly keep the first.
+  test('picking two products for a new offer asks for one', async ({ page, browser, request }) => {
+    const session = await login(page)
+    const prefix = `E2E Pick One ${Date.now()}`
+    await seedOpenProduct(page, session, `${prefix} A`)
+    await seedOpenProduct(page, session, `${prefix} B`)
+    const { context, sellerPage, home } = await signInSeller(browser, request)
+
+    try {
+      await sellerPage.goto(`${home}/offers`)
+      await sellerPage.getByRole('button', { name: /^list an offer$/i }).click()
+      const picker = sellerPage.getByRole('dialog')
+      await picker.getByRole('searchbox').fill(prefix)
+      for (const suffix of ['A', 'B']) {
+        const option = picker.getByRole('button', { name: new RegExp(`${prefix} ${suffix}`) })
+        await expect(option).toBeVisible({ timeout: 15_000 })
+        await option.click()
+      }
+      await picker.getByRole('button', { name: /^list an offer$/i }).click()
+
+      await expect(sellerPage.getByText(/^Pick one product\./)).toBeVisible({ timeout: 10_000 })
+      // Still open, with both picks staged for the seller to narrow down.
+      await expect(picker.getByText('2 selected')).toBeVisible()
+      await expect(sellerPage).not.toHaveURL(/\/offers\/new/)
     } finally {
       await context.close()
     }

@@ -374,6 +374,7 @@
     "archive_confirm_description": "Cette offre est retirée de la vente. Vous pourrez la restaurer en brouillon plus tard.",
     "archive_confirm_title": "Archiver cette offre ?",
     "bulk": {
+      "not_submitted": "Offres non soumises : {{count}}. Ouvrez chacune pour voir ce qu'il lui manque.",
       "submit_confirm_description": "La place de marché examinera chacune de ces offres avant sa mise en vente.",
       "submit_confirm_title": "Soumettre ces offres pour examen ?",
       "submit_failed": "Impossible de soumettre ces offres",
@@ -406,6 +407,7 @@
     "picker": {
       "confirm": "Proposer une offre",
       "description": "Recherchez parmi les produits que cette place de marché a ouverts aux vendeurs.",
+      "pick_one": "Choisissez un seul produit. Une offre porte sur un produit à la fois.",
       "search_placeholder": "Rechercher par nom de produit",
       "title": "Quel produit vendez-vous ?"
     },

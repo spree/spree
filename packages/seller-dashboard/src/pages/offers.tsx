@@ -1,6 +1,6 @@
 import type { BulkAction, BulkActionOutcome, ResourceSearch } from '@spree/dashboard-core'
 import { PageHeader, ResourcePickerSheet, ResourceTable, Subject } from '@spree/dashboard-core'
-import { Button, useRowClickBridge } from '@spree/dashboard-ui'
+import { Button, toastManager, useRowClickBridge } from '@spree/dashboard-ui'
 import { PlusIcon, SendIcon } from '@spree/dashboard-ui/icons'
 import type { MasterProduct, Variant } from '@spree/seller-sdk'
 import { useNavigate, useParams } from '@tanstack/react-router'
@@ -48,8 +48,20 @@ export function OffersPage({ search }: { search: ResourceSearch }) {
         const results = await Promise.allSettled(
           ids.map((id) => sellerClient().variants.submit(id)),
         )
+        const submitted = results.filter((result) => result.status === 'fulfilled').length
+        const failed = results.length - submitted
 
-        return { count: results.filter((result) => result.status === 'fulfilled').length }
+        // Nothing moved: the bar's error toast, not a success with a zero.
+        if (submitted === 0) throw new Error(t('offers.bulk.submit_failed'))
+        // Some moved: the bar reports those, and this says how many did not,
+        // each refusal being the offer's own (no price, not a draft).
+        if (failed > 0)
+          toastManager.add({
+            type: 'error',
+            title: t('offers.bulk.not_submitted', { count: failed }),
+          })
+
+        return { count: submitted }
       },
       successMessage: t('offers.bulk.submitted'),
       errorMessage: t('offers.bulk.submit_failed'),
@@ -97,7 +109,16 @@ export function OffersPage({ search }: { search: ResourceSearch }) {
         }}
         getOptionLabel={(product) => product.name}
         getOptionImageUrl={(product) => product.thumbnail_url}
+        onConfirmError={(error) =>
+          toastManager.add({
+            type: 'error',
+            title: error instanceof Error ? error.message : t('offers.picker.pick_one'),
+          })
+        }
+        // A new offer is listed against one product. Rejecting keeps the
+        // sheet open with the selection, rather than dropping all but one.
         onConfirm={(ids) => {
+          if (ids.length > 1) throw new Error(t('offers.picker.pick_one'))
           const productId = ids[0]
           if (!productId) return
 
