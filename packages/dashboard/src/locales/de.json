@@ -6428,7 +6428,10 @@
       "setup_issues_title": "{{name}} kann erst Steuern berechnen, wenn dies behoben ist",
       "unavailable_option": "{{name}} (nicht eingerichtet)",
       "use_default": "Standardberechnung verwenden",
-      "use_default_named": "Standard ({{name}})"
+      "use_default_named": "Standard ({{name}})",
+      "alternative_hint": "{{name}} deckt all das ab.",
+      "use_alternative": "{{name}} verwenden",
+      "connect_alternative": "{{name}} verbinden"
     },
     "tax_rates": {
       "add_cta": "Steuersatz hinzufügen",
@@ -7123,7 +7126,13 @@
       },
       "rates_unused_in": "Diese Steuersätze gelten nicht in {{markets}}, wo ein externer Dienst die Steuer berechnet.",
       "rates_unused_everywhere": "Keiner Ihrer Märkte verwendet diese Steuersätze: In {{markets}} berechnet ein externer Dienst die Steuer.",
-      "rates_help": "Die je Kategorie und Region berechnete Steuer. Gilt nur für Märkte mit Spree-Steuersätzen: Ein angebundener Dienst wie Avalara berechnet die Steuer selbst und ignoriert diese Sätze."
+      "rates_help": "Die je Kategorie und Region berechnete Steuer. Gilt nur für Märkte mit Spree-Steuersätzen: Ein angebundener Dienst wie Avalara berechnet die Steuer selbst und ignoriert diese Sätze.",
+      "integration_promo": {
+        "title": "Steuern automatisch mit {{name}} berechnen",
+        "description": "Verbinden Sie Ihr Konto, um Steuern beim Checkout zu berechnen, einschließlich lokaler Sätze und Geschäftskunden.",
+        "unused_title": "{{name}} ist verbunden",
+        "unused_description": "Noch kein Markt berechnet Steuern darüber. Wählen Sie es als Steuer-Engine eines Marktes, um es zu nutzen."
+      }
     },
     "mcp_connect": {
       "open_cta": "Agent verbinden",

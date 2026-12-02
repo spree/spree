@@ -38,7 +38,7 @@ Run from your Spree project directory:
 
 The full command reference lives on the docs site — this README intentionally stays short:
 
-- [CLI quickstart](https://spreecommerce.org/docs/developer/cli/quickstart)
+- [CLI installation](https://spreecommerce.org/docs/developer/cli/installation)
 - [Admin API from the CLI](https://spreecommerce.org/docs/developer/cli/admin-api) — credentials, scopes, profiles
 - [create-spree-app](https://spreecommerce.org/docs/developer/create-spree-app/quickstart)
 - [Deployment](https://spreecommerce.org/docs/developer/deployment/docker)

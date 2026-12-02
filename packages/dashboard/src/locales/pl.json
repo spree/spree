@@ -6496,7 +6496,10 @@
       "setup_issues_title": "{{name}} nie obliczy podatku, dopóki tego nie poprawisz",
       "unavailable_option": "{{name}} (nieskonfigurowany)",
       "use_default": "Użyj domyślnego mechanizmu",
-      "use_default_named": "Domyślny ({{name}})"
+      "use_default_named": "Domyślny ({{name}})",
+      "alternative_hint": "{{name}} obsługuje to wszystko.",
+      "use_alternative": "Użyj {{name}}",
+      "connect_alternative": "Połącz {{name}}"
     },
     "tax_rates": {
       "add_cta": "Dodaj stawkę",
@@ -7193,7 +7196,13 @@
       },
       "rates_unused_in": "Te stawki nie są używane na rynkach: {{markets}}, gdzie podatek oblicza zewnętrzna usługa.",
       "rates_unused_everywhere": "Żaden z Twoich rynków nie używa tych stawek: na rynkach {{markets}} podatek oblicza zewnętrzna usługa.",
-      "rates_help": "Podatek naliczany według kategorii i regionu. Używane tylko na rynkach korzystających ze stawek Spree: podłączona usługa, np. Avalara, sama oblicza podatek i pomija te stawki."
+      "rates_help": "Podatek naliczany według kategorii i regionu. Używane tylko na rynkach korzystających ze stawek Spree: podłączona usługa, np. Avalara, sama oblicza podatek i pomija te stawki.",
+      "integration_promo": {
+        "title": "Obliczaj podatki automatycznie z {{name}}",
+        "description": "Połącz konto, aby obliczać podatek przy kasie, w tym stawki lokalne i klientów biznesowych.",
+        "unused_title": "{{name}} jest połączony",
+        "unused_description": "Żaden rynek jeszcze go nie używa. Wybierz go jako silnik podatkowy rynku, aby z niego korzystać."
+      }
     },
     "mcp_connect": {
       "open_cta": "Połącz agenta",

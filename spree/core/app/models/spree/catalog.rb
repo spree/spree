@@ -20,6 +20,8 @@ module Spree
   class Catalog < Spree.base_class
     has_prefix_id :cat
 
+    acts_as_paranoid
+
     include Spree::SingleStoreResource
     include Spree::HasListPosition
     include Spree::HasCustomFields
@@ -372,7 +374,7 @@ module Spree
       name = "catalog_product.#{action}"
       # verifying here as well, to avoid unnecessary iteration
       Spree::Events.catalog.verify_declared!(name)
-      return unless Spree::CatalogProduct.publish_events && Spree::Events.lifecycle_enabled?
+      return unless Spree::CatalogProduct.publish_events && Spree::Events.enabled?
 
       ActiveRecord.after_all_transactions_commit do
         rows.call.each { |row| row.publish_event(name) }

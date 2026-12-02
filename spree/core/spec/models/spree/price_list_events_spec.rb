@@ -10,12 +10,14 @@ RSpec.describe Spree::PriceList, 'membership events', events: true do
 
   after { Spree::Events.reset! }
 
-  def published(event_name)
-    events = []
-    Spree::Events.subscribe(event_name, async: false) { |event| events << event }
+  def published(*event_names)
+    captured = Hash.new { |hash, key| hash[key] = [] }
+    event_names.each do |name|
+      Spree::Events.subscribe(name, async: false) { |event| captured[name] << event }
+    end
     Spree::Events.activate!
     yield
-    events
+    event_names.one? ? captured[event_names.first] : captured
   end
 
   describe 'adding products' do
@@ -101,12 +103,68 @@ RSpec.describe Spree::PriceList, 'membership events', events: true do
       expect(price_list.reload.product_ids).to be_empty
     end
 
-    it 'still announces a product added to the owned list in its own right' do
+    it 'carries a product priced onto the list into the assortment' do
       catalog
 
-      events = published('price_list_product.created') { price_list.add_products([product.id]) }
+      events = published('catalog_product.created', 'price_list_product.created') do
+        price_list.add_products([product.id])
+      end
+
+      expect(events['catalog_product.created'].size).to eq(1)
+      expect(events['price_list_product.created']).to be_empty
+      expect(catalog.reload.product_ids).to eq([product.id])
+    end
+
+    it 'carries it into the assortment even with nothing listening' do
+      catalog
+
+      events = published('catalog_product.created') do
+        Spree::Events.disable { price_list.add_products([product.id]) }
+      end
+
+      expect(catalog.reload.product_ids).to eq([product.id])
+      expect(events).to be_empty
+    end
+
+    it 'carries it into the assortment when the price writer is muted' do
+      catalog
+
+      events = published('catalog_product.created') do
+        Spree::Events.disable do
+          Spree::Prices::BulkUpsert.call(rows: [{ variant_id: product.default_variant.id, currency: 'USD',
+                                                  price_list_id: price_list.id, amount: 5 }])
+        end
+      end
+
+      expect(catalog.reload.product_ids).to eq([product.id])
+      expect(events).to be_empty
+    end
+
+    it 'carries a product the price writer adds into the assortment' do
+      catalog
+
+      events = published('catalog_product.created', 'price_list_product.created') do
+        Spree::Prices::BulkUpsert.call(rows: [{ variant_id: product.default_variant.id, currency: 'USD',
+                                                price_list_id: price_list.id, amount: 5 }])
+      end
+
+      expect(events['catalog_product.created'].size).to eq(1)
+      expect(events['price_list_product.created']).to be_empty
+      expect(catalog.reload.product_ids).to eq([product.id])
+    end
+
+    it 'announces the assortment change when only lifecycle events are silenced' do
+      catalog
+
+      events = published('catalog_product.created') do
+        Spree::Events.disable_lifecycle do
+          Spree::Prices::BulkUpsert.call(rows: [{ variant_id: product.default_variant.id, currency: 'USD',
+                                                  price_list_id: price_list.id, amount: 5 }])
+        end
+      end
 
       expect(events.size).to eq(1)
+      expect(catalog.reload.product_ids).to eq([product.id])
     end
   end
 

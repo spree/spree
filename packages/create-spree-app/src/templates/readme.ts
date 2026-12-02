@@ -109,7 +109,7 @@ This rebuilds the Docker image from \`server/\` and restarts services. You can t
 
 ## Spree CLI
 
-This project uses [\`@spree/cli\`](https://spreecommerce.org/docs/developer/cli/quickstart) to manage the Spree API.
+This project uses [\`@spree/cli\`](https://spreecommerce.org/docs/developer/cli/installation) to manage the Spree API.
 
 ### Services
 
@@ -187,7 +187,7 @@ SPREE_API_KEY=sk_... ${run} spree api post products --data '{"name":"New product
 - [Spree Discord](https://discord.spreecommerce.org)
 - [Store API Reference](https://spreecommerce.org/docs/api-reference/store-api/introduction)
 - [Admin API Reference](https://spreecommerce.org/docs/api-reference/admin-api/introduction)
-- [CLI Reference](https://spreecommerce.org/docs/developer/cli/quickstart)
+- [CLI Reference](https://spreecommerce.org/docs/developer/cli/commands)
 - [Spree GitHub](https://github.com/spree/spree)
 `
 

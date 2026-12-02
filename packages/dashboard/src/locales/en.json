@@ -6428,7 +6428,10 @@
       "setup_issues_title": "{{name}} cannot calculate tax until this is fixed",
       "unavailable_option": "{{name}} (not configured)",
       "use_default": "Use the default engine",
-      "use_default_named": "Default ({{name}})"
+      "use_default_named": "Default ({{name}})",
+      "alternative_hint": "{{name}} handles all of these.",
+      "use_alternative": "Use {{name}}",
+      "connect_alternative": "Connect {{name}}"
     },
     "tax_rates": {
       "add_cta": "Add tax rate",
@@ -7123,7 +7126,13 @@
       },
       "rates_unused_in": "These rates are not used in {{markets}}, which work out tax with an external service.",
       "rates_unused_everywhere": "None of your markets use these rates: {{markets}} work out tax with an external service.",
-      "rates_help": "The tax charged per category and region. Used only by markets on Spree tax rates: a connected service such as Avalara works out tax itself and ignores these rates."
+      "rates_help": "The tax charged per category and region. Used only by markets on Spree tax rates: a connected service such as Avalara works out tax itself and ignores these rates.",
+      "integration_promo": {
+        "title": "Calculate tax automatically with {{name}}",
+        "description": "Connect your account to work out tax at checkout, including local rates and business buyers.",
+        "unused_title": "{{name}} is connected",
+        "unused_description": "No market calculates tax through it yet. Choose it as the tax engine of a market to use it."
+      }
     },
     "mcp_connect": {
       "open_cta": "Connect an agent",

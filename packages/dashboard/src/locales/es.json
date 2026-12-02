@@ -6667,7 +6667,10 @@
       "setup_issues_title": "{{name}} no puede calcular impuestos hasta que se corrija esto",
       "unavailable_option": "{{name}} (no configurado)",
       "use_default": "Usar el motor predeterminado",
-      "use_default_named": "Predeterminado ({{name}})"
+      "use_default_named": "Predeterminado ({{name}})",
+      "alternative_hint": "{{name}} se encarga de todo esto.",
+      "use_alternative": "Usar {{name}}",
+      "connect_alternative": "Conectar {{name}}"
     },
     "channels": {
       "messages": {
@@ -7125,7 +7128,13 @@
       },
       "rates_unused_in": "Estos tipos no se usan en {{markets}}, donde un servicio externo calcula el impuesto.",
       "rates_unused_everywhere": "Ninguno de tus mercados usa estos tipos: en {{markets}} un servicio externo calcula el impuesto.",
-      "rates_help": "El impuesto cobrado por categoría y región. Solo lo usan los mercados con los tipos de Spree: un servicio conectado como Avalara calcula el impuesto por su cuenta e ignora estos tipos."
+      "rates_help": "El impuesto cobrado por categoría y región. Solo lo usan los mercados con los tipos de Spree: un servicio conectado como Avalara calcula el impuesto por su cuenta e ignora estos tipos.",
+      "integration_promo": {
+        "title": "Calcula impuestos automáticamente con {{name}}",
+        "description": "Conecta tu cuenta para calcular impuestos en el checkout, incluidas tasas locales y compradores empresariales.",
+        "unused_title": "{{name}} está conectado",
+        "unused_description": "Ningún mercado calcula impuestos con él todavía. Elígelo como motor de impuestos de un mercado para usarlo."
+      }
     },
     "mcp_connect": {
       "open_cta": "Conectar un agente",

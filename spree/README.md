@@ -30,7 +30,7 @@ Start a new project with `create-spree-app`. You need Node.js, Git and Docker; t
 npx create-spree-app@latest my-store
 ```
 
-It sets up the backend, the admin dashboard and, optionally, the Next.js storefront, and installs the [Spree CLI](https://spreecommerce.org/docs/developer/cli/quickstart) that runs them. See the [quickstart](https://spreecommerce.org/docs/developer/getting-started/quickstart).
+It sets up the backend, the admin dashboard and, optionally, the Next.js storefront, and installs the [Spree CLI](https://spreecommerce.org/docs/developer/cli/installation) that runs them. See the [quickstart](https://spreecommerce.org/docs/developer/getting-started/quickstart).
 
 ### Adding Spree to a Rails application
 
