@@ -1540,7 +1540,7 @@
               {
                 "item": "Admin API",
                 "icon": "shield",
-                "description": "REST API for pragmatically managing stores",
+                "description": "REST API for programmatically managing stores",
                 "groups": [
                   {
                     "group": "API basics",
@@ -2225,7 +2225,7 @@
               {
                 "item": "Admin API",
                 "icon": "shield",
-                "description": "REST API for pragmatically managing stores",
+                "description": "REST API for programmatically managing stores",
                 "groups": [
                   {
                     "group": "API basics",
@@ -2968,7 +2968,7 @@
           {
             "item": "Admin API",
             "icon": "shield",
-            "description": "REST API for pragmatically managing stores",
+            "description": "REST API for programmatically managing stores",
             "groups": [
               {
                 "group": "API basics",

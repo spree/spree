@@ -104,8 +104,7 @@ module MyApp
     subscribes_to 'customer.created'
 
     def handle(event)
-      user_id = event.payload['id']
-      user = Spree.customer_class.find_by(id: user_id)
+      user = Spree.customer_class.find_by_prefix_id(event.payload['id'])
       return unless user
 
       Spree::CustomMailer.welcome_email(user, Spree::Store.default).deliver_later

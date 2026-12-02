@@ -27,4 +27,11 @@ Gem::Specification.new do |s|
 
   s.add_dependency 'spree_core', s.version
   s.add_dependency 'spree_api', s.version
+
+  s.post_install_message = <<~MESSAGE
+    Spree 6 is headless: an API backend with no Rails storefront or admin.
+    Fastest start: npx create-spree-app@latest my-store
+    Docs: https://spreecommerce.org/docs
+    Coming from Spree 4 or 5? Read https://spreecommerce.org/docs/developer/upgrades/spree-6-vs-older-versions
+  MESSAGE
 end
