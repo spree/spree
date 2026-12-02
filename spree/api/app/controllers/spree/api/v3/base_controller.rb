@@ -15,6 +15,7 @@ module Spree
         include Spree::Api::V3::MoneyParams
         include Spree::Api::V3::RequestParams
         include Spree::Api::V3::SecurityHeaders
+        include Spree::Api::V3::ServiceLinks
         include Spree::Api::V3::ResourceSerializer
         include Spree::Api::V3::RateLimitHeaders
         include Spree::Api::V3::Idempotent

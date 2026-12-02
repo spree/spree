@@ -159,9 +159,11 @@ module Spree
         nil
       end
 
+      # The lookups below record the value as the caller sent it on the error,
+      # so the API can tell a caller who sent a database number what to send.
       def find_by_prefix_id!(prefixed_id)
         decoded = decode_own_prefixed_id(prefixed_id)
-        raise ActiveRecord::RecordNotFound.new("Couldn't find #{name} with prefixed id=#{prefixed_id}", name) unless decoded
+        raise ActiveRecord::RecordNotFound.new("Couldn't find #{name} with prefixed id=#{prefixed_id}", name, nil, prefixed_id.to_s) unless decoded
 
         find(decoded)
       end
@@ -199,7 +201,7 @@ module Spree
       end
 
       def find_by_param!(param)
-        find_by_param(param) || raise(ActiveRecord::RecordNotFound.new("Couldn't find #{name} with param=#{param}", name))
+        find_by_param(param) || raise(ActiveRecord::RecordNotFound.new("Couldn't find #{name} with param=#{param}", name, nil, param.to_s))
       end
     end
   end

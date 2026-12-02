@@ -449,7 +449,17 @@ module Spree
                     model_name&.humanize || 'record'
                   end
 
-          I18n.t('spree.api.record_not_found', model: label)
+          key = raw_id_lookup?(exception) ? 'spree.api.record_not_found_raw_id' : 'spree.api.record_not_found'
+          I18n.t(key, model: label)
+        end
+
+        # Whether the caller sent a database number where a prefixed ID was
+        # expected. Spree's prefixed ID lookups record the value on the error
+        # as the caller sent it, a String; Rails' `find` records an Integer
+        # when it was decoded from a prefixed ID. Lookups by slug, code or
+        # number record nothing, so a numeric slug never gets the hint.
+        def raw_id_lookup?(exception)
+          exception.id.is_a?(String) && exception.id.match?(/\A\d+\z/)
         end
 
         # Extract clean model name from exception
