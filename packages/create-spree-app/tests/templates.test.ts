@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { SPREE_PACKAGES_RANGE } from '../src/constants'
-import { agentsMdContent, claudeMdContent } from '../src/templates/agents-md'
+import { agentsMdContent } from '../src/templates/agents-md'
 import { dependabotContent } from '../src/templates/dependabot'
 import { envContent, storefrontEnvContent } from '../src/templates/env'
 import { gitignoreContent } from '../src/templates/gitignore'
@@ -247,6 +247,13 @@ describe('agentsMdContent', () => {
     expect(content).toContain('apps/seller-dashboard/AGENTS.md')
   })
 
+  // AGENTS.md is the only instruction file an app carries.
+  it('points at the storefront AGENTS.md when the storefront is included', () => {
+    expect(agentsMdContent(true)).toContain('apps/storefront/AGENTS.md')
+    expect(agentsMdContent(true, true)).not.toContain('CLAUDE.md')
+    expect(agentsMdContent(false)).not.toContain('apps/storefront')
+  })
+
   it('renders CLI commands for the chosen package manager', () => {
     const content = agentsMdContent(true, true, 'pnpm')
     expect(content).toContain('pnpm spree dev')
@@ -294,12 +301,6 @@ describe('agentsMdContent', () => {
       'read the\nversion from `pnpm spree exec bundle list` (the `spree_core` line)',
     )
     expect(content).toContain('`skills-lock.json` records; `pnpm spree upgrade` moves them')
-  })
-})
-
-describe('claudeMdContent', () => {
-  it('imports AGENTS.md', () => {
-    expect(claudeMdContent()).toBe('@AGENTS.md\n')
   })
 })
 

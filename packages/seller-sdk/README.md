@@ -30,7 +30,7 @@ await client.me.update({ first_name: 'Ada', selected_locale: 'de' })
 
 `client.me()` — the form in 1.0.0-beta.1 and beta.2 — still works but is deprecated and logs a one-time warning; use `client.me.get()`.
 
-Sellers authenticate against the seller branch (`/seller/auth/*`), which issues its own token audience — a seller token is never an admin token.
+Sellers authenticate against the Seller API (`/api/v3/seller/auth/*`), which issues its own token audience — a seller token is never an admin token.
 
 ## Documentation
 

@@ -8,7 +8,7 @@ import { scaffoldApp } from './dashboard.js'
 import { downloadServer } from './server.js'
 import { runUntilInterrupted } from './session.js'
 import { installRootDeps, scaffoldStorefront } from './storefront.js'
-import { agentsMdContent, claudeMdContent } from './templates/agents-md.js'
+import { agentsMdContent } from './templates/agents-md.js'
 import { dependabotContent } from './templates/dependabot.js'
 import { envContent } from './templates/env.js'
 import { dockerignoreContent, gitignoreContent } from './templates/gitignore.js'
@@ -165,7 +165,6 @@ export async function scaffold(options: ScaffoldOptions): Promise<boolean> {
     path.join(projectDir, 'AGENTS.md'),
     agentsMdContent(storefrontReady, dashboardReady, options.packageManager, sellerDashboardReady),
   )
-  fs.writeFileSync(path.join(projectDir, 'CLAUDE.md'), claudeMdContent())
   const githubDir = path.join(projectDir, '.github')
   fs.mkdirSync(githubDir, { recursive: true })
   fs.writeFileSync(

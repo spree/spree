@@ -42,7 +42,7 @@ The package covers the current APIs only. The older API v2 (Storefront and Platf
 
 ### For AI Agents
 
-Point your `CLAUDE.md` or agent configuration to the docs:
+Point your `AGENTS.md` or agent configuration to the docs:
 
 ```markdown
 ## Spree Documentation

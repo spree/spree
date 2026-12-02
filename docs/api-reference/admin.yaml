@@ -32545,14 +32545,14 @@ paths:
           })
 
           const { data: orders, meta } = await client.orders.list({
-            status_eq: 'complete',
+            status_eq: 'placed',
             completed_at_gt: '2026-01-01',
             sort: '-completed_at',
             limit: 25,
           })
       - lang: bash
         label: Spree CLI
-        source: spree api get /orders -q status_eq=complete -q completed_at_gt=2026-01-01
+        source: spree api get /orders -q status_eq=placed -q completed_at_gt=2026-01-01
           --sort -completed_at --limit 25
       parameters:
       - name: x-spree-api-key

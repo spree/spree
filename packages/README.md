@@ -2,7 +2,7 @@
 
 This directory contains the TypeScript side of the Spree monorepo: the shared core library, the SDKs, the admin dashboard and seller panel, the CLI, project scaffolding, and the docs bundle. Everything here is managed with **pnpm workspaces** + **Turbo**, built with **tsup** (or Vite for the admin SPA), tested with **Vitest**, and linted with **Biome**. Versioning for published packages is handled by **Changesets**.
 
-For monorepo-wide conventions (type generation pipeline, code style, testing) see the root [`CLAUDE.md`](../CLAUDE.md). For backend conventions see [`spree/`](../spree/).
+For monorepo-wide conventions (code style, testing) see the root [`AGENTS.md`](../AGENTS.md) and [`packages/AGENTS.md`](AGENTS.md). For backend conventions and the type generation pipeline see [`spree/AGENTS.md`](../spree/AGENTS.md).
 
 ## Status legend
 
@@ -36,7 +36,7 @@ For monorepo-wide conventions (type generation pipeline, code style, testing) se
 
 The customer-facing SDK. Powers storefronts (Next.js or otherwise) and any client that needs read access to the catalog plus write access to carts, customers, addresses, and checkout. Auth modes: publishable key (guest) or JWT (logged-in customer).
 
-Includes auto-generated TypeScript types and Zod schemas derived from the Rails Alba serializers — see the [type generation pipeline](../CLAUDE.md#type-generation-pipeline) in the root docs.
+Includes auto-generated TypeScript types and Zod schemas derived from the Rails Alba serializers — see the type pipeline in [`spree/AGENTS.md`](../spree/AGENTS.md).
 
 ### `@spree/admin-sdk` — Admin API client
 
