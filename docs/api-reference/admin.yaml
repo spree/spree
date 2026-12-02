@@ -11690,7 +11690,6 @@ paths:
       - lang: bash
         label: Spree CLI
         source: spree api get /companies/{company_id}/tax_exemption_certificates/{id}/download
-      x-spree-sdk-call: client.companies.taxExemptionCertificates.get
       responses:
         '200':
           description: document streamed
@@ -12296,7 +12295,6 @@ paths:
       - lang: bash
         label: Spree CLI
         source: spree api get /companies/{company_id}/custom_fields
-      x-spree-sdk-call: client.customFields
       parameters:
       - name: x-spree-api-key
         in: header
@@ -16895,7 +16893,6 @@ paths:
       - lang: bash
         label: Spree CLI
         source: spree api get /delivery_methods/{delivery_method_id}/custom_fields
-      x-spree-sdk-call: client.customFields
       parameters:
       - name: x-spree-api-key
         in: header
@@ -21558,7 +21555,6 @@ paths:
       - lang: bash
         label: Spree CLI
         source: spree api get /gift_cards/{gift_card_id}/custom_fields
-      x-spree-sdk-call: client.customFields
       parameters:
       - name: x-spree-api-key
         in: header
@@ -23641,7 +23637,6 @@ paths:
       - lang: bash
         label: Spree CLI
         source: spree api get /imports/{id}/download
-      x-spree-sdk-call: client.imports.get
       parameters:
       - name: x-spree-api-key
         in: header
@@ -25959,7 +25954,6 @@ paths:
       - lang: bash
         label: Spree CLI
         source: spree api get /media/{medium_id}/custom_fields
-      x-spree-sdk-call: client.customFields
       parameters:
       - name: x-spree-api-key
         in: header
@@ -36473,7 +36467,6 @@ paths:
       - lang: bash
         label: Spree CLI
         source: spree api get /payment_methods/{payment_method_id}/custom_fields
-      x-spree-sdk-call: client.customFields
       parameters:
       - name: x-spree-api-key
         in: header
@@ -40276,7 +40269,6 @@ paths:
       - lang: bash
         label: Spree CLI
         source: spree api get /product_types/{product_type_id}/custom_fields
-      x-spree-sdk-call: client.customFields
       parameters:
       - name: x-spree-api-key
         in: header
@@ -44455,7 +44447,6 @@ paths:
       - lang: bash
         label: Spree CLI
         source: spree api get /promotions/{promotion_id}/custom_fields
-      x-spree-sdk-call: client.customFields
       parameters:
       - name: x-spree-api-key
         in: header
@@ -46057,7 +46048,6 @@ paths:
       - lang: bash
         label: Spree CLI
         source: spree api get /purchase_orders/{purchase_order_id}/custom_fields
-      x-spree-sdk-call: client.customFields
       parameters:
       - name: x-spree-api-key
         in: header
@@ -53237,7 +53227,6 @@ paths:
       - lang: bash
         label: Spree CLI
         source: spree api get /tax_rates/{tax_rate_id}/custom_fields
-      x-spree-sdk-call: client.customFields
       parameters:
       - name: x-spree-api-key
         in: header
@@ -53364,7 +53353,6 @@ paths:
       - lang: bash
         label: Spree CLI
         source: spree api get /stores/{store_id}/custom_fields
-      x-spree-sdk-call: client.customFields
       parameters:
       - name: x-spree-api-key
         in: header
@@ -59238,7 +59226,6 @@ paths:
       - lang: bash
         label: Spree CLI
         source: spree api get /stock_transfers/{stock_transfer_id}/custom_fields
-      x-spree-sdk-call: client.customFields
       parameters:
       - name: x-spree-api-key
         in: header
@@ -60670,7 +60657,6 @@ paths:
       - lang: bash
         label: Spree CLI
         source: spree api get /store_credits/{store_credit_id}/custom_fields
-      x-spree-sdk-call: client.customFields
       parameters:
       - name: x-spree-api-key
         in: header
@@ -65968,7 +65954,7 @@ servers:
 - url: https://{store_domain}
   variables:
     store_domain:
-      default: your-store.com
+      default: store.example.com
       description: The domain your Spree API is served from
 externalDocs:
   description: Guides and concepts

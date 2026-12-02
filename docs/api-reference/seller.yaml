@@ -15080,7 +15080,6 @@ paths:
             link.click()
             URL.revokeObjectURL(url)
           }
-      x-spree-sdk-call: client.exports.get
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -16640,7 +16639,6 @@ paths:
             link.click()
             URL.revokeObjectURL(url)
           }
-      x-spree-sdk-call: client.orders.fulfillments.labels.get
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -18442,7 +18440,6 @@ paths:
             link.click()
             URL.revokeObjectURL(url)
           }
-      x-spree-sdk-call: client.imports.get
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -18872,7 +18869,6 @@ paths:
             link.click()
             URL.revokeObjectURL(url)
           }
-      x-spree-sdk-call: client.onboarding.get
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -24852,7 +24848,7 @@ servers:
 - url: https://{store_domain}
   variables:
     store_domain:
-      default: your-store.com
+      default: store.example.com
       description: The domain your Spree API is served from
 externalDocs:
   description: Guides and concepts

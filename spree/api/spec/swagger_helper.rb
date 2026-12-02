@@ -14,7 +14,7 @@ openapi_servers = [
   {
     url: 'https://{store_domain}',
     variables: {
-      store_domain: { default: 'your-store.com', description: 'The domain your Spree API is served from' }
+      store_domain: { default: 'store.example.com', description: 'The domain your Spree API is served from' }
     }
   }
 ]
@@ -51,8 +51,9 @@ RSpec.configure do |config|
 
           ### Guest cart token (For guest checkout)
           Creating a cart as a guest returns a `token`. Send it in the `X-Spree-Token` header to
-          read and change that cart and to complete its checkout. After the guest signs in,
-          associate the cart with their account (`PATCH /api/v3/store/carts/{id}/associate`).
+          read and change that cart, to complete its checkout and then to read the order it
+          placed. After the guest signs in, associate the cart with their account
+          (`PATCH /api/v3/store/carts/{id}/associate`).
 
           ## Response Format
 

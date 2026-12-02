@@ -200,11 +200,18 @@ module CodeSamplesHelper
   end
 
   # Records the first `await client.<...>(` call of an example, the one every
-  # example makes to the operation it documents. Examples that fetch a file
-  # directly call no SDK method and record none.
+  # example makes to the operation it documents. An example that fetches a
+  # file directly reaches the operation through no SDK method, even when it
+  # reads the record first, and one that builds an accessor
+  # (`client.customFields('product', id).list()`) names no single method:
+  # neither records one.
   def sdk_call(source)
+    return if source.include?('fetch(')
+
     call = source[/await (client(?:\.\w+)+)\(/, 1]
-    metadata[:operation][SDK_CALL_KEY] = call if call
+    return if call.nil? || source.match?(/await #{Regexp.escape(call)}\([^()]*\)\./)
+
+    metadata[:operation][SDK_CALL_KEY] = call
   end
 
   # The list options `spree api get` has flags of its own for; any other param
