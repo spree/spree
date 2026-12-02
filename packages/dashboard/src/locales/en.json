@@ -7129,10 +7129,9 @@
       "rates_help": "The tax charged per category and region. Used only by markets on Spree tax rates: a connected service such as Avalara works out tax itself and ignores these rates.",
       "integration_promo": {
         "title": "Calculate tax automatically with {{name}}",
-        "description": "Connect your account to work out tax at checkout, including local rates and business buyers.",
-        "unused_title": "{{name}} is connected",
-        "unused_description": "No market calculates tax through it yet. Choose it as the tax engine of a market to use it."
-      }
+        "description": "Connect your account to work out tax at checkout, including local rates and business buyers."
+      },
+      "provider_unused": "{{provider}} is connected, but no market uses it yet"
     },
     "mcp_connect": {
       "open_cta": "Connect an agent",

@@ -1,4 +1,4 @@
-import type { Market } from '@spree/admin-sdk'
+import type { Market, TaxProviderOption } from '@spree/admin-sdk'
 import { Subject, usePermissions } from '@spree/dashboard-core'
 import {
   Alert,
@@ -33,7 +33,11 @@ interface ProviderMarkets {
  * cannot read markets. `isLoading` tells a store still loading apart from one
  * whose markets settled on no engine.
  */
-export function useMarketTaxProviders(): { groups: ProviderMarkets[]; isLoading: boolean } {
+export function useMarketTaxProviders(): {
+  groups: ProviderMarkets[]
+  unused: TaxProviderOption[]
+  isLoading: boolean
+} {
   const { permissions } = usePermissions()
   const canReadMarkets = permissions.can('read', Subject.Market)
   const { markets, isLoading: marketsLoading } = useAllMarkets({ enabled: canReadMarkets })
@@ -60,14 +64,29 @@ export function useMarketTaxProviders(): { groups: ProviderMarkets[]; isLoading:
     return [...groups.values()]
   }, [canReadMarkets, markets, data])
 
-  return { groups, isLoading: providersLoading || (canReadMarkets && marketsLoading) }
+  // Connected services no market calculates tax through yet. Only known once
+  // the markets are, so empty for staff who cannot read them.
+  const unused = useMemo(() => {
+    if (groups.length === 0) return []
+
+    const usedIds = new Set(groups.map((group) => group.providerId))
+    return (data?.data ?? []).filter(
+      (provider) =>
+        provider.id !== INTERNAL_PROVIDER && provider.available && !usedIds.has(provider.id),
+    )
+  }, [groups, data])
+
+  return { groups, unused, isLoading: providersLoading || (canReadMarkets && marketsLoading) }
 }
 
-/** Which tax engine each market uses, with a link to change it. */
+/**
+ * Which tax engine each market uses, and any connected service no market uses
+ * yet, with a link to change it.
+ */
 export function TaxProviderSummary() {
   const { t } = useTranslation()
   const { storeId } = useParams({ strict: false }) as { storeId: string }
-  const { groups } = useMarketTaxProviders()
+  const { groups, unused } = useMarketTaxProviders()
 
   if (groups.length === 0) return null
 
@@ -84,6 +103,11 @@ export function TaxProviderSummary() {
               provider: group.providerName,
               markets: group.markets.map((market) => market.name).join(', '),
             })}
+          </ItemDescription>
+        ))}
+        {unused.map((provider) => (
+          <ItemDescription key={provider.id}>
+            {t('admin.taxes.provider_unused', { provider: provider.name })}
           </ItemDescription>
         ))}
       </ItemContent>

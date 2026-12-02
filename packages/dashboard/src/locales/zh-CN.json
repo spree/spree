@@ -7114,10 +7114,9 @@
       "rates_help": "按类别和地区收取的税费。仅适用于使用 Spree 税率的市场：Avalara 等已连接的服务会自行计算税费，忽略这些税率。",
       "integration_promo": {
         "title": "使用 {{name}} 自动计算税费",
-        "description": "连接您的账户，在结账时计算税费，包括地方税率和企业买家。",
-        "unused_title": "{{name}} 已连接",
-        "unused_description": "尚无市场通过它计算税费。将其选为某个市场的税务引擎即可使用。"
-      }
+        "description": "连接您的账户，在结账时计算税费，包括地方税率和企业买家。"
+      },
+      "provider_unused": "{{provider}} 已连接，但尚无市场使用"
     },
     "mcp_connect": {
       "open_cta": "连接代理",

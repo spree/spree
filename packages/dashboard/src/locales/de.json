@@ -7129,10 +7129,9 @@
       "rates_help": "Die je Kategorie und Region berechnete Steuer. Gilt nur für Märkte mit Spree-Steuersätzen: Ein angebundener Dienst wie Avalara berechnet die Steuer selbst und ignoriert diese Sätze.",
       "integration_promo": {
         "title": "Steuern automatisch mit {{name}} berechnen",
-        "description": "Verbinden Sie Ihr Konto, um Steuern beim Checkout zu berechnen, einschließlich lokaler Sätze und Geschäftskunden.",
-        "unused_title": "{{name}} ist verbunden",
-        "unused_description": "Noch kein Markt berechnet Steuern darüber. Wählen Sie es als Steuer-Engine eines Marktes, um es zu nutzen."
-      }
+        "description": "Verbinden Sie Ihr Konto, um Steuern beim Checkout zu berechnen, einschließlich lokaler Sätze und Geschäftskunden."
+      },
+      "provider_unused": "{{provider}} ist verbunden, wird aber noch von keinem Markt verwendet"
     },
     "mcp_connect": {
       "open_cta": "Agent verbinden",

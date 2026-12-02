@@ -7131,10 +7131,9 @@
       "rates_help": "La taxe facturée par catégorie et par région. Utilisés uniquement par les marchés sur les taux Spree : un service connecté comme Avalara calcule la taxe lui-même et ignore ces taux.",
       "integration_promo": {
         "title": "Calculez les taxes automatiquement avec {{name}}",
-        "description": "Connectez votre compte pour calculer les taxes au paiement, y compris les taux locaux et les acheteurs professionnels.",
-        "unused_title": "{{name}} est connecté",
-        "unused_description": "Aucun marché ne calcule encore les taxes avec. Choisissez-le comme moteur de taxes d’un marché pour l’utiliser."
-      }
+        "description": "Connectez votre compte pour calculer les taxes au paiement, y compris les taux locaux et les acheteurs professionnels."
+      },
+      "provider_unused": "{{provider}} est connecté, mais aucun marché ne l’utilise encore"
     },
     "mcp_connect": {
       "open_cta": "Connecter un agent",

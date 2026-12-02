@@ -146,7 +146,7 @@ export function TaxProviderField<T extends TaxProviderFormShape>({
               {alternatives.map((alternative) => (
                 <div
                   key={alternative.id}
-                  className="mt-2 flex flex-wrap items-center justify-between gap-2"
+                  className="mt-3 flex flex-wrap items-center justify-between gap-2 border-warning/20 border-t pt-3 text-foreground"
                 >
                   <span>
                     {t('admin.tax_providers.alternative_hint', { name: alternative.name })}

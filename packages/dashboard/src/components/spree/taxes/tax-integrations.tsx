@@ -10,11 +10,9 @@ import {
   ItemTitle,
 } from '@spree/dashboard-ui'
 import { useQueryClient } from '@tanstack/react-query'
-import { Link, useParams } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useIntegrations, useIntegrationTypes } from '../../../hooks/use-integrations'
-import { useTaxProviders } from '../../../hooks/use-tax-rates'
 import { ConfigureIntegrationSheet } from '../integrations/configure-integration-sheet'
 import { IntegrationLogo } from '../integrations/integration-card'
 import { INTERNAL_PROVIDER, useMarketTaxProviders } from './market-tax-providers'
@@ -78,42 +76,19 @@ export function useConnectTaxIntegration(onConnected?: (type: string) => void) {
 }
 
 /**
- * Promotes the installed tax services on the Taxes page: one not connected
- * yet is offered for connecting, and one connected but used by no market
- * points at the markets. Stays out of the way of a store whose markets all
- * calculate tax through a service already.
+ * Offers the installed tax services the store has not connected yet on the
+ * Taxes page. Stays out of the way of a store whose markets all calculate
+ * tax through a service already.
  */
 export function TaxIntegrationPromo() {
   const { t } = useTranslation()
-  const { storeId } = useParams({ strict: false }) as { storeId: string }
   const connectable = useConnectableTaxIntegrations()
   const { connect, sheet } = useConnectTaxIntegration()
   const { groups } = useMarketTaxProviders()
-  const { data: providers } = useTaxProviders()
-  const { data: types } = useIntegrationTypes()
 
   const someMarketOnRates =
     groups.length === 0 || groups.some((group) => group.providerId === INTERNAL_PROVIDER)
-
-  // Connected and selectable, but no market calculates tax through it yet.
-  const unused = useMemo(() => {
-    if (groups.length === 0) return []
-
-    const usedIds = new Set(groups.map((group) => group.providerId))
-    const taxTypes = new Map(
-      (types?.data ?? []).filter((type) => type.group === 'tax').map((type) => [type.type, type]),
-    )
-    return (providers?.data ?? []).filter(
-      (provider) =>
-        provider.id !== INTERNAL_PROVIDER &&
-        provider.available &&
-        !usedIds.has(provider.id) &&
-        taxTypes.has(provider.id),
-    )
-  }, [groups, providers, types])
-
-  if (!someMarketOnRates) return null
-  if (connectable.length === 0 && unused.length === 0) return null
+  if (!someMarketOnRates || connectable.length === 0) return null
 
   return (
     <>
@@ -135,31 +110,6 @@ export function TaxIntegrationPromo() {
           </ItemActions>
         </Item>
       ))}
-      {unused.map((provider) => {
-        const type = types?.data.find((candidate) => candidate.type === provider.id)
-        return (
-          <Item key={provider.id} variant="outline">
-            <ItemMedia>
-              <IntegrationLogo name={provider.name} logoUrl={type?.logo_url ?? null} />
-            </ItemMedia>
-            <ItemContent>
-              <ItemTitle>
-                {t('admin.taxes.integration_promo.unused_title', { name: provider.name })}
-              </ItemTitle>
-              <ItemDescription>
-                {t('admin.taxes.integration_promo.unused_description')}
-              </ItemDescription>
-            </ItemContent>
-            <ItemActions>
-              <Button variant="outline" size="sm" asChild>
-                <Link to="/$storeId/settings/markets" params={{ storeId }}>
-                  {t('admin.taxes.manage_markets')}
-                </Link>
-              </Button>
-            </ItemActions>
-          </Item>
-        )
-      })}
       {sheet}
     </>
   )
