@@ -94,6 +94,17 @@ jobs:
             exit 1
           fi
 
+      # The @example and @see tags on the SDK client methods come from each
+      # SDK's examples/ and the API references.
+      - name: Check SDK method docs are up to date
+        run: |
+          pnpm docs:examples
+          if [ -n "$(git status --porcelain -- 'packages/*/src/*-client.ts')" ]; then
+            git diff --stat -- 'packages/*/src/*-client.ts'
+            echo "::error::SDK method docs are out of date. Run 'pnpm docs:examples' and commit the result."
+            exit 1
+          fi
+
       - run: pnpm turbo lint typecheck test build --cache-dir=.turbo
 
   # Creates a new project with create-spree-app the way a user would, but from

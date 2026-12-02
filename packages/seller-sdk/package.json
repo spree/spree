@@ -49,6 +49,7 @@
     "generate:zod": "tsx ../sdk-core/scripts/generate-zod.ts",
     "generate:filters": "tsx --conditions=@spree/source ../sdk-core/scripts/generate-filters.ts seller",
     "generate:params": "tsx ../sdk-core/scripts/generate-params.ts seller",
+    "docs:examples": "tsx ../sdk-core/scripts/generate-method-docs.ts seller",
     "build": "tsup",
     "dev": "tsup --watch",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.examples.json",

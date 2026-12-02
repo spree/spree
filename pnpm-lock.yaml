@@ -882,9 +882,15 @@ importers:
       '@spree/core':
         specifier: workspace:*
         version: link:../core
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.6
       '@types/spark-md5':
         specifier: ^3.0.5
         version: 3.0.5
+      '@typescript/typescript6':
+        specifier: 'catalog:'
+        version: 6.0.2
       spark-md5:
         specifier: ^3.0.2
         version: 3.0.2
