@@ -581,6 +581,20 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
           expect(json_response['error']['message']).to include('X-Spree-Api-Key header')
         end
       end
+
+      context 'with a secret API key sent as a bearer token' do
+        before do
+          request.headers['X-Spree-Api-Key'] = nil
+          request.headers['Authorization'] = 'Bearer sk_sent_the_old_way'
+        end
+
+        it 'says the Store API does not take a secret key' do
+          get :index
+
+          expect(response).to have_http_status(:unauthorized)
+          expect(json_response['error']['message']).to include('secret API key')
+        end
+      end
     end
   end
 

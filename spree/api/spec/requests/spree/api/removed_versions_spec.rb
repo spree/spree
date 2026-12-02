@@ -75,6 +75,30 @@ RSpec.describe 'Removed API versions', type: :request do
       expect(response).to have_http_status(:not_found)
     end
 
+    it 'answers only for the path segments the mount accepts' do
+      Rails.application.routes.draw { mount Spree::Core::Engine, at: '/:locale', constraints: { locale: /en|fr/ } }
+
+      get '/fr/api/v2/storefront/products'
+      expect(response).to have_http_status(:gone)
+
+      get '/de/api/v2/storefront/products'
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it 'answers only for requests a callable mount constraint accepts' do
+      Rails.application.routes.draw do
+        constraints(->(request) { request.host == 'store.example.com' }) { mount Spree::Core::Engine, at: '/' }
+      end
+
+      host! 'store.example.com'
+      get '/api/v2/storefront/products'
+      expect(response).to have_http_status(:gone)
+
+      host! 'other.example.com'
+      get '/api/v2/storefront/products'
+      expect(response).to have_http_status(:not_found)
+    end
+
     it 'answers nothing in an application that does not mount Spree' do
       Rails.application.routes.draw { get 'ping', to: ->(_env) { [200, { 'content-type' => 'text/plain' }, ['pong']] } }
 

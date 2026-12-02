@@ -72,19 +72,23 @@ module Spree
       #
       # Drawn under each path Spree is mounted at, which is where its API v1
       # and v2 answered, and not at all in an application that never mounts it.
-      # A mount limited to a host or subdomain limits this route the same way.
+      # The mount's own limits carry over: segment requirements (a locale
+      # pattern), hash constraints (a host or subdomain) and callable ones (a
+      # lambda or an object with +matches?+), so a request the mount turns away
+      # gets a 404 here too.
       initializer 'spree.api.removed_versions' do |app|
         app.routes.append do
-          mounts = app.routes.routes.filter_map do |route|
-            next unless route.app.respond_to?(:rack_app) && route.app.rack_app == Spree::Core::Engine
-
-            [route.path.spec.to_s, route.constraints.except(:request_method)]
+          mount_routes = app.routes.routes.select do |route|
+            route.app.respond_to?(:rack_app) && route.app.rack_app == Spree::Core::Engine
           end
 
-          mounts.uniq.each do |mount_path, mount_constraints|
-            scope path: mount_path, constraints: mount_constraints do
-              match 'api/:removed_version(/*path)', to: 'spree/api/removed_versions#show', via: :all, format: false,
-                                                    defaults: { format: 'json' }, constraints: { removed_version: /v[12]/ }
+          mount_routes.each do |mount_route|
+            scope path: mount_route.path.spec.to_s,
+                  constraints: mount_route.path.requirements.merge(mount_route.constraints.except(:request_method)) do
+              constraints(->(request) { mount_route.app.matches?(request) }) do
+                match 'api/:removed_version(/*path)', to: 'spree/api/removed_versions#show', via: :all, format: false,
+                                                      defaults: { format: 'json' }, constraints: { removed_version: /v[12]/ }
+              end
             end
           end
         end

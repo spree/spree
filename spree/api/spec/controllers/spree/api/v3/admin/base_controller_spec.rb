@@ -84,6 +84,20 @@ RSpec.describe Spree::Api::V3::Admin::BaseController, type: :controller do
       end
     end
 
+    context 'with a publishable API key sent as a bearer token' do
+      before do
+        request.headers['X-Spree-Api-Key'] = nil
+        request.headers['Authorization'] = 'Bearer pk_sent_the_old_way'
+      end
+
+      it 'says the Admin API does not take a publishable key' do
+        get :index
+
+        expect(response).to have_http_status(:unauthorized)
+        expect(json_response['error']['message']).to include('publishable API key')
+      end
+    end
+
     context 'with revoked secret API key' do
       before do
         secret_api_key.revoke!

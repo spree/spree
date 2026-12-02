@@ -117,20 +117,22 @@ module Spree
         # only the prefix the caller sent, so it reveals nothing about stored keys.
         # Nil when the request gives no clue.
         def publishable_key_hint
-          if key_of_type?(extract_api_key, 'secret')
-            I18n.t('spree.api.errors.secret_key_not_accepted')
-          elsif api_key_sent_as_bearer?
-            I18n.t('spree.api.errors.publishable_key_sent_as_bearer')
-          end
+          api_key_hint(accepted: 'publishable', rejected: 'secret')
         end
 
         # The same for the Admin API: a publishable key, or a key sent as a
         # bearer token.
         def secret_key_hint
-          if key_of_type?(extract_api_key, 'publishable')
-            I18n.t('spree.api.errors.publishable_key_not_accepted')
-          elsif api_key_sent_as_bearer?
-            I18n.t('spree.api.errors.secret_key_sent_as_bearer')
+          api_key_hint(accepted: 'secret', rejected: 'publishable')
+        end
+
+        # A key of the wrong type is named as such wherever it was sent; a key
+        # of the right type is only in the wrong place when sent as a bearer token.
+        def api_key_hint(accepted:, rejected:)
+          if key_of_type?(presented_api_key, rejected)
+            I18n.t("spree.api.errors.#{rejected}_key_not_accepted")
+          elsif extract_api_key.blank? && key_of_type?(presented_api_key, accepted)
+            I18n.t("spree.api.errors.#{accepted}_key_sent_as_bearer")
           end
         end
 
@@ -138,13 +140,15 @@ module Spree
           token.to_s.start_with?(Spree::ApiKey::PREFIXES.fetch(type))
         end
 
-        # An API key in the Authorization header, where older releases took it.
-        def api_key_sent_as_bearer?
-          return false if extract_api_key.present?
+        # The API key the caller sent: the X-Spree-Api-Key header, or else a
+        # bearer token, where older releases took it.
+        def presented_api_key
+          extract_api_key || bearer_token_value
+        end
 
+        def bearer_token_value
           header = request.headers['Authorization'].to_s
-          bearer = header.start_with?('Bearer ') ? header.delete_prefix('Bearer ').strip : ''
-          Spree::ApiKey::KEY_TYPES.any? { |type| key_of_type?(bearer, type) }
+          header.delete_prefix('Bearer ').strip if header.start_with?('Bearer ')
         end
 
         # True when the request presents a secret API key token (`sk_` prefix),
