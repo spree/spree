@@ -317,7 +317,10 @@ function ProductsPage() {
       label: t('admin.products.offers.bulk_open'),
       icon: <StoreIcon className="size-4" />,
       subject: Subject.Product,
-      run: ({ ids }) => bulkOpenToSellers.mutateAsync({ ids }),
+      // The products actually changed: seller-owned ones are skipped.
+      run: async ({ ids }) => ({
+        count: (await bulkOpenToSellers.mutateAsync({ ids })).product_count,
+      }),
       successMessage: t('admin.products.offers.bulk_opened'),
       errorMessage: t('admin.products.offers.bulk_failed'),
     }
@@ -327,7 +330,9 @@ function ProductsPage() {
       label: t('admin.products.offers.bulk_close'),
       icon: <StoreIcon className="size-4" />,
       subject: Subject.Product,
-      run: ({ ids }) => bulkCloseToSellers.mutateAsync({ ids }),
+      run: async ({ ids }) => ({
+        count: (await bulkCloseToSellers.mutateAsync({ ids })).product_count,
+      }),
       successMessage: t('admin.products.offers.bulk_closed'),
       errorMessage: t('admin.products.offers.bulk_failed'),
     }
