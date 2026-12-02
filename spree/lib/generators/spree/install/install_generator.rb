@@ -131,7 +131,7 @@ module Spree
         end
         puts ' '
         puts 'Store API: /api/v3/store   Admin API: /api/v3/admin'
-        puts 'Admin dashboard: /dashboard' if defined?(Spree::Dashboard)
+        puts "Admin dashboard: /dashboard#{dashboard_setup_note}" if defined?(Spree::Dashboard)
         puts 'Docs: https://spreecommerce.org/docs'
         puts ' '
         puts 'Enjoy!'
@@ -151,6 +151,13 @@ module Spree
       Spree.admin_user_class.present? && Spree.admin_user_class.exists?
     rescue StandardError
       false
+    end
+
+    # /dashboard answers 404 until it is pointed at a built dashboard.
+    def dashboard_setup_note
+      return if Spree::Dashboard.dist_path.present?
+
+      ' (set SPREE_DASHBOARD_DIST_PATH to a built dashboard first)'
     end
 
     def silence_stream(stream)
