@@ -37,6 +37,12 @@ Sellers authenticate against the Seller API (`/api/v3/seller/auth/*`), which iss
 - [Seller API reference](https://spreecommerce.org/docs/api-reference/seller-api/introduction) — endpoints, authentication, errors
 - [Spree developer documentation](https://spreecommerce.org/docs)
 
+## For AI coding agents
+
+- [`AGENTS.md`](./AGENTS.md) in this package: what changed since Spree 4 and 5, old names and their replacements, and the conventions that cause most mistakes.
+- The full docs offline in the `@spree/docs` package (`node_modules/@spree/docs/dist/`), or online through [llms.txt](https://spreecommerce.org/docs/llms.txt).
+- The OpenAPI spec: [seller.yaml](https://spreecommerce.org/docs/api-reference/seller.yaml).
+
 ## License
 
 MIT

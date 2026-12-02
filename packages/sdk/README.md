@@ -2,6 +2,8 @@
 
 Official TypeScript SDK for the [Spree Commerce](https://spreecommerce.org) Store API v3 — fully typed resource clients, guest and customer authentication, carts and checkout, with runtime Zod schemas generated from the API's serializers.
 
+This package replaces `@spree/storefront-api-v2-sdk`; see [Migrating from Storefront API v2](https://spreecommerce.org/docs/api-reference/store-api/migrating-from-storefront-api-v2).
+
 Spree is an open-source headless commerce platform: REST Store and Admin APIs with OpenAPI specs, TypeScript SDKs, an MCP server and a built-in marketplace, with the backend running as a Docker image. Start a backend with `npx create-spree-app@latest my-store` (Node.js, Git and Docker only).
 
 ## Installation
@@ -42,6 +44,12 @@ The full guides live on the docs site — this README intentionally stays short:
 - [Store resources](https://spreecommerce.org/docs/developer/sdk/store/products) — products, cart & checkout, payments, account, wishlists, markets
 - [Extending the client](https://spreecommerce.org/docs/developer/sdk/extending) — custom endpoints
 - [Store API reference](https://spreecommerce.org/docs/api-reference/store-api/introduction)
+
+## For AI coding agents
+
+- [`AGENTS.md`](./AGENTS.md) in this package: what changed since Spree 4 and 5, old names and their replacements, and the conventions that cause most mistakes. [`flows/checkout.ts`](./flows/checkout.ts) is a whole guest checkout, step by step.
+- The full docs offline in the `@spree/docs` package (`node_modules/@spree/docs/dist/`), or online through [llms.txt](https://spreecommerce.org/docs/llms.txt).
+- The OpenAPI spec: [store.yaml](https://spreecommerce.org/docs/api-reference/store.yaml).
 
 ## License
 
