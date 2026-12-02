@@ -71,7 +71,7 @@ module Spree
 
         # Main product image URL for listings (cached primary_media)
         attribute :thumbnail_url do |product|
-          thumbnail_url_for(product.primary_media)
+          image_url_for(product.primary_media, variant: thumbnail_variant)
         end
 
         attribute :tags do |product|

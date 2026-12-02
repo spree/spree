@@ -384,29 +384,26 @@ module Spree
         # storefronts use for full-width product cards and share images.
         def thumbnail_variant = nil
 
-        # `thumbnail_url` for a row: the sized variant set with .thumbnail_size
-        # when the image can be resized (a video's poster for a video row), the
-        # original file otherwise — an SVG, an attachment without named
-        # variants (a category image), or a variant name the store's
-        # configuration no longer has.
-        def thumbnail_url_for(image)
-          name = thumbnail_variant
-          source = image.is_a?(Spree::Media) ? image.still_image : nil
-          if name && source&.variable? && Spree::Config.product_image_variant_sizes.key?(name)
-            return Rails.application.routes.url_helpers.cdn_image_url(source.variant(name))
+        # Public URL for an image, or nil without a file. With `variant` (a key of
+        # Spree::Config.product_image_variant_sizes) a Spree::Media row is served
+        # resized — a video row as its poster. The original file is served
+        # otherwise: no variant asked for, an SVG, an attachment without named
+        # variants (a category image), or a size the store no longer configures.
+        def image_url_for(image, variant: nil)
+          return nil if image.nil?
+
+          url_helpers = Rails.application.routes.url_helpers
+          if variant && image.is_a?(Spree::Media) && Spree::Config.product_image_variant_sizes.key?(variant)
+            still = image.still_image
+            return url_helpers.cdn_image_url(still.variant(variant)) if still&.variable?
           end
 
-          image_url_for(image)
-        end
-
-        def image_url_for(image)
-          return nil if image.nil?
           return nil unless image.respond_to?(:attached?) && image.attached?
 
           # Handle Spree::Media rows, which keep the file in `attachment`
           # vs direct ActiveStorage attachments (like taxon.image)
           attachment = image.is_a?(Spree::Media) ? image.attachment : image
-          Rails.application.routes.url_helpers.cdn_image_url(attachment)
+          url_helpers.cdn_image_url(attachment)
         end
       end
     end

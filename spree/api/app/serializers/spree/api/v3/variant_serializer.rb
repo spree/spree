@@ -29,7 +29,7 @@ module Spree
 
         # Main variant image URL for listings (cached primary_media)
         attribute :thumbnail_url do |variant|
-          thumbnail_url_for(variant.primary_media)
+          image_url_for(variant.primary_media, variant: thumbnail_variant)
         end
 
         attribute :purchasable do |variant|
