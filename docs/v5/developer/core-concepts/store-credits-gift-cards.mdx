@@ -345,7 +345,7 @@ When a gift card is applied to an order:
 - The gift card is marked as redeemed (or partially redeemed)
 - No Store Credit is created for guest checkouts
 
-Gift cards are applied via a dedicated `POST /api/v3/store/carts/:cart_id/gift_cards` endpoint (separate from the `discount_codes` endpoint used for promotion codes); the discount-codes endpoint does not handle gift cards. See the [cart & checkout SDK guide](/v5/developer/sdk/store/cart-checkout) for the full cart flow these calls belong to.
+Gift cards are applied via a dedicated `POST /api/v3/store/carts/:cart_id/gift_cards` endpoint (separate from the `discount_codes` endpoint used for promotion codes); the discount-codes endpoint does not handle gift cards. See the [cart & checkout SDK guide](/developer/sdk/store/cart-checkout) for the full cart flow these calls belong to.
 
 <CodeGroup>
 
@@ -425,5 +425,5 @@ When a registered customer has multiple store credits, they are applied in order
 - [Orders](/v5/developer/core-concepts/orders) — Order management
 - [Customers](/v5/developer/core-concepts/customers) — Customer management
 - [Events](/v5/developer/core-concepts/events) — Event system and subscribers
-- [Admin SDK Quickstart](/v5/developer/sdk/admin/quickstart) — Set up and authenticate the Admin SDK
+- [Admin SDK Quickstart](/developer/sdk/admin/quickstart) — Set up and authenticate the Admin SDK
 - [Monetary Amounts](/api-reference/store-api/monetary-amounts) — How the API represents `amount`, `amount_used`, and other money fields

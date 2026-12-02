@@ -70,7 +70,7 @@ curl 'https://api.mystore.com/api/v3/store/products/spree-tote?expand=variants' 
 
 ### Setting Prices via the Admin API
 
-Base prices are set per variant per currency. Use the [Admin API](/api-reference/admin-api/introduction) — via the [Admin SDK](/v5/developer/sdk/admin/quickstart) — to set them individually or in bulk (`bulk_upsert` matches on variant + currency):
+Base prices are set per variant per currency. Use the [Admin API](/api-reference/admin-api/introduction) — via the [Admin SDK](/developer/sdk/admin/quickstart) — to set them individually or in bulk (`bulk_upsert` matches on variant + currency):
 
 <CodeGroup>
 
@@ -355,7 +355,7 @@ bundle exec rake spree:price_history:seed
 ## Related Documentation
 
 - [Products](/v5/developer/core-concepts/products) — Products, Variants, and base prices
-- [Store SDK: Products](/v5/developer/sdk/store/products) — Fetching product and variant prices with the Store SDK
+- [Store SDK: Products](/developer/sdk/store/products) — Fetching product and variant prices with the Store SDK
 - [Markets](/v5/developer/core-concepts/markets) — Geographic regions with currency and locale
 - [Taxes](/v5/developer/core-concepts/taxes) — Tax categories, tax rates, and zones
 - [Promotions](/v5/developer/core-concepts/promotions) — Discount-based pricing via promotion rules

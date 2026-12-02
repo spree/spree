@@ -90,7 +90,7 @@ The Store API/SDK exposes shipments as `fulfillments` with these attributes:
 
 ## Selecting Shipping Rates
 
-During checkout, after the customer provides a shipping address, Spree calculates available shipping rates for each shipment. The customer must select a rate before proceeding. See the [Cart & Checkout SDK](/v5/developer/sdk/store/cart-checkout) guide for the full storefront cart and fulfillment flow.
+During checkout, after the customer provides a shipping address, Spree calculates available shipping rates for each shipment. The customer must select a rate before proceeding. See the [Cart & Checkout SDK](/developer/sdk/store/cart-checkout) guide for the full storefront cart and fulfillment flow.
 
 <CodeGroup>
 
@@ -211,7 +211,7 @@ Routing happens **after** stock reservations: by the time routing runs, the cart
 
 For business-specific logic — proximity to the shipping address, customer-tier-aware fulfillment, refrigerated SKUs, day-of-week dispatch — you write a custom **rule** that plugs into the existing pipeline. For replacing the algorithm entirely (OMS delegation, ML-based routing, multi-order optimization solvers), you write a custom **strategy**.
 
-See the [Build Custom Order Routing](/v5/developer/how-to/custom-order-routing) guide for both.
+See the [Build Custom Order Routing](/developer/how-to/custom-order-routing) guide for both.
 
 ## Split Shipments
 
@@ -274,7 +274,7 @@ The order matters — each splitter's output is the next one's input.
 
 ### Extending Splitters
 
-To add custom splitting logic — refrigerated SKUs, gift wrap separation, bulky-vs-small bin separation, anything that needs to fan one location's allocation into multiple shipments — write a new subclass of `Spree::Stock::Splitter::Base`. See the [Build Custom Stock Splitter](/v5/developer/how-to/custom-stock-splitter) guide.
+To add custom splitting logic — refrigerated SKUs, gift wrap separation, bulky-vs-small bin separation, anything that needs to fan one location's allocation into multiple shipments — write a new subclass of `Spree::Stock::Splitter::Base`. See the [Build Custom Stock Splitter](/developer/how-to/custom-stock-splitter) guide.
 
 ## Examples
 
@@ -308,6 +308,6 @@ A store shipping from 2 locations (New York, Los Angeles) with 3 carriers and 3 
 - [Inventory](/v5/developer/core-concepts/inventory) — Stock locations and inventory management
 - [Calculators](/v5/developer/core-concepts/calculators) — Shipping rate calculators
 - [Addresses](/v5/developer/core-concepts/addresses) — Shipping address and zones
-- [Build Custom Order Routing](/v5/developer/how-to/custom-order-routing) — Custom rules and strategies for choosing the fulfillment location
+- [Build Custom Order Routing](/developer/how-to/custom-order-routing) — Custom rules and strategies for choosing the fulfillment location
 - [Events](/v5/developer/core-concepts/events) — Subscribe to shipment events (e.g., `shipment.shipped`)
 - [Admin API](/api-reference/admin-api/introduction) — Inspect and manage shipments, shipping methods, and categories from the back office

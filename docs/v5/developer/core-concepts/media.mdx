@@ -117,7 +117,7 @@ Variants belonging to a different product are silently dropped — the API rejec
 
 The Store API's `media` field on a product returns its gallery — product-level media when present, falling back to legacy variant-pinned images during the transition. On a variant, `media` returns the assets linked to that variant via `variant_ids`, falling back to direct variant uploads.
 
-This dual rendering means existing storefronts keep working during the upgrade; new uploads attach to the product, and you opt into a [one-shot migration](/v5/developer/upgrades/5.4-to-5.5) to re-home legacy variant-pinned data when convenient.
+This dual rendering means existing storefronts keep working during the upgrade; new uploads attach to the product, and you opt into a [one-shot migration](/developer/upgrades/5.4-to-5.5) to re-home legacy variant-pinned data when convenient.
 
 ### Video <Since version="6.0" />
 
@@ -368,7 +368,7 @@ Spree supports two storage service types:
 | Private storage | CSV exports, digital downloads | S3 private bucket |
 
 <Info>
-For production deployments, use cloud storage (S3, GCS, Azure) instead of local disk storage. See [Asset Deployment](/v5/developer/deployment/assets) for configuration details.
+For production deployments, use cloud storage (S3, GCS, Azure) instead of local disk storage. See [Asset Deployment](/developer/deployment/assets) for configuration details.
 </Info>
 
 ## Best Practices
@@ -382,6 +382,6 @@ For production deployments, use cloud storage (S3, GCS, Azure) instead of local 
 ## Related Documentation
 
 - [Products](/v5/developer/core-concepts/products) — Product catalog and media
-- [Products & Categories](/v5/developer/sdk/store/products) — Store SDK guide for fetching products, `thumbnail_url`, and expanded media
-- [Admin SDK](/v5/developer/sdk/admin/resources) — Admin SDK resource methods, including the nested `products.media` create/update calls
-- [Deployment — Assets](/v5/developer/deployment/assets) — Storage and CDN configuration
+- [Products & Categories](/developer/sdk/store/products) — Store SDK guide for fetching products, `thumbnail_url`, and expanded media
+- [Admin SDK](/developer/sdk/admin/resources) — Admin SDK resource methods, including the nested `products.media` create/update calls
+- [Deployment — Assets](/developer/deployment/assets) — Storage and CDN configuration
