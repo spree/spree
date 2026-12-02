@@ -8,7 +8,7 @@ RSpec.describe 'Spree::Reporting.image_url' do
     expect(Spree::Reporting.image_url(nil)).to be_nil
   end
 
-  it 'serves the mini variant of an image' do
+  it 'serves the small variant of an image' do
     media = create(:media, viewable: product)
 
     expect(Spree::Reporting.image_url(media)).to include('/representations/')

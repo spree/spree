@@ -34,7 +34,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductSerializer do
       product.reload
     end
 
-    it 'serves the mini variant, not the original upload' do
+    it 'serves the small variant, not the original upload' do
       url = described_class.new(product, params: base_params).to_h['thumbnail_url']
 
       expect(url).to include('/representations/')
@@ -47,8 +47,8 @@ RSpec.describe Spree::Api::V3::Admin::ProductSerializer do
       expect(url).to include('/blobs/')
     end
 
-    it 'falls back to the original when the store has no mini size configured' do
-      allow(Spree::Config).to receive(:product_image_variant_sizes).and_return({ small: [256, 256] })
+    it 'falls back to the original when the store has no small size configured' do
+      allow(Spree::Config).to receive(:product_image_variant_sizes).and_return({ mini: [128, 128] })
 
       url = described_class.new(product, params: base_params).to_h['thumbnail_url']
 

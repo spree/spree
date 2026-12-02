@@ -14,7 +14,7 @@ module Spree
         # is one line in the subclass that needs it
         # (docs/plans/6.0-volume-pricing.md).
         class MembershipProductSerializer < V3::BaseSerializer
-          thumbnail_size :mini
+          thumbnail_size :small
 
           typelize name: :string, thumbnail_url: [:string, nullable: true]
 

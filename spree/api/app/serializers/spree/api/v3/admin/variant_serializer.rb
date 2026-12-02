@@ -5,7 +5,7 @@ module Spree
         # Admin API Variant Serializer
         # Full variant data including admin-only fields
         class VariantSerializer < V3::VariantSerializer
-          thumbnail_size :mini
+          thumbnail_size :small
 
           without_formatted_money
 

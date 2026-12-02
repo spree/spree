@@ -4,7 +4,7 @@ module Spree
       module Admin
         # One SKU on a purchase order, with the price the merchant agreed to.
         class PurchaseOrderItemSerializer < V3::BaseSerializer
-          thumbnail_size :mini
+          thumbnail_size :small
 
           typelize quantity_ordered: :number,
                    quantity_received: :number,

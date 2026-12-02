@@ -6,7 +6,7 @@ module Spree
         # Full product data including admin-only fields
         # Extends the store serializer with additional attributes
         class ProductSerializer < V3::ProductSerializer
-          thumbnail_size :mini
+          thumbnail_size :small
 
           without_formatted_money
 

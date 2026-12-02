@@ -11,7 +11,7 @@ module Spree
         # packing a box, and each of which would pull another serializer into
         # this branch's generated types.
         class OrderLineItemSerializer < V3::BaseSerializer
-          thumbnail_size :mini
+          thumbnail_size :small
 
           typelize name: :string, sku: [:string, nullable: true], options_text: [:string, nullable: true],
                    quantity: :number, currency: [:string, enum: Spree::Money::Rounding::CURRENCY_CODES, enum_type_name: 'CurrencyCode'], variant_id: [:string, nullable: true],

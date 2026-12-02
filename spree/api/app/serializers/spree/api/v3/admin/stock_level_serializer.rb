@@ -3,7 +3,7 @@ module Spree
     module V3
       module Admin
         class StockLevelSerializer < V3::StockLevelSerializer
-          thumbnail_size :mini
+          thumbnail_size :small
 
           include Concerns::ExternalReferencesAttribute
 

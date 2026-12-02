@@ -1,7 +1,7 @@
 require 'spec_helper'
 
 # Back-office lists draw dozens of 40–48px thumbnails per page, so the Admin
-# and Seller APIs serve `thumbnail_url` as the `mini` variant rather than the
+# and Seller APIs serve `thumbnail_url` as the `small` variant rather than the
 # original upload (#15385). The Store API keeps the original.
 RSpec.describe 'thumbnail_url sizes' do
   let(:store) { @default_store }
@@ -13,7 +13,7 @@ RSpec.describe 'thumbnail_url sizes' do
     viewable.reload
   end
 
-  it 'sets the mini size on every back-office serializer that renders thumbnail_url' do
+  it 'sets the small size on every back-office serializer that renders thumbnail_url' do
     serializers = [
       Spree::Api::V3::Admin::ProductSerializer,
       Spree::Api::V3::Admin::VariantSerializer,
@@ -28,11 +28,11 @@ RSpec.describe 'thumbnail_url sizes' do
       Spree::Api::V3::Seller::OrderLineItemSerializer
     ]
 
-    expect(serializers.map { |klass| klass.allocate.send(:thumbnail_variant) }).to all(eq(:mini))
+    expect(serializers.map { |klass| klass.allocate.send(:thumbnail_variant) }).to all(eq(:small))
     expect(Spree::Api::V3::ProductSerializer.allocate.send(:thumbnail_variant)).to be_nil
   end
 
-  it 'serves the mini variant for an admin variant' do
+  it 'serves the small variant for an admin variant' do
     variant = create(:variant, product: product)
     attach_image(variant)
 
@@ -41,7 +41,7 @@ RSpec.describe 'thumbnail_url sizes' do
     expect(url).to include('/representations/')
   end
 
-  it 'serves the mini variant for a seller product' do
+  it 'serves the small variant for a seller product' do
     attach_image(product)
 
     url = Spree::Api::V3::Seller::ProductSerializer.new(product, params: params).to_h['thumbnail_url']
@@ -64,7 +64,7 @@ RSpec.describe 'thumbnail_url sizes' do
     expect(url).not_to include('tiny-video')
   end
 
-  it 'serves the mini variant in reporting rows' do
+  it 'serves the small variant in reporting rows' do
     attach_image(product)
 
     expect(Spree::Reporting.image_url(product.primary_media)).to include('/representations/')

@@ -5,7 +5,7 @@ module Spree
         # One line of a delivery: how many of a document's line arrived, how
         # many were refused, and why.
         class StockReceiptItemSerializer < V3::BaseSerializer
-          thumbnail_size :mini
+          thumbnail_size :small
 
           typelize quantity_accepted: :number,
                    quantity_rejected: :number,

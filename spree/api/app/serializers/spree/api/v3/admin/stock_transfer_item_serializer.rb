@@ -5,7 +5,7 @@ module Spree
         # One SKU on a stock transfer: how many left, how many arrived, and
         # how many of those were refused.
         class StockTransferItemSerializer < V3::BaseSerializer
-          thumbnail_size :mini
+          thumbnail_size :small
 
           typelize quantity_shipped: :number,
                    quantity_received: :number,

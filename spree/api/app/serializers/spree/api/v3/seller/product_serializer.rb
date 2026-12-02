@@ -13,7 +13,7 @@ module Spree
         # both from the marketplace's list
         # (docs/plans/6.0-multi-vendor-marketplace.md, Decision 13).
         class ProductSerializer < V3::ProductSerializer
-          thumbnail_size :mini
+          thumbnail_size :small
 
           without_formatted_money(:seller)
 
