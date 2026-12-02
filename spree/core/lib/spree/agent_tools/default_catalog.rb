@@ -28,6 +28,23 @@ module Spree
         Spree::AgentTools::ProposeImportMapping
       ].freeze
 
+      # The storefront's tools: reading the catalog for a shopper, through
+      # the Store API (docs/plans/6.1-store-mcp-server.md).
+      STOREFRONT_TOOLS = %w[
+        Spree::AgentTools::Storefront::SearchProducts
+        Spree::AgentTools::Storefront::GetProduct
+        Spree::AgentTools::Storefront::GetProductFilters
+        Spree::AgentTools::Storefront::ListCategories
+        Spree::AgentTools::Storefront::GetCategory
+        Spree::AgentTools::Storefront::ListCollections
+        Spree::AgentTools::Storefront::GetCollection
+        Spree::AgentTools::Storefront::GetStore
+        Spree::AgentTools::Storefront::ListPolicies
+        Spree::AgentTools::Storefront::GetPolicy
+        Spree::AgentTools::Storefront::ListMarkets
+        Spree::AgentTools::Storefront::ListDeliveryMethods
+      ].freeze
+
 
       # @deprecated The 6.0.0 workflow allowlist, kept only so a reference to
       #   it does not break through 6.0.x. Nothing reads it: Admin API
@@ -163,10 +180,10 @@ module Spree
       }.freeze
 
       class << self
-        # @param registry [Spree::AgentTools::Registry]
+        # @param registry [Spree::AgentTools::Registry] either surface's
         # @return [void]
         def install(registry)
-          TOOLS.each { |tool| registry << tool }
+          (registry.audience == :store ? STOREFRONT_TOOLS : TOOLS).each { |tool| registry << tool }
         end
       end
 

@@ -7,6 +7,11 @@ Spree::Core::Engine.add_routes do
         # and security headers rather than reimplementing them.
         post 'mcp', to: 'mcp#create'
       end
+
+      namespace :store do
+        # The shopper's server, inside the Store API for the same reason.
+        post 'mcp', to: 'mcp#create'
+      end
     end
   end
 end

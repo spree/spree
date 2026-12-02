@@ -1,3 +1,15 @@
+## 2026-12-02: The store MCP server starts read-only, on the publishable key alone
+
+**Context:** `6.1-store-mcp-server.md` left open how the store resource map is built, and the first slice had to decide what the endpoint accepts and how it is rate limited. The endpoint is reachable by anyone holding a publishable key, which is public.
+
+**Decision:** `POST /api/v3/store/mcp` is a Store API controller in `spree_mcp` that serves `Spree.store_agent_tools` through the same `Spree::Mcp::Server` and adapter as the admin endpoint, which now takes the registry as an argument. Its twelve tools only read the catalog and the store's public details, each dispatching to the Store API. The resources they reach are listed by hand in `Spree::AgentTools::StoreResourceMap`, and a contract spec fails on any Store API action that is neither listed nor excluded with a reason. The endpoint takes a publishable key and refuses a secret key and any `Authorization` header. The MCP request and each dispatched call count against the Store API's own rate limit for the key and the caller's address; dispatched calls now carry that address, which before left them all in one shared bucket.
+
+Rejected: deriving the store map from the controllers, which declare nothing to derive from. Also rejected: exempting the MCP request from the limit, as the admin plan does for its endpoint, on a public endpoint.
+
+**Consequences:** A new Store API route fails the store contract spec until it is mapped or excluded. Installing `spree_mcp` exposes both endpoints; there is no separate switch for the store one.
+
+**Plans amended:** `6.1-store-mcp-server.md` (Key Decisions, Migration Path, Constraints).
+
 ## 2026-11-30: Tax providers report setup issues beside their limits
 
 **Context:** A stock location without an address reaches Avalara as an incomplete ship-from, and the shopper is shown "The address value was incomplete", which only the merchant can fix (found in review on V-3536). Nothing in the admin warned about it.

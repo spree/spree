@@ -104,6 +104,7 @@ Admin serializers extend Store serializers; every serializer an Admin one refere
 - Anything that is not an Admin API operation (reports, imports, files) gets its own `Spree::AgentTool` subclass, registered in `DefaultCatalog::TOOLS`.
 - Leaving an action out takes `agent_tool false, reason: '…'` in its rswag spec. Irreversible, platform-wide or wizard-only steps qualify; "not done yet" doesn't. A custom GET is a tool only with `agent_tool true`. `spree/api/spec/lib/spree/api/agent_tools_contract_spec.rb` fails on an admin action with no operation, an opt-out with no reason, or two actions deriving one tool name; give one an `operationId`.
 - An operation's summary and description are how an agent learns the feature: say what it does and when to use it. Update `docs/developer/mcp/tools.mdx` with the new tool.
+- Storefront tools (`Spree.store_agent_tools`, `app/tools/spree/agent_tools/storefront/`) declare `audience :store` and read only the Store API. A new Store API route goes into `Spree::AgentTools::StoreResourceMap` with a tool that reaches it, or into its `EXCLUDED` list with a reason; `spree/api/spec/lib/spree/api/store_agent_tools_contract_spec.rb` fails otherwise (`docs/plans/6.1-store-mcp-server.md`). A new storefront tool is listed in `docs/developer/mcp/store.mdx`.
 
 ## Emails (Liquid + MJML)
 

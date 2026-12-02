@@ -1,0 +1,96 @@
+---
+title: "Store MCP Server"
+sidebarTitle: Store server
+description: "Let an AI assistant browse your catalog for a shopper: search products, compare them and answer questions about your policies and delivery."
+---
+
+Your store also hosts a server for shoppers. An assistant a shopper already uses can search your catalog, compare products, check prices in the shopper's currency and quote your returns policy — "find me a linen shirt under €60 that ships to Germany".
+
+It is the shopper's counterpart of the [back-office server](/developer/mcp/overview), at its own address:
+
+```text
+https://your-store.com/api/v3/store/mcp
+```
+
+<Note>
+  The store server only reads, for now. It cannot add to a cart, check out, or see an order or an account. A shopper buys on your storefront.
+</Note>
+
+## Connect an assistant
+
+The server takes your store's **publishable key** (`pk_…`) in the `X-Spree-Api-Key` header, the same key your storefront sends to the [Store API](/api-reference/store-api/introduction). Copy it from **Settings → API keys** in your dashboard. A publishable key is public, so there is no sign-in and nothing to approve.
+
+<Tabs>
+  <Tab title="Claude Code">
+    ```bash
+    claude mcp add --transport http spree-store https://your-store.com/api/v3/store/mcp \
+      --header "X-Spree-Api-Key: pk_your_key"
+    ```
+  </Tab>
+  <Tab title="Cursor">
+    ```json .cursor/mcp.json
+    {
+      "mcpServers": {
+        "spree-store": {
+          "url": "https://your-store.com/api/v3/store/mcp",
+          "headers": { "X-Spree-Api-Key": "pk_your_key" }
+        }
+      }
+    }
+    ```
+  </Tab>
+  <Tab title="VS Code">
+    ```json .vscode/mcp.json
+    {
+      "servers": {
+        "spree-store": {
+          "type": "http",
+          "url": "https://your-store.com/api/v3/store/mcp",
+          "headers": { "X-Spree-Api-Key": "pk_your_key" }
+        }
+      }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+A client that cannot send a header, such as a custom connector in Claude Desktop or claude.ai, cannot connect to the store server yet.
+
+The server refuses a secret key (`sk_…`) and any `Authorization` header. A staff member's assistant belongs on the [back-office server](/developer/mcp/quick-start), and shopper sign-in is not offered yet.
+
+To answer for one storefront when your store has several [channels](/developer/core-concepts/channels), send its code in the `X-Spree-Channel` header as well, as a storefront does. A publishable key bound to a channel answers for that channel already.
+
+## What an assistant can do
+
+Twelve tools, all read-only:
+
+| Tool | What it does |
+| --- | --- |
+| `search_products` | Finds products by words, category or collection, with filters for price, stock, options and tags, in a chosen order |
+| `get_product` | Reads one product in full, by id or slug, with its variants, media and options on request |
+| `get_product_filters` | Lists what a search can be narrowed by — price range, availability, options, categories — with counts |
+| `list_categories` | Lists your categories |
+| `get_category` | Reads one category, by id or permalink |
+| `list_collections` | Lists your collections |
+| `get_collection` | Reads one collection, by id or permalink |
+| `get_store` | Reads your store's public details |
+| `list_policies` | Lists your policies |
+| `get_policy` | Reads one policy in full |
+| `list_markets` | Lists the markets you sell in, with each one's countries, currency and languages |
+| `list_delivery_methods` | Lists how orders can be delivered |
+
+The product tools take `currency`, `locale` and `country`, so an assistant can price and translate an answer for the shopper it is helping. They accept the values your markets accept, and `list_markets` names them.
+
+## What it sees
+
+Exactly what your storefront sees with the same key, because every tool reads the [Store API](/api-reference/store-api/introduction):
+
+- Only active products, and only those published on the storefront's channel and available in the shopper's market.
+- Only what the Store API returns: no cost prices, no back-office fields, nothing from another store.
+- When a channel hides prices from guests, an assistant does not see them either. When a channel requires sign-in, the tools say so instead of answering.
+
+Each call counts against the Store API's rate limit for the publishable key and the shopper's address, in the same way as your storefront's own requests.
+
+## Turning it off
+
+The store server comes with the `spree_mcp` gem, like the back-office server. Removing the gem removes both.
