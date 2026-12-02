@@ -225,7 +225,7 @@ module Spree
                         :show_products_without_price, :disable_sku_validation, :order_routing_strategy,
                         :pricing_provider, :inventory_provider, :pricing_provider_failure_policy,
                         :inventory_provider_failure_policy, :payout_provider, :default_payouts_schedule_interval,
-                        :default_minimum_payout_amount, :auto_approve_sellers, :auto_approve_seller_products,
+                        :default_minimum_payout_amount, :auto_approve_sellers, :auto_approve_seller_products, :auto_approve_seller_offers,
                         :seller_digital_assets_enabled, :seller_digital_asset_content_types,
                         :review_seller_digital_asset_changes, :send_seller_transactional_emails, :default_commission_tax_rate, :document_number_format,
                         :order_number_prefix, :order_number_suffix, :order_number_sequence_start,

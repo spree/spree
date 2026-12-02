@@ -52983,6 +52983,7 @@ paths:
                 default_payouts_schedule_interval: monthly
                 auto_approve_sellers: false
                 auto_approve_seller_products: false
+                auto_approve_seller_offers: false
                 seller_digital_assets_enabled: false
                 seller_digital_asset_content_types:
                 - application/pdf
@@ -53359,6 +53360,7 @@ paths:
                 default_payouts_schedule_interval: monthly
                 auto_approve_sellers: false
                 auto_approve_seller_products: false
+                auto_approve_seller_offers: false
                 seller_digital_assets_enabled: false
                 seller_digital_asset_content_types:
                 - application/pdf
@@ -83710,6 +83712,8 @@ components:
           type: boolean
         auto_approve_seller_products:
           type: boolean
+        auto_approve_seller_offers:
+          type: boolean
         seller_digital_assets_enabled:
           type: boolean
         seller_digital_asset_content_types:
@@ -84431,6 +84435,7 @@ components:
       - default_payouts_schedule_interval
       - auto_approve_sellers
       - auto_approve_seller_products
+      - auto_approve_seller_offers
       - seller_digital_assets_enabled
       - seller_digital_asset_content_types
       - review_seller_digital_asset_changes
@@ -95658,6 +95663,10 @@ components:
           type: boolean
           description: Puts a seller product on sale the moment it is submitted, with
             no review.
+        auto_approve_seller_offers:
+          type: boolean
+          description: Puts a seller's offer on a marketplace product on sale the
+            moment it is submitted, with no review.
         seller_digital_assets_enabled:
           type: boolean
           description: Lets sellers attach downloadable files to their own products.

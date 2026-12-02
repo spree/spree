@@ -473,6 +473,7 @@ RSpec.describe Spree::Api::V3::Admin::StoreController, type: :controller do
         {
           auto_approve_sellers: true,
           auto_approve_seller_products: true,
+          auto_approve_seller_offers: true,
           send_seller_transactional_emails: false,
           default_commission_tax_rate: '0.23'
         }
@@ -484,6 +485,8 @@ RSpec.describe Spree::Api::V3::Admin::StoreController, type: :controller do
         store.reload
         expect(store.preferred_auto_approve_sellers).to eq(true)
         expect(store.preferred_auto_approve_seller_products).to eq(true)
+        expect(store.preferred_auto_approve_seller_offers).to eq(true)
+        expect(json_response['auto_approve_seller_offers']).to eq(true)
         expect(store.preferred_send_seller_transactional_emails).to eq(false)
         expect(store.preferred_default_commission_tax_rate).to eq(0.23)
       end
