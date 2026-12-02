@@ -3,7 +3,7 @@ module Spree
     # Asks a removed card's payment method to remove it at the provider too,
     # outside the buyer's request (see Spree::PaymentMethod#remove_payment_source).
     class RemoveSavedCardJob < Spree::BaseJob
-      # Safe to ask again, and an outage must not leave the card at the provider.
+      # Safe to ask again, so a brief outage does not leave the card at the provider.
       retry_on StandardError, wait: :polynomially_longer, attempts: 5
 
       def perform(credit_card_id)

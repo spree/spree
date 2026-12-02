@@ -290,6 +290,16 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
       expect { gateway.remove_payment_source(card) }.to raise_error(Spree::Core::GatewayError, /Unknown/)
     end
 
+    it 'keeps a token another saved card of the shopper still uses' do
+      stub = stub_request(:delete, stored_url).to_return(status: 204)
+      create(:credit_card, payment_method: gateway, customer: customer, gateway_customer_profile_id: "customer_#{customer.id}",
+                           gateway_payment_profile_id: 'TOKEN0000000001')
+
+      gateway.remove_payment_source(card)
+
+      expect(stub).not_to have_been_requested
+    end
+
     it 'asks nothing for a card Adyen never stored' do
       card.update_columns(gateway_customer_profile_id: nil)
 
