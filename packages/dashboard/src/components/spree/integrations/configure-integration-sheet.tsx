@@ -98,10 +98,11 @@ export function ConfigureIntegrationSheet({
   return (
     <Sheet
       open={open}
-      // Like the disabled Cancel, closing mid-save would let a late success
-      // land after the merchant has moved on.
+      // Like the disabled Cancel, closing mid-save or mid-disconnect would let
+      // a late result land after the merchant has moved on, even on another
+      // integration's sheet.
       onOpenChange={(next) => {
-        if (!next && saving) return
+        if (!next && (saving || deleteMutation.isPending)) return
         onOpenChange(next)
       }}
     >
