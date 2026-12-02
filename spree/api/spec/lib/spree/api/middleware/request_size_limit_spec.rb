@@ -100,6 +100,14 @@ RSpec.describe Spree::Api::Middleware::RequestSizeLimit do
             @bytes_read = bytes_read.to_i + length
             'a' * length
           end
+
+          def close
+            @closed = true
+          end
+
+          def closed?
+            @closed == true
+          end
         end.new
       end
 
@@ -147,6 +155,7 @@ RSpec.describe Spree::Api::Middleware::RequestSizeLimit do
       it 'stops reading one byte past the limit' do
         expect(middleware.call(env_without_length(endless_input, 'HTTP_TRANSFER_ENCODING' => 'chunked')).first).to eq(413)
         expect(endless_input.bytes_read).to eq(limit + 1)
+        expect(endless_input).to be_closed
       end
 
       it 'passes a body exactly at the limit on with its length stated' do
@@ -193,6 +202,7 @@ RSpec.describe Spree::Api::Middleware::RequestSizeLimit do
           expect(status).to eq(411)
           expect(JSON.parse(body.first)['error']['message']).to eq('Send the file with a Content-Length header')
           expect(endless_input.bytes_read).to eq(1)
+          expect(endless_input).to be_closed
         end
 
         it 'refuses a chunked upload without reading it' do
@@ -215,7 +225,7 @@ RSpec.describe Spree::Api::Middleware::RequestSizeLimit do
 
       let(:limit) { Spree::Api::Config[:max_request_body_size] }
 
-      def chunked_request(body, **headers)
+      def post_cart(body, **headers)
         env = Rack::MockRequest.env_for(
           '/api/v3/store/carts',
           { method: 'POST', input: body, 'CONTENT_TYPE' => 'application/json', 'HTTP_X_SPREE_API_KEY' => api_key.token,
@@ -235,20 +245,20 @@ RSpec.describe Spree::Api::Middleware::RequestSizeLimit do
       end
 
       it 'refuses a chunked body over the limit before a controller runs' do
-        expect(chunked_request(cart_json(limit + 1))).to eq([413, []])
+        expect(post_cart(cart_json(limit + 1))).to eq([413, []])
       end
 
       it 'refuses a chunked body over the limit that came with a smaller Content-Length' do
-        expect(chunked_request(cart_json(limit + 1), 'CONTENT_LENGTH' => '2')).to eq([413, []])
+        expect(post_cart(cart_json(limit + 1), 'CONTENT_LENGTH' => '2')).to eq([413, []])
       end
 
       it 'serves a chunked body exactly at the limit' do
-        expect(chunked_request(cart_json(limit))).to eq([201, ['Spree::Api::V3::Store::CartsController#create']])
+        expect(post_cart(cart_json(limit))).to eq([201, ['Spree::Api::V3::Store::CartsController#create']])
       end
 
       it 'serves a request that states its Content-Length as before' do
         body = cart_json(limit)
-        expect(chunked_request(body, 'CONTENT_LENGTH' => body.bytesize.to_s, 'HTTP_TRANSFER_ENCODING' => nil).first).to eq(201)
+        expect(post_cart(body, 'CONTENT_LENGTH' => body.bytesize.to_s, 'HTTP_TRANSFER_ENCODING' => nil).first).to eq(201)
       end
     end
   end

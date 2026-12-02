@@ -23,7 +23,7 @@ module Spree
           elsif file_upload?(env)
             # A body of unstated length can only be measured by holding it,
             # and a file is too large to hold.
-            body_follows?(env) ? refuse(411, 'Send the file with a Content-Length header') : @app.call(env)
+            body_follows?(env) ? refuse_unread(env, 411, 'Send the file with a Content-Length header') : @app.call(env)
           else
             call_with_measured_body(env)
           end
@@ -39,7 +39,7 @@ module Spree
           limit = max_body_size(env)
           body = read_up_to(limit + 1, env['rack.input'])
           return @app.call(env) if body.empty?
-          return refuse(413, 'Request body too large') if body.bytesize > limit
+          return refuse_unread(env, 413, 'Request body too large') if body.bytesize > limit
 
           env['rack.input'] = StringIO.new(body)
           env['CONTENT_LENGTH'] = body.bytesize.to_s
@@ -58,6 +58,14 @@ module Spree
             body << chunk.b
           end
           body
+        end
+
+        # Closing the input tells the server the rest of the body is not
+        # wanted; Falcon holds the connection open otherwise.
+        def refuse_unread(env, status, message)
+          input = env['rack.input']
+          input.close if input.respond_to?(:close)
+          refuse(status, message)
         end
 
         def refuse(status, message)
