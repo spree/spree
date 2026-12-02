@@ -36,14 +36,22 @@ export type OfferCreateParams = {
   delivery_profile_id?: string | null
   metadata?: Record<string, unknown>
   /**
-   * One entry per option type the master product is sold by, each naming a value the product
-   * already carries. A missing axis or an unknown value is refused. On update, omit to leave the
-   * options untouched.
+   * One entry per option type the master product is sold by, each naming a value that option type
+   * already defines. A missing axis or an unknown value is refused with a 422. On update, omit
+   * `options` or send an empty list to leave them untouched; a list that leaves out an axis is
+   * refused.
    */
   options?: VariantOptionParams[]
-  /** Per-currency prices. Omit `currency` and the price is recorded in the store's. */
+  /**
+   * The base price in each currency. Replaces the whole set: a currency left out loses its price,
+   * so resend every price to keep. Omit `prices` to leave them unchanged; an empty list removes
+   * them all.
+   */
   prices?: {
-    /** Omit to price in the store's currency. A seller has no currency of their own. */
+    /**
+     * Omit to price in the request's currency: the `X-Spree-Currency` header or `currency`
+     * parameter when the store supports it, otherwise the store's default currency.
+     */
     currency?: CurrencyCode
     /**
      * A canonical decimal string (`"1234.56"`: period decimal, no grouping). The API does not parse
@@ -52,6 +60,9 @@ export type OfferCreateParams = {
     amount: string
     compare_at_amount?: string | null
   }[]
-  /** Stock per location, at this seller's own locations only. */
+  /**
+   * Stock per location, at this seller's own locations only. A location that is not this seller's
+   * is refused with a 404 and nothing is written.
+   */
   stock_levels?: StockLevelParams[]
 }

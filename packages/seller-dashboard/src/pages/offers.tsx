@@ -2,7 +2,7 @@ import type { BulkAction, BulkActionOutcome, ResourceSearch } from '@spree/dashb
 import { PageHeader, ResourcePickerSheet, ResourceTable, Subject } from '@spree/dashboard-core'
 import { Button, useRowClickBridge } from '@spree/dashboard-ui'
 import { PlusIcon, SendIcon } from '@spree/dashboard-ui/icons'
-import type { Product, Variant } from '@spree/seller-sdk'
+import type { MasterProduct, Variant } from '@spree/seller-sdk'
 import { useNavigate, useParams } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -79,7 +79,7 @@ export function OffersPage({ search }: { search: ResourceSearch }) {
 
       {/* Listing an offer starts by finding the product, so the picker is the
           entry point rather than a blank form. */}
-      <ResourcePickerSheet<Product>
+      <ResourcePickerSheet<MasterProduct>
         open={pickerOpen}
         onOpenChange={setPickerOpen}
         selectedIds={[]}

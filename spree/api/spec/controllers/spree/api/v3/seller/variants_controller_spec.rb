@@ -48,6 +48,20 @@ RSpec.describe Spree::Api::V3::Seller::VariantsController, type: :controller do
 
       expect(json_response['data'].pluck('sku')).to contain_exactly('MINE-1')
     end
+
+    it_behaves_like 'a list without N+1 queries' do
+      subject { get :index, params: { expand: 'product,prices,stock_levels' }, as: :json }
+
+      let!(:records) do
+        %w[Desk Chair].map do |name|
+          product = create(:product, name: name, store: store, status: 'active', open_to_sellers: true)
+          create(:variant, product: product, seller: seller, status: 'draft').tap do |variant|
+            variant.set_price('USD', 10)
+            variant.set_stock(3, false, location)
+          end
+        end
+      end
+    end
   end
 
   describe 'GET #show' do

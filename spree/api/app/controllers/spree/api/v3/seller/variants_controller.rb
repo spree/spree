@@ -50,15 +50,25 @@ module Spree
             body.attribute :preorder_ships_at, :datetime, nullable: true
             body.attribute :backorder_limit, :integer, nullable: true
             body.attribute :delivery_profile_id, :id,
-              nullable: true,
-              description: "Which of the marketplace's delivery profiles this offer ships under. Blank ships it the way the master product does."
+                           nullable: true,
+                           description: "Which of the marketplace's delivery profiles this offer ships under. " \
+                                        'Blank ships it the way the master product does.'
             body.attribute :metadata, :hash
-            body.attribute :options, :array, of: Spree::Api::V3::VariantOptionRequestSchema,
-              description: 'One entry per option type the master product is sold by, each naming a value the product already carries. A missing axis or an unknown value is refused. On update, omit to leave the options untouched.'
-            body.attribute :prices, :array, of: Spree::Api::V3::Seller::PriceRequestSchema,
-              description: "Per-currency prices. Omit `currency` and the price is recorded in the store's."
-            body.attribute :stock_levels, :array, of: Spree::Api::V3::StockLevelRequestSchema,
-              description: "Stock per location, at this seller's own locations only."
+            body.attribute :options, :array,
+                           of: Spree::Api::V3::VariantOptionRequestSchema,
+                           description: 'One entry per option type the master product is sold by, each naming a value ' \
+                                        'that option type already defines. A missing axis or an unknown value is refused ' \
+                                        'with a 422. On update, omit `options` or send an empty list to leave them ' \
+                                        'untouched; a list that leaves out an axis is refused.'
+            body.attribute :prices, :array,
+                           of: Spree::Api::V3::Seller::PriceRequestSchema,
+                           description: 'The base price in each currency. Replaces the whole set: a currency left out ' \
+                                        'loses its price, so resend every price to keep. Omit `prices` to leave them ' \
+                                        'unchanged; an empty list removes them all.'
+            body.attribute :stock_levels, :array,
+                           of: Spree::Api::V3::StockLevelRequestSchema,
+                           description: "Stock per location, at this seller's own locations only. A location that is " \
+                                        "not this seller's is refused with a 404 and nothing is written."
           end
 
           before_action :set_status_resource, only: [:submit, :draft, :archive]
@@ -132,7 +142,9 @@ module Spree
               :prices, :submissions,
               { product: { option_types: :option_values } },
               { option_values: :option_type },
-              { stock_levels: :stock_location }
+              # Reservations too: `in_stock` and `total_on_hand` subtract them
+              # per row, which would otherwise be one query per offer.
+              { stock_levels: [:stock_location, :active_stock_reservations] }
             ]
           end
 
@@ -193,22 +205,18 @@ module Spree
             product = @parent || @resource&.product
             return if product.nil?
 
-            provided = Array(params[:options]).to_h { |option| [option[:name].to_s.parameterize, option] }
+            provided = Array(params[:options]).index_by { |option| option[:name].to_s.parameterize }
             resolved = []
 
             product.option_types.includes(:option_values).each do |option_type|
               option = provided.delete(option_type.name)
 
-              if option.blank? || option[:value].blank?
-                return option_error('missing_option_value', option_type: option_type.label)
-              end
+              return option_error('missing_option_value', option_type: option_type.label) if option.blank? || option[:value].blank?
 
               value = option_type.option_values.detect do |candidate|
                 candidate.name == option[:value].to_s.parameterize
               end
-              if value.nil?
-                return option_error('unknown_option_value', option_type: option_type.label, value: option[:value])
-              end
+              return option_error('unknown_option_value', option_type: option_type.label, value: option[:value]) if value.nil?
 
               resolved << { name: option_type.name, value: value.name }
             end

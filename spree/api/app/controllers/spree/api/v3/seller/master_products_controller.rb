@@ -28,11 +28,11 @@ module Spree
             Spree::Product
           end
 
-          # The public contract, not a seller-branch serializer of its own:
-          # what one seller may know about another's offer is exactly what a
-          # customer may know.
+          # The public contract under a seller name: what one seller may know
+          # about another's offer is exactly what a customer may know, and the
+          # Seller SDK types it apart from the seller's own `Product`.
           def serializer_class
-            Spree.api.product_serializer
+            Spree.api.seller_master_product_serializer
           end
 
           # Overridden rather than given a `seller_association`: the anchor

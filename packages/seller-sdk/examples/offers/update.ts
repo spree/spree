@@ -7,6 +7,7 @@ const client = createSellerClient({
 })
 
 // region:example
+// `prices` replaces the whole set: resend every currency you want to keep.
 const offer = await client.variants.update('variant_UkLWZg9DAJ', {
   prices: [{ currency: 'USD', amount: '16.50' }],
 })

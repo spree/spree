@@ -13,13 +13,18 @@ module Spree
           # variant of a product the seller owns
           # (docs/plans/6.0-seller-master-catalog-listings.md, Decision 10).
           attribute :delivery_profile_id, :id,
-            nullable: true,
-            description: "Which of the marketplace's delivery profiles this offer ships under. Ignored on a variant of a product the seller owns."
+                    nullable: true,
+                    description: "Which of the marketplace's delivery profiles this offer ships under. " \
+                                 'Ignored on a variant of a product the seller owns.'
 
-          attribute :prices, :array, of: Spree::Api::V3::Seller::PriceRequestSchema,
-            description: 'Per-currency prices. Upserted by currency.'
-          attribute :stock_levels, :array, of: Spree::Api::V3::StockLevelRequestSchema,
-            description: "Stock per location, at this seller's own locations only: a location belonging to anyone else is ignored."
+          attribute :prices, :array,
+                    of: Spree::Api::V3::Seller::PriceRequestSchema,
+                    description: 'The base price in each currency. Replaces the whole set: a currency left out loses ' \
+                                 'its price, so resend every price to keep. Omit `prices` to leave them unchanged.'
+          attribute :stock_levels, :array,
+                    of: Spree::Api::V3::StockLevelRequestSchema,
+                    description: "Stock per location, at this seller's own locations only. A location that is not " \
+                                 "this seller's is refused with a 404 and nothing is written."
           definition.describe_attribute :options,
                                         'One pair per option type the variant takes part in (size, color), naming an option type and ' \
                                         'value the marketplace already defines (see `GET /option_types`). A seller cannot add to that ' \

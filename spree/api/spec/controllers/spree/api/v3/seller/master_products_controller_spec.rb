@@ -80,6 +80,14 @@ RSpec.describe Spree::Api::V3::Seller::MasterProductsController, type: :controll
 
       expect(json_response['data'].pluck('name')).to contain_exactly('Opened Desk')
     end
+
+    it_behaves_like 'a list without N+1 queries' do
+      subject { get :index, as: :json }
+
+      let!(:records) do
+        %w[Desk Chair].map { |name| create(:product, name: name, store: store, status: 'active', open_to_sellers: true) }
+      end
+    end
   end
 
   describe 'GET #show' do

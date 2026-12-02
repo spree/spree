@@ -66,9 +66,15 @@ export type VariantParams = {
    * product the seller owns.
    */
   delivery_profile_id?: string | null
-  /** Per-currency prices. Upserted by currency. */
+  /**
+   * The base price in each currency. Replaces the whole set: a currency left out loses its price,
+   * so resend every price to keep. Omit `prices` to leave them unchanged.
+   */
   prices?: {
-    /** Omit to price in the store's currency. A seller has no currency of their own. */
+    /**
+     * Omit to price in the request's currency: the `X-Spree-Currency` header or `currency`
+     * parameter when the store supports it, otherwise the store's default currency.
+     */
     currency?: CurrencyCode
     /**
      * A canonical decimal string (`"1234.56"`: period decimal, no grouping). The API does not parse
@@ -78,8 +84,8 @@ export type VariantParams = {
     compare_at_amount?: string | null
   }[]
   /**
-   * Stock per location, at this seller's own locations only: a location belonging to anyone else is
-   * ignored.
+   * Stock per location, at this seller's own locations only. A location that is not this seller's
+   * is refused with a 404 and nothing is written.
    */
   stock_levels?: StockLevelParams[]
 }

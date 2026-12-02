@@ -2,11 +2,11 @@
 import { z } from 'zod';
 import type Variant from '../../types/generated/Variant';
 import { CustomFieldSchema } from './CustomField';
+import { MasterProductSchema } from './MasterProduct';
 import { MediaSchema } from './Media';
 import { OptionValueSchema } from './OptionValue';
 import { PriceSchema } from './Price';
 import { PriceHistorySchema } from './PriceHistory';
-import { ProductSchema } from './Product';
 import { ProductSubmissionSchema } from './ProductSubmission';
 import { SellerSchema } from './Seller';
 import { StockLevelSchema } from './StockLevel';
@@ -58,7 +58,7 @@ export const VariantSchema = z.object({
   preorderable: z.boolean(),
   delivery_profile_id: z.string().nullable(),
   submission: ProductSubmissionSchema.nullable().optional(),
-  get product() { return ProductSchema.optional(); },
+  get product() { return MasterProductSchema.optional(); },
   available_stock: z.number().nullable(),
   total_on_hand: z.number().nullable(),
   prices: z.array(PriceSchema).optional(),

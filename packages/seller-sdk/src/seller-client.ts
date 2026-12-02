@@ -33,6 +33,7 @@ import type {
   Invitation,
   InvitationAcceptanceLink,
   Market,
+  MasterProduct,
   OptionType,
   Order,
   PackageType,
@@ -580,8 +581,8 @@ export class SellerClient {
     list: (
       params?: ListParams & Record<string, unknown>,
       options?: RequestOptions,
-    ): Promise<PaginatedResponse<Product>> =>
-      this.request<PaginatedResponse<Product>>('GET', '/master_products', {
+    ): Promise<PaginatedResponse<MasterProduct>> =>
+      this.request<PaginatedResponse<MasterProduct>>('GET', '/master_products', {
         ...options,
         params: params ? transformListParams(params) : undefined,
       }),
@@ -591,8 +592,8 @@ export class SellerClient {
      *   `option_types,variants`, which is the axes it must fill in and the
      *   offers already on the product.
      */
-    get: (id: string, expand?: string, options?: RequestOptions): Promise<Product> =>
-      this.request<Product>('GET', `/master_products/${id}`, {
+    get: (id: string, expand?: string, options?: RequestOptions): Promise<MasterProduct> =>
+      this.request<MasterProduct>('GET', `/master_products/${id}`, {
         ...options,
         params: expand ? { expand } : undefined,
       }),

@@ -80,10 +80,10 @@ module Spree
               if: proc { expand?('submission') }
 
           # The product this offer is against, for the offers list's name and
-          # thumbnail. The public serializer: what one seller may know about
-          # the marketplace's catalog is what a shopper may know.
+          # thumbnail. The public shape: what one seller may know about the
+          # marketplace's catalog is what a shopper may know.
           one :product,
-              resource: proc { Spree.api.product_serializer },
+              resource: proc { Spree.api.seller_master_product_serializer },
               if: proc { expand?('product') }
 
           attribute :available_stock do |variant|
