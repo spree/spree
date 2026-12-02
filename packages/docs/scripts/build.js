@@ -36,16 +36,6 @@ const EXCLUDE_PATHS = [
   'api-reference/storefront/',
   'api-reference/platform/',
   'api-reference/tutorials/',
-  // Upgrade guides for releases before Spree 6: a Spree 6 project has no use for them.
-  'developer/upgrades/2.',
-  'developer/upgrades/3.',
-  'developer/upgrades/4.',
-  'developer/upgrades/5.0-',
-  'developer/upgrades/5.1-',
-  'developer/upgrades/5.2-',
-  'developer/upgrades/5.3-',
-  'developer/upgrades/5.4-',
-  'developer/upgrades/5.5-',
 ]
 
 // ---------------------------------------------------------------------------

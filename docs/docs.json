@@ -920,122 +920,6 @@
       "destination": "/developer/security/security_policy"
     },
     {
-      "source": "/v5/developer/upgrades/2.0-to-2.1",
-      "destination": "/developer/upgrades/2.0-to-2.1"
-    },
-    {
-      "source": "/v5/developer/upgrades/2.1-to-2.2",
-      "destination": "/developer/upgrades/2.1-to-2.2"
-    },
-    {
-      "source": "/v5/developer/upgrades/2.2-to-2.3",
-      "destination": "/developer/upgrades/2.2-to-2.3"
-    },
-    {
-      "source": "/v5/developer/upgrades/2.3-to-2.4",
-      "destination": "/developer/upgrades/2.3-to-2.4"
-    },
-    {
-      "source": "/v5/developer/upgrades/3.0-to-3.1",
-      "destination": "/developer/upgrades/3.0-to-3.1"
-    },
-    {
-      "source": "/v5/developer/upgrades/3.1-to-3.2",
-      "destination": "/developer/upgrades/3.1-to-3.2"
-    },
-    {
-      "source": "/v5/developer/upgrades/3.2-to-3.3",
-      "destination": "/developer/upgrades/3.2-to-3.3"
-    },
-    {
-      "source": "/v5/developer/upgrades/3.3-to-3.4",
-      "destination": "/developer/upgrades/3.3-to-3.4"
-    },
-    {
-      "source": "/v5/developer/upgrades/3.4-to-3.5",
-      "destination": "/developer/upgrades/3.4-to-3.5"
-    },
-    {
-      "source": "/v5/developer/upgrades/3.5-to-3.6",
-      "destination": "/developer/upgrades/3.5-to-3.6"
-    },
-    {
-      "source": "/v5/developer/upgrades/3.6-to-3.7",
-      "destination": "/developer/upgrades/3.6-to-3.7"
-    },
-    {
-      "source": "/v5/developer/upgrades/3.7-to-4.0",
-      "destination": "/developer/upgrades/3.7-to-4.0"
-    },
-    {
-      "source": "/v5/developer/upgrades/4.0-to-4.1",
-      "destination": "/developer/upgrades/4.0-to-4.1"
-    },
-    {
-      "source": "/v5/developer/upgrades/4.1-to-4.2",
-      "destination": "/developer/upgrades/4.1-to-4.2"
-    },
-    {
-      "source": "/v5/developer/upgrades/4.10-to-5.0",
-      "destination": "/developer/upgrades/4.10-to-5.0"
-    },
-    {
-      "source": "/v5/developer/upgrades/4.2-to-4.3",
-      "destination": "/developer/upgrades/4.2-to-4.3"
-    },
-    {
-      "source": "/v5/developer/upgrades/4.3-to-4.4",
-      "destination": "/developer/upgrades/4.3-to-4.4"
-    },
-    {
-      "source": "/v5/developer/upgrades/4.4-to-4.5",
-      "destination": "/developer/upgrades/4.4-to-4.5"
-    },
-    {
-      "source": "/v5/developer/upgrades/4.5-to-4.6",
-      "destination": "/developer/upgrades/4.5-to-4.6"
-    },
-    {
-      "source": "/v5/developer/upgrades/4.6-to-4.7",
-      "destination": "/developer/upgrades/4.6-to-4.7"
-    },
-    {
-      "source": "/v5/developer/upgrades/4.8-to-4.9",
-      "destination": "/developer/upgrades/4.8-to-4.9"
-    },
-    {
-      "source": "/v5/developer/upgrades/4.9-to-4.10",
-      "destination": "/developer/upgrades/4.9-to-4.10"
-    },
-    {
-      "source": "/v5/developer/upgrades/4.x-to-4.8",
-      "destination": "/developer/upgrades/4.x-to-4.8"
-    },
-    {
-      "source": "/v5/developer/upgrades/5.0-to-5.1",
-      "destination": "/developer/upgrades/5.0-to-5.1"
-    },
-    {
-      "source": "/v5/developer/upgrades/5.1-to-5.2",
-      "destination": "/developer/upgrades/5.1-to-5.2"
-    },
-    {
-      "source": "/v5/developer/upgrades/5.2-to-5.3",
-      "destination": "/developer/upgrades/5.2-to-5.3"
-    },
-    {
-      "source": "/v5/developer/upgrades/5.3-to-5.4",
-      "destination": "/developer/upgrades/5.3-to-5.4"
-    },
-    {
-      "source": "/v5/developer/upgrades/5.4-to-5.5",
-      "destination": "/developer/upgrades/5.4-to-5.5"
-    },
-    {
-      "source": "/v5/developer/upgrades/5.5-to-5.6",
-      "destination": "/developer/upgrades/5.5-to-5.6"
-    },
-    {
       "source": "/v5/developer/upgrades/quickstart",
       "destination": "/developer/upgrades/quickstart"
     },
@@ -1050,6 +934,122 @@
     {
       "source": "/v5/user/migration/migrate-from-shopify",
       "destination": "/user/migration/migrate-from-shopify"
+    },
+    {
+      "source": "/developer/upgrades/2.0-to-2.1",
+      "destination": "/v5/developer/upgrades/2.0-to-2.1"
+    },
+    {
+      "source": "/developer/upgrades/2.1-to-2.2",
+      "destination": "/v5/developer/upgrades/2.1-to-2.2"
+    },
+    {
+      "source": "/developer/upgrades/2.2-to-2.3",
+      "destination": "/v5/developer/upgrades/2.2-to-2.3"
+    },
+    {
+      "source": "/developer/upgrades/2.3-to-2.4",
+      "destination": "/v5/developer/upgrades/2.3-to-2.4"
+    },
+    {
+      "source": "/developer/upgrades/3.0-to-3.1",
+      "destination": "/v5/developer/upgrades/3.0-to-3.1"
+    },
+    {
+      "source": "/developer/upgrades/3.1-to-3.2",
+      "destination": "/v5/developer/upgrades/3.1-to-3.2"
+    },
+    {
+      "source": "/developer/upgrades/3.2-to-3.3",
+      "destination": "/v5/developer/upgrades/3.2-to-3.3"
+    },
+    {
+      "source": "/developer/upgrades/3.3-to-3.4",
+      "destination": "/v5/developer/upgrades/3.3-to-3.4"
+    },
+    {
+      "source": "/developer/upgrades/3.4-to-3.5",
+      "destination": "/v5/developer/upgrades/3.4-to-3.5"
+    },
+    {
+      "source": "/developer/upgrades/3.5-to-3.6",
+      "destination": "/v5/developer/upgrades/3.5-to-3.6"
+    },
+    {
+      "source": "/developer/upgrades/3.6-to-3.7",
+      "destination": "/v5/developer/upgrades/3.6-to-3.7"
+    },
+    {
+      "source": "/developer/upgrades/3.7-to-4.0",
+      "destination": "/v5/developer/upgrades/3.7-to-4.0"
+    },
+    {
+      "source": "/developer/upgrades/4.0-to-4.1",
+      "destination": "/v5/developer/upgrades/4.0-to-4.1"
+    },
+    {
+      "source": "/developer/upgrades/4.1-to-4.2",
+      "destination": "/v5/developer/upgrades/4.1-to-4.2"
+    },
+    {
+      "source": "/developer/upgrades/4.2-to-4.3",
+      "destination": "/v5/developer/upgrades/4.2-to-4.3"
+    },
+    {
+      "source": "/developer/upgrades/4.3-to-4.4",
+      "destination": "/v5/developer/upgrades/4.3-to-4.4"
+    },
+    {
+      "source": "/developer/upgrades/4.4-to-4.5",
+      "destination": "/v5/developer/upgrades/4.4-to-4.5"
+    },
+    {
+      "source": "/developer/upgrades/4.5-to-4.6",
+      "destination": "/v5/developer/upgrades/4.5-to-4.6"
+    },
+    {
+      "source": "/developer/upgrades/4.6-to-4.7",
+      "destination": "/v5/developer/upgrades/4.6-to-4.7"
+    },
+    {
+      "source": "/developer/upgrades/4.x-to-4.8",
+      "destination": "/v5/developer/upgrades/4.x-to-4.8"
+    },
+    {
+      "source": "/developer/upgrades/4.8-to-4.9",
+      "destination": "/v5/developer/upgrades/4.8-to-4.9"
+    },
+    {
+      "source": "/developer/upgrades/4.9-to-4.10",
+      "destination": "/v5/developer/upgrades/4.9-to-4.10"
+    },
+    {
+      "source": "/developer/upgrades/4.10-to-5.0",
+      "destination": "/v5/developer/upgrades/4.10-to-5.0"
+    },
+    {
+      "source": "/developer/upgrades/5.0-to-5.1",
+      "destination": "/v5/developer/upgrades/5.0-to-5.1"
+    },
+    {
+      "source": "/developer/upgrades/5.1-to-5.2",
+      "destination": "/v5/developer/upgrades/5.1-to-5.2"
+    },
+    {
+      "source": "/developer/upgrades/5.2-to-5.3",
+      "destination": "/v5/developer/upgrades/5.2-to-5.3"
+    },
+    {
+      "source": "/developer/upgrades/5.3-to-5.4",
+      "destination": "/v5/developer/upgrades/5.3-to-5.4"
+    },
+    {
+      "source": "/developer/upgrades/5.4-to-5.5",
+      "destination": "/v5/developer/upgrades/5.4-to-5.5"
+    },
+    {
+      "source": "/developer/upgrades/5.5-to-5.6",
+      "destination": "/v5/developer/upgrades/5.5-to-5.6"
     }
   ],
   "markdown": {
@@ -1463,12 +1463,12 @@
                           "developer/upgrades/6.0-to-6.1",
                           "developer/upgrades/5.6-to-6.0",
                           "developer/upgrades/removed-apis",
-                          "developer/upgrades/5.5-to-5.6",
-                          "developer/upgrades/5.4-to-5.5",
-                          "developer/upgrades/5.3-to-5.4",
-                          "developer/upgrades/5.2-to-5.3",
-                          "developer/upgrades/5.1-to-5.2",
-                          "developer/upgrades/5.0-to-5.1"
+                          "v5/developer/upgrades/5.5-to-5.6",
+                          "v5/developer/upgrades/5.4-to-5.5",
+                          "v5/developer/upgrades/5.3-to-5.4",
+                          "v5/developer/upgrades/5.2-to-5.3",
+                          "v5/developer/upgrades/5.1-to-5.2",
+                          "v5/developer/upgrades/5.0-to-5.1"
                         ]
                       },
                       {
@@ -1926,7 +1926,7 @@
                     "icon": "graduation-cap"
                   },
                   {
-                    "group": "Admin Dashboard",
+                    "group": "Admin Panel",
                     "pages": [
                       "v5/developer/admin/admin",
                       "v5/developer/admin/extending-ui",
@@ -1937,19 +1937,20 @@
                       "v5/developer/admin/helper-methods",
                       "v5/developer/admin/authentication",
                       "v5/developer/admin/custom-javascript",
-                      "v5/developer/admin/custom-css",
-                      {
-                        "group": "Admin SDK",
-                        "pages": [
-                          "developer/sdk/admin/quickstart",
-                          "developer/sdk/admin/authentication",
-                          "developer/sdk/admin/resources",
-                          "developer/sdk/admin/querying-and-errors",
-                          "developer/sdk/admin/extending"
-                        ]
-                      }
+                      "v5/developer/admin/custom-css"
                     ],
-                    "icon": "layout-dashboard"
+                    "icon": "gauge"
+                  },
+                  {
+                    "group": "Admin SDK",
+                    "pages": [
+                      "developer/sdk/admin/quickstart",
+                      "developer/sdk/admin/authentication",
+                      "developer/sdk/admin/resources",
+                      "developer/sdk/admin/querying-and-errors",
+                      "developer/sdk/admin/extending"
+                    ],
+                    "icon": "shield-check"
                   },
                   {
                     "group": "Building a Storefront",
@@ -2112,38 +2113,38 @@
                         "pages": [
                           "developer/upgrades/quickstart",
                           "developer/upgrades/5.6-to-6.0",
-                          "developer/upgrades/5.5-to-5.6",
-                          "developer/upgrades/5.4-to-5.5",
-                          "developer/upgrades/5.3-to-5.4",
-                          "developer/upgrades/5.2-to-5.3",
-                          "developer/upgrades/5.1-to-5.2",
-                          "developer/upgrades/5.0-to-5.1",
+                          "v5/developer/upgrades/5.5-to-5.6",
+                          "v5/developer/upgrades/5.4-to-5.5",
+                          "v5/developer/upgrades/5.3-to-5.4",
+                          "v5/developer/upgrades/5.2-to-5.3",
+                          "v5/developer/upgrades/5.1-to-5.2",
+                          "v5/developer/upgrades/5.0-to-5.1",
                           {
                             "group": "Spree 4 and earlier",
                             "pages": [
-                              "developer/upgrades/4.10-to-5.0",
-                              "developer/upgrades/4.9-to-4.10",
-                              "developer/upgrades/4.8-to-4.9",
-                              "developer/upgrades/4.x-to-4.8",
-                              "developer/upgrades/4.6-to-4.7",
-                              "developer/upgrades/4.5-to-4.6",
-                              "developer/upgrades/4.4-to-4.5",
-                              "developer/upgrades/4.3-to-4.4",
-                              "developer/upgrades/4.2-to-4.3",
-                              "developer/upgrades/4.1-to-4.2",
-                              "developer/upgrades/4.0-to-4.1",
-                              "developer/upgrades/3.7-to-4.0",
-                              "developer/upgrades/3.6-to-3.7",
-                              "developer/upgrades/3.5-to-3.6",
-                              "developer/upgrades/3.4-to-3.5",
-                              "developer/upgrades/3.3-to-3.4",
-                              "developer/upgrades/3.2-to-3.3",
-                              "developer/upgrades/3.1-to-3.2",
-                              "developer/upgrades/3.0-to-3.1",
-                              "developer/upgrades/2.3-to-2.4",
-                              "developer/upgrades/2.2-to-2.3",
-                              "developer/upgrades/2.1-to-2.2",
-                              "developer/upgrades/2.0-to-2.1"
+                              "v5/developer/upgrades/4.10-to-5.0",
+                              "v5/developer/upgrades/4.9-to-4.10",
+                              "v5/developer/upgrades/4.8-to-4.9",
+                              "v5/developer/upgrades/4.x-to-4.8",
+                              "v5/developer/upgrades/4.6-to-4.7",
+                              "v5/developer/upgrades/4.5-to-4.6",
+                              "v5/developer/upgrades/4.4-to-4.5",
+                              "v5/developer/upgrades/4.3-to-4.4",
+                              "v5/developer/upgrades/4.2-to-4.3",
+                              "v5/developer/upgrades/4.1-to-4.2",
+                              "v5/developer/upgrades/4.0-to-4.1",
+                              "v5/developer/upgrades/3.7-to-4.0",
+                              "v5/developer/upgrades/3.6-to-3.7",
+                              "v5/developer/upgrades/3.5-to-3.6",
+                              "v5/developer/upgrades/3.4-to-3.5",
+                              "v5/developer/upgrades/3.3-to-3.4",
+                              "v5/developer/upgrades/3.2-to-3.3",
+                              "v5/developer/upgrades/3.1-to-3.2",
+                              "v5/developer/upgrades/3.0-to-3.1",
+                              "v5/developer/upgrades/2.3-to-2.4",
+                              "v5/developer/upgrades/2.2-to-2.3",
+                              "v5/developer/upgrades/2.1-to-2.2",
+                              "v5/developer/upgrades/2.0-to-2.1"
                             ]
                           }
                         ]
