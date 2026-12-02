@@ -370,7 +370,7 @@ module Spree
       with_lock do
         members_before = products.where(id: product_ids).ids
         write_placeholders(prices_to_insert)
-        publish_membership_events(products.where(id: product_ids).ids - members_before, 'created')
+        register_new_members(product_ids, members_before)
       end
     end
 
@@ -400,12 +400,17 @@ module Spree
       end
     end
 
-
     # @param product_ids [Array<Integer>] the products the write touched
     # @param previously_member_ids [Array<Integer>] the products it already priced
     # @return [void]
-    def announce_new_members(product_ids, previously_member_ids)
-      publish_membership_events(products.where(id: product_ids).ids - previously_member_ids, 'created')
+    def register_new_members(product_ids, previously_member_ids)
+      joined = products.where(id: product_ids).ids - previously_member_ids
+      return if joined.empty?
+
+      # The catalog writes that membership and announces it as its own.
+      return catalog.add_products(joined) if catalog
+
+      publish_membership_events(joined, 'created')
     end
 
     # Bulk update prices using upsert_all for performance

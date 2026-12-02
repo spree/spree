@@ -103,7 +103,7 @@ module Spree
         Spree::Price.transaction do
           products_before = current_products(affected_keys) if announcing
           write_rows(base_rows, override_rows, upsert_rows, clear_rows, affected_keys)
-          announce_new_products(products_before) if announcing
+          register_new_products(products_before) if announcing
         end
       end
 
@@ -146,9 +146,9 @@ module Spree
         end
       end
 
-      def announce_new_products(products_before)
+      def register_new_products(products_before)
         products_before.each do |price_list, product_ids, previously_priced_ids|
-          price_list.announce_new_members(product_ids, previously_priced_ids)
+          price_list.register_new_members(product_ids, previously_priced_ids)
         end
       end
 
