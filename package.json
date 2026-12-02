@@ -12,6 +12,7 @@
     "generate:filters": "pnpm --recursive --filter \"./packages/*\" run generate:filters",
     "generate:params": "pnpm --recursive --filter \"./packages/*\" run generate:params",
     "generate:code-lists": "pnpm --filter @spree/core run generate:code-lists",
+    "docs:examples": "pnpm --recursive --filter \"./packages/*\" run docs:examples",
     "lint": "turbo lint",
     "lint:fix": "turbo lint:fix",
     "format": "turbo format",

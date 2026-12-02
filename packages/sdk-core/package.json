@@ -36,6 +36,7 @@
   "devDependencies": {
     "@spree/core": "workspace:*",
     "@types/spark-md5": "^3.0.5",
+    "@typescript/typescript6": "catalog:",
     "spark-md5": "^3.0.2",
     "tsup": "catalog:",
     "typescript": "catalog:",

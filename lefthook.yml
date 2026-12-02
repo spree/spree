@@ -56,6 +56,17 @@ pre-commit:
         pnpm generate:params
         git add packages/sdk/src/types/params/ packages/admin-sdk/src/types/params/ packages/seller-sdk/src/types/params/
 
+    method-docs:
+      # The SDK client methods' @example and @see tags come from the examples
+      # and the API references; changing either needs fresh client docs.
+      glob:
+        - "packages/{sdk,admin-sdk,seller-sdk}/examples/**/*.ts"
+        - "docs/api-reference/{store,admin,seller}.yaml"
+        - "packages/sdk-core/scripts/method-docs.ts"
+      run: |
+        pnpm docs:examples
+        git add packages/sdk/src/store-client.ts packages/admin-sdk/src/admin-client.ts packages/seller-sdk/src/seller-client.ts
+
     code-lists:
       # The country, currency, locale and unit lists come from the Store and
       # Admin API references; regenerating them, or changing the generator,
