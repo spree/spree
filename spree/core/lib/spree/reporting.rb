@@ -22,15 +22,24 @@ module Spree
   # against registered names only — see Spree::Reporting::Query.
   module Reporting
     # Public URL for a media row a hydrated dimension carries, or nil when the
-    # record has no file. Mirrors what the API serializers render.
+    # record has no file. Mirrors the Admin API's `thumbnail_url`: the `mini`
+    # variant when the file can be resized (a video's poster for a video row),
+    # the original upload otherwise.
     #
     # @param media [Spree::Media, nil]
+    # @param variant_name [Symbol] a key of Spree::Config.product_image_variant_sizes
     # @return [String, nil]
-    def self.image_url(media)
+    def self.image_url(media, variant_name: :mini)
+      url_helpers = Rails.application.routes.url_helpers
+      still = media.still_image if media.is_a?(Spree::Media)
+      if still&.variable? && Spree::Config.product_image_variant_sizes.key?(variant_name)
+        return url_helpers.cdn_image_url(still.variant(variant_name))
+      end
+
       attachment = media.respond_to?(:attachment) ? media.attachment : media
       return nil unless attachment.respond_to?(:attached?) && attachment.attached?
 
-      Rails.application.routes.url_helpers.cdn_image_url(attachment)
+      url_helpers.cdn_image_url(attachment)
     end
 
     class UnknownMember < StandardError

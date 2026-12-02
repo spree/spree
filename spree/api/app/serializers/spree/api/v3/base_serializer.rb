@@ -385,13 +385,14 @@ module Spree
         def thumbnail_variant = nil
 
         # `thumbnail_url` for a row: the sized variant set with .thumbnail_size
-        # when the image can be resized, the original file otherwise — an SVG,
-        # a video's raw file, an attachment without named variants (a category
-        # image), or a variant name the store's configuration no longer has.
+        # when the image can be resized (a video's poster for a video row), the
+        # original file otherwise — an SVG, an attachment without named
+        # variants (a category image), or a variant name the store's
+        # configuration no longer has.
         def thumbnail_url_for(image)
           name = thumbnail_variant
-          source = image.attachment if image.is_a?(Spree::Media)
-          if name && source&.attached? && source.variable? && Spree::Config.product_image_variant_sizes.key?(name)
+          source = image.still_image if image.is_a?(Spree::Media)
+          if name && source&.variable? && Spree::Config.product_image_variant_sizes.key?(name)
             return Rails.application.routes.url_helpers.cdn_image_url(source.variant(name))
           end
 

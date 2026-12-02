@@ -13,6 +13,8 @@ module Spree
         # both from the marketplace's list
         # (docs/plans/6.0-multi-vendor-marketplace.md, Decision 13).
         class ProductSerializer < V3::ProductSerializer
+          thumbnail_size :mini
+
           without_formatted_money(:seller)
 
           typelize status: [:string, enum: Spree::Product.statuses, enum_type_name: 'ProductStatus'], metadata: 'Record<string, unknown>',

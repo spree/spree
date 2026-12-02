@@ -10,6 +10,8 @@ module Spree
         # those are marketplace configuration and the seller cannot write them,
         # so showing them would invite an edit that silently does nothing.
         class VariantSerializer < V3::VariantSerializer
+          thumbnail_size :mini
+
           without_formatted_money(:seller)
 
           typelize position: :number,
