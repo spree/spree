@@ -1,6 +1,6 @@
 # Agent Instructions
 
-`CLAUDE.md` only imports this file — edit this one.
+This is the only instruction file: every agent reads `AGENTS.md`.
 
 This is the Spree admin dashboard for this project — a Vite + React app. The
 shell (routes, chrome, resource pages) ships in `@spree/dashboard`; this

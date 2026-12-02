@@ -2,15 +2,8 @@ import type { PackageManager } from '../types.js'
 import { runCommand } from '../utils.js'
 
 /**
- * Root CLAUDE.md for a generated project. Claude Code reads CLAUDE.md, not
- * AGENTS.md, so it imports AGENTS.md — the one file every agent shares.
- */
-export function claudeMdContent(): string {
-  return '@AGENTS.md\n'
-}
-
-/**
- * Root AGENTS.md for a generated project. Command examples are rendered for
+ * Root AGENTS.md for a generated project — the one instruction file every
+ * agent reads, Claude Code included. Command examples are rendered for
  * the scaffold's package manager `pm` (default pnpm, matching detection).
  */
 export function agentsMdContent(
@@ -23,7 +16,7 @@ export function agentsMdContent(
   const lines = [
     '# Spree Commerce Project',
     '',
-    'Instructions for coding agents. `CLAUDE.md` only imports this file — edit this one.',
+    'Instructions for coding agents. This is the only instruction file: every agent reads `AGENTS.md`.',
     '',
     '## Project Structure',
     '',
@@ -43,7 +36,7 @@ export function agentsMdContent(
   }
 
   if (hasStorefront) {
-    lines.push('| `apps/storefront/` | Next.js storefront | `apps/storefront/CLAUDE.md` |')
+    lines.push('| `apps/storefront/` | Next.js storefront | `apps/storefront/AGENTS.md` |')
   }
 
   lines.push(
