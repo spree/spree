@@ -34,7 +34,7 @@ The Spree CLI does both in one command:
   </Tab>
 </Tabs>
 
-Leave out `--gem` for a dashboard-only plugin, or `--npm` for a backend-only one. The CLI asks the consumer to confirm, because your plugin is not in the official [extension list](/developer/cli/quickstart#extensions). It runs your install generator only if you ship one.
+Leave out `--gem` for a dashboard-only plugin, or `--npm` for a backend-only one. The CLI asks the consumer to confirm, because your plugin is not in the official [extension list](/developer/cli/commands#extensions). It runs your install generator only if you ship one.
 
 **No host-code edit.** As long as your plugin's `package.json` declares the `spree.dashboard.plugin` marker (the CLI scaffold does this for you — see [Publishing](/developer/dashboard/plugins/publishing#tell-the-vite-plugin-where-to-find-you)), `spreeDashboardPlugin()` walks the host's dependencies at build time and finds it automatically. Discovery feeds two things:
 

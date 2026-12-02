@@ -30,7 +30,7 @@ For monorepo-wide conventions (type generation pipeline, code style, testing) se
 | [`dashboard-plugin-example`](./dashboard-plugin-example) | — | **Internal** | Example dashboard plugin (a Brands feature); the reference for the plugin authoring docs. |
 | [`cli`](./cli) | [`@spree/cli`](https://www.npmjs.com/package/@spree/cli) | **Stable** (3.x) | CLI for managing Spree projects scaffolded with `create-spree-app`. |
 | [`create-spree-app`](./create-spree-app) | [`create-spree-app`](https://www.npmjs.com/package/create-spree-app) | **Stable** (2.x) | One-shot scaffolder: `npx create-spree-app my-store`. Sets up the backend and, optionally, the Next.js storefront. |
-| [`docs`](./docs) | [`@spree/docs`](https://www.npmjs.com/package/@spree/docs) | **Developer Preview** (0.x) | Spree developer documentation packaged for local access by AI agents and dev tools. |
+| [`docs`](./docs) | [`@spree/docs`](https://www.npmjs.com/package/@spree/docs) | **Stable** (6.x) | Spree developer documentation packaged for local access by AI agents and dev tools. Documentation always matches your installed Spree |
 
 ### `@spree/sdk` — Store API client
 
@@ -78,7 +78,7 @@ The recommended entry point for new Spree projects. Clones [`spree/spree-starter
 
 ### `@spree/docs` — Documentation bundle
 
-Spree developer documentation (core concepts, customization, API reference, integration guides) packaged as plain Markdown so AI agents and offline tooling can read it from `node_modules/@spree/docs/dist/`. Built from the `docs/` tree at the repo root.
+Spree developer documentation (core concepts, customization, API reference, integration guides) packaged as plain Markdown so AI agents and offline tooling can read it from `node_modules/@spree/docs/dist/`. Built from the `docs/` tree at the repo root. Always matches your installed Spree version.
 
 ## Working in the monorepo
 

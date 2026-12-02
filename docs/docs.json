@@ -929,7 +929,7 @@
     },
     {
       "source": "/v5/developer/cli/quickstart",
-      "destination": "/developer/cli/quickstart"
+      "destination": "/developer/cli/installation"
     },
     {
       "source": "/v5/user/migration/migrate-from-shopify",
@@ -1050,6 +1050,10 @@
     {
       "source": "/developer/upgrades/5.5-to-5.6",
       "destination": "/v5/developer/upgrades/5.5-to-5.6"
+    },
+    {
+      "source": "/developer/cli/quickstart",
+      "destination": "/developer/cli/installation"
     }
   ],
   "markdown": {
@@ -1167,8 +1171,7 @@
                       "developer/agentic/overview",
                       "developer/agentic/agent-skills",
                       "developer/agentic/docs-mcp",
-                      "developer/agentic/llm-docs",
-                      "developer/cli/admin-api"
+                      "developer/agentic/llm-docs"
                     ],
                     "icon": "sparkles"
                   },
@@ -1182,6 +1185,16 @@
                       "developer/mcp/custom-tools"
                     ],
                     "icon": "plug"
+                  },
+                  {
+                    "group": "CLI",
+                    "pages": [
+                      "developer/create-spree-app/quickstart",
+                      "developer/cli/installation",
+                      "developer/cli/commands",
+                      "developer/cli/admin-api"
+                    ],
+                    "icon": "square-terminal"
                   },
                   {
                     "group": "Tutorial",
@@ -1453,8 +1466,6 @@
                   {
                     "group": "Operations",
                     "pages": [
-                      "developer/create-spree-app/quickstart",
-                      "developer/cli/quickstart",
                       {
                         "group": "Upgrading",
                         "pages": [
@@ -1906,10 +1917,19 @@
                       "developer/agentic/overview",
                       "developer/agentic/agent-skills",
                       "developer/agentic/docs-mcp",
-                      "developer/agentic/llm-docs",
-                      "developer/cli/admin-api"
+                      "developer/agentic/llm-docs"
                     ],
                     "icon": "sparkles"
+                  },
+                  {
+                    "group": "CLI",
+                    "pages": [
+                      "developer/create-spree-app/quickstart",
+                      "developer/cli/installation",
+                      "developer/cli/commands",
+                      "developer/cli/admin-api"
+                    ],
+                    "icon": "square-terminal"
                   },
                   {
                     "group": "Tutorial",
@@ -2106,8 +2126,6 @@
                   {
                     "group": "Operations",
                     "pages": [
-                      "developer/create-spree-app/quickstart",
-                      "developer/cli/quickstart",
                       {
                         "group": "Upgrading",
                         "pages": [
@@ -2883,26 +2901,15 @@
           {
             "item": "CLI",
             "icon": "square-terminal",
-            "description": "Command-line interface for Spree",
+            "description": "Scaffold projects and manage them from the command line",
             "groups": [
               {
                 "group": "CLI",
                 "pages": [
-                  "developer/cli/quickstart",
+                  "developer/create-spree-app/quickstart",
+                  "developer/cli/installation",
+                  "developer/cli/commands",
                   "developer/cli/admin-api"
-                ]
-              }
-            ]
-          },
-          {
-            "item": "create-spree-app",
-            "icon": "rocket",
-            "description": "Scaffold a new Spree project",
-            "groups": [
-              {
-                "group": "create-spree-app",
-                "pages": [
-                  "developer/create-spree-app/quickstart"
                 ]
               }
             ]

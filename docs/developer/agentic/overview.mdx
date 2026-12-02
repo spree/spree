@@ -33,7 +33,7 @@ When you have read both pages, tell me in three bullets what differs most from o
 - **Strong conventions** — everything is namespaced under `Spree`, models follow predictable patterns (prefixed IDs, `Spree.base_class`, service objects, events), and the v3 REST API uses simple response/request shapes. Conventions are what agents are best at following.
 - **Fully Typed APIs** — both Store API and Admin API have OpenAPI specs and official TypeScript SDKs, so agents can generate code with confidence instead of guessing from training data.
 - **Docs designed for machine consumption** — the full documentation is available as [llms.txt, per-page Markdown, and a local npm package](/developer/agentic/llm-docs), so agents read authoritative content instead of guessing from training data.
-- **A guided project workflow** — [create-spree-app](/developer/create-spree-app/quickstart) scaffolds projects with a generated `AGENTS.md` and `CLAUDE.md`, local docs, and the [Spree CLI](/developer/cli/quickstart), so an agent can boot, migrate, generate code, and run tests without bespoke setup.
+- **A guided project workflow** — [create-spree-app](/developer/create-spree-app/quickstart) scaffolds projects with a generated `AGENTS.md` and `CLAUDE.md`, local docs, and the [Spree CLI](/developer/cli/installation), so an agent can boot, migrate, generate code, and run tests without bespoke setup.
 
 ## The toolbox
 
@@ -50,7 +50,7 @@ When you have read both pages, tell me in three bullets what differs most from o
   <Card title="LLM-Ready Docs" icon="file-text" href="/developer/agentic/llm-docs">
     llms.txt, per-page Markdown, and the `@spree/docs` npm package for fast local reads.
   </Card>
-  <Card title="Spree CLI" icon="square-terminal" href="/developer/cli/quickstart">
+  <Card title="Spree CLI" icon="square-terminal" href="/developer/cli/installation">
     A predictable command surface (`spree dev`, `spree generate`, `spree migrate`) plus `spree api` — call the Admin API directly to inspect and drive the store, with zero-config credentials in local dev. Agents debug and act end-to-end.
   </Card>
 </CardGroup>
