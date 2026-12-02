@@ -35,6 +35,7 @@ export function ConfigureIntegrationSheet({
   defaultActive = false,
   open,
   onOpenChange,
+  onSaved,
 }: {
   type: IntegrationTypeDefinition
   integration?: Integration
@@ -42,6 +43,8 @@ export function ConfigureIntegrationSheet({
   defaultActive?: boolean
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** Called once a save succeeds, before the sheet closes; Cancel never calls it. */
+  onSaved?: () => void
 }) {
   const { t } = useTranslation()
   const confirm = useConfirm()
@@ -70,6 +73,7 @@ export function ConfigureIntegrationSheet({
       } else {
         await createMutation.mutateAsync({ type: type.type, active, preferences })
       }
+      onSaved?.()
       onOpenChange(false)
     } catch (err) {
       // Activation failures come back as a 422 on `active` with the seller's

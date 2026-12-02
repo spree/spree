@@ -67,6 +67,11 @@ export function TaxProviderField<T extends TaxProviderFormShape>({
       control={form.control}
       render={({ field }) => {
         const selectedId = (field.value as string) || ''
+        // A choice made by hand wins over a connection still being refreshed.
+        const choose = (value: string) => {
+          setJustConnected(null)
+          field.onChange(value)
+        }
         const selected = providers.find((provider) => provider.id === selectedId)
         // An unselected market runs on the installation default, so that is
         // whose limits apply.
@@ -90,7 +95,7 @@ export function TaxProviderField<T extends TaxProviderFormShape>({
                     id: provider.id,
                     name: provider.name,
                     label: t('admin.tax_providers.use_alternative', { name: provider.name }),
-                    onClick: () => field.onChange(provider.id),
+                    onClick: () => choose(provider.id),
                   },
                 ]
               }
@@ -114,7 +119,7 @@ export function TaxProviderField<T extends TaxProviderFormShape>({
             </FieldLabel>
             <Select
               value={selectedId || 'default'}
-              onValueChange={(value) => field.onChange(value === 'default' ? '' : value)}
+              onValueChange={(value) => choose(value === 'default' ? '' : (value as string))}
             >
               <SelectTrigger id="market-tax-provider">
                 <SelectValue>

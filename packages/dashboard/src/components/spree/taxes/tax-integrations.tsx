@@ -50,6 +50,7 @@ export function useConnectableTaxIntegrations(): TaxIntegration[] {
 /**
  * Opens the connect sheet for a tax service in place, and refreshes the tax
  * engines once it closes so a freshly connected one becomes selectable.
+ * `onConnected` runs only when the sheet saved, never on Cancel.
  */
 export function useConnectTaxIntegration(onConnected?: (type: string) => void) {
   const queryClient = useQueryClient()
@@ -64,9 +65,9 @@ export function useConnectTaxIntegration(onConnected?: (type: string) => void) {
       integration={connecting.integration}
       defaultActive
       open
+      onSaved={() => onConnected?.(connecting.type.type)}
       onOpenChange={(open) => {
         if (open) return
-        onConnected?.(connecting.type.type)
         setConnecting(null)
         queryClient.invalidateQueries({ queryKey: taxProvidersKey })
         queryClient.invalidateQueries({ queryKey: integrationsKey })
