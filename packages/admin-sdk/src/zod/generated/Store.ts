@@ -72,6 +72,7 @@ export const StoreSchema = z.object({
   email_font: z.string().nullable(),
   invoice_request_window_days: z.number(),
   send_invoice_email: z.boolean(),
+  auto_issue_invoices: z.boolean(),
   order_number_sequence_started: z.boolean(),
   default_minimum_payout_amount: z.string().nullable(),
   default_commission_tax_rate: z.string().nullable(),

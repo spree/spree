@@ -22,6 +22,8 @@ import type {
   AllowedOriginSort,
   ApiKeyFilters,
   ApiKeySort,
+  BusinessEntityFilters,
+  BusinessEntitySort,
   CatalogFilters,
   CatalogOrderMinimumFilters,
   CatalogOrderMinimumSort,
@@ -385,6 +387,8 @@ import type {
   ApiKeyCreateParams,
   ApiKeyUpdateParams,
   BulkTagsParams,
+  BusinessEntityCreateParams,
+  BusinessEntityUpdateParams,
   CatalogAssignParams,
   CatalogCreateParams,
   CatalogOrderMinimumParams,
@@ -484,6 +488,7 @@ import type {
   InvitationAcceptParams,
   InvitationCreateParams,
   InvoiceCreateParams,
+  InvoiceGenerateParams,
   LineItemCreateParams,
   LineItemUpdateParams,
   MaintenanceTaskRunCreateParams,
@@ -624,6 +629,7 @@ import type {
   ApiKey,
   BulkProductResult,
   BulkPublicationResult,
+  BusinessEntity,
   CalculatorType,
   Catalog,
   CatalogAssignment,
@@ -3997,6 +4003,13 @@ export class AdminClient {
      * resend and delete one through `client.invoices`.
      */
     invoices: {
+      /**
+       * @example
+       * ```ts
+       * const { data: invoices } = await client.orders.invoices.list('or_UkLWZg9DAJ')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/invoices/list-an-orders-invoices | API reference}
+       */
       list: (
         orderId: string,
         params?: ListParams<InvoiceFilters, InvoiceSort>,
@@ -4007,16 +4020,54 @@ export class AdminClient {
           params: params ? transformListParams(params) : undefined,
         }),
 
+      /**
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/invoices/upload-an-invoice | API reference}
+       */
       create: (
         orderId: string,
         params: InvoiceCreateParams,
         options?: RequestOptions,
       ): Promise<Invoice> =>
         this.request<Invoice>('POST', `/orders/${orderId}/invoices`, { ...options, body: params }),
+
+      /**
+       * Issues the document from the order: numbered from the business
+       * entity's series, with a PDF Spree renders. Without a `kind` it is an
+       * invoice for a business buyer, otherwise a receipt.
+       *
+       * @example
+       * ```ts
+       * // A receipt or an invoice, by buyer type
+       * const invoice = await client.orders.invoices.generate('or_UkLWZg9DAJ')
+       *
+       * // A credit note for part of the order
+       * const creditNote = await client.orders.invoices.generate('or_UkLWZg9DAJ', {
+       *   kind: 'credit_note',
+       *   amount: '25.00',
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/invoices/generate-an-invoice | API reference}
+       */
+      generate: (
+        orderId: string,
+        params?: InvoiceGenerateParams,
+        options?: RequestOptions,
+      ): Promise<Invoice> =>
+        this.request<Invoice>('POST', `/orders/${orderId}/invoices/generate`, {
+          ...options,
+          body: params ?? {},
+        }),
     },
 
     /** The buyer's requests for an invoice on this order. Fulfilled by adding an invoice. */
     invoiceRequests: {
+      /**
+       * @example
+       * ```ts
+       * const { data: requests } = await client.orders.invoiceRequests.list('or_UkLWZg9DAJ')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/invoices/list-the-buyers-invoice-requests | API reference}
+       */
       list: (
         orderId: string,
         params?: ListParams<InvoiceRequestFilters, InvoiceRequestSort>,
@@ -4037,6 +4088,13 @@ export class AdminClient {
      * `customer_visible` is set. Download from each document's `download_url`.
      */
     documents: {
+      /**
+       * @example
+       * ```ts
+       * const { data: documents } = await client.orders.documents.list('or_UkLWZg9DAJ')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/order-documents/list-an-orders-documents | API reference}
+       */
       list: (
         orderId: string,
         params?: ListParams,
@@ -4047,6 +4105,9 @@ export class AdminClient {
           params: params ? transformListParams(params) : undefined,
         }),
 
+      /**
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/order-documents/upload-an-order-document | API reference}
+       */
       create: (
         orderId: string,
         params: OrderDocumentCreateParams,
@@ -4057,6 +4118,15 @@ export class AdminClient {
           body: params,
         }),
 
+      /**
+       * @example
+       * ```ts
+       * const document = await client.orders.documents.update('or_UkLWZg9DAJ', 'odoc_UkLWZg9DAJ', {
+       *   customer_visible: true,
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/order-documents/update-an-order-document | API reference}
+       */
       update: (
         orderId: string,
         id: string,
@@ -4068,6 +4138,13 @@ export class AdminClient {
           body: params,
         }),
 
+      /**
+       * @example
+       * ```ts
+       * await client.orders.documents.delete('or_UkLWZg9DAJ', 'odoc_UkLWZg9DAJ')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/order-documents/delete-an-order-document | API reference}
+       */
       delete: (orderId: string, id: string, options?: RequestOptions): Promise<void> =>
         this.request<void>('DELETE', `/orders/${orderId}/documents/${id}`, options),
     },
@@ -6697,6 +6774,13 @@ export class AdminClient {
 
     /** Commission invoices the marketplace issued the seller for a payout. */
     invoices: {
+      /**
+       * @example
+       * ```ts
+       * const { data: invoices } = await client.sellerPayouts.invoices.list('vpo_UkLWZg9DAJ')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/invoices/list-a-payouts-commission-invoices | API reference}
+       */
       list: (
         payoutId: string,
         params?: ListParams<InvoiceFilters, InvoiceSort>,
@@ -6707,6 +6791,9 @@ export class AdminClient {
           params: params ? transformListParams(params) : undefined,
         }),
 
+      /**
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/invoices/upload-a-commission-invoice | API reference}
+       */
       create: (
         payoutId: string,
         params: InvoiceCreateParams,
@@ -6906,6 +6993,13 @@ export class AdminClient {
    * edited; `delete` works only on an upload the buyer has not been sent.
    */
   readonly invoices = {
+    /**
+     * @example
+     * ```ts
+     * const { data: invoices } = await client.invoices.list({ kind_eq: 'invoice' })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/invoices/list-invoices | API reference}
+     */
     list: (
       params?: ListParams<InvoiceFilters, InvoiceSort>,
       options?: RequestOptions,
@@ -6915,16 +7009,38 @@ export class AdminClient {
         params: params ? transformListParams(params) : undefined,
       }),
 
+    /**
+     * @example
+     * ```ts
+     * const invoice = await client.invoices.get('invc_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/invoices/get-an-invoice | API reference}
+     */
     get: (id: string, params?: { expand?: string[] }, options?: RequestOptions): Promise<Invoice> =>
       this.request<Invoice>('GET', `/invoices/${id}`, {
         ...options,
         params: getParams(params),
       }),
 
+    /**
+     * @example
+     * ```ts
+     * await client.invoices.delete('invc_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/invoices/delete-an-invoice | API reference}
+     */
     delete: (id: string, options?: RequestOptions): Promise<void> =>
       this.request<void>('DELETE', `/invoices/${id}`, options),
 
-    /** Emails the invoice to its recipient again. */
+    /**
+     * Emails the invoice to its recipient again.
+     *
+     * @example
+     * ```ts
+     * const invoice = await client.invoices.resend('invc_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/invoices/send-an-invoice-again | API reference}
+     */
     resend: (id: string, options?: RequestOptions): Promise<Invoice> =>
       this.request<Invoice>('POST', `/invoices/${id}/resend`, options),
   }
@@ -10264,6 +10380,97 @@ export class AdminClient {
   }
 
   // ============================================
+  // Business Entities
+  // ============================================
+
+  /**
+   * The companies the store sells as. Their legal details are printed on
+   * generated invoices, and each market points at one.
+   */
+  readonly businessEntities = {
+    /**
+     * @example
+     * ```ts
+     * const { data: businessEntities } = await client.businessEntities.list()
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/business-entities/list-business-entities | API reference}
+     */
+    list: (
+      params?: ListParams<BusinessEntityFilters, BusinessEntitySort>,
+      options?: RequestOptions,
+    ): Promise<PaginatedResponse<BusinessEntity>> =>
+      this.request<PaginatedResponse<BusinessEntity>>('GET', '/business_entities', {
+        ...options,
+        params: params ? transformListParams(params) : undefined,
+      }),
+
+    /**
+     * @example
+     * ```ts
+     * const businessEntity = await client.businessEntities.get('bent_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/business-entities/get-a-business-entity | API reference}
+     */
+    get: (id: string, options?: RequestOptions): Promise<BusinessEntity> =>
+      this.request<BusinessEntity>('GET', `/business_entities/${id}`, options),
+
+    /**
+     * @example
+     * ```ts
+     * const businessEntity = await client.businessEntities.create({
+     *   name: 'Northwind France SAS',
+     *   registration_number: '552 100 554 RCS Paris',
+     *   invoice_number_format: 'FA-{year}-{number}',
+     *   consumer_document: 'receipt',
+     *   address: {
+     *     address1: '12 rue de la Paix',
+     *     city: 'Paris',
+     *     postal_code: '75002',
+     *     country_code: 'FR',
+     *   },
+     *   tax_identifiers: [{ kind: 'eu_vat', value: 'FR40303265045' }],
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/business-entities/create-a-business-entity | API reference}
+     */
+    create: (
+      params: BusinessEntityCreateParams,
+      options?: RequestOptions,
+    ): Promise<BusinessEntity> =>
+      this.request<BusinessEntity>('POST', '/business_entities', { ...options, body: params }),
+
+    /**
+     * @example
+     * ```ts
+     * const businessEntity = await client.businessEntities.update('bent_UkLWZg9DAJ', {
+     *   registration_number: 'HRB 123456',
+     *   default: true,
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/business-entities/update-a-business-entity | API reference}
+     */
+    update: (
+      id: string,
+      params: BusinessEntityUpdateParams,
+      options?: RequestOptions,
+    ): Promise<BusinessEntity> =>
+      this.request<BusinessEntity>('PATCH', `/business_entities/${id}`, {
+        ...options,
+        body: params,
+      }),
+
+    /**
+     * @example
+     * ```ts
+     * await client.businessEntities.delete('bent_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/business-entities/delete-a-business-entity | API reference}
+     */
+    delete: (id: string, options?: RequestOptions): Promise<void> =>
+      this.request<void>('DELETE', `/business_entities/${id}`, options),
+  }
+
+  // ============================================
   // Stock Locations
   // ============================================
 
@@ -11138,6 +11345,18 @@ export class AdminClient {
      * Uploads a file and resolves to the response; its `signed_id` is what the
      * endpoint that uses the file takes. Pass `visibility: 'private'` for
      * documents, imports and digital products.
+     *
+     * @example
+     * ```ts
+     * declare const file: Blob
+     *
+     * const upload = await client.files.upload(file, { visibility: 'private' })
+     * const document = await client.orders.documents.create('or_UkLWZg9DAJ', {
+     *   label: 'Technical specification',
+     *   customer_visible: true,
+     *   file_signed_id: upload.signed_id,
+     * })
+     * ```
      */
     upload: (
       file: Blob,

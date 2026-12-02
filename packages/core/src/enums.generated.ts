@@ -5,7 +5,7 @@ export const ACTOR_KINDS = ['admin_user', 'api_key'] as const
 export type ActorKind = (typeof ACTOR_KINDS)[number] | (string & {})
 
 /** The built-in values of `AddressOwnerType`. Extensions may add more. */
-export const ADDRESS_OWNER_TYPES = ['customer', 'company', 'seller'] as const
+export const ADDRESS_OWNER_TYPES = ['customer', 'company', 'seller', 'business_entity'] as const
 export type AddressOwnerType = (typeof ADDRESS_OWNER_TYPES)[number] | (string & {})
 
 /** Every value of `AdminUserStatus`. */
@@ -91,6 +91,10 @@ export const CONSENT_SOURCES = [
   'storefront',
 ] as const
 export type ConsentSource = (typeof CONSENT_SOURCES)[number]
+
+/** Every value of `ConsumerDocument`. */
+export const CONSUMER_DOCUMENTS = ['receipt', 'invoice', 'none'] as const
+export type ConsumerDocument = (typeof CONSUMER_DOCUMENTS)[number]
 
 /** Every value of `DataRequestKind`. */
 export const DATA_REQUEST_KINDS = ['access', 'erasure'] as const
@@ -217,7 +221,7 @@ export const INVITATION_STATUSES = ['pending', 'accepted'] as const
 export type InvitationStatus = (typeof INVITATION_STATUSES)[number] | (string & {})
 
 /** Every value of `InvoiceIssuerType`. */
-export const INVOICE_ISSUER_TYPES = ['store', 'seller'] as const
+export const INVOICE_ISSUER_TYPES = ['business_entity', 'seller'] as const
 export type InvoiceIssuerType = (typeof INVOICE_ISSUER_TYPES)[number]
 
 /** Every value of `InvoiceKind`. */

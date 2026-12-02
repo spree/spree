@@ -1417,6 +1417,9 @@ export class SellerClient {
           params: params ? transformListParams(params) : undefined,
         }),
 
+      /**
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/invoices/upload-an-invoice | API reference}
+       */
       create: (
         orderId: string,
         params: InvoiceCreateParams,
@@ -1444,6 +1447,13 @@ export class SellerClient {
 
     /** Other paperwork on the order, private unless `customer_visible` is set. */
     documents: {
+      /**
+       * @example
+       * ```ts
+       * const { data: documents } = await client.orders.documents.list('or_UkLWZg9DAJ')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/order-documents/list-an-orders-documents | API reference}
+       */
       list: (
         orderId: string,
         params?: ListParams<OrderDocumentFilters, OrderDocumentSort>,
@@ -1454,6 +1464,9 @@ export class SellerClient {
           params: params ? transformListParams(params) : undefined,
         }),
 
+      /**
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/order-documents/upload-an-order-document | API reference}
+       */
       create: (
         orderId: string,
         params: OrderDocumentCreateParams,
@@ -1464,6 +1477,15 @@ export class SellerClient {
           body: params,
         }),
 
+      /**
+       * @example
+       * ```ts
+       * const document = await client.orders.documents.update('or_UkLWZg9DAJ', 'odoc_UkLWZg9DAJ', {
+       *   customer_visible: true,
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/order-documents/update-an-order-document | API reference}
+       */
       update: (
         orderId: string,
         id: string,
@@ -1475,6 +1497,13 @@ export class SellerClient {
           body: params,
         }),
 
+      /**
+       * @example
+       * ```ts
+       * await client.orders.documents.delete('or_UkLWZg9DAJ', 'odoc_UkLWZg9DAJ')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/order-documents/delete-an-order-document | API reference}
+       */
       delete: (orderId: string, id: string, options?: RequestOptions): Promise<void> =>
         this.request<void>('DELETE', `/orders/${orderId}/documents/${id}`, options),
     },
@@ -1944,7 +1973,20 @@ export class SellerClient {
     ): Promise<FileUpload> =>
       this.request<FileUpload>('POST', '/files', { ...options, body: params }),
 
-    /** Uploads a file and resolves to the response, whose `signed_id` the endpoint using the file takes. */
+    /**
+     * Uploads a file and resolves to the response, whose `signed_id` the endpoint using the file takes.
+     *
+     * @example
+     * ```ts
+     * declare const file: Blob
+     *
+     * const upload = await client.files.upload(file, { visibility: 'private' })
+     * const document = await client.orders.documents.create('or_UkLWZg9DAJ', {
+     *   label: 'CMR consignment note',
+     *   file_signed_id: upload.signed_id,
+     * })
+     * ```
+     */
     upload: (
       file: Blob,
       options: UploadFileOptions = {},
@@ -2538,6 +2580,13 @@ export class SellerClient {
    * can be deleted or sent again.
    */
   readonly invoices = {
+    /**
+     * @example
+     * ```ts
+     * const { data: invoices } = await client.invoices.list()
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/invoices/list-invoices | API reference}
+     */
     list: (
       params?: ListParams<InvoiceFilters, InvoiceSort>,
       options?: RequestOptions,
@@ -2547,9 +2596,23 @@ export class SellerClient {
         params: params ? transformListParams(params) : undefined,
       }),
 
+    /**
+     * @example
+     * ```ts
+     * const invoice = await client.invoices.get('invc_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/invoices/get-an-invoice | API reference}
+     */
     get: (id: string, options?: RequestOptions): Promise<Invoice> =>
       this.request<Invoice>('GET', `/invoices/${id}`, options),
 
+    /**
+     * @example
+     * ```ts
+     * await client.invoices.delete('invc_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/invoices/delete-an-invoice | API reference}
+     */
     delete: (id: string, options?: RequestOptions): Promise<void> =>
       this.request<void>('DELETE', `/invoices/${id}`, options),
 

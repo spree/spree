@@ -1,0 +1,37 @@
+// This file is auto-generated from the request schemas in docs/api-reference by `pnpm generate:params`. Do not edit directly.
+
+import type { BusinessEntityAddressParams } from './BusinessEntityAddressParams'
+import type { BusinessEntityTaxIdentifierParams } from './BusinessEntityTaxIdentifierParams'
+
+export type BusinessEntityUpdateParams = {
+  /** The legal name printed on invoices. */
+  name?: string
+  registration_number?: string | null
+  /** The entity of every market that names none. Setting true demotes the previous default. */
+  default?: boolean
+  /**
+   * Tokens: `{year}`, `{month}` and `{number}`, which is required. The tokens used decide when the
+   * numbering restarts.
+   */
+  invoice_number_format?: string
+  /**
+   * Tokens: `{year}`, `{month}` and `{number}`, which is required. The tokens used decide when the
+   * numbering restarts.
+   */
+  receipt_number_format?: string
+  /**
+   * Tokens: `{year}`, `{month}` and `{number}`, which is required. The tokens used decide when the
+   * numbering restarts.
+   */
+  credit_note_number_format?: string
+  /**
+   * What a buyer without a company or tax number gets when the document is issued automatically or
+   * without a kind: `receipt`, `invoice`, or `none`. Business buyers always get an invoice.
+   */
+  consumer_document?: 'receipt' | 'invoice' | 'none'
+  /** The entity's registered address, written inline. No personal name is needed. */
+  address?: BusinessEntityAddressParams
+  /** The entity's tax registrations. The list replaces the stored one. */
+  tax_identifiers?: BusinessEntityTaxIdentifierParams[]
+  metadata?: Record<string, unknown>
+}

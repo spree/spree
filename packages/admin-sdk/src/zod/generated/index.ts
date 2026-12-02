@@ -9,6 +9,7 @@ export { AppliedPromotionSchema, type AppliedPromotion } from './AppliedPromotio
 export { BulkProductResultSchema, type BulkProductResult } from './BulkProductResult';
 export { BulkPublicationResultSchema, type BulkPublicationResult } from './BulkPublicationResult';
 export { BulkStockLevelResultSchema, type BulkStockLevelResult } from './BulkStockLevelResult';
+export { BusinessEntitySchema, type BusinessEntity } from './BusinessEntity';
 export { CalculatorTypeSchema, type CalculatorType } from './CalculatorType';
 export { CartSchema, type Cart } from './Cart';
 export { CatalogSchema, type Catalog } from './Catalog';

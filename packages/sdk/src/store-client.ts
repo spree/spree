@@ -1419,6 +1419,19 @@ export class StoreClient {
      * through the API, never served from storage.
      */
     invoices: {
+      /**
+       * @example
+       * ```ts
+       * const { data: invoices } = await client.orders.invoices.list(
+       *   'or_abc123',
+       *   {},
+       *   {
+       *     token: '<token>',
+       *   },
+       * )
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/store-api/orders/list-the-orders-invoices | API reference}
+       */
       list: (
         orderId: string,
         params?: ListParams<InvoiceFilters, InvoiceSort>,
@@ -1445,6 +1458,17 @@ export class StoreClient {
           options,
         ),
 
+      /**
+       * @example
+       * ```ts
+       * const invoiceRequest = await client.orders.invoiceRequests.create(
+       *   'or_abc123',
+       *   { company_name: 'Acme GmbH', tax_id: 'DE123456789' },
+       *   { token: '<token>' },
+       * )
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/store-api/orders/request-an-invoice | API reference}
+       */
       create: (
         orderId: string,
         params: CreateInvoiceRequestParams,
@@ -1462,6 +1486,19 @@ export class StoreClient {
      * passing its `signed_id` to `create`.
      */
     documents: {
+      /**
+       * @example
+       * ```ts
+       * const { data: documents } = await client.orders.documents.list(
+       *   'or_abc123',
+       *   {},
+       *   {
+       *     token: '<token>',
+       *   },
+       * )
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/store-api/orders/list-the-orders-documents | API reference}
+       */
       list: (
         orderId: string,
         params?: ListParams<OrderDocumentFilters, OrderDocumentSort>,
@@ -1472,7 +1509,22 @@ export class StoreClient {
           params: params ? transformListParams({ ...params }) : undefined,
         }),
 
-      /** Stores the file privately and answers with the `signed_id` to send to `create`. */
+      /**
+       * Stores the file privately and answers with the `signed_id` to send to `create`.
+       *
+       * @example
+       * ```ts
+       * declare const file: Blob
+       *
+       * const upload = await client.orders.documents.upload('or_abc123', file, {}, { token: '<token>' })
+       * const document = await client.orders.documents.create(
+       *   'or_abc123',
+       *   { label: 'Purchase order 4471', file_signed_id: upload.signed_id },
+       *   { token: '<token>' },
+       * )
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/store-api/orders/prepare-a-document-upload | API reference}
+       */
       upload: (
         orderId: string,
         file: Blob,
@@ -1489,6 +1541,9 @@ export class StoreClient {
           { ...uploadOptions, visibility: 'private' },
         ),
 
+      /**
+       * @see {@link https://spreecommerce.org/docs/api-reference/store-api/orders/add-a-document-to-the-order | API reference}
+       */
       create: (
         orderId: string,
         params: CreateOrderDocumentParams,

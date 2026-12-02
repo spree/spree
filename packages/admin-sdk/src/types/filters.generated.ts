@@ -19,6 +19,11 @@ export type ApiKeyFields = Filter.RangeFilters<'created_at' | 'updated_at'>
   & Filter.IdFilters<'id'>
   & Filter.TextFilters<'name'>
 
+export type BusinessEntityFields = Filter.RangeFilters<'created_at' | 'updated_at'>
+  & Filter.BooleanFilters<'default'>
+  & Filter.IdFilters<'id'>
+  & Filter.TextFilters<'name' | 'registration_number'>
+
 export type CatalogFields = Filter.BooleanFilters<'active'>
   & Filter.RangeFilters<'created_at' | 'updated_at'>
   & Filter.IdFilters<'id'>
@@ -609,6 +614,26 @@ export type ApiKeyFilters = ApiKeyFields
   & ApiKeyFilterExtensions
 
 export type ApiKeySort = Filter.SortKey<'created_at' | 'id' | 'name' | 'updated_at' | (keyof ApiKeySortExtensions & string)>
+
+/**
+ * Filters your app adds to BusinessEntity lists. Generate them with `spree filters types`,
+ * or declare them by hand in a file that has an `export`:
+ *
+ *     export {}
+ *     declare module '@spree/admin-sdk' {
+ *       interface BusinessEntityFilterExtensions { erp_id_eq?: string }
+ *     }
+ */
+export interface BusinessEntityFilterExtensions {}
+
+/** Sort fields your app adds to BusinessEntity lists, as keys: `{ erp_id: true }`. */
+export interface BusinessEntitySortExtensions {}
+
+export type BusinessEntityFilters = BusinessEntityFields
+  & Filter.OrFilters
+  & BusinessEntityFilterExtensions
+
+export type BusinessEntitySort = Filter.SortKey<'created_at' | 'default' | 'id' | 'name' | 'registration_number' | 'updated_at' | (keyof BusinessEntitySortExtensions & string)>
 
 /**
  * Filters your app adds to Catalog lists. Generate them with `spree filters types`,

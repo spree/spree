@@ -989,9 +989,10 @@ paths:
                     preorder_ships_at:
                     quantity: 1
                     currency: USD
-                    name: Product 417715
-                    slug: product-417715
+                    name: Product 420715
+                    slug: product-420715
                     options_text: ''
+                    gift_card: false
                     price: '10.00'
                     display_price: "$10.00"
                     total: '10.00'
@@ -1013,6 +1014,7 @@ paths:
                     thumbnail_url:
                     option_values: []
                     digital_links: []
+                    recipient:
                   fulfillments: []
                   billing_address:
                   shipping_address:
@@ -1110,9 +1112,10 @@ paths:
                     preorder_ships_at:
                     quantity: 1
                     currency: USD
-                    name: Product 4182171
-                    slug: product-4182171
+                    name: Product 4212171
+                    slug: product-4212171
                     options_text: ''
+                    gift_card: false
                     price: '10.00'
                     display_price: "$10.00"
                     total: '10.00'
@@ -1134,6 +1137,7 @@ paths:
                     thumbnail_url:
                     option_values: []
                     digital_links: []
+                    recipient:
                   fulfillments: []
                   billing_address:
                   shipping_address:
@@ -1673,9 +1677,10 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4233263
-                  slug: product-4233263
+                  name: Product 4263263
+                  slug: product-4263263
                   options_text: ''
+                  gift_card: false
                   price: '10.00'
                   display_price: "$10.00"
                   total: '10.00'
@@ -1697,6 +1702,7 @@ paths:
                   thumbnail_url:
                   option_values: []
                   digital_links: []
+                  recipient:
                 fulfillments: []
                 billing_address:
                 shipping_address:
@@ -1902,9 +1908,10 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4258992
-                  slug: product-4258992
+                  name: Product 4288992
+                  slug: product-4288992
                   options_text: ''
+                  gift_card: false
                   price: '10.00'
                   display_price: "$10.00"
                   total: '10.00'
@@ -1926,6 +1933,7 @@ paths:
                   thumbnail_url:
                   option_values: []
                   digital_links: []
+                  recipient:
                 fulfillments: []
                 billing_address:
                   id: addr_gbHJdmfrXB
@@ -2155,9 +2163,10 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4284794
-                  slug: product-4284794
+                  name: Product 4314794
+                  slug: product-4314794
                   options_text: ''
+                  gift_card: false
                   price: '10.00'
                   display_price: "$10.00"
                   total: '10.00'
@@ -2179,6 +2188,8 @@ paths:
                   thumbnail_url:
                   option_values: []
                   digital_links: []
+                  recipient:
+                  gift_cards: []
                 fulfillments:
                 - id: ful_gbHJdmfrXB
                   number: R1001-F1
@@ -2490,9 +2501,10 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4612614
-                  slug: product-4612614
+                  name: Product 4642614
+                  slug: product-4642614
                   options_text: ''
+                  gift_card: false
                   price: '10.00'
                   display_price: "$10.00"
                   total: '10.00'
@@ -2514,6 +2526,7 @@ paths:
                   thumbnail_url:
                   option_values: []
                   digital_links: []
+                  recipient:
                 fulfillments: []
                 billing_address:
                 shipping_address:
@@ -2687,9 +2700,10 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4623461
-                  slug: product-4623461
+                  name: Product 4653461
+                  slug: product-4653461
                   options_text: ''
+                  gift_card: false
                   price: '10.00'
                   display_price: "$10.00"
                   total: '10.00'
@@ -2711,6 +2725,7 @@ paths:
                   thumbnail_url:
                   option_values: []
                   digital_links: []
+                  recipient:
                 fulfillments: []
                 billing_address:
                 shipping_address:
@@ -2878,9 +2893,10 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4648182
-                  slug: product-4648182
+                  name: Product 4678182
+                  slug: product-4678182
                   options_text: ''
+                  gift_card: false
                   price: '10.00'
                   display_price: "$10.00"
                   total: '10.00'
@@ -2902,6 +2918,7 @@ paths:
                   thumbnail_url:
                   option_values: []
                   digital_links: []
+                  recipient:
                 fulfillments:
                 - id: ful_UkLWZg9DAJ
                   number: cart_UkLWZg9DAJ-F1
@@ -3203,9 +3220,10 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4665702
-                  slug: product-4665702
+                  name: Product 4695702
+                  slug: product-4695702
                   options_text: ''
+                  gift_card: false
                   price: '10.00'
                   display_price: "$10.00"
                   total: '10.00'
@@ -3227,6 +3245,7 @@ paths:
                   thumbnail_url:
                   option_values: []
                   digital_links: []
+                  recipient:
                 fulfillments: []
                 billing_address:
                 shipping_address:
@@ -3450,9 +3469,10 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4709569
-                  slug: product-4709569
+                  name: Product 4739569
+                  slug: product-4739569
                   options_text: ''
+                  gift_card: false
                   price: '10.00'
                   display_price: "$10.00"
                   total: '10.00'
@@ -3474,6 +3494,7 @@ paths:
                   thumbnail_url:
                   option_values: []
                   digital_links: []
+                  recipient:
                 fulfillments: []
                 billing_address:
                 shipping_address:
@@ -3647,9 +3668,10 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 47363
-                  slug: product-47363
+                  name: Product 47863
+                  slug: product-47863
                   options_text: ''
+                  gift_card: false
                   price: '10.00'
                   display_price: "$10.00"
                   total: '10.00'
@@ -3671,6 +3693,7 @@ paths:
                   thumbnail_url:
                   option_values: []
                   digital_links: []
+                  recipient:
                 - id: li_gbHJdmfrXB
                   variant_id: variant_gbHJdmfrXB
                   seller_id:
@@ -3678,9 +3701,10 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 474298
-                  slug: product-474298
+                  name: Product 479298
+                  slug: product-479298
                   options_text: ''
+                  gift_card: false
                   price: '19.99'
                   display_price: "$19.99"
                   total: '19.99'
@@ -3702,6 +3726,7 @@ paths:
                   thumbnail_url:
                   option_values: []
                   digital_links: []
+                  recipient:
                 fulfillments: []
                 billing_address:
                 shipping_address:
@@ -3898,9 +3923,10 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4809165
-                  slug: product-4809165
+                  name: Product 4859165
+                  slug: product-4859165
                   options_text: ''
+                  gift_card: false
                   price: '10.00'
                   display_price: "$10.00"
                   total: '10.00'
@@ -3922,6 +3948,7 @@ paths:
                   thumbnail_url:
                   option_values: []
                   digital_links: []
+                  recipient:
                 fulfillments: []
                 billing_address:
                 shipping_address:
@@ -4730,9 +4757,10 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 5569789
-                  slug: product-5569789
+                  name: Product 5619789
+                  slug: product-5619789
                   options_text: ''
+                  gift_card: false
                   price: '10.00'
                   display_price: "$10.00"
                   total: '10.00'
@@ -4754,6 +4782,7 @@ paths:
                   thumbnail_url:
                   option_values: []
                   digital_links: []
+                  recipient:
                 fulfillments: []
                 billing_address:
                 shipping_address:
@@ -4917,9 +4946,10 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 558179
-                  slug: product-558179
+                  name: Product 563179
+                  slug: product-563179
                   options_text: ''
+                  gift_card: false
                   price: '10.00'
                   display_price: "$10.00"
                   total: '10.00'
@@ -4941,6 +4971,7 @@ paths:
                   thumbnail_url:
                   option_values: []
                   digital_links: []
+                  recipient:
                 fulfillments: []
                 billing_address:
                 shipping_address:
@@ -6002,9 +6033,10 @@ paths:
                     preorder_ships_at:
                     quantity: 1
                     currency: USD
-                    name: Product 4475649
-                    slug: product-4475649
+                    name: Product 4505649
+                    slug: product-4505649
                     options_text: ''
+                    gift_card: false
                     price: '10.00'
                     display_price: "$10.00"
                     total: '10.00'
@@ -6025,6 +6057,8 @@ paths:
                     compare_at_amount:
                     thumbnail_url:
                     option_values: []
+                    recipient:
+                    gift_cards: []
                   fulfillments:
                   - id: ful_UkLWZg9DAJ
                     number: R1001-F1
@@ -7493,9 +7527,10 @@ paths:
                     preorder_ships_at:
                     quantity: 1
                     currency: USD
-                    name: Product 4485270
-                    slug: product-4485270
+                    name: Product 4515270
+                    slug: product-4515270
                     options_text: ''
+                    gift_card: false
                     price: '10.00'
                     display_price: "$10.00"
                     total: '10.00'
@@ -7517,6 +7552,8 @@ paths:
                     thumbnail_url:
                     option_values: []
                     digital_links: []
+                    recipient:
+                    gift_cards: []
                   fulfillments:
                   - id: ful_UkLWZg9DAJ
                     number: R1001-F1
@@ -7825,9 +7862,10 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4505633
-                  slug: product-4505633
+                  name: Product 4535633
+                  slug: product-4535633
                   options_text: ''
+                  gift_card: false
                   price: '10.00'
                   display_price: "$10.00"
                   total: '10.00'
@@ -7849,6 +7887,8 @@ paths:
                   thumbnail_url:
                   option_values: []
                   digital_links: []
+                  recipient:
+                  gift_cards: []
                 fulfillments:
                 - id: ful_UkLWZg9DAJ
                   number: R1001-F1
@@ -8925,11 +8965,12 @@ paths:
           | `expires_at` | Date | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `gift_card_batch_id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `line_item_id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `state` | One of `active`, `partially_redeemed`, `redeemed`, `canceled` | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `status` | One of `active`, `partially_redeemed`, `redeemed`, `canceled` | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
 
-          **Sort by:** `code`, `created_at`, `created_by_id`, `currency`, `customer_id`, `expires_at`, `gift_card_batch_id`, `id`, `state`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `code`, `created_at`, `created_by_id`, `currency`, `customer_id`, `expires_at`, `gift_card_batch_id`, `id`, `line_item_id`, `state`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: GiftCard
         sortable:
@@ -8941,6 +8982,7 @@ paths:
         - expires_at
         - gift_card_batch_id
         - id
+        - line_item_id
         - state
         - status
         - updated_at
@@ -11032,6 +11074,7 @@ paths:
         type: string
     get:
       summary: List the order's invoices
+      operationId: orders_invoices_list
       tags:
       - Orders
       security:
@@ -11057,6 +11100,7 @@ paths:
               token: '<token>',
             },
           )
+      x-spree-sdk-call: client.orders.invoices.list
       parameters:
       - name: x-spree-api-key
         in: header
@@ -11133,9 +11177,9 @@ paths:
                   net_total: '81.30'
                   tax_total: '18.70'
                   original_invoice_id:
-                  issuer_type: store
+                  issuer_type: business_entity
                   issuer_name: Spree Test Store
-                  file_filename: INV-2026-0035.pdf
+                  file_filename: INV-2026-0036.pdf
                   file_byte_size: 24
                   file_content_type: application/pdf
                   download_url: "/api/v3/store/orders/or_UkLWZg9DAJ/invoices/invc_UkLWZg9DAJ/download"
@@ -11183,6 +11227,7 @@ paths:
         type: string
     get:
       summary: Download an invoice
+      operationId: orders_invoices_download
       tags:
       - Orders
       security:
@@ -11217,6 +11262,7 @@ paths:
         type: string
     post:
       summary: Request an invoice
+      operationId: orders_invoice_requests_create
       tags:
       - Orders
       security:
@@ -11242,6 +11288,7 @@ paths:
             { company_name: 'Acme GmbH', tax_id: 'DE123456789' },
             { token: '<token>' },
           )
+      x-spree-sdk-call: client.orders.invoiceRequests.create
       parameters:
       - name: x-spree-api-key
         in: header
@@ -11295,6 +11342,7 @@ paths:
         type: string
     get:
       summary: List the order's documents
+      operationId: orders_documents_list
       tags:
       - Orders
       security:
@@ -11320,6 +11368,7 @@ paths:
               token: '<token>',
             },
           )
+      x-spree-sdk-call: client.orders.documents.list
       parameters:
       - name: x-spree-api-key
         in: header
@@ -11407,6 +11456,7 @@ paths:
                 - meta
     post:
       summary: Add a document to the order
+      operationId: orders_documents_create
       tags:
       - Orders
       security:
@@ -11433,6 +11483,7 @@ paths:
             { label: 'Purchase order 4471', file_signed_id: upload.signed_id },
             { token: '<token>' },
           )
+      x-spree-sdk-call: client.orders.documents.upload
       parameters:
       - name: x-spree-api-key
         in: header
@@ -11479,6 +11530,7 @@ paths:
         type: string
     post:
       summary: Prepare a document upload
+      operationId: orders_documents_upload
       tags:
       - Orders
       security:
@@ -11690,9 +11742,10 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 495496
-                  slug: product-495496
+                  name: Product 500496
+                  slug: product-500496
                   options_text: ''
+                  gift_card: false
                   price: '10.00'
                   display_price: "$10.00"
                   total: '10.00'
@@ -11714,6 +11767,8 @@ paths:
                   thumbnail_url:
                   option_values: []
                   digital_links: []
+                  recipient:
+                  gift_cards: []
                 fulfillments:
                 - id: ful_UkLWZg9DAJ
                   number: R1001-F1
@@ -12905,6 +12960,7 @@ paths:
           | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `description` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `discontinue_on` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `gift_card` | True or false | `eq` `not_eq` `in` `not_in` `true` `false` `null` |
           | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `name` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `price` | Amount | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
@@ -12926,7 +12982,7 @@ paths:
 
           Also filters and sorts on the store's searchable custom fields, as `q[cf_<namespace>_<key>_<predicate>]` and `sort=cf_<namespace>_<key>`.
 
-          **Sort by:** `available_on`, `best_selling`, `created_at`, `description`, `discontinue_on`, `id`, `manual`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `available_on`, `best_selling`, `created_at`, `description`, `discontinue_on`, `gift_card`, `id`, `manual`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: Product
         sortable:
@@ -12935,6 +12991,7 @@ paths:
         - created_at
         - description
         - discontinue_on
+        - gift_card
         - id
         - manual
         - name
@@ -12952,8 +13009,9 @@ paths:
               example:
                 data:
                 - id: prod_UkLWZg9DAJ
-                  name: Product 4466979
-                  slug: product-4466979
+                  name: Product 4496979
+                  slug: product-4496979
+                  gift_card: false
                   meta_title:
                   meta_description:
                   meta_keywords:
@@ -13199,6 +13257,7 @@ paths:
           | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `description` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `discontinue_on` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `gift_card` | True or false | `eq` `not_eq` `in` `not_in` `true` `false` `null` |
           | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `name` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `price` | Amount | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
@@ -13220,7 +13279,7 @@ paths:
 
           Also filters and sorts on the store's searchable custom fields, as `q[cf_<namespace>_<key>_<predicate>]` and `sort=cf_<namespace>_<key>`.
 
-          **Sort by:** `available_on`, `best_selling`, `created_at`, `description`, `discontinue_on`, `id`, `manual`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `available_on`, `best_selling`, `created_at`, `description`, `discontinue_on`, `gift_card`, `id`, `manual`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: Product
         sortable:
@@ -13229,6 +13288,7 @@ paths:
         - created_at
         - description
         - discontinue_on
+        - gift_card
         - id
         - manual
         - name
@@ -13246,8 +13306,9 @@ paths:
               example:
                 data:
                 - id: prod_UkLWZg9DAJ
-                  name: Product 5059085
-                  slug: product-5059085
+                  name: Product 5109085
+                  slug: product-5109085
+                  gift_card: false
                   meta_title:
                   meta_description:
                   meta_keywords:
@@ -13278,8 +13339,9 @@ paths:
                   original_price:
                   seller_id:
                 - id: prod_gbHJdmfrXB
-                  name: Product 5068209
-                  slug: product-5068209
+                  name: Product 5118209
+                  slug: product-5118209
+                  gift_card: false
                   meta_title:
                   meta_description:
                   meta_keywords:
@@ -13410,8 +13472,9 @@ paths:
             application/json:
               example:
                 id: prod_UkLWZg9DAJ
-                name: Product 5336885
-                slug: product-5336885
+                name: Product 5386885
+                slug: product-5386885
+                gift_card: false
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -13623,6 +13686,7 @@ paths:
           | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `description` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `discontinue_on` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `gift_card` | True or false | `eq` `not_eq` `in` `not_in` `true` `false` `null` |
           | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `name` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `price` | Amount | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
@@ -13644,7 +13708,7 @@ paths:
 
           Also filters and sorts on the store's searchable custom fields, as `q[cf_<namespace>_<key>_<predicate>]` and `sort=cf_<namespace>_<key>`.
 
-          **Sort by:** `available_on`, `best_selling`, `created_at`, `description`, `discontinue_on`, `id`, `manual`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `available_on`, `best_selling`, `created_at`, `description`, `discontinue_on`, `gift_card`, `id`, `manual`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: Product
         sortable:
@@ -13653,6 +13717,7 @@ paths:
         - created_at
         - description
         - discontinue_on
+        - gift_card
         - id
         - manual
         - name
@@ -14482,7 +14547,8 @@ paths:
                 variant:
                   id: variant_gbHJdmfrXB
                   product_id: prod_gbHJdmfrXB
-                  sku: SKU-671
+                  gift_card: false
+                  sku: SKU-673
                   barcode:
                   options_text: ''
                   track_inventory: true
@@ -14570,7 +14636,8 @@ paths:
                 variant:
                   id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
-                  sku: SKU-672
+                  gift_card: false
+                  sku: SKU-674
                   barcode:
                   options_text: ''
                   track_inventory: true
@@ -14873,6 +14940,7 @@ components:
             - customer
             - company
             - seller
+            - business_entity
           - type: string
           description: The values listed are the built-in ones; extensions may add
             more.
@@ -18632,6 +18700,308 @@ components:
       - expires_at
       - created_by_id
       x-typelizer: true
+    GiftCardIssuedEvent:
+      type: object
+      properties:
+        id:
+          type: string
+        code:
+          type: string
+        status:
+          anyOf:
+          - type: string
+            enum:
+            - active
+            - partially_redeemed
+            - redeemed
+            - canceled
+            - expired
+          - type: string
+          description: The values listed are the built-in ones; extensions may add
+            more.
+        currency:
+          type: string
+          enum:
+          - AED
+          - AFN
+          - ALL
+          - AMD
+          - ANG
+          - AOA
+          - ARS
+          - AUD
+          - AWG
+          - AZN
+          - BAM
+          - BBD
+          - BDT
+          - BGN
+          - BHD
+          - BIF
+          - BMD
+          - BND
+          - BOB
+          - BRL
+          - BSD
+          - BTN
+          - BWP
+          - BYN
+          - BYR
+          - BZD
+          - CAD
+          - CDF
+          - CHF
+          - CLF
+          - CLP
+          - CNY
+          - COP
+          - CRC
+          - CUC
+          - CUP
+          - CVE
+          - CZK
+          - DJF
+          - DKK
+          - DOP
+          - DZD
+          - EEK
+          - EGP
+          - ERN
+          - ETB
+          - EUR
+          - FJD
+          - FKP
+          - GBP
+          - GEL
+          - GHS
+          - GIP
+          - GMD
+          - GNF
+          - GTQ
+          - GYD
+          - HKD
+          - HNL
+          - HRK
+          - HTG
+          - HUF
+          - IDR
+          - ILS
+          - INR
+          - IQD
+          - IRR
+          - ISK
+          - JMD
+          - JOD
+          - JPY
+          - KES
+          - KGS
+          - KHR
+          - KMF
+          - KPW
+          - KRW
+          - KWD
+          - KYD
+          - KZT
+          - LAK
+          - LBP
+          - LKR
+          - LRD
+          - LSL
+          - LTL
+          - LVL
+          - LYD
+          - MAD
+          - MDL
+          - MGA
+          - MKD
+          - MMK
+          - MNT
+          - MOP
+          - MRO
+          - MRU
+          - MTL
+          - MUR
+          - MVR
+          - MWK
+          - MXN
+          - MYR
+          - MZN
+          - NAD
+          - NGN
+          - NIO
+          - NOK
+          - NPR
+          - NZD
+          - OMR
+          - PAB
+          - PEN
+          - PGK
+          - PHP
+          - PKR
+          - PLN
+          - PYG
+          - QAR
+          - RON
+          - RSD
+          - RUB
+          - RWF
+          - SAR
+          - SBD
+          - SCR
+          - SDG
+          - SEK
+          - SGD
+          - SHP
+          - SKK
+          - SLE
+          - SLL
+          - SOS
+          - SRD
+          - SSP
+          - STD
+          - STN
+          - SVC
+          - SYP
+          - SZL
+          - THB
+          - TJS
+          - TMM
+          - TMT
+          - TND
+          - TOP
+          - TRY
+          - TTD
+          - TWD
+          - TZS
+          - UAH
+          - UGX
+          - USD
+          - UYI
+          - UYU
+          - UYW
+          - UZS
+          - VED
+          - VEF
+          - VES
+          - VND
+          - VUV
+          - WST
+          - XAF
+          - XCD
+          - XCG
+          - XOF
+          - XPF
+          - YER
+          - ZAR
+          - ZMK
+          - ZMW
+          - ZWD
+          - ZWG
+          - ZWL
+          - ZWN
+          - ZWR
+        amount:
+          type: string
+          nullable: true
+        amount_used:
+          type: string
+          nullable: true
+        amount_authorized:
+          type: string
+          nullable: true
+        amount_remaining:
+          type: string
+          nullable: true
+        display_amount:
+          type: string
+          nullable: true
+          description: "`amount` formatted with its currency symbol in the request's
+            language."
+          deprecated: true
+        display_amount_used:
+          type: string
+          nullable: true
+          description: "`amount_used` formatted with its currency symbol in the request's
+            language."
+          deprecated: true
+        display_amount_remaining:
+          type: string
+          nullable: true
+          description: "`amount_remaining` formatted with its currency symbol in the
+            request's language."
+          deprecated: true
+        expires_at:
+          type: string
+          nullable: true
+        redeemed_at:
+          type: string
+          nullable: true
+        expired:
+          type: boolean
+        active:
+          type: boolean
+        custom_fields:
+          type: array
+          items:
+            "$ref": "#/components/schemas/CustomField"
+        line_item_id:
+          type: string
+          nullable: true
+        order_id:
+          type: string
+          nullable: true
+        recipient:
+          anyOf:
+          - "$ref": "#/components/schemas/GiftCardRecipient"
+          - type: object
+            nullable: true
+            enum:
+            -
+      required:
+      - id
+      - code
+      - status
+      - currency
+      - amount
+      - amount_used
+      - amount_authorized
+      - amount_remaining
+      - display_amount
+      - display_amount_used
+      - display_amount_remaining
+      - expires_at
+      - redeemed_at
+      - expired
+      - active
+      - line_item_id
+      - order_id
+      - recipient
+      x-typelizer: true
+    GiftCardRecipient:
+      type: object
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+        name:
+          type: string
+          nullable: true
+        message:
+          type: string
+          nullable: true
+        send_at:
+          type: string
+          nullable: true
+          description: When the gift card email is sent; null sends it as soon as
+            the order is paid.
+      required:
+      - id
+      - email
+      - name
+      - message
+      - send_at
+      x-typelizer: true
     GiftCard:
       type: object
       properties:
@@ -19300,7 +19670,7 @@ components:
         issuer_type:
           type: string
           enum:
-          - store
+          - business_entity
           - seller
         issuer_name:
           type: string
@@ -19539,6 +19909,10 @@ components:
           type: string
         options_text:
           type: string
+        gift_card:
+          type: boolean
+          description: True when the line buys a gift card, issued when the order
+            is paid.
         price:
           type: string
           nullable: true
@@ -19648,6 +20022,17 @@ components:
           type: array
           items:
             "$ref": "#/components/schemas/TaxLine"
+        recipient:
+          anyOf:
+          - "$ref": "#/components/schemas/GiftCardRecipient"
+          - type: object
+            nullable: true
+            enum:
+            -
+        gift_cards:
+          type: array
+          items:
+            "$ref": "#/components/schemas/GiftCard"
         custom_fields:
           type: array
           items:
@@ -19663,6 +20048,7 @@ components:
       - name
       - slug
       - options_text
+      - gift_card
       - price
       - display_price
       - total
@@ -19683,6 +20069,7 @@ components:
       - compare_at_amount
       - thumbnail_url
       - option_values
+      - recipient
       x-typelizer: true
     Locale:
       type: object
@@ -23542,6 +23929,10 @@ components:
           type: string
         slug:
           type: string
+        gift_card:
+          type: boolean
+          description: 'True when the product is a gift card: each variant is a denomination,
+            and buying one issues a card per unit when the order is paid.'
         meta_title:
           type: string
           nullable: true
@@ -23646,6 +24037,7 @@ components:
       - id
       - name
       - slug
+      - gift_card
       - meta_title
       - meta_description
       - meta_keywords
@@ -24965,6 +25357,10 @@ components:
           type: string
         product_id:
           type: string
+        gift_card:
+          type: boolean
+          description: True when the variant is a gift card denomination; its price
+            is the card's face value.
         sku:
           type: string
           nullable: true
@@ -25067,6 +25463,7 @@ components:
       required:
       - id
       - product_id
+      - gift_card
       - sku
       - barcode
       - options_text
@@ -25824,6 +26221,12 @@ components:
             listed on the product with `expand=line_item_fields`. An item joins a
             line of the same variant only when that line holds the same values; otherwise
             it is a line of its own. A key the product does not take is refused.
+        recipient:
+          allOf:
+          - "$ref": "#/components/schemas/GiftCardRecipientParams"
+          description: Who a gift card is for; only accepted when the variant is a
+            gift card. Without it the card is emailed to the order email. Adding the
+            same denomination for a different recipient creates a separate line.
       required:
       - variant_id
     AddressCreateParams:
@@ -26472,6 +26875,27 @@ components:
           example: '2026-10-12'
       required:
       - key
+    GiftCardRecipientParams:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          example: friend@example.com
+        name:
+          type: string
+          example: Alex
+        message:
+          type: string
+          description: At most 500 characters.
+          example: Happy birthday!
+        send_at:
+          type: string
+          format: date-time
+          description: When to email the gift card, at most 90 days ahead. Omit to
+            send it as soon as the order is paid.
+      required:
+      - email
     LineItemInputParams:
       type: object
       properties:
@@ -26765,6 +27189,11 @@ components:
           description: Values for the fields customers fill in when buying this product,
             changed on this line. Blank removes a value; fields not named keep theirs.
             A key the product does not take is refused.
+        recipient:
+          allOf:
+          - "$ref": "#/components/schemas/GiftCardRecipientParams"
+          description: Replaces who a gift card line is for. Only accepted on a gift
+            card line.
     UpdatePaymentSessionParams:
       type: object
       properties:
@@ -26980,6 +27409,7 @@ components:
         expires_at: date
         gift_card_batch_id: id
         id: id
+        line_item_id: id
         state:
           enum:
           - active
@@ -27128,6 +27558,7 @@ components:
         created_at: datetime
         description: text
         discontinue_on: datetime
+        gift_card: boolean
         id: id
         name: text
         price: decimal

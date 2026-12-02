@@ -9,14 +9,20 @@ export type InvoiceCreateParams = {
    * The number the issuing system gave it. Unique per issuer and kind; never Spree's order number.
    */
   number: string
-  issued_on: string
-  /** When the goods or service were supplied, if not the issue date. */
+  /** Defaults to today. */
+  issued_on?: string
+  /** When the goods or service were supplied. Defaults to the day the order was placed. */
   supplied_on?: string | null
   /** Defaults to the order's or payout's currency. */
   currency?: CurrencyCode
-  /** Gross total. Zero or more, or zero or less for a credit note. */
-  total: string
+  /**
+   * Gross total. Zero or more, or zero or less for a credit note. An invoice or receipt on an order
+   * defaults to the order's total; a credit note and a commission invoice must state it.
+   */
+  total?: string
+  /** Defaults with `total`, from the order. */
   net_total?: string | null
+  /** Defaults with `total`, from the order. */
   tax_total?: string | null
   /** The invoice a credit note corrects, on the same order or payout. */
   original_invoice_id?: string | null

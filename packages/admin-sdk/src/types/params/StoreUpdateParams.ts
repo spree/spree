@@ -149,6 +149,11 @@ export type StoreUpdateParams = {
    * sends invoices.
    */
   send_invoice_email?: boolean
+  /**
+   * Issues a receipt or an invoice when an order is paid, the invoice a buyer asks for, and a
+   * credit note when a refund completes.
+   */
+  auto_issue_invoices?: boolean
   /** How many days after paying a buyer may request an invoice; 0 turns requests off. */
   invoice_request_window_days?: number
   /**

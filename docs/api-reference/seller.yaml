@@ -18457,6 +18457,7 @@ paths:
   "/api/v3/seller/invoices":
     get:
       summary: List invoices
+      operationId: invoices_list
       tags:
       - Invoices
       security:
@@ -18476,6 +18477,7 @@ paths:
           })
 
           const { data: invoices } = await client.invoices.list()
+      x-spree-sdk-call: client.invoices.list
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -18580,9 +18582,9 @@ paths:
                   net_total: '81.30'
                   tax_total: '18.70'
                   original_invoice_id:
-                  issuer_type: store
+                  issuer_type: business_entity
                   issuer_name: Spree Test Store
-                  file_filename: INV-2026-0007.pdf
+                  file_filename: INV-2026-0008.pdf
                   file_byte_size: 24
                   file_content_type: application/pdf
                   download_url: "/api/v3/seller/invoices/invc_gbHJdmfrXB/download"
@@ -18594,7 +18596,7 @@ paths:
                   updated_at: '2026-01-15T12:00:00.000Z'
                   order_id:
                   seller_payout_id: vpo_UkLWZg9DAJ
-                  issuer_id: store_UkLWZg9DAJ
+                  issuer_id: bent_UkLWZg9DAJ
                   order_number:
                   can_be_deleted: false
                   can_be_resent: false
@@ -18626,6 +18628,7 @@ paths:
         type: string
     get:
       summary: Get an invoice
+      operationId: invoices_get
       tags:
       - Invoices
       security:
@@ -18643,6 +18646,7 @@ paths:
           })
 
           const invoice = await client.invoices.get('invc_UkLWZg9DAJ')
+      x-spree-sdk-call: client.invoices.get
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -18695,6 +18699,7 @@ paths:
                   message: Invoice not found
     delete:
       summary: Delete an invoice
+      operationId: invoices_delete
       tags:
       - Invoices
       security:
@@ -18714,6 +18719,7 @@ paths:
           })
 
           await client.invoices.delete('invc_UkLWZg9DAJ')
+      x-spree-sdk-call: client.invoices.delete
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -18740,6 +18746,7 @@ paths:
         type: string
     get:
       summary: Download an invoice
+      operationId: invoices_download
       tags:
       - Invoices
       security:
@@ -18800,6 +18807,7 @@ paths:
         type: string
     post:
       summary: Upload an invoice
+      operationId: orders_invoices_create
       tags:
       - Invoices
       security:
@@ -18829,6 +18837,7 @@ paths:
             total: '123.00',
             file_signed_id: upload.signed_id,
           })
+      x-spree-sdk-call: client.files.upload
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -18846,7 +18855,7 @@ paths:
                 number: S-17
                 currency: USD
                 issued_on: '2026-11-01'
-                supplied_on:
+                supplied_on: '2026-01-15'
                 total: '110.00'
                 net_total:
                 tax_total:
@@ -18921,11 +18930,15 @@ paths:
           })
 
           const { data: markets } = await client.markets.list()
+          const [market] = markets
 
-          await client.products.update('prod_86Rf07xd4z', {
-            market_availability: 'all_except',
-            market_ids: [markets[0].id],
-          })
+          // Sell everywhere except the first market, when the store has one.
+          if (market) {
+            await client.products.update('prod_86Rf07xd4z', {
+              market_availability: 'all_except',
+              market_ids: [market.id],
+            })
+          }
       x-spree-sdk-call: client.markets.list
       parameters:
       - name: X-Spree-Seller-Id
@@ -19559,6 +19572,7 @@ paths:
         type: string
     patch:
       summary: Update an order document
+      operationId: orders_documents_update
       tags:
       - Order Documents
       security:
@@ -19580,6 +19594,7 @@ paths:
           const document = await client.orders.documents.update('or_UkLWZg9DAJ', 'odoc_UkLWZg9DAJ', {
             customer_visible: true,
           })
+      x-spree-sdk-call: client.orders.documents.update
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -19622,6 +19637,7 @@ paths:
         required: true
     delete:
       summary: Delete an order document
+      operationId: orders_documents_delete
       tags:
       - Order Documents
       security:
@@ -19641,6 +19657,7 @@ paths:
           })
 
           await client.orders.documents.delete('or_UkLWZg9DAJ', 'odoc_UkLWZg9DAJ')
+      x-spree-sdk-call: client.orders.documents.delete
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -19667,6 +19684,7 @@ paths:
         type: string
     get:
       summary: List an order's documents
+      operationId: orders_documents_list
       tags:
       - Order Documents
       security:
@@ -19684,6 +19702,7 @@ paths:
           })
 
           const { data: documents } = await client.orders.documents.list('or_UkLWZg9DAJ')
+      x-spree-sdk-call: client.orders.documents.list
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -19763,6 +19782,7 @@ paths:
                 - data
     post:
       summary: Upload an order document
+      operationId: orders_documents_create
       tags:
       - Order Documents
       security:
@@ -19786,6 +19806,7 @@ paths:
             label: 'CMR consignment note',
             file_signed_id: upload.signed_id,
           })
+      x-spree-sdk-call: client.files.upload
       parameters:
       - name: X-Spree-Seller-Id
         in: header
@@ -22688,6 +22709,7 @@ paths:
           | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `description` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `discontinue_on` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `gift_card` | True or false | `eq` `not_eq` `in` `not_in` `true` `false` `null` |
           | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `name` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `price` | Amount | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
@@ -22696,7 +22718,7 @@ paths:
           | `status` | One of `draft`, `active`, `archived`, `proposed`, `rejected` | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
 
-          **Sort by:** `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `available_on`, `created_at`, `description`, `discontinue_on`, `gift_card`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: Product
         sortable:
@@ -22704,6 +22726,7 @@ paths:
         - created_at
         - description
         - discontinue_on
+        - gift_card
         - id
         - name
         - price
@@ -22719,8 +22742,9 @@ paths:
               example:
                 data:
                 - id: prod_UkLWZg9DAJ
-                  name: Product 3833250
-                  slug: product-3833250
+                  name: Product 3863250
+                  slug: product-3863250
+                  gift_card: false
                   meta_title:
                   meta_description:
                   meta_keywords:
@@ -22841,6 +22865,7 @@ paths:
                 id: prod_gbHJdmfrXB
                 name: Hand-thrown mug
                 slug: hand-thrown-mug
+                gift_card: false
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -22943,8 +22968,9 @@ paths:
             application/json:
               example:
                 id: prod_UkLWZg9DAJ
-                name: Product 3866710
-                slug: product-3866710
+                name: Product 3896710
+                slug: product-3896710
+                gift_card: false
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -23039,7 +23065,8 @@ paths:
               example:
                 id: prod_UkLWZg9DAJ
                 name: Hand-thrown mug, large
-                slug: product-3898212
+                slug: product-3928212
+                gift_card: false
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -23169,8 +23196,9 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 3927816
-                slug: product-3927816
+                name: Product 3957816
+                slug: product-3957816
+                gift_card: false
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -23289,8 +23317,9 @@ paths:
             application/json:
               example:
                 id: prod_UkLWZg9DAJ
-                name: Product 394209
-                slug: product-394209
+                name: Product 397209
+                slug: product-397209
+                gift_card: false
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -23384,8 +23413,9 @@ paths:
             application/json:
               example:
                 id: prod_UkLWZg9DAJ
-                name: Product 3959405
-                slug: product-3959405
+                name: Product 3989405
+                slug: product-3989405
+                gift_card: false
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -28303,7 +28333,7 @@ components:
         issuer_type:
           type: string
           enum:
-          - store
+          - business_entity
           - seller
         issuer_name:
           type: string
@@ -30961,6 +30991,10 @@ components:
           type: string
         slug:
           type: string
+        gift_card:
+          type: boolean
+          description: 'True when the product is a gift card: each variant is a denomination,
+            and buying one issues a card per unit when the order is paid.'
         meta_title:
           type: string
           nullable: true
@@ -31103,6 +31137,7 @@ components:
       - id
       - name
       - slug
+      - gift_card
       - meta_title
       - meta_description
       - meta_keywords
@@ -33301,6 +33336,10 @@ components:
           type: string
         product_id:
           type: string
+        gift_card:
+          type: boolean
+          description: True when the variant is a gift card denomination; its price
+            is the card's face value.
         sku:
           type: string
           nullable: true
@@ -33868,6 +33907,7 @@ components:
       required:
       - id
       - product_id
+      - gift_card
       - sku
       - barcode
       - options_text
@@ -35154,10 +35194,12 @@ components:
         issued_on:
           type: string
           format: date
+          description: Defaults to today.
         supplied_on:
           type: string
           format: date
-          description: When the goods or service were supplied, if not the issue date.
+          description: When the goods or service were supplied. Defaults to the day
+            the order was placed.
           nullable: true
         currency:
           allOf:
@@ -35168,15 +35210,19 @@ components:
           format: decimal
           pattern: "^-?\\d+(\\.\\d+)?$"
           description: Gross total. Zero or more, or zero or less for a credit note.
+            An invoice or receipt on an order defaults to the order's total; a credit
+            note and a commission invoice must state it.
         net_total:
           type: string
           format: decimal
           pattern: "^-?\\d+(\\.\\d+)?$"
+          description: Defaults with `total`, from the order.
           nullable: true
         tax_total:
           type: string
           format: decimal
           pattern: "^-?\\d+(\\.\\d+)?$"
+          description: Defaults with `total`, from the order.
           nullable: true
         original_invoice_id:
           type: string
@@ -35196,8 +35242,6 @@ components:
       required:
       - kind
       - number
-      - issued_on
-      - total
       - file_signed_id
     LoginParams:
       type: object
@@ -36690,6 +36734,7 @@ components:
         created_at: datetime
         description: text
         discontinue_on: datetime
+        gift_card: boolean
         id: id
         name: text
         price: decimal

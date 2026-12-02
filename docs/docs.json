@@ -1757,6 +1757,7 @@
                         "icon": "badge-dollar-sign",
                         "pages": [
                           "user/settings/markets",
+                          "user/settings/business-entities",
                           "user/settings/payments",
                           "user/settings/taxes",
                           "user/settings/tax-categories",

@@ -3760,6 +3760,516 @@ paths:
                 created_by_label:
               schema:
                 "$ref": "#/components/schemas/ApiKey"
+  "/api/v3/admin/business_entities":
+    get:
+      summary: List business entities
+      operationId: business_entities_list
+      tags:
+      - Business Entities
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Returns the companies the store sells as. Each market points at one, and a market that points at none
+        uses the default. Their legal details are printed on the invoices Spree generates.
+
+
+        **Required scope:** `read_settings` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const { data: businessEntities } = await client.businessEntities.list()
+      - lang: bash
+        label: Spree CLI
+        source: spree api get /business_entities
+      x-spree-sdk-call: client.businessEntities.list
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: q
+        in: query
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: object
+          additionalProperties: true
+        description: Attribute filters, as `q[<attribute>_<predicate>]=value`. See
+          Filters above for the list.
+      x-mint:
+        content: |-
+          ## Filters
+
+          Filter with `q[<attribute>_<predicate>]=value`, for example `q[name_cont]=…`. Send a list as `q[<attribute>_in][]=a&q[<attribute>_in][]=b`. [How filters work](/api-reference/admin-api/querying#which-filters-an-endpoint-accepts).
+
+          | Attribute | Kind | Predicates |
+          |---|---|---|
+          | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `default` | True or false | `eq` `not_eq` `in` `not_in` `true` `false` `null` |
+          | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `name` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
+          | `registration_number` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
+          | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+
+          **Sort by:** `created_at`, `default`, `id`, `name`, `registration_number`, `updated_at`. Prefix a field with `-` to sort descending.
+      x-spree-filters:
+        table: BusinessEntity
+        sortable:
+        - created_at
+        - default
+        - id
+        - name
+        - registration_number
+        - updated_at
+      responses:
+        '200':
+          description: business entities found
+          content:
+            application/json:
+              example:
+                data:
+                - id: bent_UkLWZg9DAJ
+                  name: Spree Test Store
+                  registration_number:
+                  default: true
+                  invoice_number_format: INV-{year}-{number}
+                  receipt_number_format: REC-{year}-{number}
+                  credit_note_number_format: CN-{year}-{number}
+                  consumer_document: receipt
+                  metadata: {}
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
+                  tax_identifiers: []
+                - id: bent_gbHJdmfrXB
+                  name: Northwind Trading GmbH
+                  registration_number: HRB 123456
+                  default: false
+                  invoice_number_format: INV-{year}-{number}
+                  receipt_number_format: REC-{year}-{number}
+                  credit_note_number_format: CN-{year}-{number}
+                  consumer_document: receipt
+                  metadata: {}
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
+                  tax_identifiers: []
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 2
+                  pages: 1
+                  from: 1
+                  to: 2
+                  in: 2
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/BusinessEntity"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
+    post:
+      summary: Create a business entity
+      operationId: business_entities_create
+      tags:
+      - Business Entities
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Adds a company the store sells as. Number formats take the tokens `{year}`, `{month}` and `{number}`;
+        the tokens a format uses decide when its numbering restarts.
+
+
+        **Required scope:** `write_settings` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const businessEntity = await client.businessEntities.create({
+            name: 'Northwind France SAS',
+            registration_number: '552 100 554 RCS Paris',
+            invoice_number_format: 'FA-{year}-{number}',
+            consumer_document: 'receipt',
+            address: {
+              address1: '12 rue de la Paix',
+              city: 'Paris',
+              postal_code: '75002',
+              country_code: 'FR',
+            },
+            tax_identifiers: [{ kind: 'eu_vat', value: 'FR40303265045' }],
+          })
+      - lang: bash
+        label: Spree CLI
+        source: spree api post /business_entities -d '{"name":"Northwind France SAS","registration_number":"552
+          100 554 RCS Paris","invoice_number_format":"FA-{year}-{number}","consumer_document":"receipt","address":{"address1":"12
+          rue de la Paix","city":"Paris","postal_code":"75002","country_code":"FR"},"tax_identifiers":[{"kind":"eu_vat","value":"FR40303265045"}]}'
+      x-spree-sdk-call: client.businessEntities.create
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '201':
+          description: business entity created
+          content:
+            application/json:
+              example:
+                id: bent_EfhxLZ9ck8
+                name: Northwind France SAS
+                registration_number: 552 100 554 RCS Paris
+                default: false
+                invoice_number_format: FA-{year}-{month}-{number}
+                receipt_number_format: REC-{year}-{number}
+                credit_note_number_format: CN-{year}-{number}
+                consumer_document: invoice
+                metadata: {}
+                created_at: '2026-01-15T12:00:00.000Z'
+                updated_at: '2026-01-15T12:00:00.000Z'
+                tax_identifiers:
+                - id: txi_UkLWZg9DAJ
+                  kind: eu_vat
+                  value: FR40303265045
+                  validation_status:
+                  validation_evidence:
+                  source:
+                  validated_at:
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
+                  validatable: false
+                  customer_id:
+                  cart_id:
+                  order_id:
+                address:
+                  id: addr_UkLWZg9DAJ
+                  label:
+                  first_name:
+                  last_name:
+                  full_name: ''
+                  address1: 12 rue de la Paix
+                  address2:
+                  postal_code: '75002'
+                  city: Paris
+                  phone:
+                  company: Northwind France SAS
+                  country_name: France
+                  country_code: FR
+                  state_text:
+                  state_code:
+                  quick_checkout: false
+                  is_default_billing: false
+                  is_default_shipping: false
+                  state_name:
+                  owner:
+                    id: bent_EfhxLZ9ck8
+                    type: business_entity
+                    name:
+                  metadata: {}
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
+                  latitude:
+                  longitude:
+                  customer_id:
+              schema:
+                "$ref": "#/components/schemas/BusinessEntity"
+        '422':
+          description: number format without the number
+          content:
+            application/json:
+              example:
+                error:
+                  code: validation_error
+                  message: Invoice number format is invalid
+                  details:
+                    invoice_number_format:
+                    - code: invalid
+                      message: is invalid
+                      specific: false
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/BusinessEntityCreateParams"
+        required: true
+  "/api/v3/admin/business_entities/{id}":
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      summary: Get a business entity
+      operationId: business_entities_get
+      tags:
+      - Business Entities
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: "**Required scope:** `read_settings` (for API-key authentication)."
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const businessEntity = await client.businessEntities.get('bent_UkLWZg9DAJ')
+      - lang: bash
+        label: Spree CLI
+        source: spree api get /business_entities/{id}
+      x-spree-sdk-call: client.businessEntities.get
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: business entity found
+          content:
+            application/json:
+              example:
+                id: bent_gbHJdmfrXB
+                name: Northwind Trading GmbH
+                registration_number: HRB 123456
+                default: false
+                invoice_number_format: INV-{year}-{number}
+                receipt_number_format: REC-{year}-{number}
+                credit_note_number_format: CN-{year}-{number}
+                consumer_document: receipt
+                metadata: {}
+                created_at: '2026-01-15T12:00:00.000Z'
+                updated_at: '2026-01-15T12:00:00.000Z'
+                tax_identifiers: []
+              schema:
+                "$ref": "#/components/schemas/BusinessEntity"
+        '404':
+          description: business entity not found
+          content:
+            application/json:
+              example:
+                error:
+                  code: record_not_found
+                  message: Business entity not found
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+    patch:
+      summary: Update a business entity
+      operationId: business_entities_update
+      tags:
+      - Business Entities
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Changes apply to invoices issued from now on. An issued invoice keeps the details it was printed with.
+
+        **Required scope:** `write_settings` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const businessEntity = await client.businessEntities.update('bent_UkLWZg9DAJ', {
+            registration_number: 'HRB 123456',
+            default: true,
+          })
+      - lang: bash
+        label: Spree CLI
+        source: spree api patch /business_entities/{id} -d '{"registration_number":"HRB
+          123456","default":true}'
+      x-spree-sdk-call: client.businessEntities.update
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: business entity updated
+          content:
+            application/json:
+              example:
+                id: bent_gbHJdmfrXB
+                name: Northwind Trading GmbH
+                registration_number: HRB 123456
+                default: true
+                invoice_number_format: INV-{year}-{number}
+                receipt_number_format: REC-{year}-{number}
+                credit_note_number_format: CN-{year}-{number}
+                consumer_document: receipt
+                metadata: {}
+                created_at: '2026-01-15T12:00:00.000Z'
+                updated_at: '2026-01-15T12:00:00.000Z'
+                tax_identifiers:
+                - id: txi_UkLWZg9DAJ
+                  kind: eu_vat
+                  value: DE811907980
+                  validation_status:
+                  validation_evidence:
+                  source:
+                  validated_at:
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
+                  validatable: false
+                  customer_id:
+                  cart_id:
+                  order_id:
+              schema:
+                "$ref": "#/components/schemas/BusinessEntity"
+        '422':
+          description: the default entity cannot stop being the default
+          content:
+            application/json:
+              example:
+                error:
+                  code: validation_error
+                  message: Default A store always has a default business entity. Make
+                    another one the default first.
+                  details:
+                    default:
+                    - code: business_entity_default_required
+                      message: A store always has a default business entity. Make
+                        another one the default first.
+                      specific: false
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/BusinessEntityUpdateParams"
+        required: true
+    delete:
+      summary: Delete a business entity
+      operationId: business_entities_delete
+      tags:
+      - Business Entities
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Its markets go back to the default entity. The default entity cannot be deleted, and neither can one
+        that has issued invoices: they print its details.
+
+
+        **Required scope:** `write_settings` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          await client.businessEntities.delete('bent_UkLWZg9DAJ')
+      - lang: bash
+        label: Spree CLI
+        source: spree api delete /business_entities/{id}
+      x-spree-sdk-call: client.businessEntities.delete
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '204':
+          description: business entity deleted
+        '422':
+          description: the default entity cannot be deleted
+          content:
+            application/json:
+              example:
+                error:
+                  code: validation_error
+                  message: A store always has a default business entity. Make another
+                    one the default first.
+                  details:
+                    base:
+                    - code: business_entity_default_required
+                      message: A store always has a default business entity. Make
+                        another one the default first.
+                      specific: false
   "/api/v3/admin/catalogs":
     get:
       summary: List catalogs
@@ -4363,6 +4873,7 @@ paths:
           | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `description` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `discontinue_on` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `gift_card` | True or false | `eq` `not_eq` `in` `not_in` `true` `false` `null` |
           | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `name` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `price` | Amount | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
@@ -4402,7 +4913,7 @@ paths:
 
           </Accordion>
 
-          **Sort by:** `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `available_on`, `created_at`, `description`, `discontinue_on`, `gift_card`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: Product
         sortable:
@@ -4410,6 +4921,7 @@ paths:
         - created_at
         - description
         - discontinue_on
+        - gift_card
         - id
         - name
         - price
@@ -5874,6 +6386,7 @@ paths:
           | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `description` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `discontinue_on` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `gift_card` | True or false | `eq` `not_eq` `in` `not_in` `true` `false` `null` |
           | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `name` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `price` | Amount | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
@@ -5913,7 +6426,7 @@ paths:
 
           </Accordion>
 
-          **Sort by:** `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `available_on`, `created_at`, `description`, `discontinue_on`, `gift_card`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: Product
         sortable:
@@ -5921,6 +6434,7 @@ paths:
         - created_at
         - description
         - discontinue_on
+        - gift_card
         - id
         - name
         - price
@@ -8434,6 +8948,7 @@ paths:
           | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `description` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `discontinue_on` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `gift_card` | True or false | `eq` `not_eq` `in` `not_in` `true` `false` `null` |
           | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `name` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `price` | Amount | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
@@ -8473,7 +8988,7 @@ paths:
 
           </Accordion>
 
-          **Sort by:** `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `available_on`, `created_at`, `description`, `discontinue_on`, `gift_card`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: Product
         sortable:
@@ -8481,6 +8996,7 @@ paths:
         - created_at
         - description
         - discontinue_on
+        - gift_card
         - id
         - name
         - price
@@ -22075,6 +22591,7 @@ paths:
           | `expires_at` | Date | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `gift_card_batch_id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `line_item_id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `state` | One of `active`, `partially_redeemed`, `redeemed`, `canceled` | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `status` | One of `active`, `partially_redeemed`, `redeemed`, `canceled` | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
@@ -22118,7 +22635,7 @@ paths:
 
           </Accordion>
 
-          **Sort by:** `code`, `created_at`, `created_by_id`, `currency`, `customer_id`, `expires_at`, `gift_card_batch_id`, `id`, `state`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `code`, `created_at`, `created_by_id`, `currency`, `customer_id`, `expires_at`, `gift_card_batch_id`, `id`, `line_item_id`, `state`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: GiftCard
         sortable:
@@ -22130,6 +22647,7 @@ paths:
         - expires_at
         - gift_card_batch_id
         - id
+        - line_item_id
         - state
         - status
         - updated_at
@@ -22156,6 +22674,8 @@ paths:
                   updated_at: '2026-01-15T12:00:00.000Z'
                   customer_id:
                   created_by_id:
+                  line_item_id:
+                  issuing_order_id:
                 - id: gc_gbHJdmfrXB
                   code: 3BECEA5A776AD146
                   status: active
@@ -22172,6 +22692,8 @@ paths:
                   updated_at: '2026-01-15T12:00:00.000Z'
                   customer_id:
                   created_by_id:
+                  line_item_id:
+                  issuing_order_id:
                 meta:
                   page: 1
                   limit: 25
@@ -22274,6 +22796,8 @@ paths:
                 updated_at: '2026-01-15T12:00:00.000Z'
                 customer_id:
                 created_by_id: adm_UkLWZg9DAJ
+                line_item_id:
+                issuing_order_id:
               schema:
                 "$ref": "#/components/schemas/GiftCard"
         '422':
@@ -22376,6 +22900,8 @@ paths:
                 updated_at: '2026-01-15T12:00:00.000Z'
                 customer_id:
                 created_by_id:
+                line_item_id:
+                issuing_order_id:
               schema:
                 "$ref": "#/components/schemas/GiftCard"
         '404':
@@ -22453,6 +22979,8 @@ paths:
                 updated_at: '2026-01-15T12:00:00.000Z'
                 customer_id:
                 created_by_id:
+                line_item_id:
+                issuing_order_id:
               schema:
                 "$ref": "#/components/schemas/GiftCard"
       requestBody:
@@ -25011,6 +25539,7 @@ paths:
   "/api/v3/admin/invoices":
     get:
       summary: List invoices
+      operationId: invoices_list
       tags:
       - Invoices
       security:
@@ -25038,6 +25567,7 @@ paths:
       - lang: bash
         label: Spree CLI
         source: spree api get /invoices -q kind_eq=invoice
+      x-spree-sdk-call: client.invoices.list
       parameters:
       - name: x-spree-api-key
         in: header
@@ -25149,7 +25679,7 @@ paths:
                   net_total: '81.30'
                   tax_total: '18.70'
                   original_invoice_id:
-                  issuer_type: store
+                  issuer_type: business_entity
                   issuer_name: Spree Test Store
                   file_filename: FV-2026-11-1.pdf
                   file_byte_size: 24
@@ -25163,7 +25693,7 @@ paths:
                   updated_at: '2026-01-15T12:00:00.000Z'
                   order_id: or_UkLWZg9DAJ
                   seller_payout_id:
-                  issuer_id: store_UkLWZg9DAJ
+                  issuer_id: bent_UkLWZg9DAJ
                   order_number: R1001
                   uploaded_by_id:
                   uploaded_by_type:
@@ -25200,6 +25730,7 @@ paths:
         type: string
     get:
       summary: Get an invoice
+      operationId: invoices_get
       tags:
       - Invoices
       security:
@@ -25221,6 +25752,7 @@ paths:
       - lang: bash
         label: Spree CLI
         source: spree api get /invoices/{id}
+      x-spree-sdk-call: client.invoices.get
       parameters:
       - name: x-spree-api-key
         in: header
@@ -25248,7 +25780,7 @@ paths:
                 net_total: '81.30'
                 tax_total: '18.70'
                 original_invoice_id:
-                issuer_type: store
+                issuer_type: business_entity
                 issuer_name: Spree Test Store
                 file_filename: FV-2026-11-1.pdf
                 file_byte_size: 24
@@ -25262,7 +25794,7 @@ paths:
                 updated_at: '2026-01-15T12:00:00.000Z'
                 order_id: or_UkLWZg9DAJ
                 seller_payout_id:
-                issuer_id: store_UkLWZg9DAJ
+                issuer_id: bent_UkLWZg9DAJ
                 order_number: R1001
                 uploaded_by_id:
                 uploaded_by_type:
@@ -25280,6 +25812,7 @@ paths:
                   message: Invoice not found
     delete:
       summary: Delete an invoice
+      operationId: invoices_delete
       tags:
       - Invoices
       security:
@@ -25304,6 +25837,7 @@ paths:
       - lang: bash
         label: Spree CLI
         source: spree api delete /invoices/{id}
+      x-spree-sdk-call: client.invoices.delete
       parameters:
       - name: x-spree-api-key
         in: header
@@ -25335,6 +25869,7 @@ paths:
         type: string
     get:
       summary: Download an invoice
+      operationId: invoices_download
       tags:
       - Invoices
       security:
@@ -25399,6 +25934,7 @@ paths:
         type: string
     post:
       summary: Send an invoice again
+      operationId: invoices_resend
       tags:
       - Invoices
       security:
@@ -25423,6 +25959,7 @@ paths:
       - lang: bash
         label: Spree CLI
         source: spree api post /invoices/{id}/resend -d '{ ... }'
+      x-spree-sdk-call: client.invoices.resend
       parameters:
       - name: x-spree-api-key
         in: header
@@ -25450,7 +25987,7 @@ paths:
                 net_total: '81.30'
                 tax_total: '18.70'
                 original_invoice_id:
-                issuer_type: store
+                issuer_type: business_entity
                 issuer_name: Spree Test Store
                 file_filename: FV-2026-11-1.pdf
                 file_byte_size: 24
@@ -25464,7 +26001,7 @@ paths:
                 updated_at: '2026-01-15T12:00:00.000Z'
                 order_id: or_UkLWZg9DAJ
                 seller_payout_id:
-                issuer_id: store_UkLWZg9DAJ
+                issuer_id: bent_UkLWZg9DAJ
                 order_number: R1001
                 uploaded_by_id:
                 uploaded_by_type:
@@ -25481,6 +26018,7 @@ paths:
         type: string
     get:
       summary: List the buyer's invoice requests
+      operationId: orders_invoice_requests_list
       tags:
       - Invoices
       security:
@@ -25505,6 +26043,7 @@ paths:
       - lang: bash
         label: Spree CLI
         source: spree api get /orders/{order_id}/invoice_requests
+      x-spree-sdk-call: client.orders.invoiceRequests.list
       parameters:
       - name: x-spree-api-key
         in: header
@@ -25596,6 +26135,7 @@ paths:
         type: string
     get:
       summary: List an order's invoices
+      operationId: orders_invoices_list
       tags:
       - Invoices
       security:
@@ -25617,6 +26157,7 @@ paths:
       - lang: bash
         label: Spree CLI
         source: spree api get /orders/{order_id}/invoices
+      x-spree-sdk-call: client.orders.invoices.list
       parameters:
       - name: x-spree-api-key
         in: header
@@ -25722,7 +26263,7 @@ paths:
                   net_total: '81.30'
                   tax_total: '18.70'
                   original_invoice_id:
-                  issuer_type: store
+                  issuer_type: business_entity
                   issuer_name: Spree Test Store
                   file_filename: INV-2026-0003.pdf
                   file_byte_size: 24
@@ -25736,7 +26277,7 @@ paths:
                   updated_at: '2026-01-15T12:00:00.000Z'
                   order_id: or_UkLWZg9DAJ
                   seller_payout_id:
-                  issuer_id: store_UkLWZg9DAJ
+                  issuer_id: bent_UkLWZg9DAJ
                   order_number: R1001
                   uploaded_by_id:
                   uploaded_by_type:
@@ -25766,6 +26307,7 @@ paths:
                 - meta
     post:
       summary: Upload an invoice
+      operationId: orders_invoices_create
       tags:
       - Invoices
       security:
@@ -25774,8 +26316,9 @@ paths:
       description: |-
         Records an invoice, receipt or credit note issued in another system — an ERP, an accounting tool, a
         national e-invoicing platform. Upload the PDF with `files.upload()` (`visibility: 'private'`) first and
-        send its `signed_id`. The issuer is the order's seller of record: the seller for a seller's order,
-        otherwise the store. An invoice of kind `invoice` fulfils the buyer's open invoice request. Invoices are
+        send its `signed_id` with the document's kind and number. The dates and totals default from the order. The
+        issuer is the order's seller of record: the seller for a seller's order, otherwise the business entity of
+        the order's market. An invoice of kind `invoice` fulfils the buyer's open invoice request. Invoices are
         never edited; correct one with a credit note.
 
 
@@ -25797,15 +26340,12 @@ paths:
           const invoice = await client.orders.invoices.create('or_UkLWZg9DAJ', {
             kind: 'invoice',
             number: 'FV/2026/11/42',
-            issued_on: '2026-11-01',
-            total: '123.00',
-            net_total: '100.00',
-            tax_total: '23.00',
             file_signed_id: upload.signed_id,
           })
       - lang: bash
         label: Spree CLI
         source: spree api post /orders/{order_id}/invoices -d '{"visibility":"private"}'
+      x-spree-sdk-call: client.files.upload
       parameters:
       - name: x-spree-api-key
         in: header
@@ -25819,21 +26359,21 @@ paths:
           type: string
       responses:
         '201':
-          description: invoice uploaded
+          description: invoice uploaded with only its file, kind and number
           content:
             application/json:
               example:
                 id: invc_UkLWZg9DAJ
                 kind: invoice
-                number: FV/2026/11/42
+                number: FV/2026/11/43
                 currency: USD
-                issued_on: '2026-11-01'
-                supplied_on:
+                issued_on: '2026-01-15'
+                supplied_on: '2026-01-15'
                 total: '110.00'
-                net_total:
-                tax_total:
+                net_total: '110.00'
+                tax_total: '0.00'
                 original_invoice_id:
-                issuer_type: store
+                issuer_type: business_entity
                 issuer_name: Spree Test Store
                 file_filename: FV-2026-11-42.pdf
                 file_byte_size: 15
@@ -25847,7 +26387,7 @@ paths:
                 updated_at: '2026-01-15T12:00:00.000Z'
                 order_id: or_UkLWZg9DAJ
                 seller_payout_id:
-                issuer_id: store_UkLWZg9DAJ
+                issuer_id: bent_UkLWZg9DAJ
                 order_number: R1001
                 uploaded_by_id: adm_UkLWZg9DAJ
                 uploaded_by_type: admin_user
@@ -25879,6 +26419,119 @@ paths:
             schema:
               "$ref": "#/components/schemas/InvoiceCreateParams"
         required: true
+  "/api/v3/admin/orders/{order_id}/invoices/generate":
+    parameters:
+    - name: order_id
+      in: path
+      required: true
+      schema:
+        type: string
+    post:
+      summary: Generate an invoice
+      operationId: orders_invoices_generate
+      tags:
+      - Invoices
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Issues an invoice, a receipt or a credit note from the order: numbered from the business entity's own
+        gapless series, with a PDF Spree renders. Without a `kind` it is an invoice for a business buyer or an
+        open invoice request, otherwise a receipt. An invoice replaces the order's receipt; a credit note corrects
+        the order's invoice for `amount`. Only for orders the store itself invoices: a seller who is merchant of
+        record uploads their own.
+
+
+        **Required scope:** `write_orders` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          // A receipt or an invoice, by buyer type
+          const invoice = await client.orders.invoices.generate('or_UkLWZg9DAJ')
+
+          // A credit note for part of the order
+          const creditNote = await client.orders.invoices.generate('or_UkLWZg9DAJ', {
+            kind: 'credit_note',
+            amount: '25.00',
+          })
+      - lang: bash
+        label: Spree CLI
+        source: spree api post /orders/{order_id}/invoices/generate -d '{ ... }'
+      x-spree-sdk-call: client.orders.invoices.generate
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '201':
+          description: invoice generated
+          content:
+            application/json:
+              example:
+                id: invc_UkLWZg9DAJ
+                kind: invoice
+                number: INV-2026-0001
+                currency: USD
+                issued_on: '2026-01-15'
+                supplied_on: '2026-01-15'
+                total: '110.00'
+                net_total: '110.00'
+                tax_total: '0.00'
+                original_invoice_id:
+                issuer_type: business_entity
+                issuer_name: Spree Test Store
+                file_filename: INV-2026-0001.pdf
+                file_byte_size: 19656
+                file_content_type: application/pdf
+                download_url: "/api/v3/admin/invoices/invc_UkLWZg9DAJ/download"
+                source: generated
+                external_reference:
+                metadata: {}
+                sent_at:
+                created_at: '2026-01-15T12:00:00.000Z'
+                updated_at: '2026-01-15T12:00:00.000Z'
+                order_id: or_UkLWZg9DAJ
+                seller_payout_id:
+                issuer_id: bent_UkLWZg9DAJ
+                order_number: R1001
+                uploaded_by_id: adm_UkLWZg9DAJ
+                uploaded_by_type: admin_user
+                can_be_deleted: false
+                can_be_resent: true
+              schema:
+                "$ref": "#/components/schemas/Invoice"
+        '422':
+          description: order already has an invoice
+          content:
+            application/json:
+              example:
+                error:
+                  code: processing_error
+                  message: This order already has this document. Issue a credit note
+                    to correct it.
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/InvoiceGenerateParams"
+        required: true
   "/api/v3/admin/seller_payouts/{seller_payout_id}/invoices":
     parameters:
     - name: seller_payout_id
@@ -25888,6 +26541,7 @@ paths:
         type: string
     get:
       summary: List a payout's commission invoices
+      operationId: seller_payouts_invoices_list
       tags:
       - Invoices
       security:
@@ -25909,6 +26563,7 @@ paths:
       - lang: bash
         label: Spree CLI
         source: spree api get /seller_payouts/{seller_payout_id}/invoices
+      x-spree-sdk-call: client.sellerPayouts.invoices.list
       parameters:
       - name: x-spree-api-key
         in: header
@@ -26014,9 +26669,9 @@ paths:
                   net_total: '81.30'
                   tax_total: '18.70'
                   original_invoice_id:
-                  issuer_type: store
+                  issuer_type: business_entity
                   issuer_name: Spree Test Store
-                  file_filename: INV-2026-0005.pdf
+                  file_filename: INV-2026-0006.pdf
                   file_byte_size: 24
                   file_content_type: application/pdf
                   download_url: "/api/v3/admin/invoices/invc_UkLWZg9DAJ/download"
@@ -26028,7 +26683,7 @@ paths:
                   updated_at: '2026-01-15T12:00:00.000Z'
                   order_id:
                   seller_payout_id: vpo_UkLWZg9DAJ
-                  issuer_id: store_UkLWZg9DAJ
+                  issuer_id: bent_UkLWZg9DAJ
                   order_number:
                   uploaded_by_id:
                   uploaded_by_type:
@@ -26058,6 +26713,7 @@ paths:
                 - meta
     post:
       summary: Upload a commission invoice
+      operationId: seller_payouts_invoices_create
       tags:
       - Invoices
       security:
@@ -26091,6 +26747,7 @@ paths:
       - lang: bash
         label: Spree CLI
         source: spree api post /seller_payouts/{seller_payout_id}/invoices -d '{"visibility":"private"}'
+      x-spree-sdk-call: client.files.upload
       parameters:
       - name: x-spree-api-key
         in: header
@@ -26118,7 +26775,7 @@ paths:
                 net_total:
                 tax_total:
                 original_invoice_id:
-                issuer_type: store
+                issuer_type: business_entity
                 issuer_name: Spree Test Store
                 file_filename: com.pdf
                 file_byte_size: 15
@@ -26132,7 +26789,7 @@ paths:
                 updated_at: '2026-01-15T12:00:00.000Z'
                 order_id:
                 seller_payout_id: vpo_UkLWZg9DAJ
-                issuer_id: store_UkLWZg9DAJ
+                issuer_id: bent_UkLWZg9DAJ
                 order_number:
                 uploaded_by_id: adm_UkLWZg9DAJ
                 uploaded_by_type: admin_user
@@ -26690,6 +27347,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   tax_provider:
+                  business_entity_id:
                 - id: mkt_gbHJdmfrXB
                   name: EU
                   currency: USD
@@ -26703,6 +27361,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   tax_provider:
+                  business_entity_id:
                 meta:
                   page: 1
                   limit: 25
@@ -26800,6 +27459,7 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 tax_provider:
+                business_entity_id:
               schema:
                 "$ref": "#/components/schemas/Market"
         '422':
@@ -26903,6 +27563,7 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 tax_provider:
+                business_entity_id:
               schema:
                 "$ref": "#/components/schemas/Market"
         '404':
@@ -26986,6 +27647,7 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 tax_provider:
+                business_entity_id:
               schema:
                 "$ref": "#/components/schemas/Market"
         '422':
@@ -28758,7 +29420,7 @@ paths:
                 - read_products
                 grantable_scopes:
                 - read_products
-                resource: https://localhost:3000/api/v3/admin
+                resource: http://localhost:3000/api/v3/admin
                 redirect_uri: https://claude.ai/api/mcp/auth_callback
               schema:
                 type: object
@@ -28822,7 +29484,7 @@ paths:
           content:
             application/json:
               example:
-                redirect_uri: https://claude.ai/api/mcp/auth_callback?code=E03r-KpOOPijXr95wZcxmZf9x9ywVcSs9dLvUJHvWsU
+                redirect_uri: https://claude.ai/api/mcp/auth_callback?code=E03r-KpOOPijXr95wZcxmZf9x9ywVcSs9dLvUJHvWsU&iss=http%3A%2F%2Flocalhost%3A3000
               schema:
                 type: object
                 properties:
@@ -28865,7 +29527,7 @@ paths:
           content:
             application/json:
               example:
-                redirect_uri: https://claude.ai/api/mcp/auth_callback?error=access_denied&error_description=The+resource+owner+or+authorization+server+denied+the+request.
+                redirect_uri: https://claude.ai/api/mcp/auth_callback?error=access_denied&error_description=The+resource+owner+or+authorization+server+denied+the+request.&iss=http%3A%2F%2Flocalhost%3A3000
               schema:
                 type: object
                 properties:
@@ -28915,7 +29577,7 @@ paths:
               example:
                 resource: http://www.example.com/api/v3/admin/mcp
                 authorization_servers:
-                - http://www.example.com
+                - http://localhost:3000
                 scopes_supported:
                 - read_dashboard
                 - read_reports
@@ -29591,6 +30253,7 @@ paths:
         type: string
     get:
       summary: List an order's documents
+      operationId: orders_documents_list
       tags:
       - Order Documents
       security:
@@ -29615,6 +30278,7 @@ paths:
       - lang: bash
         label: Spree CLI
         source: spree api get /orders/{order_id}/documents
+      x-spree-sdk-call: client.orders.documents.list
       parameters:
       - name: x-spree-api-key
         in: header
@@ -29704,6 +30368,7 @@ paths:
                 - meta
     post:
       summary: Upload an order document
+      operationId: orders_documents_create
       tags:
       - Order Documents
       security:
@@ -29735,6 +30400,7 @@ paths:
       - lang: bash
         label: Spree CLI
         source: spree api post /orders/{order_id}/documents -d '{"visibility":"private"}'
+      x-spree-sdk-call: client.files.upload
       parameters:
       - name: x-spree-api-key
         in: header
@@ -29802,6 +30468,7 @@ paths:
         type: string
     patch:
       summary: Update an order document
+      operationId: orders_documents_update
       tags:
       - Order Documents
       security:
@@ -29828,6 +30495,7 @@ paths:
       - lang: bash
         label: Spree CLI
         source: spree api patch /orders/{order_id}/documents/{id} -d '{"customer_visible":true}'
+      x-spree-sdk-call: client.orders.documents.update
       parameters:
       - name: x-spree-api-key
         in: header
@@ -29869,6 +30537,7 @@ paths:
         required: true
     delete:
       summary: Delete an order document
+      operationId: orders_documents_delete
       tags:
       - Order Documents
       security:
@@ -29890,6 +30559,7 @@ paths:
       - lang: bash
         label: Spree CLI
         source: spree api delete /orders/{order_id}/documents/{id}
+      x-spree-sdk-call: client.orders.documents.delete
       parameters:
       - name: x-spree-api-key
         in: header
@@ -29918,6 +30588,7 @@ paths:
         type: string
     get:
       summary: Download an order document
+      operationId: orders_documents_download
       tags:
       - Order Documents
       security:
@@ -33046,6 +33717,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   tax_provider:
+                  business_entity_id:
                 external_references: {}
                 status: draft
                 last_ip_address:
@@ -33167,6 +33839,8 @@ paths:
                 updated_at: '2026-01-15T12:00:00.000Z'
                 customer_id:
                 created_by_id:
+                line_item_id:
+                issuing_order_id:
               schema:
                 "$ref": "#/components/schemas/GiftCard"
       requestBody:
@@ -33349,7 +34023,7 @@ paths:
           | `variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
           | `variant_option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
           | `variant_prices_` | `amount`, `compare_at_amount`, `created_at`, `currency`, `id`, `min_quantity`, `price_list_id`, `updated_at`, `variant_id` |
-          | `variant_product_` | `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
+          | `variant_product_` | `available_on`, `created_at`, `description`, `discontinue_on`, `gift_card`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
           | `variant_seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
           | `variant_tax_category_` | `created_at`, `id`, `is_default`, `name`, `tax_code`, `updated_at` |
 
@@ -33389,9 +34063,10 @@ paths:
                   preorder_ships_at:
                   quantity: 2
                   currency: USD
-                  name: Product 1089180
-                  slug: product-1089180
+                  name: Product 1119180
+                  slug: product-1119180
                   options_text: 'Size: S'
+                  gift_card: false
                   price: '10.00'
                   total: '20.00'
                   adjustment_total: '0.00'
@@ -33416,6 +34091,8 @@ paths:
                     created_at: '2026-01-15T12:00:00.000Z'
                     updated_at: '2026-01-15T12:00:00.000Z'
                   digital_links: []
+                  recipient:
+                  gift_cards: []
                   external_references: {}
                   metadata: {}
                   price_source:
@@ -33513,9 +34190,10 @@ paths:
                 preorder_ships_at:
                 quantity: 3
                 currency: USD
-                name: Product 11099
-                slug: product-11099
+                name: Product 11399
+                slug: product-11399
                 options_text: 'Size: S'
+                gift_card: false
                 price: '19.99'
                 total: '59.97'
                 adjustment_total: '0.00'
@@ -33540,6 +34218,8 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                 digital_links: []
+                recipient:
+                gift_cards: []
                 external_references: {}
                 metadata: {}
                 price_source:
@@ -33641,9 +34321,10 @@ paths:
                 preorder_ships_at:
                 quantity: 2
                 currency: USD
-                name: Product 1112714
-                slug: product-1112714
+                name: Product 1142714
+                slug: product-1142714
                 options_text: 'Size: S'
+                gift_card: false
                 price: '10.00'
                 total: '20.00'
                 adjustment_total: '0.00'
@@ -33668,6 +34349,8 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                 digital_links: []
+                recipient:
+                gift_cards: []
                 external_references: {}
                 metadata: {}
                 price_source:
@@ -33750,9 +34433,10 @@ paths:
                 preorder_ships_at:
                 quantity: 5
                 currency: USD
-                name: Product 1129758
-                slug: product-1129758
+                name: Product 1159758
+                slug: product-1159758
                 options_text: 'Size: S'
+                gift_card: false
                 price: '19.99'
                 total: '99.95'
                 adjustment_total: '0.00'
@@ -33777,6 +34461,8 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                 digital_links: []
+                recipient:
+                gift_cards: []
                 external_references: {}
                 metadata: {}
                 price_source:
@@ -33986,6 +34672,7 @@ paths:
                     variant:
                       id: variant_UkLWZg9DAJ
                       product_id: prod_UkLWZg9DAJ
+                      gift_card: false
                       sku: SKU-144
                       barcode:
                       options_text: ''
@@ -34553,6 +35240,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   tax_provider:
+                  business_entity_id:
                 external_references: {}
                 status: draft
                 last_ip_address:
@@ -34920,6 +35608,7 @@ paths:
                     created_at: '2026-01-15T12:00:00.000Z'
                     updated_at: '2026-01-15T12:00:00.000Z'
                     tax_provider:
+                    business_entity_id:
                   external_references: {}
                   status: draft
                   last_ip_address:
@@ -35161,6 +35850,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   tax_provider:
+                  business_entity_id:
                 external_references: {}
                 status: draft
                 last_ip_address:
@@ -35323,6 +36013,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   tax_provider:
+                  business_entity_id:
                 external_references: {}
                 status: draft
                 last_ip_address:
@@ -35475,6 +36166,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   tax_provider:
+                  business_entity_id:
                 external_references: {}
                 status: draft
                 last_ip_address:
@@ -35681,6 +36373,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   tax_provider:
+                  business_entity_id:
                 external_references: {}
                 status: placed
                 last_ip_address:
@@ -35865,6 +36558,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   tax_provider:
+                  business_entity_id:
                 external_references: {}
                 status: canceled
                 last_ip_address:
@@ -36010,6 +36704,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   tax_provider:
+                  business_entity_id:
                 external_references: {}
                 status: placed
                 last_ip_address:
@@ -36149,6 +36844,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   tax_provider:
+                  business_entity_id:
                 external_references: {}
                 status: placed
                 last_ip_address:
@@ -36293,6 +36989,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   tax_provider:
+                  business_entity_id:
                 external_references: {}
                 status: placed
                 last_ip_address:
@@ -40322,6 +41019,7 @@ paths:
           | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `description` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `discontinue_on` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `gift_card` | True or false | `eq` `not_eq` `in` `not_in` `true` `false` `null` |
           | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `name` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `price` | Amount | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
@@ -40361,7 +41059,7 @@ paths:
 
           </Accordion>
 
-          **Sort by:** `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `available_on`, `created_at`, `description`, `discontinue_on`, `gift_card`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: Product
         sortable:
@@ -40369,6 +41067,7 @@ paths:
         - created_at
         - description
         - discontinue_on
+        - gift_card
         - id
         - name
         - price
@@ -41302,7 +42001,7 @@ paths:
           | `price_list_` | `catalog_id`, `created_at`, `ends_at`, `id`, `match_policy`, `name`, `position`, `starts_at`, `status`, `updated_at` |
           | `variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
           | `variant_option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
-          | `variant_product_` | `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
+          | `variant_product_` | `available_on`, `created_at`, `description`, `discontinue_on`, `gift_card`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
           | `variant_seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
           | `variant_tax_category_` | `created_at`, `id`, `is_default`, `name`, `tax_code`, `updated_at` |
 
@@ -43416,6 +44115,7 @@ paths:
           | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `description` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `discontinue_on` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `gift_card` | True or false | `eq` `not_eq` `in` `not_in` `true` `false` `null` |
           | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `name` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `price` | Amount | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
@@ -43457,7 +44157,7 @@ paths:
 
           Also filters and sorts on the store's searchable custom fields, as `q[cf_<namespace>_<key>_<predicate>]` and `sort=cf_<namespace>_<key>`.
 
-          **Sort by:** `available_on`, `best_selling`, `created_at`, `description`, `discontinue_on`, `id`, `manual`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `available_on`, `best_selling`, `created_at`, `description`, `discontinue_on`, `gift_card`, `id`, `manual`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: Product
         sortable:
@@ -43466,6 +44166,7 @@ paths:
         - created_at
         - description
         - discontinue_on
+        - gift_card
         - id
         - manual
         - name
@@ -43483,8 +44184,9 @@ paths:
               example:
                 data:
                 - id: prod_UkLWZg9DAJ
-                  name: Product 1676550
-                  slug: product-1676550
+                  name: Product 1706550
+                  slug: product-1706550
+                  gift_card: false
                   meta_title:
                   meta_description:
                   meta_keywords:
@@ -43647,6 +44349,7 @@ paths:
                 id: prod_gbHJdmfrXB
                 name: New Product
                 slug: new-product
+                gift_card: false
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -43774,8 +44477,9 @@ paths:
             application/json:
               example:
                 id: prod_UkLWZg9DAJ
-                name: Product 1712061
-                slug: product-1712061
+                name: Product 1742061
+                slug: product-1742061
+                gift_card: false
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -43891,7 +44595,8 @@ paths:
               example:
                 id: prod_UkLWZg9DAJ
                 name: Updated Name
-                slug: product-1735339
+                slug: product-1765339
+                gift_card: false
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -44092,8 +44797,9 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: COPY OF Product 1772357
-                slug: copy-of-product-1772357
+                name: COPY OF Product 1802357
+                slug: copy-of-product-1802357
+                gift_card: false
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -44823,8 +45529,9 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 1928682
-                slug: product-1928682
+                name: Product 1958682
+                slug: product-1958682
+                gift_card: false
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -44956,8 +45663,9 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 1954387
-                slug: product-1954387
+                name: Product 1984387
+                slug: product-1984387
+                gift_card: false
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -45080,8 +45788,9 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 1974119
-                slug: product-1974119
+                name: Product 2004119
+                slug: product-2004119
+                gift_card: false
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -45212,8 +45921,9 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 2014768
-                slug: product-2014768
+                name: Product 2044768
+                slug: product-2044768
+                gift_card: false
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -45336,8 +46046,9 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 2052527
-                slug: product-2052527
+                name: Product 2082527
+                slug: product-2082527
+                gift_card: false
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -55332,6 +56043,7 @@ paths:
                 digital_asset_authorized_clicks: 5
                 limit_digital_download_days: true
                 digital_asset_authorized_days: 7
+                gift_card_default_validity_days:
                 send_consumer_transactional_emails: true
                 email_accent_color:
                 email_background_color:
@@ -55341,6 +56053,7 @@ paths:
                 email_font:
                 invoice_request_window_days: 90
                 send_invoice_email: true
+                auto_issue_invoices: false
                 order_number_sequence_started: false
                 default_minimum_payout_amount: '0.00'
                 default_commission_tax_rate: '0'
@@ -55712,6 +56425,7 @@ paths:
                 digital_asset_authorized_clicks: 5
                 limit_digital_download_days: true
                 digital_asset_authorized_days: 7
+                gift_card_default_validity_days:
                 send_consumer_transactional_emails: true
                 email_accent_color:
                 email_background_color:
@@ -55721,6 +56435,7 @@ paths:
                 email_font:
                 invoice_request_window_days: 90
                 send_invoice_email: true
+                auto_issue_invoices: false
                 order_number_sequence_started: false
                 default_minimum_payout_amount: '0.00'
                 default_commission_tax_rate: '0'
@@ -59402,7 +60117,7 @@ paths:
           | `variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
           | `variant_option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
           | `variant_prices_` | `amount`, `compare_at_amount`, `created_at`, `currency`, `id`, `min_quantity`, `price_list_id`, `updated_at`, `variant_id` |
-          | `variant_product_` | `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
+          | `variant_product_` | `available_on`, `created_at`, `description`, `discontinue_on`, `gift_card`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
           | `variant_seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
           | `variant_tax_category_` | `created_at`, `id`, `is_default`, `name`, `tax_code`, `updated_at` |
 
@@ -63470,7 +64185,7 @@ paths:
           | `option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
           | `prices_` | `amount`, `compare_at_amount`, `created_at`, `currency`, `id`, `min_quantity`, `price_list_id`, `updated_at`, `variant_id` |
           | `prices_price_list_` | `catalog_id`, `created_at`, `ends_at`, `id`, `match_policy`, `name`, `position`, `starts_at`, `status`, `updated_at` |
-          | `product_` | `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
+          | `product_` | `available_on`, `created_at`, `description`, `discontinue_on`, `gift_card`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
           | `product_categories_` | `automatic`, `children_count`, `created_at`, `depth`, `id`, `name`, `parent_id`, `permalink`, `position`, `pretty_name`, `products_count`, `updated_at` |
           | `product_channels_` | `active`, `code`, `created_at`, `default`, `id`, `name`, `store_id`, `updated_at` |
           | `product_collections_` | `automatic`, `created_at`, `id`, `name`, `permalink`, `position`, `products_count`, `sort_order`, `updated_at` |
@@ -63523,6 +64238,7 @@ paths:
                 data:
                 - id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
+                  gift_card: false
                   sku: SKU-350
                   barcode:
                   options_text: ''
@@ -63582,6 +64298,7 @@ paths:
                   delivery_profile_id: fp_UkLWZg9DAJ
                 - id: variant_gbHJdmfrXB
                   product_id: prod_UkLWZg9DAJ
+                  gift_card: false
                   sku: SKU-351
                   barcode:
                   options_text: 'Size: S'
@@ -63742,6 +64459,7 @@ paths:
               example:
                 id: variant_EfhxLZ9ck8
                 product_id: prod_UkLWZg9DAJ
+                gift_card: false
                 sku: NEW-SKU-001
                 barcode:
                 options_text: 'Size: XL'
@@ -63913,6 +64631,7 @@ paths:
               example:
                 id: variant_gbHJdmfrXB
                 product_id: prod_UkLWZg9DAJ
+                gift_card: false
                 sku: SKU-357
                 barcode:
                 options_text: 'Size: S'
@@ -64057,6 +64776,7 @@ paths:
               example:
                 id: variant_gbHJdmfrXB
                 product_id: prod_UkLWZg9DAJ
+                gift_card: false
                 sku: UPDATED-SKU
                 barcode:
                 options_text: 'Size: S'
@@ -64368,7 +65088,7 @@ paths:
           | `option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
           | `prices_` | `amount`, `compare_at_amount`, `created_at`, `currency`, `id`, `min_quantity`, `price_list_id`, `updated_at`, `variant_id` |
           | `prices_price_list_` | `catalog_id`, `created_at`, `ends_at`, `id`, `match_policy`, `name`, `position`, `starts_at`, `status`, `updated_at` |
-          | `product_` | `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
+          | `product_` | `available_on`, `created_at`, `description`, `discontinue_on`, `gift_card`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
           | `product_categories_` | `automatic`, `children_count`, `created_at`, `depth`, `id`, `name`, `parent_id`, `permalink`, `position`, `pretty_name`, `products_count`, `updated_at` |
           | `product_channels_` | `active`, `code`, `created_at`, `default`, `id`, `name`, `store_id`, `updated_at` |
           | `product_collections_` | `automatic`, `created_at`, `id`, `name`, `permalink`, `position`, `products_count`, `sort_order`, `updated_at` |
@@ -64421,6 +65141,7 @@ paths:
                 data:
                 - id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
+                  gift_card: false
                   sku: SKU-364
                   barcode:
                   options_text: ''
@@ -64480,6 +65201,7 @@ paths:
                   delivery_profile_id: fp_UkLWZg9DAJ
                 - id: variant_gbHJdmfrXB
                   product_id: prod_UkLWZg9DAJ
+                  gift_card: false
                   sku: SKU-365
                   barcode:
                   options_text: 'Size: S'
@@ -66171,6 +66893,12 @@ paths:
                   credential: false
                   deprecated: false
                   replaced_by:
+                - name: gift_card.issued
+                  group: gift_card
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
                 - name: gift_card.partially_redeemed
                   group: gift_card
                   credential_permission:
@@ -67551,6 +68279,7 @@ tags:
   description: CORS allowlist for storefront and admin client origins
 - name: API Keys
   description: Secret and publishable API keys
+- name: Business Entities
 - name: Catalogs
 - name: Categories
   description: Hierarchical product categories — tree management, repositioning, and
@@ -67913,6 +68642,7 @@ components:
             - customer
             - company
             - seller
+            - business_entity
           - type: string
           description: The values listed are the built-in ones; extensions may add
             more.
@@ -68535,6 +69265,57 @@ components:
           description: Stock levels written
       required:
       - stock_level_count
+      x-typelizer: true
+    BusinessEntity:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        registration_number:
+          type: string
+          nullable: true
+        default:
+          type: boolean
+        invoice_number_format:
+          type: string
+        receipt_number_format:
+          type: string
+        credit_note_number_format:
+          type: string
+        consumer_document:
+          type: string
+          enum:
+          - receipt
+          - invoice
+          - none
+        metadata:
+          type: object
+          nullable: true
+        created_at:
+          type: string
+        updated_at:
+          type: string
+        tax_identifiers:
+          type: array
+          items:
+            "$ref": "#/components/schemas/TaxIdentifier"
+        address:
+          "$ref": "#/components/schemas/Address"
+      required:
+      - id
+      - name
+      - registration_number
+      - default
+      - invoice_number_format
+      - receipt_number_format
+      - credit_note_number_format
+      - consumer_document
+      - metadata
+      - created_at
+      - updated_at
+      - tax_identifiers
       x-typelizer: true
     CalculatorType:
       type: object
@@ -70214,6 +70995,10 @@ components:
           type: string
         slug:
           type: string
+        gift_card:
+          type: boolean
+          description: 'True when the product is a gift card: each variant is a denomination,
+            and buying one issues a card per unit when the order is paid.'
         meta_title:
           type: string
           nullable: true
@@ -70341,6 +71126,9 @@ components:
         delivery_profile_id:
           type: string
           nullable: true
+        sold:
+          type: boolean
+          description: Whether any order has bought the product. Sent only with `expand=sold`.
         market_availability:
           type: string
           enum:
@@ -70410,6 +71198,7 @@ components:
       - id
       - name
       - slug
+      - gift_card
       - meta_title
       - meta_description
       - meta_keywords
@@ -74582,6 +75371,37 @@ components:
       - expires_at
       - created_by_id
       x-typelizer: true
+    GiftCardRecipient:
+      type: object
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+        name:
+          type: string
+          nullable: true
+        message:
+          type: string
+          nullable: true
+        send_at:
+          type: string
+          nullable: true
+          description: When the gift card email is sent; null sends it as soon as
+            the order is paid.
+        created_at:
+          type: string
+        updated_at:
+          type: string
+      required:
+      - id
+      - email
+      - name
+      - message
+      - send_at
+      - created_at
+      - updated_at
+      x-typelizer: true
     GiftCard:
       type: object
       properties:
@@ -74814,6 +75634,15 @@ components:
         created_by_id:
           type: string
           nullable: true
+        line_item_id:
+          type: string
+          nullable: true
+          description: The line a shopper bought the card on; null for a card issued
+            by staff.
+        issuing_order_id:
+          type: string
+          nullable: true
+          description: The order that bought the card.
         customer:
           "$ref": "#/components/schemas/Customer"
         created_by:
@@ -74841,6 +75670,8 @@ components:
       - updated_at
       - customer_id
       - created_by_id
+      - line_item_id
+      - issuing_order_id
       x-typelizer: true
     ImportMapping:
       type: object
@@ -75487,7 +76318,7 @@ components:
         issuer_type:
           type: string
           enum:
-          - store
+          - business_entity
           - seller
         issuer_name:
           type: string
@@ -75790,6 +76621,10 @@ components:
           type: string
         options_text:
           type: string
+        gift_card:
+          type: boolean
+          description: True when the line buys a gift card, issued when the order
+            is paid.
         price:
           type: string
           description: The price of one unit.
@@ -75837,6 +76672,17 @@ components:
           type: array
           items:
             "$ref": "#/components/schemas/TaxLine"
+        recipient:
+          anyOf:
+          - "$ref": "#/components/schemas/GiftCardRecipient"
+          - type: object
+            nullable: true
+            enum:
+            -
+        gift_cards:
+          type: array
+          items:
+            "$ref": "#/components/schemas/GiftCard"
         custom_fields:
           type: array
           items:
@@ -75891,6 +76737,7 @@ components:
       - name
       - slug
       - options_text
+      - gift_card
       - price
       - total
       - adjustment_total
@@ -75903,6 +76750,7 @@ components:
       - thumbnail_url
       - option_values
       - digital_links
+      - recipient
       - external_references
       - metadata
       - price_source
@@ -77080,6 +77928,9 @@ components:
           nullable: true
           description: 'Tax provider; null uses the store default. Built-in: internal.
             Provider gems register more.'
+        business_entity_id:
+          type: string
+          nullable: true
       required:
       - id
       - name
@@ -77092,6 +77943,7 @@ components:
       - created_at
       - updated_at
       - tax_provider
+      - business_entity_id
       x-typelizer: true
     Media:
       type: object
@@ -80549,6 +81401,10 @@ components:
           type: string
         slug:
           type: string
+        gift_card:
+          type: boolean
+          description: 'True when the product is a gift card: each variant is a denomination,
+            and buying one issues a card per unit when the order is paid.'
         meta_title:
           type: string
           nullable: true
@@ -80676,6 +81532,9 @@ components:
         delivery_profile_id:
           type: string
           nullable: true
+        sold:
+          type: boolean
+          description: Whether any order has bought the product. Sent only with `expand=sold`.
         market_availability:
           type: string
           enum:
@@ -80738,6 +81597,7 @@ components:
       - id
       - name
       - slug
+      - gift_card
       - meta_title
       - meta_description
       - meta_keywords
@@ -86333,6 +87193,9 @@ components:
           type: boolean
         digital_asset_authorized_days:
           type: number
+        gift_card_default_validity_days:
+          type: number
+          nullable: true
         send_consumer_transactional_emails:
           type: boolean
         email_accent_color:
@@ -86364,6 +87227,8 @@ components:
         invoice_request_window_days:
           type: number
         send_invoice_email:
+          type: boolean
+        auto_issue_invoices:
           type: boolean
         order_number_sequence_started:
           type: boolean
@@ -87041,6 +87906,7 @@ components:
       - digital_asset_authorized_clicks
       - limit_digital_download_days
       - digital_asset_authorized_days
+      - gift_card_default_validity_days
       - send_consumer_transactional_emails
       - email_accent_color
       - email_background_color
@@ -87050,6 +87916,7 @@ components:
       - email_font
       - invoice_request_window_days
       - send_invoice_email
+      - auto_issue_invoices
       - order_number_sequence_started
       - default_minimum_payout_amount
       - default_commission_tax_rate
@@ -88607,6 +89474,10 @@ components:
           type: string
         product_id:
           type: string
+        gift_card:
+          type: boolean
+          description: True when the variant is a gift card denomination; its price
+            is the card's face value.
         sku:
           type: string
           nullable: true
@@ -89201,6 +90072,7 @@ components:
       required:
       - id
       - product_id
+      - gift_card
       - sku
       - barcode
       - options_text
@@ -90386,187 +91258,6 @@ components:
       required:
       - type
       - preferences
-    CurrencyCode:
-      type: string
-      enum:
-      - AED
-      - AFN
-      - ALL
-      - AMD
-      - ANG
-      - AOA
-      - ARS
-      - AUD
-      - AWG
-      - AZN
-      - BAM
-      - BBD
-      - BDT
-      - BGN
-      - BHD
-      - BIF
-      - BMD
-      - BND
-      - BOB
-      - BRL
-      - BSD
-      - BTN
-      - BWP
-      - BYN
-      - BYR
-      - BZD
-      - CAD
-      - CDF
-      - CHF
-      - CLF
-      - CLP
-      - CNY
-      - COP
-      - CRC
-      - CUC
-      - CUP
-      - CVE
-      - CZK
-      - DJF
-      - DKK
-      - DOP
-      - DZD
-      - EEK
-      - EGP
-      - ERN
-      - ETB
-      - EUR
-      - FJD
-      - FKP
-      - GBP
-      - GEL
-      - GHS
-      - GIP
-      - GMD
-      - GNF
-      - GTQ
-      - GYD
-      - HKD
-      - HNL
-      - HRK
-      - HTG
-      - HUF
-      - IDR
-      - ILS
-      - INR
-      - IQD
-      - IRR
-      - ISK
-      - JMD
-      - JOD
-      - JPY
-      - KES
-      - KGS
-      - KHR
-      - KMF
-      - KPW
-      - KRW
-      - KWD
-      - KYD
-      - KZT
-      - LAK
-      - LBP
-      - LKR
-      - LRD
-      - LSL
-      - LTL
-      - LVL
-      - LYD
-      - MAD
-      - MDL
-      - MGA
-      - MKD
-      - MMK
-      - MNT
-      - MOP
-      - MRO
-      - MRU
-      - MTL
-      - MUR
-      - MVR
-      - MWK
-      - MXN
-      - MYR
-      - MZN
-      - NAD
-      - NGN
-      - NIO
-      - NOK
-      - NPR
-      - NZD
-      - OMR
-      - PAB
-      - PEN
-      - PGK
-      - PHP
-      - PKR
-      - PLN
-      - PYG
-      - QAR
-      - RON
-      - RSD
-      - RUB
-      - RWF
-      - SAR
-      - SBD
-      - SCR
-      - SDG
-      - SEK
-      - SGD
-      - SHP
-      - SKK
-      - SLE
-      - SLL
-      - SOS
-      - SRD
-      - SSP
-      - STD
-      - STN
-      - SVC
-      - SYP
-      - SZL
-      - THB
-      - TJS
-      - TMM
-      - TMT
-      - TND
-      - TOP
-      - TRY
-      - TTD
-      - TWD
-      - TZS
-      - UAH
-      - UGX
-      - USD
-      - UYI
-      - UYU
-      - UYW
-      - UZS
-      - VED
-      - VEF
-      - VES
-      - VND
-      - VUV
-      - WST
-      - XAF
-      - XCD
-      - XCG
-      - XOF
-      - XPF
-      - YER
-      - ZAR
-      - ZMK
-      - ZMW
-      - ZWD
-      - ZWG
-      - ZWL
-      - ZWN
-      - ZWR
     CountryCode:
       type: string
       enum:
@@ -90810,6 +91501,187 @@ components:
       - ZA
       - ZM
       - ZW
+    CurrencyCode:
+      type: string
+      enum:
+      - AED
+      - AFN
+      - ALL
+      - AMD
+      - ANG
+      - AOA
+      - ARS
+      - AUD
+      - AWG
+      - AZN
+      - BAM
+      - BBD
+      - BDT
+      - BGN
+      - BHD
+      - BIF
+      - BMD
+      - BND
+      - BOB
+      - BRL
+      - BSD
+      - BTN
+      - BWP
+      - BYN
+      - BYR
+      - BZD
+      - CAD
+      - CDF
+      - CHF
+      - CLF
+      - CLP
+      - CNY
+      - COP
+      - CRC
+      - CUC
+      - CUP
+      - CVE
+      - CZK
+      - DJF
+      - DKK
+      - DOP
+      - DZD
+      - EEK
+      - EGP
+      - ERN
+      - ETB
+      - EUR
+      - FJD
+      - FKP
+      - GBP
+      - GEL
+      - GHS
+      - GIP
+      - GMD
+      - GNF
+      - GTQ
+      - GYD
+      - HKD
+      - HNL
+      - HRK
+      - HTG
+      - HUF
+      - IDR
+      - ILS
+      - INR
+      - IQD
+      - IRR
+      - ISK
+      - JMD
+      - JOD
+      - JPY
+      - KES
+      - KGS
+      - KHR
+      - KMF
+      - KPW
+      - KRW
+      - KWD
+      - KYD
+      - KZT
+      - LAK
+      - LBP
+      - LKR
+      - LRD
+      - LSL
+      - LTL
+      - LVL
+      - LYD
+      - MAD
+      - MDL
+      - MGA
+      - MKD
+      - MMK
+      - MNT
+      - MOP
+      - MRO
+      - MRU
+      - MTL
+      - MUR
+      - MVR
+      - MWK
+      - MXN
+      - MYR
+      - MZN
+      - NAD
+      - NGN
+      - NIO
+      - NOK
+      - NPR
+      - NZD
+      - OMR
+      - PAB
+      - PEN
+      - PGK
+      - PHP
+      - PKR
+      - PLN
+      - PYG
+      - QAR
+      - RON
+      - RSD
+      - RUB
+      - RWF
+      - SAR
+      - SBD
+      - SCR
+      - SDG
+      - SEK
+      - SGD
+      - SHP
+      - SKK
+      - SLE
+      - SLL
+      - SOS
+      - SRD
+      - SSP
+      - STD
+      - STN
+      - SVC
+      - SYP
+      - SZL
+      - THB
+      - TJS
+      - TMM
+      - TMT
+      - TND
+      - TOP
+      - TRY
+      - TTD
+      - TWD
+      - TZS
+      - UAH
+      - UGX
+      - USD
+      - UYI
+      - UYU
+      - UYW
+      - UZS
+      - VED
+      - VEF
+      - VES
+      - VND
+      - VUV
+      - WST
+      - XAF
+      - XCD
+      - XCG
+      - XOF
+      - XPF
+      - YER
+      - ZAR
+      - ZMK
+      - ZMW
+      - ZWD
+      - ZWG
+      - ZWL
+      - ZWN
+      - ZWR
     LocaleCode:
       type: string
       enum:
@@ -91293,6 +92165,161 @@ components:
       required:
       - ids
       - tags
+    BusinessEntityAddressParams:
+      type: object
+      properties:
+        first_name:
+          type: string
+        last_name:
+          type: string
+        company:
+          type: string
+        address1:
+          type: string
+        address2:
+          type: string
+        city:
+          type: string
+        postal_code:
+          type: string
+        phone:
+          type: string
+        label:
+          type: string
+        country_code:
+          allOf:
+          - "$ref": "#/components/schemas/CountryCode"
+          description: ISO 3166-1 alpha-2 code, such as `US`.
+          example: US
+        state_code:
+          type: string
+          description: The state or province abbreviation, such as `NY`.
+          example: NY
+        state_name:
+          type: string
+          description: For countries without states in the database.
+    BusinessEntityCreateParams:
+      type: object
+      properties:
+        name:
+          type: string
+          description: The legal name printed on invoices.
+          example: Northwind Trading GmbH
+        registration_number:
+          type: string
+          example: HRB 123456
+          nullable: true
+        default:
+          type: boolean
+          description: The entity of every market that names none. Setting true demotes
+            the previous default.
+        invoice_number_format:
+          type: string
+          description: 'Tokens: `{year}`, `{month}` and `{number}`, which is required.
+            The tokens used decide when the numbering restarts.'
+          example: INV-{year}-{number}
+        receipt_number_format:
+          type: string
+          description: 'Tokens: `{year}`, `{month}` and `{number}`, which is required.
+            The tokens used decide when the numbering restarts.'
+          example: REC-{year}-{number}
+        credit_note_number_format:
+          type: string
+          description: 'Tokens: `{year}`, `{month}` and `{number}`, which is required.
+            The tokens used decide when the numbering restarts.'
+          example: CN-{year}-{number}
+        consumer_document:
+          type: string
+          enum:
+          - receipt
+          - invoice
+          - none
+          description: 'What a buyer without a company or tax number gets when the
+            document is issued automatically or without a kind: `receipt`, `invoice`,
+            or `none`. Business buyers always get an invoice.'
+          example: receipt
+        address:
+          allOf:
+          - "$ref": "#/components/schemas/BusinessEntityAddressParams"
+          description: The entity's registered address, written inline. No personal
+            name is needed.
+        tax_identifiers:
+          type: array
+          items:
+            "$ref": "#/components/schemas/BusinessEntityTaxIdentifierParams"
+          description: The entity's tax registrations. The list replaces the stored
+            one.
+        metadata:
+          type: object
+          additionalProperties: true
+      required:
+      - name
+    BusinessEntityTaxIdentifierParams:
+      type: object
+      properties:
+        kind:
+          type: string
+          example: eu_vat
+        value:
+          type: string
+          example: DE811907980
+      required:
+      - kind
+      - value
+    BusinessEntityUpdateParams:
+      type: object
+      properties:
+        name:
+          type: string
+          description: The legal name printed on invoices.
+          example: Northwind Trading GmbH
+        registration_number:
+          type: string
+          example: HRB 123456
+          nullable: true
+        default:
+          type: boolean
+          description: The entity of every market that names none. Setting true demotes
+            the previous default.
+        invoice_number_format:
+          type: string
+          description: 'Tokens: `{year}`, `{month}` and `{number}`, which is required.
+            The tokens used decide when the numbering restarts.'
+          example: INV-{year}-{number}
+        receipt_number_format:
+          type: string
+          description: 'Tokens: `{year}`, `{month}` and `{number}`, which is required.
+            The tokens used decide when the numbering restarts.'
+          example: REC-{year}-{number}
+        credit_note_number_format:
+          type: string
+          description: 'Tokens: `{year}`, `{month}` and `{number}`, which is required.
+            The tokens used decide when the numbering restarts.'
+          example: CN-{year}-{number}
+        consumer_document:
+          type: string
+          enum:
+          - receipt
+          - invoice
+          - none
+          description: 'What a buyer without a company or tax number gets when the
+            document is issued automatically or without a kind: `receipt`, `invoice`,
+            or `none`. Business buyers always get an invoice.'
+          example: receipt
+        address:
+          allOf:
+          - "$ref": "#/components/schemas/BusinessEntityAddressParams"
+          description: The entity's registered address, written inline. No personal
+            name is needed.
+        tax_identifiers:
+          type: array
+          items:
+            "$ref": "#/components/schemas/BusinessEntityTaxIdentifierParams"
+          description: The entity's tax registrations. The list replaces the stored
+            one.
+        metadata:
+          type: object
+          additionalProperties: true
     CatalogAssignParams:
       type: object
       properties:
@@ -94259,10 +95286,12 @@ components:
         issued_on:
           type: string
           format: date
+          description: Defaults to today.
         supplied_on:
           type: string
           format: date
-          description: When the goods or service were supplied, if not the issue date.
+          description: When the goods or service were supplied. Defaults to the day
+            the order was placed.
           nullable: true
         currency:
           allOf:
@@ -94273,15 +95302,19 @@ components:
           format: decimal
           pattern: "^-?\\d+(\\.\\d+)?$"
           description: Gross total. Zero or more, or zero or less for a credit note.
+            An invoice or receipt on an order defaults to the order's total; a credit
+            note and a commission invoice must state it.
         net_total:
           type: string
           format: decimal
           pattern: "^-?\\d+(\\.\\d+)?$"
+          description: Defaults with `total`, from the order.
           nullable: true
         tax_total:
           type: string
           format: decimal
           pattern: "^-?\\d+(\\.\\d+)?$"
+          description: Defaults with `total`, from the order.
           nullable: true
         original_invoice_id:
           type: string
@@ -94301,9 +95334,29 @@ components:
       required:
       - kind
       - number
-      - issued_on
-      - total
       - file_signed_id
+    InvoiceGenerateParams:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - invoice
+          - receipt
+          - credit_note
+          description: Defaults to an invoice for a business buyer or an open invoice
+            request, otherwise a receipt.
+        amount:
+          type: string
+          format: decimal
+          pattern: "^-?\\d+(\\.\\d+)?$"
+          description: The gross amount a credit note gives back. Defaults to the
+            order's total.
+        original_invoice_id:
+          type: string
+          description: The invoice or receipt a credit note corrects. Defaults to
+            the order's invoice, or its receipt.
+          nullable: true
     LineItemCreateParams:
       type: object
       properties:
@@ -94412,6 +95465,11 @@ components:
             tax providers endpoint. Null uses the installation default.
           example: internal
           nullable: true
+        business_entity_id:
+          type: string
+          description: The company that sells in this market, printed on its invoices.
+            Null uses the store's default business entity.
+          nullable: true
         default:
           type: boolean
           description: Setting true demotes the previous default market of the store.
@@ -94468,6 +95526,11 @@ components:
           description: Shorthand of the tax engine that prices this market, from the
             tax providers endpoint. Null uses the installation default.
           example: internal
+          nullable: true
+        business_entity_id:
+          type: string
+          description: The company that sells in this market, printed on its invoices.
+            Null uses the store's default business entity.
           nullable: true
         default:
           type: boolean
@@ -96075,6 +97138,12 @@ components:
             is `none` to every promotion that should skip the product. Removed in
             6.5.'
           deprecated: true
+        gift_card:
+          type: boolean
+          description: Sell this product as a gift card. Each variant is a denomination
+            priced at its face value; a paid order issues one card per unit and emails
+            it to the recipient. Turning it on stops inventory tracking, tax and promotions
+            and moves the product to digital delivery. Not available to sellers.
         tags:
           type: array
           items:
@@ -96437,6 +97506,12 @@ components:
             is `none` to every promotion that should skip the product. Removed in
             6.5.'
           deprecated: true
+        gift_card:
+          type: boolean
+          description: Sell this product as a gift card. Each variant is a denomination
+            priced at its face value; a paid order issues one card per unit and emails
+            it to the recipient. Turning it on stops inventory tracking, tax and promotions
+            and moves the product to digital delivery. Not available to sellers.
         tags:
           type: array
           items:
@@ -98396,6 +99471,11 @@ components:
           type: integer
           description: How many days a download link stays valid, unless the file
             sets its own.
+        gift_card_default_validity_days:
+          type: integer
+          description: How many days a gift card bought on the storefront stays spendable.
+            Null means it never expires.
+          nullable: true
         mail_from_address:
           type: string
           description: Sender address of every transactional email.
@@ -98416,6 +99496,10 @@ components:
           type: boolean
           description: Emails the buyer an invoice's PDF when it is added. Off when
             the store's own invoicing system sends invoices.
+        auto_issue_invoices:
+          type: boolean
+          description: Issues a receipt or an invoice when an order is paid, the invoice
+            a buyer asks for, and a credit note when a refund completes.
         invoice_request_window_days:
           type: integer
           description: How many days after paying a buyer may request an invoice;
@@ -99154,6 +100238,16 @@ components:
         updated_at: datetime
       associations: {}
       scopes: {}
+    BusinessEntity:
+      attributes:
+        created_at: datetime
+        default: boolean
+        id: id
+        name: text
+        registration_number: text
+        updated_at: datetime
+      associations: {}
+      scopes: {}
     Catalog:
       attributes:
         active: boolean
@@ -99626,6 +100720,7 @@ components:
         expires_at: date
         gift_card_batch_id: id
         id: id
+        line_item_id: id
         state:
           enum:
           - active
@@ -100125,6 +101220,7 @@ components:
         created_at: datetime
         description: text
         discontinue_on: datetime
+        gift_card: boolean
         id: id
         name: text
         price: decimal
