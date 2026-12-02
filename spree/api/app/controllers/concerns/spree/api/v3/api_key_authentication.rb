@@ -115,8 +115,7 @@ module Spree
         # token. Clients and coding agents written for older Spree releases
         # make both mistakes, and "API key required" does not say which. Reads
         # only the prefix the caller sent, so it reveals nothing about stored keys.
-        #
-        # @return [String, nil] the message, or nil when the request gives no clue
+        # Nil when the request gives no clue.
         def publishable_key_hint
           if key_of_type?(extract_api_key, 'secret')
             I18n.t('spree.api.errors.secret_key_not_accepted')
@@ -127,8 +126,6 @@ module Spree
 
         # The same for the Admin API: a publishable key, or a key sent as a
         # bearer token.
-        #
-        # @return [String, nil]
         def secret_key_hint
           if key_of_type?(extract_api_key, 'publishable')
             I18n.t('spree.api.errors.publishable_key_not_accepted')
@@ -137,12 +134,11 @@ module Spree
           end
         end
 
-        # @return [Boolean] whether +token+ carries the prefix of +type+ API keys
         def key_of_type?(token, type)
           token.to_s.start_with?(Spree::ApiKey::PREFIXES.fetch(type))
         end
 
-        # @return [Boolean] whether an API key came in the Authorization header instead of X-Spree-Api-Key
+        # An API key in the Authorization header, where older releases took it.
         def api_key_sent_as_bearer?
           return false if extract_api_key.present?
 

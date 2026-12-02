@@ -8,6 +8,7 @@ module Spree
     # and names what replaced it.
     class RemovedVersionsController < ActionController::API
       include Spree::Api::V3::ErrorHandler
+      include Spree::Api::V3::SecurityHeaders
 
       def show
         render_error(

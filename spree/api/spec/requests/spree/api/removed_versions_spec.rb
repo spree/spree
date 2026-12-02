@@ -11,6 +11,8 @@ RSpec.describe 'Removed API versions', type: :request do
     expect(response).to have_http_status(:gone)
     expect(error['code']).to eq('api_version_removed')
     expect(error['message']).to include('API v2 was removed in Spree 6', '/api/v3/store', '/api/v3/admin')
+    expect(response.headers['X-Content-Type-Options']).to eq('nosniff')
+    expect(response.headers['X-Request-Id']).to be_present
   end
 
   it 'answers a write to a Platform API v2 path, whatever its format' do

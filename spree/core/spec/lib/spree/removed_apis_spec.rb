@@ -46,6 +46,15 @@ RSpec.describe Spree::RemovedApis do
     expect(hint_for { Spree::Auth::Engine }).to include('Spree.customer_class')
   end
 
+  # `module Spree; module Admin` in an old decorator defines the namespace, so
+  # the missing class is reported inside it.
+  it 'names the removed namespace when a decorator has reopened it' do
+    stub_const('Spree::Admin', Module.new)
+
+    expect(hint_for { Spree::Admin::ProductsController }).to include('Spree 6.0 removed Spree::Admin.', 'React Admin Dashboard')
+    expect(hint_for { Spree::Admin::OrdersHelper }).to include('Spree 6.0 removed Spree::Admin.')
+  end
+
   it 'names the replacement for a receiverless call, as in a decorator' do
     order = Spree::Order.new
 

@@ -66,6 +66,7 @@ Some specialized errors carry structured `details` (for example, scope errors in
 | `403` | Forbidden | Authenticated but lacks a scope (API key) or role permission (JWT) |
 | `404` | Not Found | Resource doesn't exist, isn't accessible to the calling key, or belongs to a different store |
 | `409` | Conflict | Resource was modified by a concurrent request (optimistic locking) |
+| `410` | Gone | The path names API v1 or v2, which Spree 6 does not serve. The error code is `api_version_removed`. |
 | `422` | Unprocessable Content | Validation failed, invalid state transition, business rule violation |
 | `429` | Too Many Requests | Login/refresh rate limit exceeded |
 

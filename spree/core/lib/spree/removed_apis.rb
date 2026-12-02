@@ -229,10 +229,21 @@ module Spree
     # constant, so 'Spree::OrderDecorator::Adjustment' also tries 'Spree::Adjustment'.
     # Deeper namespaces don't, so a missing Spree::Reporting::Report is not
     # mistaken for the removed Spree::Report.
+    #
+    # A decorator that opens a removed namespace (`module Spree; module Admin`)
+    # defines it, so the missing constant is reported inside it: a missing
+    # 'Spree::Admin::ProductsController' tries 'Spree::Admin' before the
+    # fallback above would name the storefront's Spree::ProductsController.
     def constant_lookup(receiver, name)
-      candidates = receiver == Object ? [name] : ["#{receiver.name}::#{name}"]
+      candidates = receiver == Object ? [name] : ["#{receiver.name}::#{name}", *enclosing_namespaces(receiver)]
       candidates << "Spree::#{name}" if receiver.name.to_s.match?(/\ASpree::\w+\z/)
       candidates.find { |candidate| known?(candidate) }
+    end
+
+    # 'Spree::Admin::Orders' gives ['Spree::Admin::Orders', 'Spree::Admin', 'Spree'].
+    def enclosing_namespaces(receiver)
+      parts = receiver.name.to_s.split('::')
+      parts.each_index.map { |index| parts[0..-(index + 1)].join('::') }
     end
 
     # @return [String] the documentation page listing every removed API

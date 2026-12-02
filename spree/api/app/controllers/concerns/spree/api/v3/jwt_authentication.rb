@@ -49,7 +49,7 @@ module Spree
 
         protected
 
-        # @return [String] what a request with no usable credentials is told
+        # What a request with no usable credentials is told.
         def authentication_required_message
           'Authentication required'
         end
