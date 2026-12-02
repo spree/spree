@@ -60,6 +60,13 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
     end
   end
 
+  it 'issues an invoice and a receipt with downloadable PDFs' do
+    invoices = Spree::Invoice.where(store: @store)
+
+    expect(invoices.pluck(:kind)).to contain_exactly('invoice', 'receipt')
+    expect(invoices.map { |invoice| invoice.file.download }).to all(start_with('%PDF-1.4'))
+  end
+
   it 'assigns imported products a product type' do
     expect(Spree::Product.where(product_type_id: nil)).to be_empty
   end

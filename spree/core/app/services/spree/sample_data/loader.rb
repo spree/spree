@@ -75,6 +75,9 @@ module Spree
         puts 'Loading sample orders...'
         load_ruby_file('orders')
 
+        puts 'Loading sample invoices...'
+        load_ruby_file('invoices')
+
         puts 'Loading sample posts...'
         load_ruby_file('posts')
 
