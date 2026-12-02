@@ -128,6 +128,7 @@ function storeToFormValues(store: Store): StoreSettingsFormValues {
     order_number_prefix: store.order_number_prefix ?? 'R',
     order_number_suffix: store.order_number_suffix ?? '',
     order_number_sequence_start: Number(store.order_number_sequence_start ?? 1001),
+    auto_issue_invoices: store.auto_issue_invoices ?? false,
     send_invoice_email: store.send_invoice_email ?? true,
     invoice_request_window_days: Number(store.invoice_request_window_days ?? 90),
     limit_digital_download_count: store.limit_digital_download_count ?? true,
@@ -269,6 +270,7 @@ function StoreSettingsForm({ store }: { store: Store }) {
           order_number_prefix: values.order_number_prefix,
           order_number_suffix: values.order_number_suffix,
           order_number_sequence_start: values.order_number_sequence_start,
+          auto_issue_invoices: values.auto_issue_invoices,
           send_invoice_email: values.send_invoice_email,
           invoice_request_window_days: values.invoice_request_window_days,
           limit_digital_download_count: values.limit_digital_download_count,
@@ -652,6 +654,13 @@ function StoreSettingsForm({ store }: { store: Store }) {
               >
                 <CardContent>
                   <SettingsFieldGroup>
+                    <SettingsSwitchField
+                      id="store-auto-issue-invoices"
+                      label={t('admin.fields.store.auto_issue_invoices.label')}
+                      help={t('admin.fields.store.auto_issue_invoices.help')}
+                      name="auto_issue_invoices"
+                      control={form.control}
+                    />
                     <SettingsSwitchField
                       id="store-send-invoice-email"
                       label={t('admin.fields.store.send_invoice_email.label')}

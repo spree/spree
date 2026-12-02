@@ -44,6 +44,7 @@ import { SellerTransfersCard } from '../../../../../components/spree/orders/orde
 import { OrderSkeleton } from '../../../../../components/spree/orders/order-skeleton'
 import { OrderSummaryCard } from '../../../../../components/spree/orders/order-summary-card'
 import { useOrder } from '../../../../../hooks/use-order'
+import { useSeller } from '../../../../../hooks/use-sellers'
 
 export const Route = createFileRoute('/_authenticated/$storeId/orders/$orderId/')({
   component: OrderDetailPage,
@@ -54,6 +55,8 @@ function OrderDetailPage() {
   const { orderId } = Route.useParams()
   const { data: order, isLoading, error, refetch } = useOrder(orderId)
   const { permissions } = usePermissions()
+  // The same request the marketplace card makes, so it is shared with it.
+  const seller = useSeller(order?.seller_id ?? undefined)
 
   if (isLoading) return <OrderSkeleton />
   if (error || !order) {
@@ -86,6 +89,11 @@ function OrderDetailPage() {
               orderId={order.id}
               currency={order.currency}
               canEdit={permissions.can('update', Subject.Order)}
+              // A seller who remits their own tax invoices the order
+              // themselves. When the seller cannot be read, the server decides.
+              canGenerate={
+                !order.seller_id || seller.isError || seller.data?.tax_remittance === 'platform'
+              }
             />
           )}
           {/* Nothing can come back from an order that has not been placed:

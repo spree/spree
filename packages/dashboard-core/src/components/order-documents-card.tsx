@@ -2,10 +2,11 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import type { Invoice, InvoiceRequest, OrderDocument } from '@spree/admin-sdk'
 import {
   compareMoney,
-  decimalPlaces,
   INVOICE_KINDS,
+  type InvoiceKind,
   isDecimalString,
   isZeroMoney,
+  normalizeMoneyInput,
 } from '@spree/core'
 import {
   Badge,
@@ -14,6 +15,21 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+  cn,
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
   Field,
   FieldDescription,
   FieldError,
@@ -47,9 +63,12 @@ import {
   useConfirm,
 } from '@spree/dashboard-ui'
 import {
+  ChevronDownIcon,
+  ChevronRightIcon,
   DownloadIcon,
   EyeIcon,
   EyeOffIcon,
+  FileTextIcon,
   InboxIcon,
   PaperclipIcon,
   SendIcon,
@@ -59,13 +78,16 @@ import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
-import type { PanelInvoiceCreateParams } from '../api-client'
+import type { PanelInvoiceCreateParams, PanelInvoiceGenerateParams } from '../api-client'
 import { useDownload } from '../hooks/use-download'
+import { useMoneyLocale } from '../hooks/use-money-locale'
 import {
+  canGenerateOrderInvoices,
   useCreateOrderDocument,
   useCreateOrderInvoice,
   useDeleteOrderDocument,
   useDeleteOrderInvoice,
+  useGenerateOrderInvoice,
   useOrderDocuments,
   useOrderInvoiceRequests,
   useOrderInvoices,
@@ -88,17 +110,33 @@ export function OrderDocumentsCard({
   orderId,
   currency,
   canEdit,
+  canGenerate = true,
 }: {
   orderId: string
   currency: string
   canEdit: boolean
+  /**
+   * False when someone else invoices the order: a seller who invoices their
+   * own sales. Only read by a panel whose client can generate at all.
+   */
+  canGenerate?: boolean
 }) {
   const { t } = useTranslation()
   const [invoiceOpen, setInvoiceOpen] = useState(false)
+  const [creditNoteOpen, setCreditNoteOpen] = useState(false)
   const [documentOpen, setDocumentOpen] = useState(false)
   const invoicesQuery = useOrderInvoices(orderId)
   const createInvoice = useCreateOrderInvoice(orderId)
+  const generateInvoice = useGenerateOrderInvoice(orderId)
   const invoices = invoicesQuery.data?.data ?? []
+  const showGenerate = canEdit && canGenerate && canGenerateOrderInvoices()
+
+  // An invoice or receipt needs nothing but the order; a credit note asks
+  // for its amount first.
+  function handleGenerate(kind: InvoiceKind) {
+    if (kind === 'credit_note') setCreditNoteOpen(true)
+    else generateInvoice.mutateAsync({ kind }).catch(() => undefined)
+  }
 
   return (
     <Card>
@@ -117,10 +155,30 @@ export function OrderDocumentsCard({
               )}
             </h3>
             {canEdit && (
-              <Button size="sm" variant="outline" onClick={() => setInvoiceOpen(true)}>
-                <UploadIcon className="size-4" />
-                {t('admin.order_documents.upload_invoice')}
-              </Button>
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                {showGenerate && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button size="sm" variant="outline" disabled={generateInvoice.isPending}>
+                        <FileTextIcon className="size-4" />
+                        {t('admin.actions.generate')}
+                        <ChevronDownIcon className="size-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      {INVOICE_KINDS.map((kind) => (
+                        <DropdownMenuItem key={kind} onClick={() => handleGenerate(kind)}>
+                          {invoiceKindLabel(kind)}
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
+                <Button size="sm" variant="outline" onClick={() => setInvoiceOpen(true)}>
+                  <UploadIcon className="size-4" />
+                  {t('admin.order_documents.upload_invoice')}
+                </Button>
+              </div>
             )}
           </div>
           <OpenInvoiceRequest orderId={orderId} />
@@ -158,6 +216,13 @@ export function OrderDocumentsCard({
           invoices={invoices}
           onCreate={createInvoice.mutateAsync}
           onOpenChange={setInvoiceOpen}
+        />
+      )}
+      {creditNoteOpen && (
+        <CreditNoteDialog
+          currency={currency}
+          onGenerate={generateInvoice.mutateAsync}
+          onOpenChange={setCreditNoteOpen}
         />
       )}
       {documentOpen && <DocumentUploadSheet orderId={orderId} onOpenChange={setDocumentOpen} />}
@@ -414,13 +479,25 @@ function DocumentList({ orderId, canEdit }: { orderId: string; canEdit: boolean 
   )
 }
 
-// Blank optional fields are sent as null, not empty strings.
+// A blank optional field is left out of the request.
 const optional = z
   .string()
   .trim()
   .transform((value) => value || null)
 
-function invoiceFormSchema(t: (key: string) => string) {
+const AMOUNT_FIELDS = ['total', 'net_total', 'tax_total'] as const
+type AmountField = (typeof AMOUNT_FIELDS)[number]
+
+/** What the "More details" section holds, so it opens when one of them is refused. */
+const DETAIL_FIELDS = ['issued_on', 'supplied_on', ...AMOUNT_FIELDS, 'external_reference'] as const
+
+function invoiceFormSchema(
+  t: (key: string) => string,
+  { moneyLocale, totalRequired }: { moneyLocale: string; totalRequired: boolean },
+) {
+  // Typed in the reader's own number format, sent as a canonical decimal.
+  const amount = z.string().transform((value) => normalizeMoneyInput(value, moneyLocale) || null)
+
   return z
     .object({
       kind: z.enum(INVOICE_KINDS),
@@ -428,22 +505,47 @@ function invoiceFormSchema(t: (key: string) => string) {
         .string()
         .trim()
         .min(1, { error: t('admin.order_documents.errors.number_required') }),
-      issued_on: z.string().min(1, { error: t('admin.order_documents.errors.issued_on_required') }),
+      issued_on: z.string().nullable(),
       supplied_on: z.string().nullable(),
-      total: z
-        .string()
-        .trim()
-        .refine(isDecimalString, { error: t('admin.order_documents.errors.total_invalid') }),
-      net_total: optional,
-      tax_total: optional,
+      total: amount,
+      net_total: amount,
+      tax_total: amount,
       original_invoice_id: optional,
       external_reference: optional,
       file_signed_id: z.string().min(1, { error: t('admin.order_documents.errors.file_required') }),
     })
     .superRefine((values, ctx) => {
-      if (!isDecimalString(values.total) || isZeroMoney(values.total)) return
+      for (const name of AMOUNT_FIELDS) {
+        const value = values[name]
+        if (value !== null && !isDecimalString(value)) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [name],
+            message: t(
+              name === 'total'
+                ? 'admin.order_documents.errors.total_invalid'
+                : 'admin.order_documents.errors.amount_invalid',
+            ),
+          })
+        }
+      }
 
-      const negative = compareMoney(values.total, '0') < 0
+      const { total } = values
+      // The order says what an invoice or receipt comes to. Nothing says how
+      // much a credit note corrects, or what a document with no order totals.
+      if (total === null) {
+        if (totalRequired || values.kind === 'credit_note') {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['total'],
+            message: t('admin.order_documents.errors.total_invalid'),
+          })
+        }
+        return
+      }
+      if (!isDecimalString(total) || isZeroMoney(total)) return
+
+      const negative = compareMoney(total, '0') < 0
       if (values.kind === 'credit_note' ? !negative : negative) {
         ctx.addIssue({
           code: 'custom',
@@ -464,7 +566,7 @@ type InvoiceFormValues = z.output<ReturnType<typeof invoiceFormSchema>>
 const INVOICE_DEFAULTS: InvoiceFormInput = {
   kind: 'invoice',
   number: '',
-  issued_on: '',
+  issued_on: null,
   supplied_on: null,
   total: '',
   net_total: '',
@@ -478,22 +580,33 @@ const INVOICE_DEFAULTS: InvoiceFormInput = {
  * Records an invoice, receipt or credit note issued elsewhere. Saving is the
  * caller's, so the same form serves an order's invoices and a seller payout's
  * commission invoices.
+ *
+ * It asks for the file, the kind and the number. The dates and totals sit
+ * under "More details", because the server takes them from the order.
  */
 export function InvoiceUploadSheet({
   currency,
   invoices,
+  totalRequired = false,
   onCreate,
   onOpenChange,
 }: {
   currency: string
   /** Earlier invoices a credit note may correct. */
   invoices: Pick<Invoice, 'id' | 'number' | 'kind'>[]
+  /**
+   * Always ask for the total. For a document with no order to take it from:
+   * a commission invoice on a seller payout.
+   */
+  totalRequired?: boolean
   onCreate: (params: PanelInvoiceCreateParams) => Promise<unknown>
   onOpenChange: (open: boolean) => void
 }) {
   const { t } = useTranslation()
+  const moneyLocale = useMoneyLocale()
+  const [detailsOpen, setDetailsOpen] = useState(false)
   const form = useForm<InvoiceFormInput, unknown, InvoiceFormValues>({
-    resolver: zodResolver(invoiceFormSchema(t)),
+    resolver: zodResolver(invoiceFormSchema(t, { moneyLocale, totalRequired })),
     defaultValues: INVOICE_DEFAULTS,
   })
   const kind = form.watch('kind')
@@ -505,11 +618,20 @@ export function InvoiceUploadSheet({
   const originalItems = correctable.map((invoice) => ({ value: invoice.id, label: invoice.number }))
 
   async function handleSubmit(values: InvoiceFormValues) {
+    const { kind, number, file_signed_id, original_invoice_id, ...details } = values
+    // A blank detail is left out, so the server fills it from the order.
+    const filled = Object.fromEntries(
+      Object.entries(details).filter((entry): entry is [string, string] => entry[1] !== null),
+    )
+
     try {
-      // Only a credit note corrects an earlier invoice.
       await onCreate({
-        ...values,
-        original_invoice_id: values.kind === 'credit_note' ? values.original_invoice_id : null,
+        ...filled,
+        kind,
+        number,
+        file_signed_id,
+        // Only a credit note corrects an earlier invoice.
+        ...(kind === 'credit_note' && original_invoice_id ? { original_invoice_id } : {}),
       })
       onOpenChange(false)
     } catch (err) {
@@ -518,6 +640,33 @@ export function InvoiceUploadSheet({
   }
 
   const { errors } = form.formState
+  const totalUpFront = totalRequired || kind === 'credit_note'
+  const detailsExpanded =
+    detailsOpen || DETAIL_FIELDS.some((name) => errors[name] && !(name === 'total' && totalUpFront))
+
+  const amountField = (name: AmountField) => (
+    <Field key={name}>
+      <FieldLabel htmlFor={`invoice-${name}`}>
+        {t(`admin.order_documents.fields.${name}`)}
+      </FieldLabel>
+      <InputGroup>
+        <InputGroupInput
+          id={`invoice-${name}`}
+          type="text"
+          inputMode="decimal"
+          aria-invalid={!!errors[name] || undefined}
+          {...form.register(name)}
+        />
+        <InputGroupAddon align="inline-end">
+          <InputGroupText>{currency}</InputGroupText>
+        </InputGroupAddon>
+      </InputGroup>
+      {name === 'total' && (
+        <FieldDescription>{t('admin.order_documents.fields.total_help')}</FieldDescription>
+      )}
+      <FieldError errors={[errors[name]]} />
+    </Field>
+  )
 
   return (
     <Sheet open onOpenChange={onOpenChange}>
@@ -601,71 +750,7 @@ export function InvoiceUploadSheet({
                 <FieldError errors={[errors.number]} />
               </Field>
 
-              <Field>
-                <FieldLabel htmlFor="invoice-issued-on">
-                  {t('admin.order_documents.fields.issued_on')}
-                </FieldLabel>
-                <Controller
-                  name="issued_on"
-                  control={form.control}
-                  render={({ field }) => (
-                    <StoreDatePicker
-                      id="invoice-issued-on"
-                      inline
-                      value={field.value || null}
-                      onChange={(v) => field.onChange(v ?? '')}
-                    />
-                  )}
-                />
-                <FieldError errors={[errors.issued_on]} />
-              </Field>
-
-              <Field>
-                <FieldLabel htmlFor="invoice-supplied-on">
-                  {t('admin.order_documents.fields.supplied_on')}
-                </FieldLabel>
-                <Controller
-                  name="supplied_on"
-                  control={form.control}
-                  render={({ field }) => (
-                    <StoreDatePicker
-                      id="invoice-supplied-on"
-                      inline
-                      value={field.value}
-                      onChange={field.onChange}
-                    />
-                  )}
-                />
-                <FieldDescription>
-                  {t('admin.order_documents.fields.supplied_on_help')}
-                </FieldDescription>
-              </Field>
-
-              {(['total', 'net_total', 'tax_total'] as const).map((name) => (
-                <Field key={name}>
-                  <FieldLabel htmlFor={`invoice-${name}`}>
-                    {t(`admin.order_documents.fields.${name}`)}
-                  </FieldLabel>
-                  <InputGroup>
-                    <InputGroupInput
-                      id={`invoice-${name}`}
-                      type="number"
-                      step={10 ** -decimalPlaces(currency)}
-                      aria-invalid={!!errors[name] || undefined}
-                      {...form.register(name)}
-                    />
-                    <InputGroupAddon align="inline-end">
-                      <InputGroupText>{currency}</InputGroupText>
-                    </InputGroupAddon>
-                  </InputGroup>
-                  {name === 'total' && (
-                    <FieldDescription>
-                      {t('admin.order_documents.fields.total_help')}
-                    </FieldDescription>
-                  )}
-                  <FieldError errors={[errors[name]]} />
-                </Field>
-              ))}
+              {totalUpFront && amountField('total')}
 
               {kind === 'credit_note' && originalItems.length > 0 && (
                 <Field>
@@ -697,15 +782,86 @@ export function InvoiceUploadSheet({
                 </Field>
               )}
 
-              <Field>
-                <FieldLabel htmlFor="invoice-external-reference">
-                  {t('admin.order_documents.fields.external_reference')}
-                </FieldLabel>
-                <Input id="invoice-external-reference" {...form.register('external_reference')} />
-                <FieldDescription>
-                  {t('admin.order_documents.fields.external_reference_help')}
-                </FieldDescription>
-              </Field>
+              <Collapsible open={detailsExpanded} onOpenChange={setDetailsOpen}>
+                <CollapsibleTrigger className="flex items-center gap-1.5 font-medium text-base">
+                  <ChevronRightIcon
+                    className={cn(
+                      'size-4 text-muted-foreground transition-transform duration-200 ease-out motion-reduce:transition-none',
+                      detailsExpanded && 'rotate-90',
+                    )}
+                  />
+                  {t('admin.order_documents.more_details')}
+                </CollapsibleTrigger>
+                {/* Not clipped: a date picker opens its calendar beneath itself. */}
+                <CollapsibleContent className="overflow-visible">
+                  <FieldGroup className="pt-4">
+                    {!totalRequired && (
+                      <p className="text-muted-foreground text-base">
+                        {t('admin.order_documents.more_details_help')}
+                      </p>
+                    )}
+
+                    <Field>
+                      <FieldLabel htmlFor="invoice-issued-on">
+                        {t('admin.order_documents.fields.issued_on')}
+                      </FieldLabel>
+                      <Controller
+                        name="issued_on"
+                        control={form.control}
+                        render={({ field }) => (
+                          <StoreDatePicker
+                            id="invoice-issued-on"
+                            inline
+                            value={field.value}
+                            onChange={field.onChange}
+                          />
+                        )}
+                      />
+                      <FieldError errors={[errors.issued_on]} />
+                    </Field>
+
+                    <Field>
+                      <FieldLabel htmlFor="invoice-supplied-on">
+                        {t('admin.order_documents.fields.supplied_on')}
+                      </FieldLabel>
+                      <Controller
+                        name="supplied_on"
+                        control={form.control}
+                        render={({ field }) => (
+                          <StoreDatePicker
+                            id="invoice-supplied-on"
+                            inline
+                            value={field.value}
+                            onChange={field.onChange}
+                          />
+                        )}
+                      />
+                      <FieldDescription>
+                        {t('admin.order_documents.fields.supplied_on_help')}
+                      </FieldDescription>
+                      <FieldError errors={[errors.supplied_on]} />
+                    </Field>
+
+                    {AMOUNT_FIELDS.filter((name) => !(name === 'total' && totalUpFront)).map(
+                      amountField,
+                    )}
+
+                    <Field>
+                      <FieldLabel htmlFor="invoice-external-reference">
+                        {t('admin.order_documents.fields.external_reference')}
+                      </FieldLabel>
+                      <Input
+                        id="invoice-external-reference"
+                        {...form.register('external_reference')}
+                      />
+                      <FieldDescription>
+                        {t('admin.order_documents.fields.external_reference_help')}
+                      </FieldDescription>
+                      <FieldError errors={[errors.external_reference]} />
+                    </Field>
+                  </FieldGroup>
+                </CollapsibleContent>
+              </Collapsible>
             </FieldGroup>
           </div>
           <SheetFooter>
@@ -724,6 +880,103 @@ export function InvoiceUploadSheet({
         </form>
       </SheetContent>
     </Sheet>
+  )
+}
+
+function creditNoteFormSchema(t: (key: string) => string, moneyLocale: string) {
+  return z.object({
+    amount: z
+      .string()
+      .transform((value) => normalizeMoneyInput(value, moneyLocale))
+      .refine((value) => isDecimalString(value) && compareMoney(value, '0') > 0, {
+        error: t('admin.order_documents.errors.amount_positive'),
+      }),
+  })
+}
+
+type CreditNoteFormValues = z.infer<ReturnType<typeof creditNoteFormSchema>>
+
+/** Asks how much a generated credit note gives back; the order says the rest. */
+function CreditNoteDialog({
+  currency,
+  onGenerate,
+  onOpenChange,
+}: {
+  currency: string
+  onGenerate: (params: PanelInvoiceGenerateParams) => Promise<unknown>
+  onOpenChange: (open: boolean) => void
+}) {
+  const { t } = useTranslation()
+  const moneyLocale = useMoneyLocale()
+  const form = useForm<CreditNoteFormValues>({
+    resolver: zodResolver(creditNoteFormSchema(t, moneyLocale)),
+    defaultValues: { amount: '' },
+  })
+
+  async function handleSubmit({ amount }: CreditNoteFormValues) {
+    try {
+      await onGenerate({ kind: 'credit_note', amount })
+      onOpenChange(false)
+    } catch {
+      // The mutation has already said why; the dialog stays open to try again.
+    }
+  }
+
+  const { errors } = form.formState
+
+  return (
+    <Dialog open onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t('admin.order_documents.credit_note_title')}</DialogTitle>
+          <DialogDescription>
+            {t('admin.order_documents.credit_note_description')}
+          </DialogDescription>
+        </DialogHeader>
+        <form
+          onSubmit={(event) => {
+            form.handleSubmit(handleSubmit)(event)
+            event.stopPropagation()
+          }}
+        >
+          <DialogBody>
+            <Field>
+              <FieldLabel htmlFor="credit-note-amount">
+                {t('admin.order_documents.fields.amount')}
+              </FieldLabel>
+              <InputGroup>
+                <InputGroupInput
+                  id="credit-note-amount"
+                  type="text"
+                  inputMode="decimal"
+                  autoFocus
+                  aria-invalid={!!errors.amount || undefined}
+                  {...form.register('amount')}
+                />
+                <InputGroupAddon align="inline-end">
+                  <InputGroupText>{currency}</InputGroupText>
+                </InputGroupAddon>
+              </InputGroup>
+              <FieldDescription>{t('admin.order_documents.fields.amount_help')}</FieldDescription>
+              <FieldError errors={[errors.amount]} />
+            </Field>
+          </DialogBody>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+              disabled={form.formState.isSubmitting}
+            >
+              {t('admin.actions.cancel')}
+            </Button>
+            <Button type="submit" disabled={form.formState.isSubmitting}>
+              {t('admin.actions.generate')}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   )
 }
 

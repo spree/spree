@@ -93,6 +93,8 @@ export function PayoutInvoicesCard({
         <InvoiceUploadSheet
           currency={payout.currency}
           invoices={invoices}
+          // A payout has no order for the server to take the total from.
+          totalRequired
           onCreate={create.mutateAsync}
           onOpenChange={setUploading}
         />

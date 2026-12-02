@@ -79,6 +79,40 @@
       },
       "warning_treat_like_password": "Traitez cette clé comme un mot de passe. Conservez-la dans votre gestionnaire de secrets — nous ne pourrons pas vous la montrer à nouveau."
     },
+    "business_entities": {
+      "add_cta": "Ajouter une entité commerciale",
+      "add_tax_number": "Ajouter un numéro fiscal",
+      "address_description": "Votre adresse de siège, telle qu'elle doit figurer sur les factures.",
+      "create_description": "Ajoutez une société sous laquelle vous vendez. Ses informations sont imprimées sur les factures qu'elle émet.",
+      "create_label": "Créer une entité commerciale",
+      "delete_confirm": {
+        "message": "{{name}} sera supprimée. Ses marchés reviennent à l'entité commerciale par défaut.",
+        "title": "Supprimer l'entité commerciale ?"
+      },
+      "edit_address": "Modifier l'adresse",
+      "edit_description": "Les mentions légales imprimées sur les factures, reçus et avoirs de cette société.",
+      "edit_sheet_title": "Modifier l'entité commerciale",
+      "empty": "Aucune entité commerciale pour le moment",
+      "errors": {
+        "failed_to_create": "Échec de la création de l'entité commerciale",
+        "failed_to_delete": "Échec de la suppression de l'entité commerciale",
+        "failed_to_update": "Échec de la mise à jour de l'entité commerciale",
+        "number_format_invalid": "Un format de numérotation doit contenir {number}",
+        "tax_number_kind_taken": "Chaque type ne peut servir qu'une fois"
+      },
+      "messages": {
+        "created": "Entité commerciale créée",
+        "deleted": "Entité commerciale supprimée",
+        "updated": "Entité commerciale mise à jour"
+      },
+      "no_address": "Pas encore d'adresse",
+      "number_formats": {
+        "help": "Comment les factures, reçus et avoirs sont numérotés. {number} est le compteur, et chaque format doit le contenir. {year} et {month} ajoutent la date d'émission, et la numérotation recommence quand ils changent.",
+        "title": "Formats de numérotation"
+      },
+      "remove_tax_number": "Retirer le numéro fiscal",
+      "search_placeholder": "Rechercher par nom…"
+    },
     "catalogs": {
       "actions": {
         "activate": "Activer",
@@ -1315,6 +1349,45 @@
           "label": "Portées"
         }
       },
+      "business_entity": {
+        "address": {
+          "label": "Adresse"
+        },
+        "consumer_document": {
+          "help": "Ce que reçoivent les clients sans entreprise ni numéro fiscal lorsque les documents sont émis automatiquement. Les clients professionnels reçoivent toujours une facture.",
+          "label": "Document pour les particuliers",
+          "options": {
+            "invoice": "Facture",
+            "none": "Aucun (système de caisse ou rien)",
+            "receipt": "Reçu"
+          }
+        },
+        "credit_note_number_format": {
+          "label": "Avoirs"
+        },
+        "default": {
+          "help": "Les marchés sans entité commerciale choisie utilisent celle-ci. L'activer remplace l'entité par défaut actuelle.",
+          "help_locked": "Les marchés sans entité commerciale choisie utilisent celle-ci. Pour changer l'entité par défaut, ouvrez-en une autre et activez Par défaut.",
+          "label": "Par défaut"
+        },
+        "invoice_number_format": {
+          "label": "Factures"
+        },
+        "name": {
+          "help": "Le nom enregistré de votre société, tel qu'il doit figurer sur les factures.",
+          "label": "Raison sociale"
+        },
+        "receipt_number_format": {
+          "label": "Reçus"
+        },
+        "registration_number": {
+          "label": "Numéro d'immatriculation"
+        },
+        "tax_identifiers": {
+          "help": "Votre numéro de TVA ou d'autres numéros d'identification fiscale. Ajoutez-en un pour chaque immatriculation fiscale que vous détenez.",
+          "label": "Numéros fiscaux"
+        }
+      },
       "catalog": {
         "description": {
           "help": "Note interne — jamais montrée aux clients.",
@@ -1755,6 +1828,12 @@
         "label": "Autorité émettrice"
       },
       "market": {
+        "business_entity_id": {
+          "help": "La société qui vend sur ce marché et qui figure sur ses factures.",
+          "label": "Entité commerciale",
+          "use_default": "Entité commerciale par défaut",
+          "use_default_named": "Par défaut ({{name}})"
+        },
         "country_codes": {
           "help": "Choisissez les pays couverts par ce marché. Chaque pays ne peut appartenir qu'à un seul marché par boutique.",
           "label": "Pays"
@@ -2531,6 +2610,10 @@
         "meta_description": {
           "label": "Méta-description",
           "help": "Un court résumé que les moteurs de recherche affichent sous le titre."
+        },
+        "auto_issue_invoices": {
+          "help": "Émet des reçus, des factures et des avoirs à mesure que les commandes sont payées et remboursées. Laissez désactivé si votre propre logiciel émet les factures.",
+          "label": "Émettre les factures automatiquement"
         },
         "send_invoice_email": {
           "help": "Envoie le PDF au client lorsqu'une facture est ajoutée. Désactivez-le si votre logiciel de facturation envoie déjà les factures.",
@@ -5932,6 +6015,7 @@
       "descriptions": {
         "allowed_origins": "Domaines autorisés à appeler votre API boutique",
         "api_keys": "Clés qui autorisent les applications et intégrations",
+        "business_entities": "Les sociétés sous lesquelles vous vendez, telles qu'elles figurent sur vos factures",
         "channels": "Canaux de vente et lieux où vos produits sont proposés",
         "commission_rates": "Ce que votre place de marché facture aux vendeurs",
         "custom_field_definitions": "Champs supplémentaires sur les produits, commandes et clients",
@@ -5973,6 +6057,7 @@
       "items": {
         "allowed_origins": "Origines autorisées",
         "api_keys": "Clés API",
+        "business_entities": "Entités commerciales",
         "channels": "Canaux de vente",
         "commission_rates": "Taux de commission",
         "custom_field_definitions": "Champs personnalisés",
@@ -6348,6 +6433,7 @@
       "suppliers": "Votre carnet d'adresses fournisseurs",
       "stock_levels": "Ce que vous avez à chaque emplacement : en stock, alloué à des commandes, retenu par des paiements en cours, disponible à la vente et en route.",
       "allowed_origins": "Les adresses web autorisées à appeler l'API de votre boutique depuis un navigateur.",
+      "business_entities": "Les sociétés sous lesquelles vous vendez. Chacune contient les mentions légales et les formats de numérotation de ses factures.",
       "channels": "Où vous vendez — chaque vitrine, application ou portail, avec son propre catalogue et ses valeurs par défaut.",
       "commission_rates": "Ce que la place de marché prélève sur chaque vente, appliqué dans l'ordre de la liste.",
       "custom_field_definitions": "Champs supplémentaires que vous attachez aux produits, commandes, clients et autres enregistrements.",

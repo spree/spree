@@ -20,6 +20,8 @@ export const marketFormSchema = z.object({
     .min(1, { error: requiredMessage('market.country_codes') }),
   // Empty means the installation default rather than "no tax".
   tax_provider: z.string().optional(),
+  // Empty means the store's default business entity.
+  business_entity_id: z.string().optional(),
 })
 
 export type MarketFormValues = z.infer<typeof marketFormSchema>
@@ -32,6 +34,7 @@ export const MARKET_DEFAULTS: DefaultValues<MarketFormValues> = {
   default: false,
   country_codes: [],
   tax_provider: '',
+  business_entity_id: '',
 }
 
 export function marketValuesToParams(v: MarketFormValues): MarketCreateParams & MarketUpdateParams {
@@ -46,5 +49,6 @@ export function marketValuesToParams(v: MarketFormValues): MarketCreateParams & 
     default: v.default,
     country_codes: v.country_codes,
     tax_provider: v.tax_provider || null,
+    business_entity_id: v.business_entity_id || null,
   }
 }

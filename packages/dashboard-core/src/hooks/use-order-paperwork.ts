@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import {
   getApiClient,
   type PanelInvoiceCreateParams,
+  type PanelInvoiceGenerateParams,
   type PanelOrderDocumentCreateParams,
 } from '../api-client'
 import { i18n } from '../lib/i18n'
@@ -61,6 +62,27 @@ export function useCreateOrderInvoice(orderId: string) {
     invalidate: invoiceKeys(orderId),
     successMessage: i18n.t('admin.order_documents.invoice_uploaded'),
     errorMessage: i18n.t('admin.errors.failed_to_create'),
+  })
+}
+
+/** Whether this panel can have Spree issue invoices. The admin can; a seller's panel cannot. */
+export function canGenerateOrderInvoices(): boolean {
+  return !!getApiClient().orderPaperwork?.invoices.generate
+}
+
+export function useGenerateOrderInvoice(orderId: string) {
+  return useResourceMutation<Invoice, Error, PanelInvoiceGenerateParams>({
+    mutationFn: (params) => {
+      const generate = resource().invoices.generate
+      if (!generate) throw new Error('@spree/dashboard-core: this panel cannot generate invoices.')
+      return generate(orderId, params)
+    },
+    invalidate: invoiceKeys(orderId),
+    successMessage: i18n.t('admin.order_documents.document_generated'),
+    errorMessage: i18n.t('admin.errors.failed_to_create'),
+    // Invoice and Receipt are issued straight from a menu, with no form to
+    // show a refusal in.
+    showValidationErrors: true,
   })
 }
 

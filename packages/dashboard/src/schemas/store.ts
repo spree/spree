@@ -56,6 +56,7 @@ export const storeSettingsFormSchema = z.object({
     .max(10)
     .regex(NUMBER_AFFIX_PATTERN, { error: 'admin.fields.store.order_number_suffix.invalid' }),
   order_number_sequence_start: z.coerce.number().int().min(1),
+  auto_issue_invoices: z.boolean(),
   send_invoice_email: z.boolean(),
   // A cleared field is refused rather than coerced to 0, which turns
   // invoice requests off.

@@ -61,6 +61,7 @@ import { Route as SettingsIndexRouteImport } from './../../dashboard/src/routes/
 import { Route as SettingsAiAgentsRouteImport } from './../../dashboard/src/routes/_authenticated/$storeId/settings/ai-agents'
 import { Route as SettingsAllowedOriginsRouteImport } from './../../dashboard/src/routes/_authenticated/$storeId/settings/allowed-origins'
 import { Route as SettingsApiKeysRouteImport } from './../../dashboard/src/routes/_authenticated/$storeId/settings/api-keys'
+import { Route as SettingsBusinessEntitiesRouteImport } from './../../dashboard/src/routes/_authenticated/$storeId/settings/business-entities'
 import { Route as SettingsChannelsRouteImport } from './../../dashboard/src/routes/_authenticated/$storeId/settings/channels'
 import { Route as SettingsCommissionRatesRouteImport } from './../../dashboard/src/routes/_authenticated/$storeId/settings/commission-rates'
 import { Route as SettingsCustomFieldDefinitionsRouteImport } from './../../dashboard/src/routes/_authenticated/$storeId/settings/custom-field-definitions'
@@ -384,6 +385,12 @@ const SettingsApiKeysRoute = SettingsApiKeysRouteImport.update({
   path: '/api-keys',
   getParentRoute: () => SettingsRoute,
 } as any)
+const SettingsBusinessEntitiesRoute =
+  SettingsBusinessEntitiesRouteImport.update({
+    id: '/business-entities',
+    path: '/business-entities',
+    getParentRoute: () => SettingsRoute,
+  } as any)
 const SettingsChannelsRoute = SettingsChannelsRouteImport.update({
   id: '/channels',
   path: '/channels',
@@ -757,6 +764,7 @@ export interface FileRoutesByFullPath {
   '/$storeId/settings/ai-agents': typeof SettingsAiAgentsRoute
   '/$storeId/settings/allowed-origins': typeof SettingsAllowedOriginsRoute
   '/$storeId/settings/api-keys': typeof SettingsApiKeysRoute
+  '/$storeId/settings/business-entities': typeof SettingsBusinessEntitiesRoute
   '/$storeId/settings/channels': typeof SettingsChannelsRoute
   '/$storeId/settings/commission-rates': typeof SettingsCommissionRatesRoute
   '/$storeId/settings/custom-field-definitions': typeof SettingsCustomFieldDefinitionsRoute
@@ -870,6 +878,7 @@ export interface FileRoutesByTo {
   '/$storeId/settings/ai-agents': typeof SettingsAiAgentsRoute
   '/$storeId/settings/allowed-origins': typeof SettingsAllowedOriginsRoute
   '/$storeId/settings/api-keys': typeof SettingsApiKeysRoute
+  '/$storeId/settings/business-entities': typeof SettingsBusinessEntitiesRoute
   '/$storeId/settings/channels': typeof SettingsChannelsRoute
   '/$storeId/settings/commission-rates': typeof SettingsCommissionRatesRoute
   '/$storeId/settings/custom-field-definitions': typeof SettingsCustomFieldDefinitionsRoute
@@ -986,6 +995,7 @@ export interface FileRoutesById {
   '/_authenticated/$storeId/settings/ai-agents': typeof SettingsAiAgentsRoute
   '/_authenticated/$storeId/settings/allowed-origins': typeof SettingsAllowedOriginsRoute
   '/_authenticated/$storeId/settings/api-keys': typeof SettingsApiKeysRoute
+  '/_authenticated/$storeId/settings/business-entities': typeof SettingsBusinessEntitiesRoute
   '/_authenticated/$storeId/settings/channels': typeof SettingsChannelsRoute
   '/_authenticated/$storeId/settings/commission-rates': typeof SettingsCommissionRatesRoute
   '/_authenticated/$storeId/settings/custom-field-definitions': typeof SettingsCustomFieldDefinitionsRoute
@@ -1103,6 +1113,7 @@ export interface FileRouteTypes {
     | '/$storeId/settings/ai-agents'
     | '/$storeId/settings/allowed-origins'
     | '/$storeId/settings/api-keys'
+    | '/$storeId/settings/business-entities'
     | '/$storeId/settings/channels'
     | '/$storeId/settings/commission-rates'
     | '/$storeId/settings/custom-field-definitions'
@@ -1216,6 +1227,7 @@ export interface FileRouteTypes {
     | '/$storeId/settings/ai-agents'
     | '/$storeId/settings/allowed-origins'
     | '/$storeId/settings/api-keys'
+    | '/$storeId/settings/business-entities'
     | '/$storeId/settings/channels'
     | '/$storeId/settings/commission-rates'
     | '/$storeId/settings/custom-field-definitions'
@@ -1331,6 +1343,7 @@ export interface FileRouteTypes {
     | '/_authenticated/$storeId/settings/ai-agents'
     | '/_authenticated/$storeId/settings/allowed-origins'
     | '/_authenticated/$storeId/settings/api-keys'
+    | '/_authenticated/$storeId/settings/business-entities'
     | '/_authenticated/$storeId/settings/channels'
     | '/_authenticated/$storeId/settings/commission-rates'
     | '/_authenticated/$storeId/settings/custom-field-definitions'
@@ -1779,6 +1792,13 @@ declare module '@tanstack/react-router' {
       path: '/api-keys'
       fullPath: '/$storeId/settings/api-keys'
       preLoaderRoute: typeof SettingsApiKeysRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/_authenticated/$storeId/settings/business-entities': {
+      id: '/_authenticated/$storeId/settings/business-entities'
+      path: '/business-entities'
+      fullPath: '/$storeId/settings/business-entities'
+      preLoaderRoute: typeof SettingsBusinessEntitiesRouteImport
       parentRoute: typeof SettingsRoute
     }
     '/_authenticated/$storeId/settings/channels': {
@@ -2240,6 +2260,7 @@ interface SettingsRouteChildren {
   SettingsAiAgentsRoute: typeof SettingsAiAgentsRoute
   SettingsAllowedOriginsRoute: typeof SettingsAllowedOriginsRoute
   SettingsApiKeysRoute: typeof SettingsApiKeysRoute
+  SettingsBusinessEntitiesRoute: typeof SettingsBusinessEntitiesRoute
   SettingsChannelsRoute: typeof SettingsChannelsRoute
   SettingsCommissionRatesRoute: typeof SettingsCommissionRatesRoute
   SettingsCustomFieldDefinitionsRoute: typeof SettingsCustomFieldDefinitionsRoute
@@ -2280,6 +2301,7 @@ const SettingsRouteChildren: SettingsRouteChildren = {
   SettingsAiAgentsRoute: SettingsAiAgentsRoute,
   SettingsAllowedOriginsRoute: SettingsAllowedOriginsRoute,
   SettingsApiKeysRoute: SettingsApiKeysRoute,
+  SettingsBusinessEntitiesRoute: SettingsBusinessEntitiesRoute,
   SettingsChannelsRoute: SettingsChannelsRoute,
   SettingsCommissionRatesRoute: SettingsCommissionRatesRoute,
   SettingsCustomFieldDefinitionsRoute: SettingsCustomFieldDefinitionsRoute,

@@ -1302,6 +1302,45 @@
           "label": "Alcances"
         }
       },
+      "business_entity": {
+        "address": {
+          "label": "Dirección"
+        },
+        "consumer_document": {
+          "help": "Lo que reciben los clientes sin empresa ni número fiscal cuando los documentos se emiten automáticamente. Los clientes empresariales siempre reciben una factura.",
+          "label": "Documento para consumidores",
+          "options": {
+            "invoice": "Factura",
+            "none": "Ninguno (sistema fiscal o nada)",
+            "receipt": "Recibo"
+          }
+        },
+        "credit_note_number_format": {
+          "label": "Notas de crédito"
+        },
+        "default": {
+          "help": "Los mercados sin entidad comercial elegida usan esta. Al activarla, reemplaza a la predeterminada actual.",
+          "help_locked": "Los mercados sin entidad comercial elegida usan esta. Para cambiar la predeterminada, abre otra entidad comercial y activa Predeterminada.",
+          "label": "Predeterminada"
+        },
+        "invoice_number_format": {
+          "label": "Facturas"
+        },
+        "name": {
+          "help": "El nombre registrado de tu empresa, tal como debe aparecer en las facturas.",
+          "label": "Razón social"
+        },
+        "receipt_number_format": {
+          "label": "Recibos"
+        },
+        "registration_number": {
+          "label": "Número de registro"
+        },
+        "tax_identifiers": {
+          "help": "Tu número de IVA u otros números de registro fiscal. Agrega uno por cada registro fiscal que tengas.",
+          "label": "Números fiscales"
+        }
+      },
       "catalog": {
         "description": {
           "help": "Nota interna: nunca se muestra a los compradores.",
@@ -1742,6 +1781,12 @@
         "label": "Autoridad emisora"
       },
       "market": {
+        "business_entity_id": {
+          "help": "La empresa que vende en este mercado y que aparece en sus facturas.",
+          "label": "Entidad comercial",
+          "use_default": "Entidad comercial predeterminada",
+          "use_default_named": "Predeterminada ({{name}})"
+        },
         "country_codes": {
           "help": "Elegí los países que cubre este mercado. Cada país puede pertenecer como máximo a un mercado por tienda.",
           "label": "Países"
@@ -2518,6 +2563,10 @@
         "meta_description": {
           "label": "Meta descripción",
           "help": "Un breve resumen que los buscadores muestran bajo el título."
+        },
+        "auto_issue_invoices": {
+          "help": "Emite recibos, facturas y notas de crédito a medida que los pedidos se pagan y se reembolsan. Déjalo desactivado si tu propio software emite las facturas.",
+          "label": "Emitir facturas automáticamente"
         },
         "send_invoice_email": {
           "help": "Envía el PDF al cliente cuando se añade una factura. Desactívalo si tu software de facturación ya envía las facturas.",
@@ -4708,6 +4757,7 @@
       "descriptions": {
         "allowed_origins": "Dominios permitidos para llamar a la API de tu storefront",
         "api_keys": "Claves que autorizan apps e integraciones",
+        "business_entities": "Las empresas con las que vendes, tal como aparecen en tus facturas",
         "channels": "Canales de venta y dónde se ofrecen tus productos",
         "commission_rates": "Qué cobra tu marketplace a los vendedores",
         "custom_field_definitions": "Campos adicionales en productos, pedidos y clientes",
@@ -4749,6 +4799,7 @@
       "items": {
         "allowed_origins": "Orígenes permitidos",
         "api_keys": "Claves de API",
+        "business_entities": "Entidades comerciales",
         "channels": "Canales de venta",
         "commission_rates": "Tasas de comisión",
         "custom_field_definitions": "Campos personalizados",
@@ -5616,6 +5667,40 @@
       },
       "warning_treat_like_password": "Tratá esta clave como una contraseña. Guardala en tu administrador de secretos: no podemos mostrarla de nuevo."
     },
+    "business_entities": {
+      "add_cta": "Agregar entidad comercial",
+      "add_tax_number": "Agregar número fiscal",
+      "address_description": "Tu domicilio social, tal como debe aparecer en las facturas.",
+      "create_description": "Agrega una empresa con la que vendes. Sus datos se imprimen en las facturas que emite.",
+      "create_label": "Crear entidad comercial",
+      "delete_confirm": {
+        "message": "{{name}} se eliminará. Sus mercados vuelven a la entidad comercial predeterminada.",
+        "title": "¿Eliminar entidad comercial?"
+      },
+      "edit_address": "Editar dirección",
+      "edit_description": "Los datos legales que se imprimen en las facturas, recibos y notas de crédito de esta empresa.",
+      "edit_sheet_title": "Editar entidad comercial",
+      "empty": "Todavía no hay entidades comerciales",
+      "errors": {
+        "failed_to_create": "No se pudo crear la entidad comercial",
+        "failed_to_delete": "No se pudo eliminar la entidad comercial",
+        "failed_to_update": "No se pudo actualizar la entidad comercial",
+        "number_format_invalid": "Un formato de numeración necesita {number}",
+        "tax_number_kind_taken": "Cada tipo se puede usar una sola vez"
+      },
+      "messages": {
+        "created": "Entidad comercial creada",
+        "deleted": "Entidad comercial eliminada",
+        "updated": "Entidad comercial actualizada"
+      },
+      "no_address": "Todavía no hay dirección",
+      "number_formats": {
+        "help": "Cómo se numeran las facturas, los recibos y las notas de crédito. {number} es el contador, y todos los formatos lo necesitan. {year} y {month} añaden la fecha de emisión, y la numeración vuelve a empezar cuando cambian.",
+        "title": "Formatos de numeración"
+      },
+      "remove_tax_number": "Quitar número fiscal",
+      "search_placeholder": "Buscar por nombre…"
+    },
     "store_credits": {
       "columns": {
         "customer": "Cliente",
@@ -6140,6 +6225,7 @@
       "suppliers": "Tu libreta de direcciones de proveedores",
       "stock_levels": "Lo que tenés en cada ubicación: disponible, asignado a pedidos, retenido por finalizaciones, disponible para vender y en camino.",
       "allowed_origins": "Las direcciones web permitidas para llamar a la API de tu tienda desde un navegador.",
+      "business_entities": "Las empresas con las que vendes. Cada una guarda los datos legales y los formatos de numeración de sus facturas.",
       "channels": "Dónde vendés: cada storefront, app o portal, con su propio catálogo y predeterminados.",
       "commission_rates": "Lo que el marketplace cobra en cada venta, aplicado en orden de lista.",
       "custom_field_definitions": "Campos adicionales que adjuntás a productos, pedidos, clientes y otros registros.",

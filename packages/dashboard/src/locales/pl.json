@@ -81,6 +81,40 @@
       },
       "warning_treat_like_password": "Traktuj ten klucz jak hasło. Przechowuj go w menedżerze sekretów — nie będziemy mogli ponownie go wyświetlić."
     },
+    "business_entities": {
+      "add_cta": "Dodaj podmiot gospodarczy",
+      "add_tax_number": "Dodaj numer podatkowy",
+      "address_description": "Adres siedziby firmy, tak jak ma być widoczny na fakturach.",
+      "create_description": "Dodaj firmę, jako którą sprzedajesz. Jej dane są drukowane na fakturach, które wystawia.",
+      "create_label": "Utwórz podmiot gospodarczy",
+      "delete_confirm": {
+        "message": "{{name}} zostanie usunięty. Jego rynki wrócą do domyślnego podmiotu gospodarczego.",
+        "title": "Usunąć podmiot gospodarczy?"
+      },
+      "edit_address": "Edytuj adres",
+      "edit_description": "Dane prawne drukowane na fakturach, paragonach i fakturach korygujących tej firmy.",
+      "edit_sheet_title": "Edytuj podmiot gospodarczy",
+      "empty": "Brak podmiotów gospodarczych",
+      "errors": {
+        "failed_to_create": "Nie udało się utworzyć podmiotu gospodarczego",
+        "failed_to_delete": "Nie udało się usunąć podmiotu gospodarczego",
+        "failed_to_update": "Nie udało się zaktualizować podmiotu gospodarczego",
+        "number_format_invalid": "Format numeracji musi zawierać {number}",
+        "tax_number_kind_taken": "Każdego rodzaju można użyć raz"
+      },
+      "messages": {
+        "created": "Podmiot gospodarczy utworzony",
+        "deleted": "Podmiot gospodarczy usunięty",
+        "updated": "Podmiot gospodarczy zaktualizowany"
+      },
+      "no_address": "Brak adresu",
+      "number_formats": {
+        "help": "Jak numerowane są faktury, paragony i faktury korygujące. {number} to licznik i każdy format musi go zawierać. {year} i {month} dodają datę wystawienia, a numeracja zaczyna się od nowa, gdy się zmieniają.",
+        "title": "Formaty numeracji"
+      },
+      "remove_tax_number": "Usuń numer podatkowy",
+      "search_placeholder": "Szukaj według nazwy…"
+    },
     "catalogs": {
       "actions": {
         "activate": "Aktywuj",
@@ -1333,6 +1367,45 @@
           "label": "Zakresy"
         }
       },
+      "business_entity": {
+        "address": {
+          "label": "Adres"
+        },
+        "consumer_document": {
+          "help": "Co otrzymują klienci bez firmy i numeru podatkowego, gdy dokumenty są wystawiane automatycznie. Klienci firmowi zawsze otrzymują fakturę.",
+          "label": "Dokument dla konsumentów",
+          "options": {
+            "invoice": "Faktura",
+            "none": "Brak (kasa fiskalna lub nic)",
+            "receipt": "Paragon"
+          }
+        },
+        "credit_note_number_format": {
+          "label": "Faktury korygujące"
+        },
+        "default": {
+          "help": "Rynki bez wybranego podmiotu gospodarczego używają tego. Włączenie zastępuje obecny podmiot domyślny.",
+          "help_locked": "Rynki bez wybranego podmiotu gospodarczego używają tego. Aby zmienić podmiot domyślny, otwórz inny podmiot gospodarczy i włącz opcję Domyślny.",
+          "label": "Domyślny"
+        },
+        "invoice_number_format": {
+          "label": "Faktury"
+        },
+        "name": {
+          "help": "Zarejestrowana nazwa firmy, dokładnie tak, jak ma być widoczna na fakturach.",
+          "label": "Pełna nazwa firmy"
+        },
+        "receipt_number_format": {
+          "label": "Paragony"
+        },
+        "registration_number": {
+          "label": "Numer rejestrowy"
+        },
+        "tax_identifiers": {
+          "help": "Twój NIP lub inne numery rejestracji podatkowej. Dodaj jeden dla każdej rejestracji podatkowej, którą masz.",
+          "label": "Numery podatkowe"
+        }
+      },
       "catalog": {
         "description": {
           "help": "Notatka wewnętrzna — nigdy nie widoczna dla klientów.",
@@ -1773,6 +1846,12 @@
         "label": "Organ wydający"
       },
       "market": {
+        "business_entity_id": {
+          "help": "Firma, która sprzedaje na tym rynku i jest widoczna na jego fakturach.",
+          "label": "Podmiot gospodarczy",
+          "use_default": "Domyślny podmiot gospodarczy",
+          "use_default_named": "Domyślny ({{name}})"
+        },
         "country_codes": {
           "help": "Wybierz kraje obejmowane przez ten rynek. Każdy kraj może należeć do co najwyżej jednego rynku w obrębie sklepu.",
           "label": "Kraje"
@@ -2549,6 +2628,10 @@
         "meta_description": {
           "label": "Opis meta",
           "help": "Krótkie podsumowanie, które wyszukiwarki pokazują pod tytułem."
+        },
+        "auto_issue_invoices": {
+          "help": "Wystawia paragony, faktury i faktury korygujące, gdy zamówienia są opłacane i zwracane. Zostaw wyłączone, jeśli faktury wystawia Twój własny program.",
+          "label": "Wystawiaj faktury automatycznie"
         },
         "send_invoice_email": {
           "help": "Wysyła klientowi PDF po dodaniu faktury. Wyłącz, jeśli program do fakturowania sam wysyła faktury.",
@@ -5996,6 +6079,7 @@
       "descriptions": {
         "allowed_origins": "Domeny uprawnione do wywoływania API sklepu",
         "api_keys": "Klucze autoryzujące aplikacje i integracje",
+        "business_entities": "Firmy, jako które sprzedajesz, widoczne na Twoich fakturach",
         "channels": "Kanały sprzedaży i miejsca oferowania produktów",
         "commission_rates": "Opłaty pobierane od sprzedawców",
         "custom_field_definitions": "Dodatkowe pola produktów, zamówień i klientów",
@@ -6037,6 +6121,7 @@
       "items": {
         "allowed_origins": "Dozwolone źródła",
         "api_keys": "Klucze API",
+        "business_entities": "Podmioty gospodarcze",
         "channels": "Kanały sprzedaży",
         "commission_rates": "Stawki prowizji",
         "custom_field_definitions": "Pola niestandardowe",
@@ -6414,6 +6499,7 @@
       "suppliers": "Twoja książka adresowa dostawców",
       "stock_levels": "Co masz w każdej lokalizacji: na stanie, przydzielone do zamówień, wstrzymane przez koszyki, dostępne do sprzedaży i w drodze.",
       "allowed_origins": "Adresy internetowe, które mogą wywoływać API Twojego sklepu z przeglądarki.",
+      "business_entities": "Firmy, jako które sprzedajesz. Każda ma dane prawne i formaty numeracji drukowane na jej fakturach.",
       "channels": "Gdzie sprzedajesz — każdy sklep internetowy, aplikacja lub portal z własnym katalogiem i ustawieniami domyślnymi.",
       "commission_rates": "Ile marketplace pobiera od każdej sprzedaży, stosowane w kolejności listy.",
       "custom_field_definitions": "Dodatkowe pola dołączane do produktów, zamówień, klientów i innych rekordów.",

@@ -1,0 +1,544 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import type { BusinessEntity } from '@spree/admin-sdk'
+import { CONSUMER_DOCUMENTS } from '@spree/core'
+import {
+  AddressFormDialog,
+  adminClient,
+  Can,
+  mapSpreeErrorsToForm,
+  ResourceTable,
+  resourceSearchSchema,
+  Subject,
+  usePermissions,
+} from '@spree/dashboard-core'
+import {
+  AddressBlock,
+  Button,
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  Input,
+  RowActions,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+  Switch,
+  TaxIdentifierKindCombobox,
+  useConfirm,
+  useRowClickBridge,
+} from '@spree/dashboard-ui'
+import { PencilIcon, PlusIcon, Trash2Icon } from '@spree/dashboard-ui/icons'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { useEffect, useState } from 'react'
+import { Controller, type UseFormReturn, useFieldArray, useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
+import { z } from 'zod/v4'
+import {
+  useBusinessEntity,
+  useCreateBusinessEntity,
+  useDeleteBusinessEntity,
+  useUpdateBusinessEntity,
+} from '../../../../hooks/use-business-entities'
+import {
+  BUSINESS_ENTITY_DEFAULTS,
+  type BusinessEntityFormValues,
+  businessEntityFormSchema,
+  businessEntityValuesToParams,
+} from '../../../../schemas/business-entity'
+import { TAX_IDENTIFIER_DEFAULTS } from '../../../../schemas/company'
+import '../../../../tables/business-entities'
+
+const businessEntitiesSearchSchema = resourceSearchSchema.extend({
+  edit: z.string().optional(),
+  new: z.coerce.boolean().optional(),
+})
+
+export const Route = createFileRoute('/_authenticated/$storeId/settings/business-entities')({
+  validateSearch: businessEntitiesSearchSchema,
+  component: BusinessEntitiesPage,
+})
+
+function BusinessEntitiesPage() {
+  const { t } = useTranslation()
+  const search = Route.useSearch() as z.infer<typeof businessEntitiesSearchSchema>
+  const navigate = useNavigate()
+  const confirm = useConfirm()
+  const deleteMutation = useDeleteBusinessEntity()
+  const { permissions } = usePermissions()
+
+  const editId = search.edit
+  const isCreating = !!search.new
+
+  const closeSheet = () =>
+    navigate({
+      search: (prev: Record<string, unknown>) => {
+        const { edit: _e, new: _n, ...rest } = prev
+        return rest as never
+      },
+    })
+
+  const openCreate = () =>
+    navigate({ search: (prev: Record<string, unknown>) => ({ ...prev, new: true }) as never })
+
+  const openEdit = (id: string) =>
+    navigate({ search: (prev: Record<string, unknown>) => ({ ...prev, edit: id }) as never })
+
+  useRowClickBridge('data-business-entity-id', openEdit)
+
+  async function handleDelete(entity: BusinessEntity) {
+    const ok = await confirm({
+      title: t('admin.business_entities.delete_confirm.title'),
+      message: t('admin.business_entities.delete_confirm.message', { name: entity.name }),
+      variant: 'destructive',
+      confirmLabel: t('admin.actions.delete'),
+    })
+    if (!ok) return
+    await deleteMutation.mutateAsync(entity.id).catch(() => undefined)
+  }
+
+  return (
+    <>
+      <ResourceTable<BusinessEntity>
+        tableKey="business-entities"
+        queryKey="business-entities"
+        queryFn={(params) => adminClient.businessEntities.list(params)}
+        searchParams={search}
+        rowActions={(entity) => (
+          <RowActions
+            actions={[
+              { key: 'edit', onSelect: () => openEdit(entity.id) },
+              {
+                key: 'delete',
+                destructive: true,
+                // The default entity is never deleted: another takes over first.
+                visible: !entity.default && permissions.can('destroy', Subject.BusinessEntity),
+                disabled: deleteMutation.isPending,
+                onSelect: () => handleDelete(entity),
+              },
+            ]}
+          />
+        )}
+        actions={
+          <Can I="create" a={Subject.BusinessEntity}>
+            <Button size="sm" className="h-[2.125rem]" onClick={openCreate}>
+              <PlusIcon className="size-4" />
+              {t('admin.business_entities.add_cta')}
+            </Button>
+          </Can>
+        }
+      />
+
+      {isCreating && <CreateBusinessEntitySheet onOpenChange={(o) => !o && closeSheet()} />}
+      {editId && (
+        <EditBusinessEntitySheet
+          key={editId}
+          id={editId}
+          onOpenChange={(o) => !o && closeSheet()}
+        />
+      )}
+    </>
+  )
+}
+
+function CreateBusinessEntitySheet({ onOpenChange }: { onOpenChange: (open: boolean) => void }) {
+  const { t } = useTranslation()
+  const createMutation = useCreateBusinessEntity()
+  const form = useForm<BusinessEntityFormValues>({
+    resolver: zodResolver(businessEntityFormSchema),
+    defaultValues: BUSINESS_ENTITY_DEFAULTS,
+  })
+
+  async function onSubmit(values: BusinessEntityFormValues) {
+    try {
+      await createMutation.mutateAsync({
+        ...businessEntityValuesToParams(values),
+        ...(values.address ? { address: values.address } : {}),
+      })
+      onOpenChange(false)
+    } catch (err) {
+      if (!mapSpreeErrorsToForm(err, form.setError)) throw err
+    }
+  }
+
+  return (
+    <Sheet open onOpenChange={onOpenChange}>
+      <SheetContent>
+        <SheetHeader>
+          <SheetTitle>{t('admin.business_entities.add_cta')}</SheetTitle>
+          <SheetDescription>{t('admin.business_entities.create_description')}</SheetDescription>
+        </SheetHeader>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
+          <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+            <BusinessEntityFormFields form={form} />
+          </div>
+          <SheetFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+              disabled={form.formState.isSubmitting}
+            >
+              {t('admin.actions.cancel')}
+            </Button>
+            <Button type="submit" disabled={form.formState.isSubmitting}>
+              {form.formState.isSubmitting
+                ? t('admin.actions.creating')
+                : t('admin.business_entities.create_label')}
+            </Button>
+          </SheetFooter>
+        </form>
+      </SheetContent>
+    </Sheet>
+  )
+}
+
+function EditBusinessEntitySheet({
+  id,
+  onOpenChange,
+}: {
+  id: string
+  onOpenChange: (open: boolean) => void
+}) {
+  const { t } = useTranslation()
+  const { data: entity, isLoading } = useBusinessEntity(id)
+  const updateMutation = useUpdateBusinessEntity(id)
+  const form = useForm<BusinessEntityFormValues>({
+    resolver: zodResolver(businessEntityFormSchema),
+    defaultValues: BUSINESS_ENTITY_DEFAULTS,
+  })
+
+  useEffect(() => {
+    if (!entity) return
+
+    const { address } = entity
+    form.reset({
+      name: entity.name,
+      registration_number: entity.registration_number ?? '',
+      default: entity.default,
+      invoice_number_format: entity.invoice_number_format,
+      receipt_number_format: entity.receipt_number_format,
+      credit_note_number_format: entity.credit_note_number_format,
+      consumer_document: entity.consumer_document,
+      address: address
+        ? {
+            address1: address.address1 ?? '',
+            address2: address.address2 ?? '',
+            city: address.city ?? '',
+            postal_code: address.postal_code ?? '',
+            country_code: address.country_code,
+            state_code: address.state_code ?? '',
+            phone: address.phone ?? '',
+          }
+        : null,
+      tax_identifiers: entity.tax_identifiers.map(({ kind, value }) => ({ kind, value })),
+    })
+  }, [entity, form])
+
+  async function onSubmit(values: BusinessEntityFormValues) {
+    try {
+      await updateMutation.mutateAsync({
+        ...businessEntityValuesToParams(values),
+        // An address nobody touched is not rewritten.
+        ...(values.address && form.formState.dirtyFields.address
+          ? { address: values.address }
+          : {}),
+      })
+      onOpenChange(false)
+    } catch (err) {
+      if (!mapSpreeErrorsToForm(err, form.setError)) throw err
+    }
+  }
+
+  return (
+    <Sheet open onOpenChange={onOpenChange}>
+      <SheetContent>
+        <SheetHeader>
+          <SheetTitle>{entity?.name ?? t('admin.business_entities.edit_sheet_title')}</SheetTitle>
+          <SheetDescription>{t('admin.business_entities.edit_description')}</SheetDescription>
+        </SheetHeader>
+        {isLoading || !entity ? (
+          <div className="p-4 text-base text-muted-foreground">{t('admin.common.loading')}</div>
+        ) : (
+          <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
+            <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+              <BusinessEntityFormFields form={form} isDefault={entity.default} />
+            </div>
+            <SheetFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => onOpenChange(false)}
+                disabled={form.formState.isSubmitting}
+              >
+                {t('admin.actions.cancel')}
+              </Button>
+              <Button
+                type="submit"
+                disabled={form.formState.isSubmitting || !form.formState.isDirty}
+              >
+                {form.formState.isSubmitting ? t('admin.actions.saving') : t('admin.actions.save')}
+              </Button>
+            </SheetFooter>
+          </form>
+        )}
+      </SheetContent>
+    </Sheet>
+  )
+}
+
+const NUMBER_FORMAT_FIELDS = [
+  'invoice_number_format',
+  'receipt_number_format',
+  'credit_note_number_format',
+] as const
+
+function BusinessEntityFormFields({
+  form,
+  isDefault = false,
+}: {
+  form: UseFormReturn<BusinessEntityFormValues>
+  /** The saved entity is the store's default, which only another entity can take over. */
+  isDefault?: boolean
+}) {
+  const { t } = useTranslation()
+  const { errors } = form.formState
+  const [editingAddress, setEditingAddress] = useState(false)
+  const address = form.watch('address')
+  const taxIdentifiers = useFieldArray({ control: form.control, name: 'tax_identifiers' })
+
+  return (
+    <FieldGroup>
+      {errors.root?.message && (
+        <p className="text-base text-destructive" role="alert">
+          {errors.root.message}
+        </p>
+      )}
+
+      <Field>
+        <FieldLabel htmlFor="business-entity-name">
+          {t('admin.fields.business_entity.name.label')}
+        </FieldLabel>
+        <Input
+          id="business-entity-name"
+          autoFocus
+          aria-invalid={!!errors.name || undefined}
+          {...form.register('name')}
+        />
+        <FieldDescription>{t('admin.fields.business_entity.name.help')}</FieldDescription>
+        <FieldError errors={[errors.name]} />
+      </Field>
+
+      <Field>
+        <FieldLabel htmlFor="business-entity-registration-number" optional>
+          {t('admin.fields.business_entity.registration_number.label')}
+        </FieldLabel>
+        <Input
+          id="business-entity-registration-number"
+          aria-invalid={!!errors.registration_number || undefined}
+          {...form.register('registration_number')}
+        />
+        <FieldError errors={[errors.registration_number]} />
+      </Field>
+
+      <section aria-labelledby="business-entity-address" className="flex flex-col gap-1.5">
+        <div className="flex min-h-7 items-center justify-between gap-2">
+          <h3 id="business-entity-address" className="font-medium text-base">
+            {t('admin.fields.business_entity.address.label')}
+          </h3>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => setEditingAddress(true)}
+            aria-label={t('admin.business_entities.edit_address')}
+          >
+            <PencilIcon className="size-4" />
+          </Button>
+        </div>
+        <AddressBlock
+          address={address ? { ...address, state_text: address.state_code } : null}
+          emptyText={t('admin.business_entities.no_address')}
+        />
+        <FieldError errors={[errors.address]} />
+      </section>
+
+      <section aria-labelledby="business-entity-tax-numbers" className="flex flex-col gap-2">
+        <div>
+          <h3 id="business-entity-tax-numbers" className="font-medium text-base">
+            {t('admin.fields.business_entity.tax_identifiers.label')}
+          </h3>
+          <p className="text-muted-foreground text-base">
+            {t('admin.fields.business_entity.tax_identifiers.help')}
+          </p>
+        </div>
+        {taxIdentifiers.fields.map((row, index) => {
+          const rowErrors = errors.tax_identifiers?.[index]
+          return (
+            <div key={row.id} className="flex flex-col gap-1">
+              <div className="flex items-start gap-2">
+                <div className="min-w-0 flex-1">
+                  <Controller
+                    name={`tax_identifiers.${index}.kind`}
+                    control={form.control}
+                    render={({ field }) => (
+                      <TaxIdentifierKindCombobox
+                        id={`business-entity-tax-kind-${index}`}
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        invalid={!!rowErrors?.kind}
+                        aria-label={t('admin.fields.tax_identifier.kind.label')}
+                      />
+                    )}
+                  />
+                </div>
+                <Input
+                  className="min-w-0 flex-1"
+                  aria-label={t('admin.fields.tax_identifier.value.label')}
+                  placeholder={t('admin.fields.tax_identifier.value.placeholder')}
+                  aria-invalid={!!rowErrors?.value || undefined}
+                  {...form.register(`tax_identifiers.${index}.value`)}
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => taxIdentifiers.remove(index)}
+                  aria-label={t('admin.business_entities.remove_tax_number')}
+                >
+                  <Trash2Icon className="size-4" />
+                </Button>
+              </div>
+              <FieldError errors={[rowErrors?.kind, rowErrors?.value]} />
+            </div>
+          )
+        })}
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="self-start"
+          onClick={() => taxIdentifiers.append(TAX_IDENTIFIER_DEFAULTS)}
+        >
+          <PlusIcon className="size-4" />
+          {t('admin.business_entities.add_tax_number')}
+        </Button>
+      </section>
+
+      <Field>
+        <FieldLabel htmlFor="business-entity-consumer-document">
+          {t('admin.fields.business_entity.consumer_document.label')}
+        </FieldLabel>
+        <Controller
+          name="consumer_document"
+          control={form.control}
+          render={({ field }) => (
+            <Select value={field.value} onValueChange={field.onChange}>
+              <SelectTrigger id="business-entity-consumer-document">
+                <SelectValue>
+                  {(value) => t(`admin.fields.business_entity.consumer_document.options.${value}`)}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {CONSUMER_DOCUMENTS.map((document) => (
+                  <SelectItem key={document} value={document}>
+                    {t(`admin.fields.business_entity.consumer_document.options.${document}`)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        />
+        <FieldDescription>
+          {t('admin.fields.business_entity.consumer_document.help')}
+        </FieldDescription>
+        <FieldError errors={[errors.consumer_document]} />
+      </Field>
+
+      <section aria-labelledby="business-entity-number-formats" className="flex flex-col gap-3">
+        <div>
+          <h3 id="business-entity-number-formats" className="font-medium text-base">
+            {t('admin.business_entities.number_formats.title')}
+          </h3>
+          <p className="text-muted-foreground text-base">
+            {t('admin.business_entities.number_formats.help')}
+          </p>
+        </div>
+        {NUMBER_FORMAT_FIELDS.map((name) => (
+          <Field key={name}>
+            <FieldLabel htmlFor={`business-entity-${name}`}>
+              {t(`admin.fields.business_entity.${name}.label`)}
+            </FieldLabel>
+            <Input
+              id={`business-entity-${name}`}
+              className="font-mono"
+              aria-invalid={!!errors[name] || undefined}
+              {...form.register(name)}
+            />
+            <FieldError errors={[errors[name]]} />
+          </Field>
+        ))}
+      </section>
+
+      <Field>
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex flex-col">
+            <FieldLabel htmlFor="business-entity-default" className="cursor-pointer">
+              {t('admin.fields.business_entity.default.label')}
+            </FieldLabel>
+            <span className="text-xs text-muted-foreground">
+              {t(
+                isDefault
+                  ? 'admin.fields.business_entity.default.help_locked'
+                  : 'admin.fields.business_entity.default.help',
+              )}
+            </span>
+          </div>
+          <Controller
+            name="default"
+            control={form.control}
+            render={({ field }) => (
+              <Switch
+                id="business-entity-default"
+                checked={!!field.value}
+                onCheckedChange={field.onChange}
+                disabled={isDefault}
+              />
+            )}
+          />
+        </div>
+        <FieldError errors={[errors.default]} />
+      </Field>
+
+      {editingAddress && (
+        <AddressFormDialog
+          title={t('admin.fields.business_entity.address.label')}
+          description={t('admin.business_entities.address_description')}
+          address={address}
+          open
+          // Addressed to the company, whose legal name is the field above.
+          business
+          companyHidden
+          onOpenChange={setEditingAddress}
+          onSave={({ address1, address2, city, postal_code, country_code, state_code, phone }) => {
+            form.setValue(
+              'address',
+              { address1, address2, city, postal_code, country_code, state_code, phone },
+              { shouldDirty: true },
+            )
+            setEditingAddress(false)
+          }}
+        />
+      )}
+    </FieldGroup>
+  )
+}

@@ -53,6 +53,7 @@ setApiClient({
     invoices: {
       list: (orderId) => adminClient.orders.invoices.list(orderId, { limit: 100 }),
       create: (orderId, params) => adminClient.orders.invoices.create(orderId, params),
+      generate: (orderId, params) => adminClient.orders.invoices.generate(orderId, params),
       delete: (id) => adminClient.invoices.delete(id),
       resend: (id) => adminClient.invoices.resend(id),
     },

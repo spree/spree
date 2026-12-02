@@ -79,6 +79,40 @@
       },
       "warning_treat_like_password": "Hãy coi khóa này như một mật khẩu. Lưu trữ nó trong trình quản lý bí mật của bạn — chúng tôi không thể hiển thị lại."
     },
+    "business_entities": {
+      "add_cta": "Thêm pháp nhân kinh doanh",
+      "add_tax_number": "Thêm mã số thuế",
+      "address_description": "Địa chỉ đăng ký của bạn, như sẽ hiển thị trên hóa đơn.",
+      "create_description": "Thêm một công ty bạn dùng để bán hàng. Thông tin của công ty được in trên các hóa đơn do công ty phát hành.",
+      "create_label": "Tạo pháp nhân kinh doanh",
+      "delete_confirm": {
+        "message": "{{name}} sẽ bị xóa. Các thị trường của pháp nhân này quay về pháp nhân kinh doanh mặc định.",
+        "title": "Xóa pháp nhân kinh doanh?"
+      },
+      "edit_address": "Chỉnh sửa địa chỉ",
+      "edit_description": "Thông tin pháp lý in trên hóa đơn, biên nhận và phiếu điều chỉnh giảm của công ty này.",
+      "edit_sheet_title": "Chỉnh sửa pháp nhân kinh doanh",
+      "empty": "Chưa có pháp nhân kinh doanh",
+      "errors": {
+        "failed_to_create": "Không tạo được pháp nhân kinh doanh",
+        "failed_to_delete": "Không thể xóa pháp nhân kinh doanh",
+        "failed_to_update": "Cập nhật pháp nhân kinh doanh không thành công",
+        "number_format_invalid": "Định dạng số cần có {number}",
+        "tax_number_kind_taken": "Mỗi loại chỉ dùng được một lần"
+      },
+      "messages": {
+        "created": "Đã tạo pháp nhân kinh doanh",
+        "deleted": "Đã xóa pháp nhân kinh doanh",
+        "updated": "Đã cập nhật pháp nhân kinh doanh"
+      },
+      "no_address": "Chưa có địa chỉ",
+      "number_formats": {
+        "help": "Cách đánh số hóa đơn, biên nhận và phiếu điều chỉnh giảm. {number} là số thứ tự và định dạng nào cũng cần có. {year} và {month} thêm ngày phát hành, và số thứ tự bắt đầu lại khi chúng thay đổi.",
+        "title": "Định dạng số"
+      },
+      "remove_tax_number": "Xóa mã số thuế",
+      "search_placeholder": "Tìm kiếm theo tên…"
+    },
     "catalogs": {
       "actions": {
         "activate": "Kích hoạt",
@@ -1315,6 +1349,45 @@
           "label": "Phạm vi"
         }
       },
+      "business_entity": {
+        "address": {
+          "label": "Địa chỉ"
+        },
+        "consumer_document": {
+          "help": "Khách hàng không có công ty hoặc mã số thuế nhận được gì khi chứng từ được phát hành tự động. Khách hàng doanh nghiệp luôn nhận hóa đơn.",
+          "label": "Chứng từ cho người tiêu dùng",
+          "options": {
+            "invoice": "Hóa đơn",
+            "none": "Không (hệ thống tính tiền hoặc không có)",
+            "receipt": "Biên nhận"
+          }
+        },
+        "credit_note_number_format": {
+          "label": "Phiếu điều chỉnh giảm"
+        },
+        "default": {
+          "help": "Các thị trường chưa chọn pháp nhân kinh doanh sẽ dùng pháp nhân này. Khi bật, pháp nhân này thay thế pháp nhân mặc định hiện tại.",
+          "help_locked": "Các thị trường chưa chọn pháp nhân kinh doanh sẽ dùng pháp nhân này. Để đổi mặc định, hãy mở một pháp nhân kinh doanh khác và bật Mặc định.",
+          "label": "Mặc định"
+        },
+        "invoice_number_format": {
+          "label": "Hóa đơn"
+        },
+        "name": {
+          "help": "Tên đăng ký của công ty, đúng như sẽ hiển thị trên hóa đơn.",
+          "label": "Tên pháp lý"
+        },
+        "receipt_number_format": {
+          "label": "Biên nhận"
+        },
+        "registration_number": {
+          "label": "Số đăng ký kinh doanh"
+        },
+        "tax_identifiers": {
+          "help": "Mã số VAT hoặc các số đăng ký thuế khác của bạn. Thêm một số cho mỗi đăng ký thuế bạn có.",
+          "label": "Mã số thuế"
+        }
+      },
       "catalog": {
         "description": {
           "help": "Ghi chú nội bộ — không bao giờ được hiển thị cho người mua hàng.",
@@ -1755,6 +1828,12 @@
         "label": "Cơ quan cấp"
       },
       "market": {
+        "business_entity_id": {
+          "help": "Công ty bán hàng tại thị trường này, hiển thị trên hóa đơn của thị trường.",
+          "label": "Pháp nhân kinh doanh",
+          "use_default": "Pháp nhân kinh doanh mặc định",
+          "use_default_named": "Mặc định ({{name}})"
+        },
         "country_codes": {
           "help": "Chọn các quốc gia mà thị trường này bao gồm. Mỗi quốc gia có thể thuộc về tối đa một thị trường cho mỗi cửa hàng.",
           "label": "Quốc gia"
@@ -2531,6 +2610,10 @@
         "meta_description": {
           "label": "Mô tả meta",
           "help": "Một công cụ tìm kiếm tóm tắt ngắn hiển thị dưới tiêu đề."
+        },
+        "auto_issue_invoices": {
+          "help": "Phát hành biên nhận, hóa đơn và phiếu điều chỉnh giảm khi đơn hàng được thanh toán và hoàn tiền. Để tắt nếu phần mềm của riêng bạn phát hành hóa đơn.",
+          "label": "Tự động phát hành hóa đơn"
         },
         "send_invoice_email": {
           "help": "Gửi PDF cho khách hàng khi có hóa đơn mới. Tắt nếu phần mềm hóa đơn của bạn đã gửi hóa đơn.",
@@ -5896,6 +5979,7 @@
       "descriptions": {
         "allowed_origins": "Các miền được phép gọi API cửa hàng trực tuyến của bạn",
         "api_keys": "Khóa ủy quyền cho ứng dụng và tiện ích tích hợp",
+        "business_entities": "Các công ty bạn dùng để bán hàng, hiển thị trên hóa đơn",
         "channels": "Các kênh bán hàng và nơi cung cấp sản phẩm của bạn",
         "commission_rates": "Các khoản phí sàn thu từ người bán",
         "custom_field_definitions": "Các trường bổ sung về sản phẩm, đơn đặt hàng và khách hàng",
@@ -5937,6 +6021,7 @@
       "items": {
         "allowed_origins": "Nguồn gốc được phép",
         "api_keys": "Khóa API",
+        "business_entities": "Pháp nhân kinh doanh",
         "channels": "Kênh bán hàng",
         "commission_rates": "Tỷ lệ hoa hồng",
         "custom_field_definitions": "Trường tùy chỉnh",
@@ -6312,6 +6397,7 @@
       "suppliers": "Sổ địa chỉ nhà cung cấp của bạn",
       "stock_levels": "Những gì bạn có ở mỗi địa điểm: có sẵn, được phân bổ cho các đơn đặt hàng, được giữ lại khi thanh toán, có sẵn để bán và đang trên đường vận chuyển.",
       "allowed_origins": "Các địa chỉ web được phép gọi API của cửa hàng của bạn từ trình duyệt.",
+      "business_entities": "Các công ty bạn dùng để bán hàng. Mỗi công ty có thông tin pháp lý và định dạng số in trên hóa đơn của mình.",
       "channels": "Nơi bạn bán — mỗi cửa hàng, ứng dụng hoặc cổng thông tin, có danh mục và cài đặt mặc định riêng.",
       "commission_rates": "Giá thị trường tính cho mỗi lần bán hàng, áp dụng theo thứ tự danh sách.",
       "custom_field_definitions": "Các trường bổ sung mà bạn đính kèm vào sản phẩm, đơn đặt hàng, khách hàng và các bản ghi khác.",

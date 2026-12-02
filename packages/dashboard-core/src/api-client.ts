@@ -74,6 +74,12 @@ export interface PanelOrderPaperwork {
   invoices: {
     list(orderId: string): Promise<{ data: Invoice[] }>
     create(orderId: string, params: PanelInvoiceCreateParams): Promise<Invoice>
+    /**
+     * Issues the document from the order: Spree numbers it and makes the PDF.
+     * Operator-only. A seller issues invoices in their own software, so a
+     * seller's client leaves this out and the card hides the action.
+     */
+    generate?(orderId: string, params: PanelInvoiceGenerateParams): Promise<Invoice>
     delete(id: string): Promise<void>
     resend(id: string): Promise<Invoice>
   }
@@ -92,17 +98,29 @@ export interface PanelOrderPaperwork {
   }
 }
 
+/**
+ * Only the file, its kind and its number are needed: the server takes the
+ * dates and totals from the order. A credit note and a commission invoice
+ * still state their total.
+ */
 export interface PanelInvoiceCreateParams {
   kind: InvoiceKind
   number: string
-  issued_on: string
+  issued_on?: string
   supplied_on?: string | null
-  total: string
+  total?: string
   net_total?: string | null
   tax_total?: string | null
   original_invoice_id?: string | null
   external_reference?: string | null
   file_signed_id: string
+}
+
+export interface PanelInvoiceGenerateParams {
+  kind?: InvoiceKind
+  /** The gross amount a credit note gives back. The whole order when left out. */
+  amount?: string
+  original_invoice_id?: string | null
 }
 
 export interface PanelOrderDocumentCreateParams {

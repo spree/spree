@@ -192,6 +192,18 @@ settingsNav.add({
 })
 
 settingsNav.add({
+  key: 'settings.business-entities',
+  labelKey: 'admin.settings_nav.items.business_entities',
+  descriptionKey: 'admin.settings_nav.descriptions.business_entities',
+  keywords: ['company', 'legal name', 'vat', 'tax number', 'invoice', 'invoice number'],
+  path: '/business-entities',
+  icon: Building2Icon,
+  group: 'selling',
+  position: 150,
+  subject: Subject.BusinessEntity,
+})
+
+settingsNav.add({
   key: 'settings.payment-methods',
   labelKey: 'admin.settings_nav.items.payment_methods',
   descriptionKey: 'admin.settings_nav.descriptions.payment_methods',
