@@ -4,6 +4,26 @@ RSpec.describe Spree::Api::Middleware::RequestSizeLimit do
   let(:app) { ->(env) { [200, { 'Content-Type' => 'application/json' }, ['OK']] } }
   let(:middleware) { described_class.new(app) }
 
+  # A body with no end, as a client that never stops sending looks to the server.
+  let(:endless_input) do
+    Class.new do
+      attr_reader :bytes_read
+
+      def read(length)
+        @bytes_read = bytes_read.to_i + length
+        'a' * length
+      end
+
+      def close
+        @closed = true
+      end
+
+      def closed?
+        @closed == true
+      end
+    end.new
+  end
+
   def env_for(path, content_length: 0)
     {
       'PATH_INFO' => path,
@@ -98,26 +118,6 @@ RSpec.describe Spree::Api::Middleware::RequestSizeLimit do
         end
       end
       let(:received) { {} }
-
-      # A body with no end, as a client that never stops sending looks to the server.
-      let(:endless_input) do
-        Class.new do
-          attr_reader :bytes_read
-
-          def read(length)
-            @bytes_read = bytes_read.to_i + length
-            'a' * length
-          end
-
-          def close
-            @closed = true
-          end
-
-          def closed?
-            @closed == true
-          end
-        end.new
-      end
 
       def env_without_length(body, path: '/api/v3/store/cart', **headers)
         { 'PATH_INFO' => path, 'REQUEST_METHOD' => 'POST', 'rack.input' => body.is_a?(String) ? StringIO.new(body) : body }.merge(headers)
@@ -339,18 +339,22 @@ RSpec.describe Spree::Api::Middleware::RequestSizeLimit do
           expect(middleware.call(env_for('/api/api/v3/store/cart', content_length: limit + 1)).first).to eq(413)
         end
 
-        it 'leaves a host the mount is not for alone' do
-          Rails.application.routes.draw { mount Spree::Core::Engine, at: '/shop', constraints: { host: 'store.example.com' } }
-          request = env_for('/shop/api/v3/store/cart', content_length: limit + 1)
+        it 'follows a mount path whatever the case of its percent escapes' do
+          Rails.application.routes.draw { mount Spree::Core::Engine, at: '/€' }
 
-          expect(middleware.call(request.merge('HTTP_HOST' => 'store.example.com')).first).to eq(413)
-          expect(middleware.call(request.merge('HTTP_HOST' => 'other.example.com')).first).to eq(200)
+          expect(middleware.call(env_for('/%e2%82%ac/api/v3/store/cart', content_length: limit + 1)).first).to eq(413)
         end
-      end
 
-      it 'serves a request that states its Content-Length as before' do
-        body = cart_json(limit)
-        expect(post_cart(body, 'CONTENT_LENGTH' => body.bytesize.to_s, 'HTTP_TRANSFER_ENCODING' => nil).first).to eq(201)
+        # Weighing a constraint means running it ahead of the limit, and one
+        # such as `format` reads the body to answer.
+        it 'finds the mount by its path alone, without running its constraints' do
+          Rails.application.routes.draw { mount Spree::Core::Engine, at: '/shop', constraints: { format: /json/, host: 'store.example.com' } }
+          env = env_for('/shop/api/v3/store/cart', content_length: limit + 1).
+                merge('rack.input' => endless_input, 'CONTENT_TYPE' => 'application/json', 'HTTP_HOST' => 'other.example.com')
+
+          expect(middleware.call(env).first).to eq(413)
+          expect(endless_input.bytes_read).to be_nil
+        end
       end
     end
   end

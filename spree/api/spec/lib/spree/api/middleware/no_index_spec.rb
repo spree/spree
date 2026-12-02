@@ -28,16 +28,6 @@ RSpec.describe Spree::Api::Middleware::NoIndex do
       _status, headers, _body = middleware.call('PATH_INFO' => '/other/api/v3/store/products')
       expect(headers).not_to have_key('x-robots-tag')
     end
-
-    it 'leaves a host the mount is not for alone' do
-      Rails.application.routes.draw { mount Spree::Core::Engine, at: '/shop', constraints: { host: 'store.example.com' } }
-
-      _status, headers, _body = middleware.call('PATH_INFO' => '/shop/api/about', 'HTTP_HOST' => 'store.example.com')
-      expect(headers['x-robots-tag']).to eq('noindex, nofollow')
-
-      _status, headers, _body = middleware.call('PATH_INFO' => '/shop/api/about', 'HTTP_HOST' => 'other.example.com')
-      expect(headers).not_to have_key('x-robots-tag')
-    end
   end
 
   context 'when the response is an error' do
