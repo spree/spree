@@ -54,6 +54,10 @@ RSpec.describe Spree::AgentTools::OperationTool do
       expect(tool('orders_cancel').description).to start_with('Cancel an order. Cancels a completed order.')
     end
 
+    it 'titles a tool with the operation\'s summary' do
+      expect(tool('orders_cancel').title).to eq('Cancel an order')
+    end
+
     it 'offers nothing to a key without the scope' do
       reader = create(:api_key, :secret, store: store, scopes: ['read_orders'])
       reader_context = Spree::AgentTools::Context.new(store: store, api_key: reader,

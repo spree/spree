@@ -4,6 +4,7 @@ module Spree
     # for when the summary from a search is not enough to answer the question.
     class GetResource < Spree::AgentTool
       tool_name 'get_resource'
+      title 'Get a record'
       description 'Fetch one record in full by its id, e.g. prod_86Rf07xd4z or an order ' \
                   'number. A record\'s associations are left out unless asked for: name them ' \
                   'in expand to see a product\'s variants or an order\'s line items. ' \

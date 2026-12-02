@@ -11,6 +11,7 @@ module Spree
     # handing over photographs usually means.
     class CreateMedia < Spree::AgentTool
       tool_name 'media_create'
+      title 'Add media'
       description 'Add an uploaded file to the media library, or straight onto a product. ' \
                   'Call upload_file first and pass the file_id it returns. Without a product ' \
                   'the file sits in the library for the merchant to place later.'
