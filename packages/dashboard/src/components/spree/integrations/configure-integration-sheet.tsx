@@ -96,7 +96,15 @@ export function ConfigureIntegrationSheet({
   }
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <Sheet
+      open={open}
+      // Like the disabled Cancel, closing mid-save would let a late success
+      // land after the merchant has moved on.
+      onOpenChange={(next) => {
+        if (!next && saving) return
+        onOpenChange(next)
+      }}
+    >
       <SheetContent>
         <SheetHeader>
           <SheetTitle>{type.name}</SheetTitle>
