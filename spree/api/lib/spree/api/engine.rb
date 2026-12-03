@@ -53,9 +53,10 @@ module Spree
 
       # Extensions register their permission scopes from config initializers,
       # which run after the configuration above — so the grantable list is
-      # re-read once they have.
+      # re-read once they have. The issuer waits for the host's URL options.
       config.after_initialize do
         Spree::Api::Oauth.refresh_scopes!
+        Spree::Api::Oauth.assign_default_issuer!
       end
 
       initializer 'spree.api.request_size_limit' do |app|
@@ -77,11 +78,7 @@ module Spree
       # A mount limited to a host or subdomain limits this route the same way.
       initializer 'spree.api.removed_versions' do |app|
         app.routes.append do
-          mounts = app.routes.routes.filter_map do |route|
-            next unless route.app.respond_to?(:rack_app) && route.app.rack_app == Spree::Core::Engine
-
-            [route.path.spec.to_s, route.constraints.except(:request_method)]
-          end
+          mounts = Spree::Api.mount_routes(app).map { |route| [route.path.spec.to_s, route.constraints.except(:request_method)] }
 
           mounts.uniq.each do |mount_path, mount_constraints|
             scope path: mount_path, constraints: mount_constraints do

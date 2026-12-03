@@ -21,6 +21,9 @@ module Spree
 
           without_formatted_money(:seller)
 
+          # A storefront reads these to collect line item input; the back office edits them on the product type.
+          _attributes.delete(:line_item_fields)
+
           typelize status: [:string, enum: Spree::Product.statuses, enum_type_name: 'ProductStatus'], metadata: 'Record<string, unknown>',
                    product_type_id: [:string, nullable: true],
                    delivery_profile_id: [:string, nullable: true],

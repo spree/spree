@@ -28534,6 +28534,10 @@ components:
         thumbnail_url:
           type: string
           nullable: true
+        custom_fields:
+          type: array
+          items:
+            "$ref": "#/components/schemas/CustomField"
       required:
       - id
       - name
@@ -32196,6 +32200,9 @@ components:
         sku:
           type: string
           nullable: true
+        barcode:
+          type: string
+          nullable: true
         options_text:
           type: string
         track_inventory:
@@ -32478,9 +32485,6 @@ components:
           - ZWL
           - ZWN
           - ZWR
-        barcode:
-          type: string
-          nullable: true
         backorder_limit:
           type: number
           nullable: true
@@ -32761,6 +32765,7 @@ components:
       - id
       - product_id
       - sku
+      - barcode
       - options_text
       - track_inventory
       - media_count
@@ -32787,7 +32792,6 @@ components:
       - metadata
       - position
       - cost_currency
-      - barcode
       - backorder_limit
       - hs_code
       - country_of_origin

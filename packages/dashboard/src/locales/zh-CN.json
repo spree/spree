@@ -1566,7 +1566,8 @@
         "storefront_writable": {
           "help_customer": "在注册时和顾客账户中填写。该字段必须在店面中可见。",
           "help_order": "在结账时填写，并随订单保存。该字段必须在店面中可见。",
-          "label": "由顾客填写"
+          "label": "由顾客填写",
+          "help_line_item": "将类型包含此字段的商品加入购物车时询问，并随订单明细保存。该字段须在店面可见。"
         },
         "validations": {
           "title": "验证",
@@ -2084,6 +2085,10 @@
         },
         "products_count": {
           "label": "商品数"
+        },
+        "line_item_fields": {
+          "help": "顾客将此类型的商品加入购物车时填写的字段，例如刻字。必填字段须在结账前填写。",
+          "label": "顾客购买时填写"
         }
       },
       "products_count": {
@@ -3539,6 +3544,12 @@
           "confirm_change_to_guest": "此订单将变为访客订单，并从客户的订单历史中移除。",
           "confirm_change_releases_balance": "上一位客户使用的商店余额和礼品卡将从订单中移除并退还给该客户，因此应付金额会重新增加。",
           "change": "更换客户"
+        },
+        "line_item_fields": {
+          "edit": "编辑 {{name}} 的详情",
+          "save_failed": "无法保存明细详情",
+          "saved": "已保存明细详情",
+          "title": "明细详情"
         }
       },
       "edit": {

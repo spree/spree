@@ -466,7 +466,7 @@ That distinction is worth holding onto, because everything purchasable lives on 
 | Attribute | Description |
 |---|---|
 | `sku` | Stock keeping unit |
-| `barcode` | Barcode — UPC, EAN and so on |
+| `barcode` | The barcode, usually the GTIN printed on the packaging (UPC, EAN or ISBN-13). Returned as stored, so check it is a valid GTIN before publishing it as `gtin` in structured data |
 | `price` | Price in the current currency |
 | `original_price` | Compare-at price, for showing a reduction |
 | `weight`, `height`, `width`, `depth` | Used for delivery rates and labels |

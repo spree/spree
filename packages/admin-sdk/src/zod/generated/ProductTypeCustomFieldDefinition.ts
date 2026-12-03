@@ -7,6 +7,7 @@ export const ProductTypeCustomFieldDefinitionSchema = z.object({
   namespace: z.string(),
   label: z.string(),
   field_type: z.string(),
+  resource_type: z.string(),
   required: z.boolean(),
   sort_order: z.number(),
 });

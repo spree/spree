@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { EmailCustomFieldSchema } from './EmailCustomField';
 import { EmailOptionValueSchema } from './EmailOptionValue';
 
 export const EmailLineItemSchema = z.object({
@@ -23,6 +24,7 @@ export const EmailLineItemSchema = z.object({
   discounted_amount: z.string().nullable(),
   compare_at_amount: z.string().nullable(),
   option_values: z.array(EmailOptionValueSchema),
+  custom_fields: z.array(EmailCustomFieldSchema),
   url: z.string().nullable(),
   image_url: z.string().nullable(),
   sku: z.string().nullable(),

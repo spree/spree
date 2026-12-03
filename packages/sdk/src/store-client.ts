@@ -946,6 +946,9 @@ export class StoreClient {
        *   {
        *     variant_id: 'variant_abc123',
        *     quantity: 2,
+       *     // What the shopper typed for this product, from its `line_item_fields`.
+       *     // Two adds with different values become two lines.
+       *     custom_fields: [{ key: 'custom.engraving', value: 'Anna' }],
        *   },
        *   {
        *     spreeToken: '<cart-token>',
@@ -975,6 +978,8 @@ export class StoreClient {
        *   'li_abc123',
        *   {
        *     quantity: 5,
+       *     // Changes the values on this line; fields not named keep theirs.
+       *     custom_fields: [{ key: 'custom.engraving', value: 'Ben' }],
        *   },
        *   {
        *     spreeToken: '<cart-token>',

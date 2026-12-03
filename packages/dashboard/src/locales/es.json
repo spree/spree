@@ -1554,7 +1554,8 @@
         "storefront_writable": {
           "help_customer": "Se solicita al registrarse y en la cuenta del cliente. El campo debe ser visible en la tienda.",
           "help_order": "Se solicita al finalizar la compra y se guarda con el pedido. El campo debe ser visible en la tienda.",
-          "label": "Lo completan los clientes"
+          "label": "Lo completan los clientes",
+          "help_line_item": "Se pide al añadir al carrito un producto cuyo tipo incluye este campo, y se guarda con la línea del pedido. El campo debe ser visible en la tienda."
         },
         "validations": {
           "title": "Validación",
@@ -2072,6 +2073,10 @@
         },
         "products_count": {
           "label": "Productos"
+        },
+        "line_item_fields": {
+          "help": "Campos que los clientes rellenan al añadir un producto de este tipo al carrito, como un grabado. Los obligatorios deben rellenarse antes de pagar.",
+          "label": "Los clientes rellenan al comprar"
         }
       },
       "products_count": {
@@ -3180,6 +3185,12 @@
           "confirm_change_to_guest": "Este pedido pasará a ser un pedido de invitado y dejará el historial de pedidos del cliente.",
           "confirm_change_releases_balance": "El crédito de tienda y las tarjetas regalo que aplicó el cliente anterior se quitarán y se le devolverán, por lo que el importe pendiente vuelve a subir.",
           "change": "Cambiar cliente"
+        },
+        "line_item_fields": {
+          "edit": "Editar detalles de {{name}}",
+          "save_failed": "No se pudieron guardar los detalles de la línea",
+          "saved": "Detalles de la línea guardados",
+          "title": "Detalles de la línea"
         }
       },
       "edit": {

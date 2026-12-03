@@ -3521,6 +3521,9 @@ paths:
             {
               variant_id: 'variant_abc123',
               quantity: 2,
+              // What the shopper typed for this product, from its `line_item_fields`.
+              // Two adds with different values become two lines.
+              custom_fields: [{ key: 'custom.engraving', value: 'Anna' }],
             },
             {
               spreeToken: '<cart-token>',
@@ -3774,6 +3777,8 @@ paths:
             'li_abc123',
             {
               quantity: 5,
+              // Changes the values on this line; fields not named keep theirs.
+              custom_fields: [{ key: 'custom.engraving', value: 'Ben' }],
             },
             {
               spreeToken: '<cart-token>',
@@ -13949,6 +13954,7 @@ paths:
                   id: variant_gbHJdmfrXB
                   product_id: prod_gbHJdmfrXB
                   sku: SKU-603
+                  barcode:
                   options_text: ''
                   track_inventory: true
                   media_count: 0
@@ -14036,6 +14042,7 @@ paths:
                   id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
                   sku: SKU-604
+                  barcode:
                   options_text: ''
                   track_inventory: true
                   media_count: 0
@@ -15338,6 +15345,10 @@ components:
               message:
                 type: string
                 description: Human-readable requirement message
+              line_item_id:
+                type: string
+                description: The line this requirement is about, when it is about
+                  one line
             required:
             - step
             - field
@@ -16513,8 +16524,8 @@ components:
           - choice
         resource_type:
           type: string
-          description: 'Shorthand of the resource the field attaches to: order or
-            customer on the Store API.'
+          description: 'Shorthand of the resource the field attaches to: order, customer
+            or line_item on the Store API.'
         validations:
           "$ref": "#/components/schemas/CustomFieldValidations"
       required:
@@ -22715,6 +22726,12 @@ components:
           type: array
           items:
             "$ref": "#/components/schemas/CustomField"
+        line_item_fields:
+          type: array
+          items:
+            "$ref": "#/components/schemas/CustomFieldDefinition"
+          description: What a customer fills in per line, sent as `custom_fields`
+            on add
         prior_price:
           anyOf:
           - "$ref": "#/components/schemas/PriceHistory"
@@ -24048,6 +24065,9 @@ components:
         sku:
           type: string
           nullable: true
+        barcode:
+          type: string
+          nullable: true
         options_text:
           type: string
         track_inventory:
@@ -24145,6 +24165,7 @@ components:
       - id
       - product_id
       - sku
+      - barcode
       - options_text
       - track_inventory
       - media_count
@@ -24892,6 +24913,14 @@ components:
           type: object
           additionalProperties: true
           description: Values for line item attributes an extension adds.
+        custom_fields:
+          type: array
+          items:
+            "$ref": "#/components/schemas/CustomFieldEntryParams"
+          description: Values for the fields customers fill in when buying this product,
+            listed on the product with `expand=line_item_fields`. An item joins a
+            line of the same variant only when that line holds the same values; otherwise
+            it is a line of its own. A key the product does not take is refused.
       required:
       - variant_id
     AddressCreateParams:
@@ -25467,6 +25496,14 @@ components:
         options:
           type: object
           additionalProperties: true
+        custom_fields:
+          type: array
+          items:
+            "$ref": "#/components/schemas/CustomFieldEntryParams"
+          description: Values for the fields customers fill in when buying this product,
+            listed on the product with `expand=line_item_fields`. The item sets the
+            quantity of the variant's line holding the same values, or adds a line
+            of its own. A key the product does not take is refused.
       required:
       - variant_id
     LogoutParams:
@@ -25728,6 +25765,13 @@ components:
             has.
           example:
             engraving: J.D.
+        custom_fields:
+          type: array
+          items:
+            "$ref": "#/components/schemas/CustomFieldEntryParams"
+          description: Values for the fields customers fill in when buying this product,
+            changed on this line. Blank removes a value; fields not named keep theirs.
+            A key the product does not take is refused.
     UpdatePaymentSessionParams:
       type: object
       properties:

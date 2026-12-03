@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { EmailCustomFieldSchema } from './EmailCustomField';
 
 export const EmailReturnedItemSchema = z.object({
   id: z.string(),
@@ -11,6 +12,7 @@ export const EmailReturnedItemSchema = z.object({
   options_text: z.string().nullable(),
   price: z.string(),
   amount: z.string(),
+  custom_fields: z.array(EmailCustomFieldSchema),
 });
 
 export type EmailReturnedItem = z.infer<typeof EmailReturnedItemSchema>;
