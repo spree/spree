@@ -5,6 +5,7 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
+  Skeleton,
   StepIcon,
   StepProgressRing,
   useSidebar,
@@ -27,8 +28,8 @@ const IN_PLACE_TASKS = new Set(['setup_address', 'setup_storefront'])
 // cannot update the store.
 export function GettingStartedWidget() {
   const { t } = useTranslation()
-  const { store, storeId } = useStore()
-  const { permissions } = usePermissions()
+  const { store, storeId, isLoading: storeLoading } = useStore()
+  const { permissions, isLoading: permissionsLoading } = usePermissions()
   const { state, isMobile, setOpenMobile } = useSidebar()
   const [open, setOpen] = useState(false)
   const [openTask, setOpenTask] = useState<string | null>(null)
@@ -38,6 +39,12 @@ export function GettingStartedWidget() {
   const done = tasks.filter((task) => task.done).length
   const current = tasks.find((task) => !task.done)?.name
   const collapsed = !isMobile && state === 'collapsed'
+
+  // Holds the row's height while the store and permissions load, so the
+  // rail's footer doesn't grow and push the nav above it once they arrive.
+  if (!collapsed && (storeLoading || permissionsLoading)) {
+    return <Skeleton className="mb-1 h-[38px] w-full rounded-lg" />
+  }
 
   if (!store || !current || collapsed || !permissions.can('update', Subject.Store)) {
     return null

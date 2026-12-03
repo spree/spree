@@ -296,7 +296,7 @@ export function TableToolbar({
                 clearLabel={t('admin.common.clear')}
                 // Widens while in use (focused, or holding a term) so a longer
                 // query stays readable, and settles back once it is let go.
-                className="hidden h-[2.125rem] w-[240px] bg-card text-base transition-[color,background-color,border-color,box-shadow,width] duration-200 ease-out focus-within:w-[320px] has-[input:not(:placeholder-shown)]:w-[320px] motion-reduce:transition-none lg:flex"
+                className="hidden h-[2.125rem] w-[240px] bg-card text-base [&_input]:text-ellipsis transition-[color,background-color,border-color,box-shadow,width] duration-200 ease-out focus-within:w-[320px] has-[input:not(:placeholder-shown)]:w-[320px] motion-reduce:transition-none lg:flex"
               />
             )}
 

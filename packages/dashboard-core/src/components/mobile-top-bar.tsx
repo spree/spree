@@ -53,11 +53,17 @@ export function MobileTopBar({
     // clears the 44pt iOS navigation bar; the controls inside are `size-11`
     // (44px), the touch target both platforms ask for and the size this
     // codebase already uses for mobile controls in the table toolbar.
-    <div className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-1 border-b border-border bg-card px-2 md:hidden">
+    // The top inset clears the status bar when the app runs installed, edge
+    // to edge; in the browser it is zero.
+    <div className="sticky top-0 z-30 flex h-[calc(3.5rem+env(safe-area-inset-top,0px))] shrink-0 items-center gap-1 border-b border-border bg-card px-2 pt-[env(safe-area-inset-top,0px)] md:hidden">
       <SidebarTrigger className="size-11 shrink-0 text-muted-foreground hover:bg-accent hover:text-foreground" />
 
       {isLoading ? (
-        <Skeleton className="h-4 w-28" />
+        // Takes the name's `flex-1` slot so the controls after it don't
+        // jump right when the name arrives.
+        <div className="min-w-0 flex-1">
+          <Skeleton className="h-4 w-28" />
+        </div>
       ) : (
         <span className="min-w-0 flex-1 truncate font-medium text-base">{label}</span>
       )}

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { StatusDot } from '../ui/badge'
 import { Button } from '../ui/button'
 import { Loader2Icon } from './icons'
+import { StableLabel } from './stable-label'
 
 /**
  * Submit button wired to a `react-hook-form` instance. Always rendered,
@@ -39,15 +40,19 @@ export function FormSaveButton<TFieldValues extends FieldValues>({
 }) {
   const { t } = useTranslation()
   const { isDirty, isSubmitting } = useFormState({ control: form.control })
+  const idle = <span>{label ?? t('admin.actions.save')}</span>
+  const saving = (
+    <>
+      <Loader2Icon className="animate-spin" />
+      <span>{savingLabel ?? t('admin.actions.saving')}</span>
+    </>
+  )
 
   return (
     <Button type="submit" disabled={!(isDirty || dirty) || isSubmitting || disabled}>
-      {isSubmitting && <Loader2Icon className="animate-spin" />}
-      <span>
-        {isSubmitting
-          ? (savingLabel ?? t('admin.actions.saving'))
-          : (label ?? t('admin.actions.save'))}
-      </span>
+      {/* Sized to the wider of the two states, so the header's other
+          buttons don't move while it saves. */}
+      <StableLabel reserve={[saving, idle]}>{isSubmitting ? saving : idle}</StableLabel>
     </Button>
   )
 }

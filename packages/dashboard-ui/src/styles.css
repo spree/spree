@@ -685,9 +685,12 @@
   text-underline-offset: 3px;
   border-radius: var(--radius-sm);
 
-  &:hover {
-    color: var(--link-hover);
-    text-decoration-line: underline;
+  /* Gated: a tap counts as hover on touch and leaves the underline stuck on. */
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      color: var(--link-hover);
+      text-decoration-line: underline;
+    }
   }
 
   &:focus-visible {
@@ -950,6 +953,39 @@
      * breaks `position: sticky` for PageHeader and other descendants. */
     overflow-x: clip;
     max-width: 100vw;
+    /* No grey flash over a tapped control: buttons carry their own press
+     * state. No font inflation when a phone turns to landscape. */
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    /* The shell scrolls inside itself, so pull-to-refresh and the page bounce
+     * would only drag the whole app around. Inner scrollers keep their own. */
+    overscroll-behavior: none;
+  }
+
+  body {
+    overscroll-behavior: none;
+  }
+
+  /* Fires the click on touch-up without waiting to see if a double-tap zoom
+   * follows. Pinch zoom is untouched. */
+  button,
+  a,
+  [role='button'] {
+    touch-action: manipulation;
+  }
+
+  /* A long press on a control selects its label or opens the link callout on
+   * iOS. Controls only: body text, order numbers and addresses stay
+   * selectable. Nav rows are links, so they are named here too. */
+  button,
+  [role='button'],
+  [role='tab'],
+  [data-slot='sidebar-menu-button'],
+  [data-slot='sidebar-menu-sub-button'] {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
   }
 
   /* 13px, the one text size: components use `text-base` too, so text that
