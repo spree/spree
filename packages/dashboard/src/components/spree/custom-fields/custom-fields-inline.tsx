@@ -556,8 +556,9 @@ export function useCustomFieldsDraft(
         const results = await Promise.allSettled(tasks.map((task) => task()))
         await refetch()
         // A record's translations editor lists its text custom fields, so it
-        // is stale once any of them is added, changed or cleared.
-        await invalidateTranslations()
+        // is stale once any of them is added, changed or cleared. Not awaited:
+        // the save has its answer, and the refresh can finish behind it.
+        void invalidateTranslations()
 
         const failed = changedDefinitions.filter((_, i) => results[i].status === 'rejected')
         if (failed.length === 0) {

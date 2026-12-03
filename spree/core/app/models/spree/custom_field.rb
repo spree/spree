@@ -176,23 +176,31 @@ module Spree
     scope :translatable, -> { where(type: Spree.custom_fields.types.select(&:translatable?).map(&:name)) }
 
     # What a list of values needs loaded to be shown without a query per
-    # value: each one's definition and, only when another language is being
-    # read, the translations of both. A choice field's choices are loaded
-    # when one is shown.
+    # value or per choice field: each one's definition with the choices it
+    # offers and, only when another language is being read, the translations
+    # of all three.
     #
-    # @return [Symbol, Array] for `includes`
+    # @return [Hash, Array] for `includes`
     def self.display_includes
-      reading_translations? ? [:translations, { custom_field_definition: :translations }] : :custom_field_definition
+      return { custom_field_definition: :choices } unless reading_translations?
+
+      [:translations, { custom_field_definition: [:translations, { choices: :translations }] }]
     end
 
     # Deletes the values of a relation without loading them, translations
     # included, which a plain `delete_all` would leave behind.
     #
+    # The values are locked first, as {#upsert_translations} locks the one it
+    # writes: a translation saved while a customer is being erased is either
+    # deleted here or refused there, never left without its value.
+    #
     # @return [Integer] how many values were deleted
     def self.delete_all_with_translations
-      values = unscope(:includes)
-      self::Translation.where(spree_custom_field_id: values.select(:id)).delete_all
-      values.delete_all
+      transaction do
+        ids = unscope(:includes).lock.pluck(:id)
+        self::Translation.where(spree_custom_field_id: ids).delete_all
+        unscoped.where(id: ids).delete_all
+      end
     end
 
     # No one permission guards every value: it is asked of the record, see
@@ -225,6 +233,7 @@ module Spree
     end
 
     # @raise [ActiveRecord::RecordInvalid] for a type whose values are not text
+    # @raise [ActiveRecord::RecordNotFound] when the value was deleted meanwhile
     def upsert_translations(values)
       # A row built before its definition was assigned is still an instance of
       # the base class. Its type's own class holds the rules and the sanitizing.
@@ -232,7 +241,8 @@ module Spree
         typed = self.class.find(id)
         return typed.upsert_translations(values) unless typed.class.base_class?
       end
-      return super if translatable? || values.blank?
+      return self if values.blank?
+      return transaction { lock_for_translation! && super } if translatable?
 
       errors.add(:base, :custom_field_not_translatable,
                  message: I18n.t('spree.errors.messages.custom_field_not_translatable', label: label))
@@ -296,6 +306,11 @@ module Spree
 
     # Types that take `min` / `max` or `choices` check the value here.
     def value_must_follow_definition_rules; end
+
+    # See {.delete_all_with_translations}.
+    def lock_for_translation!
+      self.class.unscoped.lock.where(id: id).pick(:id) || raise(ActiveRecord::RecordNotFound.new(nil, self.class.name, 'id', id))
+    end
 
     # A translation is shown in place of the value, so the same rules bind it.
     def translations_must_follow_definition_rules

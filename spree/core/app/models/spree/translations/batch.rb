@@ -97,6 +97,9 @@ module Spree
         record.upsert_translations(values)
       rescue ActiveRecord::RecordInvalid => e
         raise EntryError.new(e.record.errors.full_messages.join(', '), index)
+      rescue ActiveRecord::RecordNotFound
+        # Deleted between the lookup and the write.
+        raise EntryError.new("Resource not found: #{record.prefixed_id}", index)
       end
 
       def resolve_record!(entry, index)

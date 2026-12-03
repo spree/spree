@@ -242,12 +242,15 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
 
       let(:care) { create(:custom_field_definition, :long_text_field, store: store, key: 'care', label: 'Care') }
       let(:zone) { create(:custom_field_definition, :choice_field, store: store) }
+      # A second choice field: the choices of both are read in one query.
+      let(:shelf) { create(:custom_field_definition, :choice_field, store: store, key: 'shelf', label: 'Shelf') }
 
       before do
         configure_supported_locales(store, %w[en de])
         [product, product2].each do |listed|
           listed.set_custom_field(care, 'Machine wash')
           listed.set_custom_field(zone, 'a')
+          listed.set_custom_field(shelf, 'b')
         end
         product.custom_fields.find_by(custom_field_definition: care).upsert_translations('de' => { 'value' => 'Maschinenwäsche' })
         care.upsert_translations('de' => { 'label' => 'Pflege' })
@@ -256,6 +259,10 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
       end
 
       it_behaves_like 'a list without N+1 queries'
+
+      it_behaves_like 'a list without N+1 queries' do
+        before { request.headers['x-spree-locale'] = 'en' }
+      end
 
       it 'reads labels, values and choice labels in it, falling back to the default language' do
         subject

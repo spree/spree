@@ -25,6 +25,18 @@ describe 'spree:custom_fields:move_choices_to_records' do
     expect(definition[:validations]).to eq('multiple' => true)
   end
 
+  # The rules took a choice of any length before choices were rows.
+  it 'stops at a choice a row cannot hold, naming it, and leaves the rules as they were' do
+    definition.choices.destroy_all
+    rules = { 'multiple' => true, 'choices' => [{ 'value' => 'x', 'label' => 'Ex' }, { 'value' => 'y' * 256, 'label' => 'Why' }] }
+    definition.update_column(:validations, rules)
+
+    expect { task.invoke }.to raise_error(ArgumentError, /custom\.zone .* cannot be stored as records/)
+
+    expect(definition.reload[:validations]).to eq(rules)
+    expect(definition.choices).to be_empty
+  end
+
   it 'leaves a definition whose choices are rows already alone' do
     definition
 

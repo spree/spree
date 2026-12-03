@@ -429,6 +429,18 @@ RSpec.describe Spree::CustomFieldDefinition, type: :model do
         to eq([['a', 'Zone A'], ['b', 'Zone B'], ['c', 'Zone C']])
     end
 
+    it 'keeps a list whose save was rolled back for the next attempt' do
+      definition.transaction do
+        definition.update!(validations: { choices: [{ value: 'z', label: 'Zone Z' }] })
+        raise ActiveRecord::Rollback
+      end
+      expect(Spree::CustomFieldChoice.where(custom_field_definition_id: definition.id).pluck(:value)).to eq(%w[a b c])
+
+      definition.save!
+
+      expect(definition.choices.reload.map(&:value)).to eq(%w[z])
+    end
+
     it 'forgets a list that was assigned and never saved once it is reloaded' do
       definition.validations = { choices: [{ value: 'z', label: 'Zone Z' }] }
       definition.reload

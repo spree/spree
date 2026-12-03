@@ -17,10 +17,8 @@ module Spree
       BOOLEAN_RULES = %w[required multiple].freeze
 
       included do
-        # Read with their translations when another language is asked for, so
-        # showing a choice costs no query per label.
-        has_many :choices, -> { (Spree::CustomFieldChoice.reading_translations? ? includes(:translations) : all).order(:position, :id) },
-                 class_name: 'Spree::CustomFieldChoice', inverse_of: :custom_field_definition, dependent: :destroy
+        has_many :choices, -> { order(:position, :id) }, class_name: 'Spree::CustomFieldChoice',
+                                                         inverse_of: :custom_field_definition, dependent: :destroy
 
         before_validation :normalize_validations
         validate :validations_must_apply_to_field_type
@@ -28,6 +26,8 @@ module Spree
         validate :multiple_must_stay_while_values_hold_several, on: :update
         after_update :unwrap_single_choice_lists, if: :multiple_choices_turned_off?
         after_save :store_written_choices
+        # Not before: a save that fails or is rolled back keeps the list for the next attempt.
+        after_commit -> { @written_choices = nil }
       end
 
       class_methods do
@@ -190,8 +190,16 @@ module Spree
         rules = self[:validations]
         return false unless rules.is_a?(Hash) && rules.key?('choices')
 
-        entries = Array(rules['choices']).grep(Hash).map { |choice| normalize_choice(choice) }.
-                  select { |choice| storable_choice?(choice) }.uniq { |choice| choice['value'] }
+        entries = Array(rules['choices']).map { |choice| normalize_choice(choice) }
+        # The rules used to take a choice of any length. One a row cannot hold
+        # stays where it is, for a person to shorten, rather than being lost.
+        unstorable = entries.reject { |choice| storable_choice?(choice) }
+        if unstorable.any?
+          raise ArgumentError, "Custom field #{full_key} (#{prefixed_id}) has choices that cannot be stored as records: " \
+                               "#{unstorable.map(&:inspect).join(', ')}. A choice needs a value, and its value and label take at most " \
+                               "#{Spree::CustomFieldChoice::TEXT_MAX_LENGTH} characters."
+        end
+        entries = entries.uniq { |choice| choice['value'] }
 
         transaction do
           if choices.none?
@@ -208,7 +216,6 @@ module Spree
       # its row, and so its translations.
       def store_written_choices
         written = @written_choices
-        @written_choices = nil
         return unless written.is_a?(Array)
         # A type that takes no choices has no rows to compare an empty list with.
         return if written.empty? && !takes_choices?

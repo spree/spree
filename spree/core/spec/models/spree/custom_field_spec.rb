@@ -341,6 +341,14 @@ RSpec.describe Spree::CustomField, type: :model do
       end
     end
 
+    # Erasing a customer deletes their values while staff may be translating one.
+    it 'refuses a translation of a value deleted meanwhile, leaving no row behind' do
+      described_class.where(id: custom_field.id).delete_all_with_translations
+
+      expect { custom_field.upsert_translations('de' => { 'value' => 'Wolle' }) }.to raise_error(ActiveRecord::RecordNotFound)
+      expect(Spree::CustomField::Translation.where(spree_custom_field_id: custom_field.id)).to be_empty
+    end
+
     it 'is translated by whoever may update the record it is on, and reads as gone once that record is' do
       expect(custom_field.translation_owner).to eq(product)
 
