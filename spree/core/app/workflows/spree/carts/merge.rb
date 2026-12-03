@@ -138,7 +138,8 @@ module Spree
         signature = other_line_item.storefront_custom_field_signature
 
         cart.line_items.detect do |line_item|
-          same_line = line_item.variant_id == other_line_item.variant_id && line_item.storefront_custom_field_signature == signature
+          same_line = line_item.variant_id == other_line_item.variant_id && line_item.storefront_custom_field_signature == signature &&
+                      (!line_item.gift_card? || line_item.same_gift_card_recipient?(other_line_item))
           begin
             same_line && Spree::Dependencies.cart_compare_line_items_service.constantize.call(
               order: cart, line_item: line_item, options: {}

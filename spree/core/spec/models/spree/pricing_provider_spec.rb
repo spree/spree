@@ -86,6 +86,14 @@ RSpec.describe 'Pricing providers' do
       Spree.pricing_providers.delete(bare)
     end
 
+    # The card is issued with the price paid, so no provider may reprice it.
+    it 'never asks the provider about a gift card' do
+      variant.product.update_column(:gift_card, true)
+
+      expect(variant.price_for(context).amount).to eq(20)
+      expect(external_provider_class.calls).to eq(0)
+    end
+
     it 'falls back to the catalog for a context the provider declines' do
       external_provider_class.handles = false
 

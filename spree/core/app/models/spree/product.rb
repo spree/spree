@@ -152,11 +152,35 @@ module Spree
     end
 
     # Whether promotions may discount this product at all: the one place a
-    # product opts out of every promotion. Purchasable gift cards switch it off
-    # here (docs/plans/6.0-6.1-loyalty-gift-cards-store-credits.md), not through
-    # the deprecated `promotionable` column it reads until 6.5.
+    # product opts out of every promotion. A gift card never takes a discount,
+    # and the deprecated `promotionable` column is read until 6.5.
     def discountable?
-      promotionable?
+      !gift_card? && promotionable?
+    end
+
+    # Whether selling this product is a supply tax applies to. A gift card is
+    # a prepayment: the tax is due on what the card later buys.
+    def taxable?
+      !gift_card?
+    end
+
+    # Whether the price paid must be the base price exactly, as for a gift
+    # card, whose price is the value it is issued with. Such a product is on
+    # no price list, is priced by no external provider and takes no manual
+    # discount.
+    def sold_at_face_value?
+      gift_card?
+    end
+
+    # Whether a gift card or store credit may pay for this product. Prepaid
+    # money does not buy more prepaid money.
+    def payable_with_balance?
+      !gift_card?
+    end
+
+    # Whether only the store itself may sell this product, never a seller.
+    def operator_only?
+      gift_card?
     end
 
     # @deprecated Exclude products with a product or category promotion rule
@@ -266,6 +290,7 @@ module Spree
     # profile alone. Falls back to the store's default profile, keeping the
     # required association satisfiable without the caller naming one.
     before_validation :stamp_template_delivery_profile, on: :create
+    before_validation :apply_gift_card_rules, if: :gift_card?
 
     after_create :sync_associations_from_product_type
     after_update :sync_associations_from_product_type, if: :saved_change_to_product_type_id?
@@ -273,6 +298,7 @@ module Spree
     after_create :set_default_variant
 
     after_save :auto_promote_default_variant
+    after_save :stop_tracking_gift_card_inventory, if: -> { gift_card? && saved_change_to_gift_card? }
 
     after_commit :auto_match_collections_after_save, on: %i[create update]
     after_commit :apply_collection_picks, if: -> { @picked_collection_ids }
@@ -290,6 +316,11 @@ module Spree
     validates :default_variant, presence: true, on: :update
 
     validate :discontinue_on_must_be_later_than_make_active_at, if: -> { make_active_at && discontinue_on }
+    # A gift card is the marketplace's liability, not a seller's sale.
+    validate :gift_card_must_belong_to_operator, if: :operator_only?
+    # Every order line reads the flag live, so flipping it on a product that
+    # has sold would issue cards for goods, or none for cards already bought.
+    validate :gift_card_fixed_once_sold, if: -> { persisted? && gift_card_changed? }
 
     scope :for_store, ->(store) { where(store_id: store.id) }
     # Products belonging to the given seller. Passing nil selects the
@@ -409,7 +440,9 @@ module Spree
       @picked_collection_ids = picked_ids
     end
 
-    self.whitelisted_ransackable_attributes = %w[description name slug discontinue_on status available_on created_at updated_at seller_id price]
+    self.whitelisted_ransackable_attributes = %w[
+      description name slug discontinue_on status available_on created_at updated_at seller_id price gift_card
+    ]
 
     # The default variant's base price in the current currency — what the
     # product lists show — so a list can filter on it like a column.
@@ -1020,6 +1053,14 @@ module Spree
         map(&:definition_for_product)
     end
 
+    # Whether any order has bought one of its variants, deleted ones included.
+    # A sold product can no longer be switched to or from a gift card.
+    #
+    # @return [Boolean]
+    def sold?
+      Spree::LineItem.where(variant_id: Spree::Variant.with_deleted.where(product_id: id)).where.not(order_id: nil).exists?
+    end
+
     private
 
     # Determines which variant should be used for displaying media.
@@ -1102,6 +1143,38 @@ module Spree
 
       self.delivery_profile_id = product_type&.delivery_profile_id ||
         (store && Spree::DeliveryProfile.default_for(store)&.id)
+    end
+
+    # Delivery reads its own column, so the flag sets digital delivery and the
+    # card never creates a shipment. Promotions (#discountable?) and tax
+    # (Spree::TaxProvider::Base#taxable_item?) read the flag itself.
+    def apply_gift_card_rules
+      self.delivery_profile = gift_card_delivery_profile if store && !delivery_profile&.digital?
+    end
+
+    # Under the store's lock, so two first gift card products in a store
+    # cannot both seed a digital profile.
+    def gift_card_delivery_profile
+      Spree::DeliveryProfiles::Digital.find_by(store: store) || store.with_lock do
+        Spree::DeliveryProfiles::Digital.find_by(store: store) || begin
+          Spree::Seeds::DigitalDelivery.call(store: store)
+          Spree::DeliveryProfiles::Digital.find_by(store: store)
+        end
+      end
+    end
+
+    def stop_tracking_gift_card_inventory
+      variants.select { |variant| variant.track_inventory? || variant[:delivery_profile_id] }.
+        each { |variant| variant.update!(track_inventory: false, delivery_profile_id: nil) }
+    end
+
+    # Neither the product nor any of its listings may be a seller's.
+    def gift_card_must_belong_to_operator
+      errors.add(:gift_card, :seller_not_allowed) if seller_id.present? || (persisted? && variants.where.not(seller_id: nil).exists?)
+    end
+
+    def gift_card_fixed_once_sold
+      errors.add(:gift_card, :already_sold) if sold?
     end
 
     def delivery_profile_must_belong_to_store
