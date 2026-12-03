@@ -64,8 +64,8 @@ RSpec.describe Spree::Api::V3::Admin::Orders::PaymentsController, type: :control
     end
 
     it 'reports whether the payment method allows voiding and capturing' do
-      allow_any_instance_of(Spree::PaymentMethod).to receive(:can_void?).and_return(false)
-      allow_any_instance_of(Spree::PaymentMethod).to receive(:can_capture?).and_return(false)
+      allow_any_instance_of(payment.payment_method.class).to receive(:can_void?).and_return(false)
+      allow_any_instance_of(payment.payment_method.class).to receive(:can_capture?).and_return(false)
       payment.update_columns(status: 'checkout')
 
       get :show, params: { order_id: order_with_payment.prefixed_id, id: payment.prefixed_id }, as: :json
@@ -74,8 +74,8 @@ RSpec.describe Spree::Api::V3::Admin::Orders::PaymentsController, type: :control
     end
 
     it 'reports true when the payment method allows voiding and capturing' do
-      allow_any_instance_of(Spree::PaymentMethod).to receive(:can_void?).and_return(true)
-      allow_any_instance_of(Spree::PaymentMethod).to receive(:can_capture?).and_return(true)
+      allow_any_instance_of(payment.payment_method.class).to receive(:can_void?).and_return(true)
+      allow_any_instance_of(payment.payment_method.class).to receive(:can_capture?).and_return(true)
       payment.update_columns(status: 'checkout')
 
       get :show, params: { order_id: order_with_payment.prefixed_id, id: payment.prefixed_id }, as: :json

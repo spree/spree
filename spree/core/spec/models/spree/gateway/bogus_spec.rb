@@ -10,6 +10,11 @@ module Spree
       expect(cc.gateway_customer_profile_id).to be_nil
     end
 
+    it 'refuses to capture a payment marked as awaiting authorization' do
+      expect(bogus.can_capture?(build(:payment, metadata: { 'bogus_awaiting_authorization' => true }))).to be(false)
+      expect(bogus.can_capture?(build(:payment))).to be(true)
+    end
+
     describe 'requested mode' do
       it 'answers at once with the preference off' do
         expect(bogus.capture(1000, 'BGS-123', {})).not_to be_requested

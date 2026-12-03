@@ -1,6 +1,12 @@
 module Spree
   # Stored under this name in `type` columns since 5.x, so it is kept.
   class PaymentSessions::Adyen < PaymentSession
+    # On a payment Adyen has received but not authorised: it cannot be captured yet.
+    AWAITING_AUTHORISATION = 'adyen_awaiting_authorisation'.freeze
+    # On a payment authorised after its order was placed, until the held
+    # capture refused at placement has been asked for again.
+    CAPTURE_DUE = 'adyen_capture_due'.freeze
+
     # @return [String, nil] what Drop-in loads the session with
     def session_data
       external_data&.dig('session_data')
@@ -23,6 +29,22 @@ module Spree
       nil
     end
 
+    # The authorisation Adyen sends for a payment it had only received settles
+    # the same payment, which then becomes capturable. It names the method a
+    # pending result may have left out, and the capture is marked due when the
+    # order is already placed, since its order.placed capture was refused.
+    def find_or_create_payment!(metadata = {})
+      payment = super
+      result = SpreeAdyen::Result.from_h(metadata)
+      return payment unless payment&.metadata&.key?(AWAITING_AUTHORISATION) && result.authorised?
+
+      updated = payment.metadata.except(AWAITING_AUTHORISATION)
+      updated['adyen_variant'] = result.variant if updated['adyen_variant'].blank? && result.variant.present?
+      updated[CAPTURE_DUE] = true if owner.is_a?(Spree::Order) && owner.completed?
+      payment.update!(metadata: updated)
+      payment
+    end
+
     # Records the PSP reference and the variant, and attaches the source the
     # report describes. Never merges the raw report.
     #
@@ -31,9 +53,17 @@ module Spree
     def apply_settlement_metadata(payment, metadata)
       result = SpreeAdyen::Result.from_h(metadata)
       payment.metadata = payment.metadata.merge(
-        'adyen_psp_reference' => result.psp_reference, 'adyen_variant' => result.variant
+        'adyen_psp_reference' => result.psp_reference, 'adyen_variant' => result.variant,
+        AWAITING_AUTHORISATION => (true if result.pending? && !result.authorised?)
       ).compact
       payment.source = settlement_source(result)
+    end
+
+    # Only a payment Adyen had received, refused under its own PSP reference:
+    # refusals of attempts at checkout name other references.
+    def refused_payment?(payment, metadata)
+      payment.metadata.to_h.key?(AWAITING_AUTHORISATION) &&
+        payment.metadata['adyen_psp_reference'] == metadata.to_h['psp_reference']
     end
 
     # The PSP reference, written on the capture event of a payment that settles
