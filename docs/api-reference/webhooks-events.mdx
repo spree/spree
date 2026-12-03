@@ -30,7 +30,7 @@ Event payloads use the same [Store API V3 serializers](/api-reference/introducti
 For details on creating webhook endpoints and verifying signatures, see [Webhooks](/developer/core-concepts/webhooks). For the event system and the subscriber pattern, see [Events](/developer/core-concepts/events).
 
 <Info>
-Event payloads include the same top-level attributes and unconditional associations as API responses. Associations that the API only returns when you ask for them with `expand` (like product variants or media) are not included in event payloads. The one exception is `custom_fields` on orders and customers, described below.
+Event payloads include the same top-level attributes and unconditional associations as API responses. Associations that the API only returns when you ask for them with `expand` (like product variants or media) are not included in event payloads. The one exception is `custom_fields` on orders, their items and customers, described below.
 </Info>
 
 ## Renamed events
@@ -77,7 +77,7 @@ Events: `order.created`, `order.updated`, `order.deleted`, `order.placed`, `orde
 
 The `metadata` of `order.placed` and `order.canceled` contains a `notify_customer` boolean. It is `false` when whoever placed or canceled the order asked for the customer not to be emailed.
 
-Order payloads include nested `items`, `fulfillments`, `payments`, `discounts`, `fees`, `billing_address`, `shipping_address`, `gift_card`, and `market`, plus `custom_fields`: the order's storefront-visible [custom fields](/developer/core-concepts/metafields#in-emails-and-webhooks), such as what the shopper filled in at checkout. Admin-only fields are never included.
+Order payloads include nested `items`, `fulfillments`, `payments`, `discounts`, `fees`, `billing_address`, `shipping_address`, `gift_card`, and `market`, plus `custom_fields`: the order's storefront-visible [custom fields](/developer/core-concepts/metafields#in-emails-and-webhooks), such as what the shopper filled in at checkout. Each of the `items` carries its own `custom_fields` too, such as an engraving the shopper wrote for that item. Admin-only fields are never included.
 
 ```json
 {
@@ -173,7 +173,7 @@ Carts publish their own events, separate from orders. Use them to follow carts t
 
 Events: `order_group.created`, `order_group.updated`, `order_group.deleted`, `order_group.completed`
 
-When one checkout creates several orders (for example, one per seller), they belong to an order group. `order_group.completed` fires once every order in the group is placed. The payload includes the group's `number`, `email`, `currency`, `total`, `item_total`, `fulfillment_status`, `payment_status`, `completed_at`, the addresses, and the nested `orders`, each with its `custom_fields`. Its `metadata` contains `notify_customer`, as on `order.placed`.
+When one checkout creates several orders (for example, one per seller), they belong to an order group. `order_group.completed` fires once every order in the group is placed. The payload includes the group's `number`, `email`, `currency`, `total`, `item_total`, `fulfillment_status`, `payment_status`, `completed_at`, the addresses, and the nested `orders`, each with its `custom_fields` and its items' `custom_fields`. Its `metadata` contains `notify_customer`, as on `order.placed`.
 
 ## Line Item Events
 

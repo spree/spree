@@ -14,6 +14,8 @@ export function useOrder(orderId: string) {
       adminClient.orders.get(orderId, {
         expand: [
           'items',
+          // What the buyer wrote on each line, shown under it.
+          'items.custom_fields',
           'fulfillments',
           'fulfillments.fulfillment_items',
           'fulfillments.delivery_method',
@@ -84,6 +86,27 @@ export function useDeleteOrder() {
     onSuccess: (_data, orderId) => {
       queryClient.removeQueries({ queryKey: buildKey('orders', orderId) })
     },
+  })
+}
+
+/** A line's custom field values as staff correct them: blank removes one. */
+export type LineItemCustomFieldsUpdate = Array<{
+  custom_field_definition_id: string
+  value: unknown
+}>
+
+/**
+ * Corrects what is written on one line (an engraving, a gift note) with
+ * staff rules: any of the line's fields, `required` a marker only.
+ */
+export function useUpdateLineItemCustomFields(orderId: string, lineItemId: string) {
+  return useResourceMutation<unknown, Error, LineItemCustomFieldsUpdate>({
+    mutationFn: (customFields) =>
+      adminClient.orders.items.update(orderId, lineItemId, { custom_fields: customFields }),
+    invalidate: [orderQueryKey(orderId)],
+    successMessage: i18n.t('admin.orders.detail.line_item_fields.saved'),
+    errorMessage: i18n.t('admin.orders.detail.line_item_fields.save_failed'),
+    showValidationErrors: true,
   })
 }
 

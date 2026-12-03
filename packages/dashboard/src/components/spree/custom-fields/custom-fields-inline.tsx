@@ -200,7 +200,7 @@ function useCustomFieldsContext() {
 // then re-commit a no-op mutation. Canonical JSON stringification handles
 // scalars (returns the same canonical form for "a" / 1 / true / null) and
 // recurses into nested objects/arrays.
-function valuesEqual(a: unknown, b: unknown): boolean {
+export function valuesEqual(a: unknown, b: unknown): boolean {
   if (a === b) return true
   if (a == null || b == null) return false
   if (typeof a !== 'object' && typeof b !== 'object') return false
@@ -215,7 +215,7 @@ function valuesEqual(a: unknown, b: unknown): boolean {
 // which it leaves to us and which only fields on show must meet. A value saved
 // before a rule changed stays as it is until it is edited, as on the server.
 // Returns whether any value was refused, after naming the fields in a toast.
-function rejectInvalidValues(
+export function rejectInvalidValues(
   definitions: CustomFieldDefinition[],
   values: Record<string, unknown>,
   isChanged: (definition: CustomFieldDefinition) => boolean,
@@ -238,7 +238,9 @@ function rejectInvalidValues(
   return true
 }
 
-function valuesByDefinitionId(fields: (Partial<CustomFieldFormValues> | undefined)[] | undefined) {
+export function valuesByDefinitionId(
+  fields: (Partial<CustomFieldFormValues> | undefined)[] | undefined,
+) {
   const out: Record<string, unknown> = {}
   fields?.forEach((cf) => {
     if (cf?.custom_field_definition_id) out[cf.custom_field_definition_id] = cf.value

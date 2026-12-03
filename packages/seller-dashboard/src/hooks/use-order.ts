@@ -9,9 +9,12 @@ export function useOrder(orderId: string) {
   return useQuery({
     queryKey: useResourceKey('seller-order', orderId),
     // The shares of the basket's payment and the buyer's checkout answers are
-    // expand-gated; the payment and checkout details cards read them.
+    // expand-gated; the payment and checkout details cards read them, and the
+    // item lists read what the buyer wrote on each line.
     queryFn: () =>
-      sellerClient().orders.get(orderId, { expand: ['payment_splits', 'custom_fields'] }),
+      sellerClient().orders.get(orderId, {
+        expand: ['payment_splits', 'custom_fields', 'items.custom_fields'],
+      }),
     enabled: !!orderId,
   })
 }

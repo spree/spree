@@ -106,5 +106,14 @@ FactoryBot.define do
       key { 'user_preference' }
       label { 'User Preference' }
     end
+
+    # A field customers fill in on the lines of products whose type lists it.
+    trait :for_line_item do
+      resource_type { 'Spree::LineItem' }
+      key { 'engraving' }
+      label { 'Engraving' }
+      storefront_visible { true }
+      storefront_writable { true }
+    end
   end
 end

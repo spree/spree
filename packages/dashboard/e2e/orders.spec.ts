@@ -1455,3 +1455,54 @@ test.describe('recording several payments on a draft order', () => {
     await expect(rows.filter({ hasText: /^.*void/i })).toHaveCount(1)
   })
 })
+
+test.describe('order line custom fields', () => {
+  test('shows what the buyer wrote on a line, and staff correct it', async ({ page }) => {
+    const creds = await login(page)
+    const label = `E2E Engraving ${Date.now()}`
+    const definition = await adminRequest<{ id: string }>(
+      page,
+      creds,
+      'post',
+      '/custom_field_definitions',
+      {
+        namespace: 'e2e',
+        key: `engraving_${Date.now()}`,
+        label,
+        field_type: 'short_text',
+        resource_type: 'line_item',
+        storefront_visible: true,
+        storefront_writable: true,
+      },
+    )
+
+    try {
+      const order = await createPlacedOrder(page, creds.accessToken, { ship: false })
+      const items = await adminRequest<{ data: Array<{ id: string }> }>(
+        page,
+        creds,
+        'get',
+        `/orders/${order.id}/items`,
+      )
+      await adminRequest(page, creds, 'patch', `/orders/${order.id}/items/${items.data[0].id}`, {
+        custom_fields: [{ custom_field_definition_id: definition.id, value: 'Anna' }],
+      })
+
+      await page.goto(`/${creds.store_id}/orders/${order.id}`)
+      await expect(page.getByText(`${label}:`)).toBeVisible({ timeout: 15_000 })
+      await expect(page.getByText('Anna', { exact: true })).toBeVisible()
+
+      await page.getByRole('button', { name: /edit details for/i }).click()
+      const sheet = page.getByRole('dialog')
+      await sheet.getByLabel(label).fill('Ben')
+      await sheet.getByRole('button', { name: /^save$/i }).click()
+      await expect(sheet).toBeHidden({ timeout: 15_000 })
+      await expect(page.getByText('Ben', { exact: true })).toBeVisible({ timeout: 15_000 })
+
+      await page.reload()
+      await expect(page.getByText('Ben', { exact: true })).toBeVisible({ timeout: 15_000 })
+    } finally {
+      await adminRequest(page, creds, 'delete', `/custom_field_definitions/${definition.id}`)
+    }
+  })
+})

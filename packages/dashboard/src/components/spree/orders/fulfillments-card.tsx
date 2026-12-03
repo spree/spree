@@ -78,21 +78,29 @@ import { FulfillmentEditDialog } from './fulfillment-edit-dialog'
 import { FulfillmentFulfillForm } from './fulfillment-fulfill-form'
 import { FulfillmentLabelUploadDialog } from './fulfillment-label-upload-dialog'
 import { FulfillmentMarkDeliveredDialog } from './fulfillment-mark-delivered-dialog'
+import { OrderLineItemCustomFields } from './line-item-custom-fields'
 import { LineItemPriceSource } from './line-item-price-source'
 import { ShippingDocuments } from './shipping-documents'
 import { ShippingLabelRow } from './shipping-label-row'
 
 /**
- * Hangs the agreement that priced each line off its row. Looked up by id from
- * the order's items, since the row carries only the narrow shape the grouping
- * reads; a row keyed by variant has no line item and gets nothing.
+ * Hangs the agreement that priced each line off its row, and what the buyer
+ * wrote on the line under it. Looked up by id from the order's items, since
+ * the row carries only the narrow shape the grouping reads; a row keyed by
+ * variant has no line item and gets nothing.
  */
 function withPriceSource(rows: FulfillmentItemRow[], order: Order): FulfillmentItemRowData[] {
   const byId = new Map((order.items ?? []).map((item) => [item.id, item]))
 
   return rows.map((row) => {
     const lineItem = byId.get(row.key)
-    return lineItem ? { ...row, priceSource: <LineItemPriceSource lineItem={lineItem} /> } : row
+    return lineItem
+      ? {
+          ...row,
+          priceSource: <LineItemPriceSource lineItem={lineItem} />,
+          details: <OrderLineItemCustomFields orderId={order.id} lineItem={lineItem} />,
+        }
+      : row
   })
 }
 

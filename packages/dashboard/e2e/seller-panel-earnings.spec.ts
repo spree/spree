@@ -1,5 +1,11 @@
 import { expect, type Page, test } from '@playwright/test'
-import { FIXTURE_LEDGER_GIFT_MESSAGE, FIXTURE_LEDGER_INTERNAL_NOTE, sellerLogin } from './helpers'
+import {
+  FIXTURE_LEDGER_ENGRAVED_PRODUCT,
+  FIXTURE_LEDGER_ENGRAVING,
+  FIXTURE_LEDGER_GIFT_MESSAGE,
+  FIXTURE_LEDGER_INTERNAL_NOTE,
+  sellerLogin,
+} from './helpers'
 
 // The seeded ledger seller has one placed order, one settled earning of
 // $120.00 against it, and payouts of $120.00 and $75.00 (see global-setup.ts).
@@ -45,6 +51,19 @@ test.describe('seller panel — orders and earnings', () => {
     await expect(page.getByText(FIXTURE_LEDGER_INTERNAL_NOTE)).toHaveCount(0)
     // Read-only: the buyer's answers are not the seller's to edit.
     await expect(details.getByRole('button')).toHaveCount(0)
+  })
+
+  test('shows what the buyer wrote on a line under it, read-only', async ({ page }) => {
+    await sellerLogin(page)
+    await openSection(page, /^orders$/i, /^orders$/i)
+    await page.getByRole('button', { name: /^R\d+/ }).first().click()
+
+    const parcel = page
+      .locator('[data-slot="card"]')
+      .filter({ has: page.getByText(FIXTURE_LEDGER_ENGRAVED_PRODUCT) })
+    await expect(parcel.getByText('Engraving:')).toBeVisible({ timeout: 15_000 })
+    await expect(parcel.getByText(FIXTURE_LEDGER_ENGRAVING)).toBeVisible()
+    await expect(parcel.getByRole('button', { name: /edit details/i })).toHaveCount(0)
   })
 
   test('shows the balance and the sale behind it', async ({ page }) => {

@@ -372,6 +372,17 @@ describe Spree::Promotion::Actions::CreateLineItems, type: :model do
     end
   end
 
+  describe '#gifted_quantity_of' do
+    it 'gives the gift once over the lines of one variant kept apart by customer input' do
+      action.promotion_action_line_items.create!(variant: mug, quantity: 1)
+      first = create(:line_item, order: order, variant: mug, quantity: 1)
+      second = create(:line_item, order: order, variant: mug, quantity: 1)
+
+      expect([action.gifted_quantity_of(first), action.gifted_quantity_of(second)]).to eq([1, 0])
+      expect(order.reload.quantity_of(mug)).to eq(2)
+    end
+  end
+
   describe '#item_available?' do
     let(:item_out_of_stock) do
       action.promotion_action_line_items.create!(variant: mug, quantity: 1)

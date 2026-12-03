@@ -223,8 +223,15 @@ module Spree
         # Resolved after the save, so a company named in the same request
         # decides which catalogs the items are checked against.
         result = Spree.cart_upsert_items_workflow.call(cart: cart, items: params[:items], orderable_variants: cart.orderable_variants)
+        return unless result.failure?
 
-        raise StandardError, result.error.to_s if result.failure?
+        # Refused custom fields come back keyed to their entry, and stay keyed.
+        if result.error.value.is_a?(ActiveModel::Errors)
+          cart.errors.merge!(result.error.value)
+          raise ActiveRecord::RecordInvalid, cart
+        end
+
+        raise StandardError, result.error.to_s
       end
 
       # Legacy `before_transition to: :address` parity: once a signed-in

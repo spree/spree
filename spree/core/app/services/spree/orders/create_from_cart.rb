@@ -28,6 +28,7 @@ module Spree
           order.copy_custom_fields_from!(cart)
 
           line_item_map = copy_line_items(cart, order)
+          Spree::LineItem.copy_custom_fields_onto_copies!(line_item_map)
           Spree.cart_copiers.each { |copier| copier.call(cart: cart, order: order, line_item_map: line_item_map) }
           estimate_taxes(order)
           build_fulfillments(order)

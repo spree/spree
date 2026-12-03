@@ -16,6 +16,12 @@ module Spree
         variant: [{ product: %i[store product_publications] }, { stock_levels: %i[stock_location active_stock_reservations] }]
       }.freeze
 
+      # Everything the line item field check reads, so a cart's lines are checked at once.
+      LINE_ITEM_FIELD_ASSOCIATIONS = [
+        :custom_fields,
+        { variant: { product: { product_type: { product_type_custom_field_definitions: :custom_field_definition } } } }
+      ].freeze
+
       # @param cart [Spree::Cart]
       def initialize(cart)
         @cart = cart
@@ -23,7 +29,8 @@ module Spree
 
       # @param completion [Boolean] include the completion-only checks
       # @return [Array<Hash{Symbol => String}>] unmet requirements as
-      #   +{ step:, field:, code:, message: }+ hashes
+      #   +{ step:, field:, code:, message: }+ hashes; one about a single line
+      #   also names it as +line_item_id+
       def call(completion: false)
         requirements = advisory_requirements
         return requirements unless completion
@@ -45,6 +52,7 @@ module Spree
           r << req('payment', 'payment', I18n.t('spree.checkout_requirements.payment_required')) if payment_required? && !payment_satisfied?
           r << req('address', 'po_number', I18n.t('spree.checkout_requirements.po_number_required')) if po_number_missing?
           r.concat(missing_custom_field_requirements)
+          r.concat(missing_line_item_custom_field_requirements)
           r << order_minimum_requirement if below_order_minimum?
         end
       end
@@ -252,6 +260,28 @@ module Spree
         required.reject { |definition| filled.include?(definition.id) }.map do |definition|
           req(step, definition.full_key, I18n.t('spree.checkout_requirements.custom_field_required', label: definition.label),
               code: 'custom_field_required')
+        end
+      end
+
+      # One per line that lacks a field its product requires. Reported on the
+      # cart step, beside the line, where the shopper types it in.
+      def missing_line_item_custom_field_requirements
+        return [] if keyed_in_by_staff?
+
+        return [] unless @cart.store&.line_item_custom_fields_offered?
+
+        line_items = @cart.line_items.to_a
+        return [] if line_items.empty?
+
+        ActiveRecord::Associations::Preloader.new(records: line_items, associations: LINE_ITEM_FIELD_ASSOCIATIONS).call
+
+        line_items.flat_map do |line_item|
+          filled = line_item.filled_custom_field_definition_ids
+          missing = line_item.required_storefront_writable_custom_field_definitions.reject { |definition| filled.include?(definition.id) }
+          missing.map do |definition|
+            message = I18n.t('spree.checkout_requirements.line_item_custom_field_required', label: definition.label, item: line_item.name)
+            req('cart', definition.full_key, message, code: 'custom_field_required').merge(line_item_id: line_item.prefixed_id)
+          end
         end
       end
 

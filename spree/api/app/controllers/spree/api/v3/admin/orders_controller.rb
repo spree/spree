@@ -258,10 +258,12 @@ module Spree
           # Override scope — Order uses SingleStoreResource (for_store).
           # Variant prices and each line's price list are named here rather
           # than via scope_includes, which this override bypasses; the
-          # serializer reads both per row.
+          # serializer reads both per row. A single order also renders its
+          # lines' products and options, which a list leaves out.
           def scope
+            variant_includes = action_name == 'index' ? :prices : [:prices, :product, { option_values: :option_type }]
             base = current_store.orders.accessible_by(current_ability, :show).
-                   includes(line_items: [{ variant: :prices }, { price_list: :catalog }]).
+                   includes(line_items: [{ variant: variant_includes }, { price_list: :catalog }]).
                    preload_associations_lazily
 
             # Transient completion drafts (status draft + cart_id set) belong

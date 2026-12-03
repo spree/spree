@@ -41,7 +41,6 @@ function sanitize(html: string): string {
     FORBID_ATTR: ['style'],
     RETURN_DOM_FRAGMENT: true,
   })
-  // DOMPurify 3.5 types the fragment as nullable; render nothing rather than fail.
   if (!notes) return ''
   for (const heading of notes.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
     const renamed = document.createElement(`h${HEADING_LEVEL[heading.tagName[1]]}`)

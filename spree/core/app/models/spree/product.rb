@@ -1006,6 +1006,20 @@ module Spree
       end
     end
 
+    # The fields customers fill in when buying this product, in its type's
+    # order: the shopper-writable line item definitions its type lists. Read
+    # through the type's rows, so a preloaded (or lazily preloaded) type costs
+    # no query.
+    #
+    # @return [Array<Spree::CustomFieldDefinition::ForProductType>]
+    def line_item_custom_field_definitions
+      return [] if product_type.nil?
+
+      product_type.product_type_custom_field_definitions.
+        select { |row| row.line_item_field? && row.custom_field_definition.storefront_writable? && row.custom_field_definition.storefront_visible? }.
+        map(&:definition_for_product)
+    end
+
     private
 
     # Determines which variant should be used for displaying media.

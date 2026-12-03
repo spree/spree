@@ -20,6 +20,26 @@ RSpec.describe Spree::Carts::RemoveOutOfStockItems do
     expect(warnings).to be_empty
   end
 
+  context "when a variant's lines together want more than is in stock" do
+    let(:cart) { create(:cart, store: store, customer: user) }
+    let(:variant) { create(:variant) }
+
+    before do
+      variant.stock_levels.update_all(count_on_hand: 10, backorderable: false)
+      create(:line_item, cart: cart, variant: variant, quantity: 2)
+      create(:line_item, cart: cart, variant: variant, quantity: 2)
+      variant.stock_levels.update_all(count_on_hand: 3)
+      create(:custom_field_definition, :for_line_item, store: store)
+      cart.update_columns(total_quantity: 4)
+    end
+
+    it 'removes only the lines the stock cannot cover, in turn' do
+      execute
+
+      expect(cart.reload.line_items.map(&:quantity)).to eq([2])
+    end
+  end
+
   context 'when product is archived' do
     before { product.update_columns(status: 'archive') }
 
