@@ -5,8 +5,9 @@ module Spree
     class GooglePresenter < BasePresenter
       # Optional Google Merchant Center product attributes sourced from
       # custom_fields. See https://support.google.com/merchants/answer/7052112
+      # `gtin` is not among them: it is resolved per variant, see #gtin_for.
       OPTIONAL_ATTRIBUTES = %w[
-        brand gtin mpn identifier_exists condition adult multipack is_bundle
+        brand mpn identifier_exists condition adult multipack is_bundle
         age_group color gender material pattern size size_type size_system
         product_length product_width product_height product_weight
         google_product_category product_type sale_price sale_price_effective_date
@@ -42,9 +43,18 @@ module Spree
       end
 
       def build_items(xml)
-        products.includes(:primary_media, storefront_custom_fields: :custom_field_definition, variants: [:primary_media, option_values: :option_type]).find_each do |product|
-          product.variants.active(feed_currency).each do |variant|
-            build_item(xml, product, variant)
+        products.includes(
+          :primary_media,
+          storefront_custom_fields: :custom_field_definition,
+          variants: [:primary_media, { storefront_custom_fields: :custom_field_definition }, { option_values: :option_type }]
+        ).find_each do |product|
+          # Select from the preloaded variants, so their custom fields, media
+          # and option values come without a query per variant.
+          active_ids = product.variants.active(feed_currency).reorder(nil).ids
+          feed_variants = product.variants.select { |variant| active_ids.include?(variant.id) }
+
+          feed_variants.each do |variant|
+            build_item(xml, product, variant, single_variant: feed_variants.one?)
           end
         end
       end
@@ -57,13 +67,15 @@ module Spree
         store.default_currency
       end
 
-      def build_item(xml, product, variant)
+      def build_item(xml, product, variant, single_variant:)
         image_url = image_link(variant, product)
         return if image_url.nil?
 
         xml.item do
           build_required_attributes(xml, product, variant, image_url)
           build_optional_attributes(xml, product)
+          gtin = gtin_for(product, variant, single_variant: single_variant)
+          append_g_element(xml, 'gtin', gtin) if gtin
         end
       end
 
@@ -81,11 +93,31 @@ module Spree
 
       def build_optional_attributes(xml, product)
         product.storefront_custom_fields.each do |custom_field|
-          key = custom_field.custom_field_definition.key.parameterize.underscore
+          key = attribute_key(custom_field)
           next unless OPTIONAL_ATTRIBUTES.include?(key)
 
           append_g_element(xml, key, custom_field.text_value)
         end
+      end
+
+      # Google wants one GTIN per variant, never shared between variants. The
+      # variant's barcode comes first, then its own `gtin` custom field. The
+      # product's `gtin` field is used only when the product has one variant
+      # in the feed, since it cannot tell several variants apart. A value
+      # that is not a valid GTIN is skipped rather than sent.
+      def gtin_for(product, variant, single_variant:)
+        candidates = [variant.barcode, gtin_custom_field_value(variant)]
+        candidates << gtin_custom_field_value(product) if single_variant
+
+        candidates.filter_map { |value| Spree::Gtin.normalize(value) }.first
+      end
+
+      def gtin_custom_field_value(record)
+        record.storefront_custom_fields.find { |custom_field| attribute_key(custom_field) == 'gtin' }&.text_value
+      end
+
+      def attribute_key(custom_field)
+        custom_field.custom_field_definition.key.parameterize.underscore
       end
 
       def append_g_element(xml, name, value)
