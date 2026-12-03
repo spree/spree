@@ -1,3 +1,25 @@
+## 2026-12-03: A provider can refuse a payment it settled, and veto its capture
+
+**Context:** Adyen settles a session it has only received (`Received` / `Pending`) as a pending payment, which the dashboard showed as authorized and offered to capture. Adyen can refuse that payment days later, and nothing in core could fail a settled payment: the `:failed` session outcome only fails the session. The capture workflow never asked the payment method's `can_capture?`, so a capture through the API reached the provider anyway (V-3819 QA).
+
+**Decision:** A `:refused` session outcome fails the session's own payment, unless it is captured, mid-capture or waiting on a capture or void, and leaves the session as it is. It acts only when `PaymentSession#refused_payment?(payment, metadata)`, false by default, takes the refusal as that payment's. The question is asked when the job runs, so a refusal parsed before the payment was written still finds it. `Spree::Payments::Capture` asks the payment method's `can_capture?` for the statuses it answers for (`Payment::CAPTURABLE_STATUSES`); a failed or processing payment is retried as before. `spree_adyen` marks a received payment, refuses its capture until the `AUTHORISATION` webhook clears the mark, and takes a refused `AUTHORISATION` as its payment's only under its PSP reference.
+
+Rejected: failing the payment on `:failed`, because Stripe and PayPal send `:failed` for an attempt that can arrive after a later attempt on the same intent succeeded.
+
+**Consequences:** Stripe and PayPal are unchanged. The order's payment status still counts a received payment as authorized; core has no status for a payment waiting on its provider.
+
+**Plans amended:** `6.0-adyen-payment-provider.md` (Key Decisions 5 and 14).
+
+## 2026-12-03: The Google feed takes each variant's GTIN from its barcode
+
+**Context:** Google Merchant Center and shopping agents identify a product by its GTIN, one per variant, never shared between variants. Spree's standard place for it is `spree_variants.barcode`, which the Store, Admin and Seller APIs return, but the Google feed ignored it. It sent `g:gtin` only from a product custom field keyed `gtin`, so every variant of a product carried the same number, and the value was sent unchecked. A survey of other platforms found that Shopify, WooCommerce, Medusa and BigCommerce keep the identifier in a standard variant field, while Vendure, Saleor and commercetools keep it in attributes.
+
+**Decision:** The feed resolves `g:gtin` per variant, in this order, and sends it at most once: the variant's `barcode`; the variant's storefront-visible custom field keyed `gtin`; the product's storefront-visible custom field keyed `gtin`, only when the product has a single variant in the feed. A value counts only when `Spree::Gtin` accepts it: 8, 12, 13 or 14 digits once spaces and hyphens are removed, a correct GS1 check digit, and none of the restricted or coupon prefixes Google refuses (2, 02, 04, 05, 98, 99). Otherwise no `g:gtin` is sent.
+
+Rejected: a separate `gtin` column, which would sit beside `barcode` holding the same number. Also rejected: validating `barcode` on write, since merchants keep other codes there.
+
+**Consequences:** Merchants who fill in barcodes get correct per-variant GTINs with no setup. A product with several variants no longer shares one GTIN across them; each variant needs its own barcode or `gtin` field. An invalid number is left out rather than sent. Other feeds and storefront structured data can apply the same order with `Spree::Gtin`. Brand and MPN still come from product custom fields.
+
 ## 2026-12-02: Payment methods hear when a saved card is removed
 
 **Context:** Removing a saved card in My Account or the admin only soft-deletes the `Spree::CreditCard`. Nothing tells the provider. The legacy `Gateway#disable_customer_profile` hook is called only by `User#drop_payment_source`, which nothing calls. For Stripe nothing shows, because the storefront lists Spree's saved cards. Adyen's Drop-in lists the cards Adyen stores for the shopper, so a removed card kept appearing at checkout, and paying with it saved it again (V-3819 QA).

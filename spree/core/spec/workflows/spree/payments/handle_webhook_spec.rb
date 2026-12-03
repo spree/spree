@@ -156,6 +156,93 @@ RSpec.describe Spree::Payments::HandleWebhook do
       end
     end
 
+    # A provider can settle a payment before the money moves and refuse it
+    # later; the session says whether a refusal names its payment.
+    context 'with :refused action after the session settled a payment without the money' do
+      let(:refused) { { 'psp_reference' => 'PSP123' } }
+
+      before do
+        subject.call(payment_method: payment_method, action: :authorized, payment_session: payment_session)
+        payment_session.reload
+        allow(payment_session).to receive(:refused_payment?).and_return(true)
+      end
+
+      def refuse
+        subject.call(payment_method: payment_method, action: :refused, payment_session: payment_session, metadata: refused)
+      end
+
+      it "records the provider's reason on the payment" do
+        refused['reason'] = 'FRAUD'
+
+        refuse
+
+        expect(order.payments.reload.last.gateway_processing_error_messages).to eq(['FRAUD'])
+      end
+
+      it 'fails the payment, so the order no longer counts it, and leaves the session as it was' do
+        expect(refuse).to be_success
+        expect(payment_session).to have_received(:refused_payment?).with(order.payments.last, refused)
+        expect(order.payments.reload.last).to be_failed
+        expect(order.reload.payment_state).to eq('none')
+        expect(payment_session.reload).to be_completed
+      end
+
+      it 'asks whether the refusal names the payment under its lock, seeing what an authorisation wrote meanwhile' do
+        stale = order.payments.last
+        allow(payment_session).to receive(:own_payment).and_return(stale)
+        Spree::Payment.where(id: stale.id).update_all(metadata: { 'authorised' => true })
+        allow(payment_session).to receive(:refused_payment?) { |payment, _| !payment.metadata.key?('authorised') }
+
+        refuse
+
+        expect(stale.reload).to be_pending
+      end
+
+      it 'leaves the payment alone when the refusal does not name it' do
+        allow(payment_session).to receive(:refused_payment?).and_return(false)
+
+        refuse
+
+        expect(order.payments.reload.last).to be_pending
+      end
+
+      it 'leaves a captured payment alone' do
+        order.payments.last.update_column(:status, 'completed')
+
+        refuse
+
+        expect(order.payments.reload.last).to be_completed
+      end
+
+      it 'leaves a payment waiting on its provider alone' do
+        order.payments.last.update_column(:status, 'requested')
+
+        refuse
+
+        expect(order.payments.reload.last).to be_requested
+      end
+
+      it 'leaves a payment mid-capture alone' do
+        order.payments.last.update_column(:status, 'processing')
+
+        refuse
+
+        expect(order.payments.reload.last).to be_processing
+      end
+    end
+
+    context 'with :failed action after the session settled a payment' do
+      before do
+        subject.call(payment_method: payment_method, action: :authorized, payment_session: payment_session)
+      end
+
+      it 'leaves the payment alone, since a failure of an earlier attempt can arrive late' do
+        subject.call(payment_method: payment_method, action: :failed, payment_session: payment_session.reload)
+
+        expect(order.payments.reload.last).to be_pending
+      end
+    end
+
     context 'with :canceled action' do
       it 'cancels the payment session' do
         result = subject.call(payment_method: payment_method, action: :canceled, payment_session: payment_session)
