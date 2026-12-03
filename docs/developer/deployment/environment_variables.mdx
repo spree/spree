@@ -75,6 +75,8 @@ Apps created from an older `spree-starter` also need `config/application.rb` to 
 
 `SPREE_HOST` is the canonical public host of your deployment. URLs Spree generates outside a request context use it — links in emails, webhook payloads, and image/attachment URLs in API responses (for the latter, `CDN_HOST` takes precedence when set).
 
+It is also the address your store gives as its own when an AI assistant signs in to the [MCP server](/developer/mcp/quick-start). Assistants such as Codex check every sign-in response against it, so set it to the address assistants connect to. To connect a hosted assistant to a store running on your machine through a tunnel, set it to the tunnel's host, and in development set `RAILS_PROTOCOL` to `https` as well.
+
 <Note>
   This setting used to be called `RAILS_HOST`. That name still works, so an existing deployment needs no change — `SPREE_HOST` wins when both are set.
 </Note>

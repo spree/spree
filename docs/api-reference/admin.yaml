@@ -27684,7 +27684,7 @@ paths:
           content:
             application/json:
               example:
-                redirect_uri: https://claude.ai/api/mcp/auth_callback?code=E03r-KpOOPijXr95wZcxmZf9x9ywVcSs9dLvUJHvWsU
+                redirect_uri: https://claude.ai/api/mcp/auth_callback?code=E03r-KpOOPijXr95wZcxmZf9x9ywVcSs9dLvUJHvWsU&iss=http%3A%2F%2Flocalhost%3A3000
               schema:
                 type: object
                 properties:
@@ -27727,7 +27727,7 @@ paths:
           content:
             application/json:
               example:
-                redirect_uri: https://claude.ai/api/mcp/auth_callback?error=access_denied&error_description=The+resource+owner+or+authorization+server+denied+the+request.
+                redirect_uri: https://claude.ai/api/mcp/auth_callback?error=access_denied&error_description=The+resource+owner+or+authorization+server+denied+the+request.&iss=http%3A%2F%2Flocalhost%3A3000
               schema:
                 type: object
                 properties:
@@ -27777,7 +27777,7 @@ paths:
               example:
                 resource: http://www.example.com/api/v3/admin/mcp
                 authorization_servers:
-                - http://www.example.com
+                - http://localhost:3000
                 scopes_supported:
                 - read_dashboard
                 - read_reports

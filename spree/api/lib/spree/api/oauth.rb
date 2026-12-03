@@ -70,20 +70,6 @@ module Spree
         end
 
         # @param key [Symbol]
-        # @param path [String] absolute path this resource answers on
-        def register_resource(key, path)
-          resources[key.to_sym] = path
-        end
-
-        # @param origin [String, nil] scheme and host the client used
-        # @return [Array<String>] every resource identifier this installation
-        #   serves
-        def resource_identifiers(origin = nil)
-          base = origin.presence || application_origin
-          resources.values.map { |path| "#{base}#{path}" }
-        end
-
-        # @param key [Symbol]
         # @param origin [String, nil] scheme and host the client used
         # @return [String, nil]
         def resource_identifier(key, origin = nil)
@@ -102,8 +88,30 @@ module Spree
           host = options[:host]
           return '' if host.blank?
 
-          origin = "#{options[:protocol].presence || 'https'}://#{host}"
-          options[:port].present? ? "#{origin}:#{options[:port]}" : origin
+          # Read the way Rails reads it for URL helpers: `https`, `https:`
+          # and `https://` are the same, and none at all means http.
+          protocol = options[:protocol].presence.to_s.downcase.sub(%r{:?/*\z}, '').presence || 'http'
+          origin = "#{protocol}://#{host}"
+          # A client compares origins character for character, and none of
+          # them spells out the scheme's own port.
+          default_port = protocol == 'http' ? 80 : 443
+          options[:port].blank? || options[:port].to_i == default_port ? origin : "#{origin}:#{options[:port]}"
+        end
+
+        # RFC 9207: names this server in every authorization response, so a
+        # client connected to several servers can tell which one answered.
+        # Without it, Codex derives a callback path per server, which never
+        # matches the loopback callback a store registered.
+        #
+        # Taken from configuration rather than from a request, whose Host
+        # header the sender chooses. Runs once host initializers have set the
+        # URL options, and leaves alone any issuer a host's own
+        # `doorkeeper.rb` set — `issuer nil` included, to opt out.
+        def assign_default_issuer!
+          return if ::Doorkeeper.config.instance_variable_defined?(:@issuer)
+
+          origin = application_origin
+          ::Doorkeeper.config.instance_variable_set(:@issuer, origin) if origin.present?
         end
 
         # The grantable scope list, re-read after host and extension
