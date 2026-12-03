@@ -145,6 +145,17 @@ module Spree
       nil
     end
 
+    # Whether a +:refused+ webhook names this session's payment, read when the
+    # job runs rather than when the delivery is parsed. No gateway refuses a
+    # payment it settled unless it says so here.
+    #
+    # @param payment [Spree::Payment] the session's own payment
+    # @param metadata [Hash] the outcome's metadata
+    # @return [Boolean]
+    def refused_payment?(_payment, _metadata)
+      false
+    end
+
     # Fetches whatever settlement will need from the provider, so a caller
     # that settles inside a lock (the webhook path) holds it across no
     # provider I/O. Gateway session subclasses override; no-op by default.
