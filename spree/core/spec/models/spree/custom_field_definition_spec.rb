@@ -276,7 +276,7 @@ RSpec.describe Spree::CustomFieldDefinition, type: :model do
       expect(build(:custom_field_definition, :choice_field, validations: { choices: ['a'] })).not_to be_valid
 
       definition = create(:custom_field_definition, :choice_field, validations: { choices: [{ value: ' a ' }] })
-      expect(definition.choices).to eq([{ 'value' => 'a', 'label' => 'a' }])
+      expect(definition.validation_rules['choices']).to eq([{ 'value' => 'a', 'label' => 'a' }])
     end
   end
 
@@ -378,6 +378,151 @@ RSpec.describe Spree::CustomFieldDefinition, type: :model do
       result = described_class.ransack(searchable_eq: true, sortable_eq: true).result
       expect(result).to include(matching)
       expect(result.map(&:key)).not_to include('ransack_other')
+    end
+  end
+
+  describe 'choices' do
+    let(:definition) { create(:custom_field_definition, :choice_field) }
+
+    it 'stores each choice as a row, in the order given' do
+      expect(definition.choices.map { |choice| [choice.value, choice.label, choice.position] }).
+        to eq([['a', 'Zone A', 0], ['b', 'Zone B', 1], ['c', 'Zone C', 2]])
+      expect(definition.validations).to be_nil
+    end
+
+    it 'keeps the row of a choice the new list still names, and removes the others' do
+      kept = definition.choices.find_by(value: 'b')
+
+      definition.update!(validations: { choices: [{ value: 'd', label: 'Zone D' }, { value: 'b', label: 'Zone B+' }] })
+
+      expect(definition.choices.reload.map { |choice| [choice.id == kept.id, choice.value, choice.label] }).
+        to eq([[false, 'd', 'Zone D'], [true, 'b', 'Zone B+']])
+    end
+
+    it 'leaves the choices alone when the rules are not written' do
+      expect { definition.update!(label: 'Warehouse zone') }.not_to(change { definition.choices.reload.map(&:id) })
+    end
+
+    it 'refuses rules that leave a choice field without choices' do
+      expect(definition.update(validations: { required: true })).to be(false)
+      expect(definition.reload.choices.size).to eq(3)
+    end
+
+    it 'refuses choices on a field of another type' do
+      text = build(:custom_field_definition, validations: { choices: [{ value: 'a' }] })
+
+      expect(text).not_to be_valid
+      expect(text.errors.details[:validations]).to include(a_hash_including(error: :validation_unknown_rule, rules: 'choices'))
+    end
+
+    it 'refuses a choice value too long to store' do
+      expect(build(:custom_field_definition, :choice_field, validations: { choices: [{ value: 'a' * 256 }] })).not_to be_valid
+    end
+
+    # Two saves at once can each add the same choice.
+    it 'removes a second row of a choice the list names once' do
+      definition.choices.create!(value: 'a', label: 'Duplicate', position: 9)
+
+      definition.update!(validations: definition.validation_rules)
+
+      expect(definition.choices.reload.map { |choice| [choice.value, choice.label] }).
+        to eq([['a', 'Zone A'], ['b', 'Zone B'], ['c', 'Zone C']])
+    end
+
+    it 'forgets a list that was assigned and never saved once it is reloaded' do
+      definition.validations = { choices: [{ value: 'z', label: 'Zone Z' }] }
+      definition.reload
+      definition.update!(label: 'Warehouse zone')
+
+      expect(definition.choice_values).to eq(%w[a b c])
+    end
+
+    it 'marks the definition as changed when only a choice changes' do
+      definition.update_column(:updated_at, 1.day.ago)
+
+      definition.update!(validations: definition.validation_rules.merge('choices' => [{ 'value' => 'a', 'label' => 'North' }]))
+
+      expect(definition.reload.updated_at).to be > 1.minute.ago
+    end
+
+    it 'removes the choices with the definition' do
+      definition.destroy!
+
+      expect(Spree::CustomFieldChoice.where(custom_field_definition_id: definition.id)).to be_empty
+    end
+  end
+
+  describe 'translations' do
+    let(:store) { @default_store }
+    let(:definition) { create(:custom_field_definition, :choice_field, store: store) }
+    let(:choice) { definition.choices.find_by(value: 'a') }
+
+    before do
+      store.default_market.update!(supported_locales: 'en,de,fr')
+      store.reload
+      allow(Spree::Current).to receive(:store).and_return(store)
+      definition.upsert_translations('de' => { 'label' => 'Lagerzone' })
+      choice.upsert_translations('de' => { 'label' => 'Zone Nord' })
+    end
+
+    it 'reads the label in the language asked for, falling back to the default' do
+      expect(definition.reload.label).to eq('Zone')
+      expect(Mobility.with_locale(:de) { definition.label }).to eq('Lagerzone')
+      expect(Mobility.with_locale(:fr) { definition.label }).to eq('Zone')
+    end
+
+    it 'reads each choice label in the language asked for, falling back to the default' do
+      labels = ->(locale) { Mobility.with_locale(locale) { definition.reload.choices.map(&:label) } }
+
+      expect(labels.call(:de)).to eq(['Zone Nord', 'Zone B', 'Zone C'])
+      expect(labels.call(:fr)).to eq(['Zone A', 'Zone B', 'Zone C'])
+    end
+
+    it 'shows a chosen value by its translated label' do
+      custom_field = create(:product, store: store).set_custom_field(definition, 'a')
+
+      expect(Mobility.with_locale(:de) { custom_field.reload.display_value }).to eq('Zone Nord')
+      expect(custom_field.reload.display_value).to eq('Zone A')
+    end
+
+    it 'stores a plain label write as the default-language label, whatever the locale' do
+      Mobility.with_locale(:de) { definition.update!(label: 'Warehouse zone') }
+
+      expect(definition.reload[:label]).to eq('Warehouse zone')
+      expect(Mobility.with_locale(:de) { definition.label }).to eq('Lagerzone')
+    end
+
+    it 'keeps the translations of a choice that is relabelled, and drops those of one that is removed' do
+      definition.update!(validations: { choices: [{ value: 'a', label: 'North' }] })
+
+      expect(Mobility.with_locale(:de) { definition.choices.reload.map(&:label) }).to eq(['Zone Nord'])
+      expect(Spree::CustomFieldChoice::Translation.count).to eq(1)
+    end
+
+    it 'searches and filters by the default-language label, whatever the locale' do
+      Mobility.with_locale(:de) do
+        expect(described_class.ransack(label_cont: 'Zon').result).to include(definition)
+        expect(described_class.where(label: 'Zone')).to include(definition)
+      end
+    end
+
+    it 'refuses a translated label too long to store' do
+      [definition, choice].each do |record|
+        expect { record.upsert_translations('de' => { 'label' => 'x' * 256 }) }.to raise_error(ActiveRecord::RecordInvalid)
+      end
+    end
+
+    it 'translates choices alongside their definition' do
+      expect(Spree::Translations.children_of(definition)).to eq(definition.choices.to_a)
+      expect(described_class.translation_write_permission).to eq('write_settings')
+      expect(Spree::CustomFieldChoice.translation_write_permission).to eq('write_settings')
+    end
+
+    it 'finds choices through the store of their definition' do
+      foreign = create(:custom_field_definition, :choice_field, store: create(:store), key: 'foreign_zone')
+
+      expect(Spree::CustomFieldChoice.for_store(store)).to include(choice)
+      expect(Spree::CustomFieldChoice.for_store(store)).not_to include(*foreign.choices)
     end
   end
 

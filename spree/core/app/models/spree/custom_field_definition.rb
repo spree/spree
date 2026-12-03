@@ -4,6 +4,27 @@ module Spree
 
     include Spree::SingleStoreResource
     include Spree::CustomFieldDefinition::SearchCapabilities
+    include Spree::SourceColumnTranslatable
+
+    #
+    # Translations
+    #
+    TRANSLATABLE_FIELDS = %i[label].freeze
+    translates_beside_source(*TRANSLATABLE_FIELDS)
+
+    self::Translation.class_eval do
+      validates :label, length: { maximum: 255 }
+    end
+
+    # Definitions are store settings — see Admin::CustomFieldDefinitionsController.
+    def self.translation_write_permission
+      'write_settings'
+    end
+
+    # A choice field's choices are translated alongside their definition.
+    def self.translatable_children
+      :choices
+    end
 
     #
     # Associations
@@ -104,7 +125,13 @@ module Spree
 
     # @return [Class, nil] the registered custom field class for this type
     def field_type_class
-      self.class.available_types.find { |type| type.name == field_type_class_name }
+      self.class.type_class(field_type_class_name)
+    end
+
+    # @param class_name [String, nil] as the `field_type` and `type` columns store it
+    # @return [Class, nil] the registered custom field class of that name
+    def self.type_class(class_name)
+      available_types.find { |type| type.name == class_name }
     end
 
     #

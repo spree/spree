@@ -169,7 +169,7 @@ module Spree
            Spree::Market, Spree::TaxCategory, Spree::TaxRate,
            Spree::RefundReason, Spree::ReturnReason, Spree::ClaimReason,
            Spree::OrderCancellationReason, Spree::TaxExemptionReason, Spree::Channel,
-           Spree::OrderRoutingRule, Spree::CustomFieldDefinition, Spree::Policy]
+           Spree::OrderRoutingRule, Spree::CustomFieldDefinition, Spree::CustomFieldChoice, Spree::Policy]
         })
 
         # How goods actually get shipped and what that costs. Its own scope

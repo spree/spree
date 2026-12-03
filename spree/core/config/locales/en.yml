@@ -963,6 +963,7 @@ en:
         custom_field_named_twice: was given more than once in this request
         custom_field_not_storefront_writable: is not a custom field you can fill in
         custom_field_not_taken_by_product: is not a field %{item} takes
+        custom_field_not_translatable: "%{label} cannot be translated: only short text, long text and rich text fields are"
         custom_field_regex_mismatch: does not match the required format
         custom_field_resource_not_storefront_writable: is available only for order, customer and line item fields
         custom_field_single_choice_only: allows only one choice

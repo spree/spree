@@ -12573,6 +12573,138 @@ paths:
                         storefront_writable:
                           type: boolean
                           example: false
+  "/api/v3/admin/custom_field_definitions/{custom_field_definition_id}/translations":
+    get:
+      summary: List custom field definition translations
+      operationId: custom_field_definitions_translations_list
+      tags:
+      - Custom Fields
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Returns the translation matrix for the definition: its label in the default locale and in every supported locale. A `choice` field lists each choice under `children`, as a `custom_field_choice` with a label of its own. Write translations with the batch endpoint, one entry per `resource_type` and `resource_id` returned here. A custom field's value is translated with the record it is on: read it from that record's translations, where text fields shoppers see are listed under `children` as `custom_field`.
+
+        **Required scope:** `read_settings` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          // The label in every locale. A choice field lists its choices under `children`.
+          const translations = await client.customFieldDefinitions.translations.get('cfdef_UkLWZg9DAJ')
+
+          // Save a translation of the label and of one choice in a single request.
+          await client.translations.batch([
+            {
+              resource_type: 'custom_field_definition',
+              resource_id: translations.resource_id,
+              values: { de: { label: 'Lagerzone' } },
+            },
+            {
+              resource_type: 'custom_field_choice',
+              resource_id: 'cfchoice_UkLWZg9DAJ',
+              values: { de: { label: 'Zone Nord' } },
+            },
+          ])
+      - lang: bash
+        label: Spree CLI
+        source: spree api get /custom_field_definitions/{custom_field_definition_id}/translations
+      x-spree-sdk-call: client.customFieldDefinitions.translations.get
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: custom_field_definition_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: translations found
+          content:
+            application/json:
+              example:
+                data:
+                  resource_id: cfdef_UkLWZg9DAJ
+                  resource_type: custom_field_definition
+                  translations:
+                    de:
+                      label: Lagerzone
+                      translated_field_count: 1
+                    fr:
+                      label:
+                      translated_field_count: 0
+                  fields:
+                  - key: label
+                    type: string
+                    source: Zone
+                  default_locale: en
+                  supported_locales:
+                  - de
+                  - en
+                  - fr
+                  children:
+                  - resource_id: cfchoice_UkLWZg9DAJ
+                    resource_type: custom_field_choice
+                    translations:
+                      de:
+                        label: Zone Nord
+                        translated_field_count: 1
+                      fr:
+                        label:
+                        translated_field_count: 0
+                    fields:
+                    - key: label
+                      type: string
+                      source: Zone A
+                  - resource_id: cfchoice_gbHJdmfrXB
+                    resource_type: custom_field_choice
+                    translations:
+                      de:
+                        label:
+                        translated_field_count: 0
+                      fr:
+                        label:
+                        translated_field_count: 0
+                    fields:
+                    - key: label
+                      type: string
+                      source: Zone B
+                  - resource_id: cfchoice_EfhxLZ9ck8
+                    resource_type: custom_field_choice
+                    translations:
+                      de:
+                        label:
+                        translated_field_count: 0
+                      fr:
+                        label:
+                        translated_field_count: 0
+                    fields:
+                    - key: label
+                      type: string
+                      source: Zone C
+              schema:
+                type: object
+                properties:
+                  data:
+                    "$ref": "#/components/schemas/ResourceTranslations"
+                required:
+                - data
   "/api/v3/admin/custom_field_definitions":
     get:
       summary: List custom field definitions
@@ -55517,6 +55649,21 @@ paths:
                   - key: about
                     type: html
                   readable: false
+                - resource_type: custom_field_definition
+                  fields:
+                  - key: label
+                    type: string
+                  readable: true
+                - resource_type: custom_field_choice
+                  fields:
+                  - key: label
+                    type: string
+                  readable: false
+                - resource_type: custom_field
+                  fields:
+                  - key: value
+                    type: string
+                  readable: false
               schema:
                 type: object
                 properties:
@@ -66328,6 +66475,11 @@ components:
                 type: string
                 nullable: true
                 example: Espresso Machine
+              label:
+                type: string
+                example: Care instructions
+                description: 'What to call the row, where the record names it: a custom
+                  field''s value carries its field''s label'
             required:
             - key
             - type
@@ -66346,8 +66498,9 @@ components:
           description: Absent on nested `children`
         children:
           type: array
-          description: Nested translatable records, such as the option values of an
-            option type
+          description: 'Records translated with this one: the option values of an
+            option type, the choices of a custom field definition, and the text custom
+            fields shoppers see on the record'
           items:
             "$ref": "#/components/schemas/ResourceTranslations"
       required:

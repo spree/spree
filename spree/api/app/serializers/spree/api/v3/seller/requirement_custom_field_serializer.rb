@@ -26,8 +26,9 @@ module Spree
             pair[:definition].field_type
           end
 
+          # The default-language value, the one the seller's own write sets.
           attribute :value do |pair|
-            pair[:custom_field]&.serialize_value
+            pair[:custom_field]&.in_source_language(&:serialize_value)
           end
         end
       end

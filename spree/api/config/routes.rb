@@ -209,7 +209,7 @@ Spree::Core::Engine.add_routes do
         end
 
         # Definitions are per resource type, not per instance.
-        resources :custom_field_definitions do
+        resources :custom_field_definitions, concerns: [:translatable] do
           collection do
             # What a definition can be attached to, from the registry.
             get :resource_types

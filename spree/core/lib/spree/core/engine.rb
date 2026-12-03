@@ -488,7 +488,10 @@ module Spree
           Spree::Category,
           Spree::Store,
           Spree::Policy,
-          Spree::Seller
+          Spree::Seller,
+          Spree::CustomFieldDefinition,
+          Spree::CustomFieldChoice,
+          Spree::CustomField
         ]
 
         # Resources that expose tags via `acts_as_taggable_on :tags`. The

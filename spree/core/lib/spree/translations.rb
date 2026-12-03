@@ -20,13 +20,48 @@ module Spree
       end
     end
 
+    # A field carries a `label` when its record names it (a custom field's
+    # value is named by its definition), for an editor to show beside the row.
+    #
     # @return [Array<Hash>] [{ "key" => "name", "type" => "string", "source" => "Espresso Machine" }, ...]
     def fields_for(record)
       Mobility.with_locale(default_locale(record)) do
+        label = record.try(:translation_label)
         field_keys(record).map do |field|
-          { 'key' => field, 'type' => field_type(record.class, field), 'source' => record.public_send(field) }
+          described = { 'key' => field, 'type' => field_type(record.class, field), 'source' => record.public_send(field) }
+          label ? described.merge('label' => label) : described
         end
       end
+    end
+
+    # Associations whose records are translated alongside a record of this
+    # class: the children it declares (an option type's values), and the text
+    # custom fields shoppers see on it.
+    #
+    # @param klass [Class] a translatable model
+    # @return [Array<Symbol>]
+    def child_associations(klass)
+      children = Array(klass.try(:translatable_children))
+      children << :translatable_custom_fields if klass.reflect_on_association(:translatable_custom_fields)
+      children
+    end
+
+    # What to eager-load so a record's children, and theirs, are read without
+    # a query per row.
+    #
+    # @param klass [Class] a translatable model
+    # @return [Hash{Symbol => Object}] for `includes`
+    def child_includes(klass)
+      child_associations(klass).to_h do |association|
+        nested = child_includes(klass.reflect_on_association(association).klass)
+        [association, nested.any? ? [:translations, nested] : :translations]
+      end
+    end
+
+    # @param record [#translatable_store] a translatable record
+    # @return [Array<ActiveRecord::Base>] the records translated alongside it
+    def children_of(record)
+      child_associations(record.class).flat_map { |association| record.public_send(association).to_a }
     end
 
     # Per-locale coverage for a whole resource type: how many of each record's
@@ -110,7 +145,8 @@ module Spree
     def public_resource_type(klass)
       return 'category' if klass <= Spree::Category
 
-      resource_type(klass)
+      # A typed custom field (`Spree::CustomFields::LongText`) is registered, and named, as its base class.
+      resource_type(klass.base_class)
     end
 
     # Inverse of +public_resource_type+: maps a public token to its

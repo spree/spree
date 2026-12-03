@@ -32,7 +32,7 @@ module Spree
           end
 
           attribute :label do |join|
-            join.custom_field_definition.label
+            join.custom_field_definition.in_source_language(&:label)
           end
 
           attribute :field_type do |join|

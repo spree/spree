@@ -19,6 +19,12 @@ module Spree
           attributes :storefront_visible, :storefront_writable, :searchable, :sortable, :collection_condition, :filter_key,
                      created_at: :iso8601, updated_at: :iso8601
 
+          # The default-language label, the one an update writes. Translations
+          # are read from the definition's translations.
+          attribute :label do |definition|
+            definition.in_source_language(&:label)
+          end
+
           one :validations, source: proc { self }, resource: proc { Spree.api.admin_custom_field_validations_serializer }
         end
       end
