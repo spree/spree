@@ -909,7 +909,8 @@
         "gift_card": {
           "label": "Thẻ quà tặng",
           "switch": "Sản phẩm này là thẻ quà tặng",
-          "help": "Mỗi biến thể là một mệnh giá có giá bằng giá trị của thẻ. Đơn hàng đã thanh toán sẽ gửi email một thẻ cho mỗi đơn vị đến người nhận. Tồn kho, thuế, khuyến mãi và vận chuyển không áp dụng."
+          "help": "Mỗi biến thể là một mệnh giá có giá bằng giá trị của thẻ. Đơn hàng đã thanh toán sẽ gửi email một thẻ cho mỗi đơn vị đến người nhận. Tồn kho, thuế, khuyến mãi và vận chuyển không áp dụng.",
+          "locked": "Sản phẩm này đã được đặt mua nên không thể chuyển thành thẻ quà tặng hoặc ngược lại."
         },
         "make_active_at": {
           "label": "Hãy hoạt động tại"

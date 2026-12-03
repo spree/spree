@@ -1,6 +1,7 @@
 import { expect, type Page, test } from '@playwright/test'
 import {
   addListFilter,
+  adminRequest,
   deleteSeededRecords,
   gotoIndex,
   login,
@@ -68,6 +69,54 @@ test.describe('gift card products', () => {
     await expect(page.getByRole('button', { name: /^save$/i })).toBeDisabled({ timeout: 15_000 })
     await page.reload()
     await expect(page.getByLabel(/gift card validity/i)).toHaveValue('', { timeout: 15_000 })
+  })
+
+  test('a product that has been ordered can no longer change to a gift card', async ({ page }) => {
+    const session = await login(page)
+    const stamp = Date.now()
+    const sku = `E2E-ORDERED-${stamp}`
+    const locations = await adminRequest<{ data: { id: string }[] }>(
+      page,
+      session,
+      'get',
+      '/stock_locations',
+    )
+    // A draft order only takes products its channel sells.
+    const channels = await adminRequest<{ data: { id: string; default: boolean }[] }>(
+      page,
+      session,
+      'get',
+      '/channels',
+    )
+    const product = await seedRecord(page, session, '/products', {
+      name: `E2E Ordered Product ${stamp}`,
+      status: 'active',
+      prices: [{ amount: '25.00', currency: 'USD' }],
+      publications: [{ channel_id: channels.data.find((channel) => channel.default)?.id }],
+      variants: [
+        {
+          options: [],
+          sku,
+          track_inventory: true,
+          stock_levels: [{ stock_location_id: locations.data[0].id, count_on_hand: 10 }],
+        },
+      ],
+    })
+    const variants = await adminRequest<{ data: { id: string }[] }>(
+      page,
+      session,
+      'get',
+      `/variants?q[sku_eq]=${sku}`,
+    )
+    await seedRecord(page, session, '/orders', {
+      email: `e2e-ordered-${stamp}@example.com`,
+      items: [{ variant_id: variants.data[0].id, quantity: 1 }],
+    })
+
+    await page.goto(`/${session.store_id}/products/${product.id}`)
+
+    await expect(giftCardSwitch(page)).toBeDisabled({ timeout: 15_000 })
+    await expect(page.getByText(/has been ordered, so it can't be switched/i)).toBeVisible()
   })
 
   test('the products list filters to gift cards', async ({ page }) => {

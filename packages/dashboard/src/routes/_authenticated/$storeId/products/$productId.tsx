@@ -377,7 +377,7 @@ function ProductForm({ product }: { product: Product }) {
               />
               <MarketAvailabilityCard form={form} />
               <CategorizationCard form={form} />
-              <GiftCardCard form={form} />
+              <GiftCardCard form={form} locked={!!product.sold} />
               <TaxCard form={form} />
               <SEOCard form={form} product={product} />
               <Slot name="product.form_sidebar" context={{ product, mode: 'edit' }} />

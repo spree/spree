@@ -68820,6 +68820,9 @@ components:
         delivery_profile_id:
           type: string
           nullable: true
+        sold:
+          type: boolean
+          description: Whether any order has bought the product. Sent only with `expand=sold`.
         market_availability:
           type: string
           enum:
@@ -78798,6 +78801,9 @@ components:
         delivery_profile_id:
           type: string
           nullable: true
+        sold:
+          type: boolean
+          description: Whether any order has bought the product. Sent only with `expand=sold`.
         market_availability:
           type: string
           enum:

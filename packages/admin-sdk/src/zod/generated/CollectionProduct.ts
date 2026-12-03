@@ -59,6 +59,7 @@ export const CollectionProductSchema = z.object({
   created_at: z.string(),
   updated_at: z.string(),
   delivery_profile_id: z.string().nullable(),
+  sold: z.boolean().optional(),
   market_availability: z.string(),
   market_ids: z.array(z.string()),
   submission: ProductSubmissionSchema.nullable().optional(),

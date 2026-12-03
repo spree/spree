@@ -73,6 +73,18 @@ describe Spree::Product, type: :model do
       expect(variant.reload.track_inventory).to be(false)
     end
 
+    describe '#sold?' do
+      let(:product) { create(:product, store: store) }
+
+      it 'is false until an order holds one of its variants' do
+        expect(product).not_to be_sold
+
+        create(:line_item, product: product)
+
+        expect(product).to be_sold
+      end
+    end
+
     it 'cannot be switched once the product has been ordered' do
       product = create(:product, store: store)
       create(:line_item, product: product)

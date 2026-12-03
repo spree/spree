@@ -909,7 +909,8 @@
         "gift_card": {
           "label": "Geschenkkarte",
           "switch": "Dieses Produkt ist eine Geschenkkarte",
-          "help": "Jede Variante ist ein Nennwert, dessen Preis dem Kartenwert entspricht. Eine bezahlte Bestellung sendet pro Einheit eine Karte per E-Mail an den Empfänger. Bestand, Steuern, Aktionen und Versand gelten nicht."
+          "help": "Jede Variante ist ein Nennwert, dessen Preis dem Kartenwert entspricht. Eine bezahlte Bestellung sendet pro Einheit eine Karte per E-Mail an den Empfänger. Bestand, Steuern, Aktionen und Versand gelten nicht.",
+          "locked": "Dieses Produkt wurde bereits bestellt und kann daher nicht mehr in eine Geschenkkarte umgewandelt oder davon zurückgestellt werden."
         },
         "make_active_at": {
           "label": "Aktiv schalten am"

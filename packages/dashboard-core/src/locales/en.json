@@ -911,7 +911,8 @@
         "gift_card": {
           "label": "Gift card",
           "switch": "This product is a gift card",
-          "help": "Each variant is a denomination priced at its face value. A paid order emails one card per unit to the recipient. Stock, tax, promotions and shipping don't apply."
+          "help": "Each variant is a denomination priced at its face value. A paid order emails one card per unit to the recipient. Stock, tax, promotions and shipping don't apply.",
+          "locked": "This product has been ordered, so it can't be switched to or from a gift card."
         },
         "make_active_at": {
           "label": "Make active at"

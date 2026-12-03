@@ -934,7 +934,8 @@
         "gift_card": {
           "label": "Tarjeta regalo",
           "switch": "Este producto es una tarjeta regalo",
-          "help": "Cada variante es una denominación con un precio igual a su valor nominal. Un pedido pagado envía por correo una tarjeta por unidad al destinatario. No se aplican stock, impuestos, promociones ni envío."
+          "help": "Cada variante es una denominación con un precio igual a su valor nominal. Un pedido pagado envía por correo una tarjeta por unidad al destinatario. No se aplican stock, impuestos, promociones ni envío.",
+          "locked": "Este producto ya se ha pedido, así que no se puede convertir en tarjeta regalo ni dejar de serlo."
         },
         "make_active_at": {
           "label": "Activar el"

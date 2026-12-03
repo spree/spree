@@ -909,7 +909,8 @@
         "gift_card": {
           "label": "Carte cadeau",
           "switch": "Ce produit est une carte cadeau",
-          "help": "Chaque variante est une valeur faciale dont le prix correspond au montant de la carte. Une commande payée envoie par e-mail une carte par unité au destinataire. Le stock, les taxes, les promotions et la livraison ne s'appliquent pas."
+          "help": "Chaque variante est une valeur faciale dont le prix correspond au montant de la carte. Une commande payée envoie par e-mail une carte par unité au destinataire. Le stock, les taxes, les promotions et la livraison ne s'appliquent pas.",
+          "locked": "Ce produit a déjà été commandé : il ne peut plus devenir une carte cadeau ni cesser de l'être."
         },
         "make_active_at": {
           "label": "Activer le"

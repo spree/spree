@@ -1457,9 +1457,11 @@ export function MarketAvailabilityCard({ form }: FormCardProps) {
  * Sells the product as a gift card: each variant is a denomination priced at
  * its face value. The API switches off stock, tax and promotions and moves
  * the product to digital delivery; the inventory and tax cards hide while it
- * is on. Operator-only, so the seller panel never renders it.
+ * is on. Operator-only, so the seller panel never renders it. `locked` once
+ * the product has sold: the API refuses the switch then, so the form says so
+ * up front.
  */
-export function GiftCardCard({ form }: FormCardProps) {
+export function GiftCardCard({ form, locked = false }: FormCardProps & { locked?: boolean }) {
   const { t } = useTranslation()
   return (
     <Card>
@@ -1483,12 +1485,17 @@ export function GiftCardCard({ form }: FormCardProps) {
                   id="product-gift-card"
                   checked={!!field.value}
                   onCheckedChange={field.onChange}
+                  disabled={locked}
                 />
               )}
             />
           </div>
           <span className="text-muted-foreground text-xs">
-            {t('admin.fields.product.gift_card.help')}
+            {t(
+              locked
+                ? 'admin.fields.product.gift_card.locked'
+                : 'admin.fields.product.gift_card.help',
+            )}
           </span>
         </Field>
       </CardContent>

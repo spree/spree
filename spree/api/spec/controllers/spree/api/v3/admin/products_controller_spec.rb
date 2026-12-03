@@ -417,6 +417,16 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
         expect(response).to have_http_status(:ok)
         expect(json_response).to have_key('variants')
       end
+
+      it 'says whether the product has sold only when asked' do
+        create(:line_item, product: product)
+
+        get :show, params: { id: product.prefixed_id }, as: :json
+        expect(json_response).not_to have_key('sold')
+
+        get :show, params: { id: product.prefixed_id, expand: 'sold' }, as: :json
+        expect(json_response['sold']).to be(true)
+      end
     end
 
     context 'with non-existent product' do

@@ -1053,6 +1053,14 @@ module Spree
         map(&:definition_for_product)
     end
 
+    # Whether any order has bought one of its variants, deleted ones included.
+    # A sold product can no longer be switched to or from a gift card.
+    #
+    # @return [Boolean]
+    def sold?
+      Spree::LineItem.where(variant_id: Spree::Variant.with_deleted.where(product_id: id)).where.not(order_id: nil).exists?
+    end
+
     private
 
     # Determines which variant should be used for displaying media.
@@ -1166,8 +1174,7 @@ module Spree
     end
 
     def gift_card_fixed_once_sold
-      sold = Spree::LineItem.where(variant_id: Spree::Variant.with_deleted.where(product_id: id)).where.not(order_id: nil)
-      errors.add(:gift_card, :already_sold) if sold.exists?
+      errors.add(:gift_card, :already_sold) if sold?
     end
 
     def delivery_profile_must_belong_to_store
