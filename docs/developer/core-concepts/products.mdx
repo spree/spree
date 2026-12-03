@@ -1,13 +1,13 @@
 ---
 title: Products
-description: How Spree models products, variants, option types, images, prices, and categories — the building blocks of every catalog and storefront.
+description: How Spree models products, variants, option types, images, prices, categories and brands — the building blocks of every catalog and storefront.
 ---
 
 ## Overview
 
 A product is the listing a customer browses. A **variant** is the thing they actually buy.
 
-That split runs through everything on this page. The product holds what's shared — name, description, images, which categories it's filed under. Each variant holds what differs — its SKU, its price, its stock. A T-shirt is one product; small navy is a variant.
+That split runs through everything on this page. The product holds what's shared — name, description, images, its brand, which categories it's filed under. Each variant holds what differs — its SKU, its price, its stock. A T-shirt is one product; small navy is a variant.
 
 **Every product has at least one variant**, even when there's nothing to choose. A book with no size or colour still has a single variant carrying its SKU, price and stock; you just never render a picker.
 
@@ -21,6 +21,7 @@ erDiagram
     Product }o--o{ OptionType : "varies by"
     Product }o--o{ Category : "filed under"
     Product }o--o{ Collection : "grouped into"
+    Product }o--o| Brand : "made by"
     Product ||--o{ Media : "images and video"
     Product }o--|| DeliveryProfile : "ships by"
     Variant ||--o{ Price : "one per currency"
@@ -81,6 +82,7 @@ erDiagram
 | `variant_count` | How many variants it has | No |
 | `thumbnail_url` | First image — always returned, no expand needed | No |
 | `tags` | Tags, for filtering | No |
+| `brand_id` | The product's [brand](#brands), or `null`. Pass `expand=brand` for its name and slug | No |
 
 The Admin API adds the operational fields on top: `product_type_id`, `delivery_profile_id`, `tax_category_id`, `seller_id`, `metadata`, `created_at` / `updated_at` / `deleted_at`.
 
@@ -938,7 +940,7 @@ There are two ways to group products, and they answer different questions.
 | Membership | You assign it | Hand-picked, matched by rules, or both |
 | Typical use | Site navigation | Merchandising and campaigns |
 
-A brand is usually best modelled as one or the other rather than as a separate concept — a category if you want it in the navigation tree, a collection if it's a landing page.
+Who made a product is neither: it is its [brand](#brands).
 
 <CodeGroup>
 
@@ -1113,6 +1115,53 @@ In Ruby, `Spree::Channel#publish_records` and `#unpublish_records` publish produ
 store.channels.active.publish_records(Spree::Category, category_ids, published_at: 1.week.from_now)
 pos_channel.unpublish_records(Spree::Collection, collection_ids)
 ```
+
+## Brands
+
+A brand is the manufacturer or label of a product: Nike, Bosch. A product has at most one brand, and a product without one is normal. Brands belong to the store, have a `name` and a `slug`, and are managed through the Admin API.
+
+A storefront reads them through the Store API: list the store's brands, get one by ID or slug, read a product's `brand_id`, expand `brand` on a product, and filter products by brand with `brand_id_eq` or `brand_id_in`.
+
+<CodeGroup>
+
+```typescript Store SDK
+// Products of one brand, each with its brand
+const { data: products } = await client.products.list({
+  brand_id_eq: 'brand_k5nR8xLq',
+  expand: ['brand'],
+})
+```
+
+```typescript Admin SDK
+const brand = await adminClient.brands.create({ name: 'Bosch' })
+
+await adminClient.products.update('prod_86Rf07xd4z', {
+  brand_id: brand.id,
+})
+```
+
+```bash cURL
+# List brands
+curl 'https://api.mystore.com/api/v3/store/brands' \
+  -H 'X-Spree-API-Key: pk_xxx'
+
+# Get a brand by slug
+curl 'https://api.mystore.com/api/v3/store/brands/bosch' \
+  -H 'X-Spree-API-Key: pk_xxx'
+
+# Products of one brand, each with its brand
+curl 'https://api.mystore.com/api/v3/store/products?q[brand_id_eq]=brand_k5nR8xLq&expand=brand' \
+  -H 'X-Spree-API-Key: pk_xxx'
+```
+
+</CodeGroup>
+
+- The Store API lists every brand of the store, including one whose products are all hidden on the channel.
+- A brand's old slug keeps working after a rename. The response carries the current `slug`, so a storefront can compare and redirect.
+- A product can only take a brand of its own store. Deleting a brand keeps its products and clears their `brand_id`.
+- A seller on a marketplace can set the brand of their own products, picking from the marketplace's brands. Only staff create and edit brands, with the `read_brands` and `write_brands` permissions.
+- The Google Merchant Center feed fills `g:brand` from the product's brand. A product without one falls back to its `brand` custom field.
+- Brands send `brand.created`, `brand.updated` and `brand.deleted` [events](/api-reference/webhooks-events#brand-events).
 
 ## Publications and Sales Channels
 

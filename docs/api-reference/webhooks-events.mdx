@@ -384,6 +384,7 @@ Product event payloads include pricing, stock status, and availability flags. Va
   "default_variant_id": "variant_k5nR8xLq",
   "buy_box_variant_id": null,
   "seller_id": null,
+  "brand_id": "brand_3Kd8sPq1",
   "thumbnail_url": "https://cdn.example.com/images/tote-bag.jpg",
   "purchasable": true,
   "in_stock": true,
@@ -405,6 +406,20 @@ Product event payloads include pricing, stock status, and availability flags. Va
   },
   "original_price": null,
   "available_on": "2025-01-01T00:00:00Z"
+}
+```
+
+## Brand Events
+
+Events: `brand.created`, `brand.updated`, `brand.deleted`
+
+A brand is who made a product. Products name theirs in `brand_id`.
+
+```json
+{
+  "id": "brand_3Kd8sPq1",
+  "name": "Bosch",
+  "slug": "bosch"
 }
 ```
 

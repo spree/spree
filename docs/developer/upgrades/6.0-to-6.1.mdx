@@ -57,6 +57,47 @@ The step never runs the ERB in your file. If the file uses ERB, or its `producti
 
 To keep a job out, leave its entry in the `production:` section as a comment: the step counts a job mentioned there as scheduled. A job that only another section runs, such as `staging:`, is still missing from production. You can run the step on its own with `spree task install:recurring_jobs` (`bin/rails spree:install:recurring_jobs` without the CLI), and `DRY_RUN=1` lists what is missing without changing anything.
 
+## Brands are part of core
+
+Spree 6.1 ships brands: `Spree::Brand`, one optional brand per product through `product.brand_id`, the Admin API `/api/v3/admin/brands`, the Store API `/api/v3/store/brands`, and `brand_id` with `expand=brand` on products. Spree 6.0 had left brands to applications, and the [tutorial](/developer/tutorial/model-and-api) built them as an example. An application that followed it has brands of its own under the same names, and must hand them over to Spree.
+
+### If your application has no brands
+
+Nothing to do. The migration creates the `spree_brands` table and the `spree_products.brand_id` column.
+
+### If your application built brands from the tutorial
+
+The migration keeps your table, column and data. It adds what Spree needs and changes nothing else:
+
+- `spree_brands` keeps its rows and gains any of `name`, `slug`, `metadata`, `created_at` and `updated_at` it lacks, and a unique index on `store_id` and `slug`.
+- Columns Spree does not use, such as the tutorial's `active`, stay with their values. A required one without a default becomes optional, so brands created by Spree can be saved.
+- `spree_products.brand_id` becomes optional: a product may have no brand. Its values, and any foreign key on it, stay.
+- Spree's brands are not soft-deleted. If your table has a `deleted_at` column, brands you deleted come back: delete those rows before or after migrating.
+- A table without `store_id`, as the Spree 5 tutorial built it, gets one. On an installation with a single store every brand goes to that store. With several stores the migration stops before changing anything and asks you to fill in `store_id` yourself; do that, then migrate again.
+
+Then remove your copy of what Spree now ships. Your files load before Spree's, so a leftover file replaces Spree's own, and the application logs `[Spree WARNING] ... replaces Spree's own ...` at boot until it is gone.
+
+1. Delete the model, `app/models/spree/brand.rb`.
+2. Delete the API controllers and serializers: `app/controllers/spree/api/v3/store/brands_controller.rb`, `app/controllers/spree/api/v3/admin/brands_controller.rb`, `app/serializers/spree/api/v3/brand_serializer.rb` and `app/serializers/spree/api/v3/admin/brand_serializer.rb`.
+3. Remove the two `resources :brands` lines from the `Spree::Core::Engine.add_routes` block in `config/routes.rb`. They are drawn before Spree's and would keep sending brand requests to the controllers you deleted.
+4. Remove `belongs_to :brand` from your product decorator, `attribute(:brand_id)` and `has_one :brand` from your product serializer decorators, `brand_id` from your Ransack allowlist and `Spree::Product.additional_permitted_attributes`. Spree declares all of them.
+5. Remove `register_scope(:brands, ...)` from `config/initializers/spree.rb` and the brands permission labels from `config/locales/spree_brands.en.yml`. Spree registers the `read_brands` and `write_brands` scopes, so API keys that already hold them keep working.
+6. Delete `spec/factories/spree/brand_factory.rb`. Spree's testing support defines a `:brand` factory, and FactoryBot refuses a second one. Delete or adapt the brand controller specs the generator wrote.
+
+Keep anything your brands do beyond Spree's, such as a logo, a description or an `active` flag, in a decorator on `Spree::Brand` and its serializers.
+
+### What changes in the API
+
+Brand responses come from Spree's serializers. The Store API returns `id`, `name` and `slug`; the Admin API adds `metadata`, `created_at` and `updated_at`. A field your serializer added, such as `active`, is no longer returned unless you add it back in a decorator. The Store API lists every brand of the store, alphabetically, and finds one by prefixed ID, slug or a slug it used before.
+
+A Spree 5 brand without a slug cannot be saved until it has one. Give each one a slug from its name:
+
+```ruby
+Spree::Brand.where(slug: [nil, '']).find_each(&:save!)
+```
+
+The Google Merchant Center feed now reads `g:brand` from the product's brand, and from a custom field with the key `brand` only on products without one.
+
 ## Behavior changes
 
 ### Categories and collections are published per channel
