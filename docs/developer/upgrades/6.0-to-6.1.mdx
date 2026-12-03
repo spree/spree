@@ -127,3 +127,7 @@ What a merchant may notice:
 - Barcodes that hold GTINs now appear in the feed, with nothing to configure.
 - A barcode or `gtin` field that is not a valid GTIN is no longer sent. The feed tries the next source, or sends no GTIN.
 - A product with several variants in the feed no longer copies its product-level `gtin` custom field onto every variant, since Google refuses one GTIN on several variants. Those variants are sent without a GTIN until each variant's barcode is filled in.
+
+### Prefixed ID prefixes are lowercase letters only
+
+`has_prefix_id` now raises an `ArgumentError` at load time for a prefix with an underscore or a digit, such as `has_prefix_id :size_guide`. A prefixed ID is read up to its first underscore, so with an underscore the model's IDs could never be looked up, and with a digit they were not recognised when sent as a reference such as `size_guide_id`. Change the prefix to letters only (`has_prefix_id :sizeguide`). The model's IDs change with it, so update any that clients have stored.
