@@ -35,10 +35,19 @@ module Spree
     preference :receipt_number_format, :string, default: 'REC-{year}-{number}'
     preference :credit_note_number_format, :string, default: 'CN-{year}-{number}'
     preference :consumer_document, :string, default: 'receipt'
-    exposes_preferences :invoice_number_format, :receipt_number_format, :credit_note_number_format, :consumer_document
+    # What an invoice is called at its head ("VAT invoice", "Tax invoice"),
+    # where the country or the merchant wants more than "Invoice".
+    preference :invoice_title, :string, default: nil, nullable: true
+    # Printed at the foot of every document: bank details, payment terms,
+    # the registry that holds the company.
+    preference :invoice_footer, :text, default: nil, nullable: true
+    exposes_preferences :invoice_number_format, :receipt_number_format, :credit_note_number_format, :consumer_document,
+                        :invoice_title, :invoice_footer
 
     validates :name, presence: true
     validates :consumer_document, inclusion: { in: CONSUMER_DOCUMENTS }
+    validates :invoice_title, length: { maximum: 60 }
+    validates :invoice_footer, length: { maximum: 1000 }
     validate :number_formats_hold_the_number
     validate :default_stays_set, on: :update
 

@@ -58,6 +58,7 @@ RSpec.describe 'Admin Business Entities API', type: :request, swagger_doc: 'api-
           {
             name: 'Northwind France SAS', registration_number: '552 100 554 RCS Paris',
             invoice_number_format: 'FA-{year}-{month}-{number}', consumer_document: 'invoice',
+            invoice_title: 'Facture', invoice_footer: 'IBAN FR76 3000 6000 0112 3456 7890 189',
             address: { address1: '12 rue de la Paix', city: 'Paris', postal_code: '75002', country_code: 'FR' },
             tax_identifiers: [{ kind: 'eu_vat', value: 'FR40303265045' }]
           }
@@ -69,7 +70,7 @@ RSpec.describe 'Admin Business Entities API', type: :request, swagger_doc: 'api-
           data = JSON.parse(response.body)
           expect(data).to include(
             'name' => 'Northwind France SAS', 'default' => false, 'invoice_number_format' => 'FA-{year}-{month}-{number}',
-            'consumer_document' => 'invoice'
+            'consumer_document' => 'invoice', 'invoice_title' => 'Facture'
           )
           expect(data['tax_identifiers']).to contain_exactly(include('kind' => 'eu_vat', 'value' => 'FR40303265045'))
           expect(data['address']).to include('city' => 'Paris', 'country_code' => 'FR')

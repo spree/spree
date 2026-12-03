@@ -1188,16 +1188,30 @@ en:
         reasons:
           customer_exempt: The buyer is exempt from tax.
           export: Export of goods, exempt from VAT.
-          gift_card: Gift cards are not subject to VAT when sold. VAT is charged on what they are spent on.
+          gift_card: Gift cards are not taxed when sold. Tax is charged on what they are spent on.
           intra_community_supply: Intra-Community supply of goods, exempt from VAT.
           not_subject_to_tax: Not subject to tax.
           product_exempt: Exempt from tax.
           reverse_charge: 'Reverse charge: the buyer accounts for the VAT.'
+        reasons_eu:
+          customer_exempt: The buyer is exempt from VAT.
+          export: Exempt export of goods outside the EU (Article 146 of Directive 2006/112/EC).
+          gift_card: Multi-purpose voucher, not subject to VAT when sold (Article 30b of Directive 2006/112/EC). VAT is charged on what it is spent on.
+          intra_community_supply: Exempt intra-Community supply of goods (Article 138 of Directive 2006/112/EC).
+          not_subject_to_tax: Not subject to VAT.
+          product_exempt: Exempt from VAT.
+          reverse_charge: 'Reverse charge: the buyer accounts for the VAT (Article 196 of Directive 2006/112/EC).'
         registration_number: Registration number
         seller: Seller
         supplied_on: Date of supply
         tax: Tax
         tax_id: Tax number
+        tax_id_kinds:
+          au_abn: ABN
+          ch_vat: VAT number
+          eu_vat: VAT ID
+          gb_vat: VAT registration number
+          us_ein: EIN
         tax_rate: Tax rate
         total: Total
         unit_price: Unit price

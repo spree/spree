@@ -9,6 +9,8 @@ module Spree
       # it is spent, so its sale carries no tax line to give a reason.
       NOTED_REASONS = %w[reverse_charge intra_community_supply export customer_exempt product_exempt
                          not_subject_to_tax gift_card].freeze
+      # The image formats a PDF can embed.
+      LOGO_TYPES = %w[image/png image/jpeg].freeze
 
       # @param order [Spree::Order]
       # @param issuer [Spree::BusinessEntity]
@@ -37,13 +39,17 @@ module Spree
           lines = kind == 'credit_note' ? credit_lines(original_rows) : sale_lines
           summary = tax_rows(lines)
 
+          notes = summary.map(&:reason).uniq & NOTED_REASONS
+
           Document.new(
-            kind: kind, number: number, issued_on: issued_on, supplied_on: Spree::Invoice.store_date(order.store, order.completed_at),
+            kind: kind, title: title, number: number, issued_on: issued_on,
+            supplied_on: Spree::Invoice.store_date(order.store, order.completed_at),
             currency: order.currency, locale: locale.to_s, order_number: order.number,
             original_number: original&.number, issuer: issuer_party, buyer: buyer_party,
             lines: lines, tax_summary: summary,
             net_total: summary.sum(0.to_d, &:net), tax_total: summary.sum(0.to_d, &:tax), total: summary.sum(0.to_d, &:total),
-            notes: summary.map(&:reason).uniq & NOTED_REASONS
+            notes: notes, note_texts: notes.map { |reason| note_text(reason) },
+            footer: issuer.try(:invoice_footer).presence, logo: logo
           )
         end
       end
@@ -134,6 +140,30 @@ module Spree
         end
       end
 
+      # The issuer's own name for an invoice; receipts and credit notes keep theirs.
+      def title
+        issuer.try(:invoice_title).presence if kind == 'invoice'
+      end
+
+      # An issuer registered for EU VAT cites the article of the VAT
+      # Directive behind the exemption, as Article 226 asks.
+      def note_text(reason)
+        scope = 'spree.invoices.pdf.reasons'
+        return I18n.t(reason, scope: scope) unless issuer.tax_identifiers.any? { |identifier| identifier.kind == 'eu_vat' }
+
+        I18n.t(reason, scope: "#{scope}_eu", default: I18n.t(reason, scope: scope))
+      end
+
+      # The store's logo, in a format a PDF can embed.
+      def logo
+        attachment = order.store.logo
+        return unless attachment.attached? && LOGO_TYPES.include?(attachment.blob.content_type)
+
+        attachment.download
+      rescue ActiveStorage::FileNotFoundError
+        nil
+      end
+
       def round(amount)
         Spree::Money::Rounding.to_currency(amount, order.currency)
       end
@@ -145,7 +175,8 @@ module Spree
       def issuer_party
         Document::Party.new(
           name: issuer.name, address_lines: address_lines(issuer.address, skip: issuer.name),
-          tax_ids: issuer.tax_identifiers.map(&:value), registration_number: issuer.registration_number
+          tax_ids: issuer.tax_identifiers.map { |identifier| Document::TaxId.new(kind: identifier.kind, value: identifier.value) },
+          registration_number: issuer.registration_number
         )
       end
 
@@ -154,7 +185,12 @@ module Spree
       def buyer_party
         address = invoice_request&.billing_address || order.bill_address || order.ship_address
         name = invoice_request&.company_name.presence || address&.company.presence || address&.full_name.presence || order.email
-        tax_id = invoice_request&.tax_id.presence || order.tax_identifier&.value
+        # A requested number was typed with no kind; the order's own says its kind.
+        tax_id = if invoice_request&.tax_id.present?
+                   Document::TaxId.new(value: invoice_request.tax_id)
+                 elsif order.tax_identifier
+                   Document::TaxId.new(kind: order.tax_identifier.kind, value: order.tax_identifier.value)
+                 end
 
         Document::Party.new(name: name, address_lines: address_lines(address, skip: name), tax_ids: [tax_id].compact)
       end

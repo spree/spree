@@ -3862,6 +3862,8 @@ paths:
                   receipt_number_format: REC-{year}-{number}
                   credit_note_number_format: CN-{year}-{number}
                   consumer_document: receipt
+                  invoice_title:
+                  invoice_footer:
                   metadata: {}
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
@@ -3874,6 +3876,8 @@ paths:
                   receipt_number_format: REC-{year}-{number}
                   credit_note_number_format: CN-{year}-{number}
                   consumer_document: receipt
+                  invoice_title:
+                  invoice_footer:
                   metadata: {}
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
@@ -3969,6 +3973,8 @@ paths:
                 receipt_number_format: REC-{year}-{number}
                 credit_note_number_format: CN-{year}-{number}
                 consumer_document: invoice
+                invoice_title: Facture
+                invoice_footer: IBAN FR76 3000 6000 0112 3456 7890 189
                 metadata: {}
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
@@ -4096,6 +4102,8 @@ paths:
                 receipt_number_format: REC-{year}-{number}
                 credit_note_number_format: CN-{year}-{number}
                 consumer_document: receipt
+                invoice_title:
+                invoice_footer:
                 metadata: {}
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
@@ -4169,6 +4177,8 @@ paths:
                 receipt_number_format: REC-{year}-{number}
                 credit_note_number_format: CN-{year}-{number}
                 consumer_document: receipt
+                invoice_title:
+                invoice_footer:
                 metadata: {}
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
@@ -69290,6 +69300,12 @@ components:
           - receipt
           - invoice
           - none
+        invoice_title:
+          type: string
+          nullable: true
+        invoice_footer:
+          type: string
+          nullable: true
         metadata:
           type: object
           nullable: true
@@ -69312,6 +69328,8 @@ components:
       - receipt_number_format
       - credit_note_number_format
       - consumer_document
+      - invoice_title
+      - invoice_footer
       - metadata
       - created_at
       - updated_at
@@ -92238,6 +92256,19 @@ components:
             document is issued automatically or without a kind: `receipt`, `invoice`,
             or `none`. Business buyers always get an invoice.'
           example: receipt
+        invoice_title:
+          type: string
+          description: What an invoice is called at its head, up to 60 characters.
+            Blank prints "Invoice".
+          example: VAT invoice
+          nullable: true
+        invoice_footer:
+          type: string
+          description: 'Text printed at the foot of every invoice, receipt and credit
+            note, up to 1000 characters: bank details, payment terms, the registry
+            that holds the company.'
+          example: IBAN DE89 3704 0044 0532 0130 00 · Payment due within 14 days
+          nullable: true
         address:
           allOf:
           - "$ref": "#/components/schemas/BusinessEntityAddressParams"
@@ -92306,6 +92337,19 @@ components:
             document is issued automatically or without a kind: `receipt`, `invoice`,
             or `none`. Business buyers always get an invoice.'
           example: receipt
+        invoice_title:
+          type: string
+          description: What an invoice is called at its head, up to 60 characters.
+            Blank prints "Invoice".
+          example: VAT invoice
+          nullable: true
+        invoice_footer:
+          type: string
+          description: 'Text printed at the foot of every invoice, receipt and credit
+            note, up to 1000 characters: bank details, payment terms, the registry
+            that holds the company.'
+          example: IBAN DE89 3704 0044 0532 0130 00 · Payment due within 14 days
+          nullable: true
         address:
           allOf:
           - "$ref": "#/components/schemas/BusinessEntityAddressParams"

@@ -5,8 +5,8 @@ RSpec.describe Spree::Invoices::BuildDocument do
   let(:order) { create(:completed_order_with_totals, store: store, line_items_count: 2) }
   let(:entity) { store.default_business_entity }
 
-  def build(**options)
-    described_class.new(order: order, issuer: entity, kind: 'invoice', number: 'INV-1', issued_on: Date.new(2026, 12, 2), **options).call
+  def build(kind: 'invoice', **options)
+    described_class.new(order: order, issuer: entity, kind: kind, number: 'INV-1', issued_on: Date.new(2026, 12, 2), **options).call
   end
 
   before do
@@ -30,13 +30,38 @@ RSpec.describe Spree::Invoices::BuildDocument do
     expect(document.lines.first).to have_attributes(tax: 2.30, total: item.discounted_amount + 2.30, net: item.discounted_amount)
   end
 
-  it 'says a gift card sold is not subject to VAT' do
+  it 'says a gift card sold is not subject to VAT, citing the VAT Directive for an EU issuer' do
     order.line_items.first.product.update_column(:gift_card, true)
 
     document = build
 
     expect(document.lines.first.reason).to eq('gift_card')
     expect(document.notes).to eq(['gift_card'])
+    expect(document.note_texts).to eq([I18n.t('spree.invoices.pdf.reasons_eu.gift_card')])
+
+    entity.tax_identifiers.destroy_all
+    expect(build.note_texts).to eq([I18n.t('spree.invoices.pdf.reasons.gift_card')])
+  end
+
+  it "prints the issuer's invoice title, footer and tax numbers by kind" do
+    entity.update!(invoice_title: 'Faktura VAT', invoice_footer: 'Bank: PL61 1090 1014 0000 0712 1981 2874')
+
+    document = build
+
+    expect(document).to have_attributes(title: 'Faktura VAT', footer: 'Bank: PL61 1090 1014 0000 0712 1981 2874')
+    expect(document.issuer.tax_ids.map { |tax_id| [tax_id.kind, tax_id.value] }).to eq([%w[eu_vat PL5252344078]])
+    expect(build(kind: 'receipt').title).to be_nil
+  end
+
+  it "draws the store's logo when it is an image a PDF can embed" do
+    png = Base64.decode64('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==')
+    logo = double(attached?: true, blob: double(content_type: 'image/png'), download: png)
+    allow_any_instance_of(Spree::Store).to receive(:logo).and_return(logo)
+
+    document = build
+
+    expect(document.logo).to eq(png)
+    expect(Spree::Invoices::PdfRenderer.new(document).render).to start_with('%PDF-')
   end
 
   it 'takes included tax out of the net amount' do
@@ -51,7 +76,10 @@ RSpec.describe Spree::Invoices::BuildDocument do
   it 'names the issuer and the buyer' do
     document = build
 
-    expect(document.issuer).to have_attributes(name: 'Żółw Trading Sp. z o.o.', tax_ids: ['PL5252344078'], registration_number: 'KRS 0000123456')
+    expect(document.issuer).to have_attributes(
+      name: 'Żółw Trading Sp. z o.o.', registration_number: 'KRS 0000123456',
+      tax_ids: [have_attributes(kind: 'eu_vat', value: 'PL5252344078')]
+    )
     expect(document.buyer.name).to eq(order.bill_address.company.presence || order.bill_address.full_name)
     expect(document.buyer.address_lines).to include(order.bill_address.address1)
   end
@@ -59,7 +87,9 @@ RSpec.describe Spree::Invoices::BuildDocument do
   it 'prints the company a buyer asked to be invoiced as' do
     request = create(:invoice_request, order: order, company_name: 'Nordwind Handel GmbH', tax_id: 'DE811907980')
 
-    expect(build(invoice_request: request).buyer).to have_attributes(name: 'Nordwind Handel GmbH', tax_ids: ['DE811907980'])
+    expect(build(invoice_request: request).buyer).to have_attributes(
+      name: 'Nordwind Handel GmbH', tax_ids: [have_attributes(kind: nil, value: 'DE811907980')]
+    )
   end
 
   it 'notes why no VAT is charged' do

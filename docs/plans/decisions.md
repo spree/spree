@@ -1,3 +1,13 @@
+## 2026-12-03: Invoice VAT in the national currency waits for stored exchange rates
+
+**Context:** Article 230 of the VAT Directive lets an invoice use any currency, but its VAT must also be stated in the issuer's national currency, at the rate of Article 91(2): the latest ECB rate, or the national market's, when the tax became chargeable. Spree 6.1 generates invoices, and a business entity may invoice in a currency other than its country's. `6.1-exchange-rates.md` says rates never touch an order (Decision 8) and has no stored rates yet.
+
+**Decision:** Generation does not convert yet. Once Phase 1 of the exchange-rates plan stores historical rates with an on-or-before lookup, the business entity gains a reporting currency, and Generate states the tax per rate in it, storing the rate, its date and its source on the invoice. This is the one exception to the exchange-rates plan's Decision 8: it adds a second currency to an issued document and never changes what is charged.
+
+**Consequences:** Until then, an entity invoicing in another currency prints no converted VAT, and its accountant converts by hand.
+
+**Plans amended:** `6.1-invoices-and-receipts.md` (Open Questions, Decision 18), `6.1-exchange-rates.md` (Open Question 1).
+
 ## 2026-12-03: A product's brand stays a custom field
 
 **Context:** Spree 6.0 removed `Product#brand_taxon` and `#brand_name` and shipped no brand construct, telling stores to group products by brand with a category or a collection. The Google feed, the one thing that sends a brand anywhere, reads neither: it sends `g:brand` from a storefront-visible product custom field with the key `brand`. A core `Spree::Brand` was built for 6.1 (#15422) and set aside.

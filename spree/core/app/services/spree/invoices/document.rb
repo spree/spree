@@ -7,6 +7,16 @@ module Spree
       include ActiveModel::Model
       include ActiveModel::Attributes
 
+      # A tax registration as printed: its kind (`eu_vat`, `gb_vat`…) names
+      # it, and a number whose kind is not known reads as a tax number.
+      class TaxId
+        include ActiveModel::Model
+        include ActiveModel::Attributes
+
+        attribute :kind, :string
+        attribute :value, :string
+      end
+
       # The issuer or the buyer.
       class Party
         include ActiveModel::Model
@@ -14,6 +24,7 @@ module Spree
 
         attribute :name, :string
         attribute :address_lines, default: -> { [] }
+        # Spree::Invoices::Document::TaxId values.
         attribute :tax_ids, default: -> { [] }
         attribute :registration_number, :string
       end
@@ -35,6 +46,9 @@ module Spree
       end
 
       attribute :kind, :string
+      # The issuer's own title for an invoice ("VAT invoice", "Tax invoice");
+      # the kind's name when blank.
+      attribute :title, :string
       attribute :number, :string
       attribute :issued_on, :date
       attribute :supplied_on, :date
@@ -51,13 +65,23 @@ module Spree
       attribute :net_total, :decimal
       attribute :tax_total, :decimal
       attribute :total, :decimal
-      # Taxability reasons that need a sentence on the document.
+      # Taxability reasons that need a sentence on the document, and those
+      # sentences in the document's language: with the legal basis when the
+      # issuer is registered for EU VAT.
       attribute :notes, default: -> { [] }
+      attribute :note_texts, default: -> { [] }
+      # Free text the issuer prints at the foot: bank details, payment terms,
+      # the court that holds its registration.
+      attribute :footer, :string
+      # The store's logo as PNG or JPEG bytes, or nil.
+      attribute :logo
 
       # @return [Array<String>] every piece of text the document prints
       def texts
-        [number, order_number, original_number, *lines.map(&:description),
-         *[issuer, buyer].flat_map { |party| [party.name, party.registration_number, *party.address_lines, *party.tax_ids] }].compact
+        [title, number, order_number, original_number, footer, *lines.map(&:description),
+         *[issuer, buyer].flat_map do |party|
+           [party.name, party.registration_number, *party.address_lines, *party.tax_ids.map(&:value)]
+         end].compact
       end
     end
   end

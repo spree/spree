@@ -26,6 +26,13 @@ module Spree
                            description: 'What a buyer without a company or tax number gets when the document is issued ' \
                                         'automatically or without a kind: `receipt`, `invoice`, or `none`. ' \
                                         'Business buyers always get an invoice.'
+            body.attribute :invoice_title, :string,
+                           nullable: true, example: 'VAT invoice',
+                           description: 'What an invoice is called at its head, up to 60 characters. Blank prints "Invoice".'
+            body.attribute :invoice_footer, :string,
+                           nullable: true, example: 'IBAN DE89 3704 0044 0532 0130 00 · Payment due within 14 days',
+                           description: 'Text printed at the foot of every invoice, receipt and credit note, up to 1000 ' \
+                                        'characters: bank details, payment terms, the registry that holds the company.'
             body.attribute :address, :object,
                            as: 'BusinessEntityAddressParams',
                            description: "The entity's registered address, written inline. No personal name is needed." do |address|

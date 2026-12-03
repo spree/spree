@@ -11,10 +11,13 @@ module Spree
                    credit_note_number_format: :string,
                    consumer_document: [:string, enum: Spree::BusinessEntity::CONSUMER_DOCUMENTS,
                                                 enum_type_name: 'ConsumerDocument'],
+                   invoice_title: [:string, nullable: true],
+                   invoice_footer: [:string, nullable: true],
                    metadata: 'Record<string, unknown> | null'
 
           attributes :name, :registration_number, :default, :invoice_number_format, :receipt_number_format,
-                     :credit_note_number_format, :consumer_document, :metadata, created_at: :iso8601, updated_at: :iso8601
+                     :credit_note_number_format, :consumer_document, :invoice_title, :invoice_footer, :metadata,
+                     created_at: :iso8601, updated_at: :iso8601
 
           many :tax_identifiers, resource: proc { Spree.api.admin_tax_identifier_serializer }
 

@@ -29,6 +29,13 @@ export type BusinessEntityUpdateParams = {
    * without a kind: `receipt`, `invoice`, or `none`. Business buyers always get an invoice.
    */
   consumer_document?: 'receipt' | 'invoice' | 'none'
+  /** What an invoice is called at its head, up to 60 characters. Blank prints "Invoice". */
+  invoice_title?: string | null
+  /**
+   * Text printed at the foot of every invoice, receipt and credit note, up to 1000 characters: bank
+   * details, payment terms, the registry that holds the company.
+   */
+  invoice_footer?: string | null
   /** The entity's registered address, written inline. No personal name is needed. */
   address?: BusinessEntityAddressParams
   /** The entity's tax registrations. The list replaces the stored one. */

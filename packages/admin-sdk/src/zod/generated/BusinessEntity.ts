@@ -12,6 +12,8 @@ export const BusinessEntitySchema = z.object({
   receipt_number_format: z.string(),
   credit_note_number_format: z.string(),
   consumer_document: z.string(),
+  invoice_title: z.string().nullable(),
+  invoice_footer: z.string().nullable(),
   metadata: z.record(z.string(), z.unknown()).nullable(),
   created_at: z.string(),
   updated_at: z.string(),

@@ -143,6 +143,10 @@ The setting is off by default, so that you can enter your business entity's lega
 
 ### Changing the layout
 
+Without code, each business entity sets an `invoice_title` ("VAT invoice", "Faktura VAT"; blank prints "Invoice") and an `invoice_footer` printed on every document, such as bank details or payment terms. The store's logo is drawn at the top when it is a PNG or JPEG. Every other printed word is a translation under `spree.invoices.pdf` in your application's locale files: a tax registration prints under its kind's name (`tax_id_kinds.eu_vat` is "VAT ID"), and an issuer registered for EU VAT prints exemptions from `reasons_eu`, which cite the article of the VAT Directive behind them.
+
+Generated documents do not yet state VAT in the issuer's national currency when the invoice uses another one (Article 230 of the VAT Directive). That waits for stored exchange rates.
+
 The PDF is drawn by `Spree::Invoices::PdfRenderer`, which receives a `Spree::Invoices::Document`: plain values for the parties, lines, VAT summary and totals. To change the layout, or to render with another tool, register your own renderer. It takes the document and returns the PDF's bytes from `render`.
 
 ```ruby config/initializers/spree.rb

@@ -31,22 +31,26 @@ module Spree
       class Layout < Receipts::Base
         MUTED = '6b7280'.freeze
         RULE = 'e5e7eb'.freeze
+        LOGO_HEIGHT = 40
+        LOGO_MAX_WIDTH = 160
 
         def initialize(document, font: nil)
           @document = document
-          super({ page_size: 'A4', title: label("kinds.#{document.kind}"), font: font }.compact)
+          super({ page_size: 'A4', title: document.title.presence || label("kinds.#{document.kind}"), font: font }.compact)
         end
 
         # Replaces the gem's receipt layout with an invoice's: a line table
         # with VAT columns and a summary per rate.
         def generate_from(_attributes)
           ensure_printable
+          render_logo
           text "#{title} #{doc.number}", style: :bold, size: 16
           render_details
           render_parties
           render_lines
           render_tax_summary
           render_notes
+          render_footer
         end
 
         private
@@ -74,6 +78,18 @@ module Spree
           "#{(rate * 100).round(2).to_s('F').sub(/\.0+\z/, '')}%"
         end
 
+        # At most 40pt tall and 160pt wide. A file the engine cannot read is
+        # left out rather than failing the invoice.
+        def render_logo
+          return if doc.logo.blank?
+
+          logo = Receipts::PDF::Image.load(StringIO.new(doc.logo))
+          image StringIO.new(doc.logo), height: [LOGO_HEIGHT, LOGO_MAX_WIDTH.to_f * logo.height / logo.width].min
+          move_down 12
+        rescue Receipts::PDF::UnsupportedImageError
+          nil
+        end
+
         def render_details
           rows = [
             [label('issued_on'), I18n.l(doc.issued_on, format: :long)],
@@ -97,7 +113,9 @@ module Spree
         def party(heading, party)
           lines = ["<color rgb='#{MUTED}'>#{heading}</color>", "<b>#{escape(party.name)}</b>"]
           lines += party.address_lines.map { |line| escape(line) }
-          lines += party.tax_ids.map { |value| "#{label('tax_id')}: #{escape(value)}" }
+          lines += party.tax_ids.map do |tax_id|
+            "#{label("tax_id_kinds.#{tax_id.kind}", default: label('tax_id'))}: #{escape(tax_id.value)}"
+          end
           lines << "#{label('registration_number')}: #{escape(party.registration_number)}" if party.registration_number.present?
           lines.join("\n")
         end
@@ -140,11 +158,20 @@ module Spree
         end
 
         def render_notes
-          notes = doc.notes.filter_map { |reason| label("reasons.#{reason}", default: nil) }
-          return if notes.empty?
+          return if doc.note_texts.empty?
 
           move_down 16
-          notes.each { |note| text note, color: MUTED }
+          doc.note_texts.each { |note| text note, color: MUTED }
+        end
+
+        def render_footer
+          return if doc.footer.blank?
+
+          move_down 24
+          self.stroke_color = RULE
+          stroke_horizontal_rule
+          move_down 8
+          text doc.footer, size: 8, color: MUTED
         end
       end
     end
