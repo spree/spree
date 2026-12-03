@@ -44,18 +44,29 @@ module Spree
 
     desc 'Creates a new Spree model'
 
-    # Checked before any file is written, so a bad prefix leaves nothing behind.
-    def initialize(*args)
+    # Rails has no syntax for a column default, so booleans take one in
+    # braces, like `decimal{10,2}`: `active:boolean{true}`.
+    BOOLEAN_WITH_DEFAULT = /\A(?<name>[^:]+):boolean\{(?<default>true|false)\}(?<index>:.*)?\z/
+
+    # The boolean defaults come off the arguments before Thor stores them, so
+    # the test and fixture hooks it invokes with those arguments can parse them.
+    # The prefix is checked before any file is written, leaving nothing behind.
+    def initialize(args = [], *rest)
+      boolean_defaults = {}
+      args = args.map do |argument|
+        match = argument.match(BOOLEAN_WITH_DEFAULT)
+        next argument unless match
+
+        boolean_defaults[match[:name]] = match[:default] == 'true'
+        "#{match[:name]}:boolean#{match[:index]}"
+      end
       super
+      attributes.each { |attribute| attribute.attr_options[:default] = boolean_defaults[attribute.name] if boolean_defaults.key?(attribute.name) }
       return if id_prefix.match?(Spree::PrefixedId::PREFIX_FORMAT)
 
       raise Thor::Error, "--id-prefix must be lowercase letters only, with no underscores or digits (got #{id_prefix.inspect}), " \
                          'because a prefixed ID is read up to its first underscore. Pick a short one such as --id-prefix=sg.'
     end
-
-    # Rails has no syntax for a column default, so booleans take one in
-    # braces, like `decimal{10,2}`: `active:boolean{true}`.
-    BOOLEAN_WITH_DEFAULT = /\A(?<name>[^:]+):boolean\{(?<default>true|false)\}(?<index>:.*)?\z/
 
     def create_module_file
       return
@@ -130,21 +141,6 @@ module Spree
 
         attribute.attr_options.fetch(:default, false).inspect
       end
-    end
-
-    private
-
-    def parse_attributes!
-      defaults = {}
-      self.attributes = (attributes || []).map do |definition|
-        match = definition.match(BOOLEAN_WITH_DEFAULT)
-        next definition unless match
-
-        defaults[match[:name]] = match[:default] == 'true'
-        "#{match[:name]}:boolean#{match[:index]}"
-      end
-      super
-      attributes.each { |attribute| attribute.attr_options[:default] = defaults[attribute.name] if defaults.key?(attribute.name) }
     end
   end
 end

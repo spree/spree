@@ -219,6 +219,12 @@ RSpec.describe Spree::ModelGenerator, type: :generator do
       expect(result[:model]).to include('self.whitelisted_ransackable_attributes = %w[name active featured]')
     end
 
+    it 'hands the test framework attributes it can parse when a boolean has a default' do
+      expect { run_generator(['Brand', 'active:boolean{true}', '--test-framework=rspec']) }.not_to output.to_stderr
+
+      expect(Dir[File.join(destination, 'spec/models/**/brand_spec.rb')]).not_to be_empty
+    end
+
     it 'gives no default to a non-boolean column' do
       result = run_generator(['Brand', 'name:string', 'rating:decimal'])
 
