@@ -24,6 +24,7 @@ tables.products.addColumn({
   key: 'size_guide',
   label: 'Size guide',
   default: true,                          // visible out of the box
+  expand: 'size_guide',                   // ask the API to embed the size guide
   render: (product) => product.size_guide?.name ?? '—',
 })
 ```
@@ -34,7 +35,7 @@ Or declaratively through `defineDashboardPlugin` — same effect, grouped with y
 defineDashboardPlugin({
   tables: {
     products: {
-      add: [{ key: 'size_guide', label: 'Size guide', default: true, render: (p) => p.size_guide?.name ?? '—' }],
+      add: [{ key: 'size_guide', label: 'Size guide', default: true, expand: 'size_guide', render: (p) => p.size_guide?.name ?? '—' }],
     },
   },
 })

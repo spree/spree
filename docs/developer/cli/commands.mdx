@@ -305,9 +305,9 @@ Next:
   spree test spec/subscribers/oms_order_sync_subscriber_spec.rb
 ```
 
-Pass `--verbose` before the generator name to see the full output (`spree generate --verbose model SizeGuide`). When a generator fails, the command prints everything it printed, including the Rails and Docker output, and exits with the generator's exit code. A generator's `--help` is always shown in full.
+Pass `--verbose` before the generator name to see the full output (`spree generate --verbose model SizeGuide --id-prefix sg`). When a generator fails, the command prints everything it printed, including the Rails and Docker output, and exits with the generator's exit code. A generator's `--help` is always shown in full.
 
-The prebuilt image never loads files from `server/`, so on a project that still runs it, the command offers to [eject](#spree-eject) the project first. Ejecting takes a few minutes and changes how the project runs, so it asks before doing it; your data is copied to the new development database, unless one is left from an earlier eject. Pass `--yes` before the generator name to agree up front (`spree generate --yes model SizeGuide`). With no terminal to ask in, for example when a coding agent runs it, the command stops and prints that `--yes` command.
+The prebuilt image never loads files from `server/`, so on a project that still runs it, the command offers to [eject](#spree-eject) the project first. Ejecting takes a few minutes and changes how the project runs, so it asks before doing it; your data is copied to the new development database, unless one is left from an earlier eject. Pass `--yes` before the generator name to agree up front (`spree generate --yes model SizeGuide --id-prefix sg`). With no terminal to ask in, for example when a coding agent runs it, the command stops and prints that `--yes` command.
 
 ### `spree filters types`
 
