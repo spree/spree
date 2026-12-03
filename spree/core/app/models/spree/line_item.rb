@@ -89,7 +89,7 @@ module Spree
     after_create :update_tax_charge, unless: :skip_tax_estimation
 
     delegate :sku, :should_track_inventory?, :product, :options_text, :slug, :product_id, :dimensions_unit, :weight_unit, :option_values, to: :variant
-    delegate :name, :description, :brand, :category, to: :product
+    delegate :name, :description, :brand, to: :product
 
     # Returns the thumbnail image for this line item
     # Prefers variant primary media, falls back to product primary media

@@ -91,6 +91,7 @@ module Spree
           [Spree::Collection, Spree::ProductCollection, Spree::CollectionRule, Spree::CollectionPublication,
            Spree::CollectionExclusion]
         })
+        catalog.register_scope(:brands, group: :catalog, resources: -> { [Spree::Brand] })
         catalog.register_scope(:stock, group: :catalog, audiences: %i[store seller], resources: -> {
           [Spree::StockLevel, Spree::StockLocation, Spree::StockMovement,
            Spree::StockTransfer, Spree::StockTransferItem, Spree::StockReservation,

@@ -17,7 +17,7 @@ class Spree::Base < ApplicationRecord
   # controller's own list — this exists so an extension that adds a column can
   # make it writable without decorating a controller:
   #
-  #   Spree::Product.additional_permitted_attributes += [:brand_id]
+  #   Spree::Product.additional_permitted_attributes += [:warranty_code]
   #
   # Entries are `params.permit` fragments: bare symbols, or hashes for
   # collections and nested structures (`{ region_ids: [] }`). Append with `+=`
@@ -28,7 +28,7 @@ class Spree::Base < ApplicationRecord
   # narrower set than operators: an attribute an extension makes writable for
   # admins stays admin-only unless it is also declared here.
   #
-  #   Spree::Product.additional_seller_permitted_attributes += [:brand_id]
+  #   Spree::Product.additional_seller_permitted_attributes += [:warranty_code]
   class_attribute :additional_seller_permitted_attributes, instance_writer: false, default: [].freeze
 
   # Backfills preferences added to the class after this row was last saved, so

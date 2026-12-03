@@ -142,6 +142,24 @@ Machine washable.</g:description>')
       it 'includes product custom_fields' do
         expect(xml).to include("<g:brand>#{product.custom_fields.first.value}</g:brand>")
       end
+
+      context 'when the product has a brand' do
+        before { product.update!(brand: create(:brand, name: 'Bosch', store: product.store)) }
+
+        it 'reads g:brand from the brand alone' do
+          brands = Nokogiri::XML(xml).xpath('//item').map { |item| item.xpath('g:brand', 'g' => 'http://base.google.com/ns/1.0').map(&:text) }
+
+          expect(brands).to all(eq(['Bosch']))
+        end
+      end
+    end
+
+    context 'product with a brand and no brand custom field' do
+      before { product.update!(brand: create(:brand, name: 'Bosch', store: product.store)) }
+
+      it 'includes the brand name' do
+        expect(xml).to include('<g:brand>Bosch</g:brand>')
+      end
     end
 
     context 'custom_field with a key that is not a known Google attribute' do

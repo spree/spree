@@ -1,0 +1,61 @@
+require 'spec_helper'
+
+RSpec.describe Spree::Brand, type: :model do
+  let(:store) { @default_store }
+
+  describe 'slug' do
+    it 'comes from the name when none is given' do
+      expect(create(:brand, name: 'Black & Decker').slug).to eq('black-and-decker')
+    end
+
+    it 'keeps a slug that is given, normalized' do
+      expect(create(:brand, name: 'Bosch', slug: 'Bosch Tools').slug).to eq('bosch-tools')
+    end
+
+    it 'stays the same when the brand is renamed' do
+      brand = create(:brand, name: 'Bosch')
+      brand.update!(name: 'Robert Bosch')
+
+      expect(brand.slug).to eq('bosch')
+    end
+
+    it 'is unique within a store, whatever the case' do
+      create(:brand, name: 'Bosch')
+      brand = build(:brand, name: 'Other', slug: 'BOSCH')
+
+      expect(brand).not_to be_valid
+      expect(brand.errors[:slug]).to be_present
+    end
+
+    it 'may repeat in another store' do
+      create(:brand, name: 'Bosch')
+      other_store = create(:store)
+
+      expect(build(:brand, name: 'Bosch', store: other_store)).to be_valid
+    end
+
+    it 'finds the brand by an old slug after it changes' do
+      brand = create(:brand, name: 'Bosch')
+      brand.update!(slug: 'bosch-tools')
+
+      expect(store.brands.friendly.find('bosch')).to eq(brand)
+    end
+  end
+
+  describe 'products' do
+    it 'keeps them and clears their brand when the brand is deleted' do
+      brand = create(:brand)
+      product = create(:product, brand: brand)
+
+      brand.destroy!
+
+      expect(product.reload.brand_id).to be_nil
+    end
+  end
+
+  describe 'events' do
+    it 'publishes its lifecycle events' do
+      expect(described_class.lifecycle_event_actions).to contain_exactly(:created, :updated, :deleted)
+    end
+  end
+end

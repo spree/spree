@@ -1253,6 +1253,9 @@ en:
         api_keys:
           description: Create and revoke API credentials
           label: API keys
+        brands:
+          description: The brands products are made by
+          label: Brands
         categories:
           description: Category tree and taxonomies
           label: Categories

@@ -529,6 +529,7 @@ module Spree
 
         Rails.application.config.spree.custom_fields.enabled_resources = [
           Spree::Address,
+          Spree::Brand,
           Spree::Claim,
           Spree::Collection,
           Spree::Company,
@@ -666,6 +667,48 @@ module Spree
       initializer 'spree.active_storage.store_ownership' do
         ActiveSupport.on_load(:active_storage_blob) { include Spree::Uploads::BlobStoreOwnership }
         ActiveSupport.on_load(:active_storage_attachment) { include Spree::Uploads::AttachmentStoreCheck }
+      end
+
+      # Apps that followed the Spree tutorial built their own brands: a model,
+      # API controllers and serializers under the names Spree now ships.
+      # Rails searches the application's directories before an engine's, so a
+      # leftover file silently replaces Spree's own. Paths are relative to an
+      # autoload root.
+      FILES_CHECKED_FOR_SHADOWING = %w[
+        spree/brand.rb
+        spree/api/v3/brand_serializer.rb
+        spree/api/v3/admin/brand_serializer.rb
+        spree/api/v3/store/brands_controller.rb
+        spree/api/v3/admin/brands_controller.rb
+      ].freeze
+
+      initializer 'spree.core.warn_shadowed_files' do |app|
+        app.config.after_initialize do
+          Spree::Core::Engine.shadowing_files.each do |spree_file, app_file|
+            warn "[Spree WARNING] #{app_file} replaces Spree's own #{spree_file}. Spree 6.1 ships brands; " \
+                 'delete your copy (see "Brands are part of core" in the Spree 6.1 upgrade guide).'
+          end
+        end
+      end
+
+      # @param dirs [Array<String>] the autoload root directories, in the
+      #   order Zeitwerk searches them
+      # @param spree_roots [Array<String>] the root directories of Spree's engines
+      # @return [Hash{String => String}] Spree files that a file earlier in the
+      #   search order replaces, each with that file
+      def self.shadowing_files(dirs = Rails.autoloaders.main.dirs, spree_roots = spree_engine_roots)
+        FILES_CHECKED_FOR_SHADOWING.each_with_object({}) do |path, found|
+          files = dirs.map { |dir| File.join(dir, path) }.select { |file| File.exist?(file) }
+          spree_file = files.find { |file| spree_roots.any? { |root| file.start_with?("#{root}/") } }
+          next if spree_file.nil? || files.first == spree_file
+
+          found[spree_file] = files.first
+        end
+      end
+
+      # @return [Array<String>]
+      def self.spree_engine_roots
+        Rails::Engine.subclasses.select { |engine| engine.name.to_s.start_with?('Spree::') }.map { |engine| engine.root.to_s }
       end
 
       initializer 'spree.core.checking_migrations' do |app|

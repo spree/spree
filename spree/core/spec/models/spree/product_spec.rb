@@ -2571,4 +2571,43 @@ describe Spree::Product, type: :model do
       expect(create(:product).line_item_custom_field_definitions).to eq([])
     end
   end
+
+  describe 'brand' do
+    let(:product) { create(:product, store: store) }
+
+    it "takes a brand of the product's store" do
+      brand = create(:brand, store: store)
+
+      expect(product.update(brand: brand)).to be(true)
+      expect(product.reload.brand).to eq(brand)
+    end
+
+    it 'refuses a brand of another store' do
+      product.brand_id = create(:brand, store: create(:store)).id
+
+      expect(product).not_to be_valid
+      expect(product.errors[:brand]).to be_present
+    end
+
+    it 'refuses a brand that does not exist' do
+      product.brand_id = 0
+
+      expect(product).not_to be_valid
+      expect(product.errors[:brand]).to be_present
+    end
+
+    it 'can be cleared' do
+      product.update!(brand: create(:brand, store: store))
+
+      expect(product.update(brand: nil)).to be(true)
+      expect(product.reload.brand).to be_nil
+    end
+
+    it 'is what a line item of the product reports' do
+      brand = create(:brand, store: store)
+      product.update!(brand: brand)
+
+      expect(build(:line_item, product: product.reload).brand).to eq(brand)
+    end
+  end
 end

@@ -42,7 +42,9 @@ module Spree
       end
 
       def build_items(xml)
-        products.includes(:primary_media, storefront_custom_fields: :custom_field_definition, variants: [:primary_media, option_values: :option_type]).find_each do |product|
+        products.includes(:brand, :primary_media,
+                          storefront_custom_fields: :custom_field_definition,
+                          variants: [:primary_media, option_values: :option_type]).find_each do |product|
           product.variants.active(feed_currency).each do |variant|
             build_item(xml, product, variant)
           end
@@ -79,10 +81,15 @@ module Spree
         xml['g'].availability_date product.available_on.xmlschema if product.available_on.present?
       end
 
+      # The product's brand wins over a `brand` custom field, which only
+      # products without a brand still read.
       def build_optional_attributes(xml, product)
+        append_g_element(xml, 'brand', product.brand.name) if product.brand
+
         product.storefront_custom_fields.each do |custom_field|
           key = custom_field.custom_field_definition.key.parameterize.underscore
           next unless OPTIONAL_ATTRIBUTES.include?(key)
+          next if key == 'brand' && product.brand
 
           append_g_element(xml, key, custom_field.text_value)
         end

@@ -131,6 +131,8 @@ module Spree
         'Spree::Product#price=' => 'Set prices on a variant: default_variant.set_price(currency, amount).',
         'Spree::Product#compare_at_price=' => 'Set prices on a variant: default_variant.set_price(currency, amount, compare_at_amount).',
         'Spree::Product#featured_image' => PRIMARY_MEDIA,
+        'Spree::Product#category' => 'A product can be in several categories: read product.categories.',
+        'Spree::LineItem#category' => 'A product can be in several categories: read line_item.product.categories.',
         'Spree::DefaultPrice' => 'Use variant.price_in(currency) and variant.set_price(currency, amount).',
         'Spree::VatPriceCalculation' => 'Use price_in(currency).amount: prices include tax per market.',
         'Spree::Product.with_option' => 'Use with_option_value(option, value).',

@@ -275,6 +275,7 @@ module Spree
     has_many :taxonomies, class_name: 'Spree::Taxonomy', deprecated: true
     has_many :categories, class_name: 'Spree::Category'
     has_many :collections, class_name: 'Spree::Collection', dependent: :destroy_async
+    has_many :brands, class_name: 'Spree::Brand', dependent: :destroy_async
 
     # restrict, not destroy — a type in use is refused deletion, so wiping a
     # store's types out from under its products would contradict that guard.

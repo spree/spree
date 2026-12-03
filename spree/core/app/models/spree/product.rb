@@ -197,6 +197,7 @@ module Spree
     # operator's own catalog — which is everything, on a store selling only
     # its own goods.
     belongs_to :seller, class_name: 'Spree::Seller', optional: true, inverse_of: :products
+    belongs_to :brand, class_name: 'Spree::Brand', optional: true, inverse_of: :products
 
     # How this product ships: origins, zones and methods all hang off the
     # profile. Required — a product without one could not be fulfilled at
@@ -225,6 +226,7 @@ module Spree
     # after create, so watching only the seller would let a move carry the old
     # store's seller along.
     validate :seller_must_belong_to_store, if: -> { seller_id_changed? || store_id_changed? }
+    validate :brand_must_belong_to_store, if: -> { brand_id_changed? || store_id_changed? }
 
     # Every product has at least one variant. `default_variant` is the "face" of
     # the product (price display, default add-to-cart, property delegation).
@@ -409,7 +411,8 @@ module Spree
       @picked_collection_ids = picked_ids
     end
 
-    self.whitelisted_ransackable_attributes = %w[description name slug discontinue_on status available_on created_at updated_at seller_id price]
+    self.whitelisted_ransackable_attributes = %w[description name slug discontinue_on status available_on created_at updated_at seller_id brand_id
+                                                 price]
 
     # The default variant's base price in the current currency — what the
     # product lists show — so a list can filter on it like a column.
@@ -1119,6 +1122,15 @@ module Spree
       return if seller.store_id == store_id
 
       errors.add(:seller, :invalid)
+    end
+
+    # Also refuses an id that names no brand, which a nullable column would
+    # otherwise keep.
+    def brand_must_belong_to_store
+      return if brand_id.nil?
+      return if brand.present? && brand.store_id == store_id
+
+      errors.add(:brand, :invalid)
     end
 
     def ensure_not_in_complete_orders

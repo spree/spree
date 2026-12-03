@@ -38,4 +38,32 @@ RSpec.describe Spree::Core::Engine do
       expect(Rails.autoloaders.main.send(:eager_load_exclusions)).to include(*paths)
     end
   end
+
+  describe '.shadowing_files' do
+    let(:base) { Pathname(Dir.mktmpdir) }
+    let(:app_models) { base.join('app/models') }
+    let(:spree_root) { base.join('gems/spree_core') }
+    let(:spree_models) { spree_root.join('app/models') }
+    let(:dirs) { [app_models.to_s, spree_models.to_s] }
+
+    before { FileUtils.mkdir_p(spree_models.join('spree')) && FileUtils.touch(spree_models.join('spree/brand.rb')) }
+
+    after { FileUtils.remove_entry(base) }
+
+    it "names an application file that replaces Spree's" do
+      FileUtils.mkdir_p(app_models.join('spree'))
+      FileUtils.touch(app_models.join('spree/brand.rb'))
+
+      expect(described_class.shadowing_files(dirs, [spree_root.to_s])).
+        to eq(spree_models.join('spree/brand.rb').to_s => app_models.join('spree/brand.rb').to_s)
+    end
+
+    it 'is empty when only Spree has the file' do
+      expect(described_class.shadowing_files(dirs, [spree_root.to_s])).to eq({})
+    end
+
+    it 'finds nothing in a booted Spree application' do
+      expect(described_class.shadowing_files).to eq({})
+    end
+  end
 end
