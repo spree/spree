@@ -34,6 +34,7 @@ const TRANSLATIONS_ACCESSORS = {
   category: adminClient.categories.translations,
   collection: adminClient.collections.translations,
   option_type: adminClient.optionTypes.translations,
+  custom_field_definition: adminClient.customFieldDefinitions.translations,
   store: adminClient.store.translations,
 } as const
 

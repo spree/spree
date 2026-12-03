@@ -944,6 +944,16 @@ export async function deleteSeededRecords(page: Page) {
   seededRecords = []
 }
 
+/**
+ * The translations editor, told apart from the sheet or page it opens over
+ * (an edit sheet stays open underneath, so a page-level dialog is ambiguous).
+ */
+export function translationsEditor(page: Page) {
+  return page
+    .getByRole('dialog')
+    .filter({ has: page.getByRole('button', { name: /^save translations$/i }) })
+}
+
 /** A titled `Section` on a detail page, found by its heading. */
 export function section(page: Page, title: RegExp) {
   return page

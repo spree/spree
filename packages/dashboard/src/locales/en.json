@@ -4852,6 +4852,7 @@
         "resource_types": {
           "category": "Categories",
           "collection": "Collections",
+          "custom_field_definition": "Custom fields",
           "option_type": "Option types",
           "product": "Products"
         },

@@ -4834,6 +4834,7 @@
         "resource_types": {
           "category": "Danh mục",
           "collection": "Bộ sưu tập",
+          "custom_field_definition": "Trường tùy chỉnh",
           "option_type": "Các loại tùy chọn",
           "product": "Sản phẩm"
         },
