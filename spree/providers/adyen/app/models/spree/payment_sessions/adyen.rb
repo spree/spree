@@ -1,6 +1,9 @@
 module Spree
   # Stored under this name in `type` columns since 5.x, so it is kept.
   class PaymentSessions::Adyen < PaymentSession
+    # On a payment Adyen has received but not authorised: it cannot be captured yet.
+    AWAITING_AUTHORISATION = 'adyen_awaiting_authorisation'.freeze
+
     # @return [String, nil] what Drop-in loads the session with
     def session_data
       external_data&.dig('session_data')
@@ -23,6 +26,16 @@ module Spree
       nil
     end
 
+    # The authorisation Adyen sends for a payment it had only received settles
+    # the same payment, which then becomes capturable.
+    def find_or_create_payment!(metadata = {})
+      payment = super
+      if payment&.metadata&.key?(AWAITING_AUTHORISATION) && SpreeAdyen::Result.from_h(metadata).authorised?
+        payment.update!(metadata: payment.metadata.except(AWAITING_AUTHORISATION))
+      end
+      payment
+    end
+
     # Records the PSP reference and the variant, and attaches the source the
     # report describes. Never merges the raw report.
     #
@@ -31,7 +44,8 @@ module Spree
     def apply_settlement_metadata(payment, metadata)
       result = SpreeAdyen::Result.from_h(metadata)
       payment.metadata = payment.metadata.merge(
-        'adyen_psp_reference' => result.psp_reference, 'adyen_variant' => result.variant
+        'adyen_psp_reference' => result.psp_reference, 'adyen_variant' => result.variant,
+        AWAITING_AUTHORISATION => (true if result.pending? && !result.authorised?)
       ).compact
       payment.source = settlement_source(result)
     end

@@ -199,6 +199,17 @@ RSpec.describe Spree::Payments::Capture do
       expect(result.error.value).to eq(:payment_not_capturable)
     end
 
+    it 'fails without calling the gateway when the payment method refuses the capture' do
+      allow(gateway).to receive(:can_capture?).with(payment).and_return(false)
+      expect(gateway).not_to receive(:capture)
+
+      result = described_class.call(payment: payment)
+
+      expect(result).to be_failure
+      expect(result.error.value).to eq(:payment_not_capturable)
+      expect(payment.reload).to be_pending
+    end
+
     it 'records the failure and surfaces a gateway decline as a failure result' do
       allow(gateway).to receive(:capture).and_return(failed_response)
 

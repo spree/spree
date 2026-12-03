@@ -36,7 +36,7 @@ module SpreeAdyen
         success = item['success'].to_s == 'true'
 
         if event_code == 'AUTHORISATION'
-          authorisation_outcome(item) if success
+          success ? authorisation_outcome(item) : refused_authorisation_outcome(item)
         elsif MODIFICATION_EVENTS.key?(event_code)
           modification_outcome(MODIFICATION_EVENTS[event_code][success ? 0 : 1], item)
         elsif FAILURE_EVENTS.key?(event_code)
@@ -81,10 +81,7 @@ module SpreeAdyen
       # An authorisation for one of this method's sessions, checked the way a
       # synchronous completion is; one that fails the check is not acted on.
       def authorisation_outcome(item)
-        session_id = item.dig('additionalData', 'checkoutSessionId').presence
-        return if session_id.nil?
-
-        payment_session = payment_session_class.find_by(payment_method_id: id, external_id: session_id)
+        payment_session = notified_payment_session(item)
         return if payment_session.nil?
 
         result = SpreeAdyen::Result.from_notification(item)
@@ -92,6 +89,25 @@ module SpreeAdyen
 
         action = captured?(payment_session, result) ? :captured : :authorized
         { action: action, payment_session: payment_session, metadata: result.to_h }
+      end
+
+      # Adyen can refuse a payment it had only received, days later. Drop-in
+      # already reports refused attempts at checkout, so only a refusal of the
+      # payment Spree settled as received is acted on.
+      def refused_authorisation_outcome(item)
+        payment_session = notified_payment_session(item)
+        payment = payment_session&.own_payment
+        return if payment.nil? || !payment.metadata.to_h.key?(Spree::PaymentSessions::Adyen::AWAITING_AUTHORISATION)
+        return unless payment.metadata['adyen_psp_reference'] == item['pspReference'].to_s
+
+        { action: :failed, payment_session: payment_session }
+      end
+
+      def notified_payment_session(item)
+        session_id = item.dig('additionalData', 'checkoutSessionId').presence
+        return if session_id.nil?
+
+        payment_session_class.find_by(payment_method_id: id, external_id: session_id)
       end
 
       # Names the record by reference only: core's job looks it up, and waits

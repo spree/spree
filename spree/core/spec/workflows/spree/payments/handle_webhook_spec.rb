@@ -156,6 +156,38 @@ RSpec.describe Spree::Payments::HandleWebhook do
       end
     end
 
+    # A delayed-notification method settles before the money moves, and its
+    # provider can still refuse it later.
+    context 'with :failed action after the session settled a payment without the money' do
+      before do
+        subject.call(payment_method: payment_method, action: :authorized, payment_session: payment_session)
+      end
+
+      it 'fails the payment, so the order no longer counts it' do
+        result = subject.call(payment_method: payment_method, action: :failed, payment_session: payment_session.reload)
+
+        expect(result).to be_success
+        expect(order.payments.reload.last).to be_failed
+        expect(order.reload.payment_state).to eq('none')
+      end
+
+      it 'leaves a captured payment alone' do
+        order.payments.last.update_column(:status, 'completed')
+
+        subject.call(payment_method: payment_method, action: :failed, payment_session: payment_session.reload)
+
+        expect(order.payments.reload.last).to be_completed
+      end
+
+      it 'leaves a payment waiting on its provider alone' do
+        order.payments.last.update_column(:status, 'requested')
+
+        subject.call(payment_method: payment_method, action: :failed, payment_session: payment_session.reload)
+
+        expect(order.payments.reload.last).to be_requested
+      end
+    end
+
     context 'with :canceled action' do
       it 'cancels the payment session' do
         result = subject.call(payment_method: payment_method, action: :canceled, payment_session: payment_session)

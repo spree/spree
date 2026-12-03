@@ -9,6 +9,8 @@ module Spree
     class HandleWebhook < Spree::Workflow
       hooks :after_handle
 
+      UNCAPTURED_STATUSES = %w[checkout processing pending].freeze
+
       # The payment created or found for the session — nil for terminal
       # actions (failed, canceled) and for replayed deliveries.
       attr_reader :payment
@@ -105,8 +107,22 @@ module Spree
         Spree.carts_complete_workflow.call(cart: completable)
       end
 
+      # A payment the provider settled without the money yet, such as a bank
+      # debit still clearing, fails with it; one captured, or waiting on a
+      # capture or void, is left to the answers for those.
       def fail_session
         payment_session.fail if payment_session.can_fail?
+
+        payment = payment_session.own_payment
+        return if payment.nil?
+
+        failed = payment.with_lock do
+          next false unless payment.status.in?(UNCAPTURED_STATUSES)
+
+          payment.skip_source_requirement = true if payment.source.blank?
+          payment.failure!
+        end
+        order.update_statuses! if failed && order.is_a?(Spree::Order)
       end
 
       def cancel_session

@@ -18,6 +18,26 @@ RSpec.describe Spree::PaymentSessions::Adyen do
     expect(payment.metadata).to eq('adyen_psp_reference' => 'PSP0000000000009', 'adyen_variant' => 'klarna_paynow')
   end
 
+  context 'with a payment Adyen has only received' do
+    let(:received) do
+      SpreeAdyen::Result.new(psp_reference: 'PSP0000000000009', result_code: 'Received', session_status: 'paymentPending',
+                             payments_count: 1)
+    end
+
+    it 'marks it as awaiting authorisation' do
+      payment = session.settle_payment!(captured: false, metadata: received.to_h)
+
+      expect(payment.metadata).to include(described_class::AWAITING_AUTHORISATION => true)
+    end
+
+    it 'clears the mark when the authorisation settles the same payment' do
+      payment = session.settle_payment!(captured: false, metadata: received.to_h)
+
+      expect(session.settle_payment!(captured: false, metadata: result.to_h)).to eq(payment)
+      expect(payment.reload.metadata).not_to have_key(described_class::AWAITING_AUTHORISATION)
+    end
+  end
+
   it "stores another method under the variant's 5.x class" do
     payment = session.settle_payment!(captured: false, metadata: result.to_h)
 

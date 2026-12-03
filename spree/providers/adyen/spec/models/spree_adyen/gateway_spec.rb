@@ -353,6 +353,15 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
     end
   end
 
+  describe '#can_capture?' do
+    it 'is false while Adyen has only received the payment' do
+      awaiting = build(:payment, status: 'pending', metadata: { Spree::PaymentSessions::Adyen::AWAITING_AUTHORISATION => true })
+
+      expect(gateway.can_capture?(awaiting)).to be(false)
+      expect(gateway.can_capture?(build(:payment, status: 'pending'))).to be(true)
+    end
+  end
+
   describe '#gateway_dashboard_payment_url' do
     it "links to the payment's page in the test Customer Area" do
       expect(gateway.gateway_dashboard_payment_url(payment)).

@@ -194,6 +194,12 @@ module SpreeAdyen
       !payment.completed?
     end
 
+    # Not while Adyen has only received the payment: there is no
+    # authorisation to capture until its AUTHORISATION webhook arrives.
+    def can_capture?(payment)
+      !payment.metadata.to_h.key?(Spree::PaymentSessions::Adyen::AWAITING_AUTHORISATION)
+    end
+
     # Deletes a card the customer removed in Spree from what Adyen stores for
     # them, so Drop-in stops offering it. A card Adyen no longer holds counts
     # as deleted.
