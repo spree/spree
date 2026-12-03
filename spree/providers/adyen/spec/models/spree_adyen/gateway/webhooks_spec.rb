@@ -68,35 +68,15 @@ RSpec.describe SpreeAdyen::Gateway, 'webhooks' do
       expect(parse(webhook('authorisation'))[:action]).to eq(:authorized)
     end
 
-    it 'does not act on a refused attempt' do
-      expect(parse(webhook('authorisation', success: 'false'))).to be_nil
+    it 'reports a refusal by its PSP reference, for the session to judge when the job runs' do
+      expect(parse(webhook('authorisation', success: 'false', reason: 'Refused'))).to eq(
+        action: :refused, payment_session: session,
+        metadata: { 'psp_reference' => 'PSPAUTH000000001', 'reason' => 'Refused' }
+      )
     end
 
-    context 'when Adyen refuses a payment it had only received' do
-      def received_payment(metadata)
-        create(:payment, order: order, payment_method: gateway, response_code: session.external_id, amount: order.total,
-                         status: 'pending', source: nil, skip_source_requirement: true, metadata: metadata)
-      end
-
-      let(:awaiting) { { Spree::PaymentSessions::Adyen::AWAITING_AUTHORISATION => true } }
-
-      it 'fails the session, which fails that payment' do
-        received_payment(awaiting.merge('adyen_psp_reference' => 'PSPAUTH000000001'))
-
-        expect(parse(webhook('authorisation', success: 'false'))).to eq(action: :failed, payment_session: session)
-      end
-
-      it 'does not act on the refusal of another attempt on the session' do
-        received_payment(awaiting.merge('adyen_psp_reference' => 'PSPOTHER00000001'))
-
-        expect(parse(webhook('authorisation', success: 'false'))).to be_nil
-      end
-
-      it 'does not act on a payment Adyen authorised' do
-        received_payment('adyen_psp_reference' => 'PSPAUTH000000001')
-
-        expect(parse(webhook('authorisation', success: 'false'))).to be_nil
-      end
+    it 'does not act on a refusal without a session id' do
+      expect(parse(webhook('authorisation', success: 'false', additionalData: { 'checkoutSessionId' => nil }))).to be_nil
     end
 
     it 'does not act on an authorisation without a session id' do

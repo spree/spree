@@ -63,6 +63,15 @@ RSpec.describe SpreeAdyen::CaptureHeldPaymentsSubscriber do
     expect(capture_workflow).not_to have_received(:call)
   end
 
+  it 'leaves a payment Adyen has only received, until its authorisation arrives' do
+    held_by_adyen('klarna')
+    payment.update!(metadata: payment.metadata.merge(Spree::PaymentSessions::Adyen::AWAITING_AUTHORISATION => true))
+
+    handle
+
+    expect(capture_workflow).not_to have_received(:call)
+  end
+
   it 'does nothing for an order that no longer exists' do
     missing = instance_double(Spree::Event, payload: { 'id' => 'or_missing' })
 

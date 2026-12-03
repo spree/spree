@@ -76,8 +76,10 @@ module Spree
         failure(payment, :payment_not_capturable)
       end
 
-      # The payment method's say, such as for a payment its provider has not authorised yet.
+      # Asked only of a pending or checkout payment, the statuses methods' can_capture? answers for, so a failed one stays retryable.
       def payment_method_allows_capture?
+        return true unless payment.status.in?(Spree::Payment::CAPTURABLE_STATUSES)
+
         gateway = payment.payment_method
         !gateway.respond_to?(:can_capture?) || gateway.can_capture?(payment)
       end

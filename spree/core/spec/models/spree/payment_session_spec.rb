@@ -200,6 +200,14 @@ RSpec.describe Spree::PaymentSession, type: :model do
     end
   end
 
+  describe '#refused_payment?' do
+    it 'refuses no settled payment unless its gateway says so' do
+      payment = payment_session.settle_payment!(captured: false)
+
+      expect(payment_session.refused_payment?(payment, 'psp_reference' => 'PSP123')).to be(false)
+    end
+  end
+
   describe '#amount_in_cents' do
     it 'returns amount in cents' do
       payment_session.update!(amount: 99.99)

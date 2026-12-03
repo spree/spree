@@ -66,6 +66,12 @@ RSpec.describe SpreeAdyen::Gateway, 'webhook settlement' do
 
       expect(payment.reload).to be_failed
     end
+
+    it 'stays pending when Adyen refuses another attempt on the session' do
+      deliver('authorisation', success: 'false', pspReference: 'PSPOTHER00000001')
+
+      expect(payment.reload).to be_pending
+    end
   end
 
   context 'with a payment Phases 9 and 10 left waiting' do

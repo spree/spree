@@ -91,16 +91,15 @@ module SpreeAdyen
         { action: action, payment_session: payment_session, metadata: result.to_h }
       end
 
-      # Adyen can refuse a payment it had only received, days later. Drop-in
-      # already reports refused attempts at checkout, so only a refusal of the
-      # payment Spree settled as received is acted on.
+      # Adyen can refuse a payment it had only received, days later. Every
+      # refusal is named by its PSP reference; the session tells, when the job
+      # runs, whether it is its payment's or an attempt refused at checkout.
       def refused_authorisation_outcome(item)
         payment_session = notified_payment_session(item)
-        payment = payment_session&.own_payment
-        return if payment.nil? || !payment.metadata.to_h.key?(Spree::PaymentSessions::Adyen::AWAITING_AUTHORISATION)
-        return unless payment.metadata['adyen_psp_reference'] == item['pspReference'].to_s
+        return if payment_session.nil?
 
-        { action: :failed, payment_session: payment_session }
+        { action: :refused, payment_session: payment_session,
+          metadata: { 'psp_reference' => item['pspReference'].to_s, 'reason' => item['reason'].presence }.compact }
       end
 
       def notified_payment_session(item)

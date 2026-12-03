@@ -30,12 +30,25 @@ RSpec.describe Spree::PaymentSessions::Adyen do
       expect(payment.metadata).to include(described_class::AWAITING_AUTHORISATION => true)
     end
 
+    it 'takes a refusal under its PSP reference as its own, and no other' do
+      payment = session.settle_payment!(captured: false, metadata: received.to_h)
+
+      expect(session.refused_payment?(payment, 'psp_reference' => 'PSP0000000000009')).to be(true)
+      expect(session.refused_payment?(payment, 'psp_reference' => 'PSPOTHER00000001')).to be(false)
+    end
+
     it 'clears the mark when the authorisation settles the same payment' do
       payment = session.settle_payment!(captured: false, metadata: received.to_h)
 
       expect(session.settle_payment!(captured: false, metadata: result.to_h)).to eq(payment)
       expect(payment.reload.metadata).not_to have_key(described_class::AWAITING_AUTHORISATION)
     end
+  end
+
+  it 'takes no refusal as that of a payment Adyen authorised' do
+    payment = session.settle_payment!(captured: false, metadata: result.to_h)
+
+    expect(session.refused_payment?(payment, 'psp_reference' => 'PSP0000000000009')).to be(false)
   end
 
   it "stores another method under the variant's 5.x class" do

@@ -50,6 +50,13 @@ module Spree
       payment.source = settlement_source(result)
     end
 
+    # Only a payment Adyen had received, refused under its own PSP reference:
+    # refusals of attempts at checkout name other references.
+    def refused_payment?(payment, metadata)
+      payment.metadata.to_h.key?(AWAITING_AUTHORISATION) &&
+        payment.metadata['adyen_psp_reference'] == metadata.to_h['psp_reference']
+    end
+
     # The PSP reference, written on the capture event of a payment that settles
     # as captured, so a late CAPTURE_FAILED finds it.
     def capture_reference_for_settlement(payment)

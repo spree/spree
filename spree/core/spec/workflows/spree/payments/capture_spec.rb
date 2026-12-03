@@ -189,6 +189,15 @@ RSpec.describe Spree::Payments::Capture do
       expect(payment.capture_events.sum(:amount)).to eq(45.75)
     end
 
+    it 'retries a failed capture on a method that only captures pending payments' do
+      payment.update_column(:status, 'failed')
+      allow(gateway).to receive(:can_capture?) { |captured| captured.pending? || captured.checkout? }
+      expect(gateway).to receive(:capture).and_return(success_response)
+
+      expect(described_class.call(payment: payment)).to be_success
+      expect(payment.reload).to be_completed
+    end
+
     it 'fails without calling the gateway when the payment cannot be captured' do
       voided = create(:payment, payment_method: gateway, source: card, status: 'void')
       expect(gateway).not_to receive(:capture)

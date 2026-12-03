@@ -9,14 +9,15 @@ module Spree
     class HandleWebhook < Spree::Workflow
       hooks :after_handle
 
-      UNCAPTURED_STATUSES = %w[checkout processing pending].freeze
+      # Not processing: that is a capture in flight, which records its own outcome.
+      REFUSABLE_STATUSES = %w[checkout pending].freeze
 
       # The payment created or found for the session — nil for terminal
-      # actions (failed, canceled) and for replayed deliveries.
+      # actions (failed, canceled, refused) and for replayed deliveries.
       attr_reader :payment
 
       # @param payment_method [Spree::PaymentMethod] the method that received the webhook
-      # @param action [Symbol] normalized action (:captured, :authorized, :failed, :canceled)
+      # @param action [Symbol] normalized action (:captured, :authorized, :failed, :canceled, :refused)
       # @param payment_session [Spree::PaymentSession, nil] nil is a no-op —
       #   webhooks arrive for sessions this store does not own
       # @param metadata [Hash] gateway-specific payload (charge data, psp reference)
@@ -29,6 +30,7 @@ module Spree
         when :captured, :authorized then step :settle_session
         when :failed then step :fail_session
         when :canceled then step :cancel_session
+        when :refused then step :fail_refused_payment
         else failure(payment_session, "Unknown webhook action: #{action}")
         end
 
@@ -107,17 +109,20 @@ module Spree
         Spree.carts_complete_workflow.call(cart: completable)
       end
 
-      # A payment the provider settled without the money yet, such as a bank
-      # debit still clearing, fails with it; one captured, or waiting on a
-      # capture or void, is left to the answers for those.
       def fail_session
         payment_session.fail if payment_session.can_fail?
+      end
 
+      # The provider refused a payment it reported before the money moved. The
+      # session decides whether the refusal names its payment, since the
+      # delivery may have been parsed before that payment was written. One
+      # captured, or waiting on a capture or void, is left to the answers for those.
+      def fail_refused_payment
         payment = payment_session.own_payment
-        return if payment.nil?
+        return if payment.nil? || !payment_session.refused_payment?(payment, metadata)
 
         failed = payment.with_lock do
-          next false unless payment.status.in?(UNCAPTURED_STATUSES)
+          next false unless payment.status.in?(REFUSABLE_STATUSES)
 
           payment.skip_source_requirement = true if payment.source.blank?
           payment.failure!
