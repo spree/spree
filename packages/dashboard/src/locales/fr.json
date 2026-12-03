@@ -1370,8 +1370,17 @@
           "help_locked": "Les marchés sans entité commerciale choisie utilisent celle-ci. Pour changer l'entité par défaut, ouvrez-en une autre et activez Par défaut.",
           "label": "Par défaut"
         },
+        "invoice_footer": {
+          "help": "Imprimé en bas de chaque facture, reçu et avoir : coordonnées bancaires, conditions de paiement ou registre où votre société est immatriculée.",
+          "label": "Pied de page"
+        },
         "invoice_number_format": {
           "label": "Factures"
+        },
+        "invoice_title": {
+          "help": "Le titre en haut des factures. Laissez vide pour « Facture ». Certains pays attendent « Facture TVA » ou « Tax invoice ».",
+          "label": "Titre de la facture",
+          "placeholder": "Facture"
         },
         "name": {
           "help": "Le nom enregistré de votre société, tel qu'il doit figurer sur les factures.",

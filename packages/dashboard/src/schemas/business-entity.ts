@@ -41,6 +41,8 @@ export const businessEntityFormSchema = z.object({
   receipt_number_format: numberFormat,
   credit_note_number_format: numberFormat,
   consumer_document: z.enum(CONSUMER_DOCUMENTS),
+  invoice_title: z.string().trim().max(60),
+  invoice_footer: z.string().trim().max(1000),
   address: addressSchema.nullable(),
   // An entity holds one registration of each kind.
   tax_identifiers: z.array(taxIdentifierFormSchema).superRefine((rows, ctx) => {
@@ -67,6 +69,8 @@ export const BUSINESS_ENTITY_DEFAULTS: BusinessEntityFormValues = {
   receipt_number_format: 'REC-{year}-{number}',
   credit_note_number_format: 'CN-{year}-{number}',
   consumer_document: 'receipt',
+  invoice_title: '',
+  invoice_footer: '',
   address: null,
   tax_identifiers: [],
 }
@@ -83,6 +87,8 @@ export function businessEntityValuesToParams(
     receipt_number_format: values.receipt_number_format,
     credit_note_number_format: values.credit_note_number_format,
     consumer_document: values.consumer_document,
+    invoice_title: blankToNull(values.invoice_title),
+    invoice_footer: blankToNull(values.invoice_footer),
     tax_identifiers: values.tax_identifiers.map((row) => ({
       kind: row.kind.trim(),
       value: row.value.trim(),

@@ -1388,8 +1388,17 @@
           "help_locked": "Rynki bez wybranego podmiotu gospodarczego używają tego. Aby zmienić podmiot domyślny, otwórz inny podmiot gospodarczy i włącz opcję Domyślny.",
           "label": "Domyślny"
         },
+        "invoice_footer": {
+          "help": "Drukowana na dole każdej faktury, paragonu i faktury korygującej: dane bankowe, warunki płatności lub rejestr, w którym jest wpisana firma.",
+          "label": "Stopka"
+        },
         "invoice_number_format": {
           "label": "Faktury"
+        },
+        "invoice_title": {
+          "help": "Nazwa w nagłówku faktury. Zostaw puste, aby użyć „Faktura”. Niektóre kraje oczekują „Faktura VAT” lub „Tax invoice”.",
+          "label": "Tytuł faktury",
+          "placeholder": "Faktura VAT"
         },
         "name": {
           "help": "Zarejestrowana nazwa firmy, dokładnie tak, jak ma być widoczna na fakturach.",

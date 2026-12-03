@@ -71,6 +71,10 @@ test.describe('business entities', () => {
     await sheet.locator('#business-entity-consumer-document').click()
     await page.getByRole('option', { name: /^invoice$/i }).click()
 
+    // What the documents print at their head and foot.
+    await sheet.locator('#business-entity-invoice-title').fill('VAT invoice')
+    await sheet.locator('#business-entity-invoice-footer').fill('IBAN DE89 3704 0044 0532 0130 00')
+
     // The registered address: no contact name and no company line.
     await sheet.getByRole('button', { name: /edit address/i }).click()
     await expect(page.locator('#addr-a1')).toBeVisible()
@@ -100,6 +104,10 @@ test.describe('business entities', () => {
       'E2E-{year}-{number}',
     )
     await expect(sheet.locator('#business-entity-consumer-document')).toContainText(/^invoice$/i)
+    await expect(sheet.locator('#business-entity-invoice-title')).toHaveValue('VAT invoice')
+    await expect(sheet.locator('#business-entity-invoice-footer')).toHaveValue(
+      'IBAN DE89 3704 0044 0532 0130 00',
+    )
     await sheet.getByRole('button', { name: /^cancel$/i }).click()
 
     // A new market, so no other spec's market changes who invoices its orders.

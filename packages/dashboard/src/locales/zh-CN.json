@@ -1365,8 +1365,17 @@
           "help_locked": "未选择商业实体的市场会使用此实体。要更改默认实体，请打开另一个商业实体并开启“默认”。",
           "label": "默认"
         },
+        "invoice_footer": {
+          "help": "打印在每张发票、收据和贷项通知单底部：银行信息、付款条件或公司注册信息。",
+          "label": "页脚"
+        },
         "invoice_number_format": {
           "label": "发票"
+        },
+        "invoice_title": {
+          "help": "发票顶部显示的名称。留空则显示“Invoice”。部分国家要求使用“VAT invoice”或“Tax invoice”。",
+          "label": "发票标题",
+          "placeholder": "增值税发票"
         },
         "name": {
           "help": "贵公司的注册名称，须与发票上显示的完全一致。",

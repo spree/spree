@@ -1323,8 +1323,17 @@
           "help_locked": "Los mercados sin entidad comercial elegida usan esta. Para cambiar la predeterminada, abre otra entidad comercial y activa Predeterminada.",
           "label": "Predeterminada"
         },
+        "invoice_footer": {
+          "help": "Se imprime al pie de cada factura, recibo y nota de crédito: datos bancarios, condiciones de pago o el registro mercantil de tu empresa.",
+          "label": "Pie de página"
+        },
         "invoice_number_format": {
           "label": "Facturas"
+        },
+        "invoice_title": {
+          "help": "Cómo se titulan las facturas. Déjalo vacío para «Factura». Algunos países esperan «Factura con IVA» o «Tax invoice».",
+          "label": "Título de la factura",
+          "placeholder": "Factura"
         },
         "name": {
           "help": "El nombre registrado de tu empresa, tal como debe aparecer en las facturas.",

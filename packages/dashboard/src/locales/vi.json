@@ -1370,8 +1370,17 @@
           "help_locked": "Các thị trường chưa chọn pháp nhân kinh doanh sẽ dùng pháp nhân này. Để đổi mặc định, hãy mở một pháp nhân kinh doanh khác và bật Mặc định.",
           "label": "Mặc định"
         },
+        "invoice_footer": {
+          "help": "In ở cuối mỗi hóa đơn, biên lai và giấy báo có: thông tin ngân hàng, điều khoản thanh toán hoặc nơi đăng ký doanh nghiệp.",
+          "label": "Chân trang"
+        },
         "invoice_number_format": {
           "label": "Hóa đơn"
+        },
+        "invoice_title": {
+          "help": "Tên hiển thị ở đầu hóa đơn. Để trống sẽ dùng \"Invoice\". Một số quốc gia yêu cầu \"VAT invoice\" hoặc \"Tax invoice\".",
+          "label": "Tiêu đề hóa đơn",
+          "placeholder": "Hóa đơn GTGT"
         },
         "name": {
           "help": "Tên đăng ký của công ty, đúng như sẽ hiển thị trên hóa đơn.",

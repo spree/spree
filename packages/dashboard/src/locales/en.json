@@ -1370,8 +1370,17 @@
           "help_locked": "Markets with no business entity chosen use this one. To change the default, open another business entity and turn on Default.",
           "label": "Default"
         },
+        "invoice_footer": {
+          "help": "Printed at the bottom of every invoice, receipt and credit note: bank details, payment terms, or the registry that holds your company.",
+          "label": "Footer"
+        },
         "invoice_number_format": {
           "label": "Invoices"
+        },
+        "invoice_title": {
+          "help": "What invoices are called at the top. Leave blank for \"Invoice\". Some countries expect \"VAT invoice\" or \"Tax invoice\".",
+          "label": "Invoice title",
+          "placeholder": "VAT invoice"
         },
         "name": {
           "help": "Your company's registered name, exactly as it should appear on invoices.",

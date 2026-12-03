@@ -34,6 +34,7 @@ import {
   SheetTitle,
   Switch,
   TaxIdentifierKindCombobox,
+  Textarea,
   useConfirm,
   useRowClickBridge,
 } from '@spree/dashboard-ui'
@@ -229,6 +230,8 @@ function EditBusinessEntitySheet({
       receipt_number_format: entity.receipt_number_format,
       credit_note_number_format: entity.credit_note_number_format,
       consumer_document: entity.consumer_document,
+      invoice_title: entity.invoice_title ?? '',
+      invoice_footer: entity.invoice_footer ?? '',
       address: address
         ? {
             address1: address.address1 ?? '',
@@ -462,6 +465,34 @@ function BusinessEntityFormFields({
           {t('admin.fields.business_entity.consumer_document.help')}
         </FieldDescription>
         <FieldError errors={[errors.consumer_document]} />
+      </Field>
+
+      <Field>
+        <FieldLabel htmlFor="business-entity-invoice-title" optional>
+          {t('admin.fields.business_entity.invoice_title.label')}
+        </FieldLabel>
+        <Input
+          id="business-entity-invoice-title"
+          placeholder={t('admin.fields.business_entity.invoice_title.placeholder')}
+          aria-invalid={!!errors.invoice_title || undefined}
+          {...form.register('invoice_title')}
+        />
+        <FieldDescription>{t('admin.fields.business_entity.invoice_title.help')}</FieldDescription>
+        <FieldError errors={[errors.invoice_title]} />
+      </Field>
+
+      <Field>
+        <FieldLabel htmlFor="business-entity-invoice-footer" optional>
+          {t('admin.fields.business_entity.invoice_footer.label')}
+        </FieldLabel>
+        <Textarea
+          id="business-entity-invoice-footer"
+          rows={3}
+          aria-invalid={!!errors.invoice_footer || undefined}
+          {...form.register('invoice_footer')}
+        />
+        <FieldDescription>{t('admin.fields.business_entity.invoice_footer.help')}</FieldDescription>
+        <FieldError errors={[errors.invoice_footer]} />
       </Field>
 
       <section aria-labelledby="business-entity-number-formats" className="flex flex-col gap-3">

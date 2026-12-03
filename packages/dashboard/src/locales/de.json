@@ -1370,8 +1370,17 @@
           "help_locked": "Märkte ohne gewählte Unternehmenseinheit verwenden diese. Um den Standard zu ändern, öffnen Sie eine andere Unternehmenseinheit und schalten Sie dort Standard ein.",
           "label": "Standard"
         },
+        "invoice_footer": {
+          "help": "Steht unten auf jeder Rechnung, Quittung und Gutschrift: Bankverbindung, Zahlungsbedingungen oder das Register Ihres Unternehmens.",
+          "label": "Fußzeile"
+        },
         "invoice_number_format": {
           "label": "Rechnungen"
+        },
+        "invoice_title": {
+          "help": "Wie Rechnungen oben heißen. Leer lassen für „Rechnung“. Manche Länder erwarten „Steuerrechnung“ oder „VAT invoice“.",
+          "label": "Rechnungstitel",
+          "placeholder": "Rechnung"
         },
         "name": {
           "help": "Der eingetragene Name Ihres Unternehmens, genau wie er auf Rechnungen stehen soll.",
