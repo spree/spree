@@ -184,7 +184,7 @@ export type FulfillmentFields = Filter.RangeFilters<'created_at' | 'updated_at'>
 
 export type GiftCardFields = Filter.TextFilters<'code'>
   & Filter.RangeFilters<'created_at' | 'expires_at' | 'updated_at'>
-  & Filter.IdFilters<'created_by_id' | 'customer_id' | 'gift_card_batch_id' | 'id'>
+  & Filter.IdFilters<'created_by_id' | 'customer_id' | 'gift_card_batch_id' | 'id' | 'line_item_id'>
   & Filter.CodeFilters<'currency', Filter.CurrencyCode>
   & Filter.EnumFilters<'state', 'active' | 'partially_redeemed' | 'redeemed' | 'canceled'>
   & Filter.EnumFilters<'status', 'active' | 'partially_redeemed' | 'redeemed' | 'canceled'>
@@ -313,6 +313,7 @@ export type PriceListFields = Filter.IdFilters<'catalog_id' | 'id'>
 
 export type ProductFields = Filter.RangeFilters<'available_on' | 'created_at' | 'discontinue_on' | 'price' | 'updated_at'>
   & Filter.TextFilters<'description' | 'name' | 'slug'>
+  & Filter.BooleanFilters<'gift_card'>
   & Filter.IdFilters<'id' | 'seller_id'>
   & Filter.EnumFilters<'status', 'draft' | 'active' | 'archived' | 'proposed' | 'rejected'>
 
@@ -1371,7 +1372,7 @@ export type GiftCardFilters = GiftCardFields
   & Filter.OrFilters
   & GiftCardFilterExtensions
 
-export type GiftCardSort = Filter.SortKey<'code' | 'created_at' | 'created_by_id' | 'currency' | 'customer_id' | 'expires_at' | 'gift_card_batch_id' | 'id' | 'state' | 'status' | 'updated_at' | (keyof GiftCardSortExtensions & string)>
+export type GiftCardSort = Filter.SortKey<'code' | 'created_at' | 'created_by_id' | 'currency' | 'customer_id' | 'expires_at' | 'gift_card_batch_id' | 'id' | 'line_item_id' | 'state' | 'status' | 'updated_at' | (keyof GiftCardSortExtensions & string)>
 
 /**
  * Filters your app adds to GiftCardBatch lists. Generate them with `spree filters types`,
@@ -1923,7 +1924,7 @@ export type ProductFilters = ProductFields
   & Filter.OrFilters
   & ProductFilterExtensions
 
-export type ProductSort = Filter.SortKey<'available_on' | 'created_at' | 'description' | 'discontinue_on' | 'id' | 'name' | 'price' | 'seller_id' | 'slug' | 'status' | 'updated_at' | (keyof ProductSortExtensions & string)>
+export type ProductSort = Filter.SortKey<'available_on' | 'created_at' | 'description' | 'discontinue_on' | 'gift_card' | 'id' | 'name' | 'price' | 'seller_id' | 'slug' | 'status' | 'updated_at' | (keyof ProductSortExtensions & string)>
 
 export type ProductSearchFilters = ProductFields
   & Filter.Prefixed<'categories_', CategoryFields & Filter.Prefixed<'parent_', CategoryFields>>
@@ -1959,7 +1960,7 @@ export type ProductSearchFilters = ProductFields
   & Filter.CustomFieldValueFilters
   & ProductFilterExtensions
 
-export type ProductSearchSort = Filter.SortKey<'available_on' | 'best_selling' | 'created_at' | 'description' | 'discontinue_on' | 'id' | 'manual' | 'name' | 'price' | 'seller_id' | 'slug' | 'status' | 'updated_at' | (keyof ProductSortExtensions & string) | `cf_${string}`>
+export type ProductSearchSort = Filter.SortKey<'available_on' | 'best_selling' | 'created_at' | 'description' | 'discontinue_on' | 'gift_card' | 'id' | 'manual' | 'name' | 'price' | 'seller_id' | 'slug' | 'status' | 'updated_at' | (keyof ProductSortExtensions & string) | `cf_${string}`>
 
 /**
  * Filters your app adds to ProductType lists. Generate them with `spree filters types`,

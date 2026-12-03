@@ -1,3 +1,25 @@
+## 2026-12-03: A provider can refuse a payment it settled, and veto its capture
+
+**Context:** Adyen settles a session it has only received (`Received` / `Pending`) as a pending payment, which the dashboard showed as authorized and offered to capture. Adyen can refuse that payment days later, and nothing in core could fail a settled payment: the `:failed` session outcome only fails the session. The capture workflow never asked the payment method's `can_capture?`, so a capture through the API reached the provider anyway (V-3819 QA).
+
+**Decision:** A `:refused` session outcome fails the session's own payment, unless it is captured, mid-capture or waiting on a capture or void, and leaves the session as it is. It acts only when `PaymentSession#refused_payment?(payment, metadata)`, false by default, takes the refusal as that payment's. The question is asked when the job runs, so a refusal parsed before the payment was written still finds it. `Spree::Payments::Capture` asks the payment method's `can_capture?` for the statuses it answers for (`Payment::CAPTURABLE_STATUSES`); a failed or processing payment is retried as before. `spree_adyen` marks a received payment, refuses its capture until the `AUTHORISATION` webhook clears the mark, and takes a refused `AUTHORISATION` as its payment's only under its PSP reference.
+
+Rejected: failing the payment on `:failed`, because Stripe and PayPal send `:failed` for an attempt that can arrive after a later attempt on the same intent succeeded.
+
+**Consequences:** Stripe and PayPal are unchanged. The order's payment status still counts a received payment as authorized; core has no status for a payment waiting on its provider.
+
+**Plans amended:** `6.0-adyen-payment-provider.md` (Key Decisions 5 and 14).
+
+## 2026-12-03: The Google feed takes each variant's GTIN from its barcode
+
+**Context:** Google Merchant Center and shopping agents identify a product by its GTIN, one per variant, never shared between variants. Spree's standard place for it is `spree_variants.barcode`, which the Store, Admin and Seller APIs return, but the Google feed ignored it. It sent `g:gtin` only from a product custom field keyed `gtin`, so every variant of a product carried the same number, and the value was sent unchecked. A survey of other platforms found that Shopify, WooCommerce, Medusa and BigCommerce keep the identifier in a standard variant field, while Vendure, Saleor and commercetools keep it in attributes.
+
+**Decision:** The feed resolves `g:gtin` per variant, in this order, and sends it at most once: the variant's `barcode`; the variant's storefront-visible custom field keyed `gtin`; the product's storefront-visible custom field keyed `gtin`, only when the product has a single variant in the feed. A value counts only when `Spree::Gtin` accepts it: 8, 12, 13 or 14 digits once spaces and hyphens are removed, a correct GS1 check digit, and none of the restricted or coupon prefixes Google refuses (2, 02, 04, 05, 98, 99). Otherwise no `g:gtin` is sent.
+
+Rejected: a separate `gtin` column, which would sit beside `barcode` holding the same number. Also rejected: validating `barcode` on write, since merchants keep other codes there.
+
+**Consequences:** Merchants who fill in barcodes get correct per-variant GTINs with no setup. A product with several variants no longer shares one GTIN across them; each variant needs its own barcode or `gtin` field. An invalid number is left out rather than sent. Other feeds and storefront structured data can apply the same order with `Spree::Gtin`. Brand and MPN still come from product custom fields.
+
 ## 2026-12-02: The store MCP server starts read-only, on the publishable key alone
 
 **Context:** `6.1-store-mcp-server.md` left open how the store resource map is built, and the first slice had to decide what the endpoint accepts and how it is rate limited. The endpoint is reachable by anyone holding a publishable key, which is public.
@@ -75,6 +97,16 @@ Rejected: letting the storefront decide which products show a field, which rules
 **Consequences:** A storefront must offer only the market's countries at checkout (`/store/markets/:id/countries`) and send `market_id` when two markets share a currency, or the customer cannot enter an address after switching between them. A staff draft takes any address while it is edited and is refused at completion when it ships outside its market, so an integration that creates orders through the Admin API has to name the market its address belongs to. Rejecting a market the channel does not serve stays open in `6.0-channel-markets.md`.
 
 **Plans amended:** `6.1-product-market-availability.md` (Key Decisions), `6.0-channel-markets.md` (Open Questions).
+
+## 2026-11-29: Code reads what a gift card product can do, never the gift card flag
+
+**Context:** A review of purchasable gift cards (#15091) against the kits plan found about twenty `gift_card?` checks spread through core. Two rules lived in the built-in providers only: Avalara taxed gift cards, and an external pricing provider could reprice one. Kits are marked on the variant, and subscriptions will be marked somewhere else, so none of those checks could serve the next special product.
+
+**Decision:** The flag stays a boolean on the product, as on Shopify and Medusa. `Spree::Product` answers one question per rule: `discountable?`, `taxable?`, `sold_at_face_value?`, `payable_with_balance?` and `operator_only?`. A purchase's `taxable_items` leaves untaxed lines out and `untaxed_items` lists them, so every tax provider skips them. A product sold at face value never reaches an external pricing provider. Rejected: a `kind` column on the product, because the kits plan makes a kit a variant with components, not a kind of product.
+
+**Consequences:** A manual discount is refused through `sold_at_face_value?`, not `discountable?`, so staff can still discount a product that only opts out of promotions. A gift card is never a kit and never a kit component; the kits plan must validate it. Lines for different recipients are still kept apart by gift card code in the cart workflows; moving that onto `Spree.line_item_comparison_hooks` is open.
+
+**Plans amended:** `6.0-6.1-loyalty-gift-cards-store-credits.md` (Key Decisions, Catalog, Constraints on Current Work).
 
 ## 2026-11-28: A kit is one line item that ships its components; a bundle offer is a promotion over separate lines
 
@@ -203,6 +235,18 @@ Rejected: the storefront record, which only earns its place when a store has sev
 **Consequences:** Placed-order edits leave a balance for the merchant to collect or refund, as 6.0 edits do. Refunds, store credit and the exchange balance fee stay in the return, exchange and claim workflows; only restocking and replacement shipments move onto the substrate. No change set is opened by visiting the edit screen, so an abandoned tab never blocks another edit. Canceled and declined change sets are kept, with no purge task until the table's growth says one is needed.
 
 **Plan amended:** `6.1-order-change-substrate.md` (Key Decisions, Confirm, Phases 3–4, Open Questions), `6.0-service-workflows.md` (Confirm hook name).
+
+## 2026-11-03: A bought gift card is optional-recipient, refunded like Shopify, and kept out of promotions line by line
+
+**Context:** Phase 2 of the loyalty plan makes a gift card a product a shopper can buy. Three questions the plan left open were settled against Shopify, Medusa, Saleor and Vendure, and reading the promotion engine showed the plan's promotions rule rested on a check that does not exist.
+
+**Decision:** The recipient on a gift card line is optional; without one the code is emailed to the order's email, as on Shopify and Vendure. Gift card lines for the same variant merge only when the recipient is identical, so two recipients make two lines. Cancelling an order with a refund, or refunding a return that holds a gift card line, cancels that line's unused cards (a cancellation that keeps the money leaves them alone); a card already partly or fully spent is left alone and the refund goes through, as on Shopify. A gift card line is excluded from promotions per line through `Product#discountable?`: no line discount, no share of an order discount, and no weight in the amount promotions measure or in the item total rule.
+
+Cards are issued on `order.placed` as well as `order.paid`, whichever finds the order paid in full, because a payment captured during checkout announces no `order.paid`. The gift card flag cannot change once the product has been ordered. Whether an item carries tax is answered by `Spree::TaxProvider::Base#taxable_item?`.
+
+**Consequences:** A buyer can be refunded for value a recipient has already spent; the merchant decides. Manual discounts follow the same rule. The buyer sees the cards their order issued masked on the order, never the code.
+
+**Plans amended:** `6.0-6.1-loyalty-gift-cards-store-credits.md` (Key Decisions, Cancellation and refunds, Store API and storefront).
 
 ## 2026-11-02: Payment method rules retarget to 6.1; multiple accounts of one provider are records scoped by rules
 

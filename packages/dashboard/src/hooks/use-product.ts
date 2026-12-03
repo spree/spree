@@ -37,6 +37,8 @@ export function useProduct(id: string) {
           'seller',
           // Who decided this listing's fate and what they told the seller.
           'submission',
+          // Locks the gift card switch once the product has sold.
+          'sold',
         ],
       }),
     enabled: !!id,

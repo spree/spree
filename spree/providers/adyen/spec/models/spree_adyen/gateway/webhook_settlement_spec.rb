@@ -20,7 +20,7 @@ RSpec.describe SpreeAdyen::Gateway, 'webhook settlement' do
     if result[:payment_session]
       Spree::Payments::HandleWebhookJob.perform_now(
         payment_method_id: gateway.id, action: result[:action].to_s,
-        payment_session_id: result[:payment_session].id, metadata: result[:metadata]
+        payment_session_id: result[:payment_session].id, metadata: result[:metadata] || {}
       )
     else
       Spree::Payments::HandleModificationWebhookJob.perform_now(
@@ -39,6 +39,64 @@ RSpec.describe SpreeAdyen::Gateway, 'webhook settlement' do
     payment = session.reload.payment
     expect(payment).to be_pending
     expect(payment.metadata['adyen_psp_reference']).to eq('PSPAUTH000000001')
+  end
+
+  context 'with a payment Adyen has only received' do
+    let!(:session) do
+      create(:adyen_payment_session, owner: order, payment_method: gateway, amount: order.total,
+                                     external_id: 'CS0000000000SESSION', external_data: { 'manual_capture' => true })
+    end
+    let!(:payment) do
+      received = SpreeAdyen::Result.new(psp_reference: 'PSPAUTH000000001', result_code: 'Received',
+                                        session_status: 'paymentPending', payments_count: 1)
+      session.settle_payment!(captured: false, metadata: received.to_h)
+    end
+
+    it 'cannot be captured until the authorisation arrives' do
+      expect(payment.can_capture?).to be(false)
+
+      deliver('authorisation')
+
+      expect(payment.reload).to be_pending
+      expect(payment.can_capture?).to be(true)
+    end
+
+    it 'fails when Adyen refuses it' do
+      deliver('authorisation', success: 'false')
+
+      expect(payment.reload).to be_failed
+    end
+
+    it 'stays pending when Adyen refuses another attempt on the session' do
+      deliver('authorisation', success: 'false', pspReference: 'PSPOTHER00000001')
+
+      expect(payment.reload).to be_pending
+    end
+  end
+
+  context 'with a held payment Adyen authorised after the order was placed' do
+    let!(:session) do
+      create(:adyen_payment_session, owner: order, payment_method: gateway, amount: order.total,
+                                     external_id: 'CS0000000000SESSION', external_data: { 'manual_capture' => false })
+    end
+    let!(:payment) do
+      received = SpreeAdyen::Result.new(psp_reference: 'PSPAUTH000000001', result_code: 'Received',
+                                        session_status: 'paymentPending', payments_count: 1)
+      session.settle_payment!(captured: false, metadata: received.to_h).tap { order.update_columns(completed_at: Time.current) }
+    end
+    let!(:capture) do
+      stub_request(:post, "#{AdyenHelpers::CHECKOUT_URL}/payments/PSPAUTH000000001/captures").
+        to_return(adyen_json({ 'pspReference' => 'PSPCAPTURE000001', 'status' => 'received' }))
+    end
+
+    it 'asks for its capture once, naming the method the pending result left out' do
+      deliver('authorisation', paymentMethod: 'klarna', additionalData: { 'paymentMethodVariant' => 'klarna' })
+
+      expect(capture).to have_been_requested.once
+      expect(payment.reload).to be_requested
+      expect(payment.metadata).to include('adyen_variant' => 'klarna')
+      expect(payment.metadata).not_to have_key(Spree::PaymentSessions::Adyen::CAPTURE_DUE)
+    end
   end
 
   context 'with a payment Phases 9 and 10 left waiting' do

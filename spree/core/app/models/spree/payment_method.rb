@@ -201,9 +201,11 @@ module Spree
     # @param headers [Hash] the request headers
     # @return [Hash, nil] normalized result or nil for unsupported events.
     #   A session outcome:
-    #   { action: :captured/:authorized/:failed/:canceled,
+    #   { action: :captured/:authorized/:failed/:canceled/:refused,
     #     payment_session: <Spree::PaymentSession>,
     #     metadata: {} }
+    #   +:refused+ fails the session's uncaptured payment when the session's
+    #   +refused_payment?+ agrees: a refusal that came after settlement.
     #   or the outcome of a capture, void or refund the gateway answered
     #   +requested?+ for, naming its record by the reference
     #   {#modification_record} finds it with:

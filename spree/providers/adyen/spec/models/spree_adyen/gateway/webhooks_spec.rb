@@ -68,8 +68,15 @@ RSpec.describe SpreeAdyen::Gateway, 'webhooks' do
       expect(parse(webhook('authorisation'))[:action]).to eq(:authorized)
     end
 
-    it 'does not act on a refused attempt' do
-      expect(parse(webhook('authorisation', success: 'false'))).to be_nil
+    it 'reports a refusal by its PSP reference, for the session to judge when the job runs' do
+      expect(parse(webhook('authorisation', success: 'false', reason: 'Refused'))).to eq(
+        action: :refused, payment_session: session,
+        metadata: { 'psp_reference' => 'PSPAUTH000000001', 'reason' => 'Refused' }
+      )
+    end
+
+    it 'does not act on a refusal without a session id' do
+      expect(parse(webhook('authorisation', success: 'false', additionalData: { 'checkoutSessionId' => nil }))).to be_nil
     end
 
     it 'does not act on an authorisation without a session id' do

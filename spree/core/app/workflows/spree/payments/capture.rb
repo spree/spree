@@ -70,9 +70,18 @@ module Spree
       def ensure_capturable
         halt!(payment) if payment.completed?
         failure(payment, I18n.t('spree.payment_requested_awaiting_provider')) if payment.requested?
+        failure(payment, :payment_not_capturable) unless payment_method_allows_capture?
         return if payment.pending? || payment.checkout? || payment.processing? || payment.failed?
 
         failure(payment, :payment_not_capturable)
+      end
+
+      # Asked only of a pending or checkout payment, the statuses methods' can_capture? answers for, so a failed one stays retryable.
+      def payment_method_allows_capture?
+        return true unless payment.status.in?(Spree::Payment::CAPTURABLE_STATUSES)
+
+        gateway = payment.payment_method
+        !gateway.respond_to?(:can_capture?) || gateway.can_capture?(payment)
       end
 
       # A capture takes some or all of what was authorized, never more: a

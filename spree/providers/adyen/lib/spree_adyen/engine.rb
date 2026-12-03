@@ -10,6 +10,7 @@ module SpreeAdyen
     config.after_initialize do
       Rails.application.config.spree.payment_methods << SpreeAdyen::Gateway
       Spree.subscribers << SpreeAdyen::CaptureHeldPaymentsSubscriber
+      Spree.hooks.register('payments.handle_webhook.after_handle', 'SpreeAdyen::CaptureAuthorisedHeldPayments')
     end
   end
 end

@@ -30,7 +30,7 @@ module Spree
       def estimate(owner, items = nil, tax_date: nil, tax_identifier: nil, exemptions: [], tax_inclusive: nil, context: {})
         tax_inclusive = owner.tax_inclusive? if tax_inclusive.nil?
         full_estimate = items.nil?
-        items ||= owner.taxable_items
+        items ||= owner.taxable_items + owner.untaxed_items
         # A duty this engine taxed before it was excluded — or through an
         # explicit item list — is never revisited by the per-item cleanup
         # below, since duties are absent from the default set. Left alone the
@@ -39,6 +39,8 @@ module Spree
         return if items.empty?
 
         rates = rates_for(owner)
+        # taxable_item? reads every line's product.
+        ActiveRecord::Associations::Preloader.new(records: items.grep(Spree::LineItem), associations: { variant: :product }).call
 
         items.group_by(&:class).each do |klass, group|
           # Replace-all set semantics per estimate: stale lines die with the
@@ -46,7 +48,10 @@ module Spree
           Spree::TaxLine.where(Spree::TaxLine.adjustable_key_for(klass) => group.map(&:id)).delete_all
         end
 
-        items.each { |item| tax_item(owner, item, rates, exemptions, tax_inclusive) }
+        # An untaxed item still goes through, matched against no rate, so its
+        # old rows are cleared above and its whole price is recorded as
+        # pre-tax.
+        items.each { |item| tax_item(owner, item, taxable_item?(item) ? rates : [], exemptions, tax_inclusive) }
       end
 
       # Gives back each credited unit's share of the TaxLines the sale actually
@@ -74,6 +79,7 @@ module Spree
         rates = rates_for(order)
         items.each do |item|
           next unless item.credited_quantity.to_i.positive?
+          next unless taxable_item?(item)
 
           tax_item(order, item, rates, exemptions, tax_inclusive, exemption_subject: item.line_item || item)
         end

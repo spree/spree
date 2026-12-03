@@ -61,6 +61,12 @@ module Spree
       Spree::PaymentResponse.new(true, 'Bogus Gateway: Forced success', {}, test: true, authorization: generate_authorization)
     end
 
+    # Stands in for a provider holding a payment it has not authorised yet,
+    # as Adyen does with one it only received: a payment so marked is not captured.
+    def can_capture?(payment)
+      !payment.metadata.to_h.key?('bogus_awaiting_authorization')
+    end
+
     def capture(_money, authorization, _gateway_options)
       if authorization&.start_with?('BGS-')
         return Spree::PaymentResponse.new(true, 'Bogus Gateway: Forced success', {}, test: true) unless preferred_requested_mode

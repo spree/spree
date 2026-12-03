@@ -8,8 +8,14 @@ module SpreeAdyen
 
     def handle(event)
       order = Spree::Order.find_by_prefix_id(event.payload['id'])
-      return if order.nil?
+      capture(order) unless order.nil?
+    end
 
+    # Also run by CaptureAuthorisedHeldPayments, for a payment Adyen authorised
+    # only after the order was placed.
+    #
+    # @param order [Spree::Order]
+    def capture(order)
       order.settlement_payments.with_status(:pending).includes(:payment_method).find_each do |payment|
         next unless held_for_capture?(payment)
 
@@ -35,7 +41,8 @@ module SpreeAdyen
     def held_for_capture?(payment)
       payment.payment_method.is_a?(SpreeAdyen::Gateway) &&
         payment.payment_method.capture_at_checkout? &&
-        SpreeAdyen::Variants.held_for_capture?(payment.metadata['adyen_variant'])
+        SpreeAdyen::Variants.held_for_capture?(payment.metadata['adyen_variant']) &&
+        payment.can_capture?
     end
   end
 end
