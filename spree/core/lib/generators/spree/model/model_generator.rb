@@ -53,14 +53,14 @@ module Spree
     # The prefix is checked before any file is written, leaving nothing behind.
     def initialize(args = [], *rest)
       boolean_defaults = {}
-      args = args.map do |argument|
+      plain_args = args.map do |argument|
         match = argument.match(BOOLEAN_WITH_DEFAULT)
         next argument unless match
 
         boolean_defaults[match[:name]] = match[:default] == 'true'
         "#{match[:name]}:boolean#{match[:index]}"
       end
-      super
+      super(plain_args, *rest)
       attributes.each { |attribute| attribute.attr_options[:default] = boolean_defaults[attribute.name] if boolean_defaults.key?(attribute.name) }
       return if id_prefix.match?(Spree::PrefixedId::PREFIX_FORMAT)
 
