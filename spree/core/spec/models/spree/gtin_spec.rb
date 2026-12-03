@@ -58,6 +58,11 @@ RSpec.describe Spree::Gtin do
       expect(described_class.normalize('9812345678902')).to be_nil # EAN-13 coupon, 98
     end
 
+    it 'rejects a GTIN-8 in the restricted circulation range' do
+      expect(described_class.normalize('20000004')).to be_nil
+      expect(described_class.normalize('73513537')).to eq('73513537')
+    end
+
     it 'reads the prefix after the packaging indicator of a GTIN-14' do
       expect(described_class.normalize('20036000291456')).to eq('20036000291456')
       expect(described_class.normalize('12000000000012')).to be_nil

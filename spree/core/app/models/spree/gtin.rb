@@ -8,8 +8,11 @@ module Spree
     # GS1 prefixes that never identify a product in trade: restricted
     # circulation (in-store codes such as weighed goods) and coupons. They
     # are read on the 13-digit form, where a UPC gains a leading zero and a
-    # GTIN-14 loses its packaging indicator. A GTIN-8 has its own prefix space.
+    # GTIN-14 loses its packaging indicator.
     RESTRICTED_PREFIXES = %w[2 02 04 05 98 99].freeze
+
+    # A GTIN-8 has its own prefix space, where 2 marks restricted circulation.
+    RESTRICTED_GTIN8_PREFIXES = %w[2].freeze
 
     module_function
 
@@ -20,7 +23,7 @@ module Spree
       digits = value.to_s.delete(' -')
       return unless digits.match?(/\A\d+\z/) && LENGTHS.include?(digits.length)
       return unless check_digit(digits[0...-1]) == digits[-1].to_i
-      return if digits.length > 8 && digits.rjust(14, '0')[1..].start_with?(*RESTRICTED_PREFIXES)
+      return if restricted?(digits)
 
       digits
     end
@@ -37,5 +40,12 @@ module Spree
       (10 - (sum % 10)) % 10
     end
     private_class_method :check_digit
+
+    def restricted?(digits)
+      return digits.start_with?(*RESTRICTED_GTIN8_PREFIXES) if digits.length == 8
+
+      digits.rjust(14, '0')[1..].start_with?(*RESTRICTED_PREFIXES)
+    end
+    private_class_method :restricted?
   end
 end
