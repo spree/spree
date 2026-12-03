@@ -158,6 +158,18 @@ RSpec.describe 'Products API', type: :request, swagger_doc: 'api-reference/store
         run_test!
       end
 
+      response '200', 'product without a brand, brand expanded' do
+        let(:'x-spree-api-key') { api_key.token }
+        let(:id) { product.slug }
+        let(:expand) { 'brand' }
+
+        schema '$ref' => '#/components/schemas/Product'
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)).to include('brand_id' => nil, 'brand' => nil)
+        end
+      end
+
       response '200', 'product with prior_price expanded' do
         let(:'x-spree-api-key') { api_key.token }
         let(:id) { product.slug }

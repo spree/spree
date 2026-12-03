@@ -39,7 +39,7 @@ export const ProductSchema = z.object({
   seller_id: z.string().nullable(),
   brand_id: z.string().nullable(),
   seller: SellerSchema.optional(),
-  brand: BrandSchema.optional(),
+  brand: BrandSchema.nullable().optional(),
   primary_media: MediaSchema.optional(),
   media: z.array(MediaSchema).optional(),
   variants: z.array(VariantSchema).optional(),

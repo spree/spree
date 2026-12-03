@@ -117,6 +117,18 @@ RSpec.describe 'Admin Products API', type: :request, swagger_doc: 'api-reference
       parameter name: :fields, in: :query, type: :string, required: false,
                 description: 'Comma-separated list of fields to include (e.g., name,slug,price,status). id is always included.'
 
+      response '200', 'product without a brand, brand expanded' do
+        let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+        let(:id) { product.prefixed_id }
+        let(:expand) { 'brand' }
+
+        schema '$ref' => '#/components/schemas/Product'
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)).to include('brand_id' => nil, 'brand' => nil)
+        end
+      end
+
       response '200', 'product found' do
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
         let(:id) { product.prefixed_id }

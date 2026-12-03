@@ -173,7 +173,8 @@ module Spree
 
         typelize prior_price: ['PriceHistory', nullable: true],
                  seller_id: [:string, nullable: true],
-                 brand_id: [:string, nullable: true]
+                 brand_id: [:string, nullable: true],
+                 brand: { nullable: true }
 
         attribute :prior_price,
                   if: proc { expand?('prior_price') } do |product|
