@@ -16,7 +16,10 @@ module Spree
 
     friendly_id :slug, use: :history
 
-    has_many :products, class_name: 'Spree::Product', dependent: :nullify, inverse_of: :brand
+    has_many :products, class_name: 'Spree::Product', dependent: nil, inverse_of: :brand
+    # Deleting a brand clears it from deleted products too, so one restored
+    # later does not point at a brand that is gone.
+    has_many :products_with_deleted, -> { with_deleted }, class_name: 'Spree::Product', dependent: :nullify, inverse_of: false
 
     validates :name, presence: true
     validates :slug, presence: true, uniqueness: { scope: :store_id, case_sensitive: false }

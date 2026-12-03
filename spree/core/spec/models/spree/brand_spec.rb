@@ -64,6 +64,24 @@ RSpec.describe Spree::Brand, type: :model do
 
       expect(product.reload.brand_id).to be_nil
     end
+
+    it 'clears the brand of deleted products too' do
+      brand = create(:brand)
+      product = create(:product, brand: brand)
+      product.destroy!
+
+      brand.destroy!
+
+      expect(Spree::Product.with_deleted.find(product.id).brand_id).to be_nil
+    end
+
+    it 'lists only products that are not deleted' do
+      brand = create(:brand)
+      product = create(:product, brand: brand)
+      create(:product, brand: brand).destroy!
+
+      expect(brand.products).to contain_exactly(product)
+    end
   end
 
   describe 'events' do
