@@ -763,6 +763,25 @@ test.describe('placed order editing', () => {
     })
   })
 
+  // Removing a discount deletes its row, so the timeline names it from the change.
+  test('names a removed discount on the timeline', async ({ page }) => {
+    const creds = await login(page)
+    const order = await createPlacedOrder(page, creds.accessToken, { quantity: 1, ship: false })
+    const { data } = await adminRequest<{ data: { id: string }[] }>(
+      page,
+      creds,
+      'post',
+      `/orders/${order.id}/discounts`,
+      { label: 'Goodwill', value: '1.00' },
+    )
+    await adminRequest(page, creds, 'delete', `/orders/${order.id}/discounts/${data[0].id}`)
+
+    await page.goto(`${ORDERS_PATH(creds.store_id)}/${order.id}`)
+    const removal = page.locator('[data-kind="order_change.confirmed"]').first()
+    await removal.getByRole('button', { name: 'Show details' }).click({ timeout: 15_000 })
+    await expect(removal.getByText('Removed the discount “Goodwill”')).toBeVisible()
+  })
+
   // The order page is where a merchant asks "who changed this, and when?",
   // so every change is listed there, a waiting one included.
   test('shows the order’s timeline with comments and changes', async ({ page }) => {
