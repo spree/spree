@@ -52,6 +52,18 @@ describe Spree::Seller do
       end
     end
 
+    it 'keeps nothing when a later step of the save fails' do
+      allow_any_instance_of(Spree::StockLocation).to receive(:save!).
+        and_raise(ActiveRecord::RecordInvalid.new(Spree::StockLocation.new))
+      seller = build(:seller, slug: 'sparks', store: store,
+                              returns_address: { address1: '1 Returns Way', city: 'Leeds',
+                                                 postal_code: 'LS1 1AA', country_code: 'GB' })
+
+      expect(seller.save).to be(false)
+      expect(seller).to be_new_record
+      expect(described_class.where(slug: 'sparks')).not_to exist
+    end
+
     it 'raises a clash only the database caught as invalid from save!' do
       create(:seller, slug: 'sparks', store: store)
 

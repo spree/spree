@@ -610,9 +610,15 @@ module Spree
     end
 
     # A savepoint, so a caller's own transaction is still usable after the
-    # clash.
-    def reporting_slug_clash(&)
-      self.class.transaction(requires_new: true, &)
+    # clash. The save inside joins it, so a save that returns false only
+    # rolls back if the savepoint is rolled back here.
+    def reporting_slug_clash
+      result = nil
+      self.class.transaction(requires_new: true) do
+        result = yield
+        raise ActiveRecord::Rollback unless result
+      end
+      result
     rescue ActiveRecord::RecordNotUnique => e
       raise unless e.message.include?(self.class.table_name) && e.message.include?('slug')
 
