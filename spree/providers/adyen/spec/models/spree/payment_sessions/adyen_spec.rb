@@ -37,13 +37,26 @@ RSpec.describe Spree::PaymentSessions::Adyen do
       expect(session.refused_payment?(payment, 'psp_reference' => 'PSPOTHER00000001')).to be(false)
     end
 
-    it 'clears the mark when the authorisation settles the same payment' do
+    it 'clears the mark when the authorisation settles the same payment, naming the method the pending result left out' do
       payment = session.settle_payment!(captured: false, metadata: received.to_h)
+      expect(payment.metadata['adyen_variant']).to be_nil
 
-      expect(session).not_to be_authorised_after_receipt
       expect(session.settle_payment!(captured: false, metadata: result.to_h)).to eq(payment)
       expect(payment.reload.metadata).not_to have_key(described_class::AWAITING_AUTHORISATION)
-      expect(session).to be_authorised_after_receipt
+      expect(payment.metadata['adyen_variant']).to eq('klarna_paynow')
+    end
+
+    it 'leaves the capture to order.placed when the order is not placed yet' do
+      session.settle_payment!(captured: false, metadata: received.to_h)
+
+      expect(session.settle_payment!(captured: false, metadata: result.to_h).metadata).not_to have_key(described_class::CAPTURE_DUE)
+    end
+
+    it 'marks the capture due when the order was placed before the authorisation' do
+      session.settle_payment!(captured: false, metadata: received.to_h)
+      session.owner.update_columns(completed_at: Time.current)
+
+      expect(session.settle_payment!(captured: false, metadata: result.to_h).metadata).to include(described_class::CAPTURE_DUE => true)
     end
   end
 

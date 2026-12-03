@@ -187,6 +187,17 @@ RSpec.describe Spree::Payments::HandleWebhook do
         expect(payment_session.reload).to be_completed
       end
 
+      it 'asks whether the refusal names the payment under its lock, seeing what an authorisation wrote meanwhile' do
+        stale = order.payments.last
+        allow(payment_session).to receive(:own_payment).and_return(stale)
+        Spree::Payment.where(id: stale.id).update_all(metadata: { 'authorised' => true })
+        allow(payment_session).to receive(:refused_payment?) { |payment, _| !payment.metadata.key?('authorised') }
+
+        refuse
+
+        expect(stale.reload).to be_pending
+      end
+
       it 'leaves the payment alone when the refusal does not name it' do
         allow(payment_session).to receive(:refused_payment?).and_return(false)
 

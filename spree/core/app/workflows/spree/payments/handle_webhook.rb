@@ -119,9 +119,11 @@ module Spree
       # captured, or waiting on a capture or void, is left to the answers for those.
       def fail_refused_payment
         payment = payment_session.own_payment
-        return if payment.nil? || !payment_session.refused_payment?(payment, metadata)
+        return if payment.nil?
 
         failed = payment.with_lock do
+          # Under the lock, so an authorisation settling it meanwhile is seen.
+          next false unless payment_session.refused_payment?(payment, metadata)
           next false unless payment.status.in?(REFUSABLE_STATUSES)
 
           payment.skip_source_requirement = true if payment.source.blank?

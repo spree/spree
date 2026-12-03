@@ -3,6 +3,9 @@ module Spree
   class PaymentSessions::Adyen < PaymentSession
     # On a payment Adyen has received but not authorised: it cannot be captured yet.
     AWAITING_AUTHORISATION = 'adyen_awaiting_authorisation'.freeze
+    # On a payment authorised after its order was placed, until the held
+    # capture refused at placement has been asked for again.
+    CAPTURE_DUE = 'adyen_capture_due'.freeze
 
     # @return [String, nil] what Drop-in loads the session with
     def session_data
@@ -27,20 +30,19 @@ module Spree
     end
 
     # The authorisation Adyen sends for a payment it had only received settles
-    # the same payment, which then becomes capturable.
+    # the same payment, which then becomes capturable. It names the method a
+    # pending result may have left out, and the capture is marked due when the
+    # order is already placed, since its order.placed capture was refused.
     def find_or_create_payment!(metadata = {})
       payment = super
-      if payment&.metadata&.key?(AWAITING_AUTHORISATION) && SpreeAdyen::Result.from_h(metadata).authorised?
-        payment.update!(metadata: payment.metadata.except(AWAITING_AUTHORISATION))
-        @authorised_after_receipt = true
-      end
-      payment
-    end
+      result = SpreeAdyen::Result.from_h(metadata)
+      return payment unless payment&.metadata&.key?(AWAITING_AUTHORISATION) && result.authorised?
 
-    # Whether settling through this instance cleared the mark, so the held
-    # capture refused at placement is due now and no other caller asks for it.
-    def authorised_after_receipt?
-      @authorised_after_receipt == true
+      updated = payment.metadata.except(AWAITING_AUTHORISATION)
+      updated['adyen_variant'] = result.variant if updated['adyen_variant'].blank? && result.variant.present?
+      updated[CAPTURE_DUE] = true if owner.is_a?(Spree::Order) && owner.completed?
+      payment.update!(metadata: updated)
+      payment
     end
 
     # Records the PSP reference and the variant, and attaches the source the
