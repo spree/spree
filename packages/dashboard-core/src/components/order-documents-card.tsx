@@ -13,8 +13,6 @@ import {
   Button,
   Card,
   CardContent,
-  CardHeader,
-  CardTitle,
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
@@ -40,13 +38,11 @@ import {
   InputGroupAddon,
   InputGroupInput,
   InputGroupText,
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemGroup,
-  ItemTitle,
   RowActions,
+  Section,
+  SectionActions,
+  SectionHeader,
+  SectionTitle,
   Select,
   SelectContent,
   SelectItem,
@@ -60,6 +56,12 @@ import {
   SheetTitle,
   StatusBadge,
   Switch,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
   useConfirm,
 } from '@spree/dashboard-ui'
 import {
@@ -71,6 +73,7 @@ import {
   FileTextIcon,
   InboxIcon,
   PaperclipIcon,
+  PlusIcon,
   SendIcon,
   UploadIcon,
 } from '@spree/dashboard-ui/icons'
@@ -101,10 +104,11 @@ import { Money } from './money'
 import { StoreDatePicker } from './store-date-picker'
 
 /**
- * An order's paperwork in one card (docs/plans/6.1-invoices-and-receipts.md):
- * its invoices, receipts and credit notes, with any open request from the
- * buyer, above the other documents. Shared by the admin and the seller panel,
- * each registering `orderPaperwork` on its API client.
+ * An order's paperwork (docs/plans/6.1-invoices-and-receipts.md): its
+ * invoices, receipts and credit notes, with any open request from the buyer,
+ * above the other documents. Each is a section with one table, like the
+ * order's fees and taxes. Shared by the admin and the seller panel, each
+ * registering `orderPaperwork` on its API client.
  */
 export function OrderDocumentsCard({
   orderId,
@@ -139,76 +143,71 @@ export function OrderDocumentsCard({
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('admin.order_documents.title')}</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-6">
-        <section aria-labelledby={`order-invoices-${orderId}`} className="flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-2">
-            <h3 id={`order-invoices-${orderId}`} className="font-medium text-base">
-              {t('admin.order_documents.invoices')}
-              {invoices.length > 0 && (
-                <Badge variant="outline" className="ml-2">
-                  {invoices.length}
-                </Badge>
+    <>
+      <Section>
+        <SectionHeader>
+          <SectionTitle>
+            <FileTextIcon className="size-4" />
+            {t('admin.order_documents.invoices')}
+          </SectionTitle>
+          {canEdit && (
+            <SectionActions className="flex-wrap justify-end">
+              {showGenerate && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button size="sm" variant="outline" disabled={generateInvoice.isPending}>
+                      <PlusIcon className="size-4" />
+                      {t('admin.actions.generate')}
+                      <ChevronDownIcon className="size-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    {INVOICE_KINDS.map((kind) => (
+                      <DropdownMenuItem key={kind} onClick={() => handleGenerate(kind)}>
+                        {invoiceKindLabel(kind)}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
               )}
-            </h3>
-            {canEdit && (
-              <div className="flex flex-wrap items-center justify-end gap-2">
-                {showGenerate && (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button size="sm" variant="outline" disabled={generateInvoice.isPending}>
-                        <FileTextIcon className="size-4" />
-                        {t('admin.actions.generate')}
-                        <ChevronDownIcon className="size-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      {INVOICE_KINDS.map((kind) => (
-                        <DropdownMenuItem key={kind} onClick={() => handleGenerate(kind)}>
-                          {invoiceKindLabel(kind)}
-                        </DropdownMenuItem>
-                      ))}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                )}
-                <Button size="sm" variant="outline" onClick={() => setInvoiceOpen(true)}>
-                  <UploadIcon className="size-4" />
-                  {t('admin.order_documents.upload_invoice')}
-                </Button>
-              </div>
-            )}
-          </div>
+              <Button size="sm" variant="outline" onClick={() => setInvoiceOpen(true)}>
+                <UploadIcon className="size-4" />
+                {t('admin.order_documents.upload_invoice')}
+              </Button>
+            </SectionActions>
+          )}
+        </SectionHeader>
+        <Card>
           <OpenInvoiceRequest orderId={orderId} />
-          <InvoiceList
+          <InvoiceTable
             orderId={orderId}
             invoices={invoices}
             isLoading={invoicesQuery.isLoading}
             isError={invoicesQuery.isError}
             canEdit={canEdit}
           />
-        </section>
+        </Card>
+      </Section>
 
-        <section
-          aria-labelledby={`order-other-documents-${orderId}`}
-          className="flex flex-col gap-3"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <h3 id={`order-other-documents-${orderId}`} className="font-medium text-base">
-              {t('admin.order_documents.other_documents')}
-            </h3>
-            {canEdit && (
+      <Section>
+        <SectionHeader>
+          <SectionTitle>
+            <PaperclipIcon className="size-4" />
+            {t('admin.order_documents.title')}
+          </SectionTitle>
+          {canEdit && (
+            <SectionActions>
               <Button size="sm" variant="outline" onClick={() => setDocumentOpen(true)}>
                 <UploadIcon className="size-4" />
                 {t('admin.order_documents.upload_document')}
               </Button>
-            )}
-          </div>
-          <DocumentList orderId={orderId} canEdit={canEdit} />
-        </section>
-      </CardContent>
+            </SectionActions>
+          )}
+        </SectionHeader>
+        <Card>
+          <DocumentTable orderId={orderId} canEdit={canEdit} />
+        </Card>
+      </Section>
 
       {invoiceOpen && (
         <InvoiceUploadSheet
@@ -226,7 +225,7 @@ export function OrderDocumentsCard({
         />
       )}
       {documentOpen && <DocumentUploadSheet orderId={orderId} onOpenChange={setDocumentOpen} />}
-    </Card>
+    </>
   )
 }
 
@@ -239,10 +238,7 @@ function OpenInvoiceRequest({ orderId }: { orderId: string }) {
   const details = [open.company_name, open.tax_id].filter(Boolean).join(' · ')
 
   return (
-    <div
-      role="status"
-      className="flex items-start gap-2 rounded-md border border-dashed p-3 text-base"
-    >
+    <CardContent role="status" className="flex items-start gap-2 border-b text-base">
       <InboxIcon className="mt-0.5 size-4 shrink-0" />
       <div className="flex flex-col gap-0.5">
         <span className="font-medium">{t('admin.order_documents.request_open')}</span>
@@ -250,11 +246,37 @@ function OpenInvoiceRequest({ orderId }: { orderId: string }) {
           {details || t('admin.order_documents.request_no_details')}
         </span>
       </div>
-    </div>
+    </CardContent>
   )
 }
 
-function InvoiceList({
+/** Loading, a failed load or nothing yet, in the card's body. */
+function TableMessage({
+  isLoading,
+  isError,
+  empty,
+}: {
+  isLoading: boolean
+  isError: boolean
+  empty: string
+}) {
+  const { t } = useTranslation()
+  return (
+    <CardContent>
+      {isError ? (
+        <p className="text-base text-destructive" role="alert">
+          {t('admin.errors.failed_to_load')}
+        </p>
+      ) : (
+        <p className="text-base text-muted-foreground">
+          {isLoading ? t('admin.common.loading') : empty}
+        </p>
+      )}
+    </CardContent>
+  )
+}
+
+function InvoiceTable({
   orderId,
   invoices,
   isLoading,
@@ -273,12 +295,13 @@ function InvoiceList({
   const resend = useResendOrderInvoice()
   const remove = useDeleteOrderInvoice(orderId)
 
-  if (isLoading)
-    return <p className="text-muted-foreground text-base">{t('admin.common.loading')}</p>
-  if (isError && invoices.length === 0) return <LoadError />
   if (invoices.length === 0) {
     return (
-      <p className="text-muted-foreground text-base">{t('admin.order_documents.no_invoices')}</p>
+      <TableMessage
+        isLoading={isLoading}
+        isError={isError}
+        empty={t('admin.order_documents.no_invoices')}
+      />
     )
   }
 
@@ -292,79 +315,93 @@ function InvoiceList({
     if (ok) await remove.mutateAsync(invoice.id).catch(() => undefined)
   }
 
+  const numbers = new Map(invoices.map((invoice) => [invoice.id, invoice.number]))
+
   return (
-    <ItemGroup className="gap-2">
-      {invoices.map((invoice) => (
-        <Item key={invoice.id} role="listitem" variant="outline" size="sm" className="items-start">
-          <ItemContent className="min-w-0">
-            <ItemTitle className="flex-wrap">
-              <Button
-                type="button"
-                variant="link"
-                className="h-auto p-0"
-                onClick={() => download(invoice.download_url, invoice.file_filename)}
-              >
-                {invoice.number}
-              </Button>
-              <InvoiceKindBadge kind={invoice.kind} />
-              {invoice.source === 'generated' && (
-                <Badge variant="outline">{t('admin.order_documents.generated')}</Badge>
-              )}
-            </ItemTitle>
-            <ItemDescription className="text-xs">
-              {invoice.issued_on}
-              {' · '}
-              <Money amount={invoice.total} currency={invoice.currency} />
-              {invoice.issuer_name ? ` · ${invoice.issuer_name}` : ''}
-              {' · '}
-              {invoice.sent_at
-                ? t('admin.order_documents.sent')
-                : t('admin.order_documents.not_sent')}
-            </ItemDescription>
-          </ItemContent>
-          <ItemActions>
-            <RowActions
-              actions={[
-                {
-                  key: 'download',
-                  label: t('admin.order_documents.download'),
-                  icon: <DownloadIcon className="size-4" />,
-                  visible: !!invoice.download_url,
-                  onSelect: () => download(invoice.download_url, invoice.file_filename),
-                },
-                {
-                  key: 'resend',
-                  label: t('admin.order_documents.send_again'),
-                  icon: <SendIcon className="size-4" />,
-                  visible: canEdit && !!invoice.can_be_resent,
-                  disabled: resend.isPending,
-                  onSelect: () => resend.mutateAsync(invoice.id).catch(() => undefined),
-                },
-                {
-                  key: 'delete',
-                  visible: canEdit && !!invoice.can_be_deleted,
-                  destructive: true,
-                  onSelect: () => handleDelete(invoice),
-                },
-              ]}
-            />
-          </ItemActions>
-        </Item>
-      ))}
-    </ItemGroup>
+    <Table roundedTop>
+      <TableHeader>
+        <TableRow>
+          <TableHead>{t('admin.order_documents.fields.number')}</TableHead>
+          <TableHead>{t('admin.order_documents.fields.kind')}</TableHead>
+          <TableHead>{t('admin.order_documents.fields.issued_on')}</TableHead>
+          <TableHead className="text-right">{t('admin.order_documents.fields.total')}</TableHead>
+          <TableHead className="w-10" />
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {invoices.map((invoice) => {
+          const corrects = invoice.original_invoice_id && numbers.get(invoice.original_invoice_id)
+          const details = [
+            invoice.issuer_name,
+            invoice.sent_at ? t('admin.order_documents.sent') : t('admin.order_documents.not_sent'),
+            corrects && `${t('admin.order_documents.fields.original_invoice')} ${corrects}`,
+          ].filter(Boolean)
+
+          return (
+            <TableRow key={invoice.id}>
+              <TableCell>
+                <div className="flex min-w-0 flex-col gap-0.5">
+                  <Button
+                    type="button"
+                    variant="link"
+                    className="h-auto justify-start p-0"
+                    onClick={() => download(invoice.download_url, invoice.file_filename)}
+                  >
+                    {invoice.number}
+                  </Button>
+                  <span className="text-muted-foreground text-xs">{details.join(' · ')}</span>
+                </div>
+              </TableCell>
+              <TableCell>
+                <div className="flex flex-wrap items-center gap-1">
+                  <InvoiceKindBadge kind={invoice.kind} />
+                  {invoice.source === 'generated' && (
+                    <Badge variant="outline">{t('admin.order_documents.generated')}</Badge>
+                  )}
+                </div>
+              </TableCell>
+              <TableCell className="text-muted-foreground tabular-nums">
+                {invoice.issued_on}
+              </TableCell>
+              <TableCell className="text-right tabular-nums">
+                <Money amount={invoice.total} currency={invoice.currency} />
+              </TableCell>
+              <TableCell className="w-10 text-right">
+                <RowActions
+                  actions={[
+                    {
+                      key: 'download',
+                      label: t('admin.order_documents.download'),
+                      icon: <DownloadIcon className="size-4" />,
+                      visible: !!invoice.download_url,
+                      onSelect: () => download(invoice.download_url, invoice.file_filename),
+                    },
+                    {
+                      key: 'resend',
+                      label: t('admin.order_documents.send_again'),
+                      icon: <SendIcon className="size-4" />,
+                      visible: canEdit && !!invoice.can_be_resent,
+                      disabled: resend.isPending,
+                      onSelect: () => resend.mutateAsync(invoice.id).catch(() => undefined),
+                    },
+                    {
+                      key: 'delete',
+                      visible: canEdit && !!invoice.can_be_deleted,
+                      destructive: true,
+                      onSelect: () => handleDelete(invoice),
+                    },
+                  ]}
+                />
+              </TableCell>
+            </TableRow>
+          )
+        })}
+      </TableBody>
+    </Table>
   )
 }
 
-function LoadError() {
-  const { t } = useTranslation()
-  return (
-    <p className="text-destructive text-base" role="alert">
-      {t('admin.errors.failed_to_load')}
-    </p>
-  )
-}
-
-function DocumentList({ orderId, canEdit }: { orderId: string; canEdit: boolean }) {
+function DocumentTable({ orderId, canEdit }: { orderId: string; canEdit: boolean }) {
   const { t } = useTranslation()
   const confirm = useConfirm()
   const download = useDownload()
@@ -373,12 +410,13 @@ function DocumentList({ orderId, canEdit }: { orderId: string; canEdit: boolean 
   const remove = useDeleteOrderDocument(orderId)
   const documents = data?.data ?? []
 
-  if (isLoading)
-    return <p className="text-muted-foreground text-base">{t('admin.common.loading')}</p>
-  if (isError && documents.length === 0) return <LoadError />
   if (documents.length === 0) {
     return (
-      <p className="text-muted-foreground text-base">{t('admin.order_documents.no_documents')}</p>
+      <TableMessage
+        isLoading={isLoading}
+        isError={isError}
+        empty={t('admin.order_documents.no_documents')}
+      />
     )
   }
 
@@ -393,12 +431,45 @@ function DocumentList({ orderId, canEdit }: { orderId: string; canEdit: boolean 
   }
 
   return (
-    <ItemGroup className="gap-2">
-      {documents.map((document) => (
-        <Item key={document.id} role="listitem" variant="outline" size="sm" className="items-start">
-          <ItemContent className="min-w-0">
-            <ItemTitle className="flex-wrap">
-              {document.label}
+    <Table roundedTop>
+      <TableHeader>
+        <TableRow>
+          <TableHead>{t('admin.order_documents.fields.label')}</TableHead>
+          <TableHead>{t('admin.order_documents.visibility')}</TableHead>
+          <TableHead className="w-10" />
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {documents.map((document) => (
+          <TableRow key={document.id}>
+            <TableCell>
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <span className="flex flex-wrap items-center gap-2">
+                  {document.label}
+                  {document.uploaded_by_customer && (
+                    <Badge variant="outline">{t('admin.order_documents.from_customer')}</Badge>
+                  )}
+                </span>
+                {document.file_filename && (
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="sm"
+                    className="h-auto justify-start p-0 text-xs"
+                    onClick={() => download(document.download_url, document.file_filename)}
+                  >
+                    <PaperclipIcon className="size-3" />
+                    {document.file_filename}
+                    {document.file_byte_size ? (
+                      <span className="text-muted-foreground">
+                        ({formatFileSize(document.file_byte_size)})
+                      </span>
+                    ) : null}
+                  </Button>
+                )}
+              </div>
+            </TableCell>
+            <TableCell>
               {document.customer_visible ? (
                 <StatusBadge
                   status="visible"
@@ -412,70 +483,50 @@ function DocumentList({ orderId, canEdit }: { orderId: string; canEdit: boolean 
                   label={t('admin.order_documents.internal')}
                 />
               )}
-              {document.uploaded_by_customer && (
-                <Badge variant="outline">{t('admin.order_documents.from_customer')}</Badge>
-              )}
-            </ItemTitle>
-            {document.file_filename && (
-              <Button
-                type="button"
-                variant="link"
-                size="sm"
-                className="h-auto justify-start p-0 text-xs"
-                onClick={() => download(document.download_url, document.file_filename)}
-              >
-                <PaperclipIcon className="size-3" />
-                {document.file_filename}
-                {document.file_byte_size ? (
-                  <span className="text-muted-foreground">
-                    ({formatFileSize(document.file_byte_size)})
-                  </span>
-                ) : null}
-              </Button>
-            )}
-          </ItemContent>
-          <ItemActions>
-            <RowActions
-              actions={[
-                {
-                  key: 'download',
-                  label: t('admin.order_documents.download'),
-                  icon: <DownloadIcon className="size-4" />,
-                  visible: !!document.download_url,
-                  onSelect: () => download(document.download_url, document.file_filename),
-                },
-                {
-                  key: 'visibility',
-                  label: document.customer_visible
-                    ? t('admin.order_documents.hide_from_customer')
-                    : t('admin.order_documents.show_to_customer'),
-                  icon: document.customer_visible ? (
-                    <EyeOffIcon className="size-4" />
-                  ) : (
-                    <EyeIcon className="size-4" />
-                  ),
-                  visible: canEdit && !document.uploaded_by_customer,
-                  disabled: update.isPending,
-                  onSelect: () =>
-                    update
-                      .mutateAsync({
-                        id: document.id,
-                        params: { customer_visible: !document.customer_visible },
-                      })
-                      .catch(() => undefined),
-                },
-                {
-                  key: 'delete',
-                  visible: canEdit,
-                  destructive: true,
-                  onSelect: () => handleDelete(document),
-                },
-              ]}
-            />
-          </ItemActions>
-        </Item>
-      ))}
-    </ItemGroup>
+            </TableCell>
+            <TableCell className="w-10 text-right">
+              <RowActions
+                actions={[
+                  {
+                    key: 'download',
+                    label: t('admin.order_documents.download'),
+                    icon: <DownloadIcon className="size-4" />,
+                    visible: !!document.download_url,
+                    onSelect: () => download(document.download_url, document.file_filename),
+                  },
+                  {
+                    key: 'visibility',
+                    label: document.customer_visible
+                      ? t('admin.order_documents.hide_from_customer')
+                      : t('admin.order_documents.show_to_customer'),
+                    icon: document.customer_visible ? (
+                      <EyeOffIcon className="size-4" />
+                    ) : (
+                      <EyeIcon className="size-4" />
+                    ),
+                    visible: canEdit && !document.uploaded_by_customer,
+                    disabled: update.isPending,
+                    onSelect: () =>
+                      update
+                        .mutateAsync({
+                          id: document.id,
+                          params: { customer_visible: !document.customer_visible },
+                        })
+                        .catch(() => undefined),
+                  },
+                  {
+                    key: 'delete',
+                    visible: canEdit,
+                    destructive: true,
+                    onSelect: () => handleDelete(document),
+                  },
+                ]}
+              />
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   )
 }
 

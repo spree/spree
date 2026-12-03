@@ -2360,7 +2360,6 @@
     "order_documents": {
       "title": "Dokumenty",
       "invoices": "Faktury",
-      "other_documents": "Inne dokumenty",
       "upload_invoice": "Prześlij fakturę",
       "upload_document": "Prześlij dokument",
       "upload": "Prześlij",
@@ -2381,6 +2380,7 @@
       "send_again": "Wyślij ponownie",
       "visible": "Widoczny dla klienta",
       "internal": "Wewnętrzny",
+      "visibility": "Widoczność",
       "from_customer": "Od klienta",
       "show_to_customer": "Pokaż klientowi",
       "hide_from_customer": "Ukryj przed klientem",

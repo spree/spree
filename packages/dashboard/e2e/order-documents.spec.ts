@@ -15,10 +15,19 @@ const FIXTURES = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtur
 const INVOICE_PDF = path.join(FIXTURES, 'test-invoice.pdf')
 const OTHER_DOCUMENT = path.join(FIXTURES, 'test-image.png')
 
-function documentsCard(page: Page): Locator {
+/** An order's Invoices or Documents section, by its title. */
+function orderSection(page: Page, title: RegExp): Locator {
   return page
-    .locator('[data-slot="card"]')
-    .filter({ has: page.locator('[data-slot="card-title"]', { hasText: /^documents$/i }) })
+    .locator('[data-slot="section"]')
+    .filter({ has: page.locator('[data-slot="section-title"]', { hasText: title }) })
+}
+
+function invoicesSection(page: Page): Locator {
+  return orderSection(page, /^invoices$/i)
+}
+
+function documentsSection(page: Page): Locator {
+  return orderSection(page, /^documents$/i)
 }
 
 /** Picks the file and waits for the upload itself, not just the filename. */
@@ -35,7 +44,7 @@ async function uploadInvoice(
   page: Page,
   { number, kind, total, card }: { number: string; kind?: RegExp; total?: string; card?: Locator },
 ) {
-  await (card ?? documentsCard(page)).getByRole('button', { name: /upload invoice/i }).click()
+  await (card ?? invoicesSection(page)).getByRole('button', { name: /upload invoice/i }).click()
   const sheet = page.getByRole('dialog')
   await attach(sheet, INVOICE_PDF)
   if (kind) {
@@ -49,7 +58,7 @@ async function uploadInvoice(
 
 /** Picks a document kind from the card's Generate menu. */
 async function generate(page: Page, kind: RegExp) {
-  await documentsCard(page)
+  await invoicesSection(page)
     .getByRole('button', { name: /^generate$/i })
     .click()
   await page.getByRole('menuitem', { name: kind }).click()
@@ -78,8 +87,8 @@ test.describe('order documents', () => {
     const number = `FV/${Date.now()}`
 
     await page.goto(`/${session.store_id}/orders/${order.id}`)
-    await expect(documentsCard(page)).toBeVisible({ timeout: 15_000 })
-    await expect(documentsCard(page).getByText(/no invoices yet/i)).toBeVisible()
+    await expect(invoicesSection(page)).toBeVisible({ timeout: 15_000 })
+    await expect(invoicesSection(page).getByText(/no invoices yet/i)).toBeVisible()
 
     // The store emails new invoices by default, so turn that off first: an
     // invoice that has been sent can no longer be deleted.
@@ -88,7 +97,7 @@ test.describe('order documents', () => {
     await page.goto(`/${session.store_id}/orders/${order.id}`)
     await uploadInvoice(page, { number })
 
-    const row = documentsCard(page).getByRole('listitem').filter({ hasText: number })
+    const row = invoicesSection(page).locator('tbody tr').filter({ hasText: number })
     await expect(row).toBeVisible({ timeout: 15_000 })
     await expect(row.getByText(/^invoice$/i)).toBeVisible()
 
@@ -115,7 +124,7 @@ test.describe('order documents', () => {
     const number = `FV/${Date.now()}`
 
     await page.goto(`/${session.store_id}/orders/${order.id}`)
-    await documentsCard(page)
+    await invoicesSection(page)
       .getByRole('button', { name: /upload invoice/i })
       .click()
     const sheet = page.getByRole('dialog')
@@ -136,7 +145,7 @@ test.describe('order documents', () => {
     await sheet.getByRole('button', { name: /^upload$/i }).click()
 
     // The total comes from the order.
-    const row = documentsCard(page).getByRole('listitem').filter({ hasText: number })
+    const row = invoicesSection(page).locator('tbody tr').filter({ hasText: number })
     await expect(row).toBeVisible({ timeout: 15_000 })
     await expect(row.getByText(/^receipt$/i)).toBeVisible()
     await expect(row).toContainText(order.total)
@@ -147,15 +156,15 @@ test.describe('order documents', () => {
     const order = await createPlacedOrder(page, session.accessToken, { ship: false })
 
     await page.goto(`/${session.store_id}/orders/${order.id}`)
-    await expect(documentsCard(page).getByText(/no invoices yet/i)).toBeVisible({
+    await expect(invoicesSection(page).getByText(/no invoices yet/i)).toBeVisible({
       timeout: 15_000,
     })
 
     await generate(page, /^invoice$/i)
 
     // Numbered from the business entity's own series.
-    const row = documentsCard(page)
-      .getByRole('listitem')
+    const row = invoicesSection(page)
+      .locator('tbody tr')
       .filter({ hasText: /INV-\d{4}-\d+/ })
     await expect(row).toBeVisible({ timeout: 15_000 })
     await expect(row.getByText(/^invoice$/i)).toBeVisible()
@@ -167,7 +176,7 @@ test.describe('order documents', () => {
     await expect(page.getByText(/already has this document/i).first()).toBeVisible({
       timeout: 15_000,
     })
-    await expect(documentsCard(page).getByRole('listitem')).toHaveCount(1)
+    await expect(invoicesSection(page).locator('tbody tr')).toHaveCount(1)
   })
 
   test('generates a credit note for part of an invoiced order', async ({ page }) => {
@@ -175,9 +184,9 @@ test.describe('order documents', () => {
     const order = await createPlacedOrder(page, session.accessToken, { ship: false })
 
     await page.goto(`/${session.store_id}/orders/${order.id}`)
-    await expect(documentsCard(page)).toBeVisible({ timeout: 15_000 })
+    await expect(invoicesSection(page)).toBeVisible({ timeout: 15_000 })
     await generate(page, /^invoice$/i)
-    await expect(documentsCard(page).getByRole('listitem')).toHaveCount(1, { timeout: 15_000 })
+    await expect(invoicesSection(page).locator('tbody tr')).toHaveCount(1, { timeout: 15_000 })
 
     await generate(page, /^credit note$/i)
     const dialog = page.getByRole('dialog')
@@ -187,8 +196,8 @@ test.describe('order documents', () => {
     await dialog.locator('#credit-note-amount').fill('1.00')
     await dialog.getByRole('button', { name: /^generate$/i }).click()
 
-    const row = documentsCard(page)
-      .getByRole('listitem')
+    const row = invoicesSection(page)
+      .locator('tbody tr')
       .filter({ hasText: /CN-\d{4}-\d+/ })
     await expect(row).toBeVisible({ timeout: 15_000 })
     await expect(row.getByText(/^credit note$/i)).toBeVisible()
@@ -200,7 +209,7 @@ test.describe('order documents', () => {
     const order = await createPlacedOrder(page, session.accessToken, { ship: false })
 
     await page.goto(`/${session.store_id}/orders/${order.id}`)
-    await expect(documentsCard(page)).toBeVisible({ timeout: 15_000 })
+    await expect(invoicesSection(page)).toBeVisible({ timeout: 15_000 })
     await uploadInvoice(page, { number: `CN/${Date.now()}`, kind: /credit note/i, total: '10.00' })
 
     await expect(page.getByRole('dialog').getByText(/zero or negative/i)).toBeVisible()
@@ -212,7 +221,7 @@ test.describe('order documents', () => {
     const label = `Specification ${Date.now()}`
 
     await page.goto(`/${session.store_id}/orders/${order.id}`)
-    await documentsCard(page)
+    await documentsSection(page)
       .getByRole('button', { name: /upload document/i })
       .click()
     const sheet = page.getByRole('dialog')
@@ -220,7 +229,7 @@ test.describe('order documents', () => {
     await attach(sheet, OTHER_DOCUMENT)
     await sheet.getByRole('button', { name: /^upload$/i }).click()
 
-    const row = documentsCard(page).getByRole('listitem').filter({ hasText: label })
+    const row = documentsSection(page).locator('tbody tr').filter({ hasText: label })
     await expect(row.getByText(/^internal$/i)).toBeVisible({ timeout: 15_000 })
 
     await row.getByRole('button', { name: /actions/i }).click()
@@ -243,7 +252,7 @@ test.describe('order documents', () => {
 
     await page.goto(`/${session.store_id}/orders/${order.id}`)
     await uploadInvoice(page, { number: `FV/${Date.now()}` })
-    await expect(documentsCard(page).getByRole('listitem')).toHaveCount(1, { timeout: 15_000 })
+    await expect(invoicesSection(page).locator('tbody tr')).toHaveCount(1, { timeout: 15_000 })
 
     await page.goto(`/${session.store_id}/orders`)
     await addListFilter(page, /^missing invoice$/i, /missing an invoice/i)
@@ -307,12 +316,12 @@ test.describe('seller panel — invoices', () => {
     const order = page.getByRole('button', { name: /^R\d+/ }).first()
     await expect(order).toBeVisible({ timeout: 15_000 })
     await order.click()
-    await expect(documentsCard(page)).toBeVisible({ timeout: 15_000 })
+    await expect(invoicesSection(page)).toBeVisible({ timeout: 15_000 })
 
     const number = `S/${Date.now()}`
     await uploadInvoice(page, { number })
 
-    const row = documentsCard(page).getByRole('listitem').filter({ hasText: number })
+    const row = invoicesSection(page).locator('tbody tr').filter({ hasText: number })
     await expect(row).toBeVisible({ timeout: 15_000 })
   })
 
@@ -326,10 +335,12 @@ test.describe('seller panel — invoices', () => {
     const order = page.getByRole('button', { name: /^R\d+/ }).first()
     await expect(order).toBeVisible({ timeout: 15_000 })
     await order.click()
-    await expect(documentsCard(page)).toBeVisible({ timeout: 15_000 })
-    await expect(documentsCard(page).getByRole('button', { name: /upload invoice/i })).toBeVisible()
+    await expect(invoicesSection(page)).toBeVisible({ timeout: 15_000 })
+    await expect(
+      invoicesSection(page).getByRole('button', { name: /upload invoice/i }),
+    ).toBeVisible()
     // Only the marketplace has Spree generate invoices; a seller uploads theirs.
-    await expect(documentsCard(page).getByRole('button', { name: /^generate$/i })).toBeHidden()
+    await expect(invoicesSection(page).getByRole('button', { name: /^generate$/i })).toBeHidden()
 
     await page.goto(SELLER_PANEL)
     await page

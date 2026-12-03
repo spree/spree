@@ -2326,7 +2326,6 @@
     "order_documents": {
       "title": "文件",
       "invoices": "发票",
-      "other_documents": "其他文件",
       "upload_invoice": "上传发票",
       "upload_document": "上传文件",
       "upload": "上传",
@@ -2347,6 +2346,7 @@
       "send_again": "重新发送",
       "visible": "客户可见",
       "internal": "仅内部",
+      "visibility": "可见性",
       "from_customer": "来自客户",
       "show_to_customer": "向客户显示",
       "hide_from_customer": "对客户隐藏",

@@ -2327,7 +2327,6 @@
     "order_documents": {
       "title": "書類",
       "invoices": "請求書",
-      "other_documents": "その他の書類",
       "upload_invoice": "請求書をアップロード",
       "upload_document": "書類をアップロード",
       "upload": "アップロード",
@@ -2348,6 +2347,7 @@
       "send_again": "再送信",
       "visible": "顧客に表示",
       "internal": "社内のみ",
+      "visibility": "公開範囲",
       "from_customer": "顧客から",
       "show_to_customer": "顧客に表示",
       "hide_from_customer": "顧客に非表示",

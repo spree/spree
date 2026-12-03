@@ -2327,7 +2327,6 @@
     "order_documents": {
       "title": "Documents",
       "invoices": "Factures",
-      "other_documents": "Autres documents",
       "upload_invoice": "Téléverser une facture",
       "upload_document": "Téléverser un document",
       "upload": "Téléverser",
@@ -2348,6 +2347,7 @@
       "send_again": "Renvoyer",
       "visible": "Visible par le client",
       "internal": "Interne",
+      "visibility": "Visibilité",
       "from_customer": "Du client",
       "show_to_customer": "Montrer au client",
       "hide_from_customer": "Masquer au client",

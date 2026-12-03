@@ -9,12 +9,12 @@ Spree can create the invoice for you, with your company's details, your own numb
 
 Other paperwork, such as the customer's purchase order, a specification or a shipping document, lives next to invoices on the same order.
 
-## The Documents Card
+## Invoices and Documents on an Order
 
-Every order has a **Documents** card with two parts:
+Every order has two sections for its paperwork, below its fees and taxes:
 
-- **Invoices** - The order's invoices, receipts and credit notes, with their number, type and total, and any open invoice request from the customer.
-- **Other documents** - Everything else. Each document is private to your team unless you choose to show it to the customer.
+- **Invoices** - The order's invoices, receipts and credit notes, with their number, type, issue date and total, and any open invoice request from the customer.
+- **Documents** - Everything else. Each document is private to your team unless you choose to show it to the customer.
 
 Click a file's name to download it.
 
@@ -32,7 +32,7 @@ If you sell from more than one company, for example one in the EU and one in the
 
 ## How to Generate an Invoice
 
-1. Open the order and find the **Documents** card.
+1. Open the order and find its **Invoices** section.
 2. Under **Invoices**, click **Generate** and choose **Invoice** or **Receipt**.
 
 Spree numbers the document, creates the PDF from the order, and adds it to the card. The PDF shows your company's and the customer's details, each item with its net price, tax rate and tax, and a summary per tax rate.
@@ -48,6 +48,7 @@ Turn on **Issue invoices automatically** in **Settings → Store → Invoices**,
 - When an order is paid, it issues an invoice for a business customer. Anyone else gets the document their business entity gives consumers: a receipt unless you changed it. See [Business Entities](/user/settings/business-entities#documents-for-consumers).
 - When a customer asks for an invoice, it issues one.
 - When you refund an order, it issues a credit note for the refunded amount.
+- When you edit an order and its total changes, it issues a credit note for the whole invoice or receipt and then a new one for the order as it is now. Refunding the difference afterwards adds no second credit note.
 
 ### Invoice Numbers
 
@@ -63,7 +64,7 @@ An invoice can't be edited once it exists, because it's a legal record. To corre
 
 Use this when your own invoicing software issued the invoice.
 
-1. Open the order and find the **Documents** card.
+1. Open the order and find its **Invoices** section.
 2. Under **Invoices**, click **Upload invoice**.
 3. Choose the PDF and fill in:
    - **Type** - Invoice, Receipt, or Credit note.
@@ -82,7 +83,7 @@ Click the **⋯** menu next to an invoice and choose **Send again**. The custome
 
 A customer who bought as a private person can ask for an invoice from their order page, adding their company name and tax number. In some countries, such as Poland, customers have a right to ask for one.
 
-An open request shows on the order's **Documents** card with the details the customer gave. It's fulfilled as soon as the order gets an invoice, generated or uploaded. A receipt or a credit note leaves the request open.
+An open request shows in the order's **Invoices** section with the details the customer gave. It's fulfilled as soon as the order gets an invoice, generated or uploaded. A receipt or a credit note leaves the request open.
 
 Customers can ask while the order has no invoice, for as many days after paying as you allow in **Settings → Store → Invoices**. Set it to 0 to turn requests off.
 
@@ -96,7 +97,7 @@ In **Orders**, add the **Missing invoice** filter to see every placed and paid o
 
 ## How to Add Another Document
 
-1. On the order's **Documents** card, under **Other documents**, click **Upload document**.
+1. In the order's **Documents** section, click **Upload document**.
 2. Give it a name, choose the file, and switch on **Visible to customer** if the customer should see it.
 3. Click **Upload**.
 

@@ -2334,7 +2334,6 @@
     "order_documents": {
       "title": "المستندات",
       "invoices": "الفواتير",
-      "other_documents": "مستندات أخرى",
       "upload_invoice": "رفع فاتورة",
       "upload_document": "رفع مستند",
       "upload": "رفع",
@@ -2355,6 +2354,7 @@
       "send_again": "إرسال مجددًا",
       "visible": "مرئي للعميل",
       "internal": "داخلي",
+      "visibility": "الظهور",
       "from_customer": "من العميل",
       "show_to_customer": "عرض للعميل",
       "hide_from_customer": "إخفاء عن العميل",

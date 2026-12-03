@@ -2329,7 +2329,6 @@
     "order_documents": {
       "title": "Documentos",
       "invoices": "Facturas",
-      "other_documents": "Otros documentos",
       "upload_invoice": "Subir factura",
       "upload_document": "Subir documento",
       "upload": "Subir",
@@ -2350,6 +2349,7 @@
       "send_again": "Enviar de nuevo",
       "visible": "Visible para el cliente",
       "internal": "Interno",
+      "visibility": "Visibilidad",
       "from_customer": "Del cliente",
       "show_to_customer": "Mostrar al cliente",
       "hide_from_customer": "Ocultar al cliente",

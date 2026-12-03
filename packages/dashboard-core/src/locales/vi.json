@@ -2327,7 +2327,6 @@
     "order_documents": {
       "title": "Tài liệu",
       "invoices": "Hóa đơn",
-      "other_documents": "Tài liệu khác",
       "upload_invoice": "Tải lên hóa đơn",
       "upload_document": "Tải lên tài liệu",
       "upload": "Tải lên",
@@ -2348,6 +2347,7 @@
       "send_again": "Gửi lại",
       "visible": "Khách hàng xem được",
       "internal": "Nội bộ",
+      "visibility": "Hiển thị",
       "from_customer": "Từ khách hàng",
       "show_to_customer": "Cho khách hàng xem",
       "hide_from_customer": "Ẩn với khách hàng",

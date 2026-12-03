@@ -2327,7 +2327,6 @@
     "order_documents": {
       "title": "Dokumente",
       "invoices": "Rechnungen",
-      "other_documents": "Weitere Dokumente",
       "upload_invoice": "Rechnung hochladen",
       "upload_document": "Dokument hochladen",
       "upload": "Hochladen",
@@ -2348,6 +2347,7 @@
       "send_again": "Erneut senden",
       "visible": "Für Kunden sichtbar",
       "internal": "Intern",
+      "visibility": "Sichtbarkeit",
       "from_customer": "Vom Kunden",
       "show_to_customer": "Für Kunden freigeben",
       "hide_from_customer": "Vor Kunden verbergen",
