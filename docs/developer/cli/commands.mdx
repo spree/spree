@@ -290,7 +290,7 @@ spree generate subscriber OmsOrderSync order.placed              # runs spree:su
 spree generate migration AddPositionToSpreeBrands position:integer  # Rails built-in, forwarded as-is
 ```
 
-A model's prefixed IDs start with its name in lowercase without underscores (`SizeGuide` → `sizeguide_…`). Pass `--id-prefix=sg` for a shorter one; a prefix is lowercase letters only. Boolean columns default to `false`; set another default in braces, as `active:boolean{true}`.
+A model's prefixed IDs start with the lowercase letters of its name, without underscores or digits (`SizeGuide` → `sizeguide_…`). Pass `--id-prefix=sg` for a shorter one; a prefix is lowercase letters only. Boolean columns default to `false`; set another default in braces, as `active:boolean{true}`.
 
 `spree:api_resource` scaffolds the full v3 surface: model, migration, Store + Admin controllers and serializers, factory, controller specs, routes, and the `read_<resources>` / `write_<resources>` permissions that let staff roles and secret API keys reach the Admin API.
 

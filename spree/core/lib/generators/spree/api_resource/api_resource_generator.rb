@@ -319,7 +319,7 @@ module Spree
       def id_prefix
         return super unless @model_existed_before_run
 
-        File.read(File.join(destination_root, model_file_destination))[/has_prefix_id :(\w+)/, 1] || super
+        File.read(File.join(destination_root, model_file_destination))[/^\s*has_prefix_id[\s(]+[:'"]?(\w+)/, 1] || super
       end
 
       # NamedBase's class_name includes the namespace prefix (e.g. Spree::Brand

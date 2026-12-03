@@ -55,6 +55,14 @@ RSpec.describe Spree::ApiResourceGenerator, type: :generator do
       expect { run_generator(['SizeGuide', 'name:string']) }.to output(/Prefixed ID:  sg_x/).to_stdout
     end
 
+    it 'reads a quoted or parenthesised prefix on a re-run, and skips a commented-out one' do
+      run_generator(['SizeGuide', 'name:string'])
+      model_path = File.join(destination, 'app/models/spree/size_guide.rb')
+      File.write(model_path, File.read(model_path).sub('has_prefix_id :sizeguide', "# has_prefix_id :old\n    has_prefix_id('sg')"))
+
+      expect { run_generator(['SizeGuide', 'name:string']) }.to output(/Prefixed ID:  sg_x/).to_stdout
+    end
+
     it 'generates the migration with null: false + foreign_key: false on references' do
       result = run_generator(['Variant', 'product:references', 'name:string'])
 
