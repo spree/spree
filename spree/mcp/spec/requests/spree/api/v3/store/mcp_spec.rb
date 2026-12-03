@@ -240,9 +240,9 @@ RSpec.describe 'Store MCP endpoint', type: :request do
     expect(response.parsed_body).to eq('error' => { 'code' => 'request_too_large', 'message' => 'Request body too large' })
   end
 
-  # A chunked body need not carry a Content-Length, which is all the
-  # middleware measures, so the endpoint measures the body it reads too.
-  describe 'a body whose length the middleware cannot see' do
+  # The API's size limit (`RequestSizeLimit`) measures every body itself, so
+  # the endpoint never sees one over the limit, stated or not.
+  describe 'a body sent without a usable length' do
     let(:limit) { Spree::Api::Config[:max_request_body_size] }
 
     def ping_of(size)
@@ -256,8 +256,8 @@ RSpec.describe 'Store MCP endpoint', type: :request do
                                 env: { 'HTTP_TRANSFER_ENCODING' => 'chunked', 'CONTENT_LENGTH' => '10' }
     end
 
-    it 'is refused when it is over the limit' do
-      expect(Spree::Mcp::Server).not_to receive(:for)
+    it 'is refused before the endpoint runs when it is over the limit' do
+      expect_any_instance_of(Spree::Api::V3::Store::McpController).not_to receive(:create)
 
       post_chunked(ping_of(limit + 1))
 

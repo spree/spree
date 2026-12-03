@@ -26,11 +26,9 @@ module Spree
           allow_guest_storefront_access!
 
           def create
-            # The middleware's limit reads Content-Length, which a chunked
-            # body need not carry, so the body is measured here as well.
-            limit = Spree::Api::Config[:max_request_body_size]
-            body = request.body.read(limit + 1).to_s
-            return refuse_oversized_body if body.bytesize > limit
+            # `RequestSizeLimit` has already measured the body and refused one
+            # over the API's limit, whether or not it stated a length.
+            body = request.body.read
             return refuse_batch if body.lstrip.start_with?('[')
 
             server = Spree::Mcp::Server.for(agent_context, registry: Spree.store_agent_tools)
@@ -38,10 +36,6 @@ module Spree
           end
 
           private
-
-          def refuse_oversized_body
-            render json: Spree::Api::Middleware::RequestSizeLimit::TOO_LARGE, status: :content_too_large
-          end
 
           # One HTTP request is one unit of the rate limit, and a batch would
           # make it carry any number of messages: a few hundred tools/list
