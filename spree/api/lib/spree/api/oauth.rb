@@ -84,18 +84,16 @@ module Spree
         #
         # @return [String]
         def application_origin
-          options = Rails.application.routes.default_url_options
-          host = options[:host]
-          return '' if host.blank?
+          options = Rails.application.routes.default_url_options.to_h.symbolize_keys.slice(:host, :protocol, :port)
+          return '' if options[:host].blank?
 
-          # Read the way Rails reads it for URL helpers: `https`, `https:`
-          # and `https://` are the same, and none at all means http.
-          protocol = options[:protocol].presence.to_s.downcase.sub(%r{:?/*\z}, '').presence || 'http'
-          origin = "#{protocol}://#{host}"
-          # A client compares origins character for character, and none of
-          # them spells out the scheme's own port.
-          default_port = protocol == 'http' ? 80 : 443
-          options[:port].blank? || options[:port].to_i == default_port ? origin : "#{origin}:#{options[:port]}"
+          # Built by Rails exactly as its URL helpers build it: no protocol
+          # means https under `force_ssl`, a port in the host or the options
+          # is read once, and the scheme's own port is left out. A client
+          # compares origins character for character, so the protocol is
+          # lowercased first.
+          options[:protocol] = options[:protocol].to_s.downcase if options[:protocol].present?
+          ActionDispatch::Http::URL.full_url_for(options.merge(path: ''))
         end
 
         # RFC 9207: names this server in every authorization response, so a

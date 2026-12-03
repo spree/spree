@@ -56,6 +56,23 @@ RSpec.describe 'OAuth issuer' do
       expect(config.issuer).to eq('http://localhost:3000')
     end
 
+    it 'is https when no protocol is configured and SSL is enforced' do
+      allow(ActionDispatch::Http::URL).to receive(:secure_protocol).and_return(true)
+      Rails.application.routes.default_url_options = { host: 'shop.example.com' }
+
+      Spree::Api::Oauth.assign_default_issuer!
+
+      expect(config.issuer).to eq('https://shop.example.com')
+    end
+
+    it 'reads a port given both in the host and as an option once' do
+      Rails.application.routes.default_url_options = { host: 'shop.example.com:8443', protocol: 'https', port: 8443 }
+
+      Spree::Api::Oauth.assign_default_issuer!
+
+      expect(config.issuer).to eq('https://shop.example.com:8443')
+    end
+
     it 'keeps any other port' do
       Rails.application.routes.default_url_options = { host: 'localhost', protocol: 'http', port: 3000 }
 
