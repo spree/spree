@@ -1,5 +1,7 @@
 pre-commit:
   commands:
+    gglint-secrets:
+      run: pnpm exec gglint secrets --staged
     rubocop:
       # The script picks the Ruby files. Without a spree/ bundle it only warns;
       # Claude's pre-commit gate still blocks.
