@@ -203,6 +203,20 @@ Please refer to the following support articles for more information about produc
 - [<u>Import & Export</u>](/user/products/import-and-export)
 - [<u>Import Template</u>](/user/products/import-template)
 
+## Custom Fields in the Google Merchant Center Feed
+
+The Google Merchant Center feed fills in optional product details from custom fields. A custom field is sent when it is **Visible on storefront** and its key is the name of a [Google product attribute](https://support.google.com/merchants/answer/7052112), such as `brand`, `mpn`, `color` or `material`. Its value goes to every variant of the product.
+
+The GTIN (the number under the barcode: UPC, EAN, JAN or ISBN-13) works differently, because Google needs a different one for each variant. For each variant the feed sends the first valid GTIN it finds in:
+
+1. The variant's **Barcode**.
+2. A custom field with the key `gtin` on the variant.
+3. A custom field with the key `gtin` on the product, but only when the product has a single variant.
+
+A value counts as a GTIN when it has 8, 12, 13 or 14 digits and a correct check digit. Spaces and hyphens are ignored. In-store codes and coupon codes, which Google refuses, are skipped. When no valid GTIN is found, the variant is sent without one.
+
+<Tip>For a product with several variants, fill in each variant's barcode. A product-level `gtin` field cannot tell the variants apart, so the feed leaves it out.</Tip>
+
 ## Real-World Custom Product Field Examples
 
 Here are some practical examples of how merchants use custom product fields:
