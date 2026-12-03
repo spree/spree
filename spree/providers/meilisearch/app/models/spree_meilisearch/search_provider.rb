@@ -224,14 +224,13 @@ module SpreeMeilisearch
     # pages describe only what the caller may see.
     #
     # A scope built the way the Store API builds an unrestricted buyer's
-    # listing narrows nothing, and is recognised by its SQL without a query.
-    # Anything else is checked against it, so a scope that only differs in
-    # form does not ship its ids. Nil means the index needs no narrowing.
+    # listing narrows nothing, and is recognised by its SQL without a query;
+    # nil means the index needs no narrowing. Every other scope sends its ids,
+    # even one that covers the whole listing today: the database cannot vouch
+    # for an index whose documents have not caught up with it yet.
     def scoped_product_ids(scope)
       scope = scope.except(:includes, :preload, :eager_load, :select, :order, :limit, :offset)
-      indexed = indexed_products
-      return if scope.to_sql == indexed.to_sql
-      return unless indexed.where.not(id: scope.select(:id)).exists?
+      return if scope.to_sql == indexed_products.to_sql
 
       scope.distinct.pluck(:id).map { |id| Spree::Product.prefixed_id_for(id) }
     end

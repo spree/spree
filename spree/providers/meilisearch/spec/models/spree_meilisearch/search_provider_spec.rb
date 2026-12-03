@@ -19,17 +19,18 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
     ).value
   end
 
-  # A company buyer whose catalog holds product_1 alone.
-  def catalog_buyer
+  # A company buyer whose catalog holds product_1 alone, unless told otherwise.
+  def catalog_buyer(products = [product_1])
     company = create(:company, store: store)
     catalog = create(:catalog, store: store)
     create(:catalog_assignment, catalog: catalog, assignable: company)
-    catalog.add_products([product_1.id])
+    catalog.add_products(products.map(&:id))
     create(:user).tap { |buyer| create(:company_membership, company: company, customer: buyer) }
   end
 
   def narrowed_to?(params, products)
-    params[:filter].include?("product_id IN [#{products.map { |product| "'#{product.prefixed_id}'" }.join(', ')}]")
+    condition = params[:filter].find { |filter| filter.start_with?('product_id IN') }
+    condition.present? && condition.scan(/'([^']+)'/).flatten.sort == products.map(&:prefixed_id).sort
   end
 
   def narrowed?(params)
@@ -548,6 +549,27 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
         expect(result.total_count).to eq(0)
         expect(result.filters).to be_empty
       end
+
+      # The index can still hold a document for a product the database has
+      # since hidden, so nothing visible means nothing counted.
+      it 'reports nothing when the storefront shows nothing at all' do
+        buyer = catalog_buyer
+        Spree::Product.where(id: [product_1.id, product_2.id]).update_all(status: 'draft')
+
+        expect(mock_index).not_to receive(:search)
+
+        expect(provider.filters(scope: storefront_scope(customer: buyer)).total_count).to eq(0)
+      end
+
+      it 'still narrows when the catalog holds every product the storefront shows' do
+        buyer = catalog_buyer([product_1, product_2])
+
+        expect(mock_index).to receive(:search).
+          with('', satisfy { |params| narrowed_to?(params, [product_1, product_2]) }).
+          and_return(ms_response)
+
+        provider.filters(scope: storefront_scope(customer: buyer))
+      end
     end
 
     it 'narrows to a category the scope keeps to, as the filters endpoint does for a category page' do
@@ -565,8 +587,8 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
       provider.filters(scope: storefront_scope)
     end
 
-    it 'leaves the query to the index for a scope wider than it' do
-      expect(mock_index).to receive(:search).with('', satisfy { |params| !narrowed?(params) }).and_return(ms_response)
+    it 'narrows to any scope other than the unrestricted listing' do
+      expect(mock_index).to receive(:search).with('', satisfy { |params| narrowed_to?(params, [product_1, product_2]) }).and_return(ms_response)
 
       provider.filters(scope: store.products)
     end
