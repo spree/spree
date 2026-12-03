@@ -97,7 +97,7 @@ module Spree
     after_create :update_tax_charge, unless: :skip_tax_estimation
 
     delegate :sku, :should_track_inventory?, :product, :options_text, :slug, :product_id, :dimensions_unit, :weight_unit, :option_values, to: :variant
-    delegate :name, :description, :brand, :category, to: :product
+    delegate :name, :description, to: :product
     delegate :gift_card?, to: :variant
 
     # Sets who a gift card line is for, replacing any recipient it had.
