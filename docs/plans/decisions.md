@@ -6,7 +6,7 @@
 
 Rejected: a plain string column on the product, like Shopify's `vendor`, which has no id to link to and splits one brand in two on a typo. Also rejected: a recognised `brand` custom field, which breaks the 2026-10-06 rule and has nowhere to keep a slug or a logo. Also rejected: a "Brands" category or collection by convention, which mixes navigation with a fact about the goods and cannot stop a product from having two.
 
-**Consequences:** Apps that followed the tutorial must delete their own brand model, controllers, serializers, routes, factory and product decorator lines; the upgrade guide lists them, and Spree warns at boot while `app/models/spree/brand.rb` replaces core's model. Their brand rows and `brand_id` values carry over. Brand logos, descriptions, SEO fields, translations, a brand facet, a "brand is" collection rule, CSV columns, the search index and storefront brand pages are later slices. Code must not keep brand data in custom fields, categories or collections.
+**Consequences:** Apps that followed the tutorial must delete their own brand model, controllers, serializers, routes, factory and product decorator lines; the upgrade guide lists them, and Spree warns at boot while `app/models/spree/brand.rb` replaces core's model. Their brand rows and `brand_id` values carry over. Brand logos, descriptions, SEO fields, translations, a brand facet, a "brand is" collection rule, CSV columns, the brand name in the search index and storefront brand pages are later slices. Code must not keep brand data in custom fields, categories or collections.
 
 **Plans amended:** `6.0-replace-taxons-with-categories.md` (Key Decisions → Brands, Constraints on Current Work). New: `6.1-brands.md`.
 

@@ -66,4 +66,17 @@ RSpec.describe Spree::Core::Engine do
       expect(described_class.shadowing_files).to eq({})
     end
   end
+
+  describe '.warn_shadowed_files' do
+    it 'runs once the application has booted' do
+      expect(described_class.initializers.map(&:name)).to include('spree.core.warn_shadowed_files')
+    end
+
+    it 'names each replaced file at boot' do
+      allow(described_class).to receive(:shadowing_files).and_return('/gems/spree/brand.rb' => '/app/models/spree/brand.rb')
+
+      expect { described_class.warn_shadowed_files }.
+        to output(%r{/app/models/spree/brand\.rb replaces Spree's own /gems/spree/brand\.rb}).to_stderr
+    end
+  end
 end

@@ -90,6 +90,9 @@ module SpreeMeilisearch
         category_ids: category_ids_with_ancestors,
         category_names: product.categories.map { |t| translated(t, :name, fallback_locale) },
         collection_ids: product.collections.map(&:prefixed_id),
+        # The raw id: the Store API decodes `brand_id_eq` and `brand_id_in`
+        # before the provider sees them.
+        brand_id: product.brand_id,
         option_type_ids: product.option_types.map(&:prefixed_id),
         option_type_names: product.option_types.map { |ot| translated(ot, :label, fallback_locale) },
         # Through the variants Spree::Variant.for_option_filters selects, so

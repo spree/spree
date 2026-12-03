@@ -21,12 +21,13 @@ module Spree
           # By prefixed ID, slug, or a slug the brand used before, so a
           # storefront can route `/brands/bosch` without holding an id. The
           # response carries the current slug, so a storefront compares it
-          # and redirects.
+          # and redirects. Never by raw database id, which `friendly.find`
+          # would fall back to.
           def find_resource
             id = params[:id].to_s
             return scope.find_by_prefix_id!(id) if model_class.decode_own_prefixed_id(id)
 
-            scope.friendly.find(id)
+            scope.friendly.find_by_friendly_id(id)
           end
 
           # Alphabetical unless the caller sorts.

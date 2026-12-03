@@ -111,8 +111,11 @@ module Spree
         prefixed_id_attributes :seller
 
         # Who made the product, nil when no brand is set; `?expand=brand` adds
-        # its name and slug.
-        prefixed_id_attributes :brand
+        # its name and slug. Encoded from the column, so a list that does not
+        # expand the brand never loads it.
+        attribute :brand_id do |product|
+          Spree::Brand.prefixed_id_for(product.brand_id)
+        end
 
         # Conditional associations
         one :seller,

@@ -200,6 +200,22 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
       end
     end
 
+    context 'with a brand filter' do
+      it 'filters by one brand' do
+        expect(mock_index).to receive(:search).with(anything, hash_including(filter: include('brand_id IN [7]'))).
+          and_return(ms_response)
+
+        provider.search_and_filter(scope: store.products, filters: { 'brand_id_eq' => 7 })
+      end
+
+      it 'filters by several brands, ignoring a value that is not an id' do
+        expect(mock_index).to receive(:search).with(anything, hash_including(filter: include('brand_id IN [7, 9]'))).
+          and_return(ms_response)
+
+        provider.search_and_filter(scope: store.products, filters: { 'brand_id_in' => ['7', '9', 'x) OR (1'] })
+      end
+    end
+
     context 'with sort' do
       it 'passes price sort to Meilisearch' do
         expect(mock_index).to receive(:search).with(anything, hash_including(

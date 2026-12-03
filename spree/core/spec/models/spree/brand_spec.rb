@@ -40,6 +40,19 @@ RSpec.describe Spree::Brand, type: :model do
 
       expect(store.brands.friendly.find('bosch')).to eq(brand)
     end
+
+    it "keeps each store's brand when both share a slug and one changes it" do
+      other_store = create(:store)
+      brand = create(:brand, name: 'Nike')
+      other = create(:brand, name: 'Nike', store: other_store)
+
+      other.update!(slug: 'nike-sportswear')
+
+      expect([brand.reload.slug, other.reload.slug]).to eq(%w[nike nike-sportswear])
+      expect(store.brands.friendly.find('nike')).to eq(brand)
+      expect(other_store.brands.friendly.find('nike')).to eq(other)
+      expect { store.brands.friendly.find('nike-sportswear') }.to raise_error(ActiveRecord::RecordNotFound)
+    end
   end
 
   describe 'products' do

@@ -211,6 +211,7 @@ The Meilisearch provider automatically configures these filterable attributes:
 - `discontinue_on` — Unix timestamp for discontinuation filtering
 - `price` — price in the document's currency
 - `category_ids` — prefixed category IDs
+- `brand_id` — the product's brand, as a database ID; `q[brand_id_eq]` and `q[brand_id_in]` filter on it
 - `tags` — product tags
 - `option_value_ids` — prefixed option value IDs of the variants that are not discontinued and are priced in the document's currency (every variant that is not discontinued when the store shows products without a price; reindex after changing that setting)
 - `in_stock_option_value_ids` — the same, limited to variants in stock or backorderable; used instead when the shopper filters for stock

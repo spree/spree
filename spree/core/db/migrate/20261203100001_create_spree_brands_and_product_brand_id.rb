@@ -36,7 +36,18 @@ class CreateSpreeBrandsAndProductBrandId < ActiveRecord::Migration[8.1]
     add_index :spree_products, :brand_id unless index_exists?(:spree_products, :brand_id)
   end
 
+  # A table with a column core never creates (the tutorial's `active`) was
+  # the application's before this migration adopted it, so rolling back
+  # refuses rather than drop the application's own data.
   def down
+    app_columns = connection.columns(:spree_brands).map(&:name) - CORE_COLUMNS
+    if app_columns.any?
+      raise ActiveRecord::IrreversibleMigration,
+            "spree_brands has columns Spree does not create (#{app_columns.join(', ')}), so it was your " \
+            "application's table before Spree adopted it. Rolling back would delete your brands. Drop " \
+            'spree_brands and spree_products.brand_id yourself if that is what you want.'
+    end
+
     remove_reference :spree_products, :brand, index: true
     drop_table :spree_brands
   end
@@ -65,6 +76,12 @@ class CreateSpreeBrandsAndProductBrandId < ActiveRecord::Migration[8.1]
   # the installation's store; with several stores only the developer knows
   # which, so the run stops, before changing anything, since not every
   # database rolls back schema changes.
+  #
+  # The one UPDATE is the backfill `store_id` needs before it can be made
+  # required, so it stays here rather than in a rake task: a task could only
+  # run after this migration, leaving the column nullable, or before it,
+  # when the column does not exist yet. It only runs on a table the
+  # application built without a store.
   def adopt_store_reference
     has_column = column_exists?(:spree_brands, :store_id)
     unassigned = select_value("SELECT COUNT(*) FROM spree_brands#{' WHERE store_id IS NULL' if has_column}").to_i

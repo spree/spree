@@ -123,6 +123,16 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
       end
     end
 
+    context 'with a brand' do
+      let(:brand) { create(:brand, store: store) }
+
+      before { product.update!(brand: brand) }
+
+      it 'indexes the raw brand_id the Store API filters decode to' do
+        expect(documents.first[:brand_id]).to eq(brand.id)
+      end
+    end
+
     context 'membership documents (manual sort)' do
       let(:collection) { create(:collection, store: store) }
 

@@ -59,7 +59,7 @@ To keep a job out, leave its entry in the `production:` section as a comment: th
 
 ## Brands are part of core
 
-Spree 6.1 ships brands: `Spree::Brand`, one optional brand per product through `product.brand_id`, the Admin API `/api/v3/admin/brands`, the Store API `/api/v3/store/brands`, and `brand_id` with `expand=brand` on products. Spree 6.0 had left brands to applications, and the [tutorial](/developer/tutorial/model-and-api) built them as an example. An application that followed it has brands of its own under the same names, and must hand them over to Spree.
+Spree 6.1 ships brands: `Spree::Brand`, one optional brand per product through `product.brand_id`, the Admin API `/api/v3/admin/brands`, the Store API `/api/v3/store/brands`, and `brand_id` with `expand=brand` on products. Spree 6.0 had left brands to applications, and the Spree tutorial built them as an example. An application that followed it has brands of its own under the same names, and must hand them over to Spree.
 
 ### If your application has no brands
 
@@ -74,12 +74,14 @@ The migration keeps your table, column and data. It adds what Spree needs and ch
 - `spree_products.brand_id` becomes optional: a product may have no brand. Its values, and any foreign key on it, stay.
 - Spree's brands are not soft-deleted. If your table has a `deleted_at` column, brands you deleted come back: delete those rows before or after migrating.
 - A table without `store_id`, as the Spree 5 tutorial built it, gets one. On an installation with a single store every brand goes to that store. With several stores the migration stops before changing anything and asks you to fill in `store_id` yourself; do that, then migrate again.
+- Your own indexes stay. The Spree 5 tutorial's unique index on `slug` alone stops two stores from using the same slug; drop it if you add a second store.
+- Rolling the migration back refuses when the table has a column Spree does not create, such as `active`, so your brands are never dropped by accident. On any other table, rolling back drops `spree_brands` and `spree_products.brand_id`, data included.
 
-Then remove your copy of what Spree now ships. Your files load before Spree's, so a leftover file replaces Spree's own, and the application logs `[Spree WARNING] ... replaces Spree's own ...` at boot until it is gone.
+Then remove your copy of what Spree now ships. Your files load before Spree's, so a leftover file replaces Spree's own, and the application prints `[Spree WARNING] ... replaces Spree's own ...` to standard error at boot until it is gone.
 
 1. Delete the model, `app/models/spree/brand.rb`.
 2. Delete the API controllers and serializers: `app/controllers/spree/api/v3/store/brands_controller.rb`, `app/controllers/spree/api/v3/admin/brands_controller.rb`, `app/serializers/spree/api/v3/brand_serializer.rb` and `app/serializers/spree/api/v3/admin/brand_serializer.rb`.
-3. Remove the two `resources :brands` lines from the `Spree::Core::Engine.add_routes` block in `config/routes.rb`. They are drawn before Spree's and would keep sending brand requests to the controllers you deleted.
+3. Remove the two `resources :brands` lines from the `Spree::Core::Engine.add_routes` block in `config/routes.rb`. They duplicate Spree's own routes.
 4. Remove `belongs_to :brand` from your product decorator, `attribute(:brand_id)` and `has_one :brand` from your product serializer decorators, `brand_id` from your Ransack allowlist and `Spree::Product.additional_permitted_attributes`. Spree declares all of them.
 5. Remove `register_scope(:brands, ...)` from `config/initializers/spree.rb` and the brands permission labels from `config/locales/spree_brands.en.yml`. Spree registers the `read_brands` and `write_brands` scopes, so API keys that already hold them keep working.
 6. Delete `spec/factories/spree/brand_factory.rb`. Spree's testing support defines a `:brand` factory, and FactoryBot refuses a second one. Delete or adapt the brand controller specs the generator wrote.
@@ -97,6 +99,8 @@ Spree::Brand.where(slug: [nil, '']).find_each(&:save!)
 ```
 
 The Google Merchant Center feed now reads `g:brand` from the product's brand, and from a custom field with the key `brand` only on products without one.
+
+With Meilisearch as the search provider, run the `spree:search:reindex` task once after upgrading, so `q[brand_id_eq]` and `q[brand_id_in]` find products indexed before they had a brand.
 
 ## Behavior changes
 

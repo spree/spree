@@ -44,6 +44,33 @@ RSpec.describe Spree::Api::V3::Seller::ProductsController, type: :controller do
     end
   end
 
+  describe 'brand' do
+    let!(:bosch) { create(:brand, store: store, name: 'Bosch') }
+    let!(:makita) { create(:brand, store: store, name: 'Makita') }
+    let!(:drill) { create(:product, store: store, seller: seller, name: 'Drill', brand: bosch) }
+    let!(:saw) { create(:product, store: store, seller: seller, name: 'Saw', brand: makita) }
+
+    it 'filters by one brand' do
+      get :index, params: { q: { brand_id_eq: bosch.prefixed_id } }, as: :json
+
+      expect(json_response['data'].pluck('name')).to eq(['Drill'])
+    end
+
+    it 'filters by several brands' do
+      get :index, params: { q: { brand_id_in: [bosch.prefixed_id, makita.prefixed_id] } }, as: :json
+
+      expect(json_response['data'].pluck('name')).to contain_exactly('Drill', 'Saw')
+    end
+
+    it 'lists brand_id without loading brands, and loads them once on expand' do
+      expect(queries_against('spree_brands') { get :index, as: :json }).to eq(0)
+      expect(json_response['data'].pluck('brand_id')).to include(bosch.prefixed_id, makita.prefixed_id)
+
+      expect(queries_against('spree_brands') { get :index, params: { expand: 'brand' }, as: :json }).to eq(1)
+      expect(json_response['data'].filter_map { |row| row.dig('brand', 'name') }).to contain_exactly('Bosch', 'Makita')
+    end
+  end
+
   describe 'stock total' do
     let(:location) { Spree::StockLocation.find_by(store: store) || create(:stock_location, store: store) }
 
@@ -546,6 +573,7 @@ RSpec.describe Spree::Api::V3::Seller::ProductsController, type: :controller do
       patch :update, params: { id: mine.prefixed_id, brand_id: foreign.prefixed_id }, as: :json
 
       expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response.dig('error', 'details', 'brand')).to eq(['is invalid'])
       expect(mine.reload.brand_id).to be_nil
     end
 

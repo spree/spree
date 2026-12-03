@@ -126,6 +126,14 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
     it_behaves_like 'a list without N+1 queries' do
       subject { get :index, params: { expand: 'brand' }, as: :json }
     end
+
+    it 'lists brand_id without loading brands, and loads them once on expand' do
+      expect(queries_against('spree_brands') { get :index, as: :json }).to eq(0)
+      expect(json_response['data'].pluck('brand_id')).to include(bosch.prefixed_id, makita.prefixed_id)
+
+      expect(queries_against('spree_brands') { get :index, params: { expand: 'brand' }, as: :json }).to eq(1)
+      expect(json_response['data'].filter_map { |row| row.dig('brand', 'name') }).to include('Bosch', 'Makita')
+    end
   end
 
   describe 'catalog narrowing' do

@@ -685,11 +685,16 @@ module Spree
       ].freeze
 
       initializer 'spree.core.warn_shadowed_files' do |app|
-        app.config.after_initialize do
-          Spree::Core::Engine.shadowing_files.each do |spree_file, app_file|
-            warn "[Spree WARNING] #{app_file} replaces Spree's own #{spree_file}. Spree 6.1 ships brands; " \
-                 'delete your copy (see "Brands are part of core" in the Spree 6.1 upgrade guide).'
-          end
+        app.config.after_initialize { Spree::Core::Engine.warn_shadowed_files }
+      end
+
+      # Prints one warning to standard error per shadowed file.
+      #
+      # @return [void]
+      def self.warn_shadowed_files
+        shadowing_files.each do |spree_file, app_file|
+          warn "[Spree WARNING] #{app_file} replaces Spree's own #{spree_file}. Spree 6.1 ships brands; " \
+               'delete your copy (see "Brands are part of core" in the Spree 6.1 upgrade guide).'
         end
       end
 

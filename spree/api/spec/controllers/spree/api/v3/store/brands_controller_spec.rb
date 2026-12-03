@@ -72,5 +72,37 @@ RSpec.describe Spree::Api::V3::Store::BrandsController, type: :controller do
       get :show, params: { id: 'elsewhere' }, as: :json
       expect(response).to have_http_status(:not_found)
     end
+
+    it 'returns 404 for a raw database ID' do
+      get :show, params: { id: brand.id.to_s }, as: :json
+
+      expect(response).to have_http_status(:not_found)
+    end
+
+    # Slug history is kept in one table for every store, so each lookup must
+    # stay within the request's store.
+    context 'when another store has a brand with the same slug' do
+      let(:other_store) { create(:store) }
+      let!(:other) { create(:brand, store: other_store, name: 'Bosch') }
+
+      it "finds this store's brand by the shared slug" do
+        get :show, params: { id: 'bosch' }, as: :json
+
+        expect(json_response['id']).to eq(brand.prefixed_id)
+      end
+
+      it "never finds the other store's brand by a slug it used before" do
+        # The other store renames last, so its row is the newest history
+        # for `bosch`.
+        brand.update!(slug: 'robert-bosch')
+        other.update!(slug: 'bosch-pro')
+
+        get :show, params: { id: 'bosch-pro' }, as: :json
+        expect(response).to have_http_status(:not_found)
+
+        get :show, params: { id: 'bosch' }, as: :json
+        expect(json_response['id']).to eq(brand.prefixed_id)
+      end
+    end
   end
 end

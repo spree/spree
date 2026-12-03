@@ -138,6 +138,7 @@ Rails/DynamicFindBy:
   AllowedMethods:
     - find_by_api_type
     - find_by_external_id
+    - find_by_friendly_id
     - find_by_iso
     - find_by_iso!
     - find_by_param

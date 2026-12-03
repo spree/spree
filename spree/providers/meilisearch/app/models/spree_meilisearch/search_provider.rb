@@ -9,7 +9,7 @@ module SpreeMeilisearch
     ALLOWED_STATUSES = %w[active draft archived paused].freeze
     BUILT_IN_FILTERABLE_ATTRIBUTES = %w[
       product_id status in_stock preorder store_ids channel_ids market_availability market_ids locale currency
-      available_on discontinue_on price category_ids collection_ids grouping_id tags option_value_ids
+      available_on discontinue_on price category_ids collection_ids brand_id grouping_id tags option_value_ids
       option_value_combination_ids in_stock_option_value_ids in_stock_option_value_combination_ids
     ].freeze
     CUSTOM_FIELD_RANGE_OPERATORS = { 'gt' => '>', 'gteq' => '>=', 'lt' => '<', 'lteq' => '<=' }.freeze
@@ -503,8 +503,17 @@ module SpreeMeilisearch
         # Handled by grouped option conditions in search_and_filter — skip here
         nil
       else
-        custom_field_filter_condition(key, value)
+        attribute_filter_condition(key, value)
       end
+    end
+
+    # A brand filter, whose values the Store API has already decoded to raw
+    # ids, or else a custom field filter.
+    def attribute_filter_condition(key, value)
+      return custom_field_filter_condition(key, value) unless %w[brand_id_eq brand_id_in].include?(key)
+
+      brand_ids = Array(value).filter_map { |id| Integer(id.to_s, 10, exception: false) }
+      "brand_id IN [#{brand_ids.join(', ')}]" if brand_ids.any?
     end
 
     # Meilisearch has stable filter operators for equality, ranges, IN and
