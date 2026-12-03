@@ -959,12 +959,14 @@
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
     /* The shell scrolls inside itself, so pull-to-refresh and the page bounce
-     * would only drag the whole app around. Inner scrollers keep their own. */
-    overscroll-behavior: none;
+     * would only drag the whole app around. Inner scrollers keep their own.
+     * Vertical only: a horizontal `none` on the root also turns off the
+     * trackpad's two-finger swipe back and forward. */
+    overscroll-behavior-y: none;
   }
 
   body {
-    overscroll-behavior: none;
+    overscroll-behavior-y: none;
   }
 
   /* Fires the click on touch-up without waiting to see if a double-tap zoom

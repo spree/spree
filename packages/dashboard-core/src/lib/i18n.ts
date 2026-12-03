@@ -1,5 +1,5 @@
 import { localeEndonym } from '@spree/core'
-import i18n from 'i18next'
+import i18n, { type Formatter, type FormatterModule } from 'i18next'
 import { initReactI18next } from 'react-i18next'
 // Relative path, not `@/...`: dashboard-core ships source; the consuming
 // project's `@/*` alias is theirs alone (see Phase 1's rationale).
@@ -228,24 +228,25 @@ export function switchLocale(code: string): void {
 // `lng` is read from localStorage so a previously chosen language is the
 // initial language on first paint (no flash).
 // Every `{{count}}` gets the locale's digit grouping ("15,000 in stock", not
-// "15000"), and `{{value, number}}` formats any other number. Everything else
-// passes through untouched: ids and years must not be grouped. A formatter
-// module, because i18next replaces `interpolation.format` with its own.
-const countFormatter = {
-  type: 'formatter' as const,
-  init() {},
-  add() {},
-  addCached() {},
-  format(
-    value: unknown,
-    format: string | undefined,
-    lng: string | undefined,
-    options?: { interpolationkey?: string },
-  ) {
-    const isCount = !format && options?.interpolationkey === 'count'
-    return typeof value === 'number' && (isCount || format === 'number')
+// "15000"). Everything else goes to i18next's own formatter, so `number`,
+// `currency`, `datetime`, `relativetime`, `list` and formats a plugin adds keep
+// working; ids and years passed under other names are never grouped. A
+// formatter module, because i18next replaces `interpolation.format` with its own.
+const builtinFormatter = (() => {
+  const instance = i18n.createInstance()
+  instance.init({ initAsync: false })
+  return instance.services.formatter as Formatter
+})()
+
+const countFormatter: FormatterModule = {
+  type: 'formatter',
+  init: (services, options) => builtinFormatter.init(services, options),
+  add: (name, fc) => builtinFormatter.add(name, fc),
+  addCached: (name, fc) => builtinFormatter.addCached(name, fc),
+  format(value, format, lng, options) {
+    return typeof value === 'number' && !format && options?.interpolationkey === 'count'
       ? new Intl.NumberFormat(lng).format(value)
-      : value
+      : builtinFormatter.format(value, format, lng, options)
   },
 }
 

@@ -94,6 +94,42 @@ test.describe('products list', () => {
     })
   })
 
+  test('collapses tags past the third into a "+N" badge that lists them', async ({ page }) => {
+    const session = await login(page)
+    const stamp = `${Date.now()}`
+    const name = `E2E List Tagged ${stamp}`
+    const tags = ['alpha', 'bravo', 'charlie', 'delta', 'echo'].map((tag) => `${tag}-${stamp}`)
+    await seedRecord(page, session, '/products', {
+      name,
+      status: 'active',
+      prices: [{ amount: '5.00', currency: 'USD' }],
+      tags,
+    })
+    await gotoIndex(page, PRODUCTS_PATH(session.store_id), CTA)
+    await searchList(page, SEARCH, stamp)
+    await expect(row(page, name)).toBeVisible({ timeout: 15_000 })
+
+    await page.getByRole('button', { name: /^columns$/i }).click()
+    await page.getByRole('menuitemcheckbox', { name: /^tags$/i }).click()
+    await page.keyboard.press('Escape')
+    // Closing the menu refocuses Columns, whose own tooltip would stay open.
+    await page.getByRole('heading', { name: /^products$/i }).click()
+
+    const more = row(page, name).getByRole('button', { name: '+2' })
+    await expect(more).toBeVisible({ timeout: 15_000 })
+    await more.hover()
+    const tooltip = page.locator('[data-slot="tooltip-content"]').filter({ hasText: stamp })
+    await expect(tooltip).toBeVisible({ timeout: 5_000 })
+
+    // Every tag is either one of the three badges or listed in the tooltip.
+    const hidden = await tooltip.innerText()
+    const inTooltip = tags.filter((tag) => hidden.includes(tag))
+    expect(inTooltip).toHaveLength(2)
+    for (const tag of tags.filter((tag) => !inTooltip.includes(tag))) {
+      await expect(row(page, name).getByText(tag, { exact: true })).toBeVisible()
+    }
+  })
+
   test('shows how many units are in stock', async ({ page }) => {
     const session = await login(page)
     const locations = await adminRequest<{ data: { id: string }[] }>(

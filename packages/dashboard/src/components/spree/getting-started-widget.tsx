@@ -28,7 +28,7 @@ const IN_PLACE_TASKS = new Set(['setup_address', 'setup_storefront'])
 // cannot update the store.
 export function GettingStartedWidget() {
   const { t } = useTranslation()
-  const { store, storeId, isLoading: storeLoading } = useStore()
+  const { store, storeId } = useStore()
   const { permissions, isLoading: permissionsLoading } = usePermissions()
   const { state, isMobile, setOpenMobile } = useSidebar()
   const [open, setOpen] = useState(false)
@@ -40,9 +40,10 @@ export function GettingStartedWidget() {
   const current = tasks.find((task) => !task.done)?.name
   const collapsed = !isMobile && state === 'collapsed'
 
-  // Holds the row's height while the store and permissions load, so the
-  // rail's footer doesn't grow and push the nav above it once they arrive.
-  if (!collapsed && (storeLoading || permissionsLoading)) {
+  // A store with setup left to do holds the row's height while permissions
+  // load, so the rail's footer doesn't grow and push the nav above it. A store
+  // that is set up (most of them) reserves nothing, since nothing will appear.
+  if (!collapsed && current && permissionsLoading) {
     return <Skeleton className="mb-1 h-[38px] w-full rounded-lg" />
   }
 

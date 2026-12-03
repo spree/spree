@@ -41,18 +41,31 @@ export function FormSaveButton<TFieldValues extends FieldValues>({
   const { t } = useTranslation()
   const { isDirty, isSubmitting } = useFormState({ control: form.control })
   const idle = <span>{label ?? t('admin.actions.save')}</span>
-  const saving = (
-    <>
-      <Loader2Icon className="animate-spin" />
-      <span>{savingLabel ?? t('admin.actions.saving')}</span>
-    </>
-  )
+  const savingText = <span>{savingLabel ?? t('admin.actions.saving')}</span>
 
   return (
     <Button type="submit" disabled={!(isDirty || dirty) || isSubmitting || disabled}>
       {/* Sized to the wider of the two states, so the header's other
-          buttons don't move while it saves. */}
-      <StableLabel reserve={[saving, idle]}>{isSubmitting ? saving : idle}</StableLabel>
+          buttons don't move while it saves. The hidden copy's spinner stays
+          still, so it doesn't animate unseen for as long as the form is open. */}
+      <StableLabel
+        reserve={[
+          <>
+            <Loader2Icon />
+            {savingText}
+          </>,
+          idle,
+        ]}
+      >
+        {isSubmitting ? (
+          <>
+            <Loader2Icon className="animate-spin" />
+            {savingText}
+          </>
+        ) : (
+          idle
+        )}
+      </StableLabel>
     </Button>
   )
 }

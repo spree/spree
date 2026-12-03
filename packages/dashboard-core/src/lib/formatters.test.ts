@@ -10,6 +10,10 @@ describe('getInitials', () => {
     expect(getInitials('Christopher Alexander Montgomery III', '?')).toBe('CM')
   })
 
+  it('keeps a suffix-like second word, as in a store called "Acme MD"', () => {
+    expect(getInitials('Acme MD', '?')).toBe('AM')
+  })
+
   it('keeps an emoji whole instead of half a surrogate pair', () => {
     expect(getInitials('🦊 Fox', '?')).toBe('🦊F')
   })
