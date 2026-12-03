@@ -420,6 +420,23 @@ RSpec.describe 'Meilisearch Integration', type: :controller, if: ENV['MEILISEARC
       expect(counts).to include(clothing_category.prefixed_id => 1, shoes_category.prefixed_id => 1)
     end
 
+    # The index can lag the database: a product archived without a reindex
+    # keeps its document. A catalog holding every product the storefront
+    # still shows must not count that document.
+    it 'leaves out a stale document when the catalog covers the whole storefront' do
+      catalog.add_products([expensive_blue_shirt.id])
+      blue_shoes.update_columns(status: 'archived')
+
+      result = provider.filters(scope: buyer_scope)
+      categories = result.filters.find { |filter| filter[:type] == 'category' }
+      category_counts = categories ? categories[:options].to_h { |option| [option[:id], option[:count]] } : {}
+
+      expect(result.total_count).to eq(2)
+      expect(price_range(result)).to eq(['19.99'.to_d, '89.99'.to_d])
+      expect(category_counts).to include(clothing_category.prefixed_id => 2)
+      expect(category_counts).not_to have_key(shoes_category.prefixed_id)
+    end
+
     def price_range(result)
       facet = result.filters.find { |filter| filter[:type] == 'price_range' }
       facet && [facet[:min].to_d, facet[:max].to_d]
