@@ -106,6 +106,7 @@ import {
 } from 'react'
 import { type UseFormReturn, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
+import { useInvalidateTranslations } from '../../../hooks/use-translations'
 import {
   CUSTOM_FIELD_DEFINITION_DEFAULTS,
   type CustomFieldDefinitionFormValues,
@@ -471,6 +472,7 @@ export function useCustomFieldsDraft(
   } = useCustomFields(ownerType, valuesOwnerId)
   const create = useCreateCustomField(ownerType, ownerId)
   const update = useUpdateCustomField(ownerType, ownerId)
+  const invalidateTranslations = useInvalidateTranslations()
 
   const savedValues = useMemo(() => valuesResponse?.data ?? [], [valuesResponse?.data])
 
@@ -553,6 +555,9 @@ export function useCustomFieldsDraft(
         // the server, then report partial failures by field name.
         const results = await Promise.allSettled(tasks.map((task) => task()))
         await refetch()
+        // A record's translations editor lists its text custom fields, so it
+        // is stale once any of them is added, changed or cleared.
+        await invalidateTranslations()
 
         const failed = changedDefinitions.filter((_, i) => results[i].status === 'rejected')
         if (failed.length === 0) {
@@ -595,6 +600,7 @@ export function useCustomFieldsDraft(
       create,
       update,
       refetch,
+      invalidateTranslations,
       t,
     ],
   )

@@ -105,7 +105,8 @@ module Spree
         find_record(entry) || raise(EntryError.new("Resource not found: #{entry[:resource_id]}", index))
       end
 
-      # Read once per entry: the permission check and the write ask for the same record.
+      # Read once per entry, found or not: the permission check and the write
+      # ask for the same record, so one the check did not see is never written.
       def find_record(entry)
         @found_records ||= {}
         @found_records.fetch(entry.values_at(:resource_type, :resource_id)) do |key|
@@ -113,7 +114,7 @@ module Spree
           relation = klass.respond_to?(:translatable_scope) ? klass.translatable_scope(@store) : klass.for_store(@store) if klass
           record = relation&.find_by_prefix_id(entry[:resource_id])
           # A record left behind by its owner cannot be authorized, so it reads as not found.
-          @found_records[key] = record if record&.translation_owner
+          @found_records[key] = (record if record&.translation_owner)
         end
       end
 
