@@ -125,6 +125,11 @@ module Spree
     belongs_to :resource, polymorphic: true, touch: true
     belongs_to :custom_field_definition, class_name: 'Spree::CustomFieldDefinition'
 
+    # Before the translations are read to be destroyed with the value: one
+    # being written at that moment is then deleted too, or refused. See
+    # {.delete_all_with_translations}.
+    before_destroy :lock_before_destroying_translations, prepend: true, if: -> { persisted? && translatable? }
+
     after_commit -> { resource.auto_match_collections(changed: [:custom_fields]) },
                  if: -> { resource.is_a?(Spree::Product) && custom_field_definition&.collection_condition? }
 
@@ -306,6 +311,11 @@ module Spree
 
     # Types that take `min` / `max` or `choices` check the value here.
     def value_must_follow_definition_rules; end
+
+    def lock_before_destroying_translations
+      self.class.unscoped.lock.where(id: id).pick(:id)
+      translations.reset
+    end
 
     # See {.delete_all_with_translations}.
     def lock_for_translation!

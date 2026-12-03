@@ -84,6 +84,24 @@ export function useInvalidateTranslations() {
 }
 
 /**
+ * Marks one record's translation matrix stale, for a write that changes what
+ * the matrix lists (the record's text custom fields) and nothing a coverage
+ * grid or another record's matrix shows.
+ */
+export function useInvalidateResourceTranslations() {
+  const queryClient = useQueryClient()
+  const buildKey = useResourceKeyBuilder()
+
+  return useCallback(
+    (resourceType: string, resourceId: string) =>
+      queryClient.invalidateQueries({
+        queryKey: buildKey(TRANSLATIONS_QUERY_RESOURCE, resourceType, resourceId),
+      }),
+    [queryClient, buildKey],
+  )
+}
+
+/**
  * Full translation matrix for any translatable resource: source values +
  * content type per field, plus the translated value for every supported locale
  * (with nested translatable children, e.g. an option type's values). Writes go
