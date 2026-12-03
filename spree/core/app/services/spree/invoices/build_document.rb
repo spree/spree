@@ -32,7 +32,7 @@ module Spree
         # The line labels are written in the document's language, like the
         # rest of it.
         I18n.with_locale(locale) do
-          lines = kind == 'credit_note' ? credit_lines(tax_rows(sale_lines)) : sale_lines
+          lines = kind == 'credit_note' ? credit_lines(original_rows) : sale_lines
           summary = tax_rows(lines)
 
           Document.new(
@@ -101,6 +101,12 @@ module Spree
           Document::Line.new(tax_rate: rate, reason: reason, net: group.sum(0.to_d, &:net),
                              tax: group.sum(0.to_d, &:tax), total: group.sum(0.to_d, &:total))
         end
+      end
+
+      # The rates the corrected document charged. An upload, or a document
+      # from before Spree kept them, falls back to the order's.
+      def original_rows
+        original&.tax_rows.presence || tax_rows(sale_lines)
       end
 
       # A credit note gives back part of the sale, spread across the sale's

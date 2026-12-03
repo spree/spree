@@ -136,7 +136,8 @@ Turn on `auto_issue_invoices` on the store, and Spree issues:
 |---|---|
 | An order is placed and paid | An invoice for a business buyer; for anyone else, the entity's consumer document, or nothing when it is `none` |
 | A buyer requests an invoice | The invoice, replacing the receipt |
-| A refund completes | A credit note for the refunded amount, when Spree generated the order's invoice or receipt |
+| A refund completes, to a payment or as store credit | A credit note for the refunded amount, when Spree generated the order's invoice or receipt. A refund that only pays back a total an order change already lowered adds none |
+| A confirmed order change moves the total | A credit note for the whole invoice or receipt, then a new one for the order as it now stands |
 
 The setting is off by default, so that you can enter your business entity's legal details first. Orders invoiced by a marketplace seller are never generated automatically.
 
@@ -168,6 +169,10 @@ Spree refuses to generate a document that holds characters the font cannot print
 | `credit_note` | A correction of an earlier invoice or receipt, with negative totals |
 
 Invoices are legal records, so **an invoice never changes once it exists**: its number, totals and file are fixed. A mistaken upload can be deleted only until the buyer has been sent it. After that, correct it by uploading a credit note that points at the original through `original_invoice_id`.
+
+A credit note corrects what its original charged, at the original's tax rates, even after the order has changed. It never gives back more than what is left of that original.
+
+Gift cards and store credit are payments, so they change nothing on a document: an invoice paid partly by gift card shows the full sale and its tax. A line that sells a gift card carries no tax, because the tax is due when the card is spent.
 
 Numbers belong to the issuer: a generated invoice takes the next number of its business entity's series, and an uploaded invoice keeps the number its issuing system gave it, unique per issuer and kind. Spree's order numbers are never invoice numbers.
 

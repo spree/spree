@@ -70,6 +70,45 @@ RSpec.describe Spree::InvoiceIssuingSubscriber do
       expect(notes.first.metadata).to eq('refund_id' => refund.prefixed_id)
     end
 
+    it 'issues a credit note for a refund paid as store credit' do
+      subscriber.call(event(order, 'order.paid'))
+      create(:payment, order: order, amount: order.total, status: 'completed')
+      credit = create(:store_credit, store: store, customer: order.customer || create(:user), refunded_order: order,
+                                     amount: 10, currency: order.currency)
+
+      subscriber.call(event(credit, 'store_credit.created'))
+
+      expect(order.invoices.where(kind: 'credit_note').pluck(:total)).to eq([-10])
+    end
+
+    it 'credits and reissues the receipt when a change moves the order total' do
+      subscriber.call(event(order, 'order.paid'))
+      receipt = order.invoices.first
+      order_change = create(:requested_order_change, order: order)
+      Spree::OrderChanges::Confirm.call(order_change: order_change)
+
+      2.times { subscriber.call(event(order_change, 'order_change.confirmed')) }
+
+      expect(order.invoices.order(:id).pluck(:kind, :total)).to eq(
+        [['receipt', receipt.total], ['credit_note', -receipt.total], ['receipt', order.reload.total]]
+      )
+      expect(order.total).to be > receipt.total
+    end
+
+    it 'issues no credit note for the refund that settles a lowered total' do
+      subscriber.call(event(order, 'order.paid'))
+      payment = create(:payment, order: order, amount: order.total, status: 'completed')
+      order_change = create(:order_change, order: order, status: 'confirmed', previous_total: order.total, new_total: order.total - 10)
+      order.update_columns(total: order.total - 10)
+      subscriber.call(event(order_change, 'order_change.confirmed'))
+      refund = create(:refund, payment: payment, amount: 10)
+
+      subscriber.call(event(refund, 'refund.created'))
+
+      expect(order.invoices.where(kind: 'credit_note').pluck(:total)).to eq([-(order.total + 10)])
+      expect(order.invoices.where(kind: 'receipt').order(:id).last.total).to eq(order.total)
+    end
+
     it 'leaves a refund alone when Spree did not issue the sale document' do
       create(:invoice, order: order)
       payment = create(:payment, order: order, amount: order.total, status: 'completed')

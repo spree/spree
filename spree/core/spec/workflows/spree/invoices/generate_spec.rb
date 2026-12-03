@@ -89,6 +89,51 @@ RSpec.describe Spree::Invoices::Generate do
     expect(generate(kind: 'credit_note').error.to_s).to include('already give back')
   end
 
+  it 'corrects what the invoice charged, after the order changed' do
+    invoice = generate(kind: 'invoice').value
+    order.update_columns(total: order.total - 10)
+
+    note = generate(kind: 'credit_note').value
+
+    expect(invoice.tax_summary).to be_present
+    expect(note).to have_attributes(total: -invoice.total, tax_total: -invoice.tax_total, net_total: -invoice.net_total)
+  end
+
+  it 'issues the order again once its invoice is credited in full' do
+    invoice = generate(kind: 'invoice').value
+    generate(kind: 'credit_note')
+
+    expect(Spree::Invoice.standing_for(order)).to be_empty
+    expect(generate(kind: 'invoice').value).to have_attributes(kind: 'invoice', original_invoice: nil)
+    expect(Spree::Invoice.standing_for(order)).not_to include(invoice)
+  end
+
+  describe 'a credit note for a refund' do
+    let(:refund) { instance_double(Spree::Refund, amount: 10.to_d, prefixed_id: 're_1') }
+
+    def paid(captured, refunded)
+      allow_any_instance_of(Spree::Orders::UpdateStatuses).to receive(:money_for).and_return([captured, 0.to_d, refunded])
+    end
+
+    it 'credits what the buyer got back' do
+      generate(kind: 'invoice')
+      paid(order.total, 10.to_d)
+
+      expect(generate(refund: refund).value).to have_attributes(total: -10, metadata: { 'refund_id' => 're_1' })
+    end
+
+    it 'credits nothing when the refund settles a change the documents already follow' do
+      generate(kind: 'invoice')
+      total = order.total
+      order.update_columns(total: total - 10)
+      generate(kind: 'credit_note')
+      generate(kind: 'invoice')
+      paid(total, 10.to_d)
+
+      expect(generate(refund: refund).error.to_s).to eq(I18n.t('spree.invoices.errors.refund_already_credited'))
+    end
+  end
+
   it 'rounds a credit note to the currency' do
     generate(kind: 'invoice')
 

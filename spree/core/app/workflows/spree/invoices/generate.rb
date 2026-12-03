@@ -12,16 +12,23 @@ module Spree
       #   corrects; the order's invoice or receipt when nil
       # @param amount [BigDecimal, nil] the gross amount a credit note gives
       #   back; the whole order when nil
-      # @param refund [Spree::Refund, nil] the refund a credit note answers:
-      #   it sets the amount, and gets one credit note however often it is asked
+      # @param refund [Spree::Refund, Spree::StoreCredit, nil] money given
+      #   back, to a payment or as store credit, that a credit note answers.
+      #   It credits only what the documents still charge beyond what the
+      #   buyer has paid, and gets one credit note however often it is asked.
+      # @param order_change [Spree::OrderChange, nil] the confirmed change a
+      #   credit note or reissued document answers
+      # @param invoice_request [Spree::InvoiceRequest, nil] the company an
+      #   invoice names; the order's open request when nil
       # @param issued_by [Object, nil] the admin user who asked for it
       # @return [Spree::ServiceModule::Result] the invoice on success
-      def perform(order:, kind: nil, original_invoice: nil, amount: nil, refund: nil, issued_by: nil)
+      def perform(order:, kind: nil, original_invoice: nil, amount: nil, refund: nil, order_change: nil, invoice_request: nil,
+                  issued_by: nil)
         super
         @issuer = Spree::Invoice.issuer_for(order)
         @kind = kind.presence || (refund ? 'credit_note' : issuer.try(:document_kind_for, order))
         # Text that is not a number becomes zero, which the amount check refuses.
-        @amount = refund ? refund.amount : amount.presence && (BigDecimal(amount.to_s, exception: false) || 0.to_d)
+        @amount = amount.presence && (BigDecimal(amount.to_s, exception: false) || 0.to_d)
 
         step :ensure_issuable
 
@@ -47,9 +54,11 @@ module Spree
       attr_reader :issuer
 
       def invoice_request
-        return @invoice_request if defined?(@invoice_request)
+        @invoice_request ||= order.invoice_requests.open.first
+      end
 
-        @invoice_request = order.invoice_requests.open.first
+      def standing
+        @standing ||= Spree::Invoice.standing_for(order)
       end
 
       def ensure_issuable
@@ -59,16 +68,20 @@ module Spree
         refuse(:kind_invalid) unless Spree::Invoice::KINDS.include?(kind)
       end
 
-      # One invoice per order, a receipt only while nothing else is issued,
-      # and one credit note per refund.
+      # One standing invoice per order, a receipt only while nothing else
+      # stands, and one credit note per refund or order change.
       def ensure_not_issued
-        issued = order.invoices.sale_documents
         taken = case kind
-                when 'invoice' then issued.invoices.exists?
-                when 'receipt' then issued.exists?
-                else refund && credit_notes.any? { |note| note.metadata&.dig('refund_id') == refund.prefixed_id }
+                when 'invoice' then standing.any? { |document| document.kind == 'invoice' }
+                when 'receipt' then standing.any?
+                else answered_already?
                 end
         refuse(:already_issued) if taken
+      end
+
+      def answered_already?
+        answered = { 'refund_id' => refund&.prefixed_id, 'order_change_id' => order_change&.prefixed_id }.compact
+        answered.any? && credit_notes.any? { |note| answered.any? { |key, id| note.metadata&.dig(key) == id } }
       end
 
       # An invoice replaces the order's receipt; a credit note corrects the
@@ -76,28 +89,43 @@ module Spree
       # is issued by whoever issued the original, even when the market has
       # since moved to another business entity.
       def resolve_original
-        sale_documents = order.invoices.sale_documents.order(:issued_on, :id)
         @original = case kind
-                    when 'invoice' then sale_documents.where(kind: 'receipt').last
-                    when 'credit_note' then original_invoice || sale_documents.invoices.last || sale_documents.last
+                    when 'invoice' then standing.reverse.find { |document| document.kind == 'receipt' }
+                    when 'credit_note' then original_invoice || standing.reverse.find { |document| document.kind == 'invoice' } || standing.last
                     end
-        refuse(:nothing_to_correct) if kind == 'credit_note' && @original.nil?
+        if kind == 'credit_note' && @original.nil?
+          refuse(order.invoices.sale_documents.exists? ? :nothing_left_to_credit : :nothing_to_correct)
+        end
         return if @original.nil?
 
         @issuer = @original.issuer
         refuse(:seller_invoices_order) unless issuer.is_a?(Spree::BusinessEntity)
       end
 
-      # A credit note gives back what the order's earlier credit notes have
-      # not: all of it unless an amount is given.
+      # A credit note gives back what the original's earlier credit notes
+      # have not: all of it unless an amount is given.
       def resolve_amount
         return unless kind == 'credit_note'
 
-        left = order.total + credit_notes.sum(0.to_d, &:total)
+        left = @original.remaining_total
         refuse(:nothing_left_to_credit) unless left.positive?
 
+        @amount = refund_amount if refund
         @amount = amount ? Spree::Money::Rounding.to_currency(amount, order.currency) : left
         refuse(:amount_invalid) unless amount.finite? && amount.positive? && amount <= left
+      end
+
+      # The part of a refund the documents still charge for. The documents
+      # should charge the order's total, or what the buyer kept paid when
+      # that is less; a refund that settles an order change already
+      # corrected credits nothing more.
+      def refund_amount
+        captured, _authorized, refunded = Spree.order_update_statuses_service.new.money_for(order)
+        charged = standing.sum(0.to_d, &:remaining_total)
+        excess = charged - [order.total, captured - refunded].min
+        refuse(:refund_already_credited) unless excess.positive?
+
+        [refund.amount, excess, @original.remaining_total].min
       end
 
       def credit_notes
@@ -133,9 +161,16 @@ module Spree
         {
           kind: kind, number: number, issued_on: issued_on, supplied_on: document.supplied_on,
           currency: document.currency, total: document.total, net_total: document.net_total,
-          tax_total: document.tax_total, original_invoice: @original, file: @blob,
-          metadata: ({ 'refund_id' => refund.prefixed_id } if refund)
+          tax_total: document.tax_total, tax_summary: document.tax_summary.map { |row| summary_row(row) },
+          original_invoice: @original, file: @blob,
+          metadata: { 'refund_id' => refund&.prefixed_id, 'order_change_id' => order_change&.prefixed_id }.compact.presence
         }
+      end
+
+      # Amounts as strings, so JSON keeps every decimal.
+      def summary_row(row)
+        { 'tax_rate' => row.tax_rate.to_s, 'reason' => row.reason, 'net' => row.net.to_s, 'tax' => row.tax.to_s,
+          'total' => row.total.to_s }
       end
 
       def refuse(key, **)

@@ -94,6 +94,35 @@ module Spree
       time&.in_time_zone(Time.find_zone(store.preferred_timezone) || Time.zone)&.to_date
     end
 
+    # The order's invoices and receipts that still stand: neither replaced by
+    # an invoice nor credited in full. Normally one; none before the order is
+    # invoiced or once it is wholly corrected.
+    #
+    # @param order [Spree::Order]
+    # @return [Array<Spree::Invoice>] oldest first
+    def self.standing_for(order)
+      documents = order.invoices.sale_documents.includes(:credit_notes).order(:issued_on, :id).to_a
+      replaced = documents.map(&:original_invoice_id)
+      documents.reject { |document| replaced.include?(document.id) || !document.remaining_total.positive? }
+    end
+
+    # What is left of the document once its credit notes are taken off.
+    #
+    # @return [BigDecimal]
+    def remaining_total
+      total + credit_notes.sum(0.to_d, &:total)
+    end
+
+    # The net, tax and gross per tax rate the document charged, when Spree
+    # generated it.
+    #
+    # @return [Array<Spree::Invoices::Document::Line>]
+    def tax_rows
+      Array(tax_summary).map do |row|
+        Spree::Invoices::Document::Line.new(row.slice('tax_rate', 'reason', 'net', 'tax', 'total'))
+      end
+    end
+
     # @return [Spree::BusinessEntity, Spree::Seller, nil] the issuer, a soft-deleted seller included
     def issuer
       super || (@deleted_issuer ||= Spree::Seller.with_deleted.find_by(id: issuer_id) if issuer_type == 'Spree::Seller')

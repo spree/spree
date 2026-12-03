@@ -1,16 +1,20 @@
 module Spree
   # Issues documents by itself for stores that turned on `auto_issue_invoices`:
   # a receipt or an invoice when an order is paid, the invoice a buyer asks
-  # for, and a credit note when a refund completes
+  # for, a credit note when a refund completes, and a credit note and a new
+  # document when a confirmed change moves the order's total
   # (docs/plans/6.1-invoices-and-receipts.md).
   class InvoiceIssuingSubscriber < Spree::Subscriber
-    subscribes_to 'order.placed', 'order.paid', 'order.invoice_requested', 'refund.created', 'payment.refunded'
+    subscribes_to 'order.placed', 'order.paid', 'order.invoice_requested', 'refund.created', 'payment.refunded',
+                  'store_credit.created', 'order_change.confirmed'
 
     on 'order.placed', :issue_for_paid_order
     on 'order.paid', :issue_for_paid_order
     on 'order.invoice_requested', :issue_requested_invoice
     on 'refund.created', :issue_credit_note
     on 'payment.refunded', :issue_credit_note
+    on 'store_credit.created', :issue_credit_note_for_store_credit
+    on 'order_change.confirmed', :reissue_for_changed_order
 
     private
 
@@ -41,7 +45,35 @@ module Spree
       refund = refund_id.presence && Spree::Refund.find_by_prefix_id(refund_id)
       order = refund&.order || refund&.payment&.order
       return unless order && refund.completed?
-      return unless order.invoices.sale_documents.exists?(source: 'generated')
+
+      credit(order, refund)
+    end
+
+    # Money a return, claim or exchange gives back as store credit writes no
+    # refund, only credit naming the order.
+    def issue_credit_note_for_store_credit(event)
+      credit = Spree::StoreCredit.find_by_prefix_id(event.payload['id'])
+      order = credit&.refunded_order
+      credit(order, credit) if order
+    end
+
+    # An invoice is never edited, so a change to an invoiced order credits
+    # the document in full and issues the order as it now stands.
+    def reissue_for_changed_order(event)
+      order_change = Spree::OrderChange.find_by_prefix_id(event.payload['id'])
+      order = order_change&.order
+      return if order.nil? || order_change.balance_delta.to_d.zero?
+
+      Spree::Invoice.standing_for(order).select(&:generated?).each do |document|
+        next unless issue(order, kind: 'credit_note', original_invoice: document, order_change: order_change)
+
+        issue(order, kind: document.kind, order_change: order_change, invoice_request: document.invoice_request)
+      end
+    end
+
+    # Only for orders Spree issued the sale document of.
+    def credit(order, refund)
+      return unless Spree::Invoice.standing_for(order).any?(&:generated?)
 
       issue(order, refund: refund)
     end
@@ -60,6 +92,7 @@ module Spree
 
       result = Spree.invoice_generate_workflow.call(order: order, **)
       Rails.logger.warn("[invoices] #{order.number} was not issued a document: #{result.error}") if result.failure?
+      result.success?
     end
   end
 end

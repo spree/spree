@@ -1166,6 +1166,7 @@ en:
         nothing_left_to_credit: This order's credit notes already give back its whole total.
         nothing_to_correct: This order has no invoice or receipt for a credit note to correct.
         order_not_placed: Only a placed order can be invoiced.
+        refund_already_credited: The order's documents already charge no more than the buyer paid, so this refund needs no credit note.
         seller_invoices_order: The seller invoices this order, so its invoices are uploaded by the seller.
         store_invoices_order: The marketplace invoices this order, so its invoices are uploaded by the marketplace.
         unsupported_characters: 'The invoice font cannot print these characters: %{characters}. Set a font that covers them on the invoice renderer, or upload the invoice.'
