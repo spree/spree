@@ -849,6 +849,8 @@ These were deprecated in 5.x and are **gone now** — there is no bridge, so cal
 | `Variant#default_image`, `#primary_image` | `#primary_media` |
 | `Address#user_default_billing?`, `#user_default_shipping?` | `#is_default_billing?`, `#is_default_shipping?` |
 | `OptionType#color?` | `#color_swatch?` |
+| `Product#brand_taxon`, `#brand_name`, `LineItem#brand` | the product custom field with the key `brand`: `product.get_custom_field('custom.brand')&.value`, or `expand=custom_fields` in the Store API. See [Brand](/developer/core-concepts/products#brand) |
+| `LineItem#category` | `line_item.product.categories` |
 | `Category#set_store` | `#ensure_store` |
 | `Category.for_taxonomy` | `.for_store` |
 | `Store#admin_users` | `#users` |
@@ -866,6 +868,8 @@ These were deprecated in 5.x and are **gone now** — there is no bridge, so cal
 | `Spree::OrderRouting::Strategy::Legacy` | `Spree::OrderRouting::Strategy::Rules` (see below) |
 | `private_metafields` association | read `custom_fields` and filter, or query `Spree::CustomField.admin_only` |
 | `multi_search` (`Product`, `Variant`, `Order`, customers; also `q[multi_search]` in the Admin API) and `Searchable.sanitize_query_for_multi_search` / `.multi_search_condition` | `search` / `q[search]`, `sanitize_query_for_search` / `search_condition`. Saved exports or links still using `multi_search` lose their filter |
+
+A "Brands" taxonomy is not read by anything in 6.0. The upgrade keeps it as a category tree, like any other manual taxonomy. To send brands to Google Merchant Center, create a product custom field with the key `brand` and fill it in on each product, for example with a product CSV import. Create the field first: the import skips a `custom_field.` column that has no matching field. To filter by brand, also turn on **Searchable** for the field. See [Brand](/developer/core-concepts/products#brand).
 
 ### Custom fields replace metafields
 
