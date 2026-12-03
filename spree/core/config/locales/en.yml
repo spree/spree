@@ -1188,6 +1188,7 @@ en:
         reasons:
           customer_exempt: The buyer is exempt from tax.
           export: Export of goods, exempt from VAT.
+          gift_card: Gift cards are not subject to VAT when sold. VAT is charged on what they are spent on.
           intra_community_supply: Intra-Community supply of goods, exempt from VAT.
           not_subject_to_tax: Not subject to tax.
           product_exempt: Exempt from tax.

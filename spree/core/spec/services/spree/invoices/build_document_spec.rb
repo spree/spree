@@ -30,6 +30,15 @@ RSpec.describe Spree::Invoices::BuildDocument do
     expect(document.lines.first).to have_attributes(tax: 2.30, total: item.discounted_amount + 2.30, net: item.discounted_amount)
   end
 
+  it 'says a gift card sold is not subject to VAT' do
+    order.line_items.first.product.update_column(:gift_card, true)
+
+    document = build
+
+    expect(document.lines.first.reason).to eq('gift_card')
+    expect(document.notes).to eq(['gift_card'])
+  end
+
   it 'takes included tax out of the net amount' do
     item = order.line_items.first
     order.tax_lines.create!(line_item: item, amount: 1.87, rate: 0.23, included: true, label: 'VAT')

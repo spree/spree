@@ -5,8 +5,10 @@ module Spree
     # Article 226 of the VAT Directive asks an invoice to show.
     class BuildDocument
       # Reasons that need a sentence on the document when no VAT is charged.
+      # `gift_card` is the document's own: a card is a prepayment, taxed when
+      # it is spent, so its sale carries no tax line to give a reason.
       NOTED_REASONS = %w[reverse_charge intra_community_supply export customer_exempt product_exempt
-                         not_subject_to_tax].freeze
+                         not_subject_to_tax gift_card].freeze
 
       # @param order [Spree::Order]
       # @param issuer [Spree::BusinessEntity]
@@ -57,7 +59,8 @@ module Spree
 
       def sale_lines
         lines = order.line_items.map do |item|
-          line(item, [item.name, item.options_text.presence].compact.join(', '), item.quantity, item.discounted_amount)
+          line(item, [item.name, item.options_text.presence].compact.join(', '), item.quantity, item.discounted_amount,
+               reason: ('gift_card' unless item.taxable?))
         end
         lines += order.fulfillments.reject { |fulfillment| fulfillment.cost.to_d.zero? }.map do |fulfillment|
           line(fulfillment, delivery_label(fulfillment), 1, fulfillment.discounted_cost)
@@ -70,14 +73,14 @@ module Spree
       end
 
       # @param taxable [BigDecimal] what the row costs after discounts, with any included tax inside
-      def line(record, description, quantity, taxable)
+      def line(record, description, quantity, taxable, reason: nil)
         taxes = taxes_by_record.fetch([record.class.base_class.name, record.id], [])
         included, additional = taxes.partition(&:included).map { |rows| rows.sum(0.to_d, &:amount) }
         net = taxable - included
 
         Document::Line.new(
           description: description, quantity: quantity, unit_price: quantity.to_i.zero? ? net : net / quantity,
-          tax_rate: taxes.sum(0.to_d, &:rate), reason: taxes.filter_map(&:taxability_reason).first,
+          tax_rate: taxes.sum(0.to_d, &:rate), reason: reason || taxes.filter_map(&:taxability_reason).first,
           net: net, tax: included + additional, total: taxable + additional
         )
       end
