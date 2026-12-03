@@ -1,3 +1,15 @@
+## 2026-12-03: Brands are part of core
+
+**Context:** Spree 6.0 decided to ship no brand construct (`6.0-replace-taxons-with-categories.md`, Key Decisions → Brands): no model, no column, and a brand modelled as a category or a collection. A first-class brand was left to be "designed later". Since then three gaps have shown. The Google feed can only fill `g:brand` from a merchant-named product custom field with the key `brand`. A storefront has no brand to publish in product structured data. And core stores its own data in real columns and tables, never in custom fields (2026-10-06). Meanwhile the official tutorial has every developer build their own `Spree::Brand`, with the same class name, table, `brand_id` column and `/brands` routes, so apps in the wild already have one.
+
+**Decision:** Core gains `Spree::Brand` (`6.1-brands.md`): a flat, store-owned record with a name, a slug unique within the store, metadata and custom fields, and the `brand` prefix. A product has at most one brand (`spree_products.brand_id`, nullable), and only a brand of its own store. The Admin API has full CRUD at `/brands`; the Store API reads `/brands` and `/brands/:id` by prefixed ID or slug; all three APIs return and accept a product's `brand_id` and expand `brand`. The feed reads `product.brand.name` first and the `brand` custom field only for products without a brand. The migration adopts an app's own brands table and `brand_id` column instead of failing on them.
+
+Rejected: a plain string column on the product, like Shopify's `vendor`, which has no id to link to and splits one brand in two on a typo. Also rejected: a recognised `brand` custom field, which breaks the 2026-10-06 rule and has nowhere to keep a slug or a logo. Also rejected: a "Brands" category or collection by convention, which mixes navigation with a fact about the goods and cannot stop a product from having two.
+
+**Consequences:** Apps that followed the tutorial must delete their own brand model, controllers, serializers, routes, factory and product decorator lines; the upgrade guide lists them, and Spree warns at boot while `app/models/spree/brand.rb` replaces core's model. Their brand rows and `brand_id` values carry over. Brand logos, descriptions, SEO fields, translations, a brand facet, a "brand is" collection rule, CSV columns, the search index and storefront brand pages are later slices. Code must not keep brand data in custom fields, categories or collections.
+
+**Plans amended:** `6.0-replace-taxons-with-categories.md` (Key Decisions → Brands, Constraints on Current Work). New: `6.1-brands.md`.
+
 ## 2026-12-02: Payment methods hear when a saved card is removed
 
 **Context:** Removing a saved card in My Account or the admin only soft-deletes the `Spree::CreditCard`. Nothing tells the provider. The legacy `Gateway#disable_customer_profile` hook is called only by `User#drop_payment_source`, which nothing calls. For Stripe nothing shows, because the storefront lists Spree's saved cards. Adyen's Drop-in lists the cards Adyen stores for the shopper, so a removed card kept appearing at checkout, and paying with it saved it again (V-3819 QA).
