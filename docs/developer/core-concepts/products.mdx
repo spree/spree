@@ -1103,6 +1103,8 @@ To filter products by brand, turn on **Searchable** for the field. Then `q[cf_cu
 
 For a brand page, turn on **Use in collection rules** for the field and create a collection with a `custom_field` rule that names the field's definition (its `cfdef_` id). Products join it as their brand is set:
 
+<CodeGroup>
+
 ```typescript Admin SDK
 await adminClient.collections.create({
   name: 'Acme',
@@ -1114,6 +1116,23 @@ await adminClient.collections.create({
   }],
 })
 ```
+
+```bash cURL
+curl -X POST 'https://api.mystore.com/api/v3/admin/collections' \
+  -H 'X-Spree-API-Key: sk_xxx' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "name": "Acme",
+    "rules": [{
+      "type": "custom_field",
+      "match_policy": "is_equal_to",
+      "value": "Acme",
+      "preferences": { "custom_field_definition_id": "cfdef_abc123" }
+    }]
+  }'
+```
+
+</CodeGroup>
 
 What is not there, on purpose: a brand facet with product counts in `/store/products/filters` (custom fields are never facets), a brand record with a logo or its own SEO fields (a brand's collection has an image, a description and meta fields), and a `brand` attribute on the product.
 

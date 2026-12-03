@@ -52,7 +52,8 @@ module Spree
     SEARCH = 'Use search, or q[search] in the Admin API.'.freeze
     # The field's namespace is whatever the merchant chose; custom is the dashboard's default.
     PRODUCT_BRAND_READER = "product.get_custom_field('custom.brand')&.value".freeze
-    PRODUCT_BRAND = "The brand is a product custom field with the key brand: read #{PRODUCT_BRAND_READER}.".freeze
+    PRODUCT_BRAND_NAMESPACE = 'custom is the default namespace: use the one your field has.'.freeze
+    PRODUCT_BRAND = "The brand is a product custom field with the key brand: read #{PRODUCT_BRAND_READER}. #{PRODUCT_BRAND_NAMESPACE}".freeze
 
     ORDER_AND_CART = {
       'next' => CHECKOUT,
@@ -135,7 +136,8 @@ module Spree
         'Spree::Product#compare_at_price=' => 'Set prices on a variant: default_variant.set_price(currency, amount, compare_at_amount).',
         'Spree::Product#featured_image' => PRIMARY_MEDIA,
         **expand(%w[Spree::Product], '#', %w[brand brand_name brand_taxon].index_with(PRODUCT_BRAND)),
-        'Spree::LineItem#brand' => "The brand is a product custom field with the key brand: read line_item.#{PRODUCT_BRAND_READER}.",
+        'Spree::LineItem#brand' => 'The brand is a product custom field with the key brand: ' \
+                                   "read line_item.#{PRODUCT_BRAND_READER}. #{PRODUCT_BRAND_NAMESPACE}",
         'Spree::Product#category' => 'A product can be in several categories: read product.categories.',
         'Spree::LineItem#category' => 'A product can be in several categories: read line_item.product.categories.',
         'Spree::DefaultPrice' => 'Use variant.price_in(currency) and variant.set_price(currency, amount).',
