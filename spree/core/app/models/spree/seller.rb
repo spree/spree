@@ -257,6 +257,7 @@ module Spree
     # Callbacks
     #
     before_validation :normalize_slug
+    before_save :release_slug_from_deleted_seller, if: :will_save_change_to_slug?
     # Roles refuse to be destroyed while anyone still holds them, which is
     # right when a role is deleted on its own and wrong when the whole seller
     # goes: its roles govern nothing else. Dissolving the team first lets the
@@ -529,6 +530,17 @@ module Spree
       onboarding_requirements.none?(&:blocking?)
     end
 
+    # The slug validation reads live sellers only, so two saves racing for one
+    # slug both pass it and the unique index stops the second. That is still a
+    # taken slug, not a server error.
+    def save(**)
+      reporting_slug_clash { super }
+    end
+
+    def save!(**)
+      reporting_slug_clash { super } || raise(ActiveRecord::RecordInvalid, self)
+    end
+
     protected
 
     def preloaded_products_count_by_status=(counts)
@@ -583,6 +595,29 @@ module Spree
 
     def normalize_slug
       self.slug = (slug.presence || name).to_s.parameterize.presence
+    end
+
+    # A deleted seller keeps its slug, but the unique index still counts it, so
+    # it is renamed the way a deleted product's is when a live seller claims
+    # the slug. Done here rather than on delete so sellers deleted before this
+    # existed release theirs too.
+    # The random part leads so cutting a long slug to the column's length
+    # never drops it.
+    def release_slug_from_deleted_seller
+      self.class.only_deleted.where(store_id: store_id, slug: slug).where.not(id: id).find_each do |deleted_seller|
+        deleted_seller.update_column(:slug, "deleted-#{SecureRandom.uuid}-#{deleted_seller.slug}"[..254])
+      end
+    end
+
+    # A savepoint, so a caller's own transaction is still usable after the
+    # clash.
+    def reporting_slug_clash(&)
+      self.class.transaction(requires_new: true, &)
+    rescue ActiveRecord::RecordNotUnique => e
+      raise unless e.message.include?(self.class.table_name) && e.message.include?('slug')
+
+      errors.add(:slug, :taken)
+      false
     end
 
     # Memberships and outstanding invitations are what make a role undeletable.

@@ -20,6 +20,14 @@ RSpec.describe Spree::Sellers::Create do
     expect(subject.value.name).to eq('Sparks')
   end
 
+  it 'creates a seller with the same details as a deleted one' do
+    attributes.merge!(contact_email: 'hello@sparks.example')
+    described_class.call(store: store, attributes: attributes).value.destroy
+
+    expect(subject).to be_success
+    expect(subject.value).to have_attributes(slug: 'sparks', contact_email: 'hello@sparks.example')
+  end
+
   # A seller with nowhere to keep stock has nowhere for returns to go either,
   # so provisioning it is part of creating them.
   it 'provisions a stock location named after the seller' do

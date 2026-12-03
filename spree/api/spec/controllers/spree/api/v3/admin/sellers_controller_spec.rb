@@ -168,6 +168,15 @@ RSpec.describe Spree::Api::V3::Admin::SellersController, type: :controller do
 
       expect(response).to have_http_status(:unprocessable_content)
     end
+
+    it 'accepts the name and email of a deleted seller' do
+      seller.destroy
+
+      post :create, params: { name: 'Sparks Audio', contact_email: 'hello@sparks.example' }, as: :json
+
+      expect(response).to have_http_status(:created)
+      expect(json_response['slug']).to eq('sparks-audio')
+    end
   end
 
   describe 'PATCH #update' do
@@ -182,6 +191,16 @@ RSpec.describe Spree::Api::V3::Admin::SellersController, type: :controller do
       expect(response).to have_http_status(:ok)
       expect(seller.reload.billing_email).to eq('billing@sparks.example')
       expect(seller.payouts_schedule_interval).to eq('weekly')
+    end
+
+    it 'takes over the slug of a deleted seller' do
+      seller.destroy
+      other = create(:seller, store: store, name: 'Northwind Books')
+
+      patch :update, params: { id: other.prefixed_id, slug: 'sparks-audio' }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(other.reload.slug).to eq('sparks-audio')
     end
 
     # The transitions are workflows; a PATCH that moved status would skip the

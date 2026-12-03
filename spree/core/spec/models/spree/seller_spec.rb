@@ -18,6 +18,46 @@ describe Spree::Seller do
       expect(build(:seller, slug: 'sparks', store: store)).not_to be_valid
       expect(build(:seller, slug: 'sparks', store: create(:store))).to be_valid
     end
+
+    it 'can be used again once its seller is deleted' do
+      deleted = create(:seller, name: 'Sparks', store: store)
+      deleted.destroy
+
+      expect(create(:seller, name: 'Sparks', store: store).slug).to eq('sparks')
+      expect(described_class.with_deleted.find(deleted.id).slug).to match(/\Adeleted-\h{8}-\h{4}-\h{4}-\h{4}-\h{12}-sparks\z/)
+    end
+
+    it 'can be taken over from a deleted seller on update' do
+      create(:seller, slug: 'sparks', store: store).destroy
+      seller = create(:seller, slug: 'bright', store: store)
+
+      expect(seller.update(slug: 'sparks')).to be(true)
+      expect(seller.reload.slug).to eq('sparks')
+    end
+
+    it 'reports a clash only the database caught as taken' do
+      create(:seller, slug: 'sparks', store: store)
+      seller = build(:seller, slug: 'sparks', store: store)
+
+      expect(seller.save(validate: false)).to be(false)
+      expect(seller.errors.of_kind?(:slug, :taken)).to be(true)
+    end
+
+    it 'leaves a surrounding transaction usable after such a clash' do
+      create(:seller, slug: 'sparks', store: store)
+
+      described_class.transaction do
+        expect(build(:seller, slug: 'sparks', store: store).save(validate: false)).to be(false)
+        expect(described_class.where(slug: 'sparks').count).to eq(1)
+      end
+    end
+
+    it 'raises a clash only the database caught as invalid from save!' do
+      create(:seller, slug: 'sparks', store: store)
+
+      expect { build(:seller, slug: 'sparks', store: store).save!(validate: false) }.
+        to raise_error(ActiveRecord::RecordInvalid, /Slug has already been taken/)
+    end
   end
 
   describe '#sellable?' do

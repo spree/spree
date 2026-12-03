@@ -388,6 +388,25 @@ test.describe('sellers', () => {
     await expect(rowLink(page, name)).toHaveCount(0, { timeout: 15_000 })
   })
 
+  test('adds a seller again under the name of a deleted one', async ({ page }) => {
+    const creds = await login(page)
+    await gotoIndex(page, SELLERS_PATH(creds.store_id), CTA)
+
+    const name = `E2E Readded Seller ${Date.now()}`
+    await createSeller(page, name)
+
+    await page.goto(SELLERS_PATH(creds.store_id))
+    await openRowMenu(page, name)
+    await page.getByRole('menuitem', { name: /^delete$/i }).click()
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^delete$/i })
+      .click()
+    await expect(rowLink(page, name)).toHaveCount(0, { timeout: 15_000 })
+
+    await createSeller(page, name)
+  })
+
   test('records a custom field on the seller', async ({ page }) => {
     const creds = await login(page)
     await withCustomFieldDefinition(page, creds, 'seller', async (label) => {
