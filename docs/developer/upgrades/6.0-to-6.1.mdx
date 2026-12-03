@@ -162,3 +162,13 @@ A request for a renamed collection or category by its old permalink now returns 
 `sale` and `price` collection rules compare prices in the currency named by their `preferences.currency`, or the store's default currency when it is empty. Existing rules name none, so they keep using the default currency.
 
 A `sale` rule no longer needs a `value` and takes `is_equal_to` (on sale) or `is_not_equal_to` (not on sale). `contains` and `does_not_contain`, which 6.0 also accepted, are saved as those two.
+
+### The Google feed sends each variant's own GTIN
+
+The Google Merchant Center feed now fills `g:gtin` for each variant, in this order: the variant's barcode, then a storefront-visible variant custom field with the key `gtin`, then the product's `gtin` custom field when the feed holds a single variant of the product (one that is not discontinued and has a price in the store's currency). It sends at most one, and only a valid GTIN: 8, 12, 13 or 14 digits with a correct check digit, outside the in-store and coupon ranges Google refuses. Spaces and hyphens are removed.
+
+What a merchant may notice:
+
+- Barcodes that hold GTINs now appear in the feed, with nothing to configure.
+- A barcode or `gtin` field that is not a valid GTIN is no longer sent. The feed tries the next source, or sends no GTIN.
+- A product with several variants in the feed no longer copies its product-level `gtin` custom field onto every variant, since Google refuses one GTIN on several variants. Those variants are sent without a GTIN until each variant's barcode is filled in.

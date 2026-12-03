@@ -198,6 +198,137 @@ Machine washable.</g:description>')
       end
     end
 
+    describe 'gtin' do
+      let(:product_gtin_definition) { create(:custom_field_definition, label: 'GTIN', key: 'gtin') }
+      let(:variant_gtin_definition) { create(:custom_field_definition, label: 'GTIN', key: 'gtin', resource_type: 'Spree::Variant') }
+
+      # The g:gtin values of each item, keyed by variant id.
+      let(:gtins) do
+        namespaces = { 'g' => 'http://base.google.com/ns/1.0' }
+        Nokogiri::XML(xml).xpath('//item').to_h do |item|
+          [item.at_xpath('g:id', namespaces).text.to_i, item.xpath('g:gtin', namespaces).map(&:text)]
+        end
+      end
+
+      def set_gtin_field(record, definition, value)
+        create(:custom_field, resource: record, custom_field_definition: definition, value: value)
+      end
+
+      it "sends the variant's barcode, without spaces or hyphens" do
+        variant.update!(barcode: '0 36000-29145-2')
+
+        expect(gtins[variant.id]).to eq(['036000291452'])
+      end
+
+      it 'prefers the barcode over both custom fields' do
+        variant.update!(barcode: '036000291452')
+        set_gtin_field(variant, variant_gtin_definition, '4006381333931')
+        set_gtin_field(product, product_gtin_definition, '9780306406157')
+
+        expect(gtins[variant.id]).to eq(['036000291452'])
+      end
+
+      it "falls back to the variant's gtin custom field" do
+        set_gtin_field(variant, variant_gtin_definition, '4006381333931')
+
+        expect(gtins[variant.id]).to eq(['4006381333931'])
+      end
+
+      it 'skips a barcode that is not a valid GTIN' do
+        variant.update!(barcode: '036000291453')
+        set_gtin_field(variant, variant_gtin_definition, '4006381333931')
+
+        expect(gtins[variant.id]).to eq(['4006381333931'])
+      end
+
+      it 'sends nothing when no source holds a valid GTIN' do
+        variant.update!(barcode: 'SKU-1234')
+        set_gtin_field(variant, variant_gtin_definition, '4006381333932')
+
+        expect(gtins[variant.id]).to eq([])
+      end
+
+      it 'ignores a gtin custom field hidden from the storefront' do
+        set_gtin_field(variant, create(:custom_field_definition, :admin_only, key: 'gtin', resource_type: 'Spree::Variant'), '4006381333931')
+
+        expect(gtins[variant.id]).to eq([])
+      end
+
+      it 'sends each variant its own barcode' do
+        other_variant = create(:with_image_variant, product: product, barcode: '73513537')
+        variant.update!(barcode: '036000291452')
+
+        expect(gtins[variant.id]).to eq(['036000291452'])
+        expect(gtins[other_variant.id]).to eq(['73513537'])
+      end
+
+      it "does not copy the product's gtin custom field onto a product with several variants" do
+        create(:with_image_variant, product: product)
+        set_gtin_field(product, product_gtin_definition, '4006381333931')
+
+        expect(gtins.size).to be >= 2
+        expect(gtins.values).to all(eq([]))
+      end
+
+      it 'keeps brand and mpn from the product custom fields' do
+        set_gtin_field(product, create(:custom_field_definition, label: 'Brand', key: 'brand'), 'Nike')
+        set_gtin_field(product, create(:custom_field_definition, label: 'MPN', key: 'mpn'), 'NK-100')
+        variant.update!(barcode: '036000291452')
+
+        expect(xml).to include('<g:brand>Nike</g:brand>')
+        expect(xml).to include('<g:mpn>NK-100</g:mpn>')
+      end
+
+      context 'when the product has a single variant' do
+        let(:product) { create(:product) }
+        let!(:variant) { nil }
+        let(:default_variant) { product.default_variant }
+
+        before { default_variant.images << create(:media) }
+
+        it "sends the product's gtin custom field" do
+          set_gtin_field(product, product_gtin_definition, '4006381333931')
+
+          expect(gtins[default_variant.id]).to eq(['4006381333931'])
+        end
+
+        it "skips the product's gtin custom field when it is not a valid GTIN" do
+          set_gtin_field(product, product_gtin_definition, '4006381333932')
+
+          expect(gtins[default_variant.id]).to eq([])
+        end
+
+        it 'sends one g:gtin, from the barcode, when the product field holds another' do
+          default_variant.update!(barcode: '036000291452')
+          set_gtin_field(product, product_gtin_definition, '4006381333931')
+
+          expect(gtins[default_variant.id]).to eq(['036000291452'])
+        end
+      end
+
+      it 'reads custom fields and option values without a query per product' do
+        count_queries = lambda do
+          queries = 0
+          counter = lambda do |*, payload|
+            queries += 1 if payload[:sql].match?(/FROM "?(spree_custom_fields|spree_custom_field_definitions|spree_option_values)"?/)
+          end
+          ActiveSupport::Notifications.subscribed(counter, 'sql.active_record') { described_class.new(data_feed).call }
+          queries
+        end
+        add_product = lambda do
+          other_product = create(:product)
+          other_variant = create(:with_image_variant, product: other_product)
+          set_gtin_field(other_variant, variant_gtin_definition, '4006381333931')
+        end
+
+        add_product.call
+        queries_for_two_products = count_queries.call
+        2.times { add_product.call }
+
+        expect(count_queries.call).to eq(queries_for_two_products)
+      end
+    end
+
     context 'title generation does not mutate product name' do
       it 'generates independent titles for multiple variants' do
         option_type = create(:option_type)
