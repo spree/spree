@@ -44,6 +44,18 @@ steps:
 
       Idempotent: only memberships without a source are touched.
 
+  - id: backfill_brand_slug_history
+    name: "Record each brand's slug in its slug history"
+    task: "spree:brands:backfill_slug_history"
+    notes: |
+      Spree 6.1 keeps a brand's old slugs finding it after the slug changes,
+      through the slug history. Brands from an application's own table, which
+      the 6.1 migration adopts, have no history yet, so their first slug
+      change would lose the old one. This step records each brand's current
+      slug. On an installation without brands it does nothing.
+
+      Idempotent: a brand whose slug is already in its history is skipped.
+
   - id: install_recurring_jobs
     name: "Schedule the jobs Spree needs to run on a timer"
     task: "spree:install:recurring_jobs"
