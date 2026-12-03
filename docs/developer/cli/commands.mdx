@@ -368,9 +368,9 @@ spree db:console
 Run the backend test suite inside the web container against the test database — never your development data. Everything after `test` goes to the backend's test runner (RSpec today), so file paths, line numbers and flags follow that runner's format.
 
 ```bash
-spree test                                      # full suite
-spree test spec/models/spree/size_guide_spec.rb      # one file
-spree test spec/models/spree/size_guide_spec.rb:15   # one example
+spree test                                          # full suite
+spree test spec/models/spree/size_guide_spec.rb     # one file
+spree test spec/models/spree/size_guide_spec.rb:15  # one example
 spree test --format documentation
 ```
 
