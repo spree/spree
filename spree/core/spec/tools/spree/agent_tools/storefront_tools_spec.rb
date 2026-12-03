@@ -138,6 +138,60 @@ RSpec.describe 'Storefront agent tools' do
     end
   end
 
+  describe 'a product\'s storefront link' do
+    let(:store) { create(:store, preferred_storefront_url: 'https://shop.example.com') }
+    let(:context) { Spree::AgentTools::Context.new(store: store, api_key: build(:api_key, :publishable, store: store)) }
+    let(:product) { create(:product, store: store, slug: 'linen-shirt') }
+
+    it 'is added to each product a search finds, at the storefront\'s /products/<slug>' do
+      allow(dispatch).to receive(:call).and_return(ok('data' => [{ 'id' => product.prefixed_id, 'slug' => 'linen-shirt' }]))
+
+      expect(run('SearchProducts', query: 'linen')[:records]).to eq(
+        [{ 'id' => product.prefixed_id, 'slug' => 'linen-shirt', 'storefront_url' => 'https://shop.example.com/products/linen-shirt' }]
+      )
+    end
+
+    it 'is added when the search asked for fields without the slug' do
+      allow(dispatch).to receive(:call).and_return(ok('data' => [{ 'id' => product.prefixed_id }]))
+
+      expect(run('SearchProducts', fields: ['name'])[:records].first['storefront_url']).
+        to eq('https://shop.example.com/products/linen-shirt')
+    end
+
+    it 'is added to the product get_product reads' do
+      allow(dispatch).to receive(:call).and_return(ok('id' => product.prefixed_id, 'name' => 'Linen Shirt'))
+
+      expect(run('GetProduct', id: 'linen-shirt')['storefront_url']).to eq('https://shop.example.com/products/linen-shirt')
+    end
+
+    # The Store API finds a translated slug only in its own locale, and the
+    # link names none, so it carries the slug every locale finds.
+    it 'uses the slug in the store\'s default locale, not a translated one',
+       if: Spree::Product.include?(Spree::TranslatableResource) do
+      product.save!
+      Mobility.with_locale(:fr) { product.update!(name: 'Chemise en lin', slug: 'chemise-en-lin') }
+      allow(dispatch).to receive(:call).and_return(ok('id' => product.prefixed_id, 'slug' => 'chemise-en-lin'))
+
+      expect(run('GetProduct', id: product.prefixed_id, locale: 'fr')['storefront_url']).
+        to eq('https://shop.example.com/products/linen-shirt')
+    end
+
+    it 'falls back to the store\'s own address when no storefront address is set' do
+      store.update!(preferred_storefront_url: nil)
+      allow(dispatch).to receive(:call).and_return(ok('id' => product.prefixed_id))
+
+      expect(run('GetProduct', id: product.prefixed_id)['storefront_url']).to eq("#{store.formatted_url}/products/linen-shirt")
+    end
+
+    it 'is not added to a refusal or to a record that is not a product' do
+      allow(dispatch).to receive(:call).and_return(failed(404, 'error' => { 'message' => 'Product not found' }))
+      expect(run('GetProduct', id: 'prod_missing')).to eq(error: 'Product not found')
+
+      allow(dispatch).to receive(:call).and_return(ok('id' => 'prod_unknown'))
+      expect(run('GetProduct', id: 'prod_unknown')).to eq('id' => 'prod_unknown')
+    end
+  end
+
   describe 'get_product_filters' do
     it 'reads the facets for the same search' do
       run('GetProductFilters', query: 'linen', category_id: 'clothing/shirts', collection_id: 'coll_a',

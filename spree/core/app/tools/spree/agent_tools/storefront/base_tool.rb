@@ -92,6 +92,29 @@ module Spree
           response.data.to_h
         end
 
+        # Each product with `storefront_url`, the address of its page on the
+        # storefront, built as the Google Merchant Center feed builds it, so
+        # an agent can hand the shopper a link.
+        #
+        # The slug is the one in the store's default locale, read from the
+        # products table rather than taken from the result: the Store API finds
+        # a product by its default-locale slug whatever the locale, but by a
+        # translated slug only in that slug's own locale, and the path names
+        # no locale.
+        #
+        # @param products [Array<Hash>] Store API product records
+        # @return [Array<Hash>]
+        def with_storefront_urls(products)
+          ids = products.to_h { |product| [product['id'], Spree::Product.decode_prefixed_id(product['id'])] }
+          slugs = Spree::Product.where(id: ids.values.compact).pluck(:id, :slug).to_h
+          origin = context.store.storefront_url
+
+          products.map do |product|
+            slug = slugs[ids[product['id']]]
+            slug ? product.merge('storefront_url' => "#{origin}/products/#{slug}") : product
+          end
+        end
+
         # The arguments the Store API reads as they are, with lists joined the
         # way it expects them.
         #

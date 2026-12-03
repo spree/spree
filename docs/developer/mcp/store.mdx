@@ -81,6 +81,8 @@ Twelve tools, all read-only:
 
 The product tools take `currency`, `locale` and `country`, so an assistant can price and translate an answer for the shopper it is helping. They accept the values your markets accept, and `list_markets` names them.
 
+Each product that `search_products` and `get_product` return carries `storefront_url`, the address of its page on your storefront, so an assistant can give the shopper a link to open and buy from. It is your store's storefront URL followed by `/products/<slug>`, as in the Google Merchant Center feed, with the slug in your store's default language. Set the [storefront URL](/user/settings/storefront) in your store settings: until it is set, and your store has no allowed origin other than localhost, the link falls back to your store's own URL, which may be the API's host rather than the storefront's.
+
 ## What it sees
 
 Exactly what your storefront sees with the same key, because every tool reads the [Store API](/api-reference/store-api/introduction):

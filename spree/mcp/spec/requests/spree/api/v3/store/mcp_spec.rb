@@ -61,6 +61,13 @@ RSpec.describe 'Store MCP endpoint', type: :request do
       expect(result['isError']).to be(false)
     end
 
+    it 'gives each product the link to its page on the storefront' do
+      result = call_tool('search_products', { query: 'Linen' })
+
+      expect(result.dig('structuredContent', 'records', 0, 'storefront_url')).
+        to eq("#{store.storefront_url}/products/#{product.slug}")
+    end
+
     it 'reads a product by slug through the Store serializer, without back-office fields' do
       result = call_tool('get_product', { id: product.slug, expand: ['variants'] })
       payload = result['structuredContent']

@@ -14,7 +14,8 @@ module Spree
         description 'Find products for sale in this store. Pass query for words the shopper used, category_id or ' \
                     'collection_id to browse one, and filters for anything else: price_gte and price_lte for a ' \
                     'price range, in_stock, with_option_value_ids for sizes or colours (get_product_filters names ' \
-                    'them), tags_name_cont. Each result is a summary; call get_product for one product in full.'
+                    'them), tags_name_cont. Each result is a summary, with storefront_url: the product\'s page on ' \
+                    'the storefront, the link to give the shopper. Call get_product for one product in full.'
 
         param :query, description: 'Words the shopper used, e.g. "linen shirt". Matched against product names and SKUs; ' \
                                    'a search provider may match more'
@@ -28,7 +29,7 @@ module Spree
                                   'browsing a category or collection, otherwise the search provider\'s order.'
         param :fields, type: :array, items: :string,
                        description: "Product fields to return (default #{DEFAULT_FIELDS.join(', ')}). " \
-                                    'id is always included.'
+                                    'id and storefront_url are always included.'
         expand_param '["variants", "media", "option_types", "categories"]'
         page_params
         localized_params
@@ -41,9 +42,14 @@ module Spree
 
           # A collection lists its products in its own order, so it is read
           # through its own endpoint rather than as a filter.
-          return list('collection_products', arguments, collection_id: collection_id) if collection_id.present?
+          result = if collection_id.present?
+                     list('collection_products', arguments, collection_id: collection_id)
+                   else
+                     list('products', arguments)
+                   end
+          return result if result.key?(:error)
 
-          list('products', arguments)
+          result.merge(records: with_storefront_urls(result[:records]))
         end
       end
     end

@@ -57,7 +57,7 @@ RSpec.describe 'Storefront agent tools' do
     it 'returns a summary of each product unless asked for more' do
       record = tool('search_products').call(query: 'Linen')[:records].first
 
-      expect(record.keys).to all(be_in(['id'] + Spree::AgentTools::Storefront::SearchProducts::DEFAULT_FIELDS))
+      expect(record.keys).to all(be_in(%w[id storefront_url] + Spree::AgentTools::Storefront::SearchProducts::DEFAULT_FIELDS))
       expect(tool('search_products').call(query: 'Linen', fields: ['description'])[:records].first).to have_key('description')
     end
 
@@ -126,6 +126,26 @@ RSpec.describe 'Storefront agent tools' do
     it 'cannot read a draft, or another store\'s product' do
       expect(tool('get_product').call(id: draft.prefixed_id)[:error]).to be_present
       expect(tool('get_product').call(id: elsewhere.prefixed_id)[:error]).to be_present
+    end
+  end
+
+  describe 'a product\'s storefront link' do
+    it 'is on each product search_products finds and on the one get_product reads' do
+      expected = "#{store.storefront_url}/products/#{shirt.slug}"
+
+      expect(tool('search_products').call(query: 'Linen')[:records].first['storefront_url']).to eq(expected)
+      expect(tool('get_product').call(id: shirt.slug)['storefront_url']).to eq(expected)
+    end
+
+    context 'when the store sets its storefront address' do
+      let(:store) { create(:store, preferred_storefront_url: 'https://shop.example.com') }
+
+      it 'is on that address' do
+        expect(tool('search_products').call(query: 'Linen')[:records].first['storefront_url']).
+          to eq("https://shop.example.com/products/#{shirt.slug}")
+        expect(tool('get_product').call(id: shirt.prefixed_id)['storefront_url']).
+          to eq("https://shop.example.com/products/#{shirt.slug}")
+      end
     end
   end
 
