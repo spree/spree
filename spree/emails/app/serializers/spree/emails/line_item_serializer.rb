@@ -1,7 +1,9 @@
 module Spree
   module Emails
     class LineItemSerializer < Spree::Api::V3::LineItemSerializer
-      _attributes.delete(:custom_fields)
+      # What the shopper wrote on the line (an engraving, a gift note), always
+      # printed under it, and nothing admin-only.
+      many :storefront_custom_fields, key: :custom_fields, resource: Spree::Emails::CustomFieldSerializer
 
       include Spree::Emails::PurchasedItemAttributes
 

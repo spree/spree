@@ -126,7 +126,12 @@ module Spree
           gifted = giftable_items.detect { |item| item.variant_id == line_item.variant_id }
           return 0 if gifted.nil?
 
-          [[line_item.quantity, gifted.quantity.to_i].min, 0].max
+          # A variant's lines are kept apart by what the shopper wrote on them,
+          # so the gift goes to them in turn and is given once in all.
+          earlier = Array(line_item.owner&.line_items).
+                    select { |other| other.variant_id == line_item.variant_id && other.id.to_i < line_item.id.to_i }.
+                    sum { |other| other.quantity.to_i }
+          (gifted.quantity.to_i - earlier).clamp(0, [line_item.quantity.to_i, 0].max)
         end
 
         private

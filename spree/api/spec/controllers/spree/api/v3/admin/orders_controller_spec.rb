@@ -215,6 +215,16 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
   end
 
   describe 'GET #show' do
+    it "expands each line's custom fields in one read" do
+      placed = create(:completed_order_with_totals, store: store, line_items_count: 2)
+      engraving = create(:custom_field_definition, :for_line_item, store: store)
+      placed.line_items.each_with_index { |line_item, index| line_item.set_custom_field(engraving, "Name #{index}") }
+
+      get :show, params: { id: placed.prefixed_id, expand: 'items.custom_fields' }, as: :json
+
+      expect(json_response['items'].map { |item| item['custom_fields'].pluck('value') }).to contain_exactly(['Name 0'], ['Name 1'])
+    end
+
     it 'expands the originating cart on a placed order' do
       cart = create(:cart_with_line_items, store: store)
       cart.update_columns(completed_at: Time.current)

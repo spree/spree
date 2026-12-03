@@ -139,13 +139,15 @@ Some details only the shopper knows, such as a preferred delivery date, a gift m
 
 - **Order fields** are asked at checkout. The answer is saved with the order, and you see it on the order's **Custom fields** card.
 - **Customer fields** are asked when the shopper registers, and they can change them in their account.
+- **Line item fields** are asked when the shopper adds a product to the cart, for products whose [<u>product type</u>](/user/settings/product-types) lists the field. You see the answer under the item on the order, with a pencil button to correct it.
 
 When the field's validation has **Required** on:
 
 - A shopper cannot place an order without filling in a required order field. Orders your team creates in the dashboard are not held up by it.
 - A shopper cannot register without a required customer field, and cannot clear it later from their account.
+- A shopper cannot check out until every item that needs a required line item field has one. Whether a line item field is required is set on the product type.
 
-<Note>On a marketplace, each seller sees the order fields customers fill in on their own order, read-only, so the seller who ships knows the delivery date or the gift message. Sellers see only the fields customers can fill in, never staff-only fields. A value staff enter in one of those fields is shown to the seller too.</Note>
+<Note>On a marketplace, each seller sees the order and line item fields customers fill in on their own order, read-only, so the seller who ships knows the delivery date or the gift message. Sellers see only the fields customers can fill in, never staff-only fields. A value staff enter in one of those fields is shown to the seller too.</Note>
 
 <Note>Your storefront has to show the field for shoppers to fill it in. A storefront built on Spree reads the list of fields from the Store API, so new fields appear without code changes once it supports them.</Note>
 

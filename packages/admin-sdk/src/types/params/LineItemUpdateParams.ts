@@ -1,5 +1,7 @@
 // This file is auto-generated from the request schemas in docs/api-reference by `pnpm generate:params`. Do not edit directly.
 
+import type { CustomFieldValueParams } from './CustomFieldValueParams'
+
 export type LineItemUpdateParams = {
   /**
    * Identities the record has in external systems, keyed by system: the same
@@ -17,4 +19,9 @@ export type LineItemUpdateParams = {
    */
   price?: string | null
   metadata?: Record<string, unknown>
+  /**
+   * Corrects the line's custom field values, each validated against its definition. Blank removes a
+   * value; fields not named keep theirs.
+   */
+  custom_fields?: CustomFieldValueParams[]
 }

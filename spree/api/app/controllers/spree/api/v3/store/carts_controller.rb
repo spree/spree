@@ -62,6 +62,11 @@ module Spree
               item.attribute :quantity, :integer, example: 2, description: 'Defaults to 1.'
               item.attribute :metadata, :hash, description: 'Key-value metadata, merged with what the line item has.'
               item.attribute :options, :hash
+              item.attribute :custom_fields, :array, of: Spree::Api::V3::Store::CustomFieldValueRequestSchema, description: <<~TEXT.squish
+                Values for the fields customers fill in when buying this product, listed on the product with
+                `expand=line_item_fields`. The item sets the quantity of the variant's line holding the same values,
+                or adds a line of its own. A key the product does not take is refused.
+              TEXT
             end
           end
 

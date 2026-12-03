@@ -13,6 +13,10 @@ module Spree
                 description: "Negotiated unit price. Stamps the line `price_source: 'manual'`, so quantity changes and recalculation never re-price it; an explicit null reverts the line to catalog pricing. Omit to leave pricing alone. Draft (incomplete) orders only."
               body.attribute :options, :hash, only: :create
               body.attribute :metadata, :hash, only: :update
+              body.attribute :custom_fields, :array, of: Spree::Api::V3::CustomFieldValueRequestSchema, only: :update, description: <<~TEXT.squish
+                Corrects the line's custom field values, each validated against its definition. Blank removes a value;
+                fields not named keep theirs.
+              TEXT
             end
 
             # POST /api/v3/admin/orders/:order_id/items
@@ -42,7 +46,8 @@ module Spree
                   line_item: @resource,
                   quantity: permitted_params[:quantity],
                   metadata: permitted_params[:metadata]&.to_h,
-                  **manual_price_arguments
+                  **manual_price_arguments,
+                  **custom_field_arguments
                 )
 
                 if result.success?
@@ -102,6 +107,12 @@ module Spree
 
             def variant
               @variant ||= current_store.variants.find_by_prefix_id!(permitted_params[:variant_id])
+            end
+
+            # Forwarded only when sent, so a custom update service without the
+            # keyword keeps working for every other request.
+            def custom_field_arguments
+              params.key?(:custom_fields) ? { custom_fields: permitted_params[:custom_fields] } : {}
             end
 
             # Renders a failed add/update with a code inferred from symbolic errors.

@@ -585,6 +585,36 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
   end
 
   describe 'GET #show' do
+    context 'with expand=line_item_fields' do
+      let(:product_type) { create(:product_type, store: store) }
+
+      before do
+        engraving = create(:custom_field_definition, :for_line_item, store: store, namespace: 'custom', validations: { max: 12 })
+        gift_note = create(:custom_field_definition, :for_line_item, :long_text_field, store: store, namespace: 'custom', key: 'gift_note')
+        create(:custom_field_definition, :for_line_item, store: store, namespace: 'custom', key: 'not_listed')
+        product_type.product_type_custom_field_definitions.create!(custom_field_definition: gift_note, sort_order: 1)
+        product_type.product_type_custom_field_definitions.create!(custom_field_definition: engraving, sort_order: 0, required: true)
+        product.update!(product_type: product_type)
+      end
+
+      it "lists the fields its lines take, in its type's order, required as this product requires them" do
+        get :show, params: { id: product.prefixed_id, expand: 'line_item_fields' }
+
+        expect(json_response['line_item_fields'].pluck('full_key')).to eq(%w[custom.engraving custom.gift_note])
+        expect(json_response['line_item_fields'].first).
+          to include('field_type' => 'short_text', 'label' => 'Engraving', 'resource_type' => 'line_item')
+        expect(json_response['line_item_fields'].first['validations']).to include('required' => true, 'max' => 12)
+        expect(json_response['line_item_fields'].second['validations']).to include('required' => false)
+        expect(response.body).not_to include(product_type.prefixed_id)
+      end
+
+      it 'leaves them out unless asked' do
+        get :show, params: { id: product.prefixed_id }
+
+        expect(json_response).not_to have_key('line_item_fields')
+      end
+    end
+
     context 'finding by slug' do
       it 'returns a product by slug' do
         get :show, params: { id: product.slug }

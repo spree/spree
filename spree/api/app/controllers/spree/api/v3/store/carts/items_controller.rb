@@ -16,6 +16,11 @@ module Spree
                 example: { gift_message: 'Happy Birthday!' },
                 description: 'Write-only key-value metadata.'
               body.attribute :options, :hash, description: 'Values for line item attributes an extension adds.'
+              body.attribute :custom_fields, :array, of: Spree::Api::V3::Store::CustomFieldValueRequestSchema, description: <<~TEXT.squish
+                Values for the fields customers fill in when buying this product, listed on the product with
+                `expand=line_item_fields`. An item joins a line of the same variant only when that line holds the same
+                values; otherwise it is a line of its own. A key the product does not take is refused.
+              TEXT
             end
 
             request_params 'UpdateLineItemParams', action: :update do |body|
@@ -23,6 +28,10 @@ module Spree
               body.attribute :metadata, :hash,
                 example: { engraving: 'J.D.' },
                 description: 'Write-only key-value metadata, merged with what the line item has.'
+              body.attribute :custom_fields, :array, of: Spree::Api::V3::Store::CustomFieldValueRequestSchema, description: <<~TEXT.squish
+                Values for the fields customers fill in when buying this product, changed on this line. Blank removes a
+                value; fields not named keep theirs. A key the product does not take is refused.
+              TEXT
             end
 
             # POST  /api/v3/store/carts/:cart_id/items
@@ -33,7 +42,8 @@ module Spree
                   variant: variant,
                   quantity: permitted_params[:quantity] || 1,
                   metadata: permitted_params[:metadata] || {},
-                  options: item_options
+                  options: item_options,
+                  **custom_field_arguments
                 )
 
                 if result.success?
@@ -50,44 +60,47 @@ module Spree
               with_order_lock do
                 @line_item = @cart.line_items.find_by_prefix_id!(params[:id])
 
-                if permitted_params[:quantity].present?
-                  # Zero and negatives remove the row in the upsert vocabulary,
-                  # but this endpoint documents `quantity >= 1` and DELETE is
-                  # how a client removes an item. Deleting on a PATCH the
-                  # schema forbids would be a surprising 200.
-                  if permitted_params[:quantity].to_i < 1
-                    return render_error(
-                      code: ERROR_CODES[:invalid_quantity],
-                      message: I18n.t('spree.cart_line_item.quantity_must_be_positive'),
-                      status: :unprocessable_content
-                    )
-                  end
-
-                  result = Spree.cart_upsert_items_workflow.call(
-                    cart: @cart,
-                    items: [{
-                      variant_id: @line_item.variant_id,
-                      quantity: permitted_params[:quantity],
-                      metadata: permitted_params[:metadata]
-                    }]
+                # Zero and negatives remove the row in the upsert vocabulary,
+                # but this endpoint documents `quantity >= 1` and DELETE is
+                # how a client removes an item. Deleting on a PATCH the
+                # schema forbids would be a surprising 200.
+                if permitted_params[:quantity].present? && permitted_params[:quantity].to_i < 1
+                  return render_error(
+                    code: ERROR_CODES[:invalid_quantity],
+                    message: I18n.t('spree.cart_line_item.quantity_must_be_positive'),
+                    status: :unprocessable_content
                   )
-
-                  if result.success?
-                    sweep_unavailable_coupon_code!
-                    render_cart
-                  else
-                    render_result_error(result)
-                  end
-                else
-                  # Metadata-only edit — no quantity change, so no item rules
-                  # to run and nothing for the cart to recalculate.
-                  if permitted_params[:metadata].present?
-                    @line_item.update!(metadata: @line_item.metadata.merge(permitted_params[:metadata].to_h))
-                  end
-
-                  sweep_unavailable_coupon_code!
-                  render_cart
                 end
+
+                result = nil
+                # A savepoint, so a refused quantity takes the line's new
+                # metadata and custom fields back with it.
+                ActiveRecord::Base.transaction(requires_new: true) do
+                  # The quantity first, so the line's own save below checks
+                  # stock at the quantity asked for.
+                  if permitted_params[:quantity].present?
+                    result = Spree.cart_upsert_items_workflow.call(
+                      cart: @cart, items: [{ line_item_id: @line_item.id, quantity: permitted_params[:quantity] }]
+                    )
+                    raise ActiveRecord::Rollback if result.failure?
+
+                    @line_item.reload
+                  end
+
+                  # Metadata and custom fields change the line in place, and a
+                  # refused field is reported on the line whether or not a
+                  # quantity came with it.
+                  @line_item.metadata = @line_item.metadata.merge(permitted_params[:metadata].to_h) if permitted_params[:metadata].present?
+                  @line_item.storefront_custom_field_values = permitted_params[:custom_fields] if permitted_params[:custom_fields].present?
+                  needs_save = @line_item.changed? || permitted_params[:custom_fields].present?
+                  raise ActiveRecord::Rollback if needs_save && !@line_item.save
+                end
+
+                return render_validation_error(@line_item.errors) if @line_item.errors.any?
+                return render_result_error(result) if result&.failure?
+
+                sweep_unavailable_coupon_code!
+                render_cart
               end
             end
 
@@ -98,7 +111,7 @@ module Spree
 
                 result = Spree.cart_upsert_items_workflow.call(
                   cart: @cart,
-                  items: [{ variant_id: @line_item.variant_id, quantity: 0 }]
+                  items: [{ line_item_id: @line_item.id, quantity: 0 }]
                 )
 
                 if result.success?
@@ -114,6 +127,12 @@ module Spree
 
             def variant
               @variant ||= @cart.orderable_variants.find_by_prefix_id!(permitted_params[:variant_id])
+            end
+
+            # Passed only when sent, so an add-item workflow an app swapped in
+            # without the keyword keeps working for every other request.
+            def custom_field_arguments
+              permitted_params[:custom_fields].present? ? { custom_fields: permitted_params[:custom_fields] } : {}
             end
 
             # Extension attributes ride in `options`, which is how AddItem

@@ -107,6 +107,24 @@ describe 'rendered emails', type: :mailer do
     end
   end
 
+  it 'prints what the shopper wrote on each line under it, escaped, and never an admin-only field' do
+    engraving = create(:custom_field_definition, :for_line_item, store: store, label: 'Engraving')
+    packing_note = create(:custom_field_definition, :admin_only, store: store, resource_type: 'Spree::LineItem', key: 'packing_note',
+                                                                 label: 'Packing note')
+    [order, *order_group.orders].each do |purchase|
+      line_item = purchase.line_items.first
+      line_item.set_custom_field(engraving, payload)
+      line_item.set_custom_field(packing_note, 'fragile')
+    end
+
+    ['order confirmation', 'new order notification', 'purchase confirmation', 'new purchase notification'].each do |name|
+      html = emails.fetch(name).html_part.decoded
+
+      expect(html).to include('Engraving: &lt;a href=&quot;https://evil.test&quot;&gt;'), name
+      expect(html).not_to include('Packing note'), name
+    end
+  end
+
   it 'names the pickup location on a pickup order, escaping what the merchant typed' do
     instructions = '<b onclick="steal()">Ask at the pickup desk</b>'
     location = create(:stock_location, store: store, name: 'Pickup counter', pickup_enabled: true,

@@ -1589,7 +1589,8 @@
         "storefront_writable": {
           "help_customer": "Pytamy o nie przy rejestracji i na koncie klienta. Pole musi być widoczne w sklepie.",
           "help_order": "Pytamy o nie przy składaniu zamówienia i zapisujemy w zamówieniu. Pole musi być widoczne w sklepie.",
-          "label": "Wypełniane przez klientów"
+          "label": "Wypełniane przez klientów",
+          "help_line_item": "Pytanie pojawia się przy dodawaniu do koszyka produktu, którego typ zawiera to pole, a odpowiedź zostaje przy pozycji zamówienia. Pole musi być widoczne w sklepie."
         },
         "validations": {
           "title": "Walidacja",
@@ -2107,6 +2108,10 @@
         },
         "products_count": {
           "label": "Produkty"
+        },
+        "line_item_fields": {
+          "help": "Pola, które klienci wypełniają, dodając produkt tego typu do koszyka, np. grawer. Wymagane pola trzeba wypełnić przed złożeniem zamówienia.",
+          "label": "Klienci wypełniają przy zakupie"
         }
       },
       "products_count": {
@@ -3578,6 +3583,12 @@
           "confirm_change_to_guest": "To zamówienie stanie się zamówieniem gościa i zniknie z historii zamówień klienta.",
           "confirm_change_releases_balance": "Środki w sklepie i karty podarunkowe użyte przez poprzedniego klienta zostaną usunięte i zwrócone mu, więc kwota do zapłaty znowu wzrośnie.",
           "change": "Zmień klienta"
+        },
+        "line_item_fields": {
+          "edit": "Edytuj szczegóły: {{name}}",
+          "save_failed": "Nie udało się zapisać szczegółów pozycji",
+          "saved": "Zapisano szczegóły pozycji",
+          "title": "Szczegóły pozycji"
         }
       },
       "edit": {

@@ -1571,7 +1571,8 @@
         "storefront_writable": {
           "help_customer": "Asked at registration and in the customer's account. Requires the field to be visible on the storefront.",
           "help_order": "Asked at checkout, and kept with the order. Requires the field to be visible on the storefront.",
-          "label": "Customers fill this in"
+          "label": "Customers fill this in",
+          "help_line_item": "Asked when a product whose type lists this field is added to the cart, and kept with the order line. Requires the field to be visible on the storefront."
         },
         "validations": {
           "title": "Validation",
@@ -2089,6 +2090,10 @@
         },
         "products_count": {
           "label": "Products"
+        },
+        "line_item_fields": {
+          "help": "Fields customers fill in when adding a product of this type to the cart, such as an engraving. Required ones must be filled in before checkout.",
+          "label": "Customers fill in when buying"
         }
       },
       "products_count": {
@@ -3548,6 +3553,12 @@
           "confirm_change_to_guest": "This order will become a guest order and leave the customer's order history.",
           "confirm_change_releases_balance": "Store credit and gift cards the previous customer applied will be removed and returned to them, so the amount due goes back up.",
           "change": "Change customer"
+        },
+        "line_item_fields": {
+          "edit": "Edit details for {{name}}",
+          "save_failed": "Could not save the line details",
+          "saved": "Line details saved",
+          "title": "Line details"
         }
       },
       "edit": {

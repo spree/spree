@@ -82,6 +82,15 @@ module Spree
         expect(cart.custom_fields.count).to eq(1)
       end
 
+      it 'carries what the shopper wrote on each line' do
+        definition = create(:custom_field_definition, :for_line_item, store: cart.store, namespace: 'custom')
+        cart.line_items.first.set_custom_field(definition, 'Anna')
+
+        order = described_class.call(cart: cart).value
+
+        expect(order.line_items.first.get_custom_field('custom.engraving').value).to eq('Anna')
+      end
+
       it 'stamps created_by and honors a customer override' do
         admin = create(:admin_user)
         other_customer = create(:user)

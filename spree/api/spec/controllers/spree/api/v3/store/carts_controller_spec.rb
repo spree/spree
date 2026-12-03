@@ -774,6 +774,38 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       end
     end
 
+    context 'with custom fields on items' do
+      let(:product_type) { create(:product_type, store: store) }
+      let(:variant) { create(:variant, product: create(:product, store: store, product_type: product_type)) }
+      let!(:engraving) { create(:custom_field_definition, :for_line_item, store: store, namespace: 'custom', validations: { max: 12 }) }
+
+      before { product_type.product_type_custom_field_definitions.create!(custom_field_definition: engraving) }
+
+      it 'adds a line per set of values, and sets the quantity of the line holding the same values' do
+        items = [
+          { variant_id: variant.prefixed_id, quantity: 1, custom_fields: [{ key: 'custom.engraving', value: 'Anna' }] },
+          { variant_id: variant.prefixed_id, quantity: 2, custom_fields: [{ key: 'custom.engraving', value: 'Ben' }] }
+        ]
+        patch :update, params: { id: order.prefixed_id, items: items }, as: :json
+        patch :update, params: { id: order.prefixed_id, items: [items.first.merge(quantity: 3)] }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        lines = order.reload.line_items.select { |line| line.variant_id == variant.id }.
+                map { |line| [line.get_custom_field('custom.engraving').value, line.quantity] }
+        expect(lines).to contain_exactly(['Anna', 3], ['Ben', 2])
+      end
+
+      it 'refuses the update over a refused value, keyed to its item' do
+        items = [{ variant_id: variant.prefixed_id, custom_fields: [{ key: 'custom.engraving', value: 'A' * 13 }] }]
+        patch :update, params: { id: order.prefixed_id, items: items }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['details']).to have_key('items[0].custom_fields.custom.engraving')
+        expect(json_response['error']['message']).to include('Engraving is too long')
+        expect(order.reload.line_items.map(&:variant_id)).not_to include(variant.id)
+      end
+    end
+
     context 'with custom fields' do
       let!(:delivery_date) do
         create(:custom_field_definition, :for_order, :date_field, store: store, namespace: 'checkout', storefront_writable: true)

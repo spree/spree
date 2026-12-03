@@ -300,7 +300,83 @@ module Spree
     #
     # @return [Boolean]
     def sufficient_stock?
-      Spree::Stock::Quantifier.new(variant, excluded_order: owner).can_supply?(quantity)
+      Spree::Stock::Quantifier.new(variant, excluded_order: owner).can_supply?(quantity + sibling_variant_quantity)
+    end
+
+    # How many of this line's variant the cart's other lines hold. A cart keeps
+    # lines with different customer input apart, so stock is checked over the
+    # variant's lines together. An order's lines are checked on their own: a
+    # placed order's units are already allocated.
+    #
+    # @return [Integer]
+    def sibling_variant_quantity
+      return 0 unless cart_id.present? && order_id.nil? && cart
+
+      cart.variant_quantity(variant_id, except: self)
+    end
+
+    # The values written on this line, as `definition id => value`. Two lines
+    # of one variant are the same line only when these match, including a
+    # field since dropped from the product's type or no longer one customers
+    # fill in: what was written stays what sets the line apart.
+    #
+    # @return [Hash{Integer => String}]
+    def storefront_custom_field_signature
+      custom_fields.to_h { |field| [field.custom_field_definition_id, field.value] }
+    end
+
+    # Copies each line's custom field values onto the line copied from it.
+    #
+    # @param line_item_map [Hash{Spree::LineItem => Spree::LineItem}] source line → its copy
+    # @return [void]
+    def self.copy_custom_fields_onto_copies!(line_item_map)
+      copy_custom_fields!(self, line_item_map.to_h { |source, copy| [source.id, copy.id] })
+    end
+
+    # The fields a shopper sends for a line of +product+, as they would be
+    # stored, so they compare with {#storefront_custom_field_signature}. Keys
+    # the product does not take and blank values add nothing; writing them is
+    # refused or removes the field.
+    #
+    # @param product [Spree::Product]
+    # @param entries [Array<Hash>, nil] `[{ key:, value: }]`
+    # @return [Hash{Integer => String}]
+    def self.storefront_custom_field_signature_for(product, entries)
+      entries = Spree::HasCustomFields.storefront_entries(entries)
+      return {} if entries.empty? || product.nil?
+
+      definitions = product.line_item_custom_field_definitions.map(&:definition).index_by(&:full_key)
+      entries.each_with_object({}) do |entry, signature|
+        definition = definitions[entry[:key].to_s]
+        next if definition.nil? || Spree::HasCustomFields.storefront_value_missing?(entry[:value])
+
+        signature[definition.id] = Spree::HasCustomFields.storefront_value_probe(definition, entry[:value]).value
+      end
+    end
+
+    # The fields a shopper may fill in on this line: the ones its product's
+    # type lists, read when the value is written.
+    #
+    # @return [Array<Spree::CustomFieldDefinition>]
+    def storefront_writable_custom_field_definitions
+      line_item_field_definitions.map(&:definition)
+    end
+
+    # Required when the product's type or the field's own rule says so.
+    #
+    # @return [Array<Spree::CustomFieldDefinition::ForProductType>]
+    def required_storefront_writable_custom_field_definitions
+      @required_storefront_writable_custom_field_definitions ||= line_item_field_definitions.select(&:required?)
+    end
+
+    # What a shopper sees on this line: the fields they can fill in.
+    #
+    # @return [Array<Spree::CustomField>]
+    def storefront_writable_custom_fields
+      custom_fields.select do |field|
+        definition = field.custom_field_definition
+        definition&.storefront_writable? && definition.storefront_visible?
+      end
     end
 
     # Returns true if the line item has insufficient stock
@@ -418,6 +494,28 @@ module Spree
     end
 
     private
+
+    def line_item_field_definitions
+      @line_item_field_definitions ||= variant&.product&.line_item_custom_field_definitions || []
+    end
+
+    # A missing required field is a checkout requirement on the line, so the
+    # line can be added before the shopper fills it in.
+    def enforce_required_storefront_custom_fields?
+      false
+    end
+
+    # A field shoppers fill in on other products' lines is named, so the
+    # storefront can tell which input the product does not take.
+    def refuse_storefront_custom_field_key(index, key)
+      namespace, field_key = extract_namespace_and_key(key)
+      definition = custom_field_definition_store.line_item_custom_field_definitions.storefront_visible.
+                   find_by(namespace: namespace, key: field_key)
+      return refuse_unknown_storefront_custom_field_key(index) if definition.nil?
+
+      @storefront_custom_field_labels[definition.full_key] = definition.label
+      add_storefront_custom_field_error(definition, :not_taken_by_product, item: variant&.product&.name || name)
+    end
 
     def reprice(persist:)
       return if owner.blank?

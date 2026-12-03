@@ -181,6 +181,9 @@ export const FIXTURE_LEDGER_PAYOUT_AMOUNT = '120.0'
  * the suite is serial, and CI splits it across shards.
  */
 export const FIXTURE_LEDGER_OWED_AMOUNT = '75.0'
+/** What the buyer engraved on the ledger order's one line, read by the seller under the line. */
+export const FIXTURE_LEDGER_ENGRAVING = 'E2E engraving Anna'
+export const FIXTURE_LEDGER_ENGRAVED_PRODUCT = 'E2E Ledger Engraved Ring'
 /** What the buyer wrote in a shopper-writable field on the ledger order. */
 export const FIXTURE_LEDGER_GIFT_MESSAGE = 'Happy birthday, Sam'
 /** An admin-only field on the ledger order, which its seller must never see. */
