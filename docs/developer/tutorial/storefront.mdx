@@ -1,6 +1,6 @@
 ---
 title: Storefront
-description: Render brands on the Next.js storefront in apps/storefront — call the Store API through @spree/sdk and build the product and brand pages.
+description: Show size guides on the Next.js storefront in apps/storefront — call the Store API through @spree/sdk and add a collapsible size chart to the product page.
 ---
 
 The Store API endpoint from step 1 becomes typed TypeScript and a component on the product page. This step closes the loop from the Server app to the customer’s screen.
@@ -9,129 +9,126 @@ The Store API endpoint from step 1 becomes typed TypeScript and a component on t
 
 The storefront lives at `apps/storefront/` and talks to the Store API through `@spree/sdk`. Built-in resources like products and carts already ship typed. A resource you added is new to the SDK, so declare its shape once and reuse it:
 
-```typescript apps/storefront/src/types/brand.ts
-export interface Brand {
-  id: string
-  name: string
-  slug: string | null
-  active: boolean
+```typescript apps/storefront/src/types/size-guide.ts
+import type { Product } from "@spree/sdk";
+
+export interface SizeGuide {
+  id: string;
+  name: string;
+  slug: string;
+  active: boolean;
+  content: string;
 }
+
+/** A product as the API returns it once step 1 added the size guide fields. */
+export type ProductWithSizeGuide = Product & {
+  size_guide_id?: string | null;
+  size_guide?: SizeGuide | null;
+};
 ```
 
-These are exactly the fields your Store serializer returns — the public ones, without the timestamps the Admin API adds. Keep this file in step with the serializer: it is the contract between the two halves of your project.
+These are exactly the fields your Store serializer returns — the public ones, without the timestamps the Admin API adds — and the two product fields you added in step 1. Keep this file in step with the serializers: it is the contract between the two halves of your project.
 
 <Note>
-  Spree generates the built-in SDK types from its own serializers, which is why `client.products` is typed without you doing anything. That pipeline runs inside the Spree repository, not your app, so a resource you add gets a hand-written interface like the one above.
+  Spree generates the built-in SDK types from its own serializers, which is why `client.products` is typed without you doing anything. That pipeline runs inside the Spree repository, not your app, so a resource you add, and a field you add to a core resource, gets a hand-written type like the one above.
 </Note>
 
 ## Step 2: Call the endpoint
 
-`createClient` gives you a typed Store API client. Built-in resources have methods; custom ones go through `request`, which carries the same authentication, retries and locale defaults:
-
-```typescript apps/storefront/src/lib/spree.ts
-import { createClient } from '@spree/sdk'
-
-export const client = createClient({
-  baseUrl: process.env.NEXT_PUBLIC_SPREE_API_URL!,
-  publishableKey: process.env.NEXT_PUBLIC_SPREE_PUBLISHABLE_KEY!,
-})
-```
-
-Fetching brands then goes through `request`, with paths relative to `/api/v3/store`:
+The storefront creates its Store API client once, from `SPREE_API_URL` and `SPREE_PUBLISHABLE_KEY` in `apps/storefront/.env.local`, and `getClient()` from `@/lib/spree` returns it. Built-in resources have methods; custom ones go through `request`, which carries the same authentication, retries and locale defaults. Paths are relative to `/api/v3/store`:
 
 ```typescript
-import type { PaginatedResponse } from '@spree/sdk'
-import { client } from '@/lib/spree'
-import type { Brand } from '@/types/brand'
+import type { PaginatedResponse } from "@spree/sdk";
+import { getClient } from "@/lib/spree";
+import type { SizeGuide } from "@/types/size-guide";
 
-const brands = await client.request<PaginatedResponse<Brand>>('GET', '/brands')
-const wilson = await client.request<Brand>('GET', '/brands/brand_k5nR8xLq')
+const sizeGuides = await getClient().request<PaginatedResponse<SizeGuide>>("GET", "/size_guides");
+const mensTops = await getClient().request<SizeGuide>("GET", "/size_guides/sg_UkLWZg9DAJ");
 ```
 
 Only the fields the Store serializer declared come back. Timestamps and anything admin-only are absent by design — that is the serializer split from step 1 doing its job.
 
 <Note>
-  A generated resource is addressed by its prefixed ID. Looking one up by slug needs a `find_resource` override on the controller — the products endpoint does exactly that, so `/products/{slug}` works. Until you add one for brands, route by ID and treat `slug` as display data.
+  A generated resource is addressed by its prefixed ID. Looking one up by slug needs a `find_resource` override on the controller — the products endpoint does exactly that, so `/products/{slug}` works. Until you add one for size guides, address them by ID and treat `slug` as display data.
 </Note>
 
-## Step 3: Expand brand on products
+## Step 3: Expand the size guide on products
 
-Because `Spree::Product` now belongs to a brand, product responses can carry it. Ask for it with `expand`:
+Because `Spree::Product` now belongs to a size guide, product responses carry it. Every product has `size_guide_id`; ask for the whole record with `expand`:
 
 ```typescript
-// Without expand — the id only
-const product = await client.products.get('prod_86Rf07xd4z')
+const client = getClient();
 
-// With expand — the nested brand object
-const withBrand = await client.products.get('prod_86Rf07xd4z', {
-  expand: ['brand'],
-})
+// Without expand — `size_guide_id` only
+const product = await client.products.get("prod_86Rf07xd4z");
+
+// With expand — the nested size guide, chart included
+const withSizeGuide = await client.products.get("prod_86Rf07xd4z", {
+  expand: ["size_guide"],
+});
 ```
 
-Expanding avoids a second round trip per product, which matters on a product listing page.
+Expanding avoids a second round trip per product.
 
 <Info>
-  For `expand: ['brand']` to work, the Product serializer must declare the association and the model must allowlist it for filtering. Add `brand` to the product's `whitelisted_ransackable_associations` if you also want `?q[brand_name_cont]=wilson`. Every allowlist entry is a query any caller can run, so add only what the storefront needs.
+  `expand: ['size_guide']` works because step 1 registered `size_guide` on the product serializers with `expand: true`. Without `expand` the response leaves the object out, so a product listing does not pay for a chart it never shows.
 </Info>
 
 ## Step 4: Render it on the product page
 
-In the Next.js storefront, fetch the product with its brand and render the name:
+The product page fetches its product with a list of expands, kept in one place. Add `size_guide` to it:
 
-```tsx apps/storefront/src/app/products/[slug]/page.tsx
-import { client } from '@/lib/spree'
+```typescript apps/storefront/src/lib/data/cached.ts
+export const PRODUCT_PAGE_EXPAND = [
+  "default_variant",
+  "variants",
+  "media",
+  "option_types",
+  "custom_fields",
+  "categories.ancestors",
+  "size_guide",
+];
+```
 
-export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params
-  const product = await client.products.get(slug, { expand: ['brand'] })
+A size chart is reference material most shoppers only want when choosing a size, so render it collapsed. A `<details>` element needs no JavaScript and uses the size guide's own name as its heading:
+
+```tsx apps/storefront/src/components/products/ProductSizeGuide.tsx
+import type { ProductWithSizeGuide } from "@/types/size-guide";
+
+export function ProductSizeGuide({ product }: { product: ProductWithSizeGuide }) {
+  const sizeGuide = product.size_guide;
+  if (!sizeGuide?.active) return null;
 
   return (
-    <article>
-      {product.brand && (
-        <a href={`/brands/${product.brand.id}`} className="text-sm text-neutral-500">
-          {product.brand.name}
-        </a>
-      )}
-      <h1>{product.name}</h1>
-      <p>{product.price.display}</p>
-    </article>
-  )
+    <details className="mt-8 border-t pt-8">
+      <summary className="cursor-pointer text-lg font-medium text-gray-900">
+        {sizeGuide.name}
+      </summary>
+      <p className="mt-4 whitespace-pre-line text-sm text-gray-600">
+        {sizeGuide.content}
+      </p>
+    </details>
+  );
 }
 ```
 
-And a brand page listing everything that brand makes:
+Checking `active` is what the flag from step 1 is for: a merchant can switch a size guide off in the dashboard without unassigning it from every product.
 
-```tsx apps/storefront/src/app/brands/[id]/page.tsx
-import { client } from '@/lib/spree'
-import type { Brand } from '@/types/brand'
+Then render it in the product details, below the description:
 
-export default async function BrandPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
-  const brand = await client.request<Brand>('GET', `/brands/${id}`)
-  const products = await client.products.list({ brand_id_eq: brand.id })
+```tsx apps/storefront/src/app/[country]/[locale]/(storefront)/products/[slug]/ProductDetails.tsx
+import { ProductSizeGuide } from "@/components/products/ProductSizeGuide";
 
-  return (
-    <section>
-      <h1>{brand.name}</h1>
-      <p>{products.meta.count} products</p>
-      <ul>
-        {products.data.map((product) => (
-          <li key={product.id}>
-            <a href={`/products/${product.slug}`}>{product.name}</a>
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
-}
+// …inside the returned markup, after the description:
+<ProductSizeGuide product={product} />
 ```
 
-`brand_id_eq` is a Ransack predicate, available because `brand_id` is on the product's ransackable allowlist. See [search and filtering](/developer/core-concepts/search-filtering) for the full predicate list.
+`content` is plain text, and React escapes it, so whatever a merchant types is shown as text rather than run as HTML.
 
 <Note>
-  The storefront runs on its own dev server. From the project root, `spree dev` starts the API and dashboard; start the storefront alongside them with `cd apps/storefront && pnpm dev`. It reads the API URL and publishable key from `apps/storefront/.env.local`.
+  The storefront runs on its own dev server. From the project root, `spree dev` starts the API and dashboard; start the storefront alongside them with `cd apps/storefront && pnpm dev`, which serves it at `http://localhost:3001`. Product data is cached for up to ten minutes, so a change you make in the dashboard can take that long to appear on a product page.
 </Note>
 
 ## Next step
 
-Customers can see brands. Now let other systems react when they change: [Events](/developer/tutorial/events).
+Customers can see size guides. Now let other systems react when they change: [Events](/developer/tutorial/events).

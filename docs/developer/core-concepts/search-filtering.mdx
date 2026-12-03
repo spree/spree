@@ -275,15 +275,15 @@ A resource's filters come from its model's allowlists, and nowhere else. Spree g
 
 ```ruby server/config/initializers/spree.rb
 Spree.ransack.add_attribute(Spree::Product, :erp_id)
-Spree.ransack.add_association(Spree::Product, :brand)
+Spree.ransack.add_association(Spree::Product, :size_guide)
 Spree.ransack.add_scope(Spree::Product, :featured, type: 'boolean')
-Spree.ransack.add_scope(Spree::Product, :by_brand, type: 'id')
+Spree.ransack.add_scope(Spree::Product, :by_size_guide, type: 'id')
 ```
 
 Give a model a `search` filter (`q[search]=term`) by naming the attributes it matches, partially and case-insensitively. Attributes of associated records are named with the association as a prefix:
 
-```ruby server/app/models/spree/brand_decorator.rb
-base.search_by :name, :code
+```ruby server/app/models/spree/size_guide.rb
+search_by :name, :slug
 ```
 
 `search` is offered to the Store and Seller APIs only when each attribute it matches is one that API may filter on. The API reference describes it from the attributes.

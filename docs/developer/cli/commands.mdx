@@ -284,11 +284,13 @@ These commands run inside the project's containers against the running stack. Th
 Run a generator inside the container. Bare generator names are auto-prefixed with `spree:` — `model` runs `spree:model`, `api_resource` runs `spree:api_resource` — so you get the Spree conventions (`Spree::` namespace, `spree_`-prefixed table, prefixed IDs, `null: false`, no FK constraints) by default. Rails built-ins (`migration`, `scaffold`, `mailer`, `job`, …) and any name containing `:` are forwarded as-is.
 
 ```bash
-spree generate model Brand name:string slug:string:uniq          # runs spree:model
-spree generate api_resource Brand name:string slug:string:uniq   # runs spree:api_resource — model + v3 Store/Admin API
-spree generate subscriber OmsOrderSync order.placed              # runs spree:subscriber — event subscriber + registration
-spree generate migration AddPositionToSpreeBrands position:integer  # Rails built-in, forwarded as-is
+spree generate model SizeGuide name:string slug:string:uniq --id-prefix sg          # runs spree:model
+spree generate api_resource SizeGuide name:string slug:string:uniq --id-prefix sg   # runs spree:api_resource — model + v3 Store/Admin API
+spree generate subscriber OmsOrderSync order.placed                                 # runs spree:subscriber — event subscriber + registration
+spree generate migration AddPositionToSpreeSizeGuides position:integer              # Rails built-in, forwarded as-is
 ```
+
+A model's prefixed IDs start with the lowercase letters of its name, without underscores or digits (`SizeGuide` → `sizeguide_…`). Pass `--id-prefix=sg` for a shorter one; a prefix is lowercase letters only. Boolean columns default to `false`; set another default in braces, as `active:boolean{true}`.
 
 `spree:api_resource` scaffolds the full v3 surface: model, migration, Store + Admin controllers and serializers, factory, controller specs, routes, and the `read_<resources>` / `write_<resources>` permissions that let staff roles and secret API keys reach the Admin API.
 
@@ -305,9 +307,9 @@ Next:
   spree test spec/subscribers/oms_order_sync_subscriber_spec.rb
 ```
 
-Pass `--verbose` before the generator name to see the full output (`spree generate --verbose model Brand`). When a generator fails, the command prints everything it printed, including the Rails and Docker output, and exits with the generator's exit code. A generator's `--help` is always shown in full.
+Pass `--verbose` before the generator name to see the full output (`spree generate --verbose model SizeGuide --id-prefix sg`). When a generator fails, the command prints everything it printed, including the Rails and Docker output, and exits with the generator's exit code. A generator's `--help` is always shown in full.
 
-The prebuilt image never loads files from `server/`, so on a project that still runs it, the command offers to [eject](#spree-eject) the project first. Ejecting takes a few minutes and changes how the project runs, so it asks before doing it; your data is copied to the new development database, unless one is left from an earlier eject. Pass `--yes` before the generator name to agree up front (`spree generate --yes model Brand`). With no terminal to ask in, for example when a coding agent runs it, the command stops and prints that `--yes` command.
+The prebuilt image never loads files from `server/`, so on a project that still runs it, the command offers to [eject](#spree-eject) the project first. Ejecting takes a few minutes and changes how the project runs, so it asks before doing it; your data is copied to the new development database, unless one is left from an earlier eject. Pass `--yes` before the generator name to agree up front (`spree generate --yes model SizeGuide --id-prefix sg`). With no terminal to ask in, for example when a coding agent runs it, the command stops and prints that `--yes` command.
 
 ### `spree filters types`
 
@@ -368,9 +370,9 @@ spree db:console
 Run the backend test suite inside the web container against the test database — never your development data. Everything after `test` goes to the backend's test runner (RSpec today), so file paths, line numbers and flags follow that runner's format.
 
 ```bash
-spree test                                      # full suite
-spree test spec/models/spree/brand_spec.rb      # one file
-spree test spec/models/spree/brand_spec.rb:15   # one example
+spree test                                          # full suite
+spree test spec/models/spree/size_guide_spec.rb     # one file
+spree test spec/models/spree/size_guide_spec.rb:15  # one example
 spree test --format documentation
 ```
 

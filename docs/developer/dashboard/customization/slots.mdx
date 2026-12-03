@@ -51,12 +51,14 @@ If you'd rather have full type safety, call `registerSlot` directly with the exp
 import { registerSlot } from '@spree/dashboard'
 
 interface ProductSlotContext {
-  product: { id: string; brand_id?: string | null }
+  product: { id: string; size_guide_id?: string | null }
 }
 
 registerSlot<ProductSlotContext>('product.form_sidebar', {
-  id: 'brand-card',
-  component: ({ product }) => <BrandCard productId={product.id} brandId={product.brand_id} />,
+  id: 'size-guide-card',
+  component: ({ product }) => (
+    <SizeGuideCard productId={product.id} sizeGuideId={product.size_guide_id} />
+  ),
   position: 50,
 })
 ```
@@ -75,7 +77,7 @@ function AdminOnlyMenuItem() {
 }
 ```
 
-The entry-level `if` predicate also exists, but it only receives the slot's own context (the same props your component gets) — use it to skip an entry based on the host page's data, e.g. `if: ({ product }) => !!product.brand_id`. When it returns `false`, the entry is skipped entirely (no DOM nodes mounted).
+The entry-level `if` predicate also exists, but it only receives the slot's own context (the same props your component gets) — use it to skip an entry based on the host page's data, e.g. `if: ({ product }) => !!product.size_guide_id`. When it returns `false`, the entry is skipped entirely (no DOM nodes mounted).
 
 ## Binding to the host form
 
@@ -101,8 +103,8 @@ Pair it with a `formFields` registration so the field hydrates and ships in the 
 ```ts
 import { removeSlot, updateSlot } from '@spree/dashboard'
 
-removeSlot('product.form_sidebar', 'brand-card')
-updateSlot('product.form_sidebar', 'brand-card', { position: 999 })
+removeSlot('product.form_sidebar', 'size-guide-card')
+updateSlot('product.form_sidebar', 'size-guide-card', { position: 999 })
 ```
 
 These mirror the registry's mutator pattern — useful for development-mode toggles, or for unregistering a third-party slot entry from your host.

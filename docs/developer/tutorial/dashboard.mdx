@@ -1,9 +1,9 @@
 ---
 title: Dashboard
-description: Add Brands management to the dashboard of a create-spree-app project — a list page, navigation, a typed Admin API client and a card on the product page.
+description: Add size guide management to the dashboard of a create-spree-app project — a list page, navigation, a typed Admin API client and a card on the product page.
 ---
 
-Staff need a place to manage brands. The back office is a React app that lives in your project at `apps/dashboard/`, and you add screens to it by editing that app's own code.
+Staff need a place to manage size guides. The back office is a React app that lives in your project at `apps/dashboard/`, and you add screens to it by editing that app's own code.
 
 The dashboard talks to the Admin API you generated in step 1. That is the only data source — it never reaches into the Server app’s models or renders server HTML.
 
@@ -17,7 +17,12 @@ my-store/
 │   ├── dashboard/          # the admin SPA — you edit this
 │   │   ├── src/
 │   │   │   ├── main.tsx
-│   │   │   ├── plugins.ts  # ← your customizations start here
+│   │   │   ├── plugins.ts  # ← your registrations: nav, routes, slots
+│   │   │   ├── hooks/      # Admin API wrappers
+│   │   │   ├── pages/      # one screen each
+│   │   │   ├── tables/     # defineTable calls
+│   │   │   ├── slots/      # cards injected into built-in pages
+│   │   │   ├── locales/    # your translations (en.json)
 │   │   │   └── routeTree.gen.ts
 │   │   ├── package.json
 │   │   └── vite.config.ts
@@ -26,7 +31,7 @@ my-store/
 └── server/                  # the Server app from step 1
 ```
 
-`apps/dashboard/src/plugins.ts` ships empty, imported once by `main.tsx` before the dashboard renders. Everything in this step goes there or in files next to it.
+`apps/dashboard/src/plugins.ts` is imported once by `main.tsx` before the dashboard renders. It ships with the call that loads your translations from `locales/en.json` already in place. Keep it a map of what you added: the registrations live there, and the code they point to lives in the folders next to it, one file per resource in each.
 
 The file and the `defineDashboardPlugin` function are named for the registries they talk to, not for how the code ships. A distributed package and your own app call the same function with the same options — the only difference is where the file lives.
 
@@ -34,85 +39,110 @@ The file and the `defineDashboardPlugin` function are named for the registries t
   Everything here is an ordinary file in your dashboard app, committed and deployed with the rest of your project. Publishing a package is only worth it when you want to reuse the same screens across several stores — the registrations are identical either way, so moving one into a package later is a copy, not a rewrite. See [dashboard plugins](/developer/dashboard/plugins/overview).
 </Note>
 
-`@spree/dashboard-core` (registries, providers and hooks) and `@spree/dashboard-ui` (the design system) come installed with the dashboard, so you can import from them straight away.
+Import everything from `@spree/dashboard`: it re-exports the framework (registries, providers, hooks, the Admin API client) and the design system. Icons come from `@spree/dashboard-ui/icons`.
 
 ## Step 1: A typed client for the endpoint
 
-Wrap the Admin API calls in one file so pages never call `request` directly. `adminClient` carries authentication, retries and error handling for you — see [talking to the backend](/developer/dashboard/customization/backend) for custom endpoints, React-Query hooks and error handling:
+Wrap the Admin API calls in one file so pages never call `request` directly. `defineAdminExtension` describes the endpoint once, and `adminClient.extend` adds it to the dashboard's client, which carries authentication, retries and error handling for you — see [talking to the backend](/developer/dashboard/customization/backend) for custom endpoints, React-Query hooks and error handling:
 
-```ts apps/dashboard/src/brands/client.ts
-import type { PaginatedResponse } from '@spree/admin-sdk'
+```ts apps/dashboard/src/hooks/use-size-guides.ts
+import { defineAdminExtension, type PaginatedResponse } from '@spree/admin-sdk'
 import { adminClient } from '@spree/dashboard'
 
-export interface Brand {
+export interface SizeGuide {
   id: string
   name: string
-  slug: string | null
+  slug: string
   active: boolean
+  content: string
   created_at: string
   updated_at: string
 }
 
-export interface BrandCreateParams {
+export interface SizeGuideParams {
   name: string
-  slug?: string
-  active?: boolean
+  slug: string
+  active: boolean
+  content: string
 }
 
-type ListParams = Record<string, string | number | boolean | undefined>
+export type SizeGuideListParams = Record<
+  string,
+  string | number | boolean | (string | number)[] | undefined
+>
 
-export const BrandsClient = {
-  list: (params?: ListParams) =>
-    adminClient.request<PaginatedResponse<Brand>>('GET', '/brands', { params }),
+// `listParams` builds the query the way the built-in list methods do:
+// filters such as `name_cont` go inside `q[...]`, where the API reads them,
+// while page, limit, sort and expand stay at the top level.
+export const sizeGuides = defineAdminExtension('sizeGuides', ({ request, listParams }) => ({
+  list: (params: SizeGuideListParams = {}) =>
+    request<PaginatedResponse<SizeGuide>>('GET', '/size_guides', { params: listParams(params) }),
 
-  get: (id: string) => adminClient.request<Brand>('GET', `/brands/${id}`),
+  get: (id: string) => request<SizeGuide>('GET', `/size_guides/${id}`),
 
-  create: (body: BrandCreateParams) =>
-    adminClient.request<Brand>('POST', '/brands', { body }),
+  create: (body: SizeGuideParams) => request<SizeGuide>('POST', '/size_guides', { body }),
 
-  update: (id: string, body: Partial<BrandCreateParams>) =>
-    adminClient.request<Brand>('PATCH', `/brands/${id}`, { body }),
+  update: (id: string, body: Partial<SizeGuideParams>) =>
+    request<SizeGuide>('PATCH', `/size_guides/${id}`, { body }),
 
-  delete: (id: string) => adminClient.request<void>('DELETE', `/brands/${id}`),
-}
+  delete: (id: string) => request<void>('DELETE', `/size_guides/${id}`),
+}))
+
+export const sizeGuidesApi = adminClient.extend(sizeGuides).sizeGuides
 ```
 
-Paths are relative to `/api/v3/admin`, so `'/brands'` reaches the controller from step 1. The `Brand` interface matches what your Admin serializer returns, timestamps included.
+Paths are relative to `/api/v3/admin`, so `'/size_guides'` reaches the controller from step 1. The `SizeGuide` interface matches what your Admin serializer returns, timestamps included.
+
+`request` sends `params` exactly as given. Passing them through `listParams` is what makes search and filters work: without it, `name_cont` arrives at the top level, where the API ignores it and returns every size guide.
 
 ## Step 2: Describe the table
 
 `defineTable` declares the columns, sorting, search and empty state. The dashboard renders it with the same table chrome as Products and Orders:
 
-```tsx apps/dashboard/src/plugins.ts
-import { RelativeTime, defineTable, i18n } from '@spree/dashboard'
-import type { Brand } from './brands/client'
+```tsx apps/dashboard/src/tables/size-guides.tsx
+import { defineTable, i18n, RelativeTime } from '@spree/dashboard'
+import type { SizeGuide } from '../hooks/use-size-guides'
 
-defineTable<Brand>('brands', {
-  title: i18n.t('admin.brands.table.title'),
-  searchParam: 'search',
-  defaultSort: { field: 'name', direction: 'asc' },
-  emptyMessage: i18n.t('admin.brands.table.empty'),
-  columns: [
-    {
-      key: 'name',
-      label: i18n.t('admin.brands.fields.name'),
-      sortable: true,
-      filterable: true,
-      default: true,
-      render: (record) => <span className="font-medium text-foreground">{record.name}</span>,
-    },
-    {
-      key: 'created_at',
-      label: i18n.t('admin.brands.fields.created_at'),
-      sortable: true,
-      default: true,
-      render: (record) => <RelativeTime iso={record.created_at} />,
-    },
-  ],
-})
+// Called from plugins.ts once the translations are loaded: the labels are
+// read when the table is defined.
+export function defineSizeGuidesTable() {
+  defineTable<SizeGuide>('size_guides', {
+    title: i18n.t('admin.size_guides.table.title'),
+    searchParam: 'name_cont',
+    defaultSort: { field: 'name', direction: 'asc' },
+    emptyMessage: i18n.t('admin.size_guides.table.empty'),
+    columns: [
+      {
+        key: 'name',
+        label: i18n.t('admin.size_guides.fields.name'),
+        sortable: true,
+        filterable: true,
+        default: true,
+        render: (record) => <span className="font-medium text-foreground">{record.name}</span>,
+      },
+      {
+        key: 'active',
+        label: i18n.t('admin.size_guides.fields.active'),
+        sortable: true,
+        default: true,
+        render: (record) =>
+          record.active
+            ? i18n.t('admin.size_guides.status.active')
+            : i18n.t('admin.size_guides.status.inactive'),
+      },
+      {
+        key: 'created_at',
+        label: i18n.t('admin.size_guides.fields.created_at'),
+        sortable: true,
+        default: true,
+        render: (record) => <RelativeTime iso={record.created_at} />,
+      },
+    ],
+  })
+}
 ```
 
-`name` is `sortable` and `filterable` because the model allowlisted it in step 1. A column that sorts by an attribute the backend does not permit fails at request time, so the two lists have to agree.
+`name` is `sortable` and `filterable`, and `active` sortable, because the model allowlisted them in step 1. A column that sorts by an attribute the backend does not permit fails at request time, so the two lists have to agree. The search box sends `name_cont`, a filter on the same allowlisted column.
 
 This is the short version. [Tables](/developer/dashboard/customization/tables) documents every field of a [column definition](/developer/dashboard/customization/tables#column-definition), plus [bulk actions, row actions and drag reordering](/developer/dashboard/customization/tables#bulk-actions-row-actions-reordering) — and how to [add or remove columns on a built-in table](/developer/dashboard/customization/tables#add-a-column-to-a-built-in-table) such as products or orders.
 
@@ -120,38 +150,65 @@ This is the short version. [Tables](/developer/dashboard/customization/tables) d
   Every visible string goes through i18next — column labels, titles, buttons, empty states. Never hardcode English into a table definition or into JSX, and add each new key to every locale file your project ships. See [translations](/developer/dashboard/customization/translations) for the field-key convention and how server-side validation messages are resolved.
 </Warning>
 
+The keys this chapter uses go in `locales/en.json`:
+
+```json apps/dashboard/src/locales/en.json
+{
+  "admin": {
+    "size_guides": {
+      "nav": "Size guides",
+      "page": { "title": "Size guides", "new_cta": "New size guide" },
+      "table": { "title": "Size guides", "empty": "No size guides yet" },
+      "fields": { "name": "Name", "active": "Status", "created_at": "Created" },
+      "status": { "active": "Active", "inactive": "Inactive" },
+      "product_card": {
+        "title": "Size guide",
+        "placeholder": "Choose a size guide",
+        "none": "No size guides found"
+      }
+    }
+  }
+}
+```
+
 ## Step 3: Build the list page
 
 `ResourceTable` supplies filtering, sorting and pagination against the table you just declared:
 
-```tsx apps/dashboard/src/brands/list-page.tsx
-import { Button, PageHeader, ResourceLayout, ResourceTable, type ResourceSearch } from '@spree/dashboard'
-import { PlusIcon } from 'lucide-react'
+```tsx apps/dashboard/src/pages/size-guides.tsx
+import {
+  Button,
+  PageHeader,
+  ResourceLayout,
+  type ResourceSearch,
+  ResourceTable,
+} from '@spree/dashboard'
+import { PlusIcon } from '@spree/dashboard-ui/icons'
 import { useTranslation } from 'react-i18next'
-import { type Brand, BrandsClient } from './client'
+import { type SizeGuide, type SizeGuideListParams, sizeGuidesApi } from '../hooks/use-size-guides'
 
-export function BrandsListPage({ searchParams }: { searchParams: Record<string, unknown> }) {
+export function SizeGuidesPage({ searchParams }: { searchParams: Record<string, unknown> }) {
   const { t } = useTranslation()
 
   return (
     <ResourceLayout
       header={
         <PageHeader
-          title={t('admin.brands.page.title')}
-          // A create form is the natural next step — see the recipes below.
+          title={t('admin.size_guides.page.title')}
+          // A create form is the natural next step — see the tip at the end of this page.
           actions={
             <Button size="sm" disabled>
               <PlusIcon className="size-4" />
-              {t('admin.brands.page.new_cta')}
+              {t('admin.size_guides.page.new_cta')}
             </Button>
           }
         />
       }
       main={
-        <ResourceTable<Brand>
-          tableKey="brands"
-          queryKey="brands"
-          queryFn={(params) => BrandsClient.list(params as Record<string, never>)}
+        <ResourceTable<SizeGuide>
+          tableKey="size_guides"
+          queryKey="size_guides"
+          queryFn={(params) => sizeGuidesApi.list(params as SizeGuideListParams)}
           searchParams={searchParams as ResourceSearch}
         />
       }
@@ -160,109 +217,59 @@ export function BrandsListPage({ searchParams }: { searchParams: Record<string, 
 }
 ```
 
-## Step 4: Register navigation, the route and a product card
+## Step 4: A card on the product page
 
-Back in `plugins.ts`, `defineDashboardPlugin` wires the page into the app:
+The product page is one big form with a single Save button, and the
+`product.form_sidebar` slot renders **inside** that form, so a card placed
+there can own an input without owning any save logic.
 
-```tsx apps/dashboard/src/plugins.ts
-import { defineDashboardPlugin, i18n } from '@spree/dashboard'
-import { PackageIcon } from 'lucide-react'
-import { BrandsListPage } from './brands/list-page'
-import { BrandCard } from './brands/product-card'
-
-defineDashboardPlugin({
-  nav: [
-    {
-      key: 'brands',
-      label: i18n.t('admin.brands.nav'),
-      path: '/brands',
-      icon: PackageIcon,
-      position: 50,
-    },
-  ],
-  routes: [{ key: 'brands', path: '/brands', component: BrandsListPage }],
-  slots: {
-    'product.form_sidebar': [
-      { id: 'brand-card', component: BrandCard as never, position: 250 },
-    ],
-  },
-})
-```
-
-Three extension points are doing the work, each with its own reference page:
-
-| Option | What it does | Full documentation |
-|---|---|---|
-| `nav` | Adds the sidebar entry; `position` places it among the built-in items | [Navigation](/developer/dashboard/customization/navigation) — settings sub-nav, removing and patching built-in entries |
-| `routes` | Mounts the page under the authenticated store layout, so it becomes `/:storeId/brands` | [Routes](/developer/dashboard/customization/routes#runtime-route-registry-in-app-dynamic) — path params, layout and permission gating |
-| `slots` | Injects a component where the dashboard already renders one | [Slots](/developer/dashboard/customization/slots) and the [slots catalog](/developer/dashboard/slots-catalog) — every slot and the context it passes |
-
-`product.form_sidebar` is what makes brands useful to the person editing a product: the product page knows nothing about brands, and the slot registry is what puts your card there.
-
-<Tip>
-  Hiding a nav entry or a column behind a permission is [one option away](/developer/dashboard/customization/permissions) — but hiding is never authorising. The Admin API still has to refuse the request, which is why step 1 left authorization to you.
-</Tip>
-
-Showing the current brand is not much use on its own — the point is to change
-it. The product page is one big form with a single Save button, and
-`product.form_sidebar` renders **inside** that form, so the card can own an
-input without owning any save logic.
-
-Two pieces make that work. First, tell the form the field exists and where its
-value comes from on load:
-
-```tsx apps/dashboard/src/plugins.ts
-defineDashboardPlugin({
-  formFields: {
-    // `from` receives the fetched product, or null on the create form.
-    product: [{ name: 'brand_id', from: (product) => product?.brand_id ?? null }],
-  },
-})
-```
-
-Then render the input, binding it to the host form with `useHostForm()`. No
+Render the input, binding it to the host form with `useHostForm()`. No
 `<form>` of your own, no Save button, no mutation — dirty tracking, the PATCH
 payload and re-baselining after save all stay with the page:
 
-```tsx apps/dashboard/src/brands/product-card.tsx
+```tsx apps/dashboard/src/slots/product-size-guide-card.tsx
 import {
-  Card, CardContent, CardHeader, CardTitle,
-  Field, FieldLabel,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Field,
+  FieldLabel,
   ResourceCombobox,
   useHostForm,
 } from '@spree/dashboard'
 import { Controller } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { BrandsClient } from './client'
+import { type SizeGuide, sizeGuidesApi } from '../hooks/use-size-guides'
 
-export function BrandCard() {
+export function ProductSizeGuideCard() {
   const { t } = useTranslation()
-  const form = useHostForm<{ brand_id: string | null }>()
+  const form = useHostForm<{ size_guide_id: string | null }>()
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t('admin.brands.product_card.title')}</CardTitle>
+        <CardTitle>{t('admin.size_guides.product_card.title')}</CardTitle>
       </CardHeader>
       <CardContent>
         <Field>
-          <FieldLabel className="sr-only" htmlFor="brand_id">
-            {t('admin.brands.product_card.title')}
+          <FieldLabel className="sr-only" htmlFor="size_guide_id">
+            {t('admin.size_guides.product_card.title')}
           </FieldLabel>
           <Controller
             control={form.control}
-            name="brand_id"
+            name="size_guide_id"
             render={({ field }) => (
-              <ResourceCombobox
-                id="brand_id"
-                queryKey="product-brand-picker"
+              <ResourceCombobox<SizeGuide>
+                id="size_guide_id"
+                queryKey="product-size-guide-picker"
                 value={field.value ?? ''}
                 onChange={(id) => field.onChange(id ?? null)}
-                getOptionLabel={(brand) => brand.name}
-                placeholder={t('admin.brands.product_card.placeholder')}
-                emptyText={t('admin.brands.product_card.none')}
-                search={(query) => BrandsClient.list({ name_cont: query })}
-                hydrate={(ids) => BrandsClient.list({ id_in: ids })}
+                getOptionLabel={(sizeGuide) => sizeGuide.name}
+                placeholder={t('admin.size_guides.product_card.placeholder')}
+                emptyText={t('admin.size_guides.product_card.none')}
+                search={(query) => sizeGuidesApi.list({ name_cont: query })}
+                hydrate={(ids) => sizeGuidesApi.list({ id_in: ids })}
               />
             )}
           />
@@ -274,20 +281,81 @@ export function BrandCard() {
 ```
 
 `ResourceCombobox` searches the API as the merchant types rather than loading
-every brand up front, which is what keeps the picker usable on a catalogue
-with thousands of them. `hydrate` resolves the saved ID back to a name so the
-trigger reads correctly on first render.
+every size guide up front, which keeps the picker usable however many there
+are. `hydrate` resolves the saved ID back to a name so the trigger reads
+correctly on first render.
 
-For this to persist, the Admin API has to accept `brand_id` on the product —
-the `resource_permitted_attributes` half of the association you set up in
-step 1.
+## Step 5: Register navigation, the route, the card and the field
+
+Back in `plugins.ts`, load the translations, define the table, and wire
+everything into the app with `defineDashboardPlugin`:
+
+```ts apps/dashboard/src/plugins.ts
+import { defineDashboardPlugin, i18n } from '@spree/dashboard'
+import en from './locales/en.json'
+import { SizeGuidesPage } from './pages/size-guides'
+import { ProductSizeGuideCard } from './slots/product-size-guide-card'
+import { defineSizeGuidesTable } from './tables/size-guides'
+
+i18n.addResourceBundle('en', 'translation', en, true, true)
+defineSizeGuidesTable()
+
+defineDashboardPlugin({
+  nav: {
+    addChildren: {
+      products: [
+        {
+          key: 'products.size-guides',
+          label: i18n.t('admin.size_guides.nav'),
+          path: '/size-guides',
+          position: 500,
+        },
+      ],
+    },
+  },
+  routes: [{ key: 'size-guides', path: '/size-guides', component: SizeGuidesPage }],
+  slots: {
+    'product.form_sidebar': [
+      { id: 'size-guide-card', component: ProductSizeGuideCard as never, position: 250 },
+    ],
+  },
+  formFields: {
+    product: [
+      {
+        name: 'size_guide_id',
+        from: (product) =>
+          (product as { size_guide_id?: string | null } | null)?.size_guide_id ?? null,
+      },
+    ],
+  },
+})
+```
+
+Imports run before the rest of the file, which is why the table is defined by a function called after the translations load rather than when its module is imported.
+
+Four extension points are doing the work, each with its own reference page:
+
+| Option | What it does | Full documentation |
+|---|---|---|
+| `nav` | Adds **Size guides** under **Products** in the sidebar; `position` places it among the built-in children | [Navigation](/developer/dashboard/customization/navigation) — settings sub-nav, removing and patching built-in entries |
+| `routes` | Mounts the page under the authenticated store layout, so it becomes `/:storeId/size-guides` | [Routes](/developer/dashboard/customization/routes#runtime-route-registry-in-app-dynamic) — path params, layout and permission gating |
+| `slots` | Injects a component where the dashboard already renders one | [Slots](/developer/dashboard/customization/slots) and the [slots catalog](/developer/dashboard/slots-catalog) — every slot and the context it passes |
+| `formFields` | Tells the product form the field exists and where its value comes from on load | [Adding a custom form field](/developer/dashboard/recipes/custom-form-field) |
+
+`product.form_sidebar` is what puts your card in front of the person editing a product: the product page knows nothing about size guides, and the slot registry is what puts your card there. `formFields` reads `size_guide_id` from the product the Admin API returns, which is why step 1 added it to the Admin product serializer; `from` receives the fetched product, or `null` on the create form.
+
+For the value to persist, the Admin API has to accept `size_guide_id` on the product — the `additional_permitted_attributes` line you added in step 1.
+
+<Tip>
+  Hiding a nav entry or a column behind a permission is [one option away](/developer/dashboard/customization/permissions) — but hiding is never authorising. The Admin API still has to refuse the request, which is why step 1 registered the `read_size_guides` and `write_size_guides` permissions.
+</Tip>
 
 <Note>
   A field that merchants should be able to define themselves, rather than one
   your code adds as a column, is usually better as a [custom field](/developer/core-concepts/metafields) — no code at all. See [adding a custom form field](/developer/dashboard/recipes/custom-form-field) for both paths.
 </Note>
 
-## Step 5: Run it
+## Step 6: Run it
 
 `spree dev` runs the Server app and the dashboard together:
 
@@ -295,7 +363,7 @@ step 1.
 spree dev
 ```
 
-Open the dashboard at `http://localhost:5173`. **Brands** appears in the sidebar, the list reads your Admin API endpoint from step 1, and the product edit page shows the card.
+Open the dashboard at `http://localhost:5173`. **Size guides** appears under **Products** in the sidebar, the list reads your Admin API endpoint from step 1, and the product edit page shows the card.
 
 <Tip>
   Adding a create or edit form next? Wrap `handleSubmit` in a try/catch that calls `mapSpreeErrorsToForm` so 422 responses land on the right fields, and gate any delete that fires straight from a click behind `useConfirm()` with `variant: 'destructive'`.
@@ -307,7 +375,7 @@ This step used a handful of the dashboard's extension points. The reference docu
 
 <CardGroup cols={2}>
   <Card title="Customization quickstart" icon="rocket" href="/developer/dashboard/customization/quickstart">
-    The same ground in five minutes, without the Brands feature around it
+    The same ground in five minutes, without the size guides feature around it
   </Card>
   <Card title="Public API" icon="code" href="/developer/dashboard/public-api">
     Every component, hook, registry and provider you can safely import
@@ -322,4 +390,4 @@ This step used a handful of the dashboard's extension points. The reference docu
 
 ## Next step
 
-Staff can manage brands. Now show them to customers: [Storefront](/developer/tutorial/storefront).
+Staff can manage size guides. Now show them to customers: [Storefront](/developer/tutorial/storefront).

@@ -17,7 +17,7 @@ To define a model preference, you need to add them to your model class.
 Make sure to generate a migration to add the `preferences` column to the table. This column stores the preferences as JSON.
 
 ```bash
-spree generate migration AddPreferencesToSpreeBrands preferences:jsonb
+spree generate migration AddPreferencesToSpreeSizeGuides preferences:jsonb
 ```
 
 `jsonb` is for PostgreSQL, the default database. On MySQL or SQLite use `preferences:json`.
@@ -28,9 +28,9 @@ Run the migration.
 spree migrate
 ```
 
-```ruby server/app/models/spree/brand.rb
+```ruby server/app/models/spree/size_guide.rb
 module Spree
-  class Brand < Spree.base_class
+  class SizeGuide < Spree.base_class
     preference :featured, :boolean, default: false
     preference :display_name, :string
   end
@@ -102,9 +102,9 @@ The API names such a setting by its plain name (`featured`), never by the `prefe
 
 **1. Expose it on the model.** `exposes_preferences` gives each preference a plain reader, writer and predicate:
 
-```ruby server/app/models/spree/brand.rb
+```ruby server/app/models/spree/size_guide.rb
 module Spree
-  class Brand < Spree.base_class
+  class SizeGuide < Spree.base_class
     preference :featured, :boolean, default: false
     preference :display_name, :string
 
@@ -114,24 +114,24 @@ end
 ```
 
 ```ruby
-brand.featured           # same as brand.preferred_featured
-brand.featured = true    # same as brand.preferred_featured = true
-brand.featured?          # true
+size_guide.featured           # same as size_guide.preferred_featured
+size_guide.featured = true    # same as size_guide.preferred_featured = true
+size_guide.featured?          # true
 ```
 
 It refuses a name the model already uses for something else. Errors on `preferred_featured` are reported to API clients as `featured`.
 
 **2. Return it from the serializer.** `preference_attributes` adds every exposed preference, typed from its declaration, so the generated SDK types follow the model. Name some to add only those, or pass `except:` to leave some out:
 
-```ruby server/app/serializers/spree/api/v3/admin/brand_serializer.rb
+```ruby server/app/serializers/spree/api/v3/admin/size_guide_serializer.rb
 module Spree
   module Api
     module V3
       module Admin
-        class BrandSerializer < Spree::Api::V3::BaseSerializer
+        class SizeGuideSerializer < Spree::Api::V3::BaseSerializer
           attributes :name, created_at: :iso8601, updated_at: :iso8601
 
-          preference_attributes Spree::Brand
+          preference_attributes Spree::SizeGuide
         end
       end
     end
@@ -141,7 +141,7 @@ end
 
 **3. Accept it in the controller.** Exposing a setting does not make it writable: the controller decides, as for any attribute (see [request parameters](/developer/customization/api#request-parameters)):
 
-```ruby server/app/controllers/spree/api/v3/admin/brands_controller.rb
+```ruby server/app/controllers/spree/api/v3/admin/size_guides_controller.rb
 def resource_permitted_attributes
   [:name, :featured, :display_name]
 end
@@ -152,18 +152,18 @@ The setting is then read and written like a column:
 <Tabs>
   <Tab title="Admin SDK">
     ```typescript
-    const brand = await adminClient.request('PATCH', `/brands/${brandId}`, {
-      body: { featured: true, display_name: 'Wilson' },
+    const sizeGuide = await adminClient.request('PATCH', `/size_guides/${sizeGuideId}`, {
+      body: { featured: true, display_name: 'Tops' },
     })
-    brand.featured // true
+    sizeGuide.featured // true
     ```
   </Tab>
   <Tab title="cURL">
     ```bash
-    curl -X PATCH 'https://api.mystore.com/api/v3/admin/brands/brand_xxx' \
+    curl -X PATCH 'https://api.mystore.com/api/v3/admin/size_guides/sg_xxx' \
       -H 'X-Spree-API-Key: sk_xxx' \
       -H 'Content-Type: application/json' \
-      -d '{ "featured": true, "display_name": "Wilson" }'
+      -d '{ "featured": true, "display_name": "Tops" }'
     ```
   </Tab>
 </Tabs>
@@ -185,31 +185,31 @@ There are several shortcut methods that are generated. They are shown below.
 Query methods:
 
 ```ruby
-brand.prefers_featured? # => false
+size_guide.prefers_featured? # => false
 ```
 
 Reader methods:
 
 ```ruby
-brand.preferred_featured      # => false
-brand.preferred_display_name   # => "English"
+size_guide.preferred_featured      # => false
+size_guide.preferred_display_name   # => "Tops"
 ```
 
 Writer methods:
 
 ```ruby
-brand.prefers_featured = false         # => false
-brand.preferred_display_name = "English"    # => "English"
+size_guide.prefers_featured = false         # => false
+size_guide.preferred_display_name = "Tops"    # => "Tops"
 ```
 
 <Note>
-  Remember to run `brand.save` after setting the preference value to save the changes to the database.
+  Remember to run `size_guide.save` after setting the preference value to save the changes to the database.
 </Note>
 
 Check if a preference is available:
 
 ```ruby
-brand.has_preference? :featured
+size_guide.has_preference? :featured
 ```
 
 ### Generic Methods
@@ -217,8 +217,8 @@ brand.has_preference? :featured
 When the preference name is only known at runtime, read and write it generically:
 
 ```ruby
-brand.get_preference(:featured)             # => false
-brand.set_preference(:display_name, 'Wilson')
+size_guide.get_preference(:featured)             # => false
+size_guide.set_preference(:display_name, 'Tops')
 ```
 
 ### Accessing All Preferences
@@ -226,10 +226,10 @@ brand.set_preference(:display_name, 'Wilson')
 You can get a hash of all stored preferences by accessing the `preferences` helper:
 
 ```ruby
-brand.preferences # => { 'featured' => false, 'display_name' => 'Wilson' }
+size_guide.preferences # => { 'featured' => false, 'display_name' => 'Tops' }
 ```
 
-This hash will contain the value for every preference that has been defined for the model instance, whether the value is the default or one that has been previously stored. Its keys are strings, and it can be read with either strings or symbols (`brand.preferences[:featured]`). Values are stored as JSON, so read typed values through the `preferred_*` methods: a `:decimal` preference comes back as a `BigDecimal` there, while the raw hash holds its exact string (`"9.99"`).
+This hash will contain the value for every preference that has been defined for the model instance, whether the value is the default or one that has been previously stored. Its keys are strings, and it can be read with either strings or symbols (`size_guide.preferences[:featured]`). Values are stored as JSON, so read typed values through the `preferred_*` methods: a `:decimal` preference comes back as a `BigDecimal` there, while the raw hash holds its exact string (`"9.99"`).
 
 `preferences` never holds secrets — see [Secret preferences](#secret-preferences).
 

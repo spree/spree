@@ -10,6 +10,18 @@ Rejected: indexing each product's catalog ids and filtering on the buyer's catal
 
 **Plans amended:** `5.4-search-provider.md` (Provider owns search + filtering + facets; Constraints on Current Work).
 
+## 2026-12-03: A product's brand stays a custom field
+
+**Context:** Spree 6.0 removed `Product#brand_taxon` and `#brand_name` and shipped no brand construct, telling stores to group products by brand with a category or a collection. The Google feed, the one thing that sends a brand anywhere, reads neither: it sends `g:brand` from a storefront-visible product custom field with the key `brand`. A core `Spree::Brand` was built for 6.1 (#15422) and set aside.
+
+**Decision:** In 6.1 a product's brand stays a product custom field with the key `brand`. There is no `Spree::Brand` model and no brand column. A brand page is a collection with a `custom_field` rule. Calling the old brand readers names the custom field (`Spree::RemovedApis`), and the products concept page documents the convention.
+
+**Why:** None of Shopify, Medusa, Saleor and Vendure has a brand entity (BigCommerce, Shopware and WooCommerce do). The feed already reads the custom field. The entity's backend alone was about 2,800 lines, with the dashboard, logos, translations, facets and storefront pages still to build. Its migration had to adopt the `spree_brands` tables that stores built from Spree's own Brand tutorial, which made it risky.
+
+**Consequences:** Given up: a brand facet with product counts (custom fields are never facets, 2026-10-06), brand logos and brand-level SEO beyond what the brand's collection carries, and a typed `brand` on the product. Filtering by brand works through `cf_` keys when the field is searchable or sortable.
+
+**Plans amended:** `6.0-replace-taxons-with-categories.md` (Key Decisions → Brands, Open Questions).
+
 ## 2026-12-03: A provider can refuse a payment it settled, and veto its capture
 
 **Context:** Adyen settles a session it has only received (`Received` / `Pending`) as a pending payment, which the dashboard showed as authorized and offered to capture. Adyen can refuse that payment days later, and nothing in core could fail a settled payment: the `:failed` session outcome only fails the session. The capture workflow never asked the payment method's `can_capture?`, so a capture through the API reached the provider anyway (V-3819 QA).
