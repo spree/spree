@@ -204,11 +204,12 @@ module Spree
     # payment row holds the cart until it completes), and no valid payment
     # past +checkout+ from any session remains — a failed, canceled or
     # expired session does not release the cart while one does. A session
-    # still pending fences nothing. Nothing releases it on a timer — a
-    # settled cart whose completion keeps failing (see
-    # Spree::Payments::HandleWebhookJob) stays fenced until staff resolve the
-    # payment, because unfencing it would let the buyer change what they
-    # were charged for.
+    # still pending fences nothing. Nothing releases it on a timer: a
+    # settled cart that cannot complete is released when its payment is
+    # returned (see Spree::PaymentSessions::ReturnPayment), which invalidates
+    # a refunded payment at once and voids an authorised one, because
+    # unfencing it earlier would let the buyer change what they were charged
+    # for.
     #
     # A session and a payment belong together when the payment's
     # +response_code+ is the session's +external_id+ under the same payment
@@ -228,6 +229,17 @@ module Spree
       accepted.where.not(voided.arel.exists).exists? ||
         accepted.where(live.arel.exists).exists? ||
         payments.valid.where.not(status: 'checkout').where(payment_sessions.where(session_payment_match).arel.exists).exists?
+    end
+
+    # Settled sessions whose payment still counts on this cart: recorded,
+    # and neither returned, voided nor failed.
+    #
+    # @return [Array<Spree::PaymentSession>]
+    def payment_sessions_holding_money
+      payment_sessions.where(status: %w[processing completed]).select do |payment_session|
+        payment = payment_session.own_payment
+        payment.present? && !payment.has_invalid_status?
+      end
     end
 
     # Whether a payment session on this cart may be taking money right now:

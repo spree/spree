@@ -8,6 +8,9 @@ module Spree
     # +requested+ is ignored, except a failure arriving after a success, which
     # providers may send days later and which takes the money back.
     class HandleModificationWebhook < Spree::Workflow
+      # The provider refused to give back a payment Spree did not keep.
+      class FailedReturn < StandardError; end
+
       # The record each outcome settles, as PaymentMethod#modification_record finds it.
       RECORD_CLASSES = {
         'capture_event' => 'Spree::PaymentCaptureEvent',
@@ -36,6 +39,7 @@ module Spree
         step :apply_outcome
         external_step :authorize_remainder
         step :rederive_order_figures
+        step :report_failed_return if action.to_sym.in?(%i[refund_failed void_failed]) && payment.unapplied?
 
         @events.each { |(publisher, name, metadata)| publisher.publish_event(name, nil, metadata || {}) }
         success(record)
@@ -140,6 +144,19 @@ module Spree
 
         record.update!(status: 'failed', failure_reason: reason)
         @events << [record, 'refund.failed']
+      end
+
+      # Spree returned this payment rather than keep it and stopped counting
+      # it, so the provider refusing to give the money back leaves the buyer
+      # charged for nothing: reported as unhandled for staff to settle.
+      def report_failed_return
+        Rails.error.report(
+          FailedReturn.new("Payment #{payment.number} could not be returned to the buyer: #{reason.presence || action}"),
+          handled: false,
+          severity: :error,
+          context: { payment_id: payment.id, cart_id: payment.cart_id, order_id: payment.order_id, record: record.class.name, record_id: record.id },
+          source: 'spree.payments.modification_webhook'
+        )
       end
 
       # A split-checkout parcel reserved its share before asking the provider;

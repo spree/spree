@@ -32,6 +32,30 @@ describe Spree::Cart, type: :model do
     end
   end
 
+  describe '#payment_sessions_holding_money' do
+    let(:cart) { create(:cart, store: store) }
+    let(:payment_method) { create(:bogus_payment_method, store: store) }
+
+    def session_with(status:, payment_status: nil)
+      session = create(:bogus_payment_session, cart: cart, payment_method: payment_method, amount: 10)
+      session.update_column(:status, status)
+      if payment_status
+        create(:payment, cart: cart, order: nil, payment_method: payment_method, response_code: session.external_id,
+                         amount: 10, status: payment_status, skip_amount_limit: true)
+      end
+      session
+    end
+
+    it 'lists settled sessions whose payment still counts' do
+      held = session_with(status: 'completed', payment_status: 'completed')
+      session_with(status: 'completed', payment_status: 'invalid')
+      session_with(status: 'processing')
+      session_with(status: 'pending', payment_status: 'checkout')
+
+      expect(cart.payment_sessions_holding_money).to eq([held])
+    end
+  end
+
   describe '#completion_claimed?' do
     let(:cart) { create(:cart, store: store) }
 

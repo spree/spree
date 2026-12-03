@@ -99,6 +99,45 @@ RSpec.describe SpreeAdyen::Gateway, 'webhook settlement' do
     end
   end
 
+  # James's double charge (SANDBOX-V2-1X): Adyen cannot cancel a session
+  # Spree replaced, so a second tab paid it after the order was placed.
+  context 'with a second session paid after the order was paid through another' do
+    let!(:session) do
+      create(:adyen_payment_session, owner: order, payment_method: gateway, amount: order.total,
+                                     external_id: 'CS0000000000SESSION', external_data: { 'manual_capture' => false })
+    end
+    let!(:refund) do
+      stub_request(:post, "#{AdyenHelpers::CHECKOUT_URL}/payments/PSPAUTH000000001/refunds").
+        with(body: hash_including('amount' => amount)).
+        to_return(adyen_json({ 'pspReference' => 'PSPREFUND0000001', 'status' => 'received' }))
+    end
+
+    before do
+      allow(Rails.error).to receive(:report)
+      create(:payment, order: order, amount: order.total, status: 'completed')
+      order.update_columns(completed_at: Time.current)
+      session.cancel
+    end
+
+    it 'records the payment and asks Adyen to refund it, leaving the order paid' do
+      deliver('authorisation')
+
+      payment = session.reload.own_payment
+      expect(refund).to have_been_requested.once
+      expect(payment).to be_unapplied
+      expect(payment.status).to eq('invalid')
+      expect(payment.refunds.sole).to have_attributes(status: 'requested', transaction_id: 'PSPREFUND0000001')
+      expect(order.reload.payment_total).to eq(order.total)
+    end
+
+    it 'asks once when Adyen delivers the authorisation again' do
+      deliver('authorisation')
+      deliver('authorisation')
+
+      expect(refund).to have_been_requested.once
+    end
+  end
+
   context 'with a payment Phases 9 and 10 left waiting' do
     let!(:payment) { adyen_session_payment(gateway: gateway, order: order, status: 'requested', psp_reference: 'PSPAUTH000000001') }
 

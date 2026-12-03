@@ -1,0 +1,180 @@
+require 'spec_helper'
+
+RSpec.describe Spree::PaymentSessions::ReturnPayment do
+  let(:store) { @default_store }
+  let(:payment_method) { create(:bogus_payment_method, store: store) }
+  let(:cart) { create(:cart_ready_for_delivery, store: store) }
+  let(:payment_session) { create(:bogus_payment_session, cart: cart, payment_method: payment_method, amount: cart.total) }
+
+  def call
+    described_class.call(payment_session: payment_session.reload, reason: 'its cart cannot be completed (validation_failed)')
+  end
+
+  before { allow(Rails.error).to receive(:report) }
+
+  context 'when the payment is captured' do
+    let!(:payment) do
+      payment_session.settle_payment!(captured: true)
+      payment_session.complete
+      payment_session.own_payment
+    end
+
+    it 'refunds all of it as a payment not applied' do
+      expect(call).to be_success
+
+      refund = payment.refunds.sole
+      expect(refund.amount).to eq(payment.amount)
+      expect(refund).to be_completed
+      expect(refund.reason.name).to eq(Spree::RefundReason::PAYMENT_NOT_APPLIED_REASON)
+    end
+
+    it 'stops counting the payment, so the cart is unlocked and owes its total again' do
+      expect(cart.reload).to be_payment_session_settled
+
+      call
+
+      expect(payment.reload.status).to eq('invalid')
+      expect(payment).to be_unapplied
+      expect(cart.reload.payment_total).to eq(0)
+      expect(cart.amount_due).to eq(cart.total)
+      expect(cart).not_to be_completion_claimed
+    end
+
+    it 'cancels the session' do
+      call
+
+      expect(payment_session.reload).to be_canceled
+    end
+
+    it 'reports the return once, naming the session and why' do
+      call
+
+      expect(Rails.error).to have_received(:report).once.with(
+        an_instance_of(described_class::PaymentReturned),
+        hash_including(handled: true, severity: :warning, source: 'spree.payments.return',
+                       context: hash_including(payment_session_id: payment_session.id, payment_id: payment.id,
+                                               reason: 'its cart cannot be completed (validation_failed)'))
+      )
+    end
+
+    it 'asks for nothing twice when run again' do
+      call
+
+      expect(call).to be_success
+      expect(payment.refunds.count).to eq(1)
+      expect(Rails.error).to have_received(:report).once
+    end
+
+    # Adyen confirms refunds by webhook; the buyer must not wait for it.
+    context 'when the provider confirms the refund later' do
+      before { payment_method.update!(preferred_requested_mode: true) }
+
+      it 'stops counting the payment while the refund is requested' do
+        call
+
+        expect(payment.refunds.sole).to be_requested
+        expect(payment.reload.status).to eq('invalid')
+        expect(cart.reload).not_to be_completion_claimed
+      end
+    end
+
+    context 'when the provider refuses the refund' do
+      before do
+        allow_any_instance_of(Spree::Gateway::Bogus).to receive(:credit).and_raise(Spree::Core::GatewayError, 'Refund declined')
+      end
+
+      it 'fails and leaves the payment counting and the session open for a retry' do
+        result = call
+
+        expect(result).to be_failure
+        expect(result.error.to_s).to include('Refund declined')
+        expect(payment.reload).to be_completed
+        expect(payment_session.reload).to be_completed
+      end
+    end
+  end
+
+  context 'when the payment is only authorised' do
+    let!(:payment) do
+      payment_session.settle_payment!(captured: false)
+      payment_session.complete
+      payment_session.own_payment
+    end
+
+    it 'voids it and unlocks the cart' do
+      expect(call).to be_success
+
+      expect(payment.reload).to be_void
+      expect(payment.refunds).to be_empty
+      expect(cart.reload).not_to be_completion_claimed
+      expect(payment_session.reload).to be_canceled
+    end
+
+    # The cart stays locked until the provider confirms the void.
+    context 'when the provider confirms the void later' do
+      before { payment_method.update!(preferred_requested_mode: true) }
+
+      it 'waits on the void and asks for it once' do
+        call
+        expect(payment.reload).to be_requested
+        expect(payment.requested_action).to eq('void')
+
+        expect(call).to be_success
+        expect(Rails.error).to have_received(:report).once
+      end
+    end
+  end
+
+  context 'when a capture of the payment is still waiting on its provider' do
+    let!(:payment) do
+      payment_session.settle_payment!(captured: false)
+      payment = payment_session.own_payment
+      payment.update_column(:status, 'requested')
+      payment.capture_events.create!(amount: payment.amount, status: 'requested')
+      payment
+    end
+
+    it 'fails without asking for the money, so a retry can return it once captured' do
+      result = call
+
+      expect(result).to be_failure
+      expect(result.error.to_s).to eq(I18n.t('spree.payment_requested_awaiting_provider'))
+      expect(payment.reload.refunds).to be_empty
+      expect(payment).to be_requested
+    end
+  end
+
+  context 'when no payment was recorded for the session' do
+    it 'cancels the session' do
+      payment_session.update_column(:status, 'processing')
+
+      expect(call).to be_success
+      expect(payment_session.reload).to be_canceled
+      expect(Rails.error).not_to have_received(:report)
+    end
+  end
+
+  context 'when the payment belongs to a placed order' do
+    let(:order) { create(:completed_order_with_totals, store: store) }
+    let(:payment_session) { create(:bogus_payment_session, order: order, payment_method: payment_method, amount: order.total) }
+    let!(:paid) { create(:payment, order: order, amount: order.total, status: 'completed') }
+    let!(:payment) do
+      payment_session.settle_payment!(captured: true)
+      payment_session.own_payment
+    end
+
+    before { order.recalculate_totals! }
+
+    it 'keeps the payment listed with its refund, while the order reads paid' do
+      expect(payment).to be_unapplied
+
+      call
+
+      expect(order.payments.reload).to include(payment)
+      expect(payment.reload.status).to eq('invalid')
+      expect(payment.refunds.sole.amount).to eq(payment.amount)
+      expect(order.reload.payment_total).to eq(order.total)
+      expect(order.payment_status).to eq('paid')
+    end
+  end
+end

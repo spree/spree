@@ -96,8 +96,12 @@ module Spree
       ) do |new_payment|
         new_payment.amount = amount
         new_payment.skip_source_requirement = true
+        new_payment.skip_amount_limit = true
         new_payment.source = payment_source_for_settlement
         apply_settlement_metadata(new_payment, metadata)
+        # More than the owner still owes, such as a second session paid after
+        # the order was placed: recorded, then returned.
+        new_payment.metadata = new_payment.metadata.to_h.merge(Spree::Payment::UNAPPLIED => true) if new_payment.amount > amount_still_owed
       end
 
       skip_source_requirement(created)
@@ -191,15 +195,28 @@ module Spree
           # settlement could have completed it), but reload would discard
           # in-memory state like skip_source_requirement.
           # A requested payment waits on its provider's answer to a capture or
-          # void, so a redelivered authorization must not move it.
-          already_settled = settled_payment.status.in?(Spree::Payment::SETTLED_OR_WAITING_STATUSES) ||
-                            Spree::Payment.exists?(id: settled_payment.id, status: Spree::Payment::SETTLED_OR_WAITING_STATUSES)
+          # void, so a redelivered authorization must not move it, and one
+          # voided or returned is never confirmed again.
+          left_alone = Spree::Payment::SETTLED_OR_WAITING_STATUSES + %w[void invalid]
+          already_settled = settled_payment.status.in?(left_alone) ||
+                            Spree::Payment.exists?(id: settled_payment.id, status: left_alone)
 
           settled_payment.confirm!(captured: captured, capture_reference: capture_reference_for_settlement(settled_payment)) unless already_settled
         end
 
         settled_payment
       end
+    end
+
+    # Cancels a session whose payment Spree returned, from any status but
+    # expired, so its cart is free for a new one.
+    #
+    # @return [Boolean] false when it was already canceled or expired
+    def cancel_returned
+      return false unless transition_to('canceled', from: %w[pending processing completed failed])
+
+      publish_canceled_event
+      true
     end
 
     # @return [Spree::Cart, Spree::Order, nil]
@@ -233,6 +250,13 @@ module Spree
     end
 
     private
+
+    # The owner's total less every live payment already against it,
+    # authorised or captured, and what has been refunded from them.
+    def amount_still_owed
+      live = owner.payments.valid
+      owner.total - live.sum(:amount) + Spree::Refund.completed_or_unset.where(payment_id: live.select(:id)).sum(:amount)
+    end
 
     # Only for payments with no Spree-side source — a gateway that does record
     # one (Stripe's card sources) leaves it untouched.

@@ -72,6 +72,28 @@ RSpec.describe Spree::PaymentSession, type: :model do
       end
     end
 
+    describe '#cancel_returned' do
+      it 'cancels a completed session whose payment was returned' do
+        payment_session.complete
+
+        expect(payment_session.cancel_returned).to be true
+        expect(payment_session.reload.status).to eq('canceled')
+      end
+
+      it 'publishes payment_session.canceled' do
+        expect(payment_session).to receive(:publish_event).with('payment_session.canceled')
+
+        payment_session.cancel_returned
+      end
+
+      it 'leaves an expired session as it is' do
+        payment_session.expire
+
+        expect(payment_session.cancel_returned).to be false
+        expect(payment_session.reload.status).to eq('expired')
+      end
+    end
+
     describe '#expire' do
       it 'transitions from pending to expired' do
         expect(payment_session.expire).to be true
@@ -178,6 +200,22 @@ RSpec.describe Spree::PaymentSession, type: :model do
 
         expect(payment.reload).to be_requested
         expect(payment.capture_events).to be_empty
+      end
+    end
+
+    # A report delivered again after Spree returned the payment must not
+    # count its money again.
+    %w[invalid void].each do |status|
+      context "when the payment is #{status}" do
+        it 'leaves it alone' do
+          payment = payment_session.settle_payment!(captured: false)
+          payment.update_column(:status, status)
+
+          payment_session.settle_payment!(captured: true)
+
+          expect(payment.reload.status).to eq(status)
+          expect(payment.capture_events).to be_empty
+        end
       end
     end
 
@@ -345,6 +383,44 @@ RSpec.describe Spree::PaymentSession, type: :model do
 
       expect(payment_session.payment).to be_present
       expect(payment_session.find_or_create_payment!.id).to eq(payment_session.payment.id)
+    end
+
+    context 'when the owner owes less than the session took' do
+      # The gateway already took the money, so it has to be on record to be
+      # returned.
+      it 'records the payment anyway and marks it unapplied' do
+        create(:payment, order: order, amount: 30, status: 'completed')
+
+        payment = payment_session.find_or_create_payment!
+
+        expect(payment).to be_persisted
+        expect(payment.amount).to eq(50)
+        expect(payment).to be_unapplied
+      end
+
+      # A manually captured order is paid by an authorisation alone.
+      it 'counts an authorised payment as paying the owner' do
+        create(:payment, order: order, amount: 50, status: 'pending')
+
+        expect(payment_session.find_or_create_payment!).to be_unapplied
+      end
+
+      it 'counts what was refunded from another payment as still owed' do
+        paid = create(:payment, order: order, amount: 50, status: 'completed')
+        create(:refund, payment: paid, amount: 50)
+
+        expect(payment_session.find_or_create_payment!).not_to be_unapplied
+      end
+
+      it 'does not count a failed or void payment' do
+        create(:payment, order: order, amount: 50, status: 'void')
+
+        expect(payment_session.find_or_create_payment!).not_to be_unapplied
+      end
+    end
+
+    it 'does not mark a payment the owner still owes' do
+      expect(payment_session.find_or_create_payment!).not_to be_unapplied
     end
 
     it 'handles RecordNotUnique by returning the payment a concurrent request created' do

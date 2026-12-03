@@ -288,6 +288,7 @@ module Spree
         payments_handle_webhook_workflow: 'Spree::Payments::HandleWebhook',
         payments_handle_modification_webhook_workflow: 'Spree::Payments::HandleModificationWebhook',
         payment_session_complete_workflow: 'Spree::PaymentSessions::Complete',
+        payment_session_return_payment_workflow: 'Spree::PaymentSessions::ReturnPayment',
         email_template_save_draft_workflow: 'Spree::EmailTemplates::SaveDraft',
         email_template_publish_workflow: 'Spree::EmailTemplates::Publish',
         email_template_revert_workflow: 'Spree::EmailTemplates::Revert',

@@ -65,4 +65,29 @@ RSpec.describe Spree::PaymentSessions::Complete do
       expect(seen).to eq('completed')
     end
   end
+
+  # James's double charge, settled by the buyer's own tab: the order was
+  # already paid through another session.
+  context 'when the session paid more than its owner still owes' do
+    before do
+      allow(Rails.error).to receive(:report)
+      create(:payment, order: order, amount: 50, status: 'completed')
+      allow(payment_session).to receive(:payment_method).and_return(payment_method)
+      allow(payment_method).to receive(:complete_payment_session) do |payment_session:, **|
+        payment_session.settle_payment!(captured: true)
+        payment_session.complete
+      end
+    end
+
+    it 'returns the payment and tells the buyer to pay again' do
+      result = described_class.call(payment_session: payment_session)
+
+      expect(result).to be_failure
+      expect(result.error.to_s).to eq(I18n.t('spree.payment_returned'))
+      returned = payment_session.own_payment
+      expect(returned.status).to eq('invalid')
+      expect(returned.refunds.sole.amount).to eq(50)
+      expect(payment_session.reload.status).to eq('canceled')
+    end
+  end
 end

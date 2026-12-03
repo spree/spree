@@ -35,6 +35,9 @@ module Spree
     # A payment settlement must leave alone: captured, or waiting on its
     # provider's answer to a capture or void.
     SETTLED_OR_WAITING_STATUSES = %w[completed requested].freeze
+    # Metadata key on a session payment Spree does not keep: its money goes
+    # back to the buyer (see Spree::PaymentSessions::ReturnPayment).
+    UNAPPLIED = 'spree_unapplied'.freeze
 
     with_options inverse_of: :payments do
       belongs_to :order, class_name: 'Spree::Order', touch: true, optional: true
@@ -82,11 +85,14 @@ module Spree
 
     attr_accessor :source_attributes, :request_env, :capture_on_dispatch
     attribute :skip_source_requirement, :boolean, default: false
+    # Set when recording money a gateway already took: it is recorded even
+    # beyond what the owner still owes, so that it can be returned.
+    attribute :skip_amount_limit, :boolean, default: false
 
     after_initialize :build_source
 
     validates :amount, numericality: true
-    validate :amount_must_be_less_than_or_equal_to_max_amount, if: -> { new_record? || amount_changed? }
+    validate :amount_must_be_less_than_or_equal_to_max_amount, if: -> { !skip_amount_limit && (new_record? || amount_changed?) }
 
     delegate :store_credit?, to: :payment_method, allow_nil: true
     delegate :name,          to: :payment_method, allow_nil: true, prefix: true
@@ -624,6 +630,20 @@ module Spree
     # @return [Spree::Cart, Spree::Order, Spree::OrderGroup, nil]
     def owner
       order || cart || order_group
+    end
+
+    # Whether Spree returns this payment's money instead of keeping it.
+    #
+    # @return [Boolean]
+    def unapplied?
+      metadata.to_h.key?(UNAPPLIED)
+    end
+
+    # @return [void]
+    def mark_unapplied!
+      return if unapplied?
+
+      update_columns(metadata: metadata.to_h.merge(UNAPPLIED => true), updated_at: Time.current)
     end
 
     # @return [Boolean] whether this payment covers several orders placed in one
