@@ -10,11 +10,11 @@ RSpec.describe 'Store MCP endpoint', type: :request do
   let!(:product) { create(:product, store: store, status: 'active', name: 'Linen Shirt', cost_price: 7) }
   let!(:draft_product) { create(:product, store: store, status: 'draft', name: 'Linen Draft') }
 
-  def post_rpc(method, params = nil, headers: key_headers)
+  def post_rpc(method, params = nil, headers: key_headers, path: '/api/v3/store/mcp')
     message = { jsonrpc: '2.0', id: 1, method: method }
     message[:params] = params if params
 
-    post '/api/v3/store/mcp', params: message.to_json, headers: { 'CONTENT_TYPE' => 'application/json' }.merge(headers)
+    post path, params: message.to_json, headers: { 'CONTENT_TYPE' => 'application/json' }.merge(headers)
     response.parsed_body
   end
 
@@ -30,6 +30,14 @@ RSpec.describe 'Store MCP endpoint', type: :request do
       expect(result.dig('serverInfo', 'name')).to eq('spree-store')
       expect(result['instructions']).to include('search_products')
     end
+  end
+
+  it 'answers a notification with 202 and no body, as the transport requires' do
+    post '/api/v3/store/mcp', params: { jsonrpc: '2.0', method: 'notifications/initialized' }.to_json,
+                              headers: key_headers.merge('CONTENT_TYPE' => 'application/json')
+
+    expect(response).to have_http_status(:accepted)
+    expect(response.body).to be_empty
   end
 
   describe 'tools/list' do
@@ -349,6 +357,161 @@ RSpec.describe 'Store MCP endpoint', type: :request do
 
         expect(response).to have_http_status(:unauthorized)
         expect(body.dig('error', 'code')).to eq('invalid_token')
+      end
+    end
+  end
+
+  # A chat app's custom connector is given a URL and nothing else, so the key
+  # can be its last segment.
+  describe 'with the publishable key in the URL' do
+    let(:url) { "/api/v3/store/mcp/#{api_key.token}" }
+    # What a Streamable HTTP client sends besides the body.
+    let(:connector_headers) { { 'Accept' => 'application/json, text/event-stream' } }
+
+    def rpc_at_url(method, params = nil, headers: connector_headers, path: url)
+      post_rpc(method, params, headers: headers, path: path)
+    end
+
+    it 'serves a connector from initialize to a tool call' do
+      init = rpc_at_url('initialize', { protocolVersion: '2025-06-18', capabilities: {},
+                                        clientInfo: { name: 'connector', version: '1' } })
+      expect(init.dig('result', 'serverInfo', 'name')).to eq('spree-store')
+
+      post url, params: { jsonrpc: '2.0', method: 'notifications/initialized' }.to_json,
+                headers: connector_headers.merge('CONTENT_TYPE' => 'application/json', 'MCP-Protocol-Version' => '2025-06-18')
+      expect(response).to have_http_status(:accepted)
+
+      tools = rpc_at_url('tools/list').dig('result', 'tools').pluck('name')
+      expect(tools).to include('search_products')
+
+      result = rpc_at_url('tools/call', { name: 'search_products', arguments: { query: 'Linen' } })['result']
+      expect(result['isError']).to be(false)
+      expect(result.dig('structuredContent', 'records').pluck('id')).to eq([product.prefixed_id])
+    end
+
+    it 'forwards the key to the dispatched Store API call in its header' do
+      dispatched = []
+      allow(Rails.application).to receive(:call).and_wrap_original do |original, env|
+        dispatched << env.dup if env['PATH_INFO'] == '/api/v3/store/store'
+        original.call(env)
+      end
+
+      rpc_at_url('tools/call', { name: 'get_store', arguments: {} })
+
+      expect(dispatched.size).to eq(1)
+      expect(dispatched.first['HTTP_X_SPREE_API_KEY']).to eq(api_key.token)
+    end
+
+    it 'counts the request and each dispatched call against the key, as the header does' do
+      buckets = []
+      allow_any_instance_of(Spree::Api::V3::BaseController).to(
+        receive(:rate_limit_bucket).and_wrap_original { |original| original.call.tap { |bucket| buckets << bucket } }
+      )
+
+      rpc_at_url('tools/call', { name: 'get_store', arguments: {} })
+
+      expect(buckets.size).to be > 1
+      expect(buckets.uniq).to eq(["#{api_key.token}:127.0.0.1"])
+    end
+
+    it 'answers for the store whose key it is' do
+      other_key = create(:api_key, :publishable, store: create(:store))
+
+      body = rpc_at_url('tools/call', { name: 'get_product', arguments: { id: product.slug } },
+                        path: "/api/v3/store/mcp/#{other_key.token}")
+
+      expect(body.dig('result', 'isError')).to be(true)
+    end
+
+    it 'answers for the channel a key is bound to' do
+      channel = create(:channel, store: store, code: 'wholesale')
+      bound_key = create(:api_key, :publishable, store: store, channel: channel)
+
+      body = rpc_at_url('tools/call', { name: 'get_product', arguments: { id: product.slug } },
+                        path: "/api/v3/store/mcp/#{bound_key.token}")
+
+      expect(body.dig('result', 'isError')).to be(true)
+    end
+
+    describe 'a key that does not authenticate' do
+      def refusal_for(token)
+        rpc_at_url('tools/list', path: "/api/v3/store/mcp/#{token}")
+        expect(response).to have_http_status(:unauthorized)
+        expect(response.body).not_to include(token)
+        response.parsed_body['error']
+      end
+
+      it 'names an unknown publishable key' do
+        error = refusal_for('pk_unknown123')
+
+        expect(error).to include('code' => 'invalid_token')
+        expect(error['message']).to include('unknown or revoked')
+      end
+
+      it 'names a revoked one' do
+        token = api_key.token
+        api_key.update!(revoked_at: Time.current)
+
+        expect(refusal_for(token)['message']).to include('unknown or revoked')
+      end
+
+      it 'names a secret key and says to revoke it' do
+        secret = create(:api_key, :secret, store: store, scopes: ['read_all'])
+
+        error = refusal_for(secret.plaintext_token)
+
+        expect(error).to include('code' => 'invalid_token')
+        expect(error['message']).to include('secret API key', 'revoke')
+      end
+
+      it 'names anything else' do
+        expect(refusal_for('not-a-key')['message']).to include('publishable API key (pk_...)')
+      end
+    end
+
+    it 'is not read from the query string or the body' do
+      post_rpc('tools/list', headers: {}, path: "/api/v3/store/mcp?publishable_key=#{api_key.token}")
+      expect(response).to have_http_status(:unauthorized)
+
+      post '/api/v3/store/mcp', params: { jsonrpc: '2.0', id: 1, method: 'tools/list', publishable_key: api_key.token }.to_json,
+                                headers: { 'CONTENT_TYPE' => 'application/json' }
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    # The header is the documented way, so it decides when both are sent.
+    describe 'beside the header' do
+      it 'yields to a header that authenticates' do
+        rpc_at_url('tools/list', headers: key_headers, path: '/api/v3/store/mcp/not-a-key')
+
+        expect(response).to have_http_status(:ok)
+      end
+
+      it 'does not rescue a header that does not' do
+        rpc_at_url('tools/list', headers: { 'X-Spree-Api-Key' => 'pk_unknown' })
+
+        expect(response).to have_http_status(:unauthorized)
+      end
+    end
+
+    it 'still refuses an Authorization header' do
+      body = rpc_at_url('tools/list', headers: { 'Authorization' => 'Bearer something' })
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(body.dig('error', 'message')).to include('end of its URL')
+    end
+  end
+
+  # No server-to-client stream and no session to end: the transport answers
+  # both with 405, at either address.
+  describe 'GET and DELETE' do
+    %w[/api/v3/store/mcp /api/v3/store/mcp/pk_anything].each do |path|
+      it "answers 405 at #{path}" do
+        get path, headers: { 'Accept' => 'text/event-stream' }
+        expect(response).to have_http_status(:method_not_allowed)
+        expect(response.headers['Allow']).to eq('POST')
+
+        delete path
+        expect(response).to have_http_status(:method_not_allowed)
       end
     end
   end

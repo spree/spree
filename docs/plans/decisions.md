@@ -1,3 +1,15 @@
+## 2026-12-03: The store MCP server takes the publishable key in its URL too
+
+**Context:** A chat app's custom connector (claude.ai, Claude Desktop, ChatGPT) is set up with a URL and, optionally, OAuth. Claude's connectors send only header names Anthropic has approved, so such a client may have no way to send `X-Spree-Api-Key`, and could not reach `POST /api/v3/store/mcp` for a guest shopper. `6.1-store-mcp-server.md` left this open.
+
+**Decision:** The store MCP endpoint also answers at `/api/v3/store/mcp/pk_…`, taking the publishable key from the last path segment. Only this endpoint, only the path, and only when no header is sent: the header stays the documented way and wins when both are present. The rest of the Store API takes keys only in the header. The key is read through the controller's `extract_api_key`, so authentication, the store, the channel and the rate limit treat it as the header; dispatched tool calls carry it in the header. A secret, unknown or revoked key in the URL is refused with `401 invalid_token` and a message that names the mistake without repeating the key. `GET` and `DELETE` at either address answer `405`, and a notification `202`, as the Streamable HTTP transport requires.
+
+Rejected: a query parameter, which a client given one URL may drop or rewrite. Also rejected: a guest OAuth flow with no person behind it, which would wrap a public key in ceremony.
+
+**Consequences:** The key appears wherever the URL is recorded, including the Rails request log line. The logged parameters hide it wherever the app keeps Rails' default `:_key` filter, as a new Spree app does. That is harmless for a public key and exposes a secret key pasted there, which the refusal tells the merchant to revoke. Turning the endpoint off now means answering both addresses.
+
+**Plans amended:** `6.1-store-mcp-server.md` (Key Decisions, Open Questions).
+
 ## 2026-12-03: A provider can refuse a payment it settled, and veto its capture
 
 **Context:** Adyen settles a session it has only received (`Received` / `Pending`) as a pending payment, which the dashboard showed as authorized and offered to capture. Adyen can refuse that payment days later, and nothing in core could fail a settled payment: the `:failed` session outcome only fails the session. The capture workflow never asked the payment method's `can_capture?`, so a capture through the API reached the provider anyway (V-3819 QA).

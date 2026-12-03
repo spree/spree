@@ -15,6 +15,11 @@ module Spree
         # exactly as it does everywhere else. The key is public, which is why
         # the endpoint only reads.
         #
+        # A client that can send only a URL puts the key at the end of it,
+        # `/api/v3/store/mcp/pk_...`. That key is read in place of the header,
+        # so authentication, the store, the channel and the rate limit treat
+        # the request as they would one with the header.
+        #
         # See docs/plans/6.1-store-mcp-server.md.
         class McpController < Spree::Api::V3::Store::BaseController
           # Runs ahead of the key check, so a bearer token is refused with a
@@ -32,10 +37,41 @@ module Spree
             return refuse_batch if body.lstrip.start_with?('[')
 
             server = Spree::Mcp::Server.for(agent_context, registry: Spree.store_agent_tools)
-            render json: server.handle_json(body), content_type: 'application/json'
+            answer = server.handle_json(body)
+            # A notification has no answer, and the transport says so with 202.
+            return head :accepted if answer.nil?
+
+            render json: answer, content_type: 'application/json'
           end
 
           private
+
+          # The header wins when both are sent: it is the documented way, and
+          # the URL form exists only for clients that cannot send one. Only
+          # the path is read, never the query string or the body.
+          def extract_api_key
+            super || url_api_key
+          end
+
+          def url_api_key
+            request.path_parameters[:publishable_key].presence
+          end
+
+          # A refused key from the URL is described as one: the generic hints
+          # point at the header. The key itself is never repeated.
+          def publishable_key_hint
+            return super if request.headers['X-Spree-Api-Key'].present? || url_api_key.nil?
+
+            if key_of_type?(url_api_key, 'secret')
+              'This URL ends in a secret API key (sk_...). The store MCP server takes a publishable key (pk_...). ' \
+                'A secret key in a URL is exposed to everything that records the URL, so revoke it in the dashboard ' \
+                'and create a new one.'
+            elsif key_of_type?(url_api_key, 'publishable')
+              'The publishable key at the end of this URL is unknown or revoked. Copy a current one from the dashboard.'
+            else
+              'The last part of this URL must be the store\'s publishable API key (pk_...).'
+            end
+          end
 
           # One HTTP request is one unit of the rate limit, and a batch would
           # make it carry any number of messages: a few hundred tools/list
@@ -54,9 +90,12 @@ module Spree
           end
 
           # A dispatched call carries the publishable key and nothing that
-          # names a person, so every tool reads as a guest would.
+          # names a person, so every tool reads as a guest would. The key is
+          # the one that authenticated, so a key from the URL travels in the
+          # header the Store API reads.
           def agent_context
-            forwarded = request.env.slice('HTTP_X_SPREE_API_KEY', 'HTTP_HOST', 'HTTP_X_SPREE_CHANNEL')
+            forwarded = request.env.slice('HTTP_HOST', 'HTTP_X_SPREE_CHANNEL')
+            forwarded['HTTP_X_SPREE_API_KEY'] = current_api_key.token
             Spree::AgentTools::Context.new(
               store: current_store,
               api_key: current_api_key,
@@ -72,7 +111,8 @@ module Spree
 
             render_error(
               code: ERROR_CODES[:invalid_token],
-              message: 'This endpoint takes only a publishable API key (pk_...) in the X-Spree-Api-Key header. ' \
+              message: 'This endpoint takes only a publishable API key (pk_...), in the X-Spree-Api-Key header ' \
+                       'or at the end of its URL. ' \
                        'Signing in is not supported here yet, so remove the Authorization header. ' \
                        'The store back office has its own MCP endpoint at /api/v3/admin/mcp.',
               status: :unauthorized
