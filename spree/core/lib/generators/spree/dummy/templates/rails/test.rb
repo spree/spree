@@ -113,36 +113,42 @@ Rails.application.configure do
     # record at a time by design — a `dependent: :destroy` cascade, a number
     # or uniqueness probe per created row — so statements issued under a
     # save or destroy are not reported.
+    #
+    # Ruby 3.4 prints a frame as `in 'Spree::Thing#method'`; Ruby 3.3 prints
+    # "in `method'" with no receiver. Each entry accepts both.
+    write_frame = lambda do |file, *methods|
+      %r{#{Regexp.escape(file)}:\d+:in (?:'[^']*#|`(?:[^'`]* )?)#{Regexp.union(methods)}'}
+    end
     Prosopite.allow_stack_paths = [
-      %r{active_record/persistence\.rb:\d+:in '[^']*#(save|save!|destroy|destroy!|touch)'},
+      write_frame.call('active_record/persistence.rb', 'save', 'save!', 'destroy', 'destroy!', 'touch'),
       # A touch is a write too, and Spree overrides `touch` in its own
       # concern, so the frame is Spree's rather than Active Record's.
-      %r{active_record/timestamp\.rb:\d+:in '[^']*#touch'},
-      %r{/spree/publishable\.rb:\d+:in '[^']*#touch'},
-      %r{/paranoia\.rb:\d+:in '[^']*destroy'},
+      write_frame.call('active_record/timestamp.rb', 'touch'),
+      write_frame.call('/spree/publishable.rb', 'touch'),
+      %r{/paranoia\.rb:\d+:in [`'][^'`]*destroy'},
       # Validations run before the persistence frame starts, so a uniqueness
       # or ladder probe on the row being saved needs its own entry.
-      %r{active_record/validations\.rb:\d+:in '[^']*#(save|save!)'},
+      write_frame.call('active_record/validations.rb', 'save', 'save!'),
       # after_commit callbacks are the same per-record write work, deferred
       # until the transaction that wrote the rows ends.
-      %r{active_record/transactions\.rb:\d+:in '[^']*#committed!'},
+      write_frame.call('active_record/transactions.rb', 'committed!'),
       # Locking a row re-reads it, once per row the caller is about to write.
-      %r{active_record/locking/pessimistic\.rb:\d+:in '[^']*#lock!'},
+      write_frame.call('active_record/locking/pessimistic.rb', 'lock!'),
       # A product payload writes each nested variant and media row through its
       # own workflow — SKU probe, option lookup, blob resolution — once per row.
-      %r{/spree/products/nested_attributes\.rb:\d+:in '[^']*#(write_variant|apply_media)'},
+      write_frame.call('/spree/products/nested_attributes.rb', 'write_variant', 'apply_media'),
       # A settlement is swept per currency, and each sweep writes its own payout.
-      %r{/spree/seller_payouts/sweep\.rb:\d+:in '[^']*#collect_transfers'},
+      write_frame.call('/spree/seller_payouts/sweep.rb', 'collect_transfers'),
       # A split checkout re-sums and then places each seller's order it just
       # wrote, one workflow run per order.
-      %r{/spree/carts/split_by_seller\.rb:\d+:in '[^']*#resum_totals'},
-      %r{/spree/orders/complete\.rb:\d+:in '[^']*#place_sibling'},
+      write_frame.call('/spree/carts/split_by_seller.rb', 'resum_totals'),
+      write_frame.call('/spree/orders/complete.rb', 'place_sibling'),
       # Each requested line is priced, stock-checked, saved and taxed as it
       # is written.
-      %r{/spree/carts/upsert_items\.rb:\d+:in '[^']*#apply_item'},
+      write_frame.call('/spree/carts/upsert_items.rb', 'apply_item'),
       # An import writes each row on its own, inside the request when the
       # import is set to run inline.
-      %r{/spree/import_row\.rb:\d+:in '[^']*#process!'}
+      write_frame.call('/spree/import_row.rb', 'process!')
     ]
 
     # A purchase's billing and shipping addresses, and a transfer's two
