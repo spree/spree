@@ -290,6 +290,8 @@ spree generate subscriber OmsOrderSync order.placed              # runs spree:su
 spree generate migration AddPositionToSpreeBrands position:integer  # Rails built-in, forwarded as-is
 ```
 
+A model's prefixed IDs start with its name in lowercase without underscores (`SizeGuide` → `sizeguide_…`). Pass `--id-prefix=sg` for a shorter one; a prefix is lowercase letters only. Boolean columns default to `false`; set another default in braces, as `active:boolean{true}`.
+
 `spree:api_resource` scaffolds the full v3 surface: model, migration, Store + Admin controllers and serializers, factory, controller specs, routes, and the `read_<resources>` / `write_<resources>` permissions that let staff roles and secret API keys reach the Admin API.
 
 The command prints a short summary instead of the generator's full output: the files it created, changed or skipped, anything the generator says on its own, and what to run next. File paths are relative to the directory you ran the command from, so from a project root they start with `server/`. The `spree test` paths are relative to the app, because that command runs inside the container.

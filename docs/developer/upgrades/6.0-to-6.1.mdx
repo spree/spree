@@ -117,3 +117,7 @@ A request for a renamed collection or category by its old permalink now returns 
 `sale` and `price` collection rules compare prices in the currency named by their `preferences.currency`, or the store's default currency when it is empty. Existing rules name none, so they keep using the default currency.
 
 A `sale` rule no longer needs a `value` and takes `is_equal_to` (on sale) or `is_not_equal_to` (not on sale). `contains` and `does_not_contain`, which 6.0 also accepted, are saved as those two.
+
+### Prefixed ID prefixes are lowercase letters only
+
+`has_prefix_id` now raises an `ArgumentError` at load time for a prefix with an underscore or a digit, such as `has_prefix_id :size_guide`. A prefixed ID is read up to its first underscore, so with an underscore the model's IDs could never be looked up, and with a digit they were not recognised when sent as a reference such as `size_guide_id`. Change the prefix to letters only (`has_prefix_id :sizeguide`). The model's IDs change with it, so update any that clients have stored.

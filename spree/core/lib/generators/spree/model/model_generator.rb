@@ -13,7 +13,7 @@ module Spree
 
     class_option :id_prefix,
                  type: :string,
-                 desc: 'Prefix for prefixed IDs (default: snake_cased class name, e.g. brand)'
+                 desc: 'Prefix for prefixed IDs, lowercase letters only (default: the class name in lowercase, e.g. sizeguide for SizeGuide)'
 
     class_option :paranoid,
                  type: :boolean,
@@ -44,13 +44,26 @@ module Spree
 
     desc 'Creates a new Spree model'
 
+    # Checked before any file is written, so a bad prefix leaves nothing behind.
+    def initialize(*args)
+      super
+      return if id_prefix.match?(Spree::PrefixedId::PREFIX_FORMAT)
+
+      raise Thor::Error, "--id-prefix must be lowercase letters only, with no underscores or digits (got #{id_prefix.inspect}), " \
+                         'because a prefixed ID is read up to its first underscore. Pick a short one such as --id-prefix=sg.'
+    end
+
+    # Rails has no syntax for a column default, so booleans take one in
+    # braces, like `decimal{10,2}`: `active:boolean{true}`.
+    BOOLEAN_WITH_DEFAULT = /\A(?<name>[^:]+):boolean\{(?<default>true|false)\}(?<index>:.*)?\z/
+
     def create_module_file
       return
     end
 
     no_tasks do
       def id_prefix
-        options[:id_prefix] || file_name
+        options[:id_prefix] || file_name.delete('^a-z')
       end
 
       def paranoid?
@@ -111,16 +124,27 @@ module Spree
         end
       end
 
+      # Booleans default to false, so a record created without one is valid.
       def column_default_for(attribute)
-        return nil unless attribute.attr_options.key?(:default)
+        return unless attribute.type == :boolean
 
-        value = attribute.attr_options[:default]
-        case value
-        when true, false, nil then value.inspect
-        when Numeric then value.to_s
-        else value.to_s.inspect
-        end
+        attribute.attr_options.fetch(:default, false).inspect
       end
+    end
+
+    private
+
+    def parse_attributes!
+      defaults = {}
+      self.attributes = (attributes || []).map do |definition|
+        match = definition.match(BOOLEAN_WITH_DEFAULT)
+        next definition unless match
+
+        defaults[match[:name]] = match[:default] == 'true'
+        "#{match[:name]}:boolean#{match[:index]}"
+      end
+      super
+      attributes.each { |attribute| attribute.attr_options[:default] = defaults[attribute.name] if defaults.key?(attribute.name) }
     end
   end
 end
