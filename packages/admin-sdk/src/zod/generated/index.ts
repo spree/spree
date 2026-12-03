@@ -6,6 +6,7 @@ export { AdminUserSchema, type AdminUser } from './AdminUser';
 export { AllowedOriginSchema, type AllowedOrigin } from './AllowedOrigin';
 export { ApiKeySchema, type ApiKey } from './ApiKey';
 export { AppliedPromotionSchema, type AppliedPromotion } from './AppliedPromotion';
+export { BrandSchema, type Brand } from './Brand';
 export { BulkProductResultSchema, type BulkProductResult } from './BulkProductResult';
 export { BulkPublicationResultSchema, type BulkPublicationResult } from './BulkPublicationResult';
 export { BulkStockLevelResultSchema, type BulkStockLevelResult } from './BulkStockLevelResult';

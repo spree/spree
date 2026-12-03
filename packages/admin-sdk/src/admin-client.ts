@@ -22,6 +22,8 @@ import type {
   AllowedOriginSort,
   ApiKeyFilters,
   ApiKeySort,
+  BrandFilters,
+  BrandSort,
   CatalogFilters,
   CatalogOrderMinimumFilters,
   CatalogOrderMinimumSort,
@@ -380,6 +382,8 @@ import type {
   AllowedOriginUpdateParams,
   ApiKeyCreateParams,
   ApiKeyUpdateParams,
+  BrandCreateParams,
+  BrandUpdateParams,
   BulkTagsParams,
   CatalogAssignParams,
   CatalogCreateParams,
@@ -615,6 +619,7 @@ import type {
   AdminUser,
   AllowedOrigin,
   ApiKey,
+  Brand,
   BulkProductResult,
   BulkPublicationResult,
   CalculatorType,
@@ -811,12 +816,12 @@ export class AdminClient {
    * import { createAdminClient } from '@spree/admin-sdk'
    * import type { PaginatedResponse } from '@spree/admin-sdk'
    *
-   * interface Brand { id: string; name: string; slug: string }
+   * interface Warranty { id: string; name: string; months: number }
    *
    * const client = createAdminClient({ baseUrl: 'https://api.shop.com', token: '...' })
    *
-   * const brands = await client.request<PaginatedResponse<Brand>>('GET', '/brands')
-   * const brand = await client.request<Brand>('GET', '/brands/brand_2X9aQf7kEw')
+   * const warranties = await client.request<PaginatedResponse<Warranty>>('GET', '/warranties')
+   * const warranty = await client.request<Warranty>('GET', '/warranties/warr_2X9aQf7kEw')
    * ```
    */
   readonly request: RequestFn
@@ -9071,6 +9076,71 @@ export class AdminClient {
         '/collection_rules/types',
         options,
       ),
+  }
+
+  // ============================================
+  // Brands
+  // ============================================
+
+  readonly brands = {
+    /**
+     * @example
+     * ```ts
+     * const { data: brands } = await client.brands.list({ search: 'Bosch' })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/brands/list-brands | API reference}
+     */
+    list: (
+      params?: ListParams<BrandFilters, BrandSort>,
+      options?: RequestOptions,
+    ): Promise<PaginatedResponse<Brand>> =>
+      this.request<PaginatedResponse<Brand>>('GET', '/brands', {
+        ...options,
+        params: params ? transformListParams(params) : undefined,
+      }),
+
+    /**
+     * @example
+     * ```ts
+     * const brand = await client.brands.get('brand_1234567890')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/brands/get-a-brand | API reference}
+     */
+    get: (id: string, params?: { expand?: string[] }, options?: RequestOptions): Promise<Brand> =>
+      this.request<Brand>('GET', `/brands/${id}`, {
+        ...options,
+        params: getParams(params),
+      }),
+
+    /**
+     * @example
+     * ```ts
+     * const brand = await client.brands.create({ name: 'Bosch' })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/brands/create-a-brand | API reference}
+     */
+    create: (params: BrandCreateParams, options?: RequestOptions): Promise<Brand> =>
+      this.request<Brand>('POST', '/brands', { ...options, body: params }),
+
+    /**
+     * @example
+     * ```ts
+     * const brand = await client.brands.update('brand_1234567890', { name: 'Robert Bosch' })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/brands/update-a-brand | API reference}
+     */
+    update: (id: string, params: BrandUpdateParams, options?: RequestOptions): Promise<Brand> =>
+      this.request<Brand>('PATCH', `/brands/${id}`, { ...options, body: params }),
+
+    /**
+     * @example
+     * ```ts
+     * await client.brands.delete('brand_1234567890')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/brands/delete-a-brand | API reference}
+     */
+    delete: (id: string, options?: RequestOptions): Promise<void> =>
+      this.request<void>('DELETE', `/brands/${id}`, options),
   }
 
   // ============================================

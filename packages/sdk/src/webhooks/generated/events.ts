@@ -1,5 +1,6 @@
 // This file is auto-generated from Spree's event catalog by `rake typelizer:generate`. Do not edit directly.
 import type {
+  Brand,
   Cart,
   CatalogProduct,
   Category,
@@ -73,6 +74,9 @@ export interface WebhookRecordReference {
  */
 export interface WebhookEventMap {
   'admin_user.password_reset': WebhookRecordReference
+  'brand.created': Brand
+  'brand.deleted': Brand
+  'brand.updated': Brand
   'cart.created': Cart
   'cart.deleted': Cart
   'cart.updated': Cart

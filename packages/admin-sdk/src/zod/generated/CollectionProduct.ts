@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { BrandSchema } from './Brand';
 import { CategorySchema } from './Category';
 import { ChannelSchema } from './Channel';
 import { CollectionSchema } from './Collection';
@@ -40,7 +41,9 @@ export const CollectionProductSchema = z.object({
   get price() { return PriceSchema.nullable(); },
   get original_price() { return PriceSchema.nullable(); },
   seller_id: z.string().nullable(),
+  brand_id: z.string().nullable(),
   seller: SellerSchema.optional(),
+  brand: BrandSchema.optional(),
   primary_media: MediaSchema.optional(),
   media: z.array(MediaSchema).optional(),
   get variants() { return z.array(VariantSchema).optional(); },

@@ -7,6 +7,10 @@ export type AddressFields = Filter.TextFilters<'address1' | 'address2' | 'city' 
   & Filter.IdFilters<'id'>
   & Filter.CodeFilters<'country_code', Filter.CountryCode>
 
+export type BrandFields = Filter.RangeFilters<'created_at' | 'updated_at'>
+  & Filter.IdFilters<'id'>
+  & Filter.TextFilters<'name' | 'slug'>
+
 export type CartFields = Filter.RangeFilters<'completed_at' | 'created_at' | 'updated_at'>
   & Filter.TextFilters<'email' | 'token'>
   & Filter.IdFilters<'id'>
@@ -82,8 +86,8 @@ export type PolicyFields = Filter.RangeFilters<'created_at' | 'updated_at'>
   & Filter.TextFilters<'name'>
 
 export type ProductFields = Filter.RangeFilters<'available_on' | 'created_at' | 'discontinue_on' | 'price' | 'updated_at'>
+  & Filter.IdFilters<'brand_id' | 'id' | 'seller_id'>
   & Filter.TextFilters<'description' | 'name' | 'slug'>
-  & Filter.IdFilters<'id' | 'seller_id'>
   & Filter.EnumFilters<'status', 'draft' | 'active' | 'archived' | 'proposed' | 'rejected'>
 
 export type ReturnFields = Filter.RangeFilters<'created_at' | 'updated_at'>
@@ -126,6 +130,29 @@ export type AddressFilters = AddressFields
   & AddressFilterExtensions
 
 export type AddressSort = Filter.SortKey<'address1' | 'address2' | 'city' | 'company' | 'country_code' | 'created_at' | 'first_name' | 'id' | 'last_name' | 'phone' | 'postal_code' | 'state_code' | 'updated_at' | (keyof AddressSortExtensions & string)>
+
+/**
+ * Filters your app adds to Brand lists. Generate them with `spree filters types`,
+ * or declare them by hand in a file that has an `export`:
+ *
+ *     export {}
+ *     declare module '@spree/sdk' {
+ *       interface BrandFilterExtensions { erp_id_eq?: string }
+ *     }
+ */
+export interface BrandFilterExtensions {}
+
+/** Sort fields your app adds to Brand lists, as keys: `{ erp_id: true }`. */
+export interface BrandSortExtensions {}
+
+export type BrandFilters = BrandFields
+  & {
+    search?: string
+  }
+  & Filter.OrFilters
+  & BrandFilterExtensions
+
+export type BrandSort = Filter.SortKey<'created_at' | 'id' | 'name' | 'slug' | 'updated_at' | (keyof BrandSortExtensions & string)>
 
 /**
  * Filters your app adds to Cart lists. Generate them with `spree filters types`,
@@ -478,7 +505,7 @@ export type ProductFilters = ProductFields
   & Filter.CustomFieldValueFilters
   & ProductFilterExtensions
 
-export type ProductSort = Filter.SortKey<'available_on' | 'best_selling' | 'created_at' | 'description' | 'discontinue_on' | 'id' | 'manual' | 'name' | 'price' | 'seller_id' | 'slug' | 'status' | 'updated_at' | (keyof ProductSortExtensions & string) | `cf_${string}`>
+export type ProductSort = Filter.SortKey<'available_on' | 'best_selling' | 'brand_id' | 'created_at' | 'description' | 'discontinue_on' | 'id' | 'manual' | 'name' | 'price' | 'seller_id' | 'slug' | 'status' | 'updated_at' | (keyof ProductSortExtensions & string) | `cf_${string}`>
 
 /**
  * Filters your app adds to Return lists. Generate them with `spree filters types`,

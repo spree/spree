@@ -2,6 +2,7 @@
 export { AccountSchema, type Account } from './Account';
 export { AddressSchema, type Address } from './Address';
 export { BalanceSchema, type Balance } from './Balance';
+export { BrandSchema, type Brand } from './Brand';
 export { BulkProductResultSchema, type BulkProductResult } from './BulkProductResult';
 export { CategorySchema, type Category } from './Category';
 export { ClaimSchema, type Claim } from './Claim';

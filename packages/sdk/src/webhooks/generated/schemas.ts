@@ -1,6 +1,7 @@
 // This file is auto-generated from Spree's event catalog by `rake typelizer:generate`. Do not edit directly.
 import { z } from 'zod'
 import {
+  BrandSchema,
   CartSchema,
   CatalogProductSchema,
   CategorySchema,
@@ -68,6 +69,9 @@ export const WebhookRecordReferenceSchema = z.object({
 
 type WebhookEventName =
   | 'admin_user.password_reset'
+  | 'brand.created'
+  | 'brand.deleted'
+  | 'brand.updated'
   | 'cart.created'
   | 'cart.deleted'
   | 'cart.updated'
@@ -358,6 +362,9 @@ type WebhookEventName =
 /** The Zod schema for each webhook event's `data`, for `constructWebhookEvent`'s `schemas` option. */
 export const webhookEventSchemas: Readonly<Record<WebhookEventName, z.ZodType>> = {
   'admin_user.password_reset': WebhookRecordReferenceSchema,
+  'brand.created': BrandSchema,
+  'brand.deleted': BrandSchema,
+  'brand.updated': BrandSchema,
   'cart.created': CartSchema,
   'cart.deleted': CartSchema,
   'cart.updated': CartSchema,

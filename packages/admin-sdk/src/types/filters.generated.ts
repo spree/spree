@@ -19,6 +19,10 @@ export type ApiKeyFields = Filter.RangeFilters<'created_at' | 'updated_at'>
   & Filter.IdFilters<'id'>
   & Filter.TextFilters<'name'>
 
+export type BrandFields = Filter.RangeFilters<'created_at' | 'updated_at'>
+  & Filter.IdFilters<'id'>
+  & Filter.TextFilters<'name' | 'slug'>
+
 export type CatalogFields = Filter.BooleanFilters<'active'>
   & Filter.RangeFilters<'created_at' | 'updated_at'>
   & Filter.IdFilters<'id'>
@@ -312,8 +316,8 @@ export type PriceListFields = Filter.IdFilters<'catalog_id' | 'id'>
   & Filter.EnumFilters<'status', 'draft' | 'active' | 'inactive' | 'scheduled'>
 
 export type ProductFields = Filter.RangeFilters<'available_on' | 'created_at' | 'discontinue_on' | 'price' | 'updated_at'>
+  & Filter.IdFilters<'brand_id' | 'id' | 'seller_id'>
   & Filter.TextFilters<'description' | 'name' | 'slug'>
-  & Filter.IdFilters<'id' | 'seller_id'>
   & Filter.EnumFilters<'status', 'draft' | 'active' | 'archived' | 'proposed' | 'rejected'>
 
 export type ProductCategoryFields = Filter.IdFilters<'category_id' | 'id' | 'product_id'>
@@ -592,6 +596,29 @@ export type ApiKeyFilters = ApiKeyFields
   & ApiKeyFilterExtensions
 
 export type ApiKeySort = Filter.SortKey<'created_at' | 'id' | 'name' | 'updated_at' | (keyof ApiKeySortExtensions & string)>
+
+/**
+ * Filters your app adds to Brand lists. Generate them with `spree filters types`,
+ * or declare them by hand in a file that has an `export`:
+ *
+ *     export {}
+ *     declare module '@spree/admin-sdk' {
+ *       interface BrandFilterExtensions { erp_id_eq?: string }
+ *     }
+ */
+export interface BrandFilterExtensions {}
+
+/** Sort fields your app adds to Brand lists, as keys: `{ erp_id: true }`. */
+export interface BrandSortExtensions {}
+
+export type BrandFilters = BrandFields
+  & {
+    search?: string
+  }
+  & Filter.OrFilters
+  & BrandFilterExtensions
+
+export type BrandSort = Filter.SortKey<'created_at' | 'id' | 'name' | 'slug' | 'updated_at' | (keyof BrandSortExtensions & string)>
 
 /**
  * Filters your app adds to Catalog lists. Generate them with `spree filters types`,
@@ -1923,7 +1950,7 @@ export type ProductFilters = ProductFields
   & Filter.OrFilters
   & ProductFilterExtensions
 
-export type ProductSort = Filter.SortKey<'available_on' | 'created_at' | 'description' | 'discontinue_on' | 'id' | 'name' | 'price' | 'seller_id' | 'slug' | 'status' | 'updated_at' | (keyof ProductSortExtensions & string)>
+export type ProductSort = Filter.SortKey<'available_on' | 'brand_id' | 'created_at' | 'description' | 'discontinue_on' | 'id' | 'name' | 'price' | 'seller_id' | 'slug' | 'status' | 'updated_at' | (keyof ProductSortExtensions & string)>
 
 export type ProductSearchFilters = ProductFields
   & Filter.Prefixed<'categories_', CategoryFields & Filter.Prefixed<'parent_', CategoryFields>>
@@ -1959,7 +1986,7 @@ export type ProductSearchFilters = ProductFields
   & Filter.CustomFieldValueFilters
   & ProductFilterExtensions
 
-export type ProductSearchSort = Filter.SortKey<'available_on' | 'best_selling' | 'created_at' | 'description' | 'discontinue_on' | 'id' | 'manual' | 'name' | 'price' | 'seller_id' | 'slug' | 'status' | 'updated_at' | (keyof ProductSortExtensions & string) | `cf_${string}`>
+export type ProductSearchSort = Filter.SortKey<'available_on' | 'best_selling' | 'brand_id' | 'created_at' | 'description' | 'discontinue_on' | 'id' | 'manual' | 'name' | 'price' | 'seller_id' | 'slug' | 'status' | 'updated_at' | (keyof ProductSortExtensions & string) | `cf_${string}`>
 
 /**
  * Filters your app adds to ProductType lists. Generate them with `spree filters types`,

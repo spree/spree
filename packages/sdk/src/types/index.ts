@@ -31,6 +31,7 @@ export type {
   AddressOwner,
   AppliedPromotion,
   Base,
+  Brand,
   Cart,
   Category,
   Channel,

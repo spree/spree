@@ -23,6 +23,11 @@ export type ProductCreateParams = {
    */
   delivery_profile_id?: string
   /**
+   * Who made the product (`brand_...`), one of the marketplace's brands as the Store API lists
+   * them. Null clears it.
+   */
+  brand_id?: string | null
+  /**
    * Which markets may see and buy the product: `all` (the default), `all_except` the markets in
    * `market_ids`, or `only` those markets. A product a market excludes is hidden there everywhere,
    * including its own URL.

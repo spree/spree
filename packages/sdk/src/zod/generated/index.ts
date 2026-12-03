@@ -3,6 +3,7 @@ export { AddressSchema, type Address } from './Address';
 export { AddressOwnerSchema, type AddressOwner } from './AddressOwner';
 export { AppliedPromotionSchema, type AppliedPromotion } from './AppliedPromotion';
 export { BaseSchema, type Base } from './Base';
+export { BrandSchema, type Brand } from './Brand';
 export { CartSchema, type Cart } from './Cart';
 export { CatalogProductSchema, type CatalogProduct } from './CatalogProduct';
 export { CategorySchema, type Category } from './Category';
