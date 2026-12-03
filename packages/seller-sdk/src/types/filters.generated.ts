@@ -89,6 +89,7 @@ export type PolicyFields = Filter.RangeFilters<'created_at' | 'updated_at'>
 export type ProductFields = Filter.RangeFilters<'available_on' | 'created_at' | 'discontinue_on' | 'price' | 'updated_at'>
   & Filter.IdFilters<'brand_id' | 'id' | 'seller_id'>
   & Filter.TextFilters<'description' | 'name' | 'slug'>
+  & Filter.BooleanFilters<'gift_card'>
   & Filter.EnumFilters<'status', 'draft' | 'active' | 'archived' | 'proposed' | 'rejected'>
 
 export type ProductTypeFields = Filter.RangeFilters<'created_at' | 'updated_at'>
@@ -519,7 +520,7 @@ export type ProductFilters = ProductFields
   & Filter.OrFilters
   & ProductFilterExtensions
 
-export type ProductSort = Filter.SortKey<'available_on' | 'brand_id' | 'created_at' | 'description' | 'discontinue_on' | 'id' | 'name' | 'price' | 'seller_id' | 'slug' | 'status' | 'updated_at' | (keyof ProductSortExtensions & string)>
+export type ProductSort = Filter.SortKey<'available_on' | 'brand_id' | 'created_at' | 'description' | 'discontinue_on' | 'gift_card' | 'id' | 'name' | 'price' | 'seller_id' | 'slug' | 'status' | 'updated_at' | (keyof ProductSortExtensions & string)>
 
 /**
  * Filters your app adds to ProductType lists. Generate them with `spree filters types`,

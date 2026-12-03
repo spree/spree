@@ -195,6 +195,15 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
         expect(json_response['data'].map { |p| p['id'] }).to eq([other_product.prefixed_id])
       end
 
+      it 'filters to gift card products' do
+        gift_card_product = create(:gift_card_product, store: store)
+
+        get :index, params: { q: { gift_card_eq: true } }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response['data'].pluck('id')).to eq([gift_card_product.prefixed_id])
+      end
+
       context 'filtering by channel via channels_id_in' do
         let(:pos_channel) { create(:channel, store: store, code: 'pos', name: 'POS') }
         let!(:pos_product) { create(:product, store: store) }
@@ -407,6 +416,16 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
 
         expect(response).to have_http_status(:ok)
         expect(json_response).to have_key('variants')
+      end
+
+      it 'says whether the product has sold only when asked' do
+        create(:line_item, product: product)
+
+        get :show, params: { id: product.prefixed_id }, as: :json
+        expect(json_response).not_to have_key('sold')
+
+        get :show, params: { id: product.prefixed_id, expand: 'sold' }, as: :json
+        expect(json_response['sold']).to be(true)
       end
     end
 
@@ -909,6 +928,24 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(product.reload.brand_id).to be_nil
+    end
+
+    it 'turns a product into a gift card' do
+      patch :update, params: { id: product.prefixed_id, gift_card: true }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response['gift_card']).to be(true)
+      expect(product.reload.gift_card).to be(true)
+      expect(product).not_to be_discountable
+    end
+
+    it "refuses to make a seller's product a gift card" do
+      seller_product = create(:product, store: store, seller: create(:seller, store: store))
+
+      patch :update, params: { id: seller_product.prefixed_id, gift_card: true }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(seller_product.reload.gift_card).to be(false)
     end
 
     # A store whose language writes a comma decimal (nl, de, fr) must still

@@ -1,6 +1,7 @@
 // This file is auto-generated from the request schemas in docs/api-reference by `pnpm generate:params`. Do not edit directly.
 
 import type { CustomFieldEntryParams } from './CustomFieldEntryParams'
+import type { GiftCardRecipientParams } from './GiftCardRecipientParams'
 
 export type AddLineItemParams = {
   variant_id: string
@@ -16,4 +17,10 @@ export type AddLineItemParams = {
    * the same values; otherwise it is a line of its own. A key the product does not take is refused.
    */
   custom_fields?: CustomFieldEntryParams[]
+  /**
+   * Who a gift card is for; only accepted when the variant is a gift card. Without it the card is
+   * emailed to the order email. Adding the same denomination for a different recipient creates a
+   * separate line.
+   */
+  recipient?: GiftCardRecipientParams
 }

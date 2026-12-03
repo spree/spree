@@ -30,13 +30,18 @@ module Spree
                    deleted_at: [:string, nullable: true],
                    metadata: 'Record<string, unknown>',
                    submission: ['ProductSubmission', nullable: true],
-                   collection_ids: [:string, multi: true, comment: 'Collections the product is hand-picked into; rule memberships are left out.']
+                   collection_ids: [:string, multi: true, comment: 'Collections the product is hand-picked into; rule memberships are left out.'],
+                   sold: [:boolean, optional: true, comment: 'Whether any order has bought the product. Sent only with `expand=sold`.']
 
           attributes :status,
                      :metadata, deleted_at: :iso8601,
                      created_at: :iso8601, updated_at: :iso8601
 
           prefixed_id_attributes :delivery_profile
+
+          # A query per product, so only on request: the product page uses it
+          # to lock the gift card switch once the product has sold.
+          attribute :sold, if: proc { expand?('sold') }, &:sold?
 
           attribute :market_availability, &:market_availability_mode
           attribute :market_ids, &:market_availability_prefixed_market_ids

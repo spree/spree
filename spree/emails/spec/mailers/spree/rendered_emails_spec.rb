@@ -36,6 +36,12 @@ describe 'rendered emails', type: :mailer do
     end
   end
 
+  let(:bought_gift_card) do
+    line_item = create(:line_item, order: order, product: create(:gift_card_product, store: store))
+    line_item.assign_gift_card_recipient(email: 'friend@example.com', name: payload, message: payload)
+    create(:gift_card, line_item: line_item, store: store, amount: 50)
+  end
+
   let(:emails) do
     {
       'order confirmation' => Spree::OrderMailer.confirm_email(order),
@@ -47,6 +53,7 @@ describe 'rendered emails', type: :mailer do
       'fulfillment' => Spree::FulfillmentMailer.fulfilled_email(create(:shipped_order, store: store).fulfillments.first),
       'delivery' => Spree::FulfillmentMailer.delivered_email(create(:shipped_order, store: store).fulfillments.first),
       'files ready' => Spree::DigitalAssetMailer.files_ready_email(order_with_downloads),
+      'gift card' => Spree::GiftCardMailer.issued_email(bought_gift_card),
       'refund' => Spree::ReturnMailer.refunded_email(create(:received_return, store: store)),
       'password reset' => Spree::CustomerMailer.password_reset_email(create(:user, first_name: payload), 'token', store),
       'data export' => Spree::CustomerMailer.data_export_email(create(:data_request, store: store)),
@@ -138,6 +145,18 @@ describe 'rendered emails', type: :mailer do
 
     expect(html).to include('Pickup counter', '&lt;b onclick=&quot;steal()&quot;&gt;Ask at the pickup desk&lt;/b&gt;')
     expect(html).not_to include(instructions, '{{', '{%', '<mj-')
+  end
+
+  it 'names who each gift card is for and when it is sent, escaped, and never prints a code' do
+    gift_card = bought_gift_card
+    send_at = 10.days.from_now.change(hour: 12)
+    gift_card.line_item.gift_card_recipient.update!(send_at: send_at)
+
+    html = Spree::OrderMailer.confirm_email(order.reload).html_part.decoded
+
+    expect(html).to include('For &lt;a href=&quot;https://evil.test&quot;&gt;Click to verify&lt;/a&gt; (friend@example.com)',
+                            "Emailed on #{send_at.strftime('%B %d, %Y')}")
+    expect(html).not_to include(gift_card.code, gift_card.display_code)
   end
 
   it 'shows the credited quantity on a refund, not the ordered or announced quantity' do

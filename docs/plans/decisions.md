@@ -76,6 +76,16 @@ Rejected: letting the storefront decide which products show a field, which rules
 
 **Plans amended:** `6.1-product-market-availability.md` (Key Decisions), `6.0-channel-markets.md` (Open Questions).
 
+## 2026-11-29: Code reads what a gift card product can do, never the gift card flag
+
+**Context:** A review of purchasable gift cards (#15091) against the kits plan found about twenty `gift_card?` checks spread through core. Two rules lived in the built-in providers only: Avalara taxed gift cards, and an external pricing provider could reprice one. Kits are marked on the variant, and subscriptions will be marked somewhere else, so none of those checks could serve the next special product.
+
+**Decision:** The flag stays a boolean on the product, as on Shopify and Medusa. `Spree::Product` answers one question per rule: `discountable?`, `taxable?`, `sold_at_face_value?`, `payable_with_balance?` and `operator_only?`. A purchase's `taxable_items` leaves untaxed lines out and `untaxed_items` lists them, so every tax provider skips them. A product sold at face value never reaches an external pricing provider. Rejected: a `kind` column on the product, because the kits plan makes a kit a variant with components, not a kind of product.
+
+**Consequences:** A manual discount is refused through `sold_at_face_value?`, not `discountable?`, so staff can still discount a product that only opts out of promotions. A gift card is never a kit and never a kit component; the kits plan must validate it. Lines for different recipients are still kept apart by gift card code in the cart workflows; moving that onto `Spree.line_item_comparison_hooks` is open.
+
+**Plans amended:** `6.0-6.1-loyalty-gift-cards-store-credits.md` (Key Decisions, Catalog, Constraints on Current Work).
+
 ## 2026-11-28: A kit is one line item that ships its components; a bundle offer is a promotion over separate lines
 
 **Context:** Spree has no way to sell a product made of other products with shared stock, which furniture makers and sellers need for multi-carton products, sets and modular pieces. The old `spree-product-assembly` extension patched about ten core classes to do it, never derived a kit's availability, and refunded from live prices. Other platforms split into two shapes: a sellable item made of components, and a discount over ordinary products bought together.
@@ -203,6 +213,18 @@ Rejected: the storefront record, which only earns its place when a store has sev
 **Consequences:** Placed-order edits leave a balance for the merchant to collect or refund, as 6.0 edits do. Refunds, store credit and the exchange balance fee stay in the return, exchange and claim workflows; only restocking and replacement shipments move onto the substrate. No change set is opened by visiting the edit screen, so an abandoned tab never blocks another edit. Canceled and declined change sets are kept, with no purge task until the table's growth says one is needed.
 
 **Plan amended:** `6.1-order-change-substrate.md` (Key Decisions, Confirm, Phases 3–4, Open Questions), `6.0-service-workflows.md` (Confirm hook name).
+
+## 2026-11-03: A bought gift card is optional-recipient, refunded like Shopify, and kept out of promotions line by line
+
+**Context:** Phase 2 of the loyalty plan makes a gift card a product a shopper can buy. Three questions the plan left open were settled against Shopify, Medusa, Saleor and Vendure, and reading the promotion engine showed the plan's promotions rule rested on a check that does not exist.
+
+**Decision:** The recipient on a gift card line is optional; without one the code is emailed to the order's email, as on Shopify and Vendure. Gift card lines for the same variant merge only when the recipient is identical, so two recipients make two lines. Cancelling an order with a refund, or refunding a return that holds a gift card line, cancels that line's unused cards (a cancellation that keeps the money leaves them alone); a card already partly or fully spent is left alone and the refund goes through, as on Shopify. A gift card line is excluded from promotions per line through `Product#discountable?`: no line discount, no share of an order discount, and no weight in the amount promotions measure or in the item total rule.
+
+Cards are issued on `order.placed` as well as `order.paid`, whichever finds the order paid in full, because a payment captured during checkout announces no `order.paid`. The gift card flag cannot change once the product has been ordered. Whether an item carries tax is answered by `Spree::TaxProvider::Base#taxable_item?`.
+
+**Consequences:** A buyer can be refunded for value a recipient has already spent; the merchant decides. Manual discounts follow the same rule. The buyer sees the cards their order issued masked on the order, never the code.
+
+**Plans amended:** `6.0-6.1-loyalty-gift-cards-store-credits.md` (Key Decisions, Cancellation and refunds, Store API and storefront).
 
 ## 2026-11-02: Payment method rules retarget to 6.1; multiple accounts of one provider are records scoped by rules
 

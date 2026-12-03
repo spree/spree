@@ -51,6 +51,9 @@ module Spree
         puts 'Attaching the sample digital product file...'
         load_ruby_file('digital_products')
 
+        puts 'Loading the sample gift card...'
+        load_ruby_file('gift_cards')
+
         puts 'Publishing sample products on every channel...'
         publish_sample_products(store)
 
