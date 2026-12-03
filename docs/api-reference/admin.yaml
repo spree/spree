@@ -4363,6 +4363,7 @@ paths:
           | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `description` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `discontinue_on` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `gift_card` | True or false | `eq` `not_eq` `in` `not_in` `true` `false` `null` |
           | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `name` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `price` | Amount | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
@@ -4402,7 +4403,7 @@ paths:
 
           </Accordion>
 
-          **Sort by:** `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `available_on`, `created_at`, `description`, `discontinue_on`, `gift_card`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: Product
         sortable:
@@ -4410,6 +4411,7 @@ paths:
         - created_at
         - description
         - discontinue_on
+        - gift_card
         - id
         - name
         - price
@@ -5874,6 +5876,7 @@ paths:
           | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `description` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `discontinue_on` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `gift_card` | True or false | `eq` `not_eq` `in` `not_in` `true` `false` `null` |
           | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `name` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `price` | Amount | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
@@ -5913,7 +5916,7 @@ paths:
 
           </Accordion>
 
-          **Sort by:** `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `available_on`, `created_at`, `description`, `discontinue_on`, `gift_card`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: Product
         sortable:
@@ -5921,6 +5924,7 @@ paths:
         - created_at
         - description
         - discontinue_on
+        - gift_card
         - id
         - name
         - price
@@ -8434,6 +8438,7 @@ paths:
           | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `description` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `discontinue_on` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `gift_card` | True or false | `eq` `not_eq` `in` `not_in` `true` `false` `null` |
           | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `name` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `price` | Amount | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
@@ -8473,7 +8478,7 @@ paths:
 
           </Accordion>
 
-          **Sort by:** `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `available_on`, `created_at`, `description`, `discontinue_on`, `gift_card`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: Product
         sortable:
@@ -8481,6 +8486,7 @@ paths:
         - created_at
         - description
         - discontinue_on
+        - gift_card
         - id
         - name
         - price
@@ -22075,6 +22081,7 @@ paths:
           | `expires_at` | Date | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `gift_card_batch_id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `line_item_id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `state` | One of `active`, `partially_redeemed`, `redeemed`, `canceled` | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `status` | One of `active`, `partially_redeemed`, `redeemed`, `canceled` | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
@@ -22118,7 +22125,7 @@ paths:
 
           </Accordion>
 
-          **Sort by:** `code`, `created_at`, `created_by_id`, `currency`, `customer_id`, `expires_at`, `gift_card_batch_id`, `id`, `state`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `code`, `created_at`, `created_by_id`, `currency`, `customer_id`, `expires_at`, `gift_card_batch_id`, `id`, `line_item_id`, `state`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: GiftCard
         sortable:
@@ -22130,6 +22137,7 @@ paths:
         - expires_at
         - gift_card_batch_id
         - id
+        - line_item_id
         - state
         - status
         - updated_at
@@ -22156,6 +22164,8 @@ paths:
                   updated_at: '2026-01-15T12:00:00.000Z'
                   customer_id:
                   created_by_id:
+                  line_item_id:
+                  issuing_order_id:
                 - id: gc_gbHJdmfrXB
                   code: 3BECEA5A776AD146
                   status: active
@@ -22172,6 +22182,8 @@ paths:
                   updated_at: '2026-01-15T12:00:00.000Z'
                   customer_id:
                   created_by_id:
+                  line_item_id:
+                  issuing_order_id:
                 meta:
                   page: 1
                   limit: 25
@@ -22274,6 +22286,8 @@ paths:
                 updated_at: '2026-01-15T12:00:00.000Z'
                 customer_id:
                 created_by_id: adm_UkLWZg9DAJ
+                line_item_id:
+                issuing_order_id:
               schema:
                 "$ref": "#/components/schemas/GiftCard"
         '422':
@@ -22376,6 +22390,8 @@ paths:
                 updated_at: '2026-01-15T12:00:00.000Z'
                 customer_id:
                 created_by_id:
+                line_item_id:
+                issuing_order_id:
               schema:
                 "$ref": "#/components/schemas/GiftCard"
         '404':
@@ -22453,6 +22469,8 @@ paths:
                 updated_at: '2026-01-15T12:00:00.000Z'
                 customer_id:
                 created_by_id:
+                line_item_id:
+                issuing_order_id:
               schema:
                 "$ref": "#/components/schemas/GiftCard"
       requestBody:
@@ -27684,7 +27702,7 @@ paths:
           content:
             application/json:
               example:
-                redirect_uri: https://claude.ai/api/mcp/auth_callback?code=E03r-KpOOPijXr95wZcxmZf9x9ywVcSs9dLvUJHvWsU
+                redirect_uri: https://claude.ai/api/mcp/auth_callback?code=E03r-KpOOPijXr95wZcxmZf9x9ywVcSs9dLvUJHvWsU&iss=http%3A%2F%2Flocalhost%3A3000
               schema:
                 type: object
                 properties:
@@ -27727,7 +27745,7 @@ paths:
           content:
             application/json:
               example:
-                redirect_uri: https://claude.ai/api/mcp/auth_callback?error=access_denied&error_description=The+resource+owner+or+authorization+server+denied+the+request.
+                redirect_uri: https://claude.ai/api/mcp/auth_callback?error=access_denied&error_description=The+resource+owner+or+authorization+server+denied+the+request.&iss=http%3A%2F%2Flocalhost%3A3000
               schema:
                 type: object
                 properties:
@@ -27777,7 +27795,7 @@ paths:
               example:
                 resource: http://www.example.com/api/v3/admin/mcp
                 authorization_servers:
-                - http://www.example.com
+                - http://localhost:3000
                 scopes_supported:
                 - read_dashboard
                 - read_reports
@@ -31640,6 +31658,8 @@ paths:
                 updated_at: '2026-01-15T12:00:00.000Z'
                 customer_id:
                 created_by_id:
+                line_item_id:
+                issuing_order_id:
               schema:
                 "$ref": "#/components/schemas/GiftCard"
       requestBody:
@@ -31822,7 +31842,7 @@ paths:
           | `variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
           | `variant_option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
           | `variant_prices_` | `amount`, `compare_at_amount`, `created_at`, `currency`, `id`, `min_quantity`, `price_list_id`, `updated_at`, `variant_id` |
-          | `variant_product_` | `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
+          | `variant_product_` | `available_on`, `created_at`, `description`, `discontinue_on`, `gift_card`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
           | `variant_seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
           | `variant_tax_category_` | `created_at`, `id`, `is_default`, `name`, `tax_code`, `updated_at` |
 
@@ -31865,6 +31885,7 @@ paths:
                   name: Product 889180
                   slug: product-889180
                   options_text: 'Size: S'
+                  gift_card: false
                   price: '10.00'
                   total: '20.00'
                   adjustment_total: '0.00'
@@ -31889,6 +31910,8 @@ paths:
                     created_at: '2026-01-15T12:00:00.000Z'
                     updated_at: '2026-01-15T12:00:00.000Z'
                   digital_links: []
+                  recipient:
+                  gift_cards: []
                   external_references: {}
                   metadata: {}
                   price_source:
@@ -31989,6 +32012,7 @@ paths:
                 name: Product 9099
                 slug: product-9099
                 options_text: 'Size: S'
+                gift_card: false
                 price: '19.99'
                 total: '59.97'
                 adjustment_total: '0.00'
@@ -32013,6 +32037,8 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                 digital_links: []
+                recipient:
+                gift_cards: []
                 external_references: {}
                 metadata: {}
                 price_source:
@@ -32117,6 +32143,7 @@ paths:
                 name: Product 912714
                 slug: product-912714
                 options_text: 'Size: S'
+                gift_card: false
                 price: '10.00'
                 total: '20.00'
                 adjustment_total: '0.00'
@@ -32141,6 +32168,8 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                 digital_links: []
+                recipient:
+                gift_cards: []
                 external_references: {}
                 metadata: {}
                 price_source:
@@ -32226,6 +32255,7 @@ paths:
                 name: Product 929758
                 slug: product-929758
                 options_text: 'Size: S'
+                gift_card: false
                 price: '19.99'
                 total: '99.95'
                 adjustment_total: '0.00'
@@ -32250,6 +32280,8 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                 digital_links: []
+                recipient:
+                gift_cards: []
                 external_references: {}
                 metadata: {}
                 price_source:
@@ -32459,7 +32491,8 @@ paths:
                     variant:
                       id: variant_UkLWZg9DAJ
                       product_id: prod_UkLWZg9DAJ
-                      sku: SKU-117
+                      gift_card: false
+                      sku: SKU-121
                       barcode:
                       options_text: ''
                       track_inventory: true
@@ -32514,7 +32547,7 @@ paths:
                       available_stock: 0
                       reserved_quantity: 0
                       total_on_hand: 0
-                      product_name: Product 977583
+                      product_name: Product 1017583
                       delivery_profile_id: fp_UkLWZg9DAJ
                 meta:
                   page: 1
@@ -35226,7 +35259,7 @@ paths:
               example:
                 error:
                   code: processing_error
-                  message: Only 1 of Product 2092493 can be returned
+                  message: Only 1 of Product 2152493 can be returned
               schema:
                 "$ref": "#/components/schemas/ErrorResponse"
       requestBody:
@@ -38789,6 +38822,7 @@ paths:
           | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `description` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `discontinue_on` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `gift_card` | True or false | `eq` `not_eq` `in` `not_in` `true` `false` `null` |
           | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `name` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `price` | Amount | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
@@ -38828,7 +38862,7 @@ paths:
 
           </Accordion>
 
-          **Sort by:** `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `available_on`, `created_at`, `description`, `discontinue_on`, `gift_card`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: Product
         sortable:
@@ -38836,6 +38870,7 @@ paths:
         - created_at
         - description
         - discontinue_on
+        - gift_card
         - id
         - name
         - price
@@ -38851,12 +38886,12 @@ paths:
               example:
                 data:
                 - id: prod_UkLWZg9DAJ
-                  name: Product 1203365
+                  name: Product 1263365
                   thumbnail_url:
                   price_list_variants:
                   - id: variant_UkLWZg9DAJ
                     label:
-                    sku: SKU-141
+                    sku: SKU-147
                     currency: USD
                     source: base
                     break_count: 1
@@ -39769,7 +39804,7 @@ paths:
           | `price_list_` | `catalog_id`, `created_at`, `ends_at`, `id`, `match_policy`, `name`, `position`, `starts_at`, `status`, `updated_at` |
           | `variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
           | `variant_option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
-          | `variant_product_` | `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
+          | `variant_product_` | `available_on`, `created_at`, `description`, `discontinue_on`, `gift_card`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
           | `variant_seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
           | `variant_tax_category_` | `created_at`, `id`, `is_default`, `name`, `tax_code`, `updated_at` |
 
@@ -41883,6 +41918,7 @@ paths:
           | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `description` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `discontinue_on` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `gift_card` | True or false | `eq` `not_eq` `in` `not_in` `true` `false` `null` |
           | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `name` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `price` | Amount | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
@@ -41924,7 +41960,7 @@ paths:
 
           Also filters and sorts on the store's searchable custom fields, as `q[cf_<namespace>_<key>_<predicate>]` and `sort=cf_<namespace>_<key>`.
 
-          **Sort by:** `available_on`, `best_selling`, `created_at`, `description`, `discontinue_on`, `id`, `manual`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `available_on`, `best_selling`, `created_at`, `description`, `discontinue_on`, `gift_card`, `id`, `manual`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: Product
         sortable:
@@ -41933,6 +41969,7 @@ paths:
         - created_at
         - description
         - discontinue_on
+        - gift_card
         - id
         - manual
         - name
@@ -41950,8 +41987,9 @@ paths:
               example:
                 data:
                 - id: prod_UkLWZg9DAJ
-                  name: Product 1416550
-                  slug: product-1416550
+                  name: Product 1476550
+                  slug: product-1476550
+                  gift_card: false
                   meta_title:
                   meta_description:
                   meta_keywords:
@@ -42114,6 +42152,7 @@ paths:
                 id: prod_gbHJdmfrXB
                 name: New Product
                 slug: new-product
+                gift_card: false
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -42241,8 +42280,9 @@ paths:
             application/json:
               example:
                 id: prod_UkLWZg9DAJ
-                name: Product 1452061
-                slug: product-1452061
+                name: Product 1512061
+                slug: product-1512061
+                gift_card: false
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -42358,7 +42398,8 @@ paths:
               example:
                 id: prod_UkLWZg9DAJ
                 name: Updated Name
-                slug: product-1475339
+                slug: product-1535339
+                gift_card: false
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -42559,8 +42600,9 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: COPY OF Product 1512357
-                slug: copy-of-product-1512357
+                name: COPY OF Product 1572357
+                slug: copy-of-product-1572357
+                gift_card: false
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -43290,8 +43332,9 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 1668682
-                slug: product-1668682
+                name: Product 1728682
+                slug: product-1728682
+                gift_card: false
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -43423,8 +43466,9 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 1694387
-                slug: product-1694387
+                name: Product 1754387
+                slug: product-1754387
+                gift_card: false
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -43547,8 +43591,9 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 1714119
-                slug: product-1714119
+                name: Product 1774119
+                slug: product-1774119
+                gift_card: false
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -43679,8 +43724,9 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 1754768
-                slug: product-1754768
+                name: Product 1814768
+                slug: product-1814768
+                gift_card: false
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -43803,8 +43849,9 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 1792527
-                slug: product-1792527
+                name: Product 1852527
+                slug: product-1852527
+                gift_card: false
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -46578,8 +46625,8 @@ paths:
                   purchase_order_id: po_UkLWZg9DAJ
                   variant_id: variant_gbHJdmfrXB
                   product_id: prod_UkLWZg9DAJ
-                  variant_name: Product 1939018
-                  variant_sku: SKU-230
+                  variant_name: Product 1999018
+                  variant_sku: SKU-236
                   options_text: 'Size: S'
                   thumbnail_url:
                 supplier:
@@ -53799,6 +53846,7 @@ paths:
                 digital_asset_authorized_clicks: 5
                 limit_digital_download_days: true
                 digital_asset_authorized_days: 7
+                gift_card_default_validity_days:
                 send_consumer_transactional_emails: true
                 email_accent_color:
                 email_background_color:
@@ -54177,6 +54225,7 @@ paths:
                 digital_asset_authorized_clicks: 5
                 limit_digital_download_days: true
                 digital_asset_authorized_days: 7
+                gift_card_default_validity_days:
                 send_consumer_transactional_emails: true
                 email_accent_color:
                 email_background_color:
@@ -57865,7 +57914,7 @@ paths:
           | `variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
           | `variant_option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
           | `variant_prices_` | `amount`, `compare_at_amount`, `created_at`, `currency`, `id`, `min_quantity`, `price_list_id`, `updated_at`, `variant_id` |
-          | `variant_product_` | `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
+          | `variant_product_` | `available_on`, `created_at`, `description`, `discontinue_on`, `gift_card`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
           | `variant_seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
           | `variant_tax_category_` | `created_at`, `id`, `is_default`, `name`, `tax_code`, `updated_at` |
 
@@ -57901,8 +57950,8 @@ paths:
                   reserved_count: 0
                   incoming_count: 0
                   purchasable_count: 0
-                  variant_name: Product 2225410
-                  variant_sku: SKU-269
+                  variant_name: Product 2285410
+                  variant_sku: SKU-275
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   stock_location_name: Jong Schamberger
@@ -57921,8 +57970,8 @@ paths:
                   reserved_count: 0
                   incoming_count: 0
                   purchasable_count: 0
-                  variant_name: Product 2225410
-                  variant_sku: SKU-270
+                  variant_name: Product 2285410
+                  variant_sku: SKU-276
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   stock_location_name: Jong Schamberger
@@ -57941,8 +57990,8 @@ paths:
                   reserved_count: 2
                   incoming_count: 20
                   purchasable_count: 35
-                  variant_name: Product 2225410
-                  variant_sku: SKU-270
+                  variant_name: Product 2285410
+                  variant_sku: SKU-276
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   stock_location_name: Pilar Stokes
@@ -58135,8 +58184,8 @@ paths:
                 reserved_count: 0
                 incoming_count: 0
                 purchasable_count: 25
-                variant_name: Product 2259378
-                variant_sku: SKU-276
+                variant_name: Product 2319378
+                variant_sku: SKU-282
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 stock_location_name: Gilbert Marquardt
@@ -59054,8 +59103,8 @@ paths:
                   stock_location_id: sloc_UkLWZg9DAJ
                   stock_location_name: Mona Hegmann
                   variant_id: variant_gbHJdmfrXB
-                  variant_name: Product 2268513
-                  variant_sku: SKU-277
+                  variant_name: Product 2328513
+                  variant_sku: SKU-283
                   order_id:
                   fulfillment_id:
                   return_id:
@@ -59171,8 +59220,8 @@ paths:
                 stock_location_id: sloc_UkLWZg9DAJ
                 stock_location_name: Chrystal Sauer
                 variant_id: variant_gbHJdmfrXB
-                variant_name: Product 2282954
-                variant_sku: SKU-281
+                variant_name: Product 2342954
+                variant_sku: SKU-287
                 order_id:
                 fulfillment_id:
                 return_id:
@@ -59732,8 +59781,8 @@ paths:
                   stock_transfer_id: st_UkLWZg9DAJ
                   variant_id: variant_gbHJdmfrXB
                   product_id: prod_UkLWZg9DAJ
-                  variant_name: Product 2352176
-                  variant_sku: SKU-294
+                  variant_name: Product 2412176
+                  variant_sku: SKU-300
                   options_text: 'Size: S'
                   thumbnail_url:
                 source_location:
@@ -61933,7 +61982,7 @@ paths:
           | `option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
           | `prices_` | `amount`, `compare_at_amount`, `created_at`, `currency`, `id`, `min_quantity`, `price_list_id`, `updated_at`, `variant_id` |
           | `prices_price_list_` | `catalog_id`, `created_at`, `ends_at`, `id`, `match_policy`, `name`, `position`, `starts_at`, `status`, `updated_at` |
-          | `product_` | `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
+          | `product_` | `available_on`, `created_at`, `description`, `discontinue_on`, `gift_card`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
           | `product_categories_` | `automatic`, `children_count`, `created_at`, `depth`, `id`, `name`, `parent_id`, `permalink`, `position`, `pretty_name`, `products_count`, `updated_at` |
           | `product_channels_` | `active`, `code`, `created_at`, `default`, `id`, `name`, `store_id`, `updated_at` |
           | `product_collections_` | `automatic`, `created_at`, `id`, `name`, `permalink`, `position`, `products_count`, `sort_order`, `updated_at` |
@@ -61986,7 +62035,8 @@ paths:
                 data:
                 - id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
-                  sku: SKU-321
+                  gift_card: false
+                  sku: SKU-327
                   barcode:
                   options_text: ''
                   track_inventory: true
@@ -62041,11 +62091,12 @@ paths:
                   available_stock: 0
                   reserved_quantity: 0
                   total_on_hand: 0
-                  product_name: Product 2486804
+                  product_name: Product 2546804
                   delivery_profile_id: fp_UkLWZg9DAJ
                 - id: variant_gbHJdmfrXB
                   product_id: prod_UkLWZg9DAJ
-                  sku: SKU-322
+                  gift_card: false
+                  sku: SKU-328
                   barcode:
                   options_text: 'Size: S'
                   track_inventory: true
@@ -62112,7 +62163,7 @@ paths:
                   available_stock: 0
                   reserved_quantity: 0
                   total_on_hand: 0
-                  product_name: Product 2486804
+                  product_name: Product 2546804
                   delivery_profile_id: fp_UkLWZg9DAJ
                 meta:
                   page: 1
@@ -62205,6 +62256,7 @@ paths:
               example:
                 id: variant_EfhxLZ9ck8
                 product_id: prod_UkLWZg9DAJ
+                gift_card: false
                 sku: NEW-SKU-001
                 barcode:
                 options_text: 'Size: XL'
@@ -62272,7 +62324,7 @@ paths:
                 available_stock: 0
                 reserved_quantity: 0
                 total_on_hand: 0
-                product_name: Product 2491771
+                product_name: Product 2551771
                 delivery_profile_id: fp_UkLWZg9DAJ
               schema:
                 "$ref": "#/components/schemas/Variant"
@@ -62286,7 +62338,7 @@ paths:
                   message: SKU has already been taken
                   details:
                     sku:
-                    - value: SKU-326
+                    - value: SKU-332
                       code: taken
                       message: has already been taken
                       specific: false
@@ -62376,7 +62428,8 @@ paths:
               example:
                 id: variant_gbHJdmfrXB
                 product_id: prod_UkLWZg9DAJ
-                sku: SKU-328
+                gift_card: false
+                sku: SKU-334
                 barcode:
                 options_text: 'Size: S'
                 track_inventory: true
@@ -62443,7 +62496,7 @@ paths:
                 available_stock: 0
                 reserved_quantity: 0
                 total_on_hand: 0
-                product_name: Product 2514025
+                product_name: Product 2574025
                 delivery_profile_id: fp_UkLWZg9DAJ
               schema:
                 "$ref": "#/components/schemas/Variant"
@@ -62520,6 +62573,7 @@ paths:
               example:
                 id: variant_gbHJdmfrXB
                 product_id: prod_UkLWZg9DAJ
+                gift_card: false
                 sku: UPDATED-SKU
                 barcode:
                 options_text: 'Size: S'
@@ -62587,7 +62641,7 @@ paths:
                 available_stock: 0
                 reserved_quantity: 0
                 total_on_hand: 0
-                product_name: Product 2535672
+                product_name: Product 2595672
                 delivery_profile_id: fp_UkLWZg9DAJ
               schema:
                 "$ref": "#/components/schemas/Variant"
@@ -62831,7 +62885,7 @@ paths:
           | `option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
           | `prices_` | `amount`, `compare_at_amount`, `created_at`, `currency`, `id`, `min_quantity`, `price_list_id`, `updated_at`, `variant_id` |
           | `prices_price_list_` | `catalog_id`, `created_at`, `ends_at`, `id`, `match_policy`, `name`, `position`, `starts_at`, `status`, `updated_at` |
-          | `product_` | `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
+          | `product_` | `available_on`, `created_at`, `description`, `discontinue_on`, `gift_card`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
           | `product_categories_` | `automatic`, `children_count`, `created_at`, `depth`, `id`, `name`, `parent_id`, `permalink`, `position`, `pretty_name`, `products_count`, `updated_at` |
           | `product_channels_` | `active`, `code`, `created_at`, `default`, `id`, `name`, `store_id`, `updated_at` |
           | `product_collections_` | `automatic`, `created_at`, `id`, `name`, `permalink`, `position`, `products_count`, `sort_order`, `updated_at` |
@@ -62884,7 +62938,8 @@ paths:
                 data:
                 - id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
-                  sku: SKU-335
+                  gift_card: false
+                  sku: SKU-341
                   barcode:
                   options_text: ''
                   track_inventory: true
@@ -62939,11 +62994,12 @@ paths:
                   available_stock: 0
                   reserved_quantity: 0
                   total_on_hand: 0
-                  product_name: Product 2553647
+                  product_name: Product 2613647
                   delivery_profile_id: fp_UkLWZg9DAJ
                 - id: variant_gbHJdmfrXB
                   product_id: prod_UkLWZg9DAJ
-                  sku: SKU-336
+                  gift_card: false
+                  sku: SKU-342
                   barcode:
                   options_text: 'Size: S'
                   track_inventory: true
@@ -63010,7 +63066,7 @@ paths:
                   available_stock: 0
                   reserved_quantity: 0
                   total_on_hand: 0
-                  product_name: Product 2553647
+                  product_name: Product 2613647
                   delivery_profile_id: fp_UkLWZg9DAJ
                 meta:
                   page: 1
@@ -63654,7 +63710,7 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 disabled_at:
-                secret_key: 507fa8041773b106ae4242f7458a20bdbf22bcda1eaaafaafe5199e035271094
+                secret_key: f44b508d518f47b9d42ae8a67ba913f7f7c4ee25be2e4dda1fbc06370fe29854
                 last_delivery_at:
                 recent_delivery_count: 0
                 recent_failure_count: 0
@@ -64629,6 +64685,12 @@ paths:
                   deprecated: false
                   replaced_by:
                 - name: gift_card.deleted
+                  group: gift_card
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
+                - name: gift_card.issued
                   group: gift_card
                   credential_permission:
                   credential: false
@@ -65926,12 +65988,12 @@ paths:
                   replaced_by:
                 meta:
                   page: 1
-                  limit: 281
-                  count: 281
+                  limit: 288
+                  count: 288
                   pages: 1
                   from: 1
-                  to: 281
-                  in: 281
+                  to: 288
+                  in: 288
                   previous:
                   next:
               schema:
@@ -68627,6 +68689,10 @@ components:
           type: string
         slug:
           type: string
+        gift_card:
+          type: boolean
+          description: 'True when the product is a gift card: each variant is a denomination,
+            and buying one issues a card per unit when the order is paid.'
         meta_title:
           type: string
           nullable: true
@@ -68754,6 +68820,9 @@ components:
         delivery_profile_id:
           type: string
           nullable: true
+        sold:
+          type: boolean
+          description: Whether any order has bought the product. Sent only with `expand=sold`.
         market_availability:
           type: string
           enum:
@@ -68823,6 +68892,7 @@ components:
       - id
       - name
       - slug
+      - gift_card
       - meta_title
       - meta_description
       - meta_keywords
@@ -72995,6 +73065,37 @@ components:
       - expires_at
       - created_by_id
       x-typelizer: true
+    GiftCardRecipient:
+      type: object
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+        name:
+          type: string
+          nullable: true
+        message:
+          type: string
+          nullable: true
+        send_at:
+          type: string
+          nullable: true
+          description: When the gift card email is sent; null sends it as soon as
+            the order is paid.
+        created_at:
+          type: string
+        updated_at:
+          type: string
+      required:
+      - id
+      - email
+      - name
+      - message
+      - send_at
+      - created_at
+      - updated_at
+      x-typelizer: true
     GiftCard:
       type: object
       properties:
@@ -73227,6 +73328,15 @@ components:
         created_by_id:
           type: string
           nullable: true
+        line_item_id:
+          type: string
+          nullable: true
+          description: The line a shopper bought the card on; null for a card issued
+            by staff.
+        issuing_order_id:
+          type: string
+          nullable: true
+          description: The order that bought the card.
         customer:
           "$ref": "#/components/schemas/Customer"
         created_by:
@@ -73254,6 +73364,8 @@ components:
       - updated_at
       - customer_id
       - created_by_id
+      - line_item_id
+      - issuing_order_id
       x-typelizer: true
     ImportMapping:
       type: object
@@ -73836,6 +73948,10 @@ components:
           type: string
         options_text:
           type: string
+        gift_card:
+          type: boolean
+          description: True when the line buys a gift card, issued when the order
+            is paid.
         price:
           type: string
           description: The price of one unit.
@@ -73883,6 +73999,17 @@ components:
           type: array
           items:
             "$ref": "#/components/schemas/TaxLine"
+        recipient:
+          anyOf:
+          - "$ref": "#/components/schemas/GiftCardRecipient"
+          - type: object
+            nullable: true
+            enum:
+            -
+        gift_cards:
+          type: array
+          items:
+            "$ref": "#/components/schemas/GiftCard"
         custom_fields:
           type: array
           items:
@@ -73937,6 +74064,7 @@ components:
       - name
       - slug
       - options_text
+      - gift_card
       - price
       - total
       - adjustment_total
@@ -73949,6 +74077,7 @@ components:
       - thumbnail_url
       - option_values
       - digital_links
+      - recipient
       - external_references
       - metadata
       - price_source
@@ -78541,6 +78670,10 @@ components:
           type: string
         slug:
           type: string
+        gift_card:
+          type: boolean
+          description: 'True when the product is a gift card: each variant is a denomination,
+            and buying one issues a card per unit when the order is paid.'
         meta_title:
           type: string
           nullable: true
@@ -78668,6 +78801,9 @@ components:
         delivery_profile_id:
           type: string
           nullable: true
+        sold:
+          type: boolean
+          description: Whether any order has bought the product. Sent only with `expand=sold`.
         market_availability:
           type: string
           enum:
@@ -78730,6 +78866,7 @@ components:
       - id
       - name
       - slug
+      - gift_card
       - meta_title
       - meta_description
       - meta_keywords
@@ -84325,6 +84462,9 @@ components:
           type: boolean
         digital_asset_authorized_days:
           type: number
+        gift_card_default_validity_days:
+          type: number
+          nullable: true
         send_consumer_transactional_emails:
           type: boolean
         email_accent_color:
@@ -85029,6 +85169,7 @@ components:
       - digital_asset_authorized_clicks
       - limit_digital_download_days
       - digital_asset_authorized_days
+      - gift_card_default_validity_days
       - send_consumer_transactional_emails
       - email_accent_color
       - email_background_color
@@ -86593,6 +86734,10 @@ components:
           type: string
         product_id:
           type: string
+        gift_card:
+          type: boolean
+          description: True when the variant is a gift card denomination; its price
+            is the card's face value.
         sku:
           type: string
           nullable: true
@@ -87187,6 +87332,7 @@ components:
       required:
       - id
       - product_id
+      - gift_card
       - sku
       - barcode
       - options_text
@@ -93963,6 +94109,12 @@ components:
             is `none` to every promotion that should skip the product. Removed in
             6.5.'
           deprecated: true
+        gift_card:
+          type: boolean
+          description: Sell this product as a gift card. Each variant is a denomination
+            priced at its face value; a paid order issues one card per unit and emails
+            it to the recipient. Turning it on stops inventory tracking, tax and promotions
+            and moves the product to digital delivery. Not available to sellers.
         tags:
           type: array
           items:
@@ -94325,6 +94477,12 @@ components:
             is `none` to every promotion that should skip the product. Removed in
             6.5.'
           deprecated: true
+        gift_card:
+          type: boolean
+          description: Sell this product as a gift card. Each variant is a denomination
+            priced at its face value; a paid order issues one card per unit and emails
+            it to the recipient. Turning it on stops inventory tracking, tax and promotions
+            and moves the product to digital delivery. Not available to sellers.
         tags:
           type: array
           items:
@@ -96284,6 +96442,11 @@ components:
           type: integer
           description: How many days a download link stays valid, unless the file
             sets its own.
+        gift_card_default_validity_days:
+          type: integer
+          description: How many days a gift card bought on the storefront stays spendable.
+            Null means it never expires.
+          nullable: true
         mail_from_address:
           type: string
           description: Sender address of every transactional email.
@@ -97506,6 +97669,7 @@ components:
         expires_at: date
         gift_card_batch_id: id
         id: id
+        line_item_id: id
         state:
           enum:
           - active
@@ -97955,6 +98119,7 @@ components:
         created_at: datetime
         description: text
         discontinue_on: datetime
+        gift_card: boolean
         id: id
         name: text
         price: decimal

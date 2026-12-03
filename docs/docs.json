@@ -1298,6 +1298,7 @@
                           "developer/storefront/nextjs/multi-region",
                           "developer/storefront/nextjs/customization",
                           "developer/storefront/nextjs/emails",
+                          "developer/storefront/nextjs/marketplace",
                           "developer/storefront/nextjs/wholesale",
                           "developer/storefront/nextjs/wallet-payments",
                           "developer/storefront/nextjs/testing",
@@ -1702,6 +1703,7 @@
                     "group": "Loyalty",
                     "pages": [
                       "user/loyalty/gift-cards",
+                      "user/loyalty/selling-gift-cards",
                       "user/loyalty/store-credits"
                     ],
                     "icon": "gift"
@@ -2553,6 +2555,7 @@
                   "developer/storefront/nextjs/multi-region",
                   "developer/storefront/nextjs/customization",
                   "developer/storefront/nextjs/emails",
+                  "developer/storefront/nextjs/marketplace",
                   "developer/storefront/nextjs/wholesale",
                   "developer/storefront/nextjs/wallet-payments",
                   "developer/storefront/nextjs/testing",
@@ -3233,6 +3236,7 @@
             "group": "Loyalty",
             "pages": [
               "user/loyalty/gift-cards",
+              "user/loyalty/selling-gift-cards",
               "user/loyalty/store-credits"
             ]
           },

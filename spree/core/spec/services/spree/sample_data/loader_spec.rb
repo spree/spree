@@ -137,6 +137,14 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
     expect(product.default_variant.digital_assets.first&.attachment).to be_attached
   end
 
+  it 'creates a gift card sold in three amounts' do
+    product = Spree::Product.find_by(slug: 'gift-card')
+
+    expect(product).to be_gift_card
+    expect(product.delivery_profile).to be_digital
+    expect(product.variants.filter_map { |variant| variant.amount_in('USD') }).to contain_exactly(25, 50, 100)
+  end
+
   it 'creates customers' do
     expect(Spree.customer_class.where.not(email: 'spree@example.com').count).to be > 5
   end

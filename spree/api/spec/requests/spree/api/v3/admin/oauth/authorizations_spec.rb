@@ -118,4 +118,28 @@ RSpec.describe 'Admin OAuth consent', type: :request do
 
     expect(Spree::OauthAccessGrant.order(:id).last.scopes.to_a).to contain_exactly('read_products')
   end
+
+  # RFC 9207. The dashboard follows this redirect as given, so the issuer has
+  # to be in it for a client to tell which server sent the code.
+  describe 'the redirect back to the client' do
+    def redirect_params
+      Rack::Utils.parse_query(URI.parse(response.parsed_body['redirect_uri']).query)
+    end
+
+    it 'names the issuer alongside the code' do
+      approve(create(:admin_user), scope: 'read_products')
+
+      expect(redirect_params['code']).to be_present
+      expect(redirect_params['iss']).to eq(Spree::Api::Oauth.application_origin)
+    end
+
+    it 'names the issuer when the merchant denies' do
+      delete '/api/v3/admin/oauth/authorize',
+             params: authorize_params(scope: 'read_products'),
+             headers: { 'Authorization' => "Bearer #{jwt_for(create(:admin_user))}" }
+
+      expect(redirect_params['error']).to eq('access_denied')
+      expect(redirect_params['iss']).to eq(Spree::Api::Oauth.application_origin)
+    end
+  end
 end

@@ -180,5 +180,14 @@ defineTable<Product>('products', {
       default: false,
       render: (product) => product.product_type?.name ?? '—',
     },
+    {
+      key: 'gift_card',
+      label: i18n.t('admin.fields.product.gift_card.label'),
+      sortable: false,
+      filterable: true,
+      filterType: 'boolean',
+      default: false,
+      render: (product) => (product.gift_card ? i18n.t('admin.common.yes') : '—'),
+    },
   ],
 })

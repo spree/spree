@@ -8,14 +8,18 @@ module Spree
       #
       # @param owner [Spree::Cart, Spree::Order] the line-item owner
       # @param custom_fields [Array<Hash>, nil] the shopper's `[{ key:, value: }]`
+      # @param recipient [Hash, nil, Symbol] for a gift card variant, who the
+      #   line is for: two recipients are two lines, and nil matches only a
+      #   line without one. Left at :any, recipients are not compared.
       # @return [Spree::LineItem, nil]
-      def execute(variant:, owner: nil, cart: nil, order: nil, options: {}, custom_fields: nil)
+      def execute(variant:, owner: nil, cart: nil, order: nil, options: {}, custom_fields: nil, recipient: :any)
         owner ||= cart || order
         line_items = if owner.line_items.loaded?
                        owner.line_items.select { |li| li.variant_id == variant.id && !li.destroyed? }
                      else
                        owner.line_items.where(variant_id: variant.id).order(:id).to_a
                      end
+        line_items = line_items.select { |li| same_recipient?(li, recipient) } if variant.gift_card? && recipient != :any
         return if line_items.empty?
 
         ActiveRecord::Associations::Preloader.new(records: line_items, associations: :custom_fields).call
@@ -35,6 +39,15 @@ module Spree
         end
 
         line_item
+      end
+
+      private
+
+      def same_recipient?(line_item, recipient)
+        current = line_item.gift_card_recipient
+        return recipient.blank? if current.nil?
+
+        current.same_as?(recipient)
       end
     end
   end

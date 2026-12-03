@@ -83,6 +83,24 @@ RSpec.describe SpreeAvalara::TaxProvider do
     expect(foreign.reload).to be_present
   end
 
+  # Selling a gift card is a prepayment: the tax is due on what the card buys.
+  it 'leaves a gift card line out of what Avalara taxes' do
+    gift_card_line = create(:line_item, cart: cart, order: nil, price: 50, product: create(:gift_card_product, store: @default_store))
+    gift_card_line.update_column(:pre_tax_amount, 0)
+    sent = []
+    allow(client).to receive(:create_transaction) do |body|
+      sent << body.to_json
+      response
+    end
+
+    provider.estimate(cart)
+
+    expect(sent.sole).to include(line_item.prefixed_id)
+    expect(sent.sole).not_to include(gift_card_line.prefixed_id)
+    expect(cart.tax_lines.reload.pluck(:line_item_id)).to eq([line_item.id])
+    expect(gift_card_line.reload.pre_tax_amount).to eq(50)
+  end
+
   it 'records what the line is worth before tax' do
     # Start from a wrong value, so the example fails if nothing writes it.
     line_item.update_column(:pre_tax_amount, 0)

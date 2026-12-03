@@ -63,7 +63,12 @@ module Spree
       # Internal is not "an external system that happens to be local": skipping
       # the cache and the rescue for it keeps the default path exactly as it
       # was before providers existed.
+      #
+      # A product sold at face value (a gift card) never leaves it either: no
+      # provider may reprice what the card will be issued with.
       def external_provider?
+        return false if context.variant&.product&.sold_at_face_value?
+
         !provider.is_a?(Spree::PricingProvider::Internal) && provider.handles?(context)
       end
 

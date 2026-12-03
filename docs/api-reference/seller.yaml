@@ -13018,7 +13018,7 @@ paths:
                 data:
                 - id: dm_UkLWZg9DAJ
                   name: My courier
-                  code: UPS_GROUND_130
+                  code: UPS_GROUND_136
                   estimated_transit_business_days_min:
                   estimated_transit_business_days_max:
                   digital: false
@@ -13041,7 +13041,7 @@ paths:
                       currency: USD
                 - id: dm_gbHJdmfrXB
                   name: Marketplace post
-                  code: UPS_GROUND_131
+                  code: UPS_GROUND_137
                   estimated_transit_business_days_min:
                   estimated_transit_business_days_max:
                   digital: false
@@ -13214,7 +13214,7 @@ paths:
               example:
                 id: dm_UkLWZg9DAJ
                 name: My courier
-                code: UPS_GROUND_136
+                code: UPS_GROUND_142
                 estimated_transit_business_days_min:
                 estimated_transit_business_days_max:
                 digital: false
@@ -13273,7 +13273,7 @@ paths:
               example:
                 id: dm_UkLWZg9DAJ
                 name: My express courier
-                code: UPS_GROUND_138
+                code: UPS_GROUND_144
                 estimated_transit_business_days_min:
                 estimated_transit_business_days_max:
                 digital: false
@@ -15274,7 +15274,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   fulfillment_type: shipping
-                  delivery_method_name: UPS Ground 141
+                  delivery_method_name: UPS Ground 147
                   stock_location_name: Vernie Lehner
                   stock_location_id: sloc_UkLWZg9DAJ
                   fulfillment_items:
@@ -15282,13 +15282,13 @@ paths:
                     quantity: 1
                     line_item_id: li_UkLWZg9DAJ
                     variant_id: variant_UkLWZg9DAJ
-                    name: Product 2869315
-                    sku: SKU-374
+                    name: Product 2929315
+                    sku: SKU-380
                     options_text: ''
                   selected_delivery_rate_id: dr_gbHJdmfrXB
                   delivery_rates:
                   - id: dr_gbHJdmfrXB
-                    name: UPS Ground 141
+                    name: UPS Ground 147
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -15399,7 +15399,7 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 fulfillment_type: shipping
-                delivery_method_name: UPS Ground 142
+                delivery_method_name: UPS Ground 148
                 stock_location_name: Mirta Herman
                 stock_location_id: sloc_UkLWZg9DAJ
                 fulfillment_items:
@@ -15407,13 +15407,13 @@ paths:
                   quantity: 1
                   line_item_id: li_UkLWZg9DAJ
                   variant_id: variant_UkLWZg9DAJ
-                  name: Product 287961
-                  sku: SKU-375
+                  name: Product 293961
+                  sku: SKU-381
                   options_text: ''
                 selected_delivery_rate_id: dr_gbHJdmfrXB
                 delivery_rates:
                 - id: dr_gbHJdmfrXB
-                  name: UPS Ground 142
+                  name: UPS Ground 148
                   selected: true
                   cost: '10.00'
                   total: '10.00'
@@ -15499,7 +15499,7 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 fulfillment_type: shipping
-                delivery_method_name: UPS Ground 143
+                delivery_method_name: UPS Ground 149
                 stock_location_name: Melony Block
                 stock_location_id: sloc_UkLWZg9DAJ
                 fulfillment_items:
@@ -15507,13 +15507,13 @@ paths:
                   quantity: 1
                   line_item_id: li_UkLWZg9DAJ
                   variant_id: variant_UkLWZg9DAJ
-                  name: Product 2882065
-                  sku: SKU-376
+                  name: Product 2942065
+                  sku: SKU-382
                   options_text: ''
                 selected_delivery_rate_id: dr_gbHJdmfrXB
                 delivery_rates:
                 - id: dr_gbHJdmfrXB
-                  name: UPS Ground 143
+                  name: UPS Ground 149
                   selected: true
                   cost: '10.00'
                   total: '10.00'
@@ -15587,7 +15587,7 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 fulfillment_type: shipping
-                delivery_method_name: UPS Ground 144
+                delivery_method_name: UPS Ground 150
                 stock_location_name: Eugena Schultz
                 stock_location_id: sloc_UkLWZg9DAJ
                 fulfillment_items:
@@ -15595,13 +15595,13 @@ paths:
                   quantity: 1
                   line_item_id: li_UkLWZg9DAJ
                   variant_id: variant_UkLWZg9DAJ
-                  name: Product 2893170
-                  sku: SKU-377
+                  name: Product 2953170
+                  sku: SKU-383
                   options_text: ''
                 selected_delivery_rate_id: dr_gbHJdmfrXB
                 delivery_rates:
                 - id: dr_gbHJdmfrXB
-                  name: UPS Ground 144
+                  name: UPS Ground 150
                   selected: true
                   cost: '10.00'
                   total: '10.00'
@@ -15689,7 +15689,7 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 fulfillment_type: shipping
-                delivery_method_name: UPS Ground 145
+                delivery_method_name: UPS Ground 151
                 stock_location_name: Karyn Moore
                 stock_location_id: sloc_UkLWZg9DAJ
                 fulfillment_items:
@@ -15697,13 +15697,13 @@ paths:
                   quantity: 1
                   line_item_id: li_UkLWZg9DAJ
                   variant_id: variant_UkLWZg9DAJ
-                  name: Product 2907276
-                  sku: SKU-378
+                  name: Product 2967276
+                  sku: SKU-384
                   options_text: ''
                 selected_delivery_rate_id: dr_gbHJdmfrXB
                 delivery_rates:
                 - id: dr_gbHJdmfrXB
-                  name: UPS Ground 145
+                  name: UPS Ground 151
                   selected: true
                   cost: '10.00'
                   total: '10.00'
@@ -15794,7 +15794,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   fulfillment_type: shipping
-                  delivery_method_name: UPS Ground 146
+                  delivery_method_name: UPS Ground 152
                   stock_location_name: Fred Hand
                   stock_location_id: sloc_UkLWZg9DAJ
                   fulfillment_items:
@@ -15802,13 +15802,13 @@ paths:
                     quantity: 1
                     line_item_id: li_gbHJdmfrXB
                     variant_id: variant_gbHJdmfrXB
-                    name: Product 2921765
-                    sku: SKU-380
+                    name: Product 2981765
+                    sku: SKU-386
                     options_text: ''
                   selected_delivery_rate_id: dr_EfhxLZ9ck8
                   delivery_rates:
                   - id: dr_EfhxLZ9ck8
-                    name: UPS Ground 146
+                    name: UPS Ground 152
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -15840,7 +15840,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   fulfillment_type: shipping
-                  delivery_method_name: UPS Ground 146
+                  delivery_method_name: UPS Ground 152
                   stock_location_name: Fred Hand
                   stock_location_id: sloc_UkLWZg9DAJ
                   fulfillment_items:
@@ -15848,13 +15848,13 @@ paths:
                     quantity: 1
                     line_item_id: li_UkLWZg9DAJ
                     variant_id: variant_UkLWZg9DAJ
-                    name: Product 2913520
-                    sku: SKU-379
+                    name: Product 2973520
+                    sku: SKU-385
                     options_text: ''
                   selected_delivery_rate_id: dr_VqXmZF31wY
                   delivery_rates:
                   - id: dr_VqXmZF31wY
-                    name: UPS Ground 146
+                    name: UPS Ground 152
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -19292,7 +19292,7 @@ paths:
                   cancel_note:
                   items:
                   - id: li_UkLWZg9DAJ
-                    name: Product 30495
+                    name: Product 31095
                     options_text: ''
                     quantity: 1
                     currency: USD
@@ -19302,7 +19302,7 @@ paths:
                     total: '10.00'
                     variant_id: variant_UkLWZg9DAJ
                     product_id: prod_UkLWZg9DAJ
-                    sku: SKU-392
+                    sku: SKU-398
                     thumbnail_url:
                   fulfillments:
                   - id: ful_UkLWZg9DAJ
@@ -19315,7 +19315,7 @@ paths:
                     created_at: '2026-01-15T12:00:00.000Z'
                     updated_at: '2026-01-15T12:00:00.000Z'
                     fulfillment_type: shipping
-                    delivery_method_name: UPS Ground 159
+                    delivery_method_name: UPS Ground 165
                     stock_location_name: Roseline Roberts
                     stock_location_id: sloc_UkLWZg9DAJ
                     fulfillment_items:
@@ -19323,13 +19323,13 @@ paths:
                       quantity: 1
                       line_item_id: li_UkLWZg9DAJ
                       variant_id: variant_UkLWZg9DAJ
-                      name: Product 30495
-                      sku: SKU-392
+                      name: Product 31095
+                      sku: SKU-398
                       options_text: ''
                     selected_delivery_rate_id: dr_gbHJdmfrXB
                     delivery_rates:
                     - id: dr_gbHJdmfrXB
-                      name: UPS Ground 159
+                      name: UPS Ground 165
                       selected: true
                       cost: '10.00'
                       total: '10.00'
@@ -19357,7 +19357,7 @@ paths:
                     first_name: John
                     last_name: Doe
                     full_name: John Doe
-                    address1: 304 Lovely Street
+                    address1: 316 Lovely Street
                     address2: Northwest
                     postal_code: '10118'
                     city: New York
@@ -19377,7 +19377,7 @@ paths:
                     first_name: John
                     last_name: Doe
                     full_name: John Doe
-                    address1: 303 Lovely Street
+                    address1: 315 Lovely Street
                     address2: Northwest
                     postal_code: '10118'
                     city: New York
@@ -19491,7 +19491,7 @@ paths:
                 cancel_note:
                 items:
                 - id: li_UkLWZg9DAJ
-                  name: Product 3059755
+                  name: Product 3119755
                   options_text: ''
                   quantity: 1
                   currency: USD
@@ -19501,7 +19501,7 @@ paths:
                   total: '10.00'
                   variant_id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
-                  sku: SKU-393
+                  sku: SKU-399
                   thumbnail_url:
                 fulfillments:
                 - id: ful_UkLWZg9DAJ
@@ -19514,7 +19514,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   fulfillment_type: shipping
-                  delivery_method_name: UPS Ground 160
+                  delivery_method_name: UPS Ground 166
                   stock_location_name: Woodrow Hand
                   stock_location_id: sloc_UkLWZg9DAJ
                   fulfillment_items:
@@ -19522,13 +19522,13 @@ paths:
                     quantity: 1
                     line_item_id: li_UkLWZg9DAJ
                     variant_id: variant_UkLWZg9DAJ
-                    name: Product 3059755
-                    sku: SKU-393
+                    name: Product 3119755
+                    sku: SKU-399
                     options_text: ''
                   selected_delivery_rate_id: dr_gbHJdmfrXB
                   delivery_rates:
                   - id: dr_gbHJdmfrXB
-                    name: UPS Ground 160
+                    name: UPS Ground 166
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -19556,7 +19556,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 306 Lovely Street
+                  address1: 318 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -19576,7 +19576,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 305 Lovely Street
+                  address1: 317 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -19690,7 +19690,7 @@ paths:
                 cancel_note:
                 items:
                 - id: li_UkLWZg9DAJ
-                  name: Product 3086554
+                  name: Product 3146554
                   options_text: ''
                   quantity: 1
                   currency: USD
@@ -19700,7 +19700,7 @@ paths:
                   total: '10.00'
                   variant_id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
-                  sku: SKU-396
+                  sku: SKU-402
                   thumbnail_url:
                 fulfillments:
                 - id: ful_UkLWZg9DAJ
@@ -19713,7 +19713,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   fulfillment_type: shipping
-                  delivery_method_name: UPS Ground 163
+                  delivery_method_name: UPS Ground 169
                   stock_location_name: Savanna Hills
                   stock_location_id: sloc_UkLWZg9DAJ
                   fulfillment_items:
@@ -19721,13 +19721,13 @@ paths:
                     quantity: 1
                     line_item_id: li_UkLWZg9DAJ
                     variant_id: variant_UkLWZg9DAJ
-                    name: Product 3086554
-                    sku: SKU-396
+                    name: Product 3146554
+                    sku: SKU-402
                     options_text: ''
                   selected_delivery_rate_id: dr_gbHJdmfrXB
                   delivery_rates:
                   - id: dr_gbHJdmfrXB
-                    name: UPS Ground 163
+                    name: UPS Ground 169
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -19755,7 +19755,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 312 Lovely Street
+                  address1: 324 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -19775,7 +19775,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 311 Lovely Street
+                  address1: 323 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -19879,7 +19879,7 @@ paths:
                 cancel_note:
                 items:
                 - id: li_UkLWZg9DAJ
-                  name: Product 3095038
+                  name: Product 3155038
                   options_text: ''
                   quantity: 1
                   currency: USD
@@ -19889,7 +19889,7 @@ paths:
                   total: '10.00'
                   variant_id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
-                  sku: SKU-397
+                  sku: SKU-403
                   thumbnail_url:
                 fulfillments:
                 - id: ful_UkLWZg9DAJ
@@ -19902,7 +19902,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   fulfillment_type: shipping
-                  delivery_method_name: UPS Ground 164
+                  delivery_method_name: UPS Ground 170
                   stock_location_name: Rudy Mosciski
                   stock_location_id: sloc_UkLWZg9DAJ
                   fulfillment_items:
@@ -19910,13 +19910,13 @@ paths:
                     quantity: 1
                     line_item_id: li_UkLWZg9DAJ
                     variant_id: variant_UkLWZg9DAJ
-                    name: Product 3095038
-                    sku: SKU-397
+                    name: Product 3155038
+                    sku: SKU-403
                     options_text: ''
                   selected_delivery_rate_id: dr_gbHJdmfrXB
                   delivery_rates:
                   - id: dr_gbHJdmfrXB
-                    name: UPS Ground 164
+                    name: UPS Ground 170
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -19964,7 +19964,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 313 Lovely Street
+                  address1: 325 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -20075,7 +20075,7 @@ paths:
                 cancel_note:
                 items:
                 - id: li_UkLWZg9DAJ
-                  name: Product 3113962
+                  name: Product 3173962
                   options_text: ''
                   quantity: 1
                   currency: USD
@@ -20085,7 +20085,7 @@ paths:
                   total: '10.00'
                   variant_id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
-                  sku: SKU-399
+                  sku: SKU-405
                   thumbnail_url:
                 fulfillments:
                 - id: ful_UkLWZg9DAJ
@@ -20098,7 +20098,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   fulfillment_type: shipping
-                  delivery_method_name: UPS Ground 166
+                  delivery_method_name: UPS Ground 172
                   stock_location_name: Kecia Pollich
                   stock_location_id: sloc_UkLWZg9DAJ
                   fulfillment_items:
@@ -20106,13 +20106,13 @@ paths:
                     quantity: 1
                     line_item_id: li_UkLWZg9DAJ
                     variant_id: variant_UkLWZg9DAJ
-                    name: Product 3113962
-                    sku: SKU-399
+                    name: Product 3173962
+                    sku: SKU-405
                     options_text: ''
                   selected_delivery_rate_id: dr_gbHJdmfrXB
                   delivery_rates:
                   - id: dr_gbHJdmfrXB
-                    name: UPS Ground 166
+                    name: UPS Ground 172
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -20140,7 +20140,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 318 Lovely Street
+                  address1: 330 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -20160,7 +20160,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 317 Lovely Street
+                  address1: 329 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -20248,7 +20248,7 @@ paths:
                 cancel_note:
                 items:
                 - id: li_UkLWZg9DAJ
-                  name: Product 3125749
+                  name: Product 3185749
                   options_text: ''
                   quantity: 1
                   currency: USD
@@ -20258,7 +20258,7 @@ paths:
                   total: '10.00'
                   variant_id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
-                  sku: SKU-400
+                  sku: SKU-406
                   thumbnail_url:
                 fulfillments:
                 - id: ful_UkLWZg9DAJ
@@ -20271,7 +20271,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   fulfillment_type: shipping
-                  delivery_method_name: UPS Ground 167
+                  delivery_method_name: UPS Ground 173
                   stock_location_name: Ophelia Hartmann
                   stock_location_id: sloc_UkLWZg9DAJ
                   fulfillment_items:
@@ -20279,13 +20279,13 @@ paths:
                     quantity: 1
                     line_item_id: li_UkLWZg9DAJ
                     variant_id: variant_UkLWZg9DAJ
-                    name: Product 3125749
-                    sku: SKU-400
+                    name: Product 3185749
+                    sku: SKU-406
                     options_text: ''
                   selected_delivery_rate_id: dr_gbHJdmfrXB
                   delivery_rates:
                   - id: dr_gbHJdmfrXB
-                    name: UPS Ground 167
+                    name: UPS Ground 173
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -20313,7 +20313,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 320 Lovely Street
+                  address1: 332 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -20333,7 +20333,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 319 Lovely Street
+                  address1: 331 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -21969,6 +21969,7 @@ paths:
           | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `description` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `discontinue_on` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `gift_card` | True or false | `eq` `not_eq` `in` `not_in` `true` `false` `null` |
           | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `name` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `price` | Amount | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
@@ -21977,7 +21978,7 @@ paths:
           | `status` | One of `draft`, `active`, `archived`, `proposed`, `rejected` | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
 
-          **Sort by:** `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `available_on`, `created_at`, `description`, `discontinue_on`, `gift_card`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: Product
         sortable:
@@ -21985,6 +21986,7 @@ paths:
         - created_at
         - description
         - discontinue_on
+        - gift_card
         - id
         - name
         - price
@@ -22000,8 +22002,9 @@ paths:
               example:
                 data:
                 - id: prod_UkLWZg9DAJ
-                  name: Product 3293250
-                  slug: product-3293250
+                  name: Product 3353250
+                  slug: product-3353250
+                  gift_card: false
                   meta_title:
                   meta_description:
                   meta_keywords:
@@ -22122,6 +22125,7 @@ paths:
                 id: prod_gbHJdmfrXB
                 name: Hand-thrown mug
                 slug: hand-thrown-mug
+                gift_card: false
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -22224,8 +22228,9 @@ paths:
             application/json:
               example:
                 id: prod_UkLWZg9DAJ
-                name: Product 3326710
-                slug: product-3326710
+                name: Product 3386710
+                slug: product-3386710
+                gift_card: false
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -22320,7 +22325,8 @@ paths:
               example:
                 id: prod_UkLWZg9DAJ
                 name: Hand-thrown mug, large
-                slug: product-3358212
+                slug: product-3418212
+                gift_card: false
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -22450,8 +22456,9 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 3387816
-                slug: product-3387816
+                name: Product 3447816
+                slug: product-3447816
+                gift_card: false
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -22570,8 +22577,9 @@ paths:
             application/json:
               example:
                 id: prod_UkLWZg9DAJ
-                name: Product 340209
-                slug: product-340209
+                name: Product 346209
+                slug: product-346209
+                gift_card: false
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -22665,8 +22673,9 @@ paths:
             application/json:
               example:
                 id: prod_UkLWZg9DAJ
-                name: Product 3419405
-                slug: product-3419405
+                name: Product 3479405
+                slug: product-3479405
+                gift_card: false
                 meta_title:
                 meta_description:
                 meta_keywords:
@@ -23229,7 +23238,7 @@ paths:
               example:
                 error:
                   code: processing_error
-                  message: Only 1 of Product 3487120 can be returned
+                  message: Only 1 of Product 3547120 can be returned
       requestBody:
         content:
           application/json:
@@ -29857,6 +29866,10 @@ components:
           type: string
         slug:
           type: string
+        gift_card:
+          type: boolean
+          description: 'True when the product is a gift card: each variant is a denomination,
+            and buying one issues a card per unit when the order is paid.'
         meta_title:
           type: string
           nullable: true
@@ -29999,6 +30012,7 @@ components:
       - id
       - name
       - slug
+      - gift_card
       - meta_title
       - meta_description
       - meta_keywords
@@ -32197,6 +32211,10 @@ components:
           type: string
         product_id:
           type: string
+        gift_card:
+          type: boolean
+          description: True when the variant is a gift card denomination; its price
+            is the card's face value.
         sku:
           type: string
           nullable: true
@@ -32764,6 +32782,7 @@ components:
       required:
       - id
       - product_id
+      - gift_card
       - sku
       - barcode
       - options_text
@@ -35452,6 +35471,7 @@ components:
         created_at: datetime
         description: text
         discontinue_on: datetime
+        gift_card: boolean
         id: id
         name: text
         price: decimal
