@@ -53,9 +53,10 @@ module Spree
 
       # Extensions register their permission scopes from config initializers,
       # which run after the configuration above — so the grantable list is
-      # re-read once they have.
+      # re-read once they have. The issuer waits for the host's URL options.
       config.after_initialize do
         Spree::Api::Oauth.refresh_scopes!
+        Spree::Api::Oauth.assign_default_issuer!
       end
 
       initializer 'spree.api.request_size_limit' do |app|

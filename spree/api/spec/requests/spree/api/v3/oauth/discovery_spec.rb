@@ -38,6 +38,22 @@ RSpec.describe 'OAuth discovery', type: :request do
     it 'offers Spree permission keys as scopes' do
       expect(document['scopes_supported']).to include('read_products', 'write_orders')
     end
+
+    # RFC 9207. Codex keeps its registered loopback callback only for a
+    # server that names itself in every authorization response; for any
+    # other it adds a per-server path the store never registered.
+    it 'names itself in authorization responses' do
+      expect(document['issuer']).to eq(Spree::Api::Oauth.application_origin)
+      expect(document['authorization_response_iss_parameter_supported']).to be(true)
+    end
+
+    # The issuer is what a client checks each response against, so whoever
+    # sends the request must not be able to choose it.
+    it 'does not take its issuer from the request host' do
+      get '/.well-known/oauth-authorization-server', headers: { 'Host' => 'attacker.example' }
+
+      expect(response.parsed_body['issuer']).to eq(Spree::Api::Oauth.application_origin)
+    end
   end
 
   describe 'GET /api/v3/oauth/protected-resource/:resource_key' do
@@ -51,7 +67,9 @@ RSpec.describe 'OAuth discovery', type: :request do
       # hands a client an identifier matching the URL it used.
       expect(body['resource']).to end_with('/api/v3/admin/mcp')
       expect(URI.parse(body['resource']).origin).to eq(URI.parse(response.request.base_url).origin)
-      expect(body['authorization_servers']).to be_present
+      # The same issuer the authorization server metadata names, or a client
+      # refuses the server it was sent to.
+      expect(body['authorization_servers']).to eq([Spree::Api::Oauth.application_origin])
       expect(body['bearer_methods_supported']).to eq(['header'])
     end
 
