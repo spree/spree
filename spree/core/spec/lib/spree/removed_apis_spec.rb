@@ -34,6 +34,19 @@ RSpec.describe Spree::RemovedApis do
     expect(message).to include('Spree 6.0 removed Spree::Product.with_option. Use with_option_value(option, value).')
   end
 
+  # The brand was a "Brands" taxon in Spree 5; in Spree 6 it is a product custom field.
+  it 'points the old brand and category readers to their replacements' do
+    product = Spree::Product.new
+    line_item = Spree::LineItem.new
+
+    expect(hint_for { product.brand_name }).to include('Spree 6.0 removed Spree::Product#brand_name.', "get_custom_field('custom.brand')")
+    expect(hint_for { product.brand_taxon }).to include('Spree 6.0 removed Spree::Product#brand_taxon.')
+    expect(hint_for { product.brand }).to include('Spree 6.0 removed Spree::Product#brand.')
+    expect(hint_for { line_item.brand }).to include('Spree 6.0 removed Spree::LineItem#brand.', 'line_item.product.get_custom_field')
+    expect(hint_for { product.category }).to include('Spree 6.0 removed Spree::Product#category.', 'product.categories')
+    expect(hint_for { line_item.category }).to include('Spree 6.0 removed Spree::LineItem#category.', 'line_item.product.categories')
+  end
+
   it 'names the replacement for a removed constant' do
     expect(hint_for { Spree::ReturnAuthorization }).to include('Spree 6.0 removed Spree::ReturnAuthorization.')
   end

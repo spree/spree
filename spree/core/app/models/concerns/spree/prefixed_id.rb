@@ -16,6 +16,10 @@ module Spree
 
     SQIDS = Sqids.new(min_length: 10)
 
+    # A prefixed ID is read up to its first underscore, and `prefixed_id?`
+    # does not recognise a digit before it.
+    PREFIX_FORMAT = /\A[a-z]+\z/
+
     included do
       class_attribute :_prefix_id_prefix, instance_writer: false
     end
@@ -82,7 +86,12 @@ module Spree
 
     class_methods do
       def has_prefix_id(prefix)
-        self._prefix_id_prefix = prefix.to_s
+        prefix = prefix.to_s
+        unless prefix.match?(Spree::PrefixedId::PREFIX_FORMAT)
+          raise ArgumentError, "#{name}: prefixed ID prefix #{prefix.inspect} must be lowercase letters only (e.g. :sizeguide, not :size_guide)"
+        end
+
+        self._prefix_id_prefix = prefix
       end
 
       def prefixed_id?(value)

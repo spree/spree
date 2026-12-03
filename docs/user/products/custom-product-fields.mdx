@@ -217,6 +217,15 @@ A value counts as a GTIN when it has 8, 12, 13 or 14 digits and a correct check 
 
 <Tip>For a product with several variants in the feed, fill in each variant's barcode. A product-level `gtin` field cannot tell the variants apart, so the feed leaves it out.</Tip>
 
+### Setting a Product's Brand
+
+Spree has no separate list of brands. A product's brand is a custom field:
+
+1. Create a custom field with the **Label** `Brand`, the **Key** `brand`, the **Type** **Short text**, **Applies to** set to **Products**, and **Visible on storefront** switched on.
+2. Fill it in on each product, or in bulk with a `custom_field.custom.brand` column in a product import.
+
+The feed then sends it to Google as the product's brand. Switch on **Searchable** so shoppers can find products by brand in search, and your storefront can filter by it. For a brand page, switch on **Use in collection rules** and create an [automatic collection](/user/products/collections#how-to-create-an-automatic-collection) with a **Custom field** rule: **Brand** is equal to the brand's name.
+
 ## Real-World Custom Product Field Examples
 
 Here are some practical examples of how merchants use custom product fields:
