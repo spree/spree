@@ -2379,8 +2379,6 @@
         "net_total": "Total neto",
         "tax_total": "Impuestos",
         "original_invoice": "Corrige",
-        "external_reference": "Referencia en tu sistema",
-        "external_reference_help": "Opcional. Te ayuda a encontrarla en tu software de facturación.",
         "amount": "Importe",
         "amount_help": "El importe que se devuelve, impuestos incluidos.",
         "label": "Nombre",

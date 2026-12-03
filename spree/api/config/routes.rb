@@ -800,7 +800,7 @@ Spree::Core::Engine.add_routes do
         resources :claims, only: [:index, :show]
         # Every invoice in the store, for accountants. Created under the order
         # or seller payout it belongs to.
-        resources :invoices, only: [:index, :show, :destroy] do
+        resources :invoices, only: [:index, :show, :update, :destroy] do
           member do
             get :download
             post :resend

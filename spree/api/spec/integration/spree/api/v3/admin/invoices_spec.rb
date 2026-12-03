@@ -73,6 +73,37 @@ RSpec.describe 'Admin Invoices API', type: :request, swagger_doc: 'api-reference
       end
     end
 
+    patch 'Record what an integration knows about an invoice' do
+      tags 'Invoices'
+      consumes 'application/json'
+      produces 'application/json'
+      security [api_key: [], bearer_auth: []]
+      description 'An issued invoice never changes. This records only what an invoicing or e-invoicing integration ' \
+                  'learns about it afterwards: its id in that system, such as a KSeF number or an SDI id, under ' \
+                  '`external_references`, and anything else in `metadata`. Address the invoice by that id afterwards ' \
+                  'as `external:<system>:<id>`.'
+      admin_scope :write, :orders
+      admin_sdk_example 'invoices/update'
+
+      parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      parameter name: :Authorization, in: :header, type: :string, required: true
+      request_body_for
+
+      response '200', 'invoice updated' do
+        let(:id) { invoice.prefixed_id }
+        let(:body) { { external_references: { ksef: '5252344078-20261203-0A1B2C3D4E5F-6A' }, metadata: { ksef_status: 'accepted' } } }
+
+        schema '$ref' => '#/components/schemas/Invoice'
+
+        run_test! do |response|
+          data = JSON.parse(response.body)
+          expect(data['external_references']).to eq('ksef' => '5252344078-20261203-0A1B2C3D4E5F-6A')
+          expect(data['metadata']).to include('ksef_status' => 'accepted')
+          expect(Spree::Invoice.with_external_id('ksef', '5252344078-20261203-0A1B2C3D4E5F-6A')).to contain_exactly(invoice)
+        end
+      end
+    end
+
     delete 'Delete an invoice' do
       tags 'Invoices'
       security [api_key: [], bearer_auth: []]

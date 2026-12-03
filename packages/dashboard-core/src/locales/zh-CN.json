@@ -2376,8 +2376,6 @@
         "net_total": "不含税金额",
         "tax_total": "税额",
         "original_invoice": "更正的发票",
-        "external_reference": "你系统中的编号",
-        "external_reference_help": "可选。便于在开票软件中查找。",
         "amount": "金额",
         "amount_help": "要退还的含税金额。",
         "label": "名称",

@@ -2377,8 +2377,6 @@
         "net_total": "Nettobetrag",
         "tax_total": "Steuer",
         "original_invoice": "Korrigiert",
-        "external_reference": "Referenz in Ihrem System",
-        "external_reference_help": "Optional. Hilft, sie in Ihrer Rechnungssoftware zu finden.",
         "amount": "Betrag",
         "amount_help": "Der zu erstattende Betrag, einschließlich Steuer.",
         "label": "Name",

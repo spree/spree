@@ -25695,8 +25695,8 @@ paths:
                   file_byte_size: 24
                   file_content_type: application/pdf
                   download_url: "/api/v3/admin/invoices/invc_UkLWZg9DAJ/download"
+                  external_references: {}
                   source: uploaded
-                  external_reference:
                   metadata: {}
                   sent_at:
                   created_at: '2026-01-15T12:00:00.000Z'
@@ -25796,8 +25796,8 @@ paths:
                 file_byte_size: 24
                 file_content_type: application/pdf
                 download_url: "/api/v3/admin/invoices/invc_UkLWZg9DAJ/download"
+                external_references: {}
                 source: uploaded
-                external_reference:
                 metadata: {}
                 sent_at:
                 created_at: '2026-01-15T12:00:00.000Z'
@@ -25820,6 +25820,93 @@ paths:
                 error:
                   code: record_not_found
                   message: Invoice not found
+    patch:
+      summary: Record what an integration knows about an invoice
+      operationId: invoices_update
+      tags:
+      - Invoices
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        An issued invoice never changes. This records only what an invoicing or e-invoicing integration learns about it afterwards: its id in that system, such as a KSeF number or an SDI id, under `external_references`, and anything else in `metadata`. Address the invoice by that id afterwards as `external:<system>:<id>`.
+
+        **Required scope:** `write_orders` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const invoice = await client.invoices.update('invc_UkLWZg9DAJ', {
+            external_references: { ksef: '5252344078-20261203-0A1B2C3D4E5F-6A' },
+          })
+      - lang: bash
+        label: Spree CLI
+        source: spree api patch /invoices/{id} -d '{"external_references":{"ksef":"5252344078-20261203-0A1B2C3D4E5F-6A"}}'
+      x-spree-sdk-call: client.invoices.update
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: invoice updated
+          content:
+            application/json:
+              example:
+                id: invc_UkLWZg9DAJ
+                kind: invoice
+                number: FV/2026/11/1
+                currency: USD
+                issued_on: '2026-01-15'
+                supplied_on:
+                total: '100.00'
+                net_total: '81.30'
+                tax_total: '18.70'
+                original_invoice_id:
+                issuer_type: business_entity
+                issuer_name: Spree Test Store
+                file_filename: FV-2026-11-1.pdf
+                file_byte_size: 24
+                file_content_type: application/pdf
+                download_url: "/api/v3/admin/invoices/invc_UkLWZg9DAJ/download"
+                external_references:
+                  ksef: 5252344078-20261203-0A1B2C3D4E5F-6A
+                source: uploaded
+                metadata:
+                  ksef_status: accepted
+                sent_at:
+                created_at: '2026-01-15T12:00:00.000Z'
+                updated_at: '2026-01-15T12:00:00.000Z'
+                order_id: or_UkLWZg9DAJ
+                seller_payout_id:
+                issuer_id: bent_UkLWZg9DAJ
+                order_number: R1001
+                uploaded_by_id:
+                uploaded_by_type:
+                can_be_deleted: true
+                can_be_resent: true
+              schema:
+                "$ref": "#/components/schemas/Invoice"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/InvoiceUpdateParams"
+        required: true
     delete:
       summary: Delete an invoice
       operationId: invoices_delete
@@ -26003,8 +26090,8 @@ paths:
                 file_byte_size: 24
                 file_content_type: application/pdf
                 download_url: "/api/v3/admin/invoices/invc_UkLWZg9DAJ/download"
+                external_references: {}
                 source: uploaded
-                external_reference:
                 metadata: {}
                 sent_at:
                 created_at: '2026-01-15T12:00:00.000Z'
@@ -26279,8 +26366,8 @@ paths:
                   file_byte_size: 24
                   file_content_type: application/pdf
                   download_url: "/api/v3/admin/invoices/invc_UkLWZg9DAJ/download"
+                  external_references: {}
                   source: uploaded
-                  external_reference:
                   metadata: {}
                   sent_at:
                   created_at: '2026-01-15T12:00:00.000Z'
@@ -26389,8 +26476,8 @@ paths:
                 file_byte_size: 15
                 file_content_type: application/pdf
                 download_url: "/api/v3/admin/invoices/invc_UkLWZg9DAJ/download"
+                external_references: {}
                 source: uploaded
-                external_reference:
                 metadata: {}
                 sent_at:
                 created_at: '2026-01-15T12:00:00.000Z'
@@ -26506,11 +26593,11 @@ paths:
                 issuer_type: business_entity
                 issuer_name: Spree Test Store
                 file_filename: INV-2026-0001.pdf
-                file_byte_size: 19656
+                file_byte_size: 19561
                 file_content_type: application/pdf
                 download_url: "/api/v3/admin/invoices/invc_UkLWZg9DAJ/download"
+                external_references: {}
                 source: generated
-                external_reference:
                 metadata: {}
                 sent_at:
                 created_at: '2026-01-15T12:00:00.000Z'
@@ -26685,8 +26772,8 @@ paths:
                   file_byte_size: 24
                   file_content_type: application/pdf
                   download_url: "/api/v3/admin/invoices/invc_UkLWZg9DAJ/download"
+                  external_references: {}
                   source: uploaded
-                  external_reference:
                   metadata: {}
                   sent_at:
                   created_at: '2026-01-15T12:00:00.000Z'
@@ -26791,8 +26878,8 @@ paths:
                 file_byte_size: 15
                 file_content_type: application/pdf
                 download_url: "/api/v3/admin/invoices/invc_UkLWZg9DAJ/download"
+                external_references: {}
                 source: uploaded
-                external_reference:
                 metadata: {}
                 sent_at:
                 created_at: '2026-01-15T12:00:00.000Z'
@@ -76353,14 +76440,13 @@ components:
         download_url:
           type: string
           nullable: true
+        external_references:
+          type: object
         source:
           type: string
           enum:
           - uploaded
           - generated
-        external_reference:
-          type: string
-          nullable: true
         metadata:
           type: object
           nullable: true
@@ -76420,8 +76506,8 @@ components:
       - file_byte_size
       - file_content_type
       - download_url
+      - external_references
       - source
-      - external_reference
       - metadata
       - sent_at
       - created_at
@@ -95364,10 +95450,13 @@ components:
           type: string
           description: The invoice a credit note corrects, on the same order or payout.
           nullable: true
-        external_reference:
-          type: string
-          description: The issuing system's own id.
-          nullable: true
+        external_references:
+          type: object
+          additionalProperties: true
+          description: 'Identities the record has in external systems, keyed by system:
+            the same `{ system: external_id }` map the Admin API renders, so what
+            you read can be sent straight back. Systems you do not name keep the reference
+            they have. A list of `{ system, external_id }` entries is accepted too.'
         file_signed_id:
           type: string
           description: 'A PDF''s `signed_id` from `files.upload()` with `visibility:
@@ -95401,6 +95490,19 @@ components:
           description: The invoice or receipt a credit note corrects. Defaults to
             the order's invoice, or its receipt.
           nullable: true
+    InvoiceUpdateParams:
+      type: object
+      properties:
+        external_references:
+          type: object
+          additionalProperties: true
+          description: 'Identities the record has in external systems, keyed by system:
+            the same `{ system: external_id }` map the Admin API renders, so what
+            you read can be sent straight back. Systems you do not name keep the reference
+            they have. A list of `{ system, external_id }` entries is accepted too.'
+        metadata:
+          type: object
+          additionalProperties: true
     LineItemCreateParams:
       type: object
       properties:

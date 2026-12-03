@@ -2377,8 +2377,6 @@
         "net_total": "Total HT",
         "tax_total": "Taxes",
         "original_invoice": "Corrige",
-        "external_reference": "Référence dans votre système",
-        "external_reference_help": "Facultatif. Pour la retrouver dans votre logiciel de facturation.",
         "amount": "Montant",
         "amount_help": "Le montant à rembourser, taxes comprises.",
         "label": "Nom",

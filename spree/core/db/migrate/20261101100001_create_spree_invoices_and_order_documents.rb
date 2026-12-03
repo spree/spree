@@ -24,7 +24,6 @@ class CreateSpreeInvoicesAndOrderDocuments < ActiveRecord::Migration[8.1]
       t.decimal :net_total, precision: 19, scale: 4
       t.decimal :tax_total, precision: 19, scale: 4
       t.decimal :total, precision: 19, scale: 4, null: false
-      t.string :external_reference
       t.datetime :sent_at
 
       if t.respond_to?(:jsonb)

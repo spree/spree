@@ -2377,8 +2377,6 @@
         "net_total": "Tổng trước thuế",
         "tax_total": "Thuế",
         "original_invoice": "Điều chỉnh cho",
-        "external_reference": "Mã tham chiếu trong hệ thống của bạn",
-        "external_reference_help": "Không bắt buộc. Giúp bạn tìm trong phần mềm hóa đơn.",
         "amount": "Số tiền",
         "amount_help": "Số tiền hoàn lại, đã gồm thuế.",
         "label": "Tên",

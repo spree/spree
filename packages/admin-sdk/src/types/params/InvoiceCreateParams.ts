@@ -26,8 +26,13 @@ export type InvoiceCreateParams = {
   tax_total?: string | null
   /** The invoice a credit note corrects, on the same order or payout. */
   original_invoice_id?: string | null
-  /** The issuing system's own id. */
-  external_reference?: string | null
+  /**
+   * Identities the record has in external systems, keyed by system: the same
+   * `{ system: external_id }` map the Admin API renders, so what you read can be sent straight
+   * back. Systems you do not name keep the reference they have. A list of `{ system, external_id }`
+   * entries is accepted too.
+   */
+  external_references?: Record<string, unknown>
   /** A PDF's `signed_id` from `files.upload()` with `visibility: 'private'`. */
   file_signed_id: string
   metadata?: Record<string, unknown>

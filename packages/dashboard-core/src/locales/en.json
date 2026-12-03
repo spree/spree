@@ -2379,8 +2379,6 @@
         "net_total": "Net total",
         "tax_total": "Tax",
         "original_invoice": "Corrects",
-        "external_reference": "Reference in your system",
-        "external_reference_help": "Optional. Helps you find it in your invoicing software.",
         "amount": "Amount",
         "amount_help": "The amount to give back, tax included.",
         "label": "Name",

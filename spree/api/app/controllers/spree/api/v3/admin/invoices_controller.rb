@@ -10,6 +10,14 @@ module Spree
 
           scoped_resource :orders
 
+          # An issued invoice never changes; what an integration records about
+          # it afterwards (the e-invoicing system's id, a submission status)
+          # does.
+          request_params 'InvoiceUpdateParams', action: :update do |body|
+            body.external_references
+            body.attribute :metadata, :hash
+          end
+
           protected
 
           def serializer_class

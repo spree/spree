@@ -18556,12 +18556,12 @@ paths:
                   original_invoice_id:
                   issuer_type: seller
                   issuer_name: Seller 94
-                  file_filename: INV-2026-0006.pdf
+                  file_filename: INV-2026-0007.pdf
                   file_byte_size: 24
                   file_content_type: application/pdf
                   download_url: "/api/v3/seller/invoices/invc_UkLWZg9DAJ/download"
+                  external_references: {}
                   source: uploaded
-                  external_reference:
                   metadata: {}
                   sent_at:
                   created_at: '2026-01-15T12:00:00.000Z'
@@ -18588,8 +18588,8 @@ paths:
                   file_byte_size: 24
                   file_content_type: application/pdf
                   download_url: "/api/v3/seller/invoices/invc_gbHJdmfrXB/download"
+                  external_references: {}
                   source: uploaded
-                  external_reference:
                   metadata: {}
                   sent_at:
                   created_at: '2026-01-15T12:00:00.000Z'
@@ -18671,12 +18671,12 @@ paths:
                 original_invoice_id:
                 issuer_type: seller
                 issuer_name: Seller 96
-                file_filename: INV-2026-0009.pdf
+                file_filename: INV-2026-0010.pdf
                 file_byte_size: 24
                 file_content_type: application/pdf
                 download_url: "/api/v3/seller/invoices/invc_UkLWZg9DAJ/download"
+                external_references: {}
                 source: uploaded
-                external_reference:
                 metadata: {}
                 sent_at:
                 created_at: '2026-01-15T12:00:00.000Z'
@@ -18866,8 +18866,8 @@ paths:
                 file_byte_size: 15
                 file_content_type: application/pdf
                 download_url: "/api/v3/seller/invoices/invc_UkLWZg9DAJ/download"
+                external_references: {}
                 source: uploaded
-                external_reference:
                 metadata: {}
                 sent_at:
                 created_at: '2026-01-15T12:00:00.000Z'
@@ -28350,14 +28350,13 @@ components:
         download_url:
           type: string
           nullable: true
+        external_references:
+          type: object
         source:
           type: string
           enum:
           - uploaded
           - generated
-        external_reference:
-          type: string
-          nullable: true
         metadata:
           type: object
           nullable: true
@@ -28400,8 +28399,8 @@ components:
       - file_byte_size
       - file_content_type
       - download_url
+      - external_references
       - source
-      - external_reference
       - metadata
       - sent_at
       - created_at
@@ -35227,10 +35226,6 @@ components:
         original_invoice_id:
           type: string
           description: The invoice a credit note corrects, on the same order or payout.
-          nullable: true
-        external_reference:
-          type: string
-          description: The issuing system's own id.
           nullable: true
         file_signed_id:
           type: string

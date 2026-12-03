@@ -33,6 +33,8 @@ import {
   FieldError,
   FieldGroup,
   FieldLabel,
+  hasExternalReferences,
+  hasMetadata,
   Input,
   InputGroup,
   InputGroupAddon,
@@ -65,6 +67,7 @@ import {
   useConfirm,
 } from '@spree/dashboard-ui'
 import {
+  BracesIcon,
   ChevronDownIcon,
   ChevronRightIcon,
   DownloadIcon,
@@ -101,6 +104,7 @@ import { mapSpreeErrorsToForm } from '../lib/form-errors'
 import { FileUploadField, formatFileSize } from './file-upload-field'
 import { InvoiceKindBadge, invoiceKindLabel } from './invoice-kind-badge'
 import { Money } from './money'
+import { useMetadataSheet } from './record-metadata'
 import { StoreDatePicker } from './store-date-picker'
 
 /**
@@ -294,6 +298,7 @@ function InvoiceTable({
   const download = useDownload()
   const resend = useResendOrderInvoice()
   const remove = useDeleteOrderInvoice(orderId)
+  const metadataSheet = useMetadataSheet()
 
   if (invoices.length === 0) {
     return (
@@ -318,86 +323,106 @@ function InvoiceTable({
   const numbers = new Map(invoices.map((invoice) => [invoice.id, invoice.number]))
 
   return (
-    <Table roundedTop>
-      <TableHeader>
-        <TableRow>
-          <TableHead>{t('admin.order_documents.fields.number')}</TableHead>
-          <TableHead>{t('admin.order_documents.fields.kind')}</TableHead>
-          <TableHead>{t('admin.order_documents.fields.issued_on')}</TableHead>
-          <TableHead className="text-right">{t('admin.order_documents.fields.total')}</TableHead>
-          <TableHead className="w-10" />
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {invoices.map((invoice) => {
-          const corrects = invoice.original_invoice_id && numbers.get(invoice.original_invoice_id)
-          const details = [
-            invoice.issuer_name,
-            invoice.sent_at ? t('admin.order_documents.sent') : t('admin.order_documents.not_sent'),
-            corrects && `${t('admin.order_documents.fields.original_invoice')} ${corrects}`,
-          ].filter(Boolean)
+    <>
+      <Table roundedTop>
+        <TableHeader>
+          <TableRow>
+            <TableHead>{t('admin.order_documents.fields.number')}</TableHead>
+            <TableHead>{t('admin.order_documents.fields.kind')}</TableHead>
+            <TableHead>{t('admin.order_documents.fields.issued_on')}</TableHead>
+            <TableHead className="text-right">{t('admin.order_documents.fields.total')}</TableHead>
+            <TableHead className="w-10" />
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {invoices.map((invoice) => {
+            const corrects = invoice.original_invoice_id && numbers.get(invoice.original_invoice_id)
+            const details = [
+              invoice.issuer_name,
+              invoice.sent_at
+                ? t('admin.order_documents.sent')
+                : t('admin.order_documents.not_sent'),
+              corrects && `${t('admin.order_documents.fields.original_invoice')} ${corrects}`,
+            ].filter(Boolean)
 
-          return (
-            <TableRow key={invoice.id}>
-              <TableCell>
-                <div className="flex min-w-0 flex-col gap-0.5">
-                  <Button
-                    type="button"
-                    variant="link"
-                    className="h-auto justify-start p-0"
-                    onClick={() => download(invoice.download_url, invoice.file_filename)}
-                  >
-                    {invoice.number}
-                  </Button>
-                  <span className="text-muted-foreground text-xs">{details.join(' · ')}</span>
-                </div>
-              </TableCell>
-              <TableCell>
-                <div className="flex flex-wrap items-center gap-1">
-                  <InvoiceKindBadge kind={invoice.kind} />
-                  {invoice.source === 'generated' && (
-                    <Badge variant="outline">{t('admin.order_documents.generated')}</Badge>
-                  )}
-                </div>
-              </TableCell>
-              <TableCell className="text-muted-foreground tabular-nums">
-                {invoice.issued_on}
-              </TableCell>
-              <TableCell className="text-right tabular-nums">
-                <Money amount={invoice.total} currency={invoice.currency} />
-              </TableCell>
-              <TableCell className="w-10 text-right">
-                <RowActions
-                  actions={[
-                    {
-                      key: 'download',
-                      label: t('admin.order_documents.download'),
-                      icon: <DownloadIcon className="size-4" />,
-                      visible: !!invoice.download_url,
-                      onSelect: () => download(invoice.download_url, invoice.file_filename),
-                    },
-                    {
-                      key: 'resend',
-                      label: t('admin.order_documents.send_again'),
-                      icon: <SendIcon className="size-4" />,
-                      visible: canEdit && !!invoice.can_be_resent,
-                      disabled: resend.isPending,
-                      onSelect: () => resend.mutateAsync(invoice.id).catch(() => undefined),
-                    },
-                    {
-                      key: 'delete',
-                      visible: canEdit && !!invoice.can_be_deleted,
-                      destructive: true,
-                      onSelect: () => handleDelete(invoice),
-                    },
-                  ]}
-                />
-              </TableCell>
-            </TableRow>
-          )
-        })}
-      </TableBody>
-    </Table>
+            return (
+              <TableRow key={invoice.id}>
+                <TableCell>
+                  <div className="flex min-w-0 flex-col gap-0.5">
+                    <Button
+                      type="button"
+                      variant="link"
+                      className="h-auto justify-start p-0"
+                      onClick={() => download(invoice.download_url, invoice.file_filename)}
+                    >
+                      {invoice.number}
+                    </Button>
+                    <span className="text-muted-foreground text-xs">{details.join(' · ')}</span>
+                  </div>
+                </TableCell>
+                <TableCell>
+                  <div className="flex flex-wrap items-center gap-1">
+                    <InvoiceKindBadge kind={invoice.kind} />
+                    {invoice.source === 'generated' && (
+                      <Badge variant="outline">{t('admin.order_documents.generated')}</Badge>
+                    )}
+                  </div>
+                </TableCell>
+                <TableCell className="text-muted-foreground tabular-nums">
+                  {invoice.issued_on}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  <Money amount={invoice.total} currency={invoice.currency} />
+                </TableCell>
+                <TableCell className="w-10 text-right">
+                  <RowActions
+                    actions={[
+                      {
+                        key: 'download',
+                        label: t('admin.order_documents.download'),
+                        icon: <DownloadIcon className="size-4" />,
+                        visible: !!invoice.download_url,
+                        onSelect: () => download(invoice.download_url, invoice.file_filename),
+                      },
+                      {
+                        key: 'metadata',
+                        label: t('admin.components.metadata_card.view'),
+                        icon: <BracesIcon className="size-4" />,
+                        // The seller panel's invoices carry no external references.
+                        visible:
+                          hasMetadata(invoice.metadata) ||
+                          hasExternalReferences(invoice.external_references),
+                        onSelect: () =>
+                          metadataSheet.show(
+                            invoice.metadata,
+                            undefined,
+                            invoice.external_references,
+                          ),
+                      },
+                      {
+                        key: 'resend',
+                        label: t('admin.order_documents.send_again'),
+                        icon: <SendIcon className="size-4" />,
+                        visible: canEdit && !!invoice.can_be_resent,
+                        disabled: resend.isPending,
+                        onSelect: () => resend.mutateAsync(invoice.id).catch(() => undefined),
+                      },
+                      {
+                        key: 'delete',
+                        visible: canEdit && !!invoice.can_be_deleted,
+                        destructive: true,
+                        onSelect: () => handleDelete(invoice),
+                      },
+                    ]}
+                  />
+                </TableCell>
+              </TableRow>
+            )
+          })}
+        </TableBody>
+      </Table>
+      {metadataSheet.sheet}
+    </>
   )
 }
 
@@ -540,7 +565,7 @@ const AMOUNT_FIELDS = ['total', 'net_total', 'tax_total'] as const
 type AmountField = (typeof AMOUNT_FIELDS)[number]
 
 /** What the "More details" section holds, so it opens when one of them is refused. */
-const DETAIL_FIELDS = ['issued_on', 'supplied_on', ...AMOUNT_FIELDS, 'external_reference'] as const
+const DETAIL_FIELDS = ['issued_on', 'supplied_on', ...AMOUNT_FIELDS] as const
 
 function invoiceFormSchema(
   t: (key: string) => string,
@@ -562,7 +587,6 @@ function invoiceFormSchema(
       net_total: amount,
       tax_total: amount,
       original_invoice_id: optional,
-      external_reference: optional,
       file_signed_id: z.string().min(1, { error: t('admin.order_documents.errors.file_required') }),
     })
     .superRefine((values, ctx) => {
@@ -623,7 +647,6 @@ const INVOICE_DEFAULTS: InvoiceFormInput = {
   net_total: '',
   tax_total: '',
   original_invoice_id: '',
-  external_reference: '',
   file_signed_id: '',
 }
 
@@ -896,20 +919,6 @@ export function InvoiceUploadSheet({
                     {AMOUNT_FIELDS.filter((name) => !(name === 'total' && totalUpFront)).map(
                       amountField,
                     )}
-
-                    <Field>
-                      <FieldLabel htmlFor="invoice-external-reference">
-                        {t('admin.order_documents.fields.external_reference')}
-                      </FieldLabel>
-                      <Input
-                        id="invoice-external-reference"
-                        {...form.register('external_reference')}
-                      />
-                      <FieldDescription>
-                        {t('admin.order_documents.fields.external_reference_help')}
-                      </FieldDescription>
-                      <FieldError errors={[errors.external_reference]} />
-                    </Field>
                   </FieldGroup>
                 </CollapsibleContent>
               </Collapsible>

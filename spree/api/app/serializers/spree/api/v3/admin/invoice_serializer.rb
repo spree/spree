@@ -6,6 +6,8 @@ module Spree
         # uploaded it, whether the buyer has been sent it, and whether it may
         # still be deleted.
         class InvoiceSerializer < V3::InvoiceSerializer
+          include Concerns::ExternalReferencesAttribute
+
           # Staff always see prices; only the storefront hides them.
           typelize total: [:string, nullable: false],
                    source: [:string, enum: Spree::Invoice::SOURCES, enum_type_name: 'InvoiceSource'],
@@ -13,7 +15,6 @@ module Spree
                    order_number: [:string, nullable: true],
                    seller_payout_id: [:string, nullable: true],
                    issuer_id: :string,
-                   external_reference: [:string, nullable: true],
                    sent_at: [:string, nullable: true],
                    can_be_deleted: :boolean,
                    can_be_resent: :boolean,
@@ -21,7 +22,7 @@ module Spree
                    uploaded_by_type: [:string, nullable: true, enum: Spree::Actor::BUILT_IN_KINDS, enum_type_name: 'ActorKind'],
                    metadata: 'Record<string, unknown> | null'
 
-          attributes :source, :external_reference, :metadata,
+          attributes :source, :metadata,
                      sent_at: :iso8601, created_at: :iso8601, updated_at: :iso8601
 
           prefixed_id_attributes :order, :seller_payout, :issuer

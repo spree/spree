@@ -112,7 +112,6 @@ export interface PanelInvoiceCreateParams {
   net_total?: string | null
   tax_total?: string | null
   original_invoice_id?: string | null
-  external_reference?: string | null
   file_signed_id: string
 }
 

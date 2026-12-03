@@ -2384,8 +2384,6 @@
         "net_total": "الإجمالي قبل الضريبة",
         "tax_total": "الضريبة",
         "original_invoice": "يصحّح",
-        "external_reference": "المرجع في نظامك",
-        "external_reference_help": "اختياري. يساعدك على إيجادها في برنامج الفوترة.",
         "amount": "المبلغ",
         "amount_help": "المبلغ المراد إعادته، شاملًا الضريبة.",
         "label": "الاسم",

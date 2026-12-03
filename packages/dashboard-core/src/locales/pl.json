@@ -2410,8 +2410,6 @@
         "net_total": "Kwota netto",
         "tax_total": "Podatek",
         "original_invoice": "Koryguje",
-        "external_reference": "Identyfikator w Twoim systemie",
-        "external_reference_help": "Opcjonalnie. Ułatwia odnalezienie jej w programie do fakturowania.",
         "amount": "Kwota",
         "amount_help": "Kwota do zwrotu, z podatkiem.",
         "label": "Nazwa",

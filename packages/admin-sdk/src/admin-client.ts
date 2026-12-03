@@ -489,6 +489,7 @@ import type {
   InvitationCreateParams,
   InvoiceCreateParams,
   InvoiceGenerateParams,
+  InvoiceUpdateParams,
   LineItemCreateParams,
   LineItemUpdateParams,
   MaintenanceTaskRunCreateParams,
@@ -7021,6 +7022,22 @@ export class AdminClient {
         ...options,
         params: getParams(params),
       }),
+
+    /**
+     * Records what an invoicing or e-invoicing integration learned about an
+     * issued invoice: its id in that system under `external_references`, and
+     * anything else in `metadata`. The invoice itself never changes.
+     *
+     * @example
+     * ```ts
+     * const invoice = await client.invoices.update('invc_UkLWZg9DAJ', {
+     *   external_references: { ksef: '5252344078-20261203-0A1B2C3D4E5F-6A' },
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/invoices/record-what-an-integration-knows-about-an-invoice | API reference}
+     */
+    update: (id: string, params: InvoiceUpdateParams, options?: RequestOptions): Promise<Invoice> =>
+      this.request<Invoice>('PATCH', `/invoices/${id}`, { ...options, body: params }),
 
     /**
      * @example

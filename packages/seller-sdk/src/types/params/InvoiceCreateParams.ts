@@ -26,8 +26,6 @@ export type InvoiceCreateParams = {
   tax_total?: string | null
   /** The invoice a credit note corrects, on the same order or payout. */
   original_invoice_id?: string | null
-  /** The issuing system's own id. */
-  external_reference?: string | null
   /** A PDF's `signed_id` from `files.upload()` with `visibility: 'private'`. */
   file_signed_id: string
   metadata?: Record<string, unknown>

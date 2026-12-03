@@ -11,7 +11,7 @@ module Spree
         included do
           include Spree::Api::V3::StreamsPrivateFile
 
-          before_action :set_resource, only: [:show, :destroy, :download, :resend]
+          before_action :set_resource, only: [:show, :update, :destroy, :download, :resend]
         end
 
         # POST .../invoices/:id/resend — emails the invoice to its recipient
@@ -32,7 +32,7 @@ module Spree
         end
 
         def collection_includes
-          [:issuer, :order, { seller_payout: :seller, file_attachment: :blob }]
+          [:issuer, :order, :external_references, { seller_payout: :seller, file_attachment: :blob }]
         end
 
         # Downloading is reading; resending is acting on the invoice, which

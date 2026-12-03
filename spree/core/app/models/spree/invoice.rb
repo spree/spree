@@ -11,6 +11,9 @@ module Spree
     include Spree::SingleStoreResource
     include Spree::Metadata
     include Spree::ActedBy
+    # The id an invoicing or e-invoicing system knows it by (a KSeF number,
+    # an SDI id, the accounting system's own key).
+    include Spree::HasExternalReferences
 
     has_prefix_id :invc
 

@@ -2377,8 +2377,6 @@
         "net_total": "税抜合計",
         "tax_total": "税額",
         "original_invoice": "訂正対象",
-        "external_reference": "自社システムでの参照番号",
-        "external_reference_help": "任意。請求書ソフトで探しやすくなります。",
         "amount": "金額",
         "amount_help": "返金する税込金額です。",
         "label": "名前",

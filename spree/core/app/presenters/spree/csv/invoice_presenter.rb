@@ -15,7 +15,7 @@ module Spree
         'Tax Total',
         'Total',
         'Source',
-        'External Reference',
+        'External References',
         'Sent At',
         'Created At'
       ].freeze
@@ -44,7 +44,7 @@ module Spree
           amount(invoice.tax_total),
           amount(invoice.total),
           invoice.source,
-          invoice.external_reference,
+          invoice.external_references.map { |reference| "#{reference.system}:#{reference.external_id}" }.join(' '),
           store_time(invoice.sent_at),
           store_time(invoice.created_at)
         ]

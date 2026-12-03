@@ -216,10 +216,69 @@ If another system issues your invoices, leave `auto_issue_invoices` off. The ext
 |---|---|
 | `order.paid` | Issue the invoice or receipt for the order |
 | `refund.created` | Issue a credit note against the order's invoice |
+| `order_change.confirmed` | The order's total may have moved: correct its invoice with a credit note, and issue a new one |
 | `order.invoice_requested` | Issue an invoice for a buyer who asked for one; the payload carries their company name and tax number |
 | `invoice.created` | An invoice was added, uploaded or generated |
 
-Subscribe a [webhook endpoint](/developer/core-concepts/webhooks) to these events and upload with the Admin API. To find gaps, list orders with the `missing_invoice` filter: placed and paid orders with no invoice or receipt yet.
+Subscribe a [webhook endpoint](/developer/core-concepts/webhooks) to these events and upload with the Admin API, giving your system's own id in [`external_references`](/developer/core-concepts/external-references), such as `{ "fakturownia": "FV/2026/12/042" }`. The invoice can then be read as `/invoices/external:fakturownia:FV/2026/12/042`. To find gaps, list orders with the `missing_invoice` filter: placed and paid orders with no invoice or receipt yet.
+
+## E-invoicing
+
+In a growing number of countries the legal invoice is a structured file that passes through a national system, not a PDF: Italy's SDI, Poland's KSeF, Belgium's Peppol, and France and Germany as their mandates phase in. The PDF Spree generates is then the buyer's copy. Spree does not submit invoices to these systems itself; an integration does. There are two ways to build one.
+
+### Your invoicing system submits
+
+This is the simplest and the most complete. An accounting or invoicing product that already supports the national system issues every invoice, submits it, and uploads the result to Spree, as described in [Connecting your invoicing system](#connecting-your-invoicing-system):
+
+1. Leave `auto_issue_invoices` off, so Spree issues nothing itself.
+2. Issue from the events in the table above, reading the order's lines, taxes and buyer from the Admin API. A buyer who asked for an invoice gave their company and tax number in the request.
+3. Once the national system accepts the invoice, upload its PDF with the number it was issued under and the national id in `external_references`, such as `{ "ksef": "5252344078-20261203-0A1B2C3D4E5F-6A" }`.
+4. Turn off `send_invoice_email` if your system delivers invoices itself.
+
+Spree then lists the invoice on the order, shows it to the buyer, includes it in the export, and stops counting the order as missing an invoice.
+
+### Spree issues, an integration submits
+
+When Spree generates the invoice, an integration can submit it from inside the application:
+
+```ruby app/subscribers/my_store/einvoice_subscriber.rb
+module MyStore
+  class EinvoiceSubscriber < Spree::Subscriber
+    subscribes_to 'invoice.created'
+
+    on 'invoice.created', :submit
+
+    private
+
+    def submit(event)
+      invoice = Spree::Invoice.find_by_prefix_id(event.payload['id'])
+      return unless invoice&.generated? && invoice.order
+
+      document = Spree::Invoices::BuildDocument.new(
+        order: invoice.order, issuer: invoice.issuer, kind: invoice.kind, number: invoice.number,
+        issued_on: invoice.issued_on, original: invoice.original_invoice, invoice_request: invoice.invoice_request
+      ).call
+      response = MyStore::Ksef.submit(document) # your mapping to FA(3), FatturaPA or UBL
+
+      invoice.set_external_id('ksef', response.number)
+    end
+  end
+end
+```
+
+What the integration can rely on:
+
+- **The document as plain values.** `Spree::Invoices::BuildDocument` returns the parties with their tax numbers by kind, each line with its net, tax rate, tax and gross, the totals per rate and the exemption reasons: what a structured invoice asks for.
+- **What it stored.** Every generated invoice keeps its number, dates, totals and `tax_summary` (net, tax and gross per rate) and never changes. A credit note points at the invoice it corrects through `original_invoice`.
+- **External references and metadata.** An issued invoice never changes, but what an integration learns about it can be recorded: the national id as an [external reference](/developer/core-concepts/external-references) (`invoice.set_external_id('ksef', number)`), and a submission status in `metadata`. An integration running outside Spree writes both with `PATCH /api/v3/admin/invoices/:id` (`client.invoices.update`), which accepts nothing else, and can then address the invoice as `external:ksef:<id>`.
+- **Events** for every invoice added (`invoice.created`) and every credit note, including those issued when an order changes.
+
+What it has to handle itself:
+
+- **Lines are rebuilt from the order.** Build the document as soon as `invoice.created` arrives: an order edited later gives different lines. The totals and per-rate summary stored on the invoice do not change, so compare them before submitting.
+- **The PDF is issued first.** The national id or QR code some systems require on the buyer's copy is not printed on the PDF. Where that matters, render your own copy with a [replacement renderer](#changing-the-layout), or use the first approach.
+- **A rejected invoice stays.** A generated invoice cannot be deleted. When the national system refuses one, correct it with a credit note and issue a new one.
+- **Delivery.** Turn off `send_invoice_email` if the buyer should receive the invoice only once it is accepted.
 
 ## Invoice requests
 

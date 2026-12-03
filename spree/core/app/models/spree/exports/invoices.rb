@@ -21,7 +21,7 @@ module Spree
       end
 
       def scope_includes
-        [:issuer, :order, :original_invoice, :seller_payout]
+        [:issuer, :order, :original_invoice, :seller_payout, :external_references]
       end
 
       def csv_headers

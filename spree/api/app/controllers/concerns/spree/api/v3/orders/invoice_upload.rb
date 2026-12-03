@@ -12,6 +12,9 @@ module Spree
           extend ActiveSupport::Concern
 
           included do
+            # External references are back-office keys: the Admin API's only.
+            admin = self < Spree::Api::V3::Admin::ResourceController
+
             request_params :invoice do |body|
               body.attribute :kind, :string,
                              required: true, choices: Spree::Invoice::KINDS,
@@ -33,7 +36,7 @@ module Spree
               body.attribute :original_invoice_id, :id,
                              nullable: true,
                              description: 'The invoice a credit note corrects, on the same order or payout.'
-              body.attribute :external_reference, :string, nullable: true, description: "The issuing system's own id."
+              body.external_references if admin
               body.attribute :file_signed_id, :string,
                              required: true,
                              description: "A PDF's `signed_id` from `files.upload()` with `visibility: 'private'`."
@@ -52,7 +55,7 @@ module Spree
           end
 
           def collection_includes
-            [:issuer, { file_attachment: :blob }]
+            [:issuer, :external_references, { file_attachment: :blob }]
           end
 
           def create_workflow
