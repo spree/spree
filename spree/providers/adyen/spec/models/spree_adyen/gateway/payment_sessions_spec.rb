@@ -238,12 +238,23 @@ RSpec.describe SpreeAdyen::Gateway, 'payment sessions' do
       expect(session.payment.capture_events).to be_empty
     end
 
-    it 'settles a pending payment as authorized' do
-      stub_request(:get, result_url).to_return(adyen_json(session_result(status: 'paymentPending', result_code: 'Received')))
+    it 'settles a pending payment as authorized, though Adyen reports no amount for it' do
+      body = session_result(status: 'paymentPending')
+      body['payments'] = [{ 'resultCode' => 'Received', 'pspReference' => 'PSP0000000000000' }]
+      stub_request(:get, result_url).to_return(adyen_json(body))
 
       complete
 
-      expect(session.reload.payment).to be_pending
+      expect(session.reload).to be_completed
+      expect(session.payment).to be_pending
+    end
+
+    it 'settles nothing for a pending payment of the wrong amount' do
+      stub_request(:get, result_url).
+        to_return(adyen_json(session_result(status: 'paymentPending', result_code: 'Received', value: minor_units + 1)))
+
+      expect { complete }.to raise_error(Spree::Core::GatewayError, /was not recorded/)
+      expect(session.reload.payment).to be_nil
     end
 
     it 'fails a session Adyen refused' do
