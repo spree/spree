@@ -74,7 +74,8 @@ The migration keeps your table, column and data. It adds what Spree needs and ch
 - `spree_products.brand_id` becomes optional: a product may have no brand. Its values, and any foreign key on it, stay.
 - Spree's brands are not soft-deleted. If your table has a `deleted_at` column, brands you deleted come back: delete those rows before or after migrating.
 - A table without `store_id`, as the Spree 5 tutorial built it, gets one. On an installation with a single store every brand goes to that store. With several stores the migration stops before changing anything and asks you to fill in `store_id` yourself; do that, then migrate again.
-- Your own indexes stay. The Spree 5 tutorial's unique index on `slug` alone stops two stores from using the same slug; drop it if you add a second store.
+- If two brands of one store share a slug, the migration stops and names the slug. Give each brand its own slug, then migrate again.
+- Your own indexes stay, except an index on `store_id` and `slug` that is not unique: Spree replaces it with a unique one. The Spree 5 tutorial's unique index on `slug` alone stops two stores from using the same slug; drop it if you add a second store.
 - Rolling the migration back refuses when the table has a column Spree does not create, such as `active`, so your brands are never dropped by accident. On any other table, rolling back drops `spree_brands` and `spree_products.brand_id`, data included.
 
 Then remove your copy of what Spree now ships. Your files load before Spree's, so a leftover file replaces Spree's own, and the application prints `[Spree WARNING] ... replaces Spree's own ...` to standard error at boot until it is gone.

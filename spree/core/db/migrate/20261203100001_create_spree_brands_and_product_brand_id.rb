@@ -26,7 +26,7 @@ class CreateSpreeBrandsAndProductBrandId < ActiveRecord::Migration[8.1]
         t.timestamps
       end
     end
-    add_index :spree_brands, [:store_id, :slug], unique: true unless index_exists?(:spree_brands, [:store_id, :slug])
+    add_unique_slug_index
 
     if column_exists?(:spree_products, :brand_id)
       change_column_null :spree_products, :brand_id, true unless column_for(:spree_products, :brand_id).null
@@ -56,6 +56,7 @@ class CreateSpreeBrandsAndProductBrandId < ActiveRecord::Migration[8.1]
 
   def adopt_brands_table
     adopt_store_reference
+    ensure_unique_slugs
     add_column :spree_brands, :name, :string unless column_exists?(:spree_brands, :name)
     add_column :spree_brands, :slug, :string unless column_exists?(:spree_brands, :slug)
     add_column :spree_brands, :metadata, json_type unless column_exists?(:spree_brands, :metadata)
@@ -70,6 +71,32 @@ class CreateSpreeBrandsAndProductBrandId < ActiveRecord::Migration[8.1]
 
       change_column_null :spree_brands, column.name, true
     end
+  end
+
+  # An index the application made without `unique` is replaced, since the
+  # model's slug validation relies on the database to settle concurrent saves.
+  def add_unique_slug_index
+    return if index_exists?(:spree_brands, [:store_id, :slug], unique: true)
+
+    remove_index :spree_brands, [:store_id, :slug] if index_exists?(:spree_brands, [:store_id, :slug])
+    add_index :spree_brands, [:store_id, :slug], unique: true
+  end
+
+  # Two brands of one store sharing a slug would make the unique index fail
+  # with a bare database error, so the run stops first, naming them. Running
+  # the migration again after fixing them is safe: every step before this
+  # one skips what is already done.
+  def ensure_unique_slugs
+    return unless column_exists?(:spree_brands, :slug)
+
+    duplicates = select_values('SELECT slug FROM spree_brands WHERE slug IS NOT NULL GROUP BY store_id, slug HAVING COUNT(*) > 1')
+    return if duplicates.empty?
+
+    raise <<~MESSAGE
+      Several rows of spree_brands in one store share a slug (#{duplicates.uniq.first(10).join(', ')}), so the
+      migration cannot add the unique index on store_id and slug. Give each of those brands its own slug, then
+      run the migrations again.
+    MESSAGE
   end
 
   # The Spree 5 tutorial built brands without a store. Rows without one go to
