@@ -11,7 +11,10 @@ RSpec.describe SpreeAdyen::CaptureAuthorisedHeldPayments do
   let(:workflow) { double('Spree::Payments::HandleWebhook', payment_session: payment_session) }
   let(:subscriber) { instance_double(SpreeAdyen::CaptureHeldPaymentsSubscriber, capture: nil) }
 
-  before { allow(SpreeAdyen::CaptureHeldPaymentsSubscriber).to receive(:new).and_return(subscriber) }
+  before do
+    allow(SpreeAdyen::CaptureHeldPaymentsSubscriber).to receive(:new).and_return(subscriber)
+    allow(payment_session).to receive(:authorised_after_receipt?).and_return(true)
+  end
 
   it 'is registered after every webhook settles a session' do
     expect(Spree.hooks.for('payments.handle_webhook.after_handle')).to include(an_instance_of(described_class))
@@ -21,6 +24,14 @@ RSpec.describe SpreeAdyen::CaptureAuthorisedHeldPayments do
     call
 
     expect(subscriber).to have_received(:capture).with(order)
+  end
+
+  it 'leaves a webhook that authorised nothing late to the order.placed capture' do
+    allow(payment_session).to receive(:authorised_after_receipt?).and_return(false)
+
+    call
+
+    expect(subscriber).not_to have_received(:capture)
   end
 
   it 'leaves an order not placed yet to its order.placed event' do

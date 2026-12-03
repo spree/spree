@@ -122,6 +122,9 @@ module SpreeAdyen
     # @return [Spree::PaymentResponse] requested, with the capture's own PSP reference
     def capture(money, session_id, _gateway_options = {})
       payment = payment_for(session_id)
+      # A payment Adyen refused after receiving it keeps the mark, and core retries failed captures without asking can_capture?.
+      raise Spree::Core::GatewayError, I18n.t('spree.adyen.errors.not_authorised') unless can_capture?(payment)
+
       psp_reference = psp_reference!(payment)
       body = { merchantAccount: preferred_merchant_account, amount: adyen_amount(money) }
       result = money_moving_call(payment, 'capture', payment.capture_events.count) do |client, headers, reference|

@@ -32,8 +32,15 @@ module Spree
       payment = super
       if payment&.metadata&.key?(AWAITING_AUTHORISATION) && SpreeAdyen::Result.from_h(metadata).authorised?
         payment.update!(metadata: payment.metadata.except(AWAITING_AUTHORISATION))
+        @authorised_after_receipt = true
       end
       payment
+    end
+
+    # Whether settling through this instance cleared the mark, so the held
+    # capture refused at placement is due now and no other caller asks for it.
+    def authorised_after_receipt?
+      @authorised_after_receipt == true
     end
 
     # Records the PSP reference and the variant, and attaches the source the

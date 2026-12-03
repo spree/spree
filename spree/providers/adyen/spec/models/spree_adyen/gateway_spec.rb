@@ -172,6 +172,13 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
 
       expect { gateway.capture(money, payment.response_code, {}) }.to raise_error(Spree::Core::GatewayError, /Customer Area/)
     end
+
+    it 'refuses a payment Adyen has not authorised, without asking Adyen' do
+      payment.update_columns(status: 'failed', metadata: payment.metadata.merge(Spree::PaymentSessions::Adyen::AWAITING_AUTHORISATION => true))
+
+      expect { gateway.capture(money, payment.response_code, {}) }.to raise_error(Spree::Core::GatewayError, /not authorised/)
+      expect(a_request(:post, captures_url)).not_to have_been_made
+    end
   end
 
   describe '#void' do

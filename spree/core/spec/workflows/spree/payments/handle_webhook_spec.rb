@@ -171,6 +171,14 @@ RSpec.describe Spree::Payments::HandleWebhook do
         subject.call(payment_method: payment_method, action: :refused, payment_session: payment_session, metadata: refused)
       end
 
+      it "records the provider's reason on the payment" do
+        refused['reason'] = 'FRAUD'
+
+        refuse
+
+        expect(order.payments.reload.last.gateway_processing_error_messages).to eq(['FRAUD'])
+      end
+
       it 'fails the payment, so the order no longer counts it, and leaves the session as it was' do
         expect(refuse).to be_success
         expect(payment_session).to have_received(:refused_payment?).with(order.payments.last, refused)

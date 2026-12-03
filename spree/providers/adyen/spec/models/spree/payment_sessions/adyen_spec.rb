@@ -40,8 +40,10 @@ RSpec.describe Spree::PaymentSessions::Adyen do
     it 'clears the mark when the authorisation settles the same payment' do
       payment = session.settle_payment!(captured: false, metadata: received.to_h)
 
+      expect(session).not_to be_authorised_after_receipt
       expect(session.settle_payment!(captured: false, metadata: result.to_h)).to eq(payment)
       expect(payment.reload.metadata).not_to have_key(described_class::AWAITING_AUTHORISATION)
+      expect(session).to be_authorised_after_receipt
     end
   end
 

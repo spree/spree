@@ -126,6 +126,8 @@ module Spree
 
           payment.skip_source_requirement = true if payment.source.blank?
           payment.failure!
+          payment.add_gateway_processing_error(metadata.to_h['reason']) if metadata.to_h['reason'].present?
+          true
         end
         order.update_statuses! if failed && order.is_a?(Spree::Order)
       end
