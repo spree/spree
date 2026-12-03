@@ -25,6 +25,8 @@ The [Spree Storefront](https://github.com/spree/storefront) is a production-read
 - **Google Tag Manager** and **GA4 Ecommerce** event tracking
 - **Customer Account** - Profile, order history, address book, gift cards, saved payment methods
 - **Multi-Region** - Country and currency switching via URL segments
+- **Marketplace Seller Pages** (opt-in) - Seller directory, seller profiles and "Sold by" links for [multi-vendor stores](/developer/storefront/nextjs/marketplace)
+- **Wholesale Portal** (opt-in) - A gated [B2B surface](/developer/storefront/nextjs/wholesale) alongside the public store
 - **Responsive Design** - Mobile-first Tailwind CSS
 
 ## Prerequisites
@@ -61,7 +63,7 @@ Then follow [Configuration](#configuration) to point it at your Spree API. If yo
 Copy the environment file:
 
 ```bash
-cp .env.local.example .env.local
+cp .env.example .env.local
 ```
 
 Update `.env.local` with your Spree API credentials:
@@ -75,7 +77,7 @@ SPREE_PUBLISHABLE_KEY=your_publishable_api_key_here
   These are server-side only variables — no `NEXT_PUBLIC_` prefix needed since all API calls happen in Server Actions.
 </Note>
 
-See [Deployment](/developer/storefront/nextjs/deployment) for all optional environment variables (Sentry, GTM, etc.).
+See [Environment Variables](/developer/storefront/nextjs/environment-variables) for every optional variable (marketplace seller pages, wholesale, payments, Sentry, GTM, etc.).
 
 ## Development
 
