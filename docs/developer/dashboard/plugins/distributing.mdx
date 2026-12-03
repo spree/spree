@@ -132,7 +132,7 @@ The registries are global singletons, so a key collision is the consumer's probl
 
 - **Namespace your keys** — `key: 'acme-brands'` not `key: 'brands'`.
 - **Namespace locale keys** — `admin.acme_brands.title` not `admin.brands.title`.
-- **Namespace API paths** — your Rails engine should mount under `/api/v3/admin/acme/...`, not `/api/v3/admin/brands` (which collides with core Brands if it ever ships).
+- **Namespace API paths** — your Rails engine should mount under `/api/v3/admin/acme/...`, not `/api/v3/admin/size_guides` (which collides with a core resource of the same name if one ever ships).
 
 Registering a key that already exists throws at boot, with a message naming the conflict. That is deliberate: a silently shadowed entry would leave the consumer with a plugin that half works, where a failure at startup points straight at the two plugins stepping on each other.
 

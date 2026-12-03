@@ -1009,11 +1009,11 @@ initializer file runs:
 
 ```ruby config/initializers/spree.rb
 # Before
-Spree::PermittedAttributes.product_attributes << :brand_id
+Spree::PermittedAttributes.product_attributes << :size_guide_id
 
 # After
 Rails.application.config.to_prepare do
-  Spree::Product.additional_permitted_attributes += [:brand_id]
+  Spree::Product.additional_permitted_attributes += [:size_guide_id]
 end
 ```
 
@@ -1027,24 +1027,24 @@ permits (`metadata`, `prices`) does not widen it — strong parameters keeps the
 last filter for that key, so the controller's own would be replaced by yours.
 
 Entries are `params.permit` fragments, so collections and nested structures keep
-the shapes you already know: `[:brand_id, { region_ids: [] }]`.
+the shapes you already know: `[:size_guide_id, { region_ids: [] }]`.
 
 **4. Fix your own controllers.** If you subclassed a Spree v3 resource
 controller and relied on the attribute list being inferred from the model name,
 declare it now:
 
 ```ruby
-class BrandsController < Spree::Api::V3::Admin::ResourceController
+class SizeGuidesController < Spree::Api::V3::Admin::ResourceController
   protected
 
   def model_class
-    Spree::Brand
+    Spree::SizeGuide
   end
 
-  # Before: no such method — the base class inferred `brand_attributes`
+  # Before: no such method — the base class inferred `size_guide_attributes`
   # from the model name. Now you say what you accept.
   def resource_permitted_attributes
-    [:name, :slug, :description]
+    [:name, :slug, :content]
   end
 end
 ```
@@ -1060,9 +1060,9 @@ saved record, not the response status:
 
 ```ruby
 patch "/api/v3/admin/products/#{product.prefixed_id}",
-      params: { brand_id: brand.id }, headers: headers
+      params: { size_guide_id: size_guide.prefixed_id }, headers: headers
 
-expect(product.reload.brand_id).to eq(brand.id)
+expect(product.reload.size_guide_id).to eq(size_guide.id)
 ```
 
 If that assertion fails, the endpoint is not consulting your declaration. Check
