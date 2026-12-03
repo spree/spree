@@ -220,7 +220,7 @@ If another system issues your invoices, leave `auto_issue_invoices` off. The ext
 | `order.invoice_requested` | Issue an invoice for a buyer who asked for one; the payload carries their company name and tax number |
 | `invoice.created` | An invoice was added, uploaded or generated |
 
-Subscribe a [webhook endpoint](/developer/core-concepts/webhooks) to these events and upload with the Admin API, giving your system's own id in [`external_references`](/developer/core-concepts/external-references), such as `{ "fakturownia": "FV/2026/12/042" }`. The invoice can then be read as `/invoices/external:fakturownia:FV/2026/12/042`. To find gaps, list orders with the `missing_invoice` filter: placed and paid orders with no invoice or receipt yet.
+Subscribe a [webhook endpoint](/developer/core-concepts/webhooks) to these events and upload with the Admin API, giving your system's own id in [`external_references`](/developer/core-concepts/external-references), such as `{ "fakturownia": "FV/2026/12/042" }`. The invoice can then be read as `/invoices/external:fakturownia:FV%2F2026%2F12%2F042`, with the id URL-encoded. To find gaps, list orders with the `missing_invoice` filter: placed and paid orders with no invoice or receipt yet.
 
 ## E-invoicing
 
@@ -256,7 +256,10 @@ module MyStore
 
       document = Spree::Invoices::BuildDocument.new(
         order: invoice.order, issuer: invoice.issuer, kind: invoice.kind, number: invoice.number,
-        issued_on: invoice.issued_on, original: invoice.original_invoice, invoice_request: invoice.invoice_request
+        issued_on: invoice.issued_on, original: invoice.original_invoice,
+        # A credit note is made out to the buyer its invoice was, for the part it gives back.
+        invoice_request: (invoice.credit_note? ? invoice.original_invoice : invoice).invoice_request,
+        amount: (-invoice.total if invoice.credit_note?)
       ).call
       response = MyStore::Ksef.submit(document) # your mapping to FA(3), FatturaPA or UBL
 

@@ -11,6 +11,8 @@ module Spree
           _attributes.delete(:uploaded_by)
           _attributes.delete(:uploaded_by_id)
           _attributes.delete(:uploaded_by_type)
+          # Back-office keys, as everywhere in the Seller API.
+          _attributes.delete(:external_references)
 
           # Only the seller's own uploads: commission invoices and the store's
           # invoices on a platform-remitted order are the marketplace's.

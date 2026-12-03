@@ -241,3 +241,44 @@ RSpec.describe Spree::Api::V3::Admin::CompaniesController, type: :controller do
     expect(division.reload.external_id_for('crm')).to eq('DIV-1')
   end
 end
+
+RSpec.describe Spree::Api::V3::Admin::Orders::InvoicesController, 'external id already recorded', type: :controller do
+  render_views
+
+  include_context 'API v3 Admin authenticated'
+
+  before { request.headers.merge!(headers) }
+
+  let(:order) { create(:completed_order_with_totals, store: store) }
+  let(:pdf) do
+    ActiveStorage::Blob.create_and_upload!(
+      io: StringIO.new("%PDF-1.4\n%%EOF\n"), filename: 'FV-2.pdf', content_type: 'application/pdf',
+      service_name: Spree.private_storage_service_name
+    )
+  end
+
+  def upload(external_references)
+    post :create, params: { order_id: order.prefixed_id, kind: 'invoice', number: 'FV/2', file_signed_id: pdf.signed_id,
+                            external_references: external_references }, as: :json
+  end
+
+  # An invoice never changes, so the upsert other resources get would only
+  # fail; and a key refused after saving would leave the invoice behind.
+  it 'refuses the upload before writing anything, wherever the key is recorded' do
+    create(:invoice, order: order).set_external_id('ksef', 'KSEF-1')
+    create(:invoice, order: create(:completed_order_with_totals, store: store)).set_external_id('sdi', 'SDI-1')
+
+    [{ ksef: 'KSEF-1' }, { sdi: 'SDI-1' }, { 'not a key' => 'X-1' }].each do |references|
+      expect { upload(references) }.not_to change(Spree::Invoice, :count)
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['code']).to eq('conflicting_external_reference')
+    end
+  end
+
+  it 'records a new key on the uploaded invoice' do
+    upload(ksef: 'KSEF-2')
+
+    expect(response).to have_http_status(:created)
+    expect(json_response['external_references']).to eq('ksef' => 'KSEF-2')
+  end
+end

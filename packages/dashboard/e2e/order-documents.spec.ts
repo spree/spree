@@ -204,6 +204,32 @@ test.describe('order documents', () => {
     await expect(row).toContainText('1.00')
   })
 
+  test('shows what an e-invoicing integration recorded about an invoice', async ({ page }) => {
+    const session = await login(page)
+    const order = await createPlacedOrder(page, session.accessToken, { ship: false })
+    const invoice = await adminRequest<{ id: string; number: string }>(
+      page,
+      session,
+      'post',
+      `/orders/${order.id}/invoices/generate`,
+      { kind: 'invoice' },
+    )
+    await adminRequest(page, session, 'patch', `/invoices/${invoice.id}`, {
+      external_references: { ksef: 'KSEF-0042' },
+      metadata: { ksef_status: 'accepted' },
+    })
+
+    await page.goto(`/${session.store_id}/orders/${order.id}`)
+    const row = invoicesSection(page).locator('tbody tr').filter({ hasText: invoice.number })
+    await expect(row).toBeVisible({ timeout: 15_000 })
+    await row.getByRole('button', { name: /actions/i }).click()
+    await page.getByRole('menuitem', { name: /view metadata/i }).click()
+
+    const sheet = page.getByRole('dialog')
+    await expect(sheet.getByText('KSEF-0042')).toBeVisible()
+    await expect(sheet.getByText('ksef_status')).toBeVisible()
+  })
+
   test('refuses a credit note with a positive total', async ({ page }) => {
     const session = await login(page)
     const order = await createPlacedOrder(page, session.accessToken, { ship: false })

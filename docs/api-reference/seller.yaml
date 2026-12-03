@@ -18560,7 +18560,6 @@ paths:
                   file_byte_size: 24
                   file_content_type: application/pdf
                   download_url: "/api/v3/seller/invoices/invc_UkLWZg9DAJ/download"
-                  external_references: {}
                   source: uploaded
                   metadata: {}
                   sent_at:
@@ -18588,7 +18587,6 @@ paths:
                   file_byte_size: 24
                   file_content_type: application/pdf
                   download_url: "/api/v3/seller/invoices/invc_gbHJdmfrXB/download"
-                  external_references: {}
                   source: uploaded
                   metadata: {}
                   sent_at:
@@ -18675,7 +18673,6 @@ paths:
                 file_byte_size: 24
                 file_content_type: application/pdf
                 download_url: "/api/v3/seller/invoices/invc_UkLWZg9DAJ/download"
-                external_references: {}
                 source: uploaded
                 metadata: {}
                 sent_at:
@@ -18866,7 +18863,6 @@ paths:
                 file_byte_size: 15
                 file_content_type: application/pdf
                 download_url: "/api/v3/seller/invoices/invc_UkLWZg9DAJ/download"
-                external_references: {}
                 source: uploaded
                 metadata: {}
                 sent_at:
@@ -28350,8 +28346,6 @@ components:
         download_url:
           type: string
           nullable: true
-        external_references:
-          type: object
         source:
           type: string
           enum:
@@ -28399,7 +28393,6 @@ components:
       - file_byte_size
       - file_content_type
       - download_url
-      - external_references
       - source
       - metadata
       - sent_at

@@ -18,7 +18,6 @@ export const InvoiceSchema = z.object({
   file_byte_size: z.number().nullable(),
   file_content_type: z.string().nullable(),
   download_url: z.string().nullable(),
-  external_references: z.record(z.string(), z.string()),
   source: z.string(),
   metadata: z.record(z.string(), z.unknown()).nullable(),
   sent_at: z.string().nullable(),

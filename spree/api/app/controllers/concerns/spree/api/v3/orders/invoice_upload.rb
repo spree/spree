@@ -73,6 +73,26 @@ module Spree
           def acting_issuer
             nil
           end
+
+          # The Admin API turns a create naming a known external id into an
+          # update, but an invoice never changes. Its references are checked
+          # before it is written instead: one refused afterwards would leave
+          # the invoice saved, and perhaps emailed, behind a 422.
+          def update_instead_when_external_id_known
+            external_reference_params.each do |entry|
+              next if entry[:external_id].to_s.strip.blank?
+
+              reference = Spree::ExternalReference.new(
+                store: current_store, resource_type: model_class.polymorphic_name,
+                system: entry[:system], external_id: entry[:external_id]
+              )
+              reference.validate
+              messages = reference.errors.select { |error| %i[system external_id].include?(error.attribute) }.map(&:full_message)
+              next if messages.empty?
+
+              raise Spree::Api::V3::Admin::Concerns::ExternalReferences::ConflictingReference, messages.to_sentence
+            end
+          end
         end
       end
     end
