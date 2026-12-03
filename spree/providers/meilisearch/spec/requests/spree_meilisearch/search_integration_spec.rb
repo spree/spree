@@ -368,6 +368,64 @@ RSpec.describe 'Meilisearch Integration', type: :controller, if: ENV['MEILISEARC
     end
   end
 
+  # The index does not record catalog membership, so a buyer narrowed to a
+  # catalog must get every count from the products it holds — the same
+  # numbers the database provider gives for the same scope.
+  describe 'a buyer narrowed to a catalog' do
+    let(:company) { create(:company, store: store) }
+    let(:catalog) { create(:catalog, store: store) }
+    let(:buyer_scope) do
+      Spree::Products::ForContext.call(
+        store: store, channel: store.default_channel, customer: user,
+        base: store.products.available(Time.current, 'USD', include_preorderable: true)
+      ).value
+    end
+
+    before do
+      create(:catalog_assignment, catalog: catalog, assignable: company)
+      catalog.add_products([cheap_red_shirt.id, blue_shoes.id])
+      create(:company_membership, company: company, customer: user)
+      request.headers['Authorization'] = "Bearer #{jwt_token}"
+    end
+
+    it 'lists, counts and pages only the catalog products' do
+      get :index, params: { limit: 1 }
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response['meta']['count']).to eq(2)
+      expect(json_response['meta']['pages']).to eq(2)
+    end
+
+    it 'counts a filter over the catalog products alone' do
+      get :index, params: { q: { search: 'shirt' } }
+
+      expect(json_response['data'].pluck('name')).to eq(['Red Cotton Shirt'])
+      expect(json_response['meta']['count']).to eq(1)
+    end
+
+    it 'reports the totals and price range the database provider reports' do
+      [{}, { 'in_category' => clothing_category.prefixed_id }, { 'price_gte' => '20' }].each do |filters|
+        meilisearch = provider.filters(scope: buyer_scope, filters: filters)
+        database = Spree::SearchProvider::Database.new(store).filters(scope: buyer_scope, filters: filters)
+
+        expect(meilisearch.total_count).to eq(database.total_count), "total for #{filters}"
+        expect(price_range(meilisearch)).to eq(price_range(database)), "price range for #{filters}"
+      end
+    end
+
+    it 'counts only catalog products in each category' do
+      facet = provider.filters(scope: buyer_scope).filters.find { |filter| filter[:type] == 'category' }
+      counts = facet[:options].to_h { |option| [option[:id], option[:count]] }
+
+      expect(counts).to include(clothing_category.prefixed_id => 1, shoes_category.prefixed_id => 1)
+    end
+
+    def price_range(result)
+      facet = result.filters.find { |filter| filter[:type] == 'price_range' }
+      facet && [facet[:min].to_d, facet[:max].to_d]
+    end
+  end
+
   describe 'browsing without search query' do
     it 'returns all active, available, non-discontinued products' do
       get :index
