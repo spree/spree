@@ -4578,6 +4578,7 @@
           "empty_title": "Aucun point de terminaison de webhook pour le moment",
           "event_groups": {
             "admin_user": "Membre du personnel",
+            "brand": "Marque",
             "cart": "Panier",
             "catalog": "Catalogue",
             "catalog_product": "Produit de catalogue",

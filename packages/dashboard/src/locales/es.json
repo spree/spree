@@ -716,6 +716,7 @@
           "empty_title": "Todavía no hay endpoints de webhook",
           "event_groups": {
             "admin_user": "Miembro del personal",
+            "brand": "Marca",
             "cart": "Carrito",
             "catalog": "Catálogo",
             "catalog_product": "Producto de catálogo",

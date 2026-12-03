@@ -4575,6 +4575,7 @@
           "empty_title": "Chưa có điểm cuối webhook",
           "event_groups": {
             "admin_user": "Nhân viên",
+            "brand": "Thương hiệu",
             "cart": "Giỏ hàng",
             "catalog": "Danh mục",
             "catalog_product": "Sản phẩm danh mục",

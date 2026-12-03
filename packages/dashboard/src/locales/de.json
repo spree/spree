@@ -4576,6 +4576,7 @@
           "empty_title": "Noch keine Webhook-Endpunkte",
           "event_groups": {
             "admin_user": "Mitarbeiter",
+            "brand": "Marke",
             "cart": "Warenkorb",
             "catalog": "Katalog",
             "catalog_product": "Katalogprodukt",

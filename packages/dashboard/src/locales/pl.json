@@ -4626,6 +4626,7 @@
           "empty_title": "Brak punktów końcowych webhooków",
           "event_groups": {
             "admin_user": "Pracownik",
+            "brand": "Marka",
             "cart": "Koszyk",
             "catalog": "Katalog",
             "catalog_product": "Produkt katalogu",

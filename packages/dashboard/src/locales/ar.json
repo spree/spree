@@ -4612,6 +4612,7 @@
           "empty_title": "لا توجد نقاط نهاية لخطاف الويب حتى الآن",
           "event_groups": {
             "admin_user": "موظف",
+            "brand": "علامة تجارية",
             "cart": "سلة التسوق",
             "catalog": "كتالوج",
             "catalog_product": "منتج الكتالوج",

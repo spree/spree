@@ -4575,6 +4575,7 @@
           "empty_title": "Webhook のエンドポイントはまだありません",
           "event_groups": {
             "admin_user": "スタッフ",
+            "brand": "ブランド",
             "cart": "カート",
             "catalog": "カタログ",
             "catalog_product": "カタログの商品",

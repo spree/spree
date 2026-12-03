@@ -4576,6 +4576,7 @@
           "empty_title": "No webhook endpoints yet",
           "event_groups": {
             "admin_user": "Staff member",
+            "brand": "Brand",
             "cart": "Cart",
             "catalog": "Catalog",
             "catalog_product": "Catalog product",
