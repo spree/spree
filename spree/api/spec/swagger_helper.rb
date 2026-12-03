@@ -164,6 +164,7 @@ RSpec.configure do |config|
         { name: 'Authentication', description: 'Admin user login, logout, token refresh, and current user profile' },
         { name: 'Allowed Origins', description: 'CORS allowlist for storefront and admin client origins' },
         { name: 'API Keys', description: 'Secret and publishable API keys' },
+        { name: 'Brands', description: 'Who makes a product (e.g. Bosch, Nike) — one optional brand per product' },
         { name: 'Categories', description: 'Hierarchical product categories — tree management, repositioning, and product assignments' },
         { name: 'Channels', description: 'Sales channels, product publication across channels, and per-channel order routing rules' },
         { name: 'Custom Fields', description: 'Custom field definitions for products, variants, customers, and other resources' },

@@ -60,6 +60,10 @@ module Spree
               resource: proc { Spree.api.admin_seller_serializer },
               if: proc { expand?('seller') }
 
+          one :brand,
+              resource: proc { Spree.api.admin_brand_serializer },
+              if: proc { expand?('brand') }
+
           prefixed_id_attributes :product_type, :tax_category
 
           # Null when any variant is not tracked: its stock is unlimited, which

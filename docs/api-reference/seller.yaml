@@ -21966,6 +21966,7 @@ paths:
           | Attribute | Kind | Predicates |
           |---|---|---|
           | `available_on` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `brand_id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `description` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `discontinue_on` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
@@ -21977,11 +21978,12 @@ paths:
           | `status` | One of `draft`, `active`, `archived`, `proposed`, `rejected` | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
 
-          **Sort by:** `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `available_on`, `brand_id`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: Product
         sortable:
         - available_on
+        - brand_id
         - created_at
         - description
         - discontinue_on
@@ -22042,6 +22044,7 @@ paths:
                     price_list_id:
                   original_price:
                   seller_id: sel_UkLWZg9DAJ
+                  brand_id:
                   status: active
                   metadata: {}
                   created_at: '2026-01-15T12:00:00.000Z'
@@ -22147,6 +22150,7 @@ paths:
                   price_list_id:
                 original_price:
                 seller_id: sel_UkLWZg9DAJ
+                brand_id:
                 status: draft
                 metadata: {}
                 created_at: '2026-01-15T12:00:00.000Z'
@@ -22261,6 +22265,7 @@ paths:
                   price_list_id:
                 original_price:
                 seller_id: sel_UkLWZg9DAJ
+                brand_id:
                 status: active
                 metadata: {}
                 created_at: '2026-01-15T12:00:00.000Z'
@@ -22352,6 +22357,7 @@ paths:
                   price_list_id:
                 original_price:
                 seller_id: sel_UkLWZg9DAJ
+                brand_id:
                 status: active
                 metadata: {}
                 created_at: '2026-01-15T12:00:00.000Z'
@@ -22499,6 +22505,7 @@ paths:
                   price_list_id:
                 original_price:
                 seller_id: sel_UkLWZg9DAJ
+                brand_id:
                 status: proposed
                 metadata: {}
                 created_at: '2026-01-15T12:00:00.000Z'
@@ -22610,6 +22617,7 @@ paths:
                   price_list_id:
                 original_price:
                 seller_id: sel_UkLWZg9DAJ
+                brand_id:
                 status: draft
                 metadata: {}
                 created_at: '2026-01-15T12:00:00.000Z'
@@ -22700,6 +22708,7 @@ paths:
                   price_list_id:
                 original_price:
                 seller_id: sel_UkLWZg9DAJ
+                brand_id:
                 status: archived
                 metadata: {}
                 created_at: '2026-01-15T12:00:00.000Z'
@@ -29914,8 +29923,13 @@ components:
         seller_id:
           type: string
           nullable: true
+        brand_id:
+          type: string
+          nullable: true
         seller:
           "$ref": "#/components/schemas/Seller"
+        brand:
+          "$ref": "#/components/schemas/Brand"
         primary_media:
           "$ref": "#/components/schemas/Media"
         media:
@@ -30019,6 +30033,7 @@ components:
       - price
       - original_price
       - seller_id
+      - brand_id
       - status
       - metadata
       - created_at
@@ -34367,6 +34382,11 @@ components:
           type: string
           description: Which of the marketplace's delivery profiles the product ships
             under. A new product sent without one lands on the profile marked default.
+        brand_id:
+          type: string
+          description: Who made the product (`brand_...`), one of the marketplace's
+            brands as the Store API lists them. Null clears it.
+          nullable: true
         market_availability:
           type: string
           enum:
@@ -34455,6 +34475,11 @@ components:
           type: string
           description: Which of the marketplace's delivery profiles the product ships
             under. A new product sent without one lands on the profile marked default.
+        brand_id:
+          type: string
+          description: Who made the product (`brand_...`), one of the marketplace's
+            brands as the Store API lists them. Null clears it.
+          nullable: true
         market_availability:
           type: string
           enum:
@@ -35449,6 +35474,7 @@ components:
     Product:
       attributes:
         available_on: datetime
+        brand_id: id
         created_at: datetime
         description: text
         discontinue_on: datetime

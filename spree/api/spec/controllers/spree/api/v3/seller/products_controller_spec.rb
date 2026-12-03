@@ -528,6 +528,27 @@ RSpec.describe Spree::Api::V3::Seller::ProductsController, type: :controller do
       expect(mine.reload.name).to eq('Renamed Lamp')
     end
 
+    # Brands are the marketplace's shared vocabulary, like product types: a
+    # seller picks one but cannot create one.
+    it "sets one of the marketplace's brands on their product" do
+      brand = create(:brand, store: store, name: 'Bosch')
+
+      patch :update, params: { id: mine.prefixed_id, brand_id: brand.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response['brand_id']).to eq(brand.prefixed_id)
+      expect(mine.reload.brand).to eq(brand)
+    end
+
+    it "cannot set another store's brand" do
+      foreign = create(:brand, store: create(:store))
+
+      patch :update, params: { id: mine.prefixed_id, brand_id: foreign.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(mine.reload.brand_id).to be_nil
+    end
+
     it 'sets where their product may be sold' do
       market = create(:market, store: store)
 
@@ -591,24 +612,24 @@ RSpec.describe Spree::Api::V3::Seller::ProductsController, type: :controller do
         expect_any_instance_of(described_class).to receive(:permitted_params).at_least(:once).and_wrap_original do |original|
           result = original.call
           keys = result.keys
-          result.except('brand_id')
+          result.except('warranty_code')
         end
         patch :update, params: { id: mine.prefixed_id, **params }, as: :json
         keys
       end
 
       it 'permits an attribute declared for sellers' do
-        Spree::Product.additional_seller_permitted_attributes += [:brand_id]
+        Spree::Product.additional_seller_permitted_attributes += [:warranty_code]
 
-        expect(permitted_keys_for(brand_id: 'acme')).to include('brand_id')
+        expect(permitted_keys_for(warranty_code: 'acme')).to include('warranty_code')
       end
 
       # An extension field made writable for operators must not become
       # writable by every seller as a side effect.
       it 'drops an attribute declared only for operators' do
-        Spree::Product.additional_permitted_attributes += [:brand_id]
+        Spree::Product.additional_permitted_attributes += [:warranty_code]
 
-        expect(permitted_keys_for(brand_id: 'acme')).not_to include('brand_id')
+        expect(permitted_keys_for(warranty_code: 'acme')).not_to include('warranty_code')
       end
 
       it 'permits a media attribute declared for sellers inside the nested media list, never an operator-only one' do

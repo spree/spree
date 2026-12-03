@@ -107,10 +107,18 @@ module Spree
         # for the expand; `?expand=seller` adds the public profile.
         prefixed_id_attributes :seller
 
+        # Who made the product, nil when no brand is set; `?expand=brand` adds
+        # its name and slug.
+        prefixed_id_attributes :brand
+
         # Conditional associations
         one :seller,
             resource: proc { Spree.api.seller_serializer },
             if: proc { expand?('seller') }
+
+        one :brand,
+            resource: proc { Spree.api.brand_serializer },
+            if: proc { expand?('brand') }
 
         one :primary_media,
             resource: proc { Spree.api.media_serializer },
@@ -158,7 +166,8 @@ module Spree
              if: proc { expand?('line_item_fields') }
 
         typelize prior_price: ['PriceHistory', nullable: true],
-                 seller_id: [:string, nullable: true]
+                 seller_id: [:string, nullable: true],
+                 brand_id: [:string, nullable: true]
 
         attribute :prior_price,
                   if: proc { expand?('prior_price') } do |product|

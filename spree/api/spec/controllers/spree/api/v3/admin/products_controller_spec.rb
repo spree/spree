@@ -888,6 +888,29 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
       expect(product.reload.name).to eq('Updated Name')
     end
 
+    it "sets and clears the product's brand" do
+      brand = create(:brand, store: product.store, name: 'Bosch')
+
+      patch :update, params: { id: product.prefixed_id, brand_id: brand.prefixed_id, expand: 'brand' }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response['brand_id']).to eq(brand.prefixed_id)
+      expect(json_response['brand']).to include('name' => 'Bosch', 'metadata' => {})
+
+      patch :update, params: { id: product.prefixed_id, brand_id: nil }, as: :json
+
+      expect(product.reload.brand).to be_nil
+    end
+
+    it "refuses another store's brand" do
+      foreign = create(:brand, store: create(:store))
+
+      patch :update, params: { id: product.prefixed_id, brand_id: foreign.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(product.reload.brand_id).to be_nil
+    end
+
     # A store whose language writes a comma decimal (nl, de, fr) must still
     # read the dashboard's canonical "49.50" as forty-nine fifty, and saving an
     # untouched price must not grow it by a power of ten.
@@ -2589,15 +2612,15 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
 
     it 'permits an attribute the model declares' do
       # The documented extension contract, exercised for real.
-      Spree::Product.additional_permitted_attributes += [:brand_id]
+      Spree::Product.additional_permitted_attributes += [:warranty_code]
 
       expect_any_instance_of(described_class).to receive(:permitted_params).at_least(:once).and_wrap_original do |original|
         result = original.call
-        expect(result.keys).to include('brand_id')
-        result.except('brand_id')
+        expect(result.keys).to include('warranty_code')
+        result.except('warranty_code')
       end
 
-      patch :update, params: { id: product.prefixed_id, brand_id: 'acme' }, as: :json
+      patch :update, params: { id: product.prefixed_id, warranty_code: 'acme' }, as: :json
     end
 
     it 'permits attributes extensions declare on media and variants inside the nested lists' do

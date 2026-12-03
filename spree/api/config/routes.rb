@@ -44,6 +44,7 @@ Spree::Core::Engine.add_routes do
         resources :sellers, only: [:index, :show], id: /.+/
 
         resources :categories, only: [:index, :show], id: /.+/
+        resources :brands, only: [:index, :show]
         resources :collections, only: [:index, :show] do
           resources :products, controller: 'collections/products', only: [:index]
         end
@@ -442,6 +443,9 @@ Spree::Core::Engine.add_routes do
           # Products kept out whatever the rules match or a merchant picked.
           resources :exclusions, controller: 'collections/exclusions', only: [:index, :create, :destroy]
         end
+
+        # Brands — who made a product. Deleting one clears it from its products.
+        resources :brands
 
         # Subclass discovery for the collection rules editor, mirroring
         # `/promotion_rules/types`. Top-level (and read-only) because rules are

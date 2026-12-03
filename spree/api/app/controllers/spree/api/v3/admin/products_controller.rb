@@ -27,6 +27,9 @@ module Spree
             body.attribute :delivery_profile_id, :id,
               nullable: true,
               description: 'The delivery profile deciding how this product ships (`fp_...`); null falls back to the store default.'
+            body.attribute :brand_id, :id,
+                           nullable: true,
+                           description: "Who made the product (`brand_...`), one of the store's brands. Null clears it."
             body.attribute :promotionable, :boolean,
                            deprecated: 'Add a product or category rule whose `match_policy` is `none` to every ' \
                                        'promotion that should skip the product. Removed in 6.5.'

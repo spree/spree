@@ -280,6 +280,195 @@ paths:
             schema:
               "$ref": "#/components/schemas/LogoutParams"
         required: true
+  "/api/v3/store/brands":
+    get:
+      summary: List brands
+      operationId: brands_list
+      tags:
+      - Product Catalog
+      security:
+      - api_key: []
+      description: |
+        Returns the store's brands, alphabetical by name unless `sort` says
+        otherwise. Filter a product list by brand with `q[brand_id_eq]` or
+        `q[brand_id_in][]` on the products endpoint.
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: q[search]
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Matches any of name (partial, case-insensitive).
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: sort
+        in: query
+        required: false
+        description: Sort order. Prefix with - for descending (e.g., name, -name).
+        schema:
+          type: string
+      - name: q
+        in: query
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: object
+          additionalProperties: true
+        description: Attribute filters, as `q[<attribute>_<predicate>]=value`. See
+          Filters above for the list.
+      - name: expand
+        in: query
+        required: false
+        description: Comma-separated associations to expand (`custom_fields`, which
+          returns only fields marked storefront visible).
+        schema:
+          type: string
+      - name: fields
+        in: query
+        required: false
+        description: Comma-separated list of fields to include. id is always included.
+        schema:
+          type: string
+      x-mint:
+        content: |-
+          ## Filters
+
+          Filter with `q[<attribute>_<predicate>]=value`, for example `q[name_cont]=…`. Send a list as `q[<attribute>_in][]=a&q[<attribute>_in][]=b`. [How filters work](/api-reference/store-api/querying#which-filters-an-endpoint-accepts).
+
+          | Attribute | Kind | Predicates |
+          |---|---|---|
+          | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `name` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
+          | `slug` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
+          | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+
+          **Sort by:** `created_at`, `id`, `name`, `slug`, `updated_at`. Prefix a field with `-` to sort descending.
+      x-spree-filters:
+        table: Brand
+        sortable:
+        - created_at
+        - id
+        - name
+        - slug
+        - updated_at
+      responses:
+        '200':
+          description: brands found
+          content:
+            application/json:
+              example:
+                data:
+                - id: brand_gbHJdmfrXB
+                  name: Acme
+                  slug: acme
+                - id: brand_UkLWZg9DAJ
+                  name: Bosch
+                  slug: bosch
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 2
+                  pages: 1
+                  from: 1
+                  to: 2
+                  in: 2
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/Brand"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
+        '401':
+          description: unauthorized
+          content:
+            application/json:
+              example:
+                error:
+                  code: invalid_token
+                  message: Valid API key required
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+  "/api/v3/store/brands/{id}":
+    get:
+      summary: Get a brand
+      operationId: brands_get
+      tags:
+      - Product Catalog
+      security:
+      - api_key: []
+      description: |
+        Returns a single brand by slug or prefixed ID, so a storefront can
+        route `/brands/bosch` without holding an id. A slug the brand used
+        before still finds it; the response carries the current one.
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        description: Brand slug (e.g., bosch) or prefixed ID (e.g., brand_abc123)
+        schema:
+          type: string
+      - name: expand
+        in: query
+        required: false
+        description: Comma-separated associations to expand (`custom_fields`, which
+          returns only fields marked storefront visible).
+        schema:
+          type: string
+      - name: fields
+        in: query
+        required: false
+        description: Comma-separated list of fields to include. id is always included.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: brand found by slug
+          content:
+            application/json:
+              example:
+                id: brand_UkLWZg9DAJ
+                name: Bosch
+                slug: bosch
+              schema:
+                "$ref": "#/components/schemas/Brand"
+        '404':
+          description: brand not found
+          content:
+            application/json:
+              example:
+                error:
+                  code: record_not_found
+                  message: Brand not found
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
   "/api/v3/store/password_resets":
     post:
       summary: Request a password reset
@@ -12373,6 +12562,7 @@ paths:
           | Attribute | Kind | Predicates |
           |---|---|---|
           | `available_on` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `brand_id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `description` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `discontinue_on` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
@@ -12397,12 +12587,13 @@ paths:
 
           Also filters and sorts on the store's searchable custom fields, as `q[cf_<namespace>_<key>_<predicate>]` and `sort=cf_<namespace>_<key>`.
 
-          **Sort by:** `available_on`, `best_selling`, `created_at`, `description`, `discontinue_on`, `id`, `manual`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `available_on`, `best_selling`, `brand_id`, `created_at`, `description`, `discontinue_on`, `id`, `manual`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: Product
         sortable:
         - available_on
         - best_selling
+        - brand_id
         - created_at
         - description
         - discontinue_on
@@ -12458,6 +12649,7 @@ paths:
                     price_list_id:
                   original_price:
                   seller_id:
+                  brand_id:
                 meta:
                   page: 1
                   limit: 25
@@ -12648,7 +12840,7 @@ paths:
         in: query
         required: false
         description: Comma-separated associations to expand (variants, media, categories,
-          option_types, seller, seller.policies)
+          option_types, brand, seller, seller.policies)
         schema:
           type: string
       - name: fields
@@ -12667,6 +12859,7 @@ paths:
           | Attribute | Kind | Predicates |
           |---|---|---|
           | `available_on` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `brand_id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `description` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `discontinue_on` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
@@ -12691,12 +12884,13 @@ paths:
 
           Also filters and sorts on the store's searchable custom fields, as `q[cf_<namespace>_<key>_<predicate>]` and `sort=cf_<namespace>_<key>`.
 
-          **Sort by:** `available_on`, `best_selling`, `created_at`, `description`, `discontinue_on`, `id`, `manual`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `available_on`, `best_selling`, `brand_id`, `created_at`, `description`, `discontinue_on`, `id`, `manual`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: Product
         sortable:
         - available_on
         - best_selling
+        - brand_id
         - created_at
         - description
         - discontinue_on
@@ -12748,6 +12942,7 @@ paths:
                     price_list_id:
                   original_price:
                   seller_id:
+                  brand_id:
                 - id: prod_gbHJdmfrXB
                   name: Product 4418209
                   slug: product-4418209
@@ -12789,6 +12984,7 @@ paths:
                     price_list_id:
                   original_price:
                   seller_id:
+                  brand_id:
                 meta:
                   page: 1
                   limit: 25
@@ -12862,9 +13058,10 @@ paths:
         in: query
         required: false
         description: Comma-separated associations to expand (variants, media, categories,
-          option_types, prior_price, seller, seller.policies). On a marketplace, `seller`
-          embeds the seller public profile and `seller.policies` adds their published
-          legal documents; `seller_id` is present without either.
+          option_types, prior_price, brand, seller, seller.policies). `brand` embeds
+          the brand name and slug; `brand_id` is present without it. On a marketplace,
+          `seller` embeds the seller public profile and `seller.policies` adds their
+          published legal documents; `seller_id` is present without either.
         schema:
           type: string
       - name: fields
@@ -12912,6 +13109,7 @@ paths:
                   price_list_id:
                 original_price:
                 seller_id:
+                brand_id:
                 prior_price:
                   id: pricehist_AXs1igzRC6
                   currency: USD
@@ -13091,6 +13289,7 @@ paths:
           | Attribute | Kind | Predicates |
           |---|---|---|
           | `available_on` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `brand_id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `description` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `discontinue_on` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
@@ -13115,12 +13314,13 @@ paths:
 
           Also filters and sorts on the store's searchable custom fields, as `q[cf_<namespace>_<key>_<predicate>]` and `sort=cf_<namespace>_<key>`.
 
-          **Sort by:** `available_on`, `best_selling`, `created_at`, `description`, `discontinue_on`, `id`, `manual`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `available_on`, `best_selling`, `brand_id`, `created_at`, `description`, `discontinue_on`, `id`, `manual`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: Product
         sortable:
         - available_on
         - best_selling
+        - brand_id
         - created_at
         - description
         - discontinue_on
@@ -14731,6 +14931,24 @@ components:
           type: string
       required:
       - id
+      x-typelizer: true
+    Brand:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        slug:
+          type: string
+        custom_fields:
+          type: array
+          items:
+            "$ref": "#/components/schemas/CustomField"
+      required:
+      - id
+      - name
+      - slug
       x-typelizer: true
     Cart:
       type: object
@@ -22696,8 +22914,13 @@ components:
         seller_id:
           type: string
           nullable: true
+        brand_id:
+          type: string
+          nullable: true
         seller:
           "$ref": "#/components/schemas/Seller"
+        brand:
+          "$ref": "#/components/schemas/Brand"
         primary_media:
           "$ref": "#/components/schemas/Media"
         media:
@@ -22763,6 +22986,7 @@ components:
       - price
       - original_price
       - seller_id
+      - brand_id
       x-typelizer: true
     ProductSubmission:
       type: object
@@ -25831,6 +26055,16 @@ components:
         updated_at: datetime
       associations: {}
       scopes: {}
+    Brand:
+      attributes:
+        created_at: datetime
+        id: id
+        name: text
+        slug: text
+        updated_at: datetime
+      associations: {}
+      scopes:
+        search: text
     Cart:
       attributes:
         completed_at: datetime
@@ -26103,6 +26337,7 @@ components:
     Product:
       attributes:
         available_on: datetime
+        brand_id: id
         created_at: datetime
         description: text
         discontinue_on: datetime

@@ -20,7 +20,7 @@ module Spree
            product_filter_sort_option media_event return return_line_item exchange exchange_line_item claim
            claim_line_item return_reason claim_reason digital_asset export gift_card_batch import import_row
            invitation newsletter_subscriber promotion refund stock_level stock_movement stock_reservation
-           stock_transfer company company_membership company_invitation seller file_upload file_upload_target store].freeze
+           stock_transfer company company_membership company_invitation seller file_upload file_upload_target store brand].freeze
 
       ADMIN_SERIALIZERS =
         %i[country state locale applied_promotion discount tax_line cart delivery_zone delivery_profile
@@ -52,7 +52,7 @@ module Spree
            product_membership_result bulk_stock_level_result bulk_product_result bulk_publication_result setup_status
            password_reset_acknowledgement integration_connection_result integration_log tag
            email_template email_template_draft email_template_revision email_template_preview
-           email_template_sample_record file_upload file_upload_target].freeze
+           email_template_sample_record file_upload file_upload_target brand].freeze
 
       SELLER_SERIALIZERS =
         %i[address country state profile policy team_member account invitation invitation_acceptance_link product product_type

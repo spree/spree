@@ -279,6 +279,415 @@ paths:
       responses:
         '204':
           description: logout successful
+  "/api/v3/admin/brands":
+    get:
+      summary: List brands
+      operationId: brands_list
+      tags:
+      - Brands
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        The store's brands: who made a product, such as "Bosch" or "Nike". A
+        product has at most one, set through its `brand_id`.
+
+        Alphabetical by name unless `sort` says otherwise. Filter with Ransack
+        predicates such as `q[name_cont]` or `q[slug_eq]`.
+
+
+        **Required scope:** `read_brands` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const { data: brands } = await client.brands.list({ search: 'Bosch' })
+      - lang: bash
+        label: Spree CLI
+        source: spree api get /brands -q search=Bosch
+      x-spree-sdk-call: client.brands.list
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        description: Bearer token for admin authentication
+        schema:
+          type: string
+      - name: q[search]
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Matches any of name (partial, case-insensitive).
+      - name: page
+        in: query
+        required: false
+        description: Page number
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        required: false
+        description: Number of records per page
+        schema:
+          type: integer
+      - name: sort
+        in: query
+        required: false
+        description: Sort field (e.g., name, -name, created_at, -created_at). Alphabetical
+          by name when left out.
+        schema:
+          type: string
+      - name: q
+        in: query
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: object
+          additionalProperties: true
+        description: Attribute filters, as `q[<attribute>_<predicate>]=value`. See
+          Filters above for the list.
+      x-mint:
+        content: |-
+          ## Filters
+
+          Filter with `q[<attribute>_<predicate>]=value`, for example `q[name_cont]=…`. Send a list as `q[<attribute>_in][]=a&q[<attribute>_in][]=b`. [How filters work](/api-reference/admin-api/querying#which-filters-an-endpoint-accepts).
+
+          | Attribute | Kind | Predicates |
+          |---|---|---|
+          | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `name` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
+          | `slug` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
+          | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+
+          **Sort by:** `created_at`, `id`, `name`, `slug`, `updated_at`. Prefix a field with `-` to sort descending.
+      x-spree-filters:
+        table: Brand
+        sortable:
+        - created_at
+        - id
+        - name
+        - slug
+        - updated_at
+      responses:
+        '200':
+          description: brands found
+          content:
+            application/json:
+              example:
+                data:
+                - id: brand_gbHJdmfrXB
+                  name: Acme
+                  slug: acme
+                  metadata: {}
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
+                - id: brand_UkLWZg9DAJ
+                  name: Bosch
+                  slug: bosch
+                  metadata: {}
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 2
+                  pages: 1
+                  from: 1
+                  to: 2
+                  in: 2
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/Brand"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
+        '401':
+          description: unauthorized
+          content:
+            application/json:
+              example:
+                error:
+                  code: authentication_required
+                  message: Authentication required
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+    post:
+      summary: Create a brand
+      operationId: brands_create
+      tags:
+      - Brands
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Adds a brand to this store. The slug is generated from the name when
+        left out, and must be unique within the store.
+
+
+        **Required scope:** `write_brands` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const brand = await client.brands.create({ name: 'Bosch' })
+      - lang: bash
+        label: Spree CLI
+        source: spree api post /brands -d '{"name":"Bosch"}'
+      x-spree-sdk-call: client.brands.create
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        description: Bearer token for admin authentication
+        schema:
+          type: string
+      responses:
+        '201':
+          description: brand created
+          content:
+            application/json:
+              example:
+                id: brand_gbHJdmfrXB
+                name: Black & Decker
+                slug: black-and-decker
+                metadata: {}
+                created_at: '2026-01-15T12:00:00.000Z'
+                updated_at: '2026-01-15T12:00:00.000Z'
+              schema:
+                "$ref": "#/components/schemas/Brand"
+        '422':
+          description: validation error
+          content:
+            application/json:
+              example:
+                error:
+                  code: validation_error
+                  message: Slug has already been taken
+                  details:
+                    slug:
+                    - value: bosch
+                      code: taken
+                      message: has already been taken
+                      specific: false
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/BrandCreateParams"
+        required: true
+  "/api/v3/admin/brands/{id}":
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Brand ID
+      schema:
+        type: string
+    get:
+      summary: Get a brand
+      operationId: brands_get
+      tags:
+      - Brands
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: "**Required scope:** `read_brands` (for API-key authentication)."
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const brand = await client.brands.get('brand_1234567890')
+      - lang: bash
+        label: Spree CLI
+        source: spree api get /brands/{id}
+      x-spree-sdk-call: client.brands.get
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        description: Bearer token for admin authentication
+        schema:
+          type: string
+      responses:
+        '200':
+          description: brand found
+          content:
+            application/json:
+              example:
+                id: brand_UkLWZg9DAJ
+                name: Bosch
+                slug: bosch
+                metadata: {}
+                created_at: '2026-01-15T12:00:00.000Z'
+                updated_at: '2026-01-15T12:00:00.000Z'
+              schema:
+                "$ref": "#/components/schemas/Brand"
+        '404':
+          description: brand not found
+          content:
+            application/json:
+              example:
+                error:
+                  code: record_not_found
+                  message: Brand not found
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+    patch:
+      summary: Update a brand
+      operationId: brands_update
+      tags:
+      - Brands
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Renaming a brand keeps its slug; send `slug` to change it. A changed
+        slug is remembered, so the Store API still finds the brand by the old
+        one.
+
+
+        **Required scope:** `write_brands` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const brand = await client.brands.update('brand_1234567890', { name: 'Robert Bosch' })
+      - lang: bash
+        label: Spree CLI
+        source: spree api patch /brands/{id} -d '{"name":"Robert Bosch"}'
+      x-spree-sdk-call: client.brands.update
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        description: Bearer token for admin authentication
+        schema:
+          type: string
+      responses:
+        '200':
+          description: brand updated
+          content:
+            application/json:
+              example:
+                id: brand_UkLWZg9DAJ
+                name: Robert Bosch
+                slug: bosch
+                metadata: {}
+                created_at: '2026-01-15T12:00:00.000Z'
+                updated_at: '2026-01-15T12:00:00.000Z'
+              schema:
+                "$ref": "#/components/schemas/Brand"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/BrandUpdateParams"
+        required: true
+    delete:
+      summary: Delete a brand
+      operationId: brands_delete
+      tags:
+      - Brands
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Deletes the brand. Its products are kept and lose their brand.
+
+
+        **Required scope:** `write_brands` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          await client.brands.delete('brand_1234567890')
+      - lang: bash
+        label: Spree CLI
+        source: spree api delete /brands/{id}
+      x-spree-sdk-call: client.brands.delete
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        description: Bearer token for admin authentication
+        schema:
+          type: string
+      responses:
+        '204':
+          description: brand deleted
   "/api/v3/admin/auth/invitations/{id}/accept":
     parameters:
     - name: id
@@ -482,6 +891,8 @@ paths:
                 - write_categories
                 - read_collections
                 - write_collections
+                - read_brands
+                - write_brands
                 - read_stock
                 - write_stock
                 - read_purchasing
@@ -629,6 +1040,8 @@ paths:
                 - write_categories
                 - read_collections
                 - write_collections
+                - read_brands
+                - write_brands
                 - read_stock
                 - write_stock
                 - read_purchasing
@@ -4360,6 +4773,7 @@ paths:
           | Attribute | Kind | Predicates |
           |---|---|---|
           | `available_on` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `brand_id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `description` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `discontinue_on` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
@@ -4402,11 +4816,12 @@ paths:
 
           </Accordion>
 
-          **Sort by:** `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `available_on`, `brand_id`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: Product
         sortable:
         - available_on
+        - brand_id
         - created_at
         - description
         - discontinue_on
@@ -5871,6 +6286,7 @@ paths:
           | Attribute | Kind | Predicates |
           |---|---|---|
           | `available_on` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `brand_id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `description` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `discontinue_on` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
@@ -5913,11 +6329,12 @@ paths:
 
           </Accordion>
 
-          **Sort by:** `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `available_on`, `brand_id`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: Product
         sortable:
         - available_on
+        - brand_id
         - created_at
         - description
         - discontinue_on
@@ -8431,6 +8848,7 @@ paths:
           | Attribute | Kind | Predicates |
           |---|---|---|
           | `available_on` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `brand_id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `description` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `discontinue_on` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
@@ -8473,11 +8891,12 @@ paths:
 
           </Accordion>
 
-          **Sort by:** `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `available_on`, `brand_id`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: Product
         sortable:
         - available_on
+        - brand_id
         - created_at
         - description
         - discontinue_on
@@ -12453,6 +12872,9 @@ paths:
                 data:
                 - resource_type: address
                   name: Addresses
+                  storefront_writable: false
+                - resource_type: brand
+                  name: Brands
                   storefront_writable: false
                 - resource_type: category
                   name: Categories
@@ -27802,6 +28224,8 @@ paths:
                 - write_categories
                 - read_collections
                 - write_collections
+                - read_brands
+                - write_brands
                 - read_stock
                 - write_stock
                 - read_purchasing
@@ -31822,7 +32246,7 @@ paths:
           | `variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
           | `variant_option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
           | `variant_prices_` | `amount`, `compare_at_amount`, `created_at`, `currency`, `id`, `min_quantity`, `price_list_id`, `updated_at`, `variant_id` |
-          | `variant_product_` | `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
+          | `variant_product_` | `available_on`, `brand_id`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
           | `variant_seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
           | `variant_tax_category_` | `created_at`, `id`, `is_default`, `name`, `tax_code`, `updated_at` |
 
@@ -38786,6 +39210,7 @@ paths:
           | Attribute | Kind | Predicates |
           |---|---|---|
           | `available_on` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `brand_id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `description` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `discontinue_on` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
@@ -38828,11 +39253,12 @@ paths:
 
           </Accordion>
 
-          **Sort by:** `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `available_on`, `brand_id`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: Product
         sortable:
         - available_on
+        - brand_id
         - created_at
         - description
         - discontinue_on
@@ -39769,7 +40195,7 @@ paths:
           | `price_list_` | `catalog_id`, `created_at`, `ends_at`, `id`, `match_policy`, `name`, `position`, `starts_at`, `status`, `updated_at` |
           | `variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
           | `variant_option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
-          | `variant_product_` | `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
+          | `variant_product_` | `available_on`, `brand_id`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
           | `variant_seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
           | `variant_tax_category_` | `created_at`, `id`, `is_default`, `name`, `tax_code`, `updated_at` |
 
@@ -41851,7 +42277,8 @@ paths:
         in: query
         required: false
         description: Comma-separated associations to expand (e.g., variants, media,
-          option_types, categories). Use dot notation for nested expand (max 4 levels).
+          option_types, categories, brand). Use dot notation for nested expand (max
+          4 levels).
         schema:
           type: string
       - name: fields
@@ -41880,6 +42307,7 @@ paths:
           | Attribute | Kind | Predicates |
           |---|---|---|
           | `available_on` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `brand_id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
           | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
           | `description` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
           | `discontinue_on` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
@@ -41924,12 +42352,13 @@ paths:
 
           Also filters and sorts on the store's searchable custom fields, as `q[cf_<namespace>_<key>_<predicate>]` and `sort=cf_<namespace>_<key>`.
 
-          **Sort by:** `available_on`, `best_selling`, `created_at`, `description`, `discontinue_on`, `id`, `manual`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
+          **Sort by:** `available_on`, `best_selling`, `brand_id`, `created_at`, `description`, `discontinue_on`, `id`, `manual`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
       x-spree-filters:
         table: Product
         sortable:
         - available_on
         - best_selling
+        - brand_id
         - created_at
         - description
         - discontinue_on
@@ -41985,6 +42414,7 @@ paths:
                     updated_at: '2026-01-15T12:00:00.000Z'
                   original_price:
                   seller_id:
+                  brand_id:
                   external_references: {}
                   status: active
                   metadata: {}
@@ -42134,6 +42564,7 @@ paths:
                 price:
                 original_price:
                 seller_id:
+                brand_id:
                 external_references: {}
                 status: draft
                 metadata: {}
@@ -42224,7 +42655,8 @@ paths:
         in: query
         required: false
         description: Comma-separated associations to expand (e.g., variants, media,
-          option_types, categories). Use dot notation for nested expand (max 4 levels).
+          option_types, categories, brand). Use dot notation for nested expand (max
+          4 levels).
         schema:
           type: string
       - name: fields
@@ -42274,6 +42706,7 @@ paths:
                   updated_at: '2026-01-15T12:00:00.000Z'
                 original_price:
                 seller_id:
+                brand_id:
                 external_references: {}
                 status: active
                 metadata: {}
@@ -42400,6 +42833,7 @@ paths:
                   updated_at: '2026-01-15T12:00:00.000Z'
                 original_price:
                 seller_id:
+                brand_id:
                 external_references: {}
                 status: active
                 metadata: {}
@@ -42604,6 +43038,7 @@ paths:
                   updated_at: '2026-01-15T12:00:00.000Z'
                 original_price:
                 seller_id:
+                brand_id:
                 external_references: {}
                 status: draft
                 metadata: {}
@@ -43332,6 +43767,7 @@ paths:
                   updated_at: '2026-01-15T12:00:00.000Z'
                 original_price:
                 seller_id:
+                brand_id:
                 external_references: {}
                 status: active
                 metadata: {}
@@ -43470,6 +43906,7 @@ paths:
                   updated_at: '2026-01-15T12:00:00.000Z'
                 original_price:
                 seller_id:
+                brand_id:
                 external_references: {}
                 status: rejected
                 metadata: {}
@@ -43597,6 +44034,7 @@ paths:
                   updated_at: '2026-01-15T12:00:00.000Z'
                 original_price:
                 seller_id:
+                brand_id:
                 external_references: {}
                 status: active
                 metadata: {}
@@ -43721,6 +44159,7 @@ paths:
                   updated_at: '2026-01-15T12:00:00.000Z'
                 original_price:
                 seller_id:
+                brand_id:
                 external_references: {}
                 status: archived
                 metadata: {}
@@ -43857,6 +44296,7 @@ paths:
                   updated_at: '2026-01-15T12:00:00.000Z'
                 original_price:
                 seller_id:
+                brand_id:
                 external_references: {}
                 status: draft
                 metadata: {}
@@ -57080,6 +57520,20 @@ paths:
                   group_label: Catalog
                   label: Collections
                   description: Manual and rule-based product collections
+                - key: read_brands
+                  resource: brands
+                  kind: read
+                  group: catalog
+                  group_label: Catalog
+                  label: Brands
+                  description: The brands products are made by
+                - key: write_brands
+                  resource: brands
+                  kind: write
+                  group: catalog
+                  group_label: Catalog
+                  label: Brands
+                  description: The brands products are made by
                 - key: read_stock
                   resource: stock
                   kind: read
@@ -57348,12 +57802,12 @@ paths:
                   description: Team members, invitations, roles and their permissions
                 meta:
                   page: 1
-                  limit: 61
-                  count: 61
+                  limit: 63
+                  count: 63
                   pages: 1
                   from: 1
-                  to: 61
-                  in: 61
+                  to: 63
+                  in: 63
                   previous:
                   next:
               schema:
@@ -57475,6 +57929,8 @@ paths:
                   - write_categories
                   - read_collections
                   - write_collections
+                  - read_brands
+                  - write_brands
                   - read_stock
                   - write_stock
                   - read_purchasing
@@ -57865,7 +58321,7 @@ paths:
           | `variant_` | `carton_package_type_id`, `carton_weight`, `cartons_per_pallet`, `cost_currency`, `cost_price`, `country_of_origin`, `created_at`, `deleted_at`, `depth`, `discontinue_on`, `height`, `hs_code`, `id`, `minimum_order_quantity`, `order_multiple`, `position`, `product_id`, `purchase_unit`, `sku`, `track_inventory`, `units_per_carton`, `updated_at`, `weight`, `width` |
           | `variant_option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
           | `variant_prices_` | `amount`, `compare_at_amount`, `created_at`, `currency`, `id`, `min_quantity`, `price_list_id`, `updated_at`, `variant_id` |
-          | `variant_product_` | `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
+          | `variant_product_` | `available_on`, `brand_id`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
           | `variant_seller_` | `contact_email`, `created_at`, `id`, `name`, `status`, `updated_at` |
           | `variant_tax_category_` | `created_at`, `id`, `is_default`, `name`, `tax_code`, `updated_at` |
 
@@ -61933,7 +62389,7 @@ paths:
           | `option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
           | `prices_` | `amount`, `compare_at_amount`, `created_at`, `currency`, `id`, `min_quantity`, `price_list_id`, `updated_at`, `variant_id` |
           | `prices_price_list_` | `catalog_id`, `created_at`, `ends_at`, `id`, `match_policy`, `name`, `position`, `starts_at`, `status`, `updated_at` |
-          | `product_` | `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
+          | `product_` | `available_on`, `brand_id`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
           | `product_categories_` | `automatic`, `children_count`, `created_at`, `depth`, `id`, `name`, `parent_id`, `permalink`, `position`, `pretty_name`, `products_count`, `updated_at` |
           | `product_channels_` | `active`, `code`, `created_at`, `default`, `id`, `name`, `store_id`, `updated_at` |
           | `product_collections_` | `automatic`, `created_at`, `id`, `name`, `permalink`, `position`, `products_count`, `sort_order`, `updated_at` |
@@ -62831,7 +63287,7 @@ paths:
           | `option_values_` | `created_at`, `id`, `label`, `name`, `position`, `updated_at` |
           | `prices_` | `amount`, `compare_at_amount`, `created_at`, `currency`, `id`, `min_quantity`, `price_list_id`, `updated_at`, `variant_id` |
           | `prices_price_list_` | `catalog_id`, `created_at`, `ends_at`, `id`, `match_policy`, `name`, `position`, `starts_at`, `status`, `updated_at` |
-          | `product_` | `available_on`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
+          | `product_` | `available_on`, `brand_id`, `created_at`, `description`, `discontinue_on`, `id`, `name`, `price`, `seller_id`, `slug`, `status`, `updated_at` |
           | `product_categories_` | `automatic`, `children_count`, `created_at`, `depth`, `id`, `name`, `parent_id`, `permalink`, `position`, `pretty_name`, `products_count`, `updated_at` |
           | `product_channels_` | `active`, `code`, `created_at`, `default`, `id`, `name`, `store_id`, `updated_at` |
           | `product_collections_` | `automatic`, `created_at`, `id`, `name`, `permalink`, `position`, `products_count`, `sort_order`, `updated_at` |
@@ -64204,6 +64660,24 @@ paths:
                 data:
                 - name: admin_user.password_reset
                   group: admin_user
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
+                - name: brand.created
+                  group: brand
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
+                - name: brand.deleted
+                  group: brand
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
+                - name: brand.updated
+                  group: brand
                   credential_permission:
                   credential: false
                   deprecated: false
@@ -65926,12 +66400,12 @@ paths:
                   replaced_by:
                 meta:
                   page: 1
-                  limit: 281
-                  count: 281
+                  limit: 284
+                  count: 284
                   pages: 1
                   from: 1
-                  to: 281
-                  in: 281
+                  to: 284
+                  in: 284
                   previous:
                   next:
               schema:
@@ -65966,6 +66440,8 @@ tags:
   description: CORS allowlist for storefront and admin client origins
 - name: API Keys
   description: Secret and publishable API keys
+- name: Brands
+  description: Who makes a product (e.g. Bosch, Nike) — one optional brand per product
 - name: Catalogs
 - name: Categories
   description: Hierarchical product categories — tree management, repositioning, and
@@ -66896,6 +67372,33 @@ components:
       - description
       - code
       - amount
+      - created_at
+      - updated_at
+      x-typelizer: true
+    Brand:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        slug:
+          type: string
+        custom_fields:
+          type: array
+          items:
+            "$ref": "#/components/schemas/CustomField"
+        metadata:
+          type: object
+        created_at:
+          type: string
+        updated_at:
+          type: string
+      required:
+      - id
+      - name
+      - slug
+      - metadata
       - created_at
       - updated_at
       x-typelizer: true
@@ -68689,8 +69192,13 @@ components:
         seller_id:
           type: string
           nullable: true
+        brand_id:
+          type: string
+          nullable: true
         seller:
           "$ref": "#/components/schemas/Seller"
+        brand:
+          "$ref": "#/components/schemas/Brand"
         primary_media:
           "$ref": "#/components/schemas/Media"
         media:
@@ -68843,6 +69351,7 @@ components:
       - price
       - original_price
       - seller_id
+      - brand_id
       - external_references
       - status
       - metadata
@@ -78603,8 +79112,13 @@ components:
         seller_id:
           type: string
           nullable: true
+        brand_id:
+          type: string
+          nullable: true
         seller:
           "$ref": "#/components/schemas/Seller"
+        brand:
+          "$ref": "#/components/schemas/Brand"
         primary_media:
           "$ref": "#/components/schemas/Media"
         media:
@@ -78750,6 +79264,7 @@ components:
       - price
       - original_price
       - seller_id
+      - brand_id
       - external_references
       - status
       - metadata
@@ -89260,6 +89775,48 @@ components:
           type: string
       required:
       - name
+    BrandCreateParams:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Bosch
+        slug:
+          type: string
+          description: Unique within the store. Generated from the name when left
+            out; renaming the brand keeps it.
+          example: bosch
+        metadata:
+          type: object
+          additionalProperties: true
+          nullable: true
+        custom_fields:
+          type: array
+          items:
+            "$ref": "#/components/schemas/CustomFieldValueParams"
+          description: Custom field values, each validated against its definition.
+      required:
+      - name
+    BrandUpdateParams:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Bosch
+        slug:
+          type: string
+          description: Unique within the store. Generated from the name when left
+            out; renaming the brand keeps it.
+          example: bosch
+        metadata:
+          type: object
+          additionalProperties: true
+          nullable: true
+        custom_fields:
+          type: array
+          items:
+            "$ref": "#/components/schemas/CustomFieldValueParams"
+          description: Custom field values, each validated against its definition.
     BulkTagsParams:
       type: object
       properties:
@@ -93957,6 +94514,11 @@ components:
           description: The delivery profile deciding how this product ships (`fp_...`);
             null falls back to the store default.
           nullable: true
+        brand_id:
+          type: string
+          description: Who made the product (`brand_...`), one of the store's brands.
+            Null clears it.
+          nullable: true
         promotionable:
           type: boolean
           description: 'Deprecated: Add a product or category rule whose `match_policy`
@@ -94318,6 +94880,11 @@ components:
           type: string
           description: The delivery profile deciding how this product ships (`fp_...`);
             null falls back to the store default.
+          nullable: true
+        brand_id:
+          type: string
+          description: Who made the product (`brand_...`), one of the store's brands.
+            Null clears it.
           nullable: true
         promotionable:
           type: boolean
@@ -97034,6 +97601,16 @@ components:
         updated_at: datetime
       associations: {}
       scopes: {}
+    Brand:
+      attributes:
+        created_at: datetime
+        id: id
+        name: text
+        slug: text
+        updated_at: datetime
+      associations: {}
+      scopes:
+        search: text
     Catalog:
       attributes:
         active: boolean
@@ -97952,6 +98529,7 @@ components:
     Product:
       attributes:
         available_on: datetime
+        brand_id: id
         created_at: datetime
         description: text
         discontinue_on: datetime

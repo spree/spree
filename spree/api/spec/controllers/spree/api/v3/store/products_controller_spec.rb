@@ -89,6 +89,45 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
     end
   end
 
+  describe 'brand' do
+    let!(:bosch) { create(:brand, store: store, name: 'Bosch') }
+    let!(:makita) { create(:brand, store: store, name: 'Makita') }
+
+    before do
+      product.update!(brand: bosch)
+      product2.update!(brand: makita)
+    end
+
+    it 'exposes brand_id without an expand' do
+      get :show, params: { id: product.slug }, as: :json
+
+      expect(json_response['brand_id']).to eq(bosch.prefixed_id)
+      expect(json_response).not_to have_key('brand')
+    end
+
+    it 'embeds the brand on expand' do
+      get :show, params: { id: product.slug, expand: 'brand' }, as: :json
+
+      expect(json_response['brand']).to eq('id' => bosch.prefixed_id, 'name' => 'Bosch', 'slug' => 'bosch')
+    end
+
+    it 'filters by one brand' do
+      get :index, params: { q: { brand_id_eq: bosch.prefixed_id } }, as: :json
+
+      expect(json_response['data'].pluck('id')).to eq([product.prefixed_id])
+    end
+
+    it 'filters by several brands' do
+      get :index, params: { q: { brand_id_in: [bosch.prefixed_id, makita.prefixed_id] } }, as: :json
+
+      expect(json_response['data'].pluck('id')).to contain_exactly(product.prefixed_id, product2.prefixed_id)
+    end
+
+    it_behaves_like 'a list without N+1 queries' do
+      subject { get :index, params: { expand: 'brand' }, as: :json }
+    end
+  end
+
   describe 'catalog narrowing' do
     let(:user) { create(:customer) }
     let(:company) { create(:company, store: store) }

@@ -58,6 +58,10 @@ module Spree
               description: "The marketplace's product type this product is listed against, from the product types endpoint. Null detaches it. Saving with a type seeds its option types onto the product."
             body.attribute :delivery_profile_id, :id,
               description: "Which of the marketplace's delivery profiles the product ships under. A new product sent without one lands on the profile marked default."
+            body.attribute :brand_id, :id,
+                           nullable: true,
+                           description: "Who made the product (`brand_...`), one of the marketplace's brands " \
+                                        'as the Store API lists them. Null clears it.'
             body.attribute :market_availability, :string,
                            choices: Spree::Product::MARKET_AVAILABILITY_MODES,
                            description: 'Which markets may see and buy the product: `all` (the default), ' \
