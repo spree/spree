@@ -207,6 +207,8 @@ Please refer to the following support articles for more information about produc
 
 The Google Merchant Center feed fills in optional product details from custom fields. A custom field is sent when it is **Visible on storefront** and its key is the name of a [Google product attribute](https://support.google.com/merchants/answer/7052112), such as `brand`, `mpn`, `color` or `material`. Its value goes to every variant of the product.
 
+When a product has a brand assigned, the feed sends that brand's name and ignores a `brand` custom field.
+
 The GTIN (the number under the barcode: UPC, EAN, JAN or ISBN-13) works differently, because Google needs a different one for each variant. For each variant the feed sends the first valid GTIN it finds in:
 
 1. The variant's **Barcode**.
