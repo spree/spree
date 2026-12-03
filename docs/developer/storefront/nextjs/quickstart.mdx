@@ -77,6 +77,12 @@ SPREE_PUBLISHABLE_KEY=your_publishable_api_key_here
   These are server-side only variables — no `NEXT_PUBLIC_` prefix needed since all API calls happen in Server Actions.
 </Note>
 
+For local development, also point the public site URL at your dev server. The copied file sets a placeholder (`https://your-store.com`), and the storefront uses it for canonical URLs and links instead of its `localhost` fallback:
+
+```env
+NEXT_PUBLIC_SITE_URL=http://localhost:3001
+```
+
 See [Environment Variables](/developer/storefront/nextjs/environment-variables) for every optional variable (marketplace seller pages, wholesale, payments, Sentry, GTM, etc.).
 
 ## Development
