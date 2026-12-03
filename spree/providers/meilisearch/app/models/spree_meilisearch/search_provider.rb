@@ -508,12 +508,17 @@ module SpreeMeilisearch
     end
 
     # A brand filter, whose values the Store API has already decoded to raw
-    # ids, or else a custom field filter.
+    # ids, or else a custom field filter. Blank values are ignored, as Ransack
+    # ignores them. A value that is not an id matches nothing, as in the
+    # database provider: no brand has id 0.
     def attribute_filter_condition(key, value)
       return custom_field_filter_condition(key, value) unless %w[brand_id_eq brand_id_in].include?(key)
 
-      brand_ids = Array(value).filter_map { |id| Integer(id.to_s, 10, exception: false) }
-      "brand_id IN [#{brand_ids.join(', ')}]" if brand_ids.any?
+      values = Array(value).map(&:to_s).compact_blank
+      return if values.empty?
+
+      brand_ids = values.filter_map { |id| Integer(id, 10, exception: false) }.presence || [0]
+      "brand_id IN [#{brand_ids.join(', ')}]"
     end
 
     # Meilisearch has stable filter operators for equality, ranges, IN and

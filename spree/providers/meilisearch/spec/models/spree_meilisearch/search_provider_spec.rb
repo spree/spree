@@ -214,6 +214,27 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
 
         provider.search_and_filter(scope: store.products, filters: { 'brand_id_in' => ['7', '9', 'x) OR (1'] })
       end
+
+      it 'matches nothing when no value is an id, as the database provider does' do
+        expect(mock_index).to receive(:search).with(anything, hash_including(filter: include('brand_id IN [0]'))).
+          and_return(ms_response)
+
+        provider.search_and_filter(scope: store.products, filters: { 'brand_id_in' => ['x', ''] })
+      end
+
+      it 'matches nothing for a prefixed ID the Store API could not decode' do
+        expect(mock_index).to receive(:search).with(anything, hash_including(filter: include('brand_id IN [0]'))).
+          and_return(ms_response)
+
+        provider.search_and_filter(scope: store.products, filters: { 'brand_id_eq' => 'brand_!!' })
+      end
+
+      it 'ignores blank values, as Ransack does' do
+        no_brand_condition = satisfy { |conditions| conditions.none? { |condition| condition.start_with?('brand_id') } }
+        expect(mock_index).to receive(:search).with(anything, hash_including(filter: no_brand_condition)).and_return(ms_response)
+
+        provider.search_and_filter(scope: store.products, filters: { 'brand_id_in' => [''] })
+      end
     end
 
     context 'with sort' do
