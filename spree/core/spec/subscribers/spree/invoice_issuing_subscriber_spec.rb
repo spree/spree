@@ -108,6 +108,34 @@ RSpec.describe Spree::InvoiceIssuingSubscriber do
       expect(order.invoices.order(:id).pluck(:kind, :total)).to eq([['receipt', 0], ['receipt', total]])
     end
 
+    it 'issues nothing more when a change is heard again after a later one replaced its document' do
+      total = order.total
+      order.update_columns(total: 0)
+      subscriber.call(event(order, 'order.paid'))
+      first = create(:order_change, order: order, status: 'confirmed', previous_total: 0, new_total: total)
+      order.update_columns(total: total)
+      subscriber.call(event(first, 'order_change.confirmed'))
+      second = create(:order_change, order: order, status: 'confirmed', previous_total: total, new_total: total + 10)
+      order.update_columns(total: total + 10)
+      subscriber.call(event(second, 'order_change.confirmed'))
+
+      expect { subscriber.call(event(first, 'order_change.confirmed')) }.not_to(change { order.invoices.count })
+    end
+
+    it 'issues the new document on a retry that finds only the credit note' do
+      subscriber.call(event(order, 'order.paid'))
+      receipt = order.invoices.first
+      order_change = create(:order_change, order: order, status: 'confirmed', previous_total: order.total, new_total: order.total + 10)
+      order.update_columns(total: order.total + 10)
+      Spree::Invoices::Generate.call(order: order, kind: 'credit_note', original_invoice: receipt, order_change: order_change)
+
+      2.times { subscriber.call(event(order_change, 'order_change.confirmed')) }
+
+      expect(order.invoices.order(:id).pluck(:kind, :total)).to eq(
+        [['receipt', receipt.total], ['credit_note', -receipt.total], ['receipt', order.total]]
+      )
+    end
+
     it 'issues no credit note for the refund that settles a lowered total' do
       subscriber.call(event(order, 'order.paid'))
       payment = create(:payment, order: order, amount: order.total, status: 'completed')

@@ -20,8 +20,9 @@ module Spree
       # @param original [Spree::Invoice, nil] the document a credit note corrects or an invoice replaces
       # @param amount [BigDecimal, nil] the gross amount a credit note gives back; the whole order when nil
       # @param invoice_request [Spree::InvoiceRequest, nil] the company the buyer asked to be invoiced as
-      # @param logo [String, nil] the store's logo as `logo_for` reads it
-      def initialize(order:, issuer:, kind:, number:, issued_on:, original: nil, amount: nil, invoice_request: nil, logo: nil)
+      # @param logo [String, nil] the store's logo as `logo_for` reads it; read from the store when not given
+      def initialize(order:, issuer:, kind:, number:, issued_on:, original: nil, amount: nil, invoice_request: nil,
+                     logo: self.class.logo_for(order.store))
         @order = order
         @issuer = issuer
         @kind = kind

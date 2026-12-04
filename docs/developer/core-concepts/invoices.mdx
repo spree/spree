@@ -114,7 +114,7 @@ Spree generates a document for any placed order that a business entity invoices.
   </Tab>
 </Tabs>
 
-Without a `kind`, Spree issues an **invoice** when the buyer is a business (a company order, a tax number on the order, or an open invoice request). Any other buyer gets what the business entity's `consumer_document` says: a `receipt` (the default), an `invoice` for countries that require one for every sale, or `none`, in which case the call fails unless you pass a `kind`. Use `none` where consumers get no document, or get a fiscal receipt from another system. An order gets one invoice; generating an invoice for an order that has a receipt replaces the receipt. A credit note corrects the order's invoice, or its receipt when it has no invoice, for the `amount` you give, split across the original's VAT rates. Without an `amount` it gives back whatever the order's earlier credit notes have not, and an order's credit notes never add up to more than its total. A credit note is issued by the business entity that issued the original, to the buyer named on it, even if the market has since moved to another entity. An invoice issued again after its predecessor was credited in full names the company from the buyer's invoice request, as the first one did.
+Without a `kind`, Spree issues an **invoice** when the buyer is a business (a company order, a tax number on the order, or an invoice request from the buyer). Any other buyer gets what the business entity's `consumer_document` says: a `receipt` (the default), an `invoice` for countries that require one for every sale, or `none`, in which case the call fails unless you pass a `kind`. Use `none` where consumers get no document, or get a fiscal receipt from another system. An order gets one invoice; generating an invoice for an order that has a receipt replaces the receipt. A credit note corrects the order's invoice, or its receipt when it has no invoice, for the `amount` you give, split across the original's VAT rates. Without an `amount` it gives back whatever the order's earlier credit notes have not, and an order's credit notes never add up to more than its total. A credit note is issued by the business entity that issued the original, to the buyer named on it, even if the market has since moved to another entity. An invoice issued again after its predecessor was credited in full names the company from the buyer's invoice request, as the first one did.
 
 An order that charges nothing, after a 100% discount for example, gets one document with a total of zero. That document has nothing to credit, so once the order has a total it is simply issued a new document.
 
@@ -262,11 +262,13 @@ module MyStore
       invoice = Spree::Invoice.find_by_prefix_id(event.payload['id'])
       return unless invoice&.generated? && invoice.order
 
+      # A credit note is made out to the buyer its invoice was, for the part it gives back.
+      invoiced = invoice.credit_note? ? invoice.original_invoice : invoice
       document = Spree::Invoices::BuildDocument.new(
         order: invoice.order, issuer: invoice.issuer, kind: invoice.kind, number: invoice.number,
         issued_on: invoice.issued_on, original: invoice.original_invoice,
-        # A credit note is made out to the buyer its invoice was, for the part it gives back.
-        invoice_request: (invoice.credit_note? ? invoice.original_invoice : invoice).invoice_request,
+        # The buyer's request moves to the order's newest invoice, so read it from the order.
+        invoice_request: (invoice.order.invoice_requests.last if invoiced.kind == 'invoice'),
         amount: (-invoice.total if invoice.credit_note?)
       ).call
       response = MyStore::Ksef.submit(document) # your mapping to FA(3), FatturaPA or UBL

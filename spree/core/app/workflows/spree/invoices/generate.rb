@@ -19,8 +19,7 @@ module Spree
       # @param order_change [Spree::OrderChange, nil] the confirmed change a
       #   credit note or reissued document answers
       # @param invoice_request [Spree::InvoiceRequest, nil] the company an
-      #   invoice names; when nil the order's open request, or the one its
-      #   earlier invoice answered
+      #   invoice names; the order's own request when nil
       # @param issued_by [Object, nil] the admin user who asked for it
       # @return [Spree::ServiceModule::Result] the invoice on success
       def perform(order:, kind: nil, original_invoice: nil, amount: nil, refund: nil, order_change: nil, invoice_request: nil,
@@ -32,6 +31,10 @@ module Spree
         @amount = amount.presence && (BigDecimal(amount.to_s, exception: false) || 0.to_d)
 
         step :ensure_issuable
+        # A first look without the lock refuses the usual repeat, a refund
+        # announced twice, before storage is asked for anything.
+        step :ensure_not_issued
+        @standing = nil
         # Read from storage before the locks below are taken, so a slow
         # download holds up no other order's number.
         @logo = Spree::Invoices::BuildDocument.logo_for(order.store)
@@ -58,10 +61,10 @@ module Spree
 
       attr_reader :issuer
 
-      # An invoice issued again after its predecessor was credited still
-      # names the company the buyer gave.
+      # The buyer's request, open or answered: an invoice issued again after
+      # its predecessor was credited still names the company the buyer gave.
       def invoice_request
-        @invoice_request ||= order.invoice_requests.open.first || order.invoice_requests.with_status(:fulfilled).order(:id).last
+        @invoice_request ||= order.invoice_requests.order(:id).last
       end
 
       def standing
@@ -99,16 +102,22 @@ module Spree
       def resolve_original
         @original = case kind
                     when 'invoice' then standing.reverse.find { |document| document.kind == 'receipt' }
-                    when 'credit_note' then original_invoice || standing.reverse.find { |document| document.kind == 'invoice' } || standing.last
+                    when 'credit_note' then standing_original
                     end
-        # A receipt an invoice replaced is corrected through that invoice.
-        if kind == 'credit_note' && (@original.nil? || standing.exclude?(@original))
-          refuse(order.invoices.sale_documents.exists? ? :nothing_left_to_credit : :nothing_to_correct)
-        end
+        refuse(order.invoices.sale_documents.exists? ? :nothing_left_to_credit : :nothing_to_correct) if kind == 'credit_note' && @original.nil?
         return if @original.nil?
 
         @issuer = @original.issuer
         refuse(:seller_invoices_order) unless issuer.is_a?(Spree::BusinessEntity)
+      end
+
+      # The document asked for is read again under the lock, with the credit
+      # notes it has by now. A receipt an invoice replaced no longer stands:
+      # it is corrected through that invoice.
+      def standing_original
+        return standing.find { |document| document == original_invoice } if original_invoice
+
+        standing.reverse.find { |document| document.kind == 'invoice' } || standing.last
       end
 
       # A document is never withdrawn, so one missing what the law requires

@@ -108,6 +108,16 @@ RSpec.describe Spree::Invoices::Generate do
     expect(Spree::Invoice.standing_for(order)).not_to include(invoice)
   end
 
+  it 'credits what is left of the original now, not when the caller read it' do
+    invoice = generate(kind: 'invoice').value
+    read_earlier = Spree::Invoice.standing_for(order).first
+    generate(kind: 'credit_note', amount: 10)
+
+    note = generate(kind: 'credit_note', original_invoice: read_earlier).value
+
+    expect(note.total).to eq(-(invoice.total - 10))
+  end
+
   it "moves the buyer's request to the invoice that reissues it" do
     request = create(:invoice_request, order: order)
     generate
@@ -144,6 +154,13 @@ RSpec.describe Spree::Invoices::Generate do
 
     expect(generate.value.total).to eq(total)
     expect(Spree::Invoice.standing_for(order)).not_to include(free)
+  end
+
+  it 'asks storage for nothing when the document is already issued' do
+    generate
+    expect(Spree::Invoices::BuildDocument).not_to receive(:logo_for)
+
+    expect(generate).to be_failure
   end
 
   it "reads the store's logo before the transaction that numbers the document" do

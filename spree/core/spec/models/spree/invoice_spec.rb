@@ -253,6 +253,21 @@ RSpec.describe Spree::Invoice, type: :model do
     end
   end
 
+  describe '#can_be_resent_by_seller?' do
+    it 'is true only for an invoice the seller issued on an order, and only while the store emails buyers' do
+      seller = create(:seller, store: store)
+      order.update_columns(seller_id: seller.id)
+      own = build(:invoice, order: order.reload)
+      commission = build(:invoice, :commission, seller_payout: create(:seller_payout, seller: seller, store: store))
+
+      expect(own.can_be_resent_by_seller?).to be(true)
+      expect(commission.can_be_resent_by_seller?).to be(false)
+
+      allow(own.store).to receive(:prefers_send_consumer_transactional_emails?).and_return(false)
+      expect(own.can_be_resent_by_seller?).to be(false)
+    end
+  end
+
   describe 'Spree::Order.missing_invoice' do
     let!(:paid_order) { create(:completed_order_with_totals, store: store).tap { |o| o.update_columns(payment_status: 'paid', status: 'placed') } }
 

@@ -225,6 +225,14 @@ module Spree
       recipient_email.present? && audience_emails_enabled?
     end
 
+    # Whether its seller may send it again: only a document the seller
+    # issued on one of their orders.
+    #
+    # @return [Boolean]
+    def can_be_resent_by_seller?
+      issuer_type == 'Spree::Seller' && order_id.present? && can_be_resent?
+    end
+
     # Whether the store emails this invoice's audience: buyers for an order's
     # invoice, sellers for a commission invoice.
     #

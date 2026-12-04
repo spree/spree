@@ -64,15 +64,22 @@ module Spree
       order = order_change&.order
       return if order.nil? || order_change.balance_delta.to_d.zero?
 
+      answering = order.invoices.select { |document| document.metadata&.dig('order_change_id') == order_change.prefixed_id }
+      # The change has its new document, when its event is heard again,
+      # however much later.
+      return if answering.any? { |document| !document.credit_note? }
+
+      # A credit note with no new document is an earlier attempt that
+      # stopped between the two, and is finished here.
+      credited = answering.filter_map(&:original_invoice)
       standing = Spree::Invoice.standing_for(order)
       standing.select(&:generated?).each do |document|
-        # Issued for this very change, when its event is heard twice.
-        next if document.metadata&.dig('order_change_id') == order_change.prefixed_id
-        next unless issue(order, kind: 'credit_note', original_invoice: document, order_change: order_change)
-
+        credited << document if issue(order, kind: 'credit_note', original_invoice: document, order_change: order_change)
+      end
+      credited.each do |document|
         issue(order, kind: document.kind, order_change: order_change, invoice_request: document.invoice_request)
       end
-      return if standing.any?
+      return if credited.any? || standing.any?
 
       # A document that charged nothing has nothing to credit, so an order
       # that now has a total is only issued its document again.

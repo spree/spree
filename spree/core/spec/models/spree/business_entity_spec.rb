@@ -104,6 +104,14 @@ RSpec.describe Spree::BusinessEntity, type: :model do
       expect(entity.document_kind_for(order.reload)).to eq('invoice')
     end
 
+    it 'gives an invoice to a buyer who asked for one, also once the request is fulfilled' do
+      entity = create(:business_entity, store: store)
+      order = create(:completed_order_with_totals, store: store)
+      create(:invoice_request, order: order, status: 'fulfilled')
+
+      expect(entity.document_kind_for(order)).to eq('invoice')
+    end
+
     it 'refuses a consumer document it does not know' do
       entity = build(:business_entity, store: store, consumer_document: 'fiscal_receipt')
 
