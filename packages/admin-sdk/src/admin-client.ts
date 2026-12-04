@@ -784,11 +784,10 @@ import type {
  * runtime "Unknown owner type" error and should use the first-class accessor
  * exposed by their plugin.
  *
- * `satisfies` here keeps the map keys as a subset of the strict-literal arm of
- * `CustomFieldOwnerType`. Adding a built-in owner means updating both this map
- * and the union in `params.ts`; the type system flags the map side.
+ * This is the one list of built-in owners: `CustomFieldOwnerType` in
+ * `params.ts` is its keys.
  */
-const CUSTOM_FIELD_OWNER_PATHS = {
+export const CUSTOM_FIELD_OWNER_PATHS = {
   product: '/products',
   variant: '/variants',
   order: '/orders',
@@ -809,7 +808,13 @@ const CUSTOM_FIELD_OWNER_PATHS = {
   product_type: '/product_types',
   media: '/media',
   store: '/stores',
-} as const satisfies Record<Exclude<CustomFieldOwnerType, string & {}>, string>
+  return: '/returns',
+  exchange: '/exchanges',
+  claim: '/claims',
+  fulfillment: '/fulfillments',
+  option_value: '/option_values',
+  supplier: '/suppliers',
+} as const
 
 // `pnpm docs:examples` writes the `@example` and `@see` tags on the methods
 // below from examples/ and the API reference. Edit those, not the tags.

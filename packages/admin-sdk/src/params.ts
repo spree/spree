@@ -2,6 +2,7 @@
 // Based on the Admin API OpenAPI specification
 
 import type { PaginationMeta, PreferenceSchema } from '@spree/sdk-core'
+import type { CUSTOM_FIELD_OWNER_PATHS } from './admin-client'
 import type { Country, SellerRequirementStatus, StoreCredit } from './types'
 import type {
   CollectionRuleParams,
@@ -333,28 +334,7 @@ export type ImportMappingParam = NonNullable<ImportCompleteMappingParams['mappin
  * `client.<resource>.customFields` accessor. A `store` owner is addressed by
  * the current store's id.
  */
-export type CustomFieldOwnerType =
-  | 'product'
-  | 'variant'
-  | 'order'
-  | 'customer'
-  | 'category'
-  | 'collection'
-  | 'option_type'
-  | 'seller'
-  | 'promotion'
-  | 'gift_card'
-  | 'store_credit'
-  | 'stock_transfer'
-  | 'purchase_order'
-  | 'company'
-  | 'payment_method'
-  | 'delivery_method'
-  | 'tax_rate'
-  | 'product_type'
-  | 'media'
-  | 'store'
-  | (string & {})
+export type CustomFieldOwnerType = keyof typeof CUSTOM_FIELD_OWNER_PATHS | (string & {})
 
 export type PromotionKind = 'coupon_code' | 'automatic'
 

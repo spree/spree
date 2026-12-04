@@ -62,7 +62,13 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldsController, type: :controller 
     delivery_methods: [:delivery_method, :delivery_method_id, 'Spree::DeliveryMethod'],
     tax_rates: [:tax_rate, :tax_rate_id, 'Spree::TaxRate'],
     product_types: [:product_type, :product_type_id, 'Spree::ProductType'],
-    media: [:media, :medium_id, 'Spree::Media']
+    media: [:media, :medium_id, 'Spree::Media'],
+    returns: [:return, :return_id, 'Spree::Return'],
+    exchanges: [:exchange, :exchange_id, 'Spree::Exchange'],
+    claims: [:claim, :claim_id, 'Spree::Claim'],
+    fulfillments: [:fulfillment, :fulfillment_id, 'Spree::Fulfillment'],
+    option_values: [:option_value, :option_value_id, 'Spree::OptionValue'],
+    suppliers: [:supplier, :supplier_id, 'Spree::Supplier']
   }.each do |name, (parent_factory, param_key, resource_type)|
     describe name.to_s do
       include_examples 'parent-from-route inference',

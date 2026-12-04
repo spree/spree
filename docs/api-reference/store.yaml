@@ -18337,6 +18337,10 @@ components:
           type: array
           items:
             "$ref": "#/components/schemas/ExchangeLineItem"
+        custom_fields:
+          type: array
+          items:
+            "$ref": "#/components/schemas/CustomField"
       required:
       - id
       - number
@@ -25437,6 +25441,10 @@ components:
         logo_url:
           type: string
           nullable: true
+        custom_fields:
+          type: array
+          items:
+            "$ref": "#/components/schemas/CustomField"
       required:
       - id
       - name

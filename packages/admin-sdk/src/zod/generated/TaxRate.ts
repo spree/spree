@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { CustomFieldSchema } from './CustomField';
 
 export const TaxRateSchema = z.object({
   id: z.string(),
@@ -15,6 +16,7 @@ export const TaxRateSchema = z.object({
   store_id: z.string().nullable(),
   country_code: z.string().nullable(),
   state_code: z.string().nullable(),
+  custom_fields: z.array(CustomFieldSchema).optional(),
 });
 
 export type TaxRate = z.infer<typeof TaxRateSchema>;

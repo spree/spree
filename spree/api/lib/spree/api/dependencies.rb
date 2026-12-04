@@ -61,7 +61,7 @@ module Spree
            option_type delivery_profile delivery_method delivery_method_rule delivery_zone variant media stock_level order
            order_line_item fulfillment fulfillment_item delivery delivery_rate shipping_label return
            return_line_item exchange exchange_line_item claim claim_line_item reason package_type stock_location
-           requirement_custom_field tax_identifier requirement_status import import_row import_mapping
+           requirement_custom_field custom_field_validations custom_field_choice tax_identifier requirement_status import import_row import_mapping
            requirement_submission export transfer payout payout_account_link bulk_product_result
            password_reset_acknowledgement balance payment_split price price_history file_upload digital_asset
            file_upload_target store market invoice invoice_request order_document].freeze
