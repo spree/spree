@@ -87,7 +87,8 @@ module Spree
           payment_session: payment_session,
           reason: "its cart cannot be completed (#{failure.code})"
         )
-        return if returned.success?
+        # A completion that got there first placed the order with this payment.
+        return if returned.success? || Spree::Carts::CompletionFailure.new(returned).code == 'payment_applied'
 
         raise ReturnFailed,
               "Payment session #{payment_session.id} settled, but its cart cannot be completed (#{failure.code}), " \

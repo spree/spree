@@ -54,6 +54,16 @@ describe Spree::Cart, type: :model do
 
       expect(cart.payment_sessions_holding_money).to eq([held])
     end
+
+    # Replaced by another session and paid anyway, or returned with a void the
+    # provider refused.
+    it 'lists a canceled session whose payment still counts' do
+      held = session_with(status: 'canceled', payment_status: 'pending')
+      session_with(status: 'canceled', payment_status: 'void')
+      session_with(status: 'canceled')
+
+      expect(cart.payment_sessions_holding_money).to eq([held])
+    end
   end
 
   describe '#completion_claimed?' do

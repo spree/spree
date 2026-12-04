@@ -37,9 +37,10 @@ module Spree
         step :ensure_payment_method_owns_record
 
         step :apply_outcome
+        # Reported straight after the refusal is recorded: a redelivery finds it applied and reports nothing.
+        step :report_failed_return if @return_refused && payment.unapplied?
         external_step :authorize_remainder
         step :rederive_order_figures
-        step :report_failed_return if @return_refused && payment.unapplied?
 
         @events.each { |(publisher, name, metadata)| publisher.publish_event(name, nil, metadata || {}) }
         success(record)

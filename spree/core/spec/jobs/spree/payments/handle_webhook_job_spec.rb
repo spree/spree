@@ -230,6 +230,15 @@ RSpec.describe Spree::Payments::HandleWebhookJob, type: :job do
         expect { perform_job }.to have_enqueued_job(described_class)
       end
 
+      # Another completion placed the order with this payment meanwhile.
+      it 'stops when the payment went to a placed order' do
+        allow(return_workflow).to receive(:call).and_return(
+          Spree::ServiceModule::Result.new(false, payment_session, Spree::ServiceModule::ResultError.new({ code: 'payment_applied' }))
+        )
+
+        expect { perform_job }.not_to have_enqueued_job(described_class)
+      end
+
       it 'raises once the retries are spent' do
         allow(return_workflow).to receive(:call).and_return(Spree::ServiceModule::Result.new(false, payment_session, 'gateway down'))
 

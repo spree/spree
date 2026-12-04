@@ -99,7 +99,7 @@ RSpec.describe SpreeAdyen::Gateway, 'webhook settlement' do
     end
   end
 
-  # James's double charge (SANDBOX-V2-1X): Adyen cannot cancel a session
+  # A double charge (SANDBOX-V2-1X): Adyen cannot cancel a session
   # Spree replaced, so a second tab paid it after the order was placed.
   context 'with a second session paid after the order was paid through another' do
     let!(:session) do

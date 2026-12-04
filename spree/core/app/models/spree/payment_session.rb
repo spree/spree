@@ -71,7 +71,7 @@ module Spree
     def own_payment
       return unless persisted?
 
-      owner&.payments&.find_by(payment_method_id: payment_method_id, response_code: external_id)
+      payments_owner&.payments&.find_by(payment_method_id: payment_method_id, response_code: external_id)
     end
 
     def find_or_create_payment!(metadata = {})
@@ -90,7 +90,7 @@ module Spree
       # session whose amount moved is still the same intent, and a second row
       # for it would both double the order's money and collide with the unique
       # index on (owner, payment_method, response_code).
-      created = owner.payments.find_or_create_by!(
+      created = payments_owner.payments.find_or_create_by!(
         payment_method: payment_method,
         response_code: external_id
       ) do |new_payment|
@@ -109,7 +109,7 @@ module Spree
       # The webhook and the customer's synchronous return race by design;
       # whoever loses the insert finds the row the winner created.
       skip_source_requirement(
-        owner.payments.find_by!(
+        payments_owner.payments.find_by!(
           payment_method: payment_method,
           response_code: external_id
         )
@@ -251,18 +251,26 @@ module Spree
 
     private
 
-    # The owner's total less every live payment already against it,
-    # authorised or captured, and what has been refunded from them.
+    # Where this session's money is recorded: a split checkout moves its
+    # order's payments to the order group (Spree::Order#settlement_payments).
+    def payments_owner
+      owner.is_a?(Spree::Order) && owner.grouped? ? owner.order_group : owner
+    end
+
+    # The total less every live payment already against it, authorised or
+    # captured, and what has been refunded from them; for a split checkout,
+    # the whole group's.
     def amount_still_owed
       # Read as Order#outstanding_balance is: a canceled order owes nothing.
       return 0 if owner.is_a?(Spree::Order) && owner.canceled?
 
-      live = owner.payments.valid
+      holder = payments_owner
+      live = holder.payments.valid
       # A cart's checkout payment is replaced by this one (Payment#invalidate_old_payments), so it does not count.
-      live = live.where.not(status: 'checkout').or(live.store_credits) if owner.is_a?(Spree::Cart)
-      owed = owner.total - live.sum(:amount) + Spree::Refund.completed_or_unset.where(payment_id: live.select(:id)).sum(:amount)
+      live = live.where.not(status: 'checkout').or(live.store_credits) if holder.is_a?(Spree::Cart)
+      owed = holder.total - live.sum(:amount) + Spree::Refund.completed_or_unset.where(payment_id: live.select(:id)).sum(:amount)
       # A refund for returned goods settled what was owed for them, as Payment#max_amount has it.
-      owner.respond_to?(:returned_items_refund_total) ? owed - owner.returned_items_refund_total : owed
+      holder.respond_to?(:returned_items_refund_total) ? owed - holder.returned_items_refund_total : owed
     end
 
     # Only for payments with no Spree-side source — a gateway that does record

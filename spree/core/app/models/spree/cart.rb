@@ -231,12 +231,14 @@ module Spree
         payments.valid.where.not(status: 'checkout').where(payment_sessions.where(session_payment_match).arel.exists).exists?
     end
 
-    # Settled sessions whose payment still counts on this cart: recorded,
-    # and neither returned, voided nor failed.
+    # Sessions whose payment still counts on this cart: recorded, and neither
+    # returned, voided nor failed. Canceled ones too: a session replaced by
+    # another can still be paid, and a return whose void the provider refused
+    # leaves its session canceled with the payment standing.
     #
     # @return [Array<Spree::PaymentSession>]
     def payment_sessions_holding_money
-      payment_sessions.where(status: %w[processing completed]).select do |payment_session|
+      payment_sessions.where(status: %w[processing completed canceled]).select do |payment_session|
         payment = payment_session.own_payment
         payment.present? && !payment.has_invalid_status?
       end

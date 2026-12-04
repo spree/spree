@@ -403,7 +403,7 @@ RSpec.describe Spree::Payments::HandleWebhook do
       end
     end
 
-    # James's double charge (SANDBOX-V2-1X): a second session paid after the
+    # A double charge (SANDBOX-V2-1X): a second session paid after the
     # order was placed with the first. Its payment used to fail validation,
     # so nothing in Spree recorded the charge.
     context 'when a session pays an order already paid through another' do

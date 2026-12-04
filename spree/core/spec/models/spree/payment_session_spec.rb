@@ -439,6 +439,34 @@ RSpec.describe Spree::PaymentSession, type: :model do
       expect(payment_session.find_or_create_payment!).not_to be_unapplied
     end
 
+    # A split checkout moves the payments of the order its sessions point at
+    # onto the order group.
+    context 'when the order was placed in a split checkout' do
+      let(:group) { create(:order_group, :with_orders, store: store) }
+      let(:child) { group.orders.first.tap { |order| order.update_columns(status: 'placed', completed_at: Time.current) } }
+      let(:payment_session) { create(:bogus_payment_session, order: child, payment_method: payment_method, amount: 50) }
+
+      before { group.orders.each { |order| order.update_columns(total: 25) } }
+
+      it 'finds the payment the group holds rather than recording a second one' do
+        claimed = create(:payment, order_group: group, payment_method: payment_method,
+                                   response_code: payment_session.external_id, amount: 50, status: 'completed')
+
+        expect(payment_session.own_payment).to eq(claimed)
+        expect(payment_session.find_or_create_payment!).to eq(claimed)
+        expect(Spree::Payment.where(response_code: payment_session.external_id).count).to eq(1)
+      end
+
+      it 'marks a payment of another session the group has already been paid for' do
+        create(:payment, order_group: group, payment_method: payment_method, response_code: 'GROUP-PAID', amount: 50, status: 'completed')
+
+        payment = payment_session.find_or_create_payment!
+
+        expect(payment).to be_unapplied
+        expect(payment.order_group).to eq(group)
+      end
+    end
+
     it 'handles RecordNotUnique by returning the payment a concurrent request created' do
       existing = nil
       allow(payment_session.owner.payments).to receive(:find_or_create_by!) do

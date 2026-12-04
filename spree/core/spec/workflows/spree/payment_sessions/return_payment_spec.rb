@@ -173,6 +173,33 @@ RSpec.describe Spree::PaymentSessions::ReturnPayment do
     end
   end
 
+  # Another completion placed the cart with this payment after the caller
+  # found the cart blocked.
+  context 'when the cart was placed with the payment meanwhile' do
+    let!(:payment) do
+      payment_session.settle_payment!(captured: true)
+      payment_session.complete
+      payment_session.own_payment
+    end
+
+    before do
+      order = create(:order, store: store)
+      Spree::Payment.where(id: payment.id).update_all(cart_id: nil, order_id: order.id)
+      Spree::PaymentSession.where(id: payment_session.id).update_all(cart_id: nil, order_id: order.id)
+    end
+
+    it 'leaves the payment and its session alone, even for a caller holding the session as it was' do
+      result = described_class.call(payment_session: payment_session, reason: 'its cart cannot be completed (validation_failed)')
+
+      expect(result).to be_failure
+      expect(result.error.code).to eq('payment_applied')
+      expect(payment.reload).not_to be_unapplied
+      expect(payment.refunds).to be_empty
+      expect(payment).to be_completed
+      expect(payment_session.reload).to be_completed
+    end
+  end
+
   context 'when the payment belongs to a placed order' do
     let(:order) { create(:completed_order_with_totals, store: store) }
     let(:payment_session) { create(:bogus_payment_session, order: order, payment_method: payment_method, amount: order.total) }

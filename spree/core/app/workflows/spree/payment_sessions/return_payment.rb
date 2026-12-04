@@ -22,7 +22,8 @@ module Spree
       def perform(payment_session:, reason: nil)
         super
 
-        @payment = payment_session.own_payment
+        # Read afresh: a completion may have moved the session and its payment to an order.
+        @payment = payment_session.reload.own_payment
         if payment
           step :mark_unapplied
           step :ensure_returnable
@@ -38,8 +39,25 @@ module Spree
       private
 
       # Recorded first, so a settlement report delivered again leaves it alone.
+      # A blocked cart's payment is claimed under the cart's lock, which
+      # Spree::Carts::Complete holds while it moves the payment to the order it
+      # places, so a cart placed meanwhile keeps its payment.
       def mark_unapplied
-        payment.mark_unapplied!
+        return if payment.unapplied?
+
+        failure(payment, code: 'payment_applied') unless claim_from_cart
+      end
+
+      def claim_from_cart
+        cart = payment.cart
+        return false if cart.nil?
+
+        cart.with_lock do
+          next false unless payment.reload.cart_id == cart.id
+
+          payment.mark_unapplied!
+          true
+        end
       end
 
       # A capture still waiting on its provider has to finish before its
