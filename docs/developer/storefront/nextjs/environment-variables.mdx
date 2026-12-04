@@ -20,7 +20,40 @@ Configuration lives in `.env.local` (copy `.env.example` to start). Variables **
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `SPREE_IMAGES_URL` | Host that serves product images, when it differs from the API host — e.g. images behind a CDN. Added to the Next.js image allowlist in place of the `SPREE_API_URL` host. Read at build time | _(the `SPREE_API_URL` host)_ |
+| `SPREE_IMAGES_URL` | URL of the host in the image URLs Spree returns, when that host isn't the `SPREE_API_URL` host — e.g. `https://cdn.mystore.com`. Most stores leave it unset, including stores that keep files on S3. See [Image host](#image-host). Read at build time | _(the `SPREE_API_URL` host)_ |
+
+### Image host
+
+The storefront only loads images from a host it has been told about. That host is the `SPREE_API_URL` host unless you set `SPREE_IMAGES_URL`, which replaces it.
+
+Spree serves every image from its own host, at a path under `/rails/active_storage/`, whichever storage service holds the files. A bucket address never appears in an API response, so **the storage service doesn't decide this setting** — a store on [AWS S3, Cloudflare R2](/developer/deployment/assets) or local disk needs the same value, and pointing `SPREE_IMAGES_URL` at a bucket breaks images rather than fixing them.
+
+| Your setup | `SPREE_IMAGES_URL` |
+|------------|--------------------|
+| The storefront calls Spree at its public address, and Spree has no `CDN_HOST` — files on local disk, S3, R2 or any other storage service | Leave unset |
+| Spree has [`CDN_HOST`](/developer/deployment/cdn#dedicated-cdn-host) set, e.g. `cdn.mystore.com` | `https://cdn.mystore.com` |
+| `SPREE_API_URL` is an internal address, e.g. `http://web:3000` on a Docker network, while Spree's [`SPREE_HOST`](/developer/deployment/environment_variables#urls-and-hosts) is `api.mystore.com` | `https://api.mystore.com` |
+
+To find the value for your store, look at any image URL in a Store API response:
+
+```json
+{
+  "thumbnail_url": "https://cdn.mystore.com/rails/active_storage/representations/proxy/…/tote-front.webp"
+}
+```
+
+The host of that URL — `cdn.mystore.com` here — is the one the storefront has to allow. If it is the same host as `SPREE_API_URL`, leave `SPREE_IMAGES_URL` unset.
+
+A few rules for the value:
+
+- **Write a full URL, protocol included** — `https://cdn.mystore.com`, not `cdn.mystore.com`. This differs from Spree's `CDN_HOST`, which takes the bare host. A value without a protocol is ignored and the storefront allows only `localhost`.
+- Only the host is used. The storefront allows it over both `http` and `https` and on any port, and ignores a path.
+- It takes one host, and that host replaces the `SPREE_API_URL` host rather than adding to it.
+- It is read when the storefront is built, so rebuild after changing it. A [Docker build](/developer/storefront/nextjs/deployment#docker) needs it as a build argument.
+
+<Tip>
+  Images that fail with `400 "url" parameter is not allowed` from `/_next/image` — or, in development, a hostname that "is not configured under images" — mean the image host and this setting disagree. If the image URLs point at `localhost` in production, the fix is on the Spree side: set [`SPREE_HOST`](/developer/deployment/environment_variables#urls-and-hosts).
+</Tip>
 
 ## Store defaults
 

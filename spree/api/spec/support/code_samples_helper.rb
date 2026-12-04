@@ -127,7 +127,7 @@ module CodeSamplesHelper
     )
     sdk_call(source)
     # `spree api` signs in with a secret key, which these endpoints refuse.
-    admin_cli_example(sdk_body_json(source), sdk_call_has_args(source)) unless signed_in
+    admin_cli_example(sdk_body_json(source)) unless signed_in
   end
 
   # Mirrors `sdk_example` for the Seller SDK — examples live under
@@ -165,14 +165,10 @@ module CodeSamplesHelper
   # drop the redundant cURL, which the HTTP request panel already covers.
   #
   # `sdk_body_json` is the request body as compact JSON, extracted from the SDK
-  # example so the two samples stay in sync by construction. `has_args` is true
-  # when the SDK call passed any arguments at all. The `-d` flag is rendered as:
-  #   - the real JSON body when one was extracted;
-  #   - a `{ ... }` placeholder when the call takes args but no object body
-  #     (ID-only state-transition actions that *could* accept a body);
-  #   - omitted entirely when the SDK call takes no args (e.g. auth.logout(),
-  #     auth.refresh()) — those endpoints genuinely have no request body.
-  def admin_cli_example(sdk_body_json = nil, has_args = true)
+  # example so the two samples stay in sync by construction. The `-d` flag
+  # carries that body when there is one, and is left out otherwise: the CLI
+  # parses `-d` as JSON, so a placeholder would make the command fail.
+  def admin_cli_example(sdk_body_json = nil)
     verb = metadata.dig(:operation, :verb).to_s
     template = metadata.dig(:path_item, :template).to_s
     return if verb.empty? || template.empty?
@@ -186,10 +182,6 @@ module CodeSamplesHelper
       # A real body was extracted — show it for ANY verb, including bulk
       # DELETEs (e.g. `delete /products/bulk_destroy` carries `{ ids: [...] }`).
       source += " -d '#{sdk_body_json}'"
-    elsif %w[post put patch].include?(verb) && has_args
-      # No object body, but the write call took args — a body is plausible, so
-      # show the placeholder. (Bare DELETE/no-arg calls get no `-d`.)
-      source += " -d '{ ... }'"
     end
 
     code_samples(
@@ -233,22 +225,6 @@ module CodeSamplesHelper
   # Single-quoted only when the shell would otherwise split or expand it.
   def cli_word(text)
     text.match?(%r{\A[\w.,=:@/+-]+\z}) ? text : "'#{text.gsub("'") { "'\\''" }}'"
-  end
-
-  # True when the first `await client.<...>(...)` call passes any argument (vs
-  # a no-arg call like `auth.logout()`). Used to decide whether a bodyless
-  # write verb should still show a `-d '{ ... }'` placeholder.
-  def sdk_call_has_args(source)
-    call_index = source.index('await client.')
-    return false if call_index.nil?
-
-    paren_open = source.index('(', call_index)
-    return false if paren_open.nil?
-
-    args = balanced_slice(source, paren_open, '(', ')')
-    return false if args.nil?
-
-    !args[1...-1].strip.empty?
   end
 
   # Extracts the request-body object literal from an SDK example region and

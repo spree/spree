@@ -106,6 +106,16 @@ Admin serializers extend Store serializers; every serializer an Admin one refere
 - An operation's summary and description are how an agent learns the feature: say what it does and when to use it. Update `docs/developer/mcp/tools.mdx` with the new tool.
 - Storefront tools (`Spree.store_agent_tools`, `app/tools/spree/agent_tools/storefront/`) declare `audience :store` and read only the Store API. A new Store API route goes into `Spree::AgentTools::StoreResourceMap` with a tool that reaches it, or into its `EXCLUDED` list with a reason; `spree/api/spec/lib/spree/api/store_agent_tools_contract_spec.rb` fails otherwise (`docs/plans/6.1-store-mcp-server.md`). A new storefront tool is listed in `docs/developer/mcp/store.mdx`.
 
+## Invoices and receipts
+
+See `docs/plans/6.1-invoices-and-receipts.md`.
+
+- Every invoice, receipt and credit note is a `Spree::Invoice`, uploaded or generated — never an `OrderDocument` row or a loose attachment. Anonymization and seller deletion leave invoices untouched.
+- Invoices are never edited: corrections are credit notes, and an upload may be deleted only until it is sent.
+- An order, payment or other `HasNumber` value is never an invoice number. A generated number comes from `Spree::InvoiceSequence`, drawn inside the transaction that saves the invoice, never from `spree_number_sequences`.
+- The store's legal identity is a `Spree::BusinessEntity`, read through `Spree::Invoice.issuer_for(order)`; never add legal name or tax columns to the store. Core generates only for orders a business entity invoices, never in a seller's name.
+- A renderer takes a `Spree::Invoices::Document` of plain values, never records, and is replaced through `Spree::Dependencies.invoice_renderer`.
+
 ## Emails (Liquid + MJML)
 
 See `docs/plans/6.0-liquid-mjml-emails.md` and `docs/developer/customization/emails.mdx`.

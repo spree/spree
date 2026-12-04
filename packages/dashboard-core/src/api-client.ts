@@ -17,6 +17,11 @@ import type { PackageTypeKind, PickupStockPolicy } from '@spree/core'
 
 import type {
   DigitalAssetProvider,
+  Invoice,
+  InvoiceKind,
+  InvoiceRequest,
+  OrderDocument,
+  PaginatedResponse,
   PaginationMeta,
   PermissionRule,
   UploadFileOptions,
@@ -59,6 +64,76 @@ export interface PanelPermissions {
    */
   rules: PermissionRule[]
   keys: string[]
+}
+
+/**
+ * The order's invoices, invoice requests and other documents, as both panels
+ * read and write them (docs/plans/6.1-invoices-and-receipts.md). The admin
+ * registers the Admin API, the seller panel the Seller API; the shapes match.
+ */
+export interface PanelOrderPaperwork {
+  invoices: {
+    list(orderId: string, params: PanelPageParams): Promise<PaginatedResponse<Invoice>>
+    create(orderId: string, params: PanelInvoiceCreateParams): Promise<Invoice>
+    /**
+     * Issues the document from the order: Spree numbers it and makes the PDF.
+     * Operator-only. A seller issues invoices in their own software, so a
+     * seller's client leaves this out and the card hides the action.
+     */
+    generate?(orderId: string, params: PanelInvoiceGenerateParams): Promise<Invoice>
+    delete(id: string): Promise<void>
+    resend(id: string): Promise<Invoice>
+  }
+  invoiceRequests: {
+    list(orderId: string): Promise<{ data: InvoiceRequest[] }>
+  }
+  documents: {
+    list(orderId: string, params: PanelPageParams): Promise<PaginatedResponse<OrderDocument>>
+    create(orderId: string, params: PanelOrderDocumentCreateParams): Promise<OrderDocument>
+    update(
+      orderId: string,
+      id: string,
+      params: { label?: string; customer_visible?: boolean },
+    ): Promise<OrderDocument>
+    delete(orderId: string, id: string): Promise<void>
+  }
+}
+
+/** One page of a nested list: the card reads every page, so no record is out of reach. */
+// A type rather than an interface, so it fits the SDKs' list params.
+export type PanelPageParams = {
+  page: number
+  limit: number
+}
+
+/**
+ * Only the file, its kind and its number are needed: the server takes the
+ * dates and totals from the order. A credit note and a commission invoice
+ * still state their total.
+ */
+export interface PanelInvoiceCreateParams {
+  kind: InvoiceKind
+  number: string
+  issued_on?: string
+  supplied_on?: string | null
+  total?: string
+  net_total?: string | null
+  tax_total?: string | null
+  original_invoice_id?: string | null
+  file_signed_id: string
+}
+
+export interface PanelInvoiceGenerateParams {
+  kind?: InvoiceKind
+  /** The gross amount a credit note gives back. The whole order when left out. */
+  amount?: string
+  original_invoice_id?: string | null
+}
+
+export interface PanelOrderDocumentCreateParams {
+  label: string
+  customer_visible?: boolean
+  file_signed_id: string
 }
 
 /** What every panel's client can do, whichever API it talks to. */
@@ -136,6 +211,7 @@ export interface PanelApiClient {
    * host that does not exist and push a runtime guard onto every caller.
    */
   updateAccount(params: PanelAccountParams): Promise<{ user: PanelAccountUser }>
+  orderPaperwork?: PanelOrderPaperwork
   stockLocations?: {
     list(params?: Record<string, unknown>): Promise<{ data: PanelStockLocation[]; meta?: unknown }>
     get(id: string): Promise<PanelStockLocation>

@@ -54,6 +54,12 @@ module Spree
           register_filter_tables(endpoint.tables)
         end
 
+        # Documents the page a list returns and how many records it holds.
+        def pagination_parameters
+          parameter name: :page, in: :query, type: :integer, required: false, description: 'Page number'
+          parameter name: :limit, in: :query, type: :integer, required: false, description: 'Number of records per page'
+        end
+
         private
 
         def filter_controller_for_path

@@ -52,12 +52,12 @@ module Spree
         media_create to put an image on a product, create_import to start a
         CSV import. Storing one changes nothing by itself.
 
-        Files are MCP resources, not tool results. A finished export is one:
-        after create_export, read its contents from resources rather than
-        reporting a download path — the path is for the merchant, the
-        resource is for you. So are the documents attached to records — a
-        buyer's purchase order, a shipping label — which come back as the
-        file itself for you to read.
+        A finished export is an MCP resource, not a tool result: after
+        create_export, read its contents from resources rather than reporting
+        a download path — the path is for the merchant, the resource is for
+        you. Exports are the only files you can read. An invoice, an order
+        document or a shipping label is read through its record with
+        get_resource; its file is for the merchant to download.
       TEXT
 
       # The same, for an agent shopping on a customer's behalf.
@@ -110,8 +110,7 @@ module Spree
           server
         end
 
-        # The files a client may fetch: finished exports, and the documents
-        # attached to records — a buyer's purchase order, a shipping label.
+        # The files a client may fetch: finished exports.
         #
         # A tool result has to fit the model's context; a file does not, so
         # `create_export` hands back an id rather than a file. Resources are

@@ -16,6 +16,7 @@ export const MarketSchema = z.object({
   created_at: z.string(),
   updated_at: z.string(),
   tax_provider: z.string().nullable(),
+  business_entity_id: z.string().nullable(),
 }) as unknown as z.ZodObject<{
   id: z.ZodType<Market['id']>;
   name: z.ZodType<Market['name']>;
@@ -29,6 +30,7 @@ export const MarketSchema = z.object({
   created_at: z.ZodType<Market['created_at']>;
   updated_at: z.ZodType<Market['updated_at']>;
   tax_provider: z.ZodType<Market['tax_provider']>;
+  business_entity_id: z.ZodType<Market['business_entity_id']>;
 }>;
 
 export type { Market };

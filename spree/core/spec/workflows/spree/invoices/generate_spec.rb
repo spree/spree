@@ -1,0 +1,230 @@
+require 'spec_helper'
+
+RSpec.describe Spree::Invoices::Generate do
+  let(:store) { @default_store }
+  let(:order) { create(:completed_order_with_totals, store: store) }
+  let!(:entity) { create(:business_entity, store: store) }
+
+  def generate(**options)
+    described_class.call(order: order, **options)
+  end
+
+  it 'issues a receipt for a consumer, numbered from the entity series, with a PDF' do
+    invoice = generate.value
+
+    expect(invoice).to have_attributes(
+      kind: 'receipt', source: 'generated', issuer: entity, number: "REC-#{Date.current.year}-0001",
+      total: order.total, currency: order.currency
+    )
+    expect(invoice.file.download).to start_with('%PDF-')
+    expect(invoice.net_total + invoice.tax_total).to eq(invoice.total)
+  end
+
+  it 'issues an invoice for a buyer with a tax number' do
+    create(:tax_identifier, owner: order)
+    order.reload
+
+    expect(generate.value.kind).to eq('invoice')
+  end
+
+  it 'issues an invoice for a consumer of an entity that gives consumers invoices' do
+    entity.update!(consumer_document: 'invoice')
+
+    expect(generate.value).to have_attributes(kind: 'invoice', number: "INV-#{Date.current.year}-0001")
+  end
+
+  it 'issues nothing unasked for a consumer of an entity that gives consumers no document' do
+    entity.update!(consumer_document: 'none')
+
+    expect(generate.error.to_s).to eq(I18n.t('spree.invoices.errors.no_consumer_document'))
+    expect(generate(kind: 'receipt').value.kind).to eq('receipt')
+  end
+
+  it 'issues the requested invoice in place of the receipt, and fulfils the request' do
+    receipt = generate.value
+    request = create(:invoice_request, order: order)
+
+    invoice = generate.value
+
+    expect(invoice).to have_attributes(kind: 'invoice', original_invoice: receipt)
+    expect(request.reload).to be_fulfilled
+  end
+
+  it 'does not issue the same document twice, and skips no number' do
+    generate(kind: 'invoice')
+    result = generate(kind: 'invoice')
+
+    expect(result).to be_failure
+    expect(result.error.to_s).to include('already has this document')
+    other = create(:completed_order_with_totals, store: store)
+    expect(described_class.call(order: other, kind: 'invoice').value.number).to end_with('-0002')
+  end
+
+  it 'hands the number back when the invoice cannot be saved' do
+    allow_any_instance_of(Spree::Invoices::PdfRenderer).to receive(:render).and_return('not a pdf')
+    allow_any_instance_of(Spree::Invoice).to receive(:save).and_return(false)
+    expect(generate(kind: 'invoice')).to be_failure
+    allow_any_instance_of(Spree::Invoice).to receive(:save).and_call_original
+    allow_any_instance_of(Spree::Invoices::PdfRenderer).to receive(:render).and_call_original
+
+    expect(generate(kind: 'invoice').value.number).to end_with('-0001')
+  end
+
+  it 'issues a credit note for part of the order, against its invoice' do
+    invoice = generate(kind: 'invoice').value
+
+    note = generate(kind: 'credit_note', amount: 10).value
+
+    expect(note).to have_attributes(kind: 'credit_note', original_invoice: invoice, total: -10)
+    expect(note.net_total + note.tax_total).to eq(-10)
+    expect(note.number).to start_with('CN-')
+  end
+
+  it 'gives back no more than the order across its credit notes' do
+    generate(kind: 'invoice')
+
+    expect(generate(kind: 'credit_note', amount: order.total - 10).value.total).to eq(-(order.total - 10))
+    expect(generate(kind: 'credit_note', amount: 10.01)).to be_failure
+    expect(generate(kind: 'credit_note').value.total).to eq(-10)
+    expect(generate(kind: 'credit_note').error.to_s).to include('already give back')
+  end
+
+  it 'corrects what the invoice charged, after the order changed' do
+    invoice = generate(kind: 'invoice').value
+    order.update_columns(total: order.total - 10)
+
+    note = generate(kind: 'credit_note').value
+
+    expect(invoice.tax_summary).to be_present
+    expect(note).to have_attributes(total: -invoice.total, tax_total: -invoice.tax_total, net_total: -invoice.net_total)
+  end
+
+  it 'issues the order again once its invoice is credited in full' do
+    invoice = generate(kind: 'invoice').value
+    generate(kind: 'credit_note')
+
+    expect(Spree::Invoice.standing_for(order)).to be_empty
+    expect(generate(kind: 'invoice').value).to have_attributes(kind: 'invoice', original_invoice: nil)
+    expect(Spree::Invoice.standing_for(order)).not_to include(invoice)
+  end
+
+  describe 'a credit note for a refund' do
+    let(:refund) { instance_double(Spree::Refund, amount: 10.to_d, prefixed_id: 're_1') }
+
+    def paid(captured, refunded)
+      allow_any_instance_of(Spree::Orders::UpdateStatuses).to receive(:money_for).and_return([captured, 0.to_d, refunded])
+    end
+
+    it 'credits what the buyer got back' do
+      generate(kind: 'invoice')
+      paid(order.total, 10.to_d)
+
+      expect(generate(refund: refund).value).to have_attributes(total: -10, metadata: { 'refund_id' => 're_1' })
+    end
+
+    it 'credits nothing when the refund settles a change the documents already follow' do
+      generate(kind: 'invoice')
+      total = order.total
+      order.update_columns(total: total - 10)
+      generate(kind: 'credit_note')
+      generate(kind: 'invoice')
+      paid(total, 10.to_d)
+
+      expect(generate(refund: refund).error.to_s).to eq(I18n.t('spree.invoices.errors.refund_already_credited'))
+    end
+  end
+
+  it 'rounds a credit note to the currency' do
+    generate(kind: 'invoice')
+
+    expect(generate(kind: 'credit_note', amount: '10.005').value.total).to eq(-10.01)
+  end
+
+  it 'issues a correction from the entity that issued the original, after the market moved' do
+    invoice = generate(kind: 'invoice').value
+    order.market.update!(business_entity: create(:business_entity, store: store))
+
+    note = generate(kind: 'credit_note', amount: 5).value
+
+    expect(note.issuer).to eq(invoice.issuer)
+    expect(note.number).to eq("CN-#{Date.current.year}-0001")
+  end
+
+  it 'addresses a credit note to the company its invoice was issued to' do
+    create(:invoice_request, order: order, company_name: 'Nordwind Handel GmbH', tax_id: 'DE811907980')
+    generate(kind: 'invoice')
+    allow(Spree::Invoices::BuildDocument).to receive(:new).and_call_original
+
+    generate(kind: 'credit_note', amount: 5)
+
+    expect(Spree::Invoices::BuildDocument).to have_received(:new).
+      with(hash_including(invoice_request: have_attributes(company_name: 'Nordwind Handel GmbH')))
+  end
+
+  it 'stores the PDF before the invoice is announced' do
+    stored = nil
+    allow(Spree.invoice_create_workflow).to receive(:call).and_wrap_original do |original, **options|
+      stored = options[:attributes][:file].service.exist?(options[:attributes][:file].key)
+      original.call(**options)
+    end
+
+    generate
+
+    expect(stored).to be(true)
+  end
+
+  it 'refuses text the font cannot print, and keeps the number' do
+    allow_any_instance_of(Spree::LineItem).to receive(:name).and_return('全自動エスプレッソマシン')
+
+    result = generate(kind: 'invoice')
+
+    expect(result).to be_failure
+    expect(result.error.to_s).to include('cannot print')
+    allow_any_instance_of(Spree::LineItem).to receive(:name).and_call_original
+    expect(generate(kind: 'invoice').value.number).to end_with('-0001')
+  end
+
+  it 'refuses a credit note when nothing was issued, or for more than the order' do
+    expect(generate(kind: 'credit_note')).to be_failure
+    generate
+    expect(generate(kind: 'credit_note', amount: order.total + 1)).to be_failure
+    expect(generate(kind: 'credit_note', amount: 'NaN')).to be_failure
+    expect(generate(kind: 'credit_note', amount: 'abc')).to be_failure
+  end
+
+  it 'refuses an order its seller invoices' do
+    seller = create(:seller, store: store)
+    order.update_column(:seller_id, seller.id)
+
+    result = generate
+
+    expect(result).to be_failure
+    expect(result.error.to_s).to include('seller invoices this order')
+  end
+
+  it 'refuses a cart' do
+    expect(described_class.call(order: create(:order, store: store))).to be_failure
+  end
+
+  it 'refuses a store that has entered no company details' do
+    entity.delete
+    order.reload
+
+    result = generate
+
+    expect(result).to be_failure
+    expect(result.error.to_s).to include('Settings → Business entities')
+  end
+
+  it 'refuses an EU company without a tax number, and uses no number' do
+    entity.address.update!(country_code: 'DE', state_code: nil, postal_code: '10115', city: 'Berlin')
+
+    result = generate(kind: 'invoice')
+
+    expect(result).to be_failure
+    expect(result.error.to_s).to include('needs a tax number')
+    expect(order.invoices).to be_empty
+    expect(Spree::InvoiceSequence.where(business_entity: entity).sum(:value)).to eq(0)
+    expect(generate(kind: 'receipt')).to be_success
+  end
+end

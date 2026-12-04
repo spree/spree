@@ -1,3 +1,23 @@
+## 2026-12-04: A store's business entity is entered by the merchant, never created for it
+
+**Context:** Spree 6.1 created each store's default business entity on first use, named after the store, with no address or tax number. Invoices are gapless and cannot be deleted, so a document issued from that entity before the merchant filled it in stayed non-compliant for good.
+
+**Decision:** No store gets a business entity automatically. Adding one is a Getting Started task (`setup_business_entity`), and the first one becomes the default. `Spree::Invoices::Generate` refuses until the issuing entity has an address, and for an invoice or credit note from an EU company, a tax number.
+
+**Consequences:** After upgrading to 6.1 a store issues nothing until the merchant adds the company. Code reading `store.default_business_entity` or `Spree::Invoice.issuer_for` must handle `nil`. Seeds, sample data and test setups create the entity they need.
+
+**Plans amended:** `6.1-invoices-and-receipts.md` (Decision 19, Migration Path).
+
+## 2026-12-03: Invoice VAT in the national currency waits for stored exchange rates
+
+**Context:** Article 230 of the VAT Directive lets an invoice use any currency, but its VAT must also be stated in the issuer's national currency, at the rate of Article 91(2): the latest ECB rate, or the national market's, when the tax became chargeable. Spree 6.1 generates invoices, and a business entity may invoice in a currency other than its country's. `6.1-exchange-rates.md` says rates never touch an order (Decision 8) and has no stored rates yet.
+
+**Decision:** Generation does not convert yet. Once Phase 1 of the exchange-rates plan stores historical rates with an on-or-before lookup, the business entity gains a reporting currency, and Generate states the tax per rate in it, storing the rate, its date and its source on the invoice. This is the one exception to the exchange-rates plan's Decision 8: it adds a second currency to an issued document and never changes what is charged.
+
+**Consequences:** Until then, an entity invoicing in another currency prints no converted VAT, and its accountant converts by hand.
+
+**Plans amended:** `6.1-invoices-and-receipts.md` (Open Questions, Decision 18), `6.1-exchange-rates.md` (Open Question 1).
+
 ## 2026-12-03: The store MCP server takes the publishable key in its URL too
 
 **Context:** A chat app's custom connector (claude.ai, Claude Desktop, ChatGPT) is set up with a URL and, optionally, OAuth. Claude's connectors send only header names Anthropic has approved, so such a client may have no way to send `X-Spree-Api-Key`, and could not reach `POST /api/v3/store/mcp` for a guest shopper. `6.1-store-mcp-server.md` left this open.
@@ -293,6 +313,24 @@ Cards are issued on `order.placed` as well as `order.paid`, whichever finds the 
 **Consequences:** No new model or table beyond `spree_payment_method_rules`. Nothing may assume one payment method per provider per store; a gem needing a per-store singleton states it as a validation with a reason (Stripe Connect is the one known case). `6.0-integrations-admin.md`'s one-integration-per-(store, type) rule stands — this decision is about payment methods only. Seller onboarding per platform account, a backend enforcement toggle and a dashboard overlap warning stay deferred with their unblockers named in the plan.
 
 **Plan:** `6.1-payment-method-rules.md` (renamed from `6.0-payment-method-rules.md`; links updated in seven plans). **Plans amended:** `6.0-integrations-admin.md` (multi-account note).
+
+## 2026-12-02: Invoice generation moves to open source, with business entities
+
+**Context:** Reviewing the invoice upload form on spree/spree#15080 showed it asked merchants to retype numbers, dates and totals that Spree already holds. Everything an EU invoice must show (VAT Directive Art. 226) is on the order except the store's legal identity, a gapless number and the PDF. The 2026-11-01 entry below had left all three to Enterprise.
+
+**Decision:** `6.1-invoices-and-receipts.md` now generates invoices, receipts and credit notes in open source for orders the store itself invoices. `Spree::BusinessEntity` is the store's legal identity (legal name, registration number, address, tax identifiers); a store has one or more and each market points at one, as in Shopify. `Spree::InvoiceSequence` is a gapless counter per entity, kind and period, advanced inside the transaction that saves the invoice. PDFs are rendered in Ruby with the `receipts` gem (pure Ruby, no dependencies) behind `Spree::Dependencies.invoice_renderer`. Issuing is manual or automatic on `order.paid`. Enterprise keeps structured e-invoicing, issuing on sellers' behalf, commission invoices and document design.
+
+**Consequences:** Supersedes the Enterprise split of 2026-11-01 and the "no PDF stack in core" half of 2026-08-30. An invoice's issuer is a business entity or a seller, never the store. Never draw invoice numbers from `spree_number_sequences`. Rendering in Node was rejected for 6.1 (gem installs have no Node); the renderer seam is where it would go in Spree 7. Payment accounts per entity stay parked (2026-07-23). An uploaded invoice needs only its file, kind and number; the rest defaults from the order.
+
+## 2026-11-01: The invoice record is open source; invoice generation is Enterprise
+
+**Context:** Two European marketplace prospects asked for automatic PDF invoices per seller, with the seller's business details and VAT. On 2026-08-30 `6.1-b2b-order-documents.md` kept invoices out of open source entirely ("no invoice vocabulary in OSS, no PDF stack in core"). An earlier version of today's plan moved all of invoicing, generation included, into open source; it was revised the same day.
+
+**Decision:** `6.1-invoices-and-receipts.md` adds `Spree::Invoice` (invoice, receipt, credit note) to core as the one record for every invoice, uploaded or generated, issued by whoever sold the goods (the store or a seller). Open source covers uploads (admin, seller panel, Admin and Seller APIs), private storage, delivery to buyers (Documents card, Store API, invoice email), consumer invoice requests with `order.invoice_requested`, and a calculated missing-invoice view for operators. Generation (gapless series, EN 16931 snapshot, PDF rendering, automatic issuing, credit notes, commission invoices, e-invoicing formats) is Enterprise, in `ee/docs/plans/invoice-generation.md`, writing the same records with `source: generated`. This is Saleor's split.
+
+**Consequences:** Supersedes the "no invoice vocabulary in OSS" half of 2026-08-30; "no PDF stack in core" still holds. Invoices are never `OrderDocument` rows; the order page shows both in one Documents card sharing a private-file concern. Invoices are never edited (uploads deletable only until sent) and survive anonymization. Order numbers are never invoice numbers. Open source gives up free generation, which Magento and Sylius offer.
+
+**Plans amended:** `6.1-b2b-order-documents.md` (superseded in part: summary note, dashboard card, constraint), `6.0-6.1-b2b-payment-terms.md` (constraint clarified).
 
 ## 2026-10-06: Custom fields stay a merchant-facing feature, not a data modelling system
 

@@ -114,6 +114,9 @@ module Spree
       def quantize(amount, precision)
         Spree::Money::Rounding.quantize(amount, precision)
       end
+
+      # Invoicing reads the same figures to tell what the buyer has paid.
+      public :money_for
     end
   end
 end
