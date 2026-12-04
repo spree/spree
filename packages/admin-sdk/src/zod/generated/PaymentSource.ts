@@ -5,6 +5,8 @@ import { CustomFieldSchema } from './CustomField';
 export const PaymentSourceSchema = z.object({
   id: z.string(),
   gateway_payment_profile_id: z.string().nullable(),
+  type: z.string(),
+  display_name: z.string(),
   custom_fields: z.array(CustomFieldSchema).optional(),
   metadata: z.record(z.string(), z.unknown()),
   created_at: z.string(),

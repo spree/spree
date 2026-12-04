@@ -15509,6 +15509,7 @@ paths:
                   name: Spree Commerce
                   default: false
                   gateway_payment_profile_id:
+                  wallet_type:
                   payment_method_id: pm_UkLWZg9DAJ
                   customer_id: cust_UkLWZg9DAJ
                   metadata: {}
@@ -15614,6 +15615,7 @@ paths:
                 name: Spree Commerce
                 default: false
                 gateway_payment_profile_id:
+                wallet_type:
                 payment_method_id: pm_UkLWZg9DAJ
                 customer_id: cust_UkLWZg9DAJ
                 metadata: {}
@@ -40982,6 +40984,7 @@ paths:
                     name: Spree Commerce
                     default: false
                     gateway_payment_profile_id:
+                    wallet_type:
                     payment_method_id: pm_gbHJdmfrXB
                     customer_id:
                     metadata: {}
@@ -41200,6 +41203,7 @@ paths:
                   name: Spree Commerce
                   default: false
                   gateway_payment_profile_id:
+                  wallet_type:
                   payment_method_id: pm_gbHJdmfrXB
                   customer_id:
                   metadata: {}
@@ -41297,6 +41301,7 @@ paths:
                   name: Spree Commerce
                   default: false
                   gateway_payment_profile_id:
+                  wallet_type:
                   payment_method_id: pm_gbHJdmfrXB
                   customer_id:
                   metadata: {}
@@ -41409,6 +41414,7 @@ paths:
                   name: Spree Commerce
                   default: false
                   gateway_payment_profile_id:
+                  wallet_type:
                   payment_method_id: pm_gbHJdmfrXB
                   customer_id:
                   metadata: {}
@@ -74161,6 +74167,11 @@ components:
         gateway_payment_profile_id:
           type: string
           nullable: true
+        wallet_type:
+          type: string
+          nullable: true
+          description: The wallet the card was paid through, such as `apple_pay` or
+            `google_pay`. Null for a card entered directly.
         payment_method_id:
           type: string
           nullable: true
@@ -74188,6 +74199,7 @@ components:
       - name
       - default
       - gateway_payment_profile_id
+      - wallet_type
       - payment_method_id
       - customer_id
       - metadata
@@ -81671,6 +81683,14 @@ components:
         gateway_payment_profile_id:
           type: string
           nullable: true
+        type:
+          type: string
+          description: 'What the customer paid with, as its payment provider names
+            it: for example `klarna`, `paypal` or `ideal`. `payment_source` when the
+            source has no kind of its own.'
+        display_name:
+          type: string
+          description: The name of that kind for people, such as `Klarna` or `iDEAL`.
         custom_fields:
           type: array
           items:
@@ -81684,6 +81704,8 @@ components:
       required:
       - id
       - gateway_payment_profile_id
+      - type
+      - display_name
       - metadata
       - created_at
       - updated_at

@@ -486,6 +486,18 @@ describe Spree::CreditCard, type: :model do
 
       it { expect(credit_card.wallet_type).to eq('apple_pay') }
     end
+
+    context 'when the gateway recorded the wallet by name alone' do
+      let(:metadata) { { wallet: 'google_pay' } }
+
+      it { expect(credit_card.wallet_type).to eq('google_pay') }
+    end
+
+    context 'when the gateway recorded a wallet without a type' do
+      let(:metadata) { { wallet: { type: nil } } }
+
+      it { expect(credit_card.wallet_type).to be_nil }
+    end
   end
 
   describe '#destroy (PaymentSourceConcern callback)' do
