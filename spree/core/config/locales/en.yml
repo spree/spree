@@ -947,6 +947,7 @@ en:
       test_email_subject: "[Test] %{subject}"
     error: error
     error_user_destroy_with_orders: User associated with orders cannot be destroyed
+    error_user_destroy_with_subscriptions: A customer with subscriptions cannot be deleted, because subscriptions are kept as billing history.
     error_user_does_not_have_any_store_credits: User does not have any Store Credits available
     errors:
       messages:

@@ -1,0 +1,65 @@
+require 'spec_helper'
+
+module Spree
+  describe Subscription, type: :model do
+    let(:store) { Spree::Store.default }
+
+    it_behaves_like 'metadata'
+
+    describe 'defaults' do
+      subject(:subscription) { create(:subscription, store: store) }
+
+      it 'opens active, with a subscr prefixed id and a SUB number from the store sequence' do
+        expect(subscription).to be_active
+        expect(subscription.prefixed_id).to start_with('subscr_')
+        expect(subscription.number).to match(/\ASUB\d+\z/)
+        expect(create(:subscription, store: store).number).not_to eq(subscription.number)
+      end
+    end
+
+    describe 'validations' do
+      it 'refuses a plan from another store' do
+        subscription = build(:subscription, store: store, subscription_plan: create(:subscription_plan, store: create(:store)))
+
+        expect(subscription).not_to be_valid
+        expect(subscription.errors[:subscription_plan]).to be_present
+      end
+
+      it "takes only the customer's own saved card for the subscription's payment method" do
+        subscription = build(:subscription, store: store)
+        card = create(:credit_card, customer: subscription.customer)
+        subscription.payment_method = card.payment_method
+
+        subscription.payment_source = create(:credit_card, customer: create(:customer), payment_method: card.payment_method)
+        expect(subscription).not_to be_valid
+        expect(subscription.errors[:payment_source]).to be_present
+
+        subscription.payment_source = create(:credit_card, customer: subscription.customer)
+        expect(subscription).not_to be_valid
+
+        subscription.payment_source = create(:order, customer: subscription.customer)
+        expect(subscription).not_to be_valid
+
+        subscription.payment_source = card
+        expect(subscription).to be_valid
+      end
+
+      it 'refuses an address book entry instead of a snapshot' do
+        subscription = build(:subscription, store: store)
+        subscription.ship_address = create(:address, customer: subscription.customer)
+
+        expect(subscription).not_to be_valid
+        expect(subscription.errors[:ship_address]).to be_present
+      end
+    end
+
+    describe 'deletion' do
+      it 'stops its customer being destroyed, with a reason' do
+        customer = create(:subscription, store: store).customer
+
+        expect(customer.can_be_deleted?).to be(false)
+        expect { customer.destroy }.to raise_error(Spree::Core::DestroyWithOrdersError, /subscriptions/)
+      end
+    end
+  end
+end
