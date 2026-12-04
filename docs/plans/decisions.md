@@ -1,4 +1,27 @@
-<<<<<<< Updated upstream
+## 2026-12-04: Which record types take custom fields, and when the old names go
+
+**Context:** Part 8 of the custom fields roadmap makes the registry (`Spree.custom_fields.enabled_resources`) match what works. Twelve registered types had no Admin API route to write a field, so the definition picker offered them under "Through the API only" although only Ruby could write them. Six models included `Spree::HasCustomFields` without being registered. The roadmap also said the `Spree::Metafields` shell goes in 6.1 and the old readers of core's own custom fields stay "for one release", while the repository rule and the shell's shipped warning say three minor releases.
+
+**Decision:** A type is registered only when the Admin API can write its fields, the dashboard edits them and `expand=custom_fields` returns them. Return, Exchange, Claim, Fulfillment and OptionValue get a `custom_fieldable` route and an editor; Supplier is registered with both. Address, CreditCard, NewsletterSubscriber, Payment, PaymentSource, Refund and StockLevel leave the registry. Channel, Catalog, TaxExemptionCertificate, PaymentSession and PaymentSetupSession lose the include. A type that leaves keeps the concern and its existing `expand=custom_fields`, so stored values stay attached and readable, and a host application can register it back in an initializer. `Spree::Metafields` stays until 6.3. The fallback readers of `gateway.processing_errors` (payments) and `external.url` (media) are deprecated in 6.1 and removed in 6.4.
+
+**Why:** Payments, refunds, cards and payment sources are written by providers, so anything on them is integration data, which belongs in `metadata`. Newsletter subscribers have no back-office screen, an address's values would not follow its copy onto an order, and nobody has asked for stock level fields. Staff do work on returns, exchanges, claims and fulfillments, and Part 7 already translates an option value's fields. Removing the shell in 6.1 would break a date already published.
+
+**Consequences:** The definition picker's "Through the API only" group is empty unless a host application registers a type of its own. A store that holds definitions for a type that left can read and delete them but not edit them until it registers the type back. Custom field data on a payment or a media file is no longer written by core: gateway errors are in payment `metadata`, and a media file's source address is the `external_url` column.
+
+**Plans amended:** `6.0-6.1-custom-fields-roadmap.md` (Key Decisions: Cleanup; Part 8), `5.4-6.0-custom-fields-rename.md` is unchanged (its bridges already say 6.3 in code).
+
+## 2026-12-04: Subscriptions are Spree's own, built on orders, saved payment sources and price lists
+
+**Context:** Merchants selling refills, boxes and memberships ask for subscriptions, and Spree has none. Projects build their own, usually on one provider's billing product. Two implementations were studied: a weekly meal-box store on Spree 5.3 and an open source subscription plugin for another commerce platform.
+
+**Decision:** Subscriptions ship in core in 6.2 (`6.2-subscriptions.md`). Spree owns the recurring cycle: no gateway subscription product is used, and a gateway qualifies by answering `Spree::PaymentMethod#unattended_payments_supported?`. A renewal is a normal draft order completed by `Orders::Complete` with a payment on the subscription's saved source. Every billing period is a `Spree::SubscriptionCycle` row; failed charges are failed payments on the renewal order, with no attempt tables. One subscription holds many items and renews as one order. Item prices are locked at signup. The order is built at charge time, or `lead_days` earlier as an editable draft when the plan says so. The merchant sets the subscriber price on the plan, stored as a price list the plan owns. A renewal of digital goods extends the existing digital link, which gains stored `expires_at` and `revoked_at`.
+
+Rejected: an optional gem (it needs seams in line items, checkout, order completion and digital links first); one subscription per line (three products would mean three charges and shipments); catalog price at renewal (a price edit would silently change what subscribers pay); a discount column on the plan (a second pricing mechanism); pay-by-link as a way to run a subscription on a method that cannot charge unattended.
+
+**Consequences:** PayPal cannot be used for subscriptions until it vaults. Adyen needs merchant-initiated charges. `Spree::PriceList` gets a third kind of owner beside standalone and catalog. A digital link's expiry becomes a stored column instead of `created_at` plus days. No free trials, prepaid plans or "amount off" pricing in the first release.
+
+**Plans amended:** `6.0-digital-assets.md` (link expiry and revocation).
+
 ## 2026-12-04: A store's business entity is entered by the merchant, never created for it
 
 **Context:** Spree 6.1 created each store's default business entity on first use, named after the store, with no address or tax number. Invoices are gapless and cannot be deleted, so a document issued from that entity before the merchant filled it in stayed non-compliant for good.
@@ -18,19 +41,6 @@
 **Consequences:** Until then, an entity invoicing in another currency prints no converted VAT, and its accountant converts by hand.
 
 **Plans amended:** `6.1-invoices-and-receipts.md` (Open Questions, Decision 18), `6.1-exchange-rates.md` (Open Question 1).
-=======
-## 2026-12-04: Subscriptions are Spree's own, built on orders, saved payment sources and price lists
-
-**Context:** Merchants selling refills, boxes and memberships ask for subscriptions, and Spree has none. Projects build their own, usually on one provider's billing product. Two implementations were studied: a weekly meal-box store on Spree 5.3 and an open source subscription plugin for another commerce platform.
-
-**Decision:** Subscriptions ship in core in 6.2 (`6.2-subscriptions.md`). Spree owns the recurring cycle: no gateway subscription product is used, and a gateway qualifies by answering `Spree::PaymentMethod#unattended_payments_supported?`. A renewal is a normal draft order completed by `Orders::Complete` with a payment on the subscription's saved source. Every billing period is a `Spree::SubscriptionCycle` row; failed charges are failed payments on the renewal order, with no attempt tables. One subscription holds many items and renews as one order. Item prices are locked at signup. The order is built at charge time, or `lead_days` earlier as an editable draft when the plan says so. The merchant sets the subscriber price on the plan, stored as a price list the plan owns. A renewal of digital goods extends the existing digital link, which gains stored `expires_at` and `revoked_at`.
-
-Rejected: an optional gem (it needs seams in line items, checkout, order completion and digital links first); one subscription per line (three products would mean three charges and shipments); catalog price at renewal (a price edit would silently change what subscribers pay); a discount column on the plan (a second pricing mechanism); pay-by-link as a way to run a subscription on a method that cannot charge unattended.
-
-**Consequences:** PayPal cannot be used for subscriptions until it vaults. Adyen needs merchant-initiated charges. `Spree::PriceList` gets a third kind of owner beside standalone and catalog. A digital link's expiry becomes a stored column instead of `created_at` plus days. No free trials, prepaid plans or "amount off" pricing in the first release.
-
-**Plans amended:** `6.0-digital-assets.md` (link expiry and revocation).
->>>>>>> Stashed changes
 
 ## 2026-12-03: A product's brand stays a custom field
 
