@@ -22,6 +22,18 @@ Rejected: destroying the source, which erases what past payments were paid with.
 
 **Plans amended:** `6.0-6.1-custom-fields-roadmap.md` (Key Decisions: Cleanup; Part 8), `5.4-6.0-custom-fields-rename.md` is unchanged (its bridges already say 6.3 in code).
 
+## 2026-12-04: A payment records who initiated it and why it failed
+
+**Context:** Step 1 of `6.2-subscriptions.md` gives gateways a contract for charging a saved source with no buyer present. A renewal is charged inside `Orders::Complete`, which rebuilds the gateway options from the payment record and keeps only an error message when a charge fails. So both the merchant-initiated signal and the reason for a failure have to live on the payment.
+
+**Decision:** `spree_payments` gains two nullable string columns. `initiator` is `'merchant'` or nil, and `GatewayOptions` sends it to `authorize` and `purchase` as `initiator: :merchant`. `failure_kind` is written by `Payments::Process` from `PaymentResponse#failure_kind` (`declined`, `action_required` or `source_invalid`) when an authorize or purchase fails, and cleared when one succeeds. At signup, core calls `create_payment_session(..., save_for_unattended_payments: true)`, and only on methods that answer `unattended_payments_supported?`.
+
+Rejected: a key in payment metadata, which is free-form and writable through the Admin API. Also rejected: deriving the initiator from the order's subscription, which would leave the admin saved-card charge unable to declare itself merchant-initiated. Also rejected: carrying the failure kind on `GatewayError`, which the payment and order workflows turn into a message string.
+
+**Consequences:** Adyen still answers false. Its merchant-initiated charge needs an Adyen test account to record cassettes, which step 1 did not have. A third-party gateway that answers true must accept the `save_for_unattended_payments:` keyword.
+
+**Plans amended:** `6.2-subscriptions.md` (Gateway contract).
+
 ## 2026-12-04: Subscriptions are Spree's own, built on orders, saved payment sources and price lists
 
 **Context:** Merchants selling refills, boxes and memberships ask for subscriptions, and Spree has none. Projects build their own, usually on one provider's billing product. Two implementations were studied: a weekly meal-box store on Spree 5.3 and an open source subscription plugin for another commerce platform.
