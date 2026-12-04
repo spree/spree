@@ -3,9 +3,9 @@ import os from 'node:os'
 import path from 'node:path'
 import { execa } from 'execa'
 
-// A floating base image tag in the active compose file (`6-build`). A dated
+// A floating base image tag in the active compose file (`6-build`, `edge-build`). A dated
 // tag (`6-202611160323-build`) is a pin and never changes, so it is not checked.
-const FLOATING_TAG = /^\s*image:\s*["']?ghcr\.io\/spree\/spree-base:(\d+-build)["']?\s*$/m
+const FLOATING_TAG = /^\s*image:\s*["']?ghcr\.io\/spree\/spree-base:((?:\d+|edge)-build)["']?\s*$/m
 
 // The registry is asked at most once a day; in between, the answer it gave
 // is compared with the local image, so the notice keeps showing until the

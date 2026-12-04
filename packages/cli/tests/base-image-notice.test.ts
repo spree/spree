@@ -57,6 +57,11 @@ describe('newerBaseImageNotice', () => {
     expect(vi.mocked(fetchFn).mock.calls.length).toBeGreaterThan(calls)
   })
 
+  it('checks the edge tag too', async () => {
+    compose('ghcr.io/spree/spree-base:edge-build')
+    expect(await notice(registry(NEWER))).toContain('spree-base:edge-build')
+  })
+
   it('says nothing for a pinned tag, a project not on the base image, or an image not pulled yet', async () => {
     compose('ghcr.io/spree/spree-base:6-202611160323-build')
     expect(await notice(registry(NEWER))).toBeUndefined()

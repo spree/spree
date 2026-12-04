@@ -1,8 +1,13 @@
 [
   {
-    "line": "6",
+    "line": "edge",
     "ruby": "4.0",
     "node": "24",
     "ref": "main"
+  },
+  {
+    "line": "6",
+    "ruby": "4.0",
+    "node": "24"
   }
 ]

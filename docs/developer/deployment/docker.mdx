@@ -53,7 +53,7 @@ There are two variants of the image:
 | `ghcr.io/spree/spree-base:6` | The final stage of your production image |
 | `ghcr.io/spree/spree-base:6-build` | The build stage, and the container `spree dev` runs an ejected project in. Adds compilers, pnpm and `spree-image-build` |
 
-The tag is the Spree major: `spree-base:6` serves every Spree 6 release, so the tag in your `Dockerfile` changes only when you move to the next major. Its Ruby minor version and Node.js major version stay the same for the whole major.
+The tag is the Spree major: `spree-base:6` serves every Spree 6 release, so the tag in your `Dockerfile` changes only when you move to the next major. It is built from the newest Spree 6 release, and published again with every Spree release. Its Ruby minor version and Node.js major version stay the same for the whole major.
 
 `spree-image-build gems` installs your gems. `spree-image-build app` copies your Rails app in, builds `apps/dashboard` and `apps/seller-dashboard` (or the stock ones when you have not customized them), and precompiles assets.
 
@@ -76,6 +76,10 @@ docker build --pull . -f server/Dockerfile -t my-store
 In development, `spree build` pulls the newer build image. `spree dev` tells you when the registry has a newer one than the copy on your machine; it asks the registry at most once a day.
 
 Build your production image with a pull in CI and on deploy, so every deploy ships the newest base without anyone acting. On a CI runner or hosting platform that keeps a Docker cache between builds, a build without `--pull` keeps using the cached base image.
+
+### Following unreleased Spree
+
+`ghcr.io/spree/spree-base:edge` is the base image as Spree's `main` branch defines it, rebuilt on every change. Use it only for a project whose Spree gems also come from `main`. It accepts a project on any Spree version, and it can change without notice.
 
 ### Pinning a build
 

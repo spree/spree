@@ -32,8 +32,11 @@ A project then builds against the local images with `docker build . -f server/Do
 
 ## Publishing
 
-`.github/workflows/base-image.yml` builds every entry in `base/lines.json` weekly and when this directory changes. For each entry and architecture it builds both variants, builds a stock Spree image on top from the newest `spree/spree-starter` release of that major, boots it, and checks that it stays up for half a minute. It boots a release, not the starter's `main`, so an unreleased starter commit cannot stop a rebuild; a major with no release yet is booted from `main`. Only when every build passes does it move the major's tag (`6`, `6-build`), add dated tags (`6-202611160323`, `6-202611160323-build`) and attach a build provenance attestation. A pull request runs the same builds and publishes nothing.
+`.github/workflows/base-image.yml` builds the entries in `base/lines.json`. For each entry and architecture it builds both variants, builds a stock Spree image on top from the newest `spree/spree-starter` release of that major, boots it, and checks that it stays up for half a minute. Only when every build passes does it move the line's tag, add a dated tag (`6-202611160323`, `6-202611160323-build`) and attach a build provenance attestation. A pull request builds every entry from its own definition and publishes nothing.
 
-There is one base image per Spree major, not per minor: `spree-base:6` serves every 6.x release, and it is built from `main` while `main` is on Spree 6. A fix to this directory therefore lands once, on `main`, and a project whose Spree gems come from `main` builds on the same image. The Ruby minor and the Node major of an entry do not change during the major.
+There are two kinds of entry:
+
+- **A Spree major (`6`).** `spree-base:6` serves every 6.x release. It is built from the newest Spree 6 release: when a release is published (the workflow follows the release workflow), and weekly. A change to this directory reaches it with the next Spree release. Projects on a release use it. The Ruby minor and the Node major of the entry do not change during the major.
+- **`edge`.** Built from `main` on every merge that changes the base, and weekly. A change to this directory reaches it at once. Projects whose Spree gems come from `main` use it, and it is where a base change is tried before a release ships it. Its build script takes a project on any Spree major.
 
 The stock image `ghcr.io/spree/spree` is published by `spree/spree-starter`, from its copy of `project/Dockerfile`.

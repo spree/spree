@@ -36,6 +36,8 @@ spree_major_of() {
 check_spree_major() {
   local base=${SPREE_BASE_LINE:-} project newest
   [ -n "$base" ] || return 0
+  # The edge base follows main, so it takes a project on any Spree major.
+  [ "$base" != edge ] || return 0
   project=$(spree_major_of "$1")
   [ -n "$project" ] || return 0
   newest=$(printf '%s\n%s\n' "$project" "$base" | sort -V | tail -n 1)
