@@ -188,6 +188,15 @@ RSpec.describe Spree::Customers::Anonymize do
       expect(ship_address.country_code).to eq(original_country)
     end
 
+    it "redacts the address copies of the customer's subscriptions" do
+      subscription = create(:subscription, store: store, customer: customer)
+
+      result
+
+      expect(subscription.ship_address.reload.address1).to eq('Redacted')
+      expect(subscription.bill_address.reload.last_name).to eq('Redacted')
+    end
+
     it 'leaves the snapshot readable rather than deleting it' do
       ship_address_id = order.ship_address_id
 

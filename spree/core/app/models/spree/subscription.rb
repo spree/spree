@@ -40,11 +40,18 @@ module Spree
     has_many :orders, class_name: 'Spree::Order', inverse_of: :subscription, dependent: :nullify
 
     validates :currency, presence: true
+    validate :currency_matches_items, if: -> { persisted? && will_save_change_to_currency? }
     validate :subscription_plan_belongs_to_store, if: -> { will_save_change_to_subscription_plan_id? || will_save_change_to_store_id? }
     validate :payment_source_belongs_to_customer, if: :payment_details_changing?
     validate :addresses_are_snapshots, if: -> { will_save_change_to_ship_address_id? || will_save_change_to_bill_address_id? }
 
     private
+
+    # Item prices are locked in the currency they were set in; changing it
+    # is a repricing, never a silent relabel.
+    def currency_matches_items
+      errors.add(:currency, :invalid) if items.where.not(currency: currency).exists?
+    end
 
     def subscription_plan_belongs_to_store
       return if subscription_plan.nil? || subscription_plan.store_id == store_id
