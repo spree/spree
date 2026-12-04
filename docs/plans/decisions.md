@@ -1,3 +1,4 @@
+<<<<<<< Updated upstream
 ## 2026-12-04: A store's business entity is entered by the merchant, never created for it
 
 **Context:** Spree 6.1 created each store's default business entity on first use, named after the store, with no address or tax number. Invoices are gapless and cannot be deleted, so a document issued from that entity before the merchant filled it in stayed non-compliant for good.
@@ -17,6 +18,19 @@
 **Consequences:** Until then, an entity invoicing in another currency prints no converted VAT, and its accountant converts by hand.
 
 **Plans amended:** `6.1-invoices-and-receipts.md` (Open Questions, Decision 18), `6.1-exchange-rates.md` (Open Question 1).
+=======
+## 2026-12-04: Subscriptions are Spree's own, built on orders, saved payment sources and price lists
+
+**Context:** Merchants selling refills, boxes and memberships ask for subscriptions, and Spree has none. Projects build their own, usually on one provider's billing product. Two implementations were studied: a weekly meal-box store on Spree 5.3 and an open source subscription plugin for another commerce platform.
+
+**Decision:** Subscriptions ship in core in 6.2 (`6.2-subscriptions.md`). Spree owns the recurring cycle: no gateway subscription product is used, and a gateway qualifies by answering `Spree::PaymentMethod#unattended_payments_supported?`. A renewal is a normal draft order completed by `Orders::Complete` with a payment on the subscription's saved source. Every billing period is a `Spree::SubscriptionCycle` row; failed charges are failed payments on the renewal order, with no attempt tables. One subscription holds many items and renews as one order. Item prices are locked at signup. The order is built at charge time, or `lead_days` earlier as an editable draft when the plan says so. The merchant sets the subscriber price on the plan, stored as a price list the plan owns. A renewal of digital goods extends the existing digital link, which gains stored `expires_at` and `revoked_at`.
+
+Rejected: an optional gem (it needs seams in line items, checkout, order completion and digital links first); one subscription per line (three products would mean three charges and shipments); catalog price at renewal (a price edit would silently change what subscribers pay); a discount column on the plan (a second pricing mechanism); pay-by-link as a way to run a subscription on a method that cannot charge unattended.
+
+**Consequences:** PayPal cannot be used for subscriptions until it vaults. Adyen needs merchant-initiated charges. `Spree::PriceList` gets a third kind of owner beside standalone and catalog. A digital link's expiry becomes a stored column instead of `created_at` plus days. No free trials, prepaid plans or "amount off" pricing in the first release.
+
+**Plans amended:** `6.0-digital-assets.md` (link expiry and revocation).
+>>>>>>> Stashed changes
 
 ## 2026-12-03: A product's brand stays a custom field
 
