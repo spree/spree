@@ -9,6 +9,7 @@ export { AppliedPromotionSchema, type AppliedPromotion } from './AppliedPromotio
 export { BulkProductResultSchema, type BulkProductResult } from './BulkProductResult';
 export { BulkPublicationResultSchema, type BulkPublicationResult } from './BulkPublicationResult';
 export { BulkStockLevelResultSchema, type BulkStockLevelResult } from './BulkStockLevelResult';
+export { BusinessEntitySchema, type BusinessEntity } from './BusinessEntity';
 export { CalculatorTypeSchema, type CalculatorType } from './CalculatorType';
 export { CartSchema, type Cart } from './Cart';
 export { CatalogSchema, type Catalog } from './Catalog';
@@ -89,6 +90,8 @@ export { IntegrationLogSchema, type IntegrationLog } from './IntegrationLog';
 export { IntegrationTypeDefinitionSchema, type IntegrationTypeDefinition } from './IntegrationTypeDefinition';
 export { InvitationSchema, type Invitation } from './Invitation';
 export { InvitationAcceptanceLinkSchema, type InvitationAcceptanceLink } from './InvitationAcceptanceLink';
+export { InvoiceSchema, type Invoice } from './Invoice';
+export { InvoiceRequestSchema, type InvoiceRequest } from './InvoiceRequest';
 export { LineItemSchema, type LineItem } from './LineItem';
 export { LocaleSchema, type Locale } from './Locale';
 export { MaintenanceTaskRunSchema, type MaintenanceTaskRun } from './MaintenanceTaskRun';
@@ -108,6 +111,7 @@ export { OrderCancellationReasonSchema, type OrderCancellationReason } from './O
 export { OrderChangeSchema, type OrderChange } from './OrderChange';
 export { OrderChangeActionSchema, type OrderChangeAction } from './OrderChangeAction';
 export { OrderChangePreviewSchema, type OrderChangePreview } from './OrderChangePreview';
+export { OrderDocumentSchema, type OrderDocument } from './OrderDocument';
 export { OrderGroupSchema, type OrderGroup } from './OrderGroup';
 export { OrderRoutingRuleSchema, type OrderRoutingRule } from './OrderRoutingRule';
 export { PackageTypeSchema, type PackageType } from './PackageType';

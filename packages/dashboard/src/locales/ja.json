@@ -79,6 +79,44 @@
       },
       "warning_treat_like_password": "このキーはパスワードと同じように扱ってください。シークレットマネージャーに保存してください。もう一度表示することはできません。"
     },
+    "business_entities": {
+      "add_cta": "事業体を追加",
+      "add_tax_number": "税番号を追加",
+      "address_description": "請求書に表示する登記上の住所です。",
+      "create_description": "販売元となる会社を追加します。その情報は、発行する請求書に印字されます。",
+      "create_label": "事業体を作成",
+      "delete_confirm": {
+        "message": "{{name}}を削除します。この事業体のマーケットは既定の事業体に戻ります。",
+        "title": "事業体を削除しますか？"
+      },
+      "edit_address": "住所を編集",
+      "edit_description": "この会社の請求書、領収書、返金伝票に印字される法的情報です。",
+      "edit_sheet_title": "事業体を編集",
+      "empty": "事業体はまだありません",
+      "errors": {
+        "failed_to_create": "事業体を作成できませんでした",
+        "failed_to_delete": "事業体を削除できませんでした",
+        "failed_to_update": "事業体を更新できませんでした",
+        "number_format_invalid": "番号形式には {number} が必要です",
+        "tax_number_kind_taken": "同じ種類は一度だけ使用できます"
+      },
+      "messages": {
+        "created": "事業体を作成しました",
+        "deleted": "事業体を削除しました",
+        "updated": "事業体を更新しました"
+      },
+      "no_address": "住所はまだありません",
+      "number_formats": {
+        "help": "請求書、領収書、返金伝票の番号の付け方です。{number} は連番で、すべての形式に必要です。{year} と {month} は発行日を入れ、それが変わると連番は最初から始まります。",
+        "title": "番号形式"
+      },
+      "remove_tax_number": "税番号を削除",
+      "search_placeholder": "名前で検索…"
+    },
+    "business_entity_notice": {
+      "text": "請求書を発行するには、まず会社情報が必要です。",
+      "link": "事業体で追加"
+    },
     "catalogs": {
       "actions": {
         "activate": "有効にする",
@@ -1315,6 +1353,54 @@
           "label": "スコープ"
         }
       },
+      "business_entity": {
+        "address": {
+          "label": "住所"
+        },
+        "consumer_document": {
+          "help": "書類を自動で発行するとき、会社名や税番号のない顧客に渡すもの。法人顧客には常に請求書を発行します。",
+          "label": "消費者向けの書類",
+          "options": {
+            "invoice": "請求書",
+            "none": "なし（会計システムまたは発行しない）",
+            "receipt": "領収書"
+          }
+        },
+        "credit_note_number_format": {
+          "label": "返金伝票"
+        },
+        "default": {
+          "help": "事業体を選んでいないマーケットは、この事業体を使います。オンにすると、現在の既定と入れ替わります。",
+          "help_locked": "事業体を選んでいないマーケットは、この事業体を使います。既定を変えるには、別の事業体を開いて「既定」をオンにしてください。",
+          "label": "既定"
+        },
+        "invoice_footer": {
+          "help": "すべての請求書、領収書、クレジットノートの下部に印刷されます。銀行口座、支払条件、会社の登記情報などを入力します。",
+          "label": "フッター"
+        },
+        "invoice_number_format": {
+          "label": "請求書"
+        },
+        "invoice_title": {
+          "help": "請求書の上部に表示する名称です。空欄の場合は「Invoice」になります。国によっては「VAT invoice」や「Tax invoice」が求められます。",
+          "label": "請求書のタイトル",
+          "placeholder": "適格請求書"
+        },
+        "name": {
+          "help": "会社の登記上の名称です。請求書に表示するとおりに入力してください。",
+          "label": "正式名称"
+        },
+        "receipt_number_format": {
+          "label": "領収書"
+        },
+        "registration_number": {
+          "label": "登記番号"
+        },
+        "tax_identifiers": {
+          "help": "VAT番号などの税の登録番号です。登録ごとに1つ追加してください。",
+          "label": "税番号"
+        }
+      },
       "catalog": {
         "description": {
           "help": "社内用のメモです。買い物客には表示されません。",
@@ -1755,6 +1841,12 @@
         "label": "発行機関"
       },
       "market": {
+        "business_entity_id": {
+          "help": "このマーケットで販売する会社です。請求書に表示されます。",
+          "label": "事業体",
+          "use_default": "既定の事業体",
+          "use_default_named": "既定（{{name}}）"
+        },
         "country_codes": {
           "help": "このマーケットに含める国を選んでください。国はストアごとに 1 つのマーケットにしか入れられません。",
           "label": "国"
@@ -2532,6 +2624,19 @@
           "label": "メタディスクリプション",
           "help": "検索結果でタイトルの下に表示される短い説明文です。"
         },
+        "auto_issue_invoices": {
+          "help": "注文の支払いや返金に合わせて、領収書、請求書、返金伝票を発行します。自社のソフトで請求書を発行する場合はオフのままにしてください。",
+          "label": "請求書を自動で発行"
+        },
+        "send_invoice_email": {
+          "help": "請求書が追加されたときに顧客へPDFを送信します。請求書ソフトが送信する場合はオフにしてください。",
+          "label": "新しい請求書を顧客にメール送信"
+        },
+        "invoice_request_window_days": {
+          "help": "支払い後、顧客が請求書を依頼できる日数。0で依頼を無効にします。",
+          "label": "請求書の依頼",
+          "suffix": "日"
+        },
         "meta_keywords": {
           "label": "メタキーワード",
           "help": "検索エンジン向けのキーワード（カンマ区切り）。"
@@ -3010,6 +3115,7 @@
       },
       "create_description": "国をまとめて、独自の通貨と言語を持つ 1 つの価格地域にします。",
       "create_label": "マーケットを作成",
+      "default_named": "既定（{{name}}）",
       "delete_confirm": {
         "message": "{{name}}を削除します。このマーケットで受けた注文はそのまま残ります。",
         "title": "マーケットを削除しますか？"
@@ -3121,7 +3227,8 @@
       "suppliers": "仕入れ先",
       "loyalty": "ロイヤルティ",
       "store_credits": "ストアクレジット",
-      "commission_rates": "手数料率"
+      "commission_rates": "手数料率",
+      "invoices": "請求書"
     },
     "option_types": {
       "columns": {
@@ -3160,7 +3267,8 @@
         "payment": "支払い",
         "po_number": "発注番号",
         "sku": "SKU",
-        "tags": "タグ"
+        "tags": "タグ",
+        "missing_invoice": "請求書なし"
       },
       "detail": {
         "add_line_item": {
@@ -3679,6 +3787,10 @@
       "table": {
         "empty": "注文が見つかりません",
         "search_placeholder": "番号・発注番号・顧客で検索…"
+      },
+      "filters": {
+        "missing_invoice": "請求書なし",
+        "has_invoice": "請求書あり"
       }
     },
     "pages": {
@@ -3788,6 +3900,11 @@
             "no_location": "自社の在庫ロケーションがまだありません。住所を追加するには、設定で作成してください。",
             "saved": "配送先住所を保存しました",
             "title": "配送元の住所を追加"
+          },
+          "setup_business_entity": {
+            "title": "会社情報を追加",
+            "description": "すべての請求書と領収書に記載される、会社の正式名称、住所、税番号です。追加するまで Spree は書類を発行しません。",
+            "cta": "会社情報を追加"
           },
           "setup_payment_method": {
             "cta": "支払い方法を設定",
@@ -4504,7 +4621,8 @@
           "downloads_help": "ダウンロードのリンクが使える期間と回数です。ファイルごとに上書きできます。",
           "default_package_description": "いつも出荷に使う箱です。運送会社の料金プロバイダーは、すべての荷物にこの重さを加え、寸法を容積重量の料金計算に使います。",
           "tab_default_package": "既定のこん包",
-          "tab_gift_cards": "ギフトカード"
+          "tab_gift_cards": "ギフトカード",
+          "tab_invoices": "請求書"
         },
         "tax_categories": {
           "add_sheet_title": "税区分を追加",
@@ -4599,12 +4717,14 @@
             "import": "インポート",
             "import_row": "インポートの行",
             "invitation": "招待",
+            "invoice": "請求書",
             "line_item": "明細",
             "maintenance_task_run": "メンテナンスタスクの実行",
             "media": "メディア",
             "newsletter_subscriber": "ニュースレターの購読者",
             "order": "注文",
             "order_change": "注文の変更",
+            "order_document": "注文書類",
             "order_group": "注文グループ",
             "payment": "支払い",
             "payment_session": "支払いセッション",
@@ -5893,7 +6013,8 @@
         "end": "休暇モードを終了",
         "off": "オフ。販売者は通常どおり注文を受け付けています。"
       },
-      "on_holiday_notice": "この販売者は不在です。カタログは表示されたままですが、購入はできません。"
+      "on_holiday_notice": "この販売者は不在です。カタログは表示されたままですが、購入はできません。",
+      "missing_invoices": "請求書のない注文"
     },
     "settings": {
       "webhooks": {
@@ -5911,6 +6032,7 @@
       "descriptions": {
         "allowed_origins": "ストアの API を呼べるドメイン",
         "api_keys": "アプリと連携を承認するキー",
+        "business_entities": "販売元となる会社。請求書に表示されます",
         "channels": "販売チャネルと商品を販売する場所",
         "commission_rates": "マーケットプレイスが販売者に請求するもの",
         "custom_field_definitions": "商品・注文・顧客の追加フィールド",
@@ -5952,6 +6074,7 @@
       "items": {
         "allowed_origins": "許可するオリジン",
         "api_keys": "API キー",
+        "business_entities": "事業体",
         "channels": "販売チャネル",
         "commission_rates": "手数料率",
         "custom_field_definitions": "カスタムフィールド",
@@ -6327,6 +6450,7 @@
       "suppliers": "仕入れ先の住所録です",
       "stock_levels": "各ロケーションにあるもの: 手持ち、注文に割り当て済み、チェックアウトで確保中、販売可能、入荷予定。",
       "allowed_origins": "ブラウザからストアの API を呼べる Web アドレスです。",
+      "business_entities": "販売元となる会社です。それぞれが、請求書に印字される法的情報と番号形式を持ちます。",
       "channels": "販売する場所です — ストア・アプリ・ポータルごとに、カタログと既定値があります。",
       "commission_rates": "マーケットプレイスが各販売で請求するものです。一覧の順に適用します。",
       "custom_field_definitions": "商品・注文・顧客などのレコードに付ける追加のフィールドです。",
@@ -6347,7 +6471,8 @@
       "webhook_endpoints": "ストアで何か起きたときに、ほかのシステムへ通知する先です。",
       "returns": "戻ってくる品物です。依頼から返金まで。",
       "exchanges": "別のサイズ・色・商品と取り替えた購入です。",
-      "claims": "問題のあった配送です — 破損・不足・誤った品目と、それぞれの解決方法。"
+      "claims": "問題のあった配送です — 破損・不足・誤った品目と、それぞれの解決方法。",
+      "invoices": "注文と販売者への支払いにわたる、ストアのすべての請求書、領収書、返金伝票。"
     },
     "tax_categories": {
       "add_cta": "税区分を追加",
@@ -6593,7 +6718,11 @@
         "title": "この販売者を今すぐ精算しますか？",
         "message": "{{name}}に支払うべき額をすべて、通貨ごとの支払いにまとめます。お金は送りません — 送金したら支払い済みにしてください。"
       },
-      "settle_failed": "この販売者を精算できませんでした。"
+      "settle_failed": "この販売者を精算できませんでした。",
+      "invoices": {
+        "title": "手数料請求書",
+        "empty": "この支払いの手数料請求書はまだありません。"
+      }
     },
     "inventory_lines": {
       "add_label": "商品を追加",
@@ -7227,6 +7356,16 @@
       "open_discussion": "GitHub でディスカッションを開く",
       "copied_to_paste": "リンクには長すぎるためコピーしました。GitHub に貼り付けてください。",
       "copy_failed": "リンクには長すぎ、コピーにも失敗しました。メッセージを短くするか、設定 → システム情報 からレポートをコピーしてください。"
+    },
+    "invoices": {
+      "search_placeholder": "番号で検索",
+      "empty": "請求書はまだありません。各注文または支払いからアップロードしてください。",
+      "number": "番号",
+      "kind": "種類",
+      "issuer": "発行者",
+      "total": "合計",
+      "issued_on": "発行日",
+      "sent_at": "送信日"
     }
   }
 }

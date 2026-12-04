@@ -79,6 +79,44 @@
       },
       "warning_treat_like_password": "Behandeln Sie diesen Schlüssel wie ein Passwort. Speichern Sie ihn in Ihrem Secrets-Manager – wir können ihn nicht erneut anzeigen."
     },
+    "business_entities": {
+      "add_cta": "Unternehmenseinheit hinzufügen",
+      "add_tax_number": "Steuernummer hinzufügen",
+      "address_description": "Ihre eingetragene Anschrift, wie sie auf Rechnungen stehen soll.",
+      "create_description": "Fügen Sie ein Unternehmen hinzu, unter dem Sie verkaufen. Seine Angaben stehen auf den Rechnungen, die es ausstellt.",
+      "create_label": "Unternehmenseinheit erstellen",
+      "delete_confirm": {
+        "message": "{{name}} wird entfernt. Ihre Märkte verwenden wieder die Standard-Unternehmenseinheit.",
+        "title": "Unternehmenseinheit löschen?"
+      },
+      "edit_address": "Adresse bearbeiten",
+      "edit_description": "Die rechtlichen Angaben auf den Rechnungen, Quittungen und Gutschriften dieses Unternehmens.",
+      "edit_sheet_title": "Unternehmenseinheit bearbeiten",
+      "empty": "Noch keine Unternehmenseinheiten",
+      "errors": {
+        "failed_to_create": "Unternehmenseinheit konnte nicht erstellt werden",
+        "failed_to_delete": "Unternehmenseinheit konnte nicht gelöscht werden",
+        "failed_to_update": "Unternehmenseinheit konnte nicht aktualisiert werden",
+        "number_format_invalid": "Ein Nummernformat braucht {number}",
+        "tax_number_kind_taken": "Jede Art kann nur einmal verwendet werden"
+      },
+      "messages": {
+        "created": "Unternehmenseinheit erstellt",
+        "deleted": "Unternehmenseinheit gelöscht",
+        "updated": "Unternehmenseinheit aktualisiert"
+      },
+      "no_address": "Noch keine Adresse",
+      "number_formats": {
+        "help": "Wie Rechnungen, Quittungen und Gutschriften nummeriert werden. {number} ist der Zähler, den jedes Format braucht. {year} und {month} fügen das Rechnungsdatum ein, und die Nummerierung beginnt neu, wenn sie sich ändern.",
+        "title": "Nummernformate"
+      },
+      "remove_tax_number": "Steuernummer entfernen",
+      "search_placeholder": "Nach Name suchen…"
+    },
+    "business_entity_notice": {
+      "text": "Für Rechnungen werden zuerst Ihre Firmendaten benötigt.",
+      "link": "In Unternehmenseinheiten hinzufügen"
+    },
     "catalogs": {
       "actions": {
         "activate": "Aktivieren",
@@ -1315,6 +1353,54 @@
           "label": "Geltungsbereiche"
         }
       },
+      "business_entity": {
+        "address": {
+          "label": "Adresse"
+        },
+        "consumer_document": {
+          "help": "Was Kunden ohne Firma oder Steuernummer erhalten, wenn Belege automatisch ausgestellt werden. Geschäftskunden erhalten immer eine Rechnung.",
+          "label": "Beleg für Privatkunden",
+          "options": {
+            "invoice": "Rechnung",
+            "none": "Keiner (Kassensystem oder nichts)",
+            "receipt": "Quittung"
+          }
+        },
+        "credit_note_number_format": {
+          "label": "Gutschriften"
+        },
+        "default": {
+          "help": "Märkte ohne gewählte Unternehmenseinheit verwenden diese. Beim Einschalten ersetzt sie den bisherigen Standard.",
+          "help_locked": "Märkte ohne gewählte Unternehmenseinheit verwenden diese. Um den Standard zu ändern, öffnen Sie eine andere Unternehmenseinheit und schalten Sie dort Standard ein.",
+          "label": "Standard"
+        },
+        "invoice_footer": {
+          "help": "Steht unten auf jeder Rechnung, Quittung und Gutschrift: Bankverbindung, Zahlungsbedingungen oder das Register Ihres Unternehmens.",
+          "label": "Fußzeile"
+        },
+        "invoice_number_format": {
+          "label": "Rechnungen"
+        },
+        "invoice_title": {
+          "help": "Wie Rechnungen oben heißen. Leer lassen für „Rechnung“. Manche Länder erwarten „Steuerrechnung“ oder „VAT invoice“.",
+          "label": "Rechnungstitel",
+          "placeholder": "Rechnung"
+        },
+        "name": {
+          "help": "Der eingetragene Name Ihres Unternehmens, genau wie er auf Rechnungen stehen soll.",
+          "label": "Rechtlicher Name"
+        },
+        "receipt_number_format": {
+          "label": "Quittungen"
+        },
+        "registration_number": {
+          "label": "Registernummer"
+        },
+        "tax_identifiers": {
+          "help": "Ihre Umsatzsteuer-ID oder andere Steuernummern. Fügen Sie für jede steuerliche Registrierung eine hinzu.",
+          "label": "Steuernummern"
+        }
+      },
       "catalog": {
         "description": {
           "help": "Interne Notiz — für Kundinnen und Kunden nie sichtbar.",
@@ -1755,6 +1841,12 @@
         "label": "Ausstellende Behörde"
       },
       "market": {
+        "business_entity_id": {
+          "help": "Das Unternehmen, das in diesem Markt verkauft und auf dessen Rechnungen steht.",
+          "label": "Unternehmenseinheit",
+          "use_default": "Standard-Unternehmenseinheit",
+          "use_default_named": "Standard ({{name}})"
+        },
         "country_codes": {
           "help": "Wählen Sie die Länder aus, die dieser Markt abdeckt. Jedes Land kann pro Store höchstens einem Markt angehören.",
           "label": "Länder"
@@ -2532,6 +2624,19 @@
           "label": "Meta-Beschreibung",
           "help": "Eine kurze Zusammenfassung, die Suchmaschinen unter dem Titel anzeigen."
         },
+        "auto_issue_invoices": {
+          "help": "Stellt Quittungen, Rechnungen und Gutschriften aus, sobald Bestellungen bezahlt oder erstattet werden. Lassen Sie dies aus, wenn Ihre eigene Software Rechnungen ausstellt.",
+          "label": "Rechnungen automatisch ausstellen"
+        },
+        "send_invoice_email": {
+          "help": "Sendet dem Kunden die PDF, sobald eine Rechnung hinzugefügt wird. Schalten Sie dies aus, wenn Ihre Rechnungssoftware Rechnungen bereits versendet.",
+          "label": "Neue Rechnungen an Kunden senden"
+        },
+        "invoice_request_window_days": {
+          "help": "Wie viele Tage nach der Zahlung ein Kunde eine Rechnung anfordern kann. 0 deaktiviert Anforderungen.",
+          "label": "Rechnungsanforderungen",
+          "suffix": "Tage"
+        },
         "meta_keywords": {
           "label": "Meta-Keywords",
           "help": "Durch Kommas getrennte Keywords für Suchmaschinen."
@@ -3010,6 +3115,7 @@
       },
       "create_description": "Fassen Sie Länder zu einer einzigen Preisregion mit eigener Währung und eigenen Sprachen zusammen.",
       "create_label": "Markt erstellen",
+      "default_named": "Standard ({{name}})",
       "delete_confirm": {
         "message": "{{name}} wird entfernt. Bestellungen, die zuvor in diesem Markt aufgegeben wurden, bleiben erhalten.",
         "title": "Markt löschen?"
@@ -3122,7 +3228,8 @@
       "suppliers": "Lieferanten",
       "loyalty": "Treue",
       "store_credits": "Guthaben",
-      "commission_rates": "Provisionssätze"
+      "commission_rates": "Provisionssätze",
+      "invoices": "Rechnungen"
     },
     "option_types": {
       "columns": {
@@ -3161,7 +3268,8 @@
         "payment": "Zahlung",
         "po_number": "Bestellnummer",
         "sku": "SKU",
-        "tags": "Tags"
+        "tags": "Tags",
+        "missing_invoice": "Rechnung fehlt"
       },
       "detail": {
         "add_line_item": {
@@ -3680,6 +3788,10 @@
       "table": {
         "empty": "Keine Bestellungen gefunden",
         "search_placeholder": "Nach Nummer, Bestellnummer oder Kunde suchen…"
+      },
+      "filters": {
+        "missing_invoice": "Ohne Rechnung",
+        "has_invoice": "Mit Rechnung"
       }
     },
     "pages": {
@@ -3789,6 +3901,11 @@
             "no_location": "Sie haben noch kein eigenes Lager — legen Sie in den Einstellungen eines an, um eine Adresse zu hinterlegen.",
             "saved": "Versandadresse gespeichert",
             "title": "Versandadresse hinzufügen"
+          },
+          "setup_business_entity": {
+            "title": "Firmendaten hinzufügen",
+            "description": "Firmenname, Anschrift und Steuernummer Ihres Unternehmens, die auf jeder Rechnung und Quittung stehen. Spree stellt keine aus, bevor Sie sie hinzufügen.",
+            "cta": "Firmendaten hinzufügen"
           },
           "setup_payment_method": {
             "cta": "Zahlungsmethoden einrichten",
@@ -4505,7 +4622,8 @@
           "downloads_help": "Wie lange ein Download-Link gültig ist und wie oft er verwendet werden kann. Einzelne Dateien können diese Werte überschreiben.",
           "default_package_description": "Der Karton, in dem Sie üblicherweise versenden. Carrier-Tarifanbieter addieren sein Gewicht zu jedem Paket und nutzen seine Abmessungen für Volumengewicht-Preise.",
           "tab_default_package": "Standardpaket",
-          "tab_gift_cards": "Geschenkkarten"
+          "tab_gift_cards": "Geschenkkarten",
+          "tab_invoices": "Rechnungen"
         },
         "tax_categories": {
           "add_sheet_title": "Steuerkategorie hinzufügen",
@@ -4600,12 +4718,14 @@
             "import": "Import",
             "import_row": "Importzeile",
             "invitation": "Einladung",
+            "invoice": "Rechnung",
             "line_item": "Position",
             "maintenance_task_run": "Wartungsaufgaben-Lauf",
             "media": "Medien",
             "newsletter_subscriber": "Newsletter-Abonnent",
             "order": "Bestellung",
             "order_change": "Bestelländerung",
+            "order_document": "Bestelldokument",
             "order_group": "Bestellgruppe",
             "payment": "Zahlung",
             "payment_session": "Zahlungssitzung",
@@ -5894,7 +6014,8 @@
         "end": "Urlaubsmodus beenden",
         "off": "Aus. Der Verkäufer nimmt wie gewohnt Bestellungen an."
       },
-      "on_holiday_notice": "Dieser Verkäufer ist abwesend. Sein Katalog bleibt sichtbar, es kann aber nichts gekauft werden."
+      "on_holiday_notice": "Dieser Verkäufer ist abwesend. Sein Katalog bleibt sichtbar, es kann aber nichts gekauft werden.",
+      "missing_invoices": "Bestellungen ohne Rechnung"
     },
     "settings": {
       "webhooks": {
@@ -5912,6 +6033,7 @@
       "descriptions": {
         "allowed_origins": "Domains, die Ihre Storefront-API aufrufen dürfen",
         "api_keys": "Schlüssel, die Apps und Integrationen autorisieren",
+        "business_entities": "Die Unternehmen, unter denen Sie verkaufen, wie sie auf Ihren Rechnungen stehen",
         "channels": "Vertriebskanäle und wo Ihre Produkte angeboten werden",
         "commission_rates": "Was Ihr Marktplatz Verkäufern berechnet",
         "custom_field_definitions": "Zusätzliche Felder für Produkte, Bestellungen und Kunden",
@@ -5953,6 +6075,7 @@
       "items": {
         "allowed_origins": "Zugelassene Ursprünge",
         "api_keys": "API-Schlüssel",
+        "business_entities": "Unternehmenseinheiten",
         "channels": "Verkaufskanäle",
         "commission_rates": "Provisionssätze",
         "custom_field_definitions": "Benutzerdefinierte Felder",
@@ -6328,6 +6451,7 @@
       "suppliers": "Ihr Lieferanten-Adressbuch",
       "stock_levels": "Was Sie an jedem Lagerort haben: vorrätig, Bestellungen zugewiesen, durch Kassen gehalten, verkäuflich und unterwegs.",
       "allowed_origins": "Die Webadressen, die die API Ihres Shops aus dem Browser aufrufen dürfen.",
+      "business_entities": "Die Unternehmen, unter denen Sie verkaufen. Jedes enthält die rechtlichen Angaben und die Nummernformate für seine Rechnungen.",
       "channels": "Wo Sie verkaufen — jeder Storefront, jede App und jedes Portal mit eigenem Katalog und eigenen Vorgaben.",
       "commission_rates": "Was der Marktplatz bei jedem Verkauf berechnet, in Listenreihenfolge angewendet.",
       "custom_field_definitions": "Zusätzliche Felder, die Sie an Produkte, Bestellungen, Kunden und andere Datensätze anhängen.",
@@ -6348,7 +6472,8 @@
       "webhook_endpoints": "Wohin Ihre anderen Systeme benachrichtigt werden, wenn im Shop etwas passiert.",
       "returns": "Zurückkommende Ware, von der Anfrage bis zur Erstattung.",
       "exchanges": "Käufe, die gegen eine andere Größe, Farbe oder ein anderes Produkt getauscht werden.",
-      "claims": "Fehlgeschlagene Lieferungen — beschädigte, fehlende oder falsche Artikel — und wie sie gelöst wurden."
+      "claims": "Fehlgeschlagene Lieferungen — beschädigte, fehlende oder falsche Artikel — und wie sie gelöst wurden.",
+      "invoices": "Alle Rechnungen, Quittungen und Gutschriften im Shop, über Bestellungen und Verkäufer-Auszahlungen hinweg."
     },
     "tax_categories": {
       "add_cta": "Steuerkategorie hinzufügen",
@@ -6594,7 +6719,11 @@
         "title": "Diesen Verkäufer jetzt abrechnen?",
         "message": "Fasst alles zusammen, was {{name}} zusteht, als eine Auszahlung je Währung. Es wird kein Geld gesendet — markieren Sie die Auszahlung als bezahlt, sobald die Überweisung raus ist."
       },
-      "settle_failed": "Dieser Verkäufer konnte nicht abgerechnet werden."
+      "settle_failed": "Dieser Verkäufer konnte nicht abgerechnet werden.",
+      "invoices": {
+        "title": "Provisionsrechnungen",
+        "empty": "Noch keine Provisionsrechnungen für diese Auszahlung."
+      }
     },
     "inventory_lines": {
       "add_label": "Produkt hinzufügen",
@@ -7228,6 +7357,16 @@
       "open_discussion": "Diskussion auf GitHub öffnen",
       "copied_to_paste": "Zu lang für einen Link, daher kopiert. Füge es auf GitHub ein.",
       "copy_failed": "Zu lang für einen Link, und das Kopieren ist fehlgeschlagen. Kürze die Nachricht oder kopiere den Bericht unter Einstellungen → Systeminfo."
+    },
+    "invoices": {
+      "search_placeholder": "Nach Nummer suchen",
+      "empty": "Noch keine Rechnungen. Laden Sie sie bei der jeweiligen Bestellung oder Auszahlung hoch.",
+      "number": "Nummer",
+      "kind": "Art",
+      "issuer": "Ausgestellt von",
+      "total": "Gesamt",
+      "issued_on": "Rechnungsdatum",
+      "sent_at": "Gesendet"
     }
   }
 }

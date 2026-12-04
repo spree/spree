@@ -5,7 +5,7 @@ export const ACTOR_KINDS = ['admin_user', 'api_key'] as const
 export type ActorKind = (typeof ACTOR_KINDS)[number] | (string & {})
 
 /** The built-in values of `AddressOwnerType`. Extensions may add more. */
-export const ADDRESS_OWNER_TYPES = ['customer', 'company', 'seller'] as const
+export const ADDRESS_OWNER_TYPES = ['customer', 'company', 'seller', 'business_entity'] as const
 export type AddressOwnerType = (typeof ADDRESS_OWNER_TYPES)[number] | (string & {})
 
 /** Every value of `AdminUserStatus`. */
@@ -91,6 +91,10 @@ export const CONSENT_SOURCES = [
   'storefront',
 ] as const
 export type ConsentSource = (typeof CONSENT_SOURCES)[number]
+
+/** Every value of `ConsumerDocument`. */
+export const CONSUMER_DOCUMENTS = ['receipt', 'invoice', 'none'] as const
+export type ConsumerDocument = (typeof CONSUMER_DOCUMENTS)[number]
 
 /** Every value of `DataRequestKind`. */
 export const DATA_REQUEST_KINDS = ['access', 'erasure'] as const
@@ -215,6 +219,22 @@ export type ImportStatus = (typeof IMPORT_STATUSES)[number] | (string & {})
 /** The built-in values of `InvitationStatus`. Extensions may add more. */
 export const INVITATION_STATUSES = ['pending', 'accepted'] as const
 export type InvitationStatus = (typeof INVITATION_STATUSES)[number] | (string & {})
+
+/** Every value of `InvoiceIssuerType`. */
+export const INVOICE_ISSUER_TYPES = ['business_entity', 'seller'] as const
+export type InvoiceIssuerType = (typeof INVOICE_ISSUER_TYPES)[number]
+
+/** Every value of `InvoiceKind`. */
+export const INVOICE_KINDS = ['invoice', 'receipt', 'credit_note'] as const
+export type InvoiceKind = (typeof INVOICE_KINDS)[number]
+
+/** The built-in values of `InvoiceRequestStatus`. Extensions may add more. */
+export const INVOICE_REQUEST_STATUSES = ['open', 'fulfilled'] as const
+export type InvoiceRequestStatus = (typeof INVOICE_REQUEST_STATUSES)[number] | (string & {})
+
+/** Every value of `InvoiceSource`. */
+export const INVOICE_SOURCES = ['uploaded', 'generated'] as const
+export type InvoiceSource = (typeof INVOICE_SOURCES)[number]
 
 /** The built-in values of `MaintenanceTaskRunStatus`. Extensions may add more. */
 export const MAINTENANCE_TASK_RUN_STATUSES = [
@@ -737,6 +757,7 @@ export type BuiltInStatus =
   | (typeof IMPORT_ROW_STATUSES)[number]
   | (typeof IMPORT_STATUSES)[number]
   | (typeof INVITATION_STATUSES)[number]
+  | (typeof INVOICE_REQUEST_STATUSES)[number]
   | (typeof MAINTENANCE_TASK_RUN_STATUSES)[number]
   | (typeof ORDER_CHANGE_STATUSES)[number]
   | (typeof ORDER_FULFILLMENT_STATUSES)[number]

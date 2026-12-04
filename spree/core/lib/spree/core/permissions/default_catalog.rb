@@ -23,7 +23,7 @@ module Spree
         catalog.register_scope(:orders, group: :orders, audiences: %i[store seller], resources: -> {
           [Spree::Order, Spree::OrderGroup, Spree::LineItem, Spree::TaxLine, Spree::Discount, Spree::Fee,
            Spree::Return, Spree::Exchange, Spree::Claim, Spree::OrderChange, Spree::TaxIdentifier,
-           Spree::CustomField, Spree::DigitalLink]
+           Spree::CustomField, Spree::DigitalLink, Spree::Invoice, Spree::InvoiceRequest, Spree::OrderDocument]
         })
         catalog.register_scope(:payments, group: :orders, resources: -> { [Spree::Payment, Spree::PaymentSplit] })
         catalog.register_scope(:fulfillments, group: :orders, audiences: %i[store seller], resources: -> {
@@ -166,7 +166,7 @@ module Spree
           [Spree::Store, Spree::PaymentMethod, Spree::PaymentMethodRule, Spree::Gateway,
            Spree::DeliveryZone, Spree::DeliveryZoneMember,
            Spree::StockLocation, Spree::DeliveryProfile,
-           Spree::Market, Spree::TaxCategory, Spree::TaxRate,
+           Spree::Market, Spree::BusinessEntity, Spree::TaxCategory, Spree::TaxRate,
            Spree::RefundReason, Spree::ReturnReason, Spree::ClaimReason,
            Spree::OrderCancellationReason, Spree::TaxExemptionReason, Spree::Channel,
            Spree::OrderRoutingRule, Spree::CustomFieldDefinition, Spree::CustomFieldChoice, Spree::Policy]

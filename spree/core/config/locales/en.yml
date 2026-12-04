@@ -248,9 +248,16 @@ en:
       messages:
         already_linked: is already linked to this product
         blank: can't be blank
+        business_entity_default_required: A store always has a default business entity. Make another one the default first.
+        invoice_cannot_be_deleted: An invoice can be deleted only while it is an upload that has not been sent
+        invoice_immutable: cannot be changed once the invoice exists
+        invoice_issuer_mismatch: must be the order's seller, or the store's business entity when the store invoices the sale
+        invoice_parent_required: An invoice belongs to either an order or a seller payout
+        invoice_request_already_open: This order already has an open invoice request
         must_apply_to_products: must be a custom field definition for products, or a line item field customers fill in
         must_belong_to_same_store: must belong to the same store
         not_registered: is not a registered provider
+        order_document_limit_reached: An order can hold at most %{count} documents added by the buyer
         spree_content_type_not_allowed: is not a file type we accept
         too_many_decimals: has more than %{count} decimal places
       models:
@@ -1146,6 +1153,75 @@ en:
     invitation_revoked: This invitation was revoked. Invite them again to send a new one.
     invitation_role_resource_mismatch: must belong to the same store or seller as the invitation
     invitation_seller_rejected: This seller was rejected, so nobody can join its team.
+    invoice_requests:
+      errors:
+        already_invoiced: This order already has an invoice.
+        not_placed: An invoice can be requested only for a placed order.
+        window_closed: The time to request an invoice for this order has passed.
+    invoices:
+      errors:
+        already_issued: This order already has this document. Issue a credit note to correct it.
+        amount_invalid: The amount must be more than zero and no more than what the order's credit notes have not yet given back.
+        business_entity_incomplete: "%{name} needs %{details} before it can issue this document. Add them in Settings → Business entities."
+        cannot_be_resent: This invoice has no recipient, or the store has turned off emails to them.
+        kind_invalid: The document must be an invoice, a receipt or a credit note.
+        no_business_entity: Add your company's details in Settings → Business entities before issuing invoices.
+        no_consumer_document: This business entity gives consumers no document. Choose one to issue it anyway.
+        nothing_left_to_credit: This order's credit notes already give back its whole total.
+        nothing_to_correct: This order has no invoice or receipt for a credit note to correct.
+        order_not_placed: Only a placed order can be invoiced.
+        refund_already_credited: The order's documents already charge no more than the buyer paid, so this refund needs no credit note.
+        seller_invoices_order: The seller invoices this order, so its invoices are uploaded by the seller.
+        store_invoices_order: The marketplace invoices this order, so its invoices are uploaded by the marketplace.
+        unsupported_characters: 'The invoice font cannot print these characters: %{characters}. Set a font that covers them on the invoice renderer, or upload the invoice.'
+      missing_details:
+        address: an address
+        tax_identifier: a tax number
+      pdf:
+        buyer: Buyer
+        correction_of: Correction of %{number}
+        corrects: Corrects
+        delivery: Delivery
+        description: Description
+        issued_on: Issue date
+        kinds:
+          credit_note: Credit note
+          invoice: Invoice
+          receipt: Receipt
+        net: Net
+        order: Order
+        other_adjustments: Other adjustments
+        quantity: Qty
+        reasons:
+          customer_exempt: The buyer is exempt from tax.
+          export: Export of goods, exempt from VAT.
+          gift_card: Gift cards are not taxed when sold. Tax is charged on what they are spent on.
+          intra_community_supply: Intra-Community supply of goods, exempt from VAT.
+          not_subject_to_tax: Not subject to tax.
+          product_exempt: Exempt from tax.
+          reverse_charge: 'Reverse charge: the buyer accounts for the VAT.'
+        reasons_eu:
+          customer_exempt: The buyer is exempt from VAT.
+          export: Exempt export of goods outside the EU (Article 146 of Directive 2006/112/EC).
+          gift_card: Multi-purpose voucher, not subject to VAT when sold (Article 30b of Directive 2006/112/EC). VAT is charged on what it is spent on.
+          intra_community_supply: Exempt intra-Community supply of goods (Article 138 of Directive 2006/112/EC).
+          not_subject_to_tax: Not subject to VAT.
+          product_exempt: Exempt from VAT.
+          reverse_charge: 'Reverse charge: the buyer accounts for the VAT (Article 196 of Directive 2006/112/EC).'
+        registration_number: Registration number
+        seller: Seller
+        supplied_on: Date of supply
+        tax: Tax
+        tax_id: Tax number
+        tax_id_kinds:
+          au_abn: ABN
+          ch_vat: VAT number
+          eu_vat: VAT ID
+          gb_vat: VAT registration number
+          us_ein: EIN
+        tax_rate: Tax rate
+        total: Total
+        unit_price: Unit price
     iso: ISO Alpha-2
     item: Item
     items_cannot_be_shipped: We are unable to calculate shipping rates for the selected items.
@@ -1352,6 +1428,8 @@ en:
     price_sack: Price Sack
     prices: Prices
     privacy_policy: Privacy Policy
+    private_document_too_large: is larger than %{size}.
+    private_document_upload_incomplete: was not uploaded completely. Please upload it again.
     processing: Processing
     product: Product
     product_import_unknown_option_type: The marketplace has no option type named %{name}.
