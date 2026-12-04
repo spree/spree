@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addressCheck, riskyCardChecks, securityCodeCheck } from './payment-details-dialog'
+import { addressCheck, gatewayRefusals, riskyCardChecks, securityCodeCheck } from './payment-sheet'
 
 describe('securityCodeCheck', () => {
   it.each([
@@ -74,5 +74,24 @@ describe('riskyCardChecks', () => {
         cvv_risky: true,
       }),
     ).toBe('failed')
+  })
+})
+
+describe('gatewayRefusals', () => {
+  it('reads the messages Spree records, oldest first', () => {
+    const metadata = {
+      gateway_processing_errors: [{ message: 'Card declined' }, { message: 'Insufficient funds' }],
+    }
+
+    expect(gatewayRefusals({ metadata })).toEqual(['Card declined', 'Insufficient funds'])
+  })
+
+  it.each([
+    ['no metadata key', {}],
+    ['a value that is not a list', { gateway_processing_errors: 'declined' }],
+    ['entries without a message', { gateway_processing_errors: [null, 'x', {}, { message: 1 }] }],
+    ['blank messages', { gateway_processing_errors: [{ message: ' ' }] }],
+  ])('reads nothing from %s', (_case, metadata) => {
+    expect(gatewayRefusals({ metadata })).toEqual([])
   })
 })

@@ -672,6 +672,12 @@
         "required_field_hint": "Obligatoire",
         "values_invalid": "Corrigez ces champs personnalisés avant d'enregistrer : {{fields}}",
         "definitions_check_failed": "Impossible de vérifier les champs personnalisés. Réessayez d’enregistrer."
+      },
+      "reason_field": {
+        "placeholder": "Choisissez ou saisissez un motif",
+        "search_placeholder": "Recherchez ou saisissez un nouveau motif",
+        "empty": "Aucun motif pour le moment. Saisissez-en un pour l’ajouter.",
+        "create_option": "Ajouter « {{name}} »"
       }
     },
     "custom_field_definitions": {
@@ -3560,7 +3566,6 @@
         },
         "payments_table": {
           "method": "Méthode",
-          "number": "Numéro",
           "state": "État",
           "this_order": "Cette commande",
           "shared_help": "Payé en une fois pour un panier réparti entre plusieurs vendeurs. Cette commande en détient une part.",
@@ -3570,7 +3575,10 @@
           "failed_card_checks": "Vérifications de carte échouées",
           "card_checks_unavailable": "Vérifications de carte non disponibles",
           "capture_requested": "Capture demandée",
-          "void_requested": "Annulation demandée"
+          "void_requested": "Annulation demandée",
+          "card": "Carte",
+          "store_credit": "Crédit boutique",
+          "open": "Ouvrir le paiement {{number}}"
         },
         "priced_by": "Tarifé par {{name}}",
         "purchase_order": {
@@ -3624,7 +3632,7 @@
         },
         "payment_details": {
           "title": "Paiement {{number}}",
-          "description": "Ce que l'émetteur de la carte a signalé, et chaque capture du montant.",
+          "description": "Le moyen de paiement, ce que le prestataire a signalé, et chaque capture et remboursement.",
           "transaction_id": "ID de transaction",
           "address_check": "Vérification de l'adresse",
           "security_code_check": "Vérification du code de sécurité",
@@ -3645,7 +3653,14 @@
             "completed": "Terminé",
             "failed": "Échoué"
           },
-          "failure_reason": "Motif : {{reason}}"
+          "failure_reason": "Motif : {{reason}}",
+          "capture_amount": "Capturer {{amount}}",
+          "card_expires": "Expire le {{date}}",
+          "refused_by": "Refusé par {{gateway}}",
+          "refused": "Refusé par le prestataire de paiement",
+          "copy_transaction_id": "Copier l'identifiant de transaction",
+          "created": "Créé",
+          "wallet": "Portefeuille"
         },
         "customer_edit": {
           "title": "Modifier le client",
@@ -3672,6 +3687,19 @@
             "expires": "Expire",
             "recipient": "Destinataire"
           }
+        },
+        "refund_form": {
+          "open": "Rembourser",
+          "title": "Rembourser le paiement {{number}}",
+          "description": "L'argent est rendu par le moyen de paiement utilisé par le client. Cette action est irréversible.",
+          "amount_help": "Jusqu'à {{amount}} peuvent être remboursés.",
+          "amount_positive": "Saisissez un montant supérieur à zéro.",
+          "amount_too_large": "Pas plus de {{amount}} ne peuvent être remboursés.",
+          "submit": "Rembourser",
+          "submit_amount": "Rembourser {{amount}}",
+          "submitting": "Remboursement…",
+          "created": "Remboursement effectué",
+          "failed": "Le remboursement n'a pas pu être effectué."
         }
       },
       "edit": {

@@ -672,6 +672,12 @@
         "required_field_hint": "必須",
         "values_invalid": "保存する前に次のカスタムフィールドを修正してください: {{fields}}",
         "definitions_check_failed": "カスタムフィールドを確認できませんでした。もう一度保存してください。"
+      },
+      "reason_field": {
+        "placeholder": "理由を選択または入力",
+        "search_placeholder": "検索するか新しい理由を入力",
+        "empty": "理由はまだありません。入力すると追加できます。",
+        "create_option": "「{{name}}」を追加"
       }
     },
     "custom_field_definitions": {
@@ -3558,7 +3564,6 @@
         },
         "payments_table": {
           "method": "方法",
-          "number": "番号",
           "state": "状態",
           "this_order": "この注文",
           "shared_help": "複数の販売者にまたがるカートに 1 回で支払いました。この注文はその一部です。",
@@ -3568,7 +3573,10 @@
           "failed_card_checks": "カードの確認に失敗",
           "card_checks_unavailable": "カード確認は利用不可",
           "capture_requested": "キャプチャ依頼中",
-          "void_requested": "取消依頼中"
+          "void_requested": "取消依頼中",
+          "card": "カード",
+          "store_credit": "ストアクレジット",
+          "open": "支払い {{number}} を開く"
         },
         "priced_by": "{{name}}による価格",
         "purchase_order": {
@@ -3622,7 +3630,7 @@
         },
         "payment_details": {
           "title": "支払い {{number}}",
-          "description": "カード発行会社の報告と、代金の確定ごとの記録です。",
+          "description": "支払い方法、決済事業者からの報告、各キャプチャと返金。",
           "transaction_id": "取引 ID",
           "address_check": "住所の確認",
           "security_code_check": "セキュリティコードの確認",
@@ -3643,7 +3651,14 @@
             "completed": "完了",
             "failed": "失敗"
           },
-          "failure_reason": "理由: {{reason}}"
+          "failure_reason": "理由: {{reason}}",
+          "capture_amount": "{{amount}} を確定",
+          "card_expires": "有効期限 {{date}}",
+          "refused_by": "{{gateway}} により拒否されました",
+          "refused": "決済事業者により拒否されました",
+          "copy_transaction_id": "取引IDをコピー",
+          "created": "作成日時",
+          "wallet": "ウォレット"
         },
         "customer_edit": {
           "title": "顧客を編集",
@@ -3670,6 +3685,19 @@
             "expires": "有効期限",
             "recipient": "受取人"
           }
+        },
+        "refund_form": {
+          "open": "返金",
+          "title": "支払い {{number}} を返金",
+          "description": "お客様が支払った方法で返金されます。この操作は取り消せません。",
+          "amount_help": "最大 {{amount}} まで返金できます。",
+          "amount_positive": "0 より大きい金額を入力してください。",
+          "amount_too_large": "返金できるのは {{amount}} までです。",
+          "submit": "返金",
+          "submit_amount": "{{amount}} を返金",
+          "submitting": "返金中…",
+          "created": "返金しました",
+          "failed": "返金できませんでした。"
         }
       },
       "edit": {

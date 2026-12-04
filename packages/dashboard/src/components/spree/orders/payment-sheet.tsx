@@ -1,16 +1,20 @@
 import type { Payment } from '@spree/admin-sdk'
-import { Money } from '@spree/dashboard-core'
+import { formatAmount, Money, RecordMetadataSection, useMoneyLocale } from '@spree/dashboard-core'
 import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
   Badge,
   Button,
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
+  CopyToClipboardButton,
+  PaymentIcon,
   RelativeTime,
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
   StatusBadge,
   Table,
   TableBody,
@@ -19,8 +23,18 @@ import {
   TableHeader,
   TableRow,
 } from '@spree/dashboard-ui'
-import { ExternalLinkIcon } from '@spree/dashboard-ui/icons'
+import {
+  CircleAlertIcon,
+  CreditCardIcon,
+  ExternalLinkIcon,
+  ShieldAlertIcon,
+  Undo2Icon,
+  XCircleIcon,
+} from '@spree/dashboard-ui/icons'
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { PaymentMethodLogo } from '../payments/payment-method-logo'
+import { PaymentSourceIcon, paymentCard, paymentSourceLabel } from './payment-source'
 
 export type CheckOutcome = 'passed' | 'failed' | 'unavailable' | 'not_checked'
 
@@ -74,12 +88,45 @@ export function riskyCardChecks(
 }
 
 /**
- * A payment's status. One waiting on its provider names what it is waiting
- * for: a capture or a void the provider accepted and has not answered yet.
+ * Where Spree keeps what the gateway said when it refused a payment: a list
+ * of `{ message }` under this key of the payment's metadata.
+ */
+const GATEWAY_REFUSALS_KEY = 'gateway_processing_errors'
+
+const WALLETS: Record<string, string> = {
+  apple_pay: 'Apple Pay',
+  google_pay: 'Google Pay',
+  samsung_pay: 'Samsung Pay',
+}
+
+/** A wallet's name as its owner writes it; an unknown one reads as words. */
+function walletLabel(wallet: string) {
+  return WALLETS[wallet] ?? wallet.replaceAll('_', ' ')
+}
+
+/** Why the gateway refused the payment, oldest first. */
+export function gatewayRefusals(payment: Pick<Payment, 'metadata'>): string[] {
+  const entries = payment.metadata?.[GATEWAY_REFUSALS_KEY]
+  if (!Array.isArray(entries)) return []
+
+  return entries.flatMap((entry) => {
+    const message = (entry as { message?: unknown } | null)?.message
+    return typeof message === 'string' && message.trim() ? [message] : []
+  })
+}
+
+/**
+ * A payment's status. A pending card payment that can be captured holds an
+ * authorization, the same thing the order's status calls it, so the two never
+ * disagree. One waiting on its provider names what it is waiting for: a
+ * capture or a void the provider accepted and has not answered yet.
  */
 export function PaymentStatusBadge({ payment }: { payment: Payment }) {
   const { t } = useTranslation()
 
+  if (payment.status === 'pending' && payment.can_capture) {
+    return <StatusBadge status="authorized" label={t('admin.orders.payment_statuses.authorized')} />
+  }
   if (payment.status !== 'requested') return <StatusBadge status={payment.status} />
 
   return (
@@ -91,6 +138,22 @@ export function PaymentStatusBadge({ payment }: { payment: Payment }) {
           : t('admin.orders.detail.payments_table.void_requested')
       }
     />
+  )
+}
+
+/** Warns of a card payment's risky address or security code check. */
+export function RiskyCardChecksBadge({ payment }: { payment: Payment }) {
+  const { t } = useTranslation()
+  const risky = riskyCardChecks(payment)
+  if (!risky) return null
+
+  return (
+    <Badge variant="warning">
+      <ShieldAlertIcon />
+      {risky === 'failed'
+        ? t('admin.orders.detail.payments_table.failed_card_checks')
+        : t('admin.orders.detail.payments_table.card_checks_unavailable')}
+    </Badge>
   )
 }
 
@@ -106,54 +169,152 @@ function SettlementStatusBadge({ status }: { status: string }) {
   return <StatusBadge status={status} label={labels[status]} />
 }
 
-/** What the card issuer reported about a payment, each capture of its money and each refund. */
-export function PaymentDetailsDialog({
+/**
+ * Everything about one payment: what it was paid with, why the gateway
+ * refused it, what the card issuer reported, each capture and refund, and the
+ * metadata integrations keep on it.
+ */
+export function PaymentSheet({
   payment,
   currency,
   open,
   onOpenChange,
+  canCapture,
+  canVoid,
+  onCapture,
+  onVoid,
+  onRefund,
 }: {
   payment: Payment
   currency: string
   open: boolean
   onOpenChange: (open: boolean) => void
+  canCapture: boolean
+  canVoid: boolean
+  onCapture: () => void
+  onVoid: () => void
+  /** Given when some of the payment can still be refunded. */
+  onRefund?: () => void
 }) {
   const { t } = useTranslation()
+  const moneyLocale = useMoneyLocale()
   const captures = payment.capture_events ?? []
   const refunds = payment.refunds ?? []
+  const refusals = gatewayRefusals(payment)
+  const card = paymentCard(payment)
+  const gateway = payment.payment_method?.name
+  const gatewayUrl = payment.gateway_dashboard_payment_url
+  // The refusals have a section of their own, so the raw list is left out.
+  const metadata = useMemo(() => {
+    const { [GATEWAY_REFUSALS_KEY]: _refusals, ...rest } = payment.metadata ?? {}
+    return rest
+  }, [payment.metadata])
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent>
+        <SheetHeader>
+          <SheetTitle>
             {t('admin.orders.detail.payment_details.title', { number: payment.number })}
-          </DialogTitle>
-          <DialogDescription>
+          </SheetTitle>
+          <SheetDescription>
             {t('admin.orders.detail.payment_details.description')}
-          </DialogDescription>
-        </DialogHeader>
-        <DialogBody className="flex flex-col gap-6">
-          <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-base">
+          </SheetDescription>
+        </SheetHeader>
+        <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-4">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <PaymentSourceIcon payment={payment} className="h-8" />
+              <div className="min-w-0">
+                <p className="truncate font-medium">{paymentSourceLabel(payment, t)}</p>
+                {card?.month && card.year ? (
+                  <p className="text-muted-foreground text-base">
+                    {t('admin.orders.detail.payment_details.card_expires', {
+                      date: `${String(card.month).padStart(2, '0')}/${card.year}`,
+                    })}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+            <div className="flex flex-col items-end gap-1.5">
+              <span className="font-semibold text-lg tabular-nums">
+                <Money amount={payment.amount} currency={currency} />
+              </span>
+              <div className="flex flex-wrap justify-end gap-1.5">
+                <PaymentStatusBadge payment={payment} />
+                <RiskyCardChecksBadge payment={payment} />
+              </div>
+            </div>
+          </div>
+
+          {refusals.length > 0 && (
+            <Alert variant="destructive" data-testid="payment-refusals">
+              <CircleAlertIcon />
+              <AlertTitle>
+                {gateway
+                  ? t('admin.orders.detail.payment_details.refused_by', { gateway })
+                  : t('admin.orders.detail.payment_details.refused')}
+              </AlertTitle>
+              <AlertDescription>
+                {refusals.length === 1 ? (
+                  refusals[0]
+                ) : (
+                  <ol className="list-decimal pl-4">
+                    {refusals.map((message, index) => (
+                      // A gateway can give the same reason twice; the order is the identity.
+                      // biome-ignore lint/suspicious/noArrayIndexKey: a fixed, append-only log
+                      <li key={index}>{message}</li>
+                    ))}
+                  </ol>
+                )}
+              </AlertDescription>
+            </Alert>
+          )}
+
+          <dl className="grid grid-cols-[auto_1fr] items-center gap-x-6 gap-y-2 text-base">
             <dt className="text-muted-foreground">
               {t('admin.orders.detail.payments_table.method')}
             </dt>
-            <dd>{payment.payment_method?.name ?? '—'}</dd>
-            <dt className="text-muted-foreground">
-              {t('admin.orders.detail.payments_table.state')}
-            </dt>
             <dd>
-              <PaymentStatusBadge payment={payment} />
-            </dd>
-            <dt className="text-muted-foreground">{t('admin.fields.amount.label')}</dt>
-            <dd className="tabular-nums">
-              <Money amount={payment.amount} currency={currency} />
+              {payment.payment_method ? (
+                <span className="flex min-w-0 items-center gap-2">
+                  <PaymentMethodLogo method={payment.payment_method} className="size-6" />
+                  <span className="truncate">{payment.payment_method.name}</span>
+                </span>
+              ) : (
+                '—'
+              )}
             </dd>
             <dt className="text-muted-foreground">
               {t('admin.orders.detail.payment_details.transaction_id')}
             </dt>
-            <dd className="font-mono text-xs break-all">{payment.response_code ?? '—'}</dd>
-            {payment.source_type === 'credit_card' && (
+            <dd className="flex min-w-0 items-center gap-1">
+              <span className="break-all font-mono text-xs">{payment.response_code ?? '—'}</span>
+              {payment.response_code && (
+                <CopyToClipboardButton
+                  value={payment.response_code}
+                  aria-label={t('admin.orders.detail.payment_details.copy_transaction_id')}
+                />
+              )}
+            </dd>
+            <dt className="text-muted-foreground">
+              {t('admin.orders.detail.payment_details.created')}
+            </dt>
+            <dd>
+              <RelativeTime iso={payment.created_at} />
+            </dd>
+            {card?.wallet_type && (
+              <>
+                <dt className="text-muted-foreground">
+                  {t('admin.orders.detail.payment_details.wallet')}
+                </dt>
+                <dd className="flex items-center gap-2">
+                  <PaymentIcon name={card.wallet_type} className="h-5" />
+                  {walletLabel(card.wallet_type)}
+                </dd>
+              </>
+            )}
+            {card && (
               <>
                 <CheckRow
                   label={t('admin.orders.detail.payment_details.address_check')}
@@ -169,6 +330,7 @@ export function PaymentDetailsDialog({
               </>
             )}
           </dl>
+
           <section className="flex flex-col gap-2">
             <h3 className="font-medium text-base">
               {t('admin.orders.detail.payment_details.captures')}
@@ -178,95 +340,120 @@ export function PaymentDetailsDialog({
                 {t('admin.orders.detail.payment_details.captures_empty')}
               </p>
             ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t('admin.orders.detail.payment_details.date')}</TableHead>
-                    <TableHead>{t('admin.orders.detail.payments_table.state')}</TableHead>
-                    <TableHead className="text-right">{t('admin.fields.amount.label')}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {captures.map((capture) => (
-                    <TableRow key={capture.id} data-testid="payment-capture-row">
-                      <TableCell>
-                        <RelativeTime iso={capture.created_at} />
-                      </TableCell>
-                      <TableCell>
-                        <SettlementStatusBadge status={capture.status} />
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        <Money amount={capture.amount} currency={currency} />
-                      </TableCell>
+              <div className="overflow-hidden rounded-card border border-card-edge bg-card">
+                <Table roundedTop>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{t('admin.orders.detail.payment_details.date')}</TableHead>
+                      <TableHead>{t('admin.orders.detail.payments_table.state')}</TableHead>
+                      <TableHead className="text-right">{t('admin.fields.amount.label')}</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {captures.map((capture) => (
+                      <TableRow key={capture.id} data-testid="payment-capture-row">
+                        <TableCell>
+                          <RelativeTime iso={capture.created_at} />
+                        </TableCell>
+                        <TableCell>
+                          <SettlementStatusBadge status={capture.status} />
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums">
+                          <Money amount={capture.amount} currency={currency} />
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
             )}
           </section>
+
           <section className="flex flex-col gap-2">
-            <h3 className="font-medium text-base">
-              {t('admin.orders.detail.payment_details.refunds')}
-            </h3>
+            <div className="flex min-h-8 items-center justify-between gap-2">
+              <h3 className="font-medium text-base">
+                {t('admin.orders.detail.payment_details.refunds')}
+              </h3>
+              {onRefund && (
+                <Button size="sm" variant="outline" onClick={onRefund}>
+                  <Undo2Icon data-icon="inline-start" />
+                  {t('admin.orders.detail.refund_form.open')}
+                </Button>
+              )}
+            </div>
             {refunds.length === 0 ? (
               <p className="text-muted-foreground text-base">
                 {t('admin.orders.detail.payment_details.refunds_empty')}
               </p>
             ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t('admin.orders.detail.payment_details.date')}</TableHead>
-                    <TableHead>{t('admin.orders.detail.payments_table.state')}</TableHead>
-                    <TableHead className="text-right">{t('admin.fields.amount.label')}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {refunds.map((refund) => (
-                    <TableRow key={refund.id} data-testid="payment-refund-row">
-                      <TableCell>
-                        <RelativeTime iso={refund.created_at} />
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex flex-col gap-1">
-                          <SettlementStatusBadge status={refund.status} />
-                          {refund.failure_reason && (
-                            <span className="text-muted-foreground text-xs">
-                              {t('admin.orders.detail.payment_details.failure_reason', {
-                                reason: refund.failure_reason,
-                              })}
-                            </span>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        <Money amount={refund.amount} currency={currency} />
-                      </TableCell>
+              <div className="overflow-hidden rounded-card border border-card-edge bg-card">
+                <Table roundedTop>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{t('admin.orders.detail.payment_details.date')}</TableHead>
+                      <TableHead>{t('admin.orders.detail.payments_table.state')}</TableHead>
+                      <TableHead className="text-right">{t('admin.fields.amount.label')}</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {refunds.map((refund) => (
+                      <TableRow key={refund.id} data-testid="payment-refund-row">
+                        <TableCell>
+                          <RelativeTime iso={refund.created_at} />
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex flex-col gap-1">
+                            <SettlementStatusBadge status={refund.status} />
+                            {refund.failure_reason && (
+                              <span className="text-muted-foreground text-xs">
+                                {t('admin.orders.detail.payment_details.failure_reason', {
+                                  reason: refund.failure_reason,
+                                })}
+                              </span>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums">
+                          <Money amount={refund.amount} currency={currency} />
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
             )}
           </section>
-        </DialogBody>
-        {payment.gateway_dashboard_payment_url && (
-          <DialogFooter>
-            <Button variant="outline" asChild>
-              <a
-                href={payment.gateway_dashboard_payment_url}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <ExternalLinkIcon data-icon="inline-start" />
-                {t('admin.orders.detail.payments_table.view_at_gateway', {
-                  gateway: payment.payment_method?.name,
+
+          <RecordMetadataSection metadata={metadata} />
+        </div>
+        {(gatewayUrl || canCapture || canVoid) && (
+          <SheetFooter>
+            {gatewayUrl && (
+              <Button variant="outline" className="sm:mr-auto" asChild>
+                <a href={gatewayUrl} target="_blank" rel="noopener noreferrer">
+                  <ExternalLinkIcon data-icon="inline-start" />
+                  {t('admin.orders.detail.payments_table.view_at_gateway', { gateway })}
+                </a>
+              </Button>
+            )}
+            {canVoid && (
+              <Button variant="destructive" onClick={onVoid}>
+                <XCircleIcon data-icon="inline-start" />
+                {t('admin.pages.orders.detail.actions.void')}
+              </Button>
+            )}
+            {canCapture && (
+              <Button onClick={onCapture}>
+                <CreditCardIcon data-icon="inline-start" />
+                {t('admin.orders.detail.payment_details.capture_amount', {
+                  amount: formatAmount(payment.amount, currency, moneyLocale),
                 })}
-              </a>
-            </Button>
-          </DialogFooter>
+              </Button>
+            )}
+          </SheetFooter>
         )}
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
   )
 }
 

@@ -1,3 +1,4 @@
+import type { Refund, RefundCreateParams } from '@spree/admin-sdk'
 import {
   adminClient,
   useResourceKey,
@@ -86,6 +87,23 @@ export function useDeleteOrder() {
     onSuccess: (_data, orderId) => {
       queryClient.removeQueries({ queryKey: buildKey('orders', orderId) })
     },
+  })
+}
+
+/**
+ * Refunds part or all of a captured payment, without a return. On an order
+ * from a split checkout the payment belongs to the group, so the group's
+ * payments are read again too.
+ */
+export function useRefundPayment(orderId: string, orderGroupId?: string | null) {
+  return useResourceMutation<Refund, Error, RefundCreateParams>({
+    mutationFn: (params) => adminClient.orders.refunds.create(orderId, params),
+    invalidate: [
+      orderQueryKey(orderId),
+      ...(orderGroupId ? [['order-groups', orderGroupId] as QueryKey] : []),
+    ],
+    successMessage: i18n.t('admin.orders.detail.refund_form.created'),
+    errorMessage: i18n.t('admin.orders.detail.refund_form.failed'),
   })
 }
 

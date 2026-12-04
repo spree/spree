@@ -670,6 +670,12 @@
         "required_field_hint": "必填",
         "values_invalid": "保存前请修正以下自定义字段：{{fields}}",
         "definitions_check_failed": "无法检查自定义字段。请重新保存。"
+      },
+      "reason_field": {
+        "placeholder": "选择或输入原因",
+        "search_placeholder": "搜索或输入新原因",
+        "empty": "还没有原因。输入一个即可添加。",
+        "create_option": "添加“{{name}}”"
       }
     },
     "custom_field_definitions": {
@@ -3550,7 +3556,6 @@
         },
         "payments_table": {
           "method": "方式",
-          "number": "编号",
           "state": "状态",
           "this_order": "本订单",
           "shared_help": "该购物车横跨多个卖家，只支付了一次。本订单占其中一部分。",
@@ -3560,7 +3565,10 @@
           "failed_card_checks": "银行卡验证未通过",
           "card_checks_unavailable": "银行卡校验不可用",
           "capture_requested": "已请求扣款",
-          "void_requested": "已请求作废"
+          "void_requested": "已请求作废",
+          "card": "银行卡",
+          "store_credit": "商店余额",
+          "open": "打开付款 {{number}}"
         },
         "priced_by": "定价来自 {{name}}",
         "purchase_order": {
@@ -3614,7 +3622,7 @@
         },
         "payment_details": {
           "title": "付款 {{number}}",
-          "description": "发卡机构的验证结果，以及每一笔资金扣款。",
+          "description": "付款方式、支付服务商的反馈，以及每次扣款和退款。",
           "transaction_id": "交易 ID",
           "address_check": "地址验证",
           "security_code_check": "安全码验证",
@@ -3635,7 +3643,14 @@
             "completed": "已完成",
             "failed": "失败"
           },
-          "failure_reason": "原因：{{reason}}"
+          "failure_reason": "原因：{{reason}}",
+          "capture_amount": "扣款 {{amount}}",
+          "card_expires": "有效期至 {{date}}",
+          "refused_by": "被 {{gateway}} 拒绝",
+          "refused": "被支付服务商拒绝",
+          "copy_transaction_id": "复制交易 ID",
+          "created": "创建时间",
+          "wallet": "钱包"
         },
         "customer_edit": {
           "title": "编辑客户",
@@ -3662,6 +3677,19 @@
             "expires": "到期",
             "recipient": "收件人"
           }
+        },
+        "refund_form": {
+          "open": "退款",
+          "title": "退款支付 {{number}}",
+          "description": "款项将按客户的付款方式退回。此操作无法撤销。",
+          "amount_help": "最多可退款 {{amount}}。",
+          "amount_positive": "请输入大于零的金额。",
+          "amount_too_large": "最多只能退款 {{amount}}。",
+          "submit": "退款",
+          "submit_amount": "退款 {{amount}}",
+          "submitting": "正在退款…",
+          "created": "已退款",
+          "failed": "无法完成退款。"
         }
       },
       "edit": {

@@ -1,4 +1,13 @@
+import { Subject, usePermissions } from '@spree/dashboard-core'
 import {
+  Combobox,
+  ComboboxButtonTrigger,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxItem,
+  ComboboxList,
+  ComboboxSearch,
+  ComboboxTriggerPlaceholder,
   Field,
   FieldLabel,
   Select,
@@ -7,8 +16,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@spree/dashboard-ui'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { type ReasonKind, useReasons } from '../../hooks/use-reasons'
+import { type ReasonKind, useCreateReason, useReasons } from '../../hooks/use-reasons'
+
+const SUBJECTS: Record<ReasonKind, string> = {
+  'return-reasons': Subject.ReturnReason,
+  'claim-reasons': Subject.ClaimReason,
+  'refund-reasons': Subject.RefundReason,
+  'order-cancellation-reasons': Subject.OrderCancellationReason,
+  'tax-exemption-reasons': Subject.TaxExemptionReason,
+}
+
+type ReasonOption = { id: string; name: string; isNew?: boolean }
 
 /**
  * Reason dropdown, shared by every surface that records why something
@@ -21,6 +41,9 @@ import { type ReasonKind, useReasons } from '../../hooks/use-reasons'
  * empty, which suits a form that has other fields to fall back on. Passing one
  * keeps the field visible with an explicit "none" choice at the top, for a
  * surface where the reason is the point and its absence has to be sayable.
+ *
+ * `creatable` turns it into a search where staff may type any reason: one the
+ * list does not have yet is added to it, for those allowed to add reasons.
  */
 export function ReasonField({
   kind,
@@ -28,19 +51,34 @@ export function ReasonField({
   onChange,
   label,
   emptyOptionLabel,
+  creatable = false,
 }: {
   kind: ReasonKind
   value: string
   onChange: (value: string) => void
   label?: string
   emptyOptionLabel?: string
+  creatable?: boolean
 }) {
   const { t } = useTranslation()
   const { data } = useReasons(kind)
+  const { permissions } = usePermissions()
+  const canCreate = creatable && permissions.can('create', SUBJECTS[kind])
 
   // Filtered in memory rather than through the query so this shares the
   // settings page's cache entry — the lists are a handful of rows.
   const reasons = (data?.data ?? []).filter((reason) => reason.active)
+  if (canCreate) {
+    return (
+      <CreatableReasonField
+        kind={kind}
+        reasons={reasons}
+        value={value}
+        onChange={onChange}
+        label={label}
+      />
+    )
+  }
   if (reasons.length === 0 && emptyOptionLabel === undefined) return null
 
   // Base UI's <Select> needs `items` to resolve the trigger label; without it
@@ -70,6 +108,82 @@ export function ReasonField({
           ))}
         </SelectContent>
       </Select>
+    </Field>
+  )
+}
+
+function CreatableReasonField({
+  kind,
+  reasons,
+  value,
+  onChange,
+  label,
+}: {
+  kind: ReasonKind
+  reasons: ReasonOption[]
+  value: string
+  onChange: (value: string) => void
+  label?: string
+}) {
+  const { t } = useTranslation()
+  const [typed, setTyped] = useState('')
+  const createReason = useCreateReason(kind)
+
+  const name = typed.trim()
+  const known = reasons.some((reason) => reason.name.toLowerCase() === name.toLowerCase())
+  const items: ReasonOption[] =
+    name && !known ? [...reasons, { id: '', name, isNew: true }] : reasons
+  const selected = reasons.find((reason) => reason.id === value) ?? null
+
+  async function choose(option: ReasonOption | null) {
+    if (!option?.isNew) {
+      onChange(option?.id ?? '')
+      return
+    }
+    const created = await createReason.mutateAsync({ name: option.name, active: true })
+    onChange(created.id)
+  }
+
+  return (
+    <Field>
+      <FieldLabel htmlFor={`reason-${kind}`}>
+        {label ?? t('admin.pages.orders.detail.returns.reason')}
+      </FieldLabel>
+      <Combobox
+        items={items}
+        value={selected}
+        onValueChange={(option: ReasonOption | null) => void choose(option)}
+        onInputValueChange={(input: string) => setTyped(input)}
+        itemToStringLabel={(option: ReasonOption | null) => option?.name ?? ''}
+        itemToStringValue={(option: ReasonOption | null) => option?.id || option?.name || ''}
+        isItemEqualToValue={(a: ReasonOption, b: ReasonOption) =>
+          a.id === b.id && a.name === b.name
+        }
+        disabled={createReason.isPending}
+      >
+        <ComboboxButtonTrigger id={`reason-${kind}`}>
+          {selected ? (
+            <span className="truncate">{selected.name}</span>
+          ) : (
+            <ComboboxTriggerPlaceholder>
+              {t('admin.components.reason_field.placeholder')}
+            </ComboboxTriggerPlaceholder>
+          )}
+        </ComboboxButtonTrigger>
+        <ComboboxContent>
+          <ComboboxSearch placeholder={t('admin.components.reason_field.search_placeholder')} />
+          <ComboboxEmpty>{t('admin.components.reason_field.empty')}</ComboboxEmpty>
+          <ComboboxList>
+            {(option: ReasonOption) => (
+              <ComboboxItem key={option.id || `new:${option.name}`} value={option}>
+                {option.isNew
+                  ? t('admin.components.reason_field.create_option', { name: option.name })
+                  : option.name}
+              </ComboboxItem>
+            )}
+          </ComboboxList>
+        </ComboboxContent>
+      </Combobox>
     </Field>
   )
 }

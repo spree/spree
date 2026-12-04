@@ -672,6 +672,12 @@
         "required_field_hint": "Bắt buộc",
         "values_invalid": "Sửa các trường tùy chỉnh này trước khi lưu: {{fields}}",
         "definitions_check_failed": "Không thể kiểm tra các trường tùy chỉnh. Hãy thử lưu lại."
+      },
+      "reason_field": {
+        "placeholder": "Chọn hoặc nhập lý do",
+        "search_placeholder": "Tìm hoặc nhập lý do mới",
+        "empty": "Chưa có lý do nào. Nhập một lý do để thêm.",
+        "create_option": "Thêm \"{{name}}\""
       }
     },
     "custom_field_definitions": {
@@ -3558,7 +3564,6 @@
         },
         "payments_table": {
           "method": "Phương pháp",
-          "number": "Số",
           "state": "Tiểu bang",
           "this_order": "Lệnh này",
           "shared_help": "Được trả tiền một lần cho một giỏ hàng gồm nhiều người bán. Lệnh này có một phần của nó.",
@@ -3568,7 +3573,10 @@
           "failed_card_checks": "Kiểm tra thẻ không thành công",
           "card_checks_unavailable": "Không thể kiểm tra thẻ",
           "capture_requested": "Đã yêu cầu thu tiền",
-          "void_requested": "Đã yêu cầu hủy"
+          "void_requested": "Đã yêu cầu hủy",
+          "card": "Thẻ",
+          "store_credit": "Tín dụng cửa hàng",
+          "open": "Mở khoản thanh toán {{number}}"
         },
         "priced_by": "Được định giá bởi {{name}}",
         "purchase_order": {
@@ -3622,7 +3630,7 @@
         },
         "payment_details": {
           "title": "Thanh toán {{number}}",
-          "description": "Người phát hành thẻ đã báo cáo những gì và mỗi lần thu được tiền.",
+          "description": "Thanh toán bằng gì, nhà cung cấp báo cáo gì, cùng từng lần thu tiền và hoàn tiền.",
           "transaction_id": "ID giao dịch",
           "address_check": "Kiểm tra địa chỉ",
           "security_code_check": "Kiểm tra mã bảo mật",
@@ -3643,7 +3651,14 @@
             "completed": "Hoàn tất",
             "failed": "Thất bại"
           },
-          "failure_reason": "Lý do: {{reason}}"
+          "failure_reason": "Lý do: {{reason}}",
+          "capture_amount": "Thu {{amount}}",
+          "card_expires": "Hết hạn {{date}}",
+          "refused_by": "Bị {{gateway}} từ chối",
+          "refused": "Bị nhà cung cấp thanh toán từ chối",
+          "copy_transaction_id": "Sao chép mã giao dịch",
+          "created": "Đã tạo",
+          "wallet": "Ví"
         },
         "customer_edit": {
           "title": "Chỉnh sửa khách hàng",
@@ -3670,6 +3685,19 @@
             "expires": "Hết hạn",
             "recipient": "Người nhận"
           }
+        },
+        "refund_form": {
+          "open": "Hoàn tiền",
+          "title": "Hoàn tiền khoản thanh toán {{number}}",
+          "description": "Tiền được hoàn lại theo cách khách hàng đã thanh toán. Thao tác này không thể hoàn tác.",
+          "amount_help": "Có thể hoàn tối đa {{amount}}.",
+          "amount_positive": "Nhập số tiền lớn hơn 0.",
+          "amount_too_large": "Chỉ có thể hoàn tối đa {{amount}}.",
+          "submit": "Hoàn tiền",
+          "submit_amount": "Hoàn {{amount}}",
+          "submitting": "Đang hoàn tiền…",
+          "created": "Đã hoàn tiền",
+          "failed": "Không thể hoàn tiền."
         }
       },
       "edit": {
