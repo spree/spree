@@ -97,6 +97,26 @@ RSpec.describe Spree::Payments::Process do
     end
   end
 
+  describe 'recording why a charge failed' do
+    it 'reads a kind core does not know as a decline' do
+      response = double(success?: false, failure_kind: :fraud, outcome_unknown?: false, message: 'No', params: {})
+      allow(gateway).to receive(:purchase).and_return(response)
+
+      expect(described_class.call(payment: payment)).to be_failure
+      expect(payment.reload).to be_failed
+      expect(payment.failure_kind).to eq('declined')
+    end
+
+    it 'records no kind while the outcome is unknown' do
+      allow(gateway).to receive(:purchase).and_raise(Spree::Core::AmbiguousGatewayError, 'No answer')
+
+      described_class.call(payment: payment)
+
+      expect(payment).to have_attributes(processing?: true, failure_kind: nil)
+      expect(payment.reload.failure_kind).to be_nil
+    end
+  end
+
   describe 'preconditions' do
     it 'is a no-op for a payment already in flight' do
       payment.update_column(:status, 'processing')

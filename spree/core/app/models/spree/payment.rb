@@ -92,6 +92,12 @@ module Spree
     after_initialize :build_source
 
     validates :amount, numericality: true
+    # Set when the merchant charges a saved source with no buyer present, such
+    # as a subscription renewal; sent to the gateway as the +initiator+ option.
+    validates :initiator, inclusion: { in: %w[merchant] }, allow_nil: true
+    validate :initiator_supported_by_payment_method,
+             if: -> { initiator.present? && (will_save_change_to_initiator? || will_save_change_to_payment_method_id?) }
+    validates :failure_kind, inclusion: { in: Spree::PaymentResponse::FAILURE_KINDS.map(&:to_s) }, allow_nil: true
     validate :amount_must_be_less_than_or_equal_to_max_amount, if: -> { new_record? || amount_changed? }
 
     delegate :store_credit?, to: :payment_method, allow_nil: true
@@ -552,6 +558,7 @@ module Spree
         amount: uncaptured_amount,
         payment_method: payment_method,
         source: source,
+        initiator: initiator,
         status: 'pending',
         capture_on_dispatch: true
       )
@@ -725,6 +732,12 @@ module Spree
     # wrote: only the `{ 'message' => }` entries Spree records are read.
     def gateway_error_messages_in(entries)
       Array.wrap(entries).filter_map { |entry| entry['message'] if entry.is_a?(Hash) }
+    end
+
+    def initiator_supported_by_payment_method
+      return if payment_method.nil? || payment_method.unattended_payments_supported?
+
+      errors.add(:initiator, :unattended_payments_unsupported, message: I18n.t('spree.payment_method_cannot_charge_unattended'))
     end
 
     # Session-created payments never pass through the gateway response path

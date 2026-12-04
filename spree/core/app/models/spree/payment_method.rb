@@ -136,9 +136,32 @@ module Spree
       nil
     end
 
+    # Whether this method can charge a saved payment source with no buyer
+    # present, as staff do from the admin and subscription renewals need. A
+    # method that needs a source and answers false is not offered a saved one.
+    # A gateway that answers true promises that:
+    #
+    # - #authorize and #purchase charge a saved source without a session, and
+    #   map the +initiator: :merchant+ gateway option to the provider's flag
+    #   for a merchant-initiated charge;
+    # - #create_payment_session accepts +save_for_unattended_payments: true+
+    #   and saves the buyer's source so it can be charged that way;
+    # - a failed charge answers a {Spree::PaymentResponse#failure_kind}.
+    #
+    # @return [Boolean]
+    def unattended_payments_supported?
+      false
+    end
+
     # Creates a payment session via the provider.
     # Override in gateway subclasses to implement provider-specific session creation.
-    def create_payment_session(order:, amount: nil, external_data: {})
+    #
+    # Core passes +save_for_unattended_payments: true+ only to a method that
+    # answers {#unattended_payments_supported?}, when the source the buyer pays
+    # with will be charged again with no buyer present. The gateway then saves
+    # the source, without letting the buyer opt out, under the provider's
+    # model for such charges. Other gateways never receive the keyword.
+    def create_payment_session(order:, amount: nil, external_data: {}, save_for_unattended_payments: false)
       raise ::NotImplementedError, 'You must implement create_payment_session method for this gateway.'
     end
 
@@ -205,7 +228,9 @@ module Spree
     #     payment_session: <Spree::PaymentSession>,
     #     metadata: {} }
     #   +:refused+ fails the session's uncaptured payment when the session's
-    #   +refused_payment?+ agrees: a refusal that came after settlement.
+    #   +refused_payment?+ agrees: a refusal that came after settlement. Its
+    #   metadata may name a Spree::PaymentResponse failure kind under
+    #   'failure_kind'; the payment records +declined+ otherwise.
     #   or the outcome of a capture, void or refund the gateway answered
     #   +requested?+ for, naming its record by the reference
     #   {#modification_record} finds it with:
@@ -315,15 +340,6 @@ module Spree
 
     def source_required?
       true
-    end
-
-    # Whether +authorize+ and +purchase+ can charge a saved source with no
-    # buyer present, as staff do from the admin. A method that needs a source
-    # and answers false is not offered a saved one.
-    #
-    # @return [Boolean]
-    def unattended_payments_supported?
-      false
     end
 
     def session_required?

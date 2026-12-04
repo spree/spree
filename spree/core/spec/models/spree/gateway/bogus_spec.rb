@@ -15,6 +15,46 @@ module Spree
       expect(bogus.can_capture?(build(:payment))).to be(true)
     end
 
+    it 'can charge a saved source with no buyer present' do
+      expect(bogus.unattended_payments_supported?).to be(true)
+    end
+
+    describe '#create_payment_session' do
+      let(:order) { create(:order_with_line_items, store: bogus.store) }
+
+      it 'records a request to save the source for unattended payments' do
+        session = bogus.create_payment_session(order: order, save_for_unattended_payments: true)
+
+        expect(session.external_data['save_for_unattended_payments']).to be(true)
+        expect(bogus.create_payment_session(order: order).external_data).not_to have_key('save_for_unattended_payments')
+      end
+
+      it 'refuses to save a source for a guest' do
+        order.update_columns(customer_id: nil)
+
+        expect { bogus.create_payment_session(order: order, save_for_unattended_payments: true) }.
+          to raise_error(Spree::Core::GatewayError)
+      end
+    end
+
+    describe 'failure kinds' do
+      Spree::Gateway::Bogus::FAILURE_KIND_CARDS.each do |kind, number|
+        it "fails a card numbered #{number} as #{kind}" do
+          response = bogus.purchase(1000, build(:credit_card, number: number), {})
+
+          expect(response).not_to be_success
+          expect(response.failure_kind).to eq(kind)
+        end
+
+        it "fails a saved card whose profile is #{number} as #{kind}, even with a valid customer profile" do
+          card = create(:credit_card, payment_method: bogus, gateway_customer_profile_id: 'BGS-123', gateway_payment_profile_id: number)
+          card = Spree::CreditCard.find(card.id)
+
+          expect(bogus.authorize(1000, card, {}).failure_kind).to eq(kind)
+        end
+      end
+    end
+
     describe 'requested mode' do
       it 'answers at once with the preference off' do
         expect(bogus.capture(1000, 'BGS-123', {})).not_to be_requested

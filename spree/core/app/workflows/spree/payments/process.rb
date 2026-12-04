@@ -98,6 +98,9 @@ module Spree
       def process_at_gateway
         verb = action || (payment.payment_method&.capture_at_checkout? ? :purchase : :authorize)
 
+        # A charge that never reached an answer, such as a dropped connection,
+        # counts as a decline: trying again may work.
+        payment.failure_kind = 'declined'
         response = @response = payment.protect_from_connection_error do
           instrument_gateway_call(verb, payment.payment_method) do
             payment.payment_method.public_send(
@@ -106,6 +109,7 @@ module Spree
           end
         end
 
+        payment.failure_kind = failure_kind_for(response)
         return record_requested_capture(response) if verb == :purchase && response.success? && response.requested?
 
         payment.handle_response(response, verb == :purchase ? :complete : :pend)
@@ -117,6 +121,8 @@ module Spree
       rescue Spree::Core::GatewayError => error
         # An unknown outcome leaves the payment claimed.
         fail_refused_payment(payment, error)
+        # A claimed payment has not failed, so it has no failure kind.
+        payment.restore_attributes(%i[failure_kind]) unless payment.failed?
         record_gateway_refusal(payment, error, @response)
         failure(payment, error.message)
       end
@@ -140,6 +146,11 @@ module Spree
           payment.update!(status: 'requested')
         end
         payment.publish_event('payment.capture_requested') if recorded
+      end
+
+      # A response that is not a Spree::PaymentResponse has no kind of its own.
+      def failure_kind_for(response)
+        Spree::PaymentResponse.normalize_failure_kind(response.try(:failure_kind)).to_s unless response.success?
       end
     end
   end

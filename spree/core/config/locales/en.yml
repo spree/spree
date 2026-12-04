@@ -1306,6 +1306,7 @@ en:
     payment: Payment
     payment_method: Payment Method
     payment_method_cannot_charge_saved_source: This payment method cannot charge a saved card. The customer pays with it at checkout.
+    payment_method_cannot_charge_unattended: This payment method cannot charge a saved source with no buyer present.
     payment_method_not_supported: That payment method is unsupported. Please choose another one.
     payment_method_rule_types:
       channel_rule:
