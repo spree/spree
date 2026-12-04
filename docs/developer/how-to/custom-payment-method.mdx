@@ -501,7 +501,7 @@ For every gateway action (authorize, purchase, capture, void, credit), Spree pas
 | `discount`         | The promotional discount applied to the order                                                |
 | `billing_address`  | A hash containing billing address information                                                |
 | `shipping_address` | A hash containing shipping address information                                                |
-| `initiator`        | `:merchant` when the merchant charges a saved source with no buyer present; `nil` when the buyer is paying |
+| `initiator`        | `:merchant` when the merchant charges a saved source with no buyer present; absent when the buyer is paying |
 
 ## Related Documentation
 
