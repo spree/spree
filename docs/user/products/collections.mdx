@@ -5,7 +5,7 @@ description: "Learn how to group products by hand or by rule in Spree Commerce."
 
 A collection is a group of products shown together, such as a bestsellers shelf, a summer edit or a gift guide. Collections are a flat list rather than a tree, so a collection has no parent and no children.
 
-A collection is filled in one of two ways. A **manual** collection holds the products you pick yourself. An **automatic** collection fills itself from rules you set, such as every product carrying a certain tag, and keeps itself up to date as your catalog changes. A collection also sets the order its products appear in, which can be a manual order you drag into place or an automatic one such as best selling or price.
+A collection is filled in one of two ways. A **manual** collection holds the products you pick yourself. An **automatic** collection fills itself from rules you set, such as every product carrying a certain tag, and keeps itself up to date as your catalog changes. An automatic collection can also hold products you pick by hand alongside the ones its rules find. A collection also sets the order its products appear in, which can be a manual order you drag into place or an automatic one such as best selling or price.
 
 Collections and [<u>categories</u>](/user/products/categories) are easy to confuse, and they do different jobs. Categories are the browsing tree customers navigate, filled by hand. Collections are the groups you assemble to sell, which can cut straight across that tree and can fill themselves. A product keeps its categories whatever collections it joins, and deleting a collection leaves its products in your catalog.
 
@@ -22,7 +22,7 @@ The list shows one row per collection.
 | Column | What it means |
 |---|---|
 | **Name** | The collection's name, with the slug it uses in its web address beneath. |
-| **Kind** | **Manual** if you pick the products, **Automatic** if rules pick them. |
+| **Kind** | **Manual** if you pick the products, **Automatic** if the collection has rules. |
 | **Sorting** | The order the collection's products appear in. |
 | **Products** | How many products are in the collection right now. |
 
@@ -30,12 +30,12 @@ Use the **Kind** filter to see only manual or only automatic collections. Click 
 
 ## How to Create a Manual Collection
 
-![The New collection form, with its name, description, default sorting and the rules switch](/docs/images/user/products/collections/2-new-collection-form.png)
+![The New collection form, with its name, description, default sorting and the Membership card](/docs/images/user/products/collections/2-new-collection-form.png)
 
 A manual collection suits a group you want to choose yourself, such as a featured shelf or a gift guide.
 
 1. Click **New collection** and enter a **Name**. **Save** is disabled until you do.
-2. Leave **Set members automatically from rules** switched off.
+2. Leave the **Membership** card without rules.
 3. Set **Default sorting** to the order the products should appear in, which can be manual, best selling, newest, price or name. A new collection starts on **Manual**.
 4. Click **Save**.
 5. In the **Products** card, click **Add products**, search your catalog, tick what you want, and click **Add**.
@@ -51,36 +51,69 @@ With **Default sorting** set to **Manual**, drag the products in the card to set
 
 An automatic collection is worth setting up for any group you would otherwise keep up to date by hand.
 
-Click **New collection**, enter a **Name**, and turn on **Set members automatically from rules**. The **Membership** card then holds one rule, built from three parts:
+Click **New collection**, enter a **Name**, and click **Add rule** in the **Membership** card. A collection with at least one rule is automatic. Each rule is a row of up to three parts:
 
 | Part | What it does |
 |---|---|
 | **Rule** | What the rule looks at. |
-| **Condition** | How it compares, such as **is equal to** or **is not equal to**. |
-| **Value** | What it compares against. Every rule needs one before the collection will save. |
+| **Condition** | How it compares, such as **is equal to** or **is not equal to**. The conditions on offer depend on the rule. |
+| **Value** | What it compares against. Every rule that has a value box needs one before the collection will save. |
 
-Three kinds of rule are available:
+These rules are available:
 
-- **Tag** - Matches the tags on a product. The value is the tag, written exactly as it is on your products. Whole tags only, so `cord` does not match a product tagged `cordless`.
-- **On sale** - Matches whether a product is on sale. Use **is equal to** with `true` to gather what is on sale, or **is not equal to** with `true` for everything else.
-- **Available on** - Matches products that became available within a number of days, so a value of `30` gathers what arrived in the last month. This is how a New Arrivals collection keeps itself current.
+| Rule | Conditions | Value |
+|---|---|---|
+| **Tag** | **is equal to**, **is not equal to**, **contains**, **does not contain** | One or more tags |
+| **Recently published** | None | A number of days |
+| **On sale** | None: an **On sale** switch instead | None |
+| **Category** | **is equal to**, **is not equal to** | A category |
+| **Product type** | **is equal to**, **is not equal to** | A product type |
+| **Price** | **is greater than**, **is less than** | An amount |
+| **In stock** | **is equal to**, **is not equal to** | None |
+| **Title** | **is equal to**, **is not equal to**, **contains**, **does not contain**, **starts with**, **ends with** | Text |
+| **Seller** | **is equal to**, **is not equal to** | A seller |
+| **Custom field** | Depends on the field's type | A custom field and a value |
 
-Click **Add rule** for a second rule, and **Remove rule** to take one away. Then click **Save**, and the **Products** card lists every product matching the rules.
+What each rule matches:
 
-### Matching All Conditions or Any Condition
+- **Tag** - Products carrying the tags you pick. With several tags, **is equal to** takes products carrying all of them and **contains** takes products carrying any of them. **is not equal to** and **does not contain** leave out products carrying them. Tags match whole, so `cord` does not match a product tagged `cordless`.
+- **Recently published** - Products added or made available within the number of days you enter. A new rule starts at `30`, which gathers what arrived in the last month. This is how a New Arrivals collection keeps itself current.
+- **On sale** - With **On sale** switched on, products discounted below their compare-at price. Switched off, the products that are not. A **Currency** setting under the rule picks the currency whose prices it reads, which starts on your store's default currency.
+- **Category** - Products in the category you pick. Tick **Include subcategories** to take the products filed in its subcategories too.
+- **Product type** - Products of the product type you pick.
+- **Price** - Products with a variant priced above or below the amount you enter, such as `50.00`. It reads the regular price, not prices from price lists. Like **On sale**, it has a **Currency** setting.
+- **In stock** - Products with a variant that can be sold now: in stock, available on backorder, or not tracked. **is not equal to** takes the products that cannot be sold now.
+- **Title** - Products whose name, in your store's default language, matches the text you enter. Capital letters are ignored.
+- **Seller** - Products a seller lists, in a marketplace.
+- **Custom field** - Products whose custom field matches the value you enter. Only product fields with **Use in collection rules** switched on can be picked; see [<u>Custom Product Fields</u>](/user/products/custom-product-fields#display-settings). The conditions follow the field's type:
+  - Short text and long text fields: **is equal to**, **is not equal to**, **contains**, **does not contain**, **starts with** and **ends with**.
+  - Number fields: **is equal to**, **is not equal to**, **is greater than** and **is less than**.
+  - Boolean fields: **is equal to** and **is not equal to**, with **Yes** or **No** as the value.
 
-With two or more rules, **Products must match** decides how they combine.
+Click **Add rule** for another rule, and the bin button beside a rule (**Remove rule**) to take one away. Then click **Save**, and the **Products** card lists every product matching the rules.
 
-- **all conditions** keeps only products passing every rule, so the collection narrows with each rule you add.
-- **any condition** takes products passing at least one rule, so it widens.
+### Matching All Rules or Any Rule
 
-A `compact` tag rule and a `fan` tag rule gave one product on **all conditions** and six on **any condition**. Change the setting and save, and the product list updates straight away.
+With two or more rules, a setting above them decides how they combine.
+
+- **All rules must match** keeps only products passing every rule, so the collection narrows with each rule you add.
+- **Any rule may match** takes products passing at least one rule, so it widens.
+
+A `compact` tag rule and a `fan` tag rule gave one product on **All rules must match** and six on **Any rule may match**. Change the setting and save, and the product list updates straight away.
 
 ## How to Add a Product to an Automatic Collection
 
-Products are not added to an automatic collection directly. Give the product what the rules look for instead: for a tag collection, open the product, type the tag into its **Tags** box, and click **Save product**.
+Give the product what the rules look for: for a tag collection, open the product, type the tag into its **Tags** box, and click **Save product**.
+
+You can also click **Add products** in the collection's **Products** card and pick products by hand. They stay in the collection alongside the ones the rules find.
 
 <Note>Changing a collection's own rules updates its products as soon as you save. Changing a product updates the collections it belongs to a short while later, so reload a collection you already have open to see the new count.</Note>
+
+## How to Keep a Product Out of an Automatic Collection
+
+Products the rules match cannot be removed in the **Products** card. Click **Exclude** on the product's row instead, and confirm. The product leaves the collection straight away and stays out, even when the rules match it again.
+
+Excluded products are listed in the **Excluded products** card. Click **Remove exclusion** to let a product back in. It rejoins the collection if the rules still match it. Changes in this card apply straight away, without saving the collection.
 
 ## How to Delete a Collection
 
@@ -92,5 +125,6 @@ The products that were in it are untouched apart from no longer belonging to it,
 
 - [<u>Categories</u>](/user/products/categories) - The browsing tree customers navigate
 - [<u>Adding Products</u>](/user/products/adding-products) - Where you add the tags automatic collections look for
+- [<u>Custom Product Fields</u>](/user/products/custom-product-fields) - Fields an automatic collection can pick products by
 - [<u>Products</u>](/user/products/products) - Adding many products to a collection at once
 - [<u>Media</u>](/user/products/media) - The images a collection shows

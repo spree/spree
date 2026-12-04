@@ -553,9 +553,9 @@ GET /api/v3/admin/products?q[cf_properties_weight_gteq]=3.5
 | `short_text`, `long_text` | `i_cont`, `cont`, `eq`, `not_eq`, `start`, `end`, `present`, `blank` |
 | `number` | `eq`, `gt`, `gteq`, `lt`, `lteq`, `present`, `blank` |
 | `date`, `date_time` | `eq`, `gt`, `gteq`, `lt`, `lteq`, `present`, `blank` |
-| `choice` | `eq`, `not_eq`, `in`, `present`, `blank` |
+| `choice` | `eq`, `not_eq`, `in`, `not_in`, `present`, `blank` |
 
-A `choice` field that allows several values matches when any of its values does.
+A `choice` field that allows several values matches when any of its values does. `not_in` matches only products that have a value for the field.
 
 Use `i_cont` for case-insensitive matching. A comparison that doesn't suit the field's type is ignored rather than rejected, so a stale filter in a saved view can't break a page.
 
