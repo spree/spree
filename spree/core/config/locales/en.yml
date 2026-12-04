@@ -1161,7 +1161,7 @@ en:
       errors:
         already_issued: This order already has this document. Issue a credit note to correct it.
         amount_invalid: The amount must be more than zero and no more than what the order's credit notes have not yet given back.
-        business_entity_incomplete: '%{name} needs %{details} before it can issue this document. Add them in Settings → Business entities.'
+        business_entity_incomplete: "%{name} needs %{details} before it can issue this document. Add them in Settings → Business entities."
         kind_invalid: The document must be an invoice, a receipt or a credit note.
         no_business_entity: Add your company's details in Settings → Business entities before issuing invoices.
         no_consumer_document: This business entity gives consumers no document. Choose one to issue it anyway.
