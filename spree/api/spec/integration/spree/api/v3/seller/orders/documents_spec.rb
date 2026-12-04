@@ -130,6 +130,7 @@ RSpec.describe 'Seller Order Documents API', type: :request, swagger_doc: 'api-r
       produces 'application/octet-stream'
       security [bearer_auth: []]
       description "Streams the file. This is the document's `download_url`."
+      seller_sdk_example 'order-documents/download'
 
       parameter name: 'X-Spree-Seller-Id', in: :header, type: :string, required: true
 
