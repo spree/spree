@@ -249,6 +249,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::InvoicesController, 'external id a
 
   before { request.headers.merge!(headers) }
 
+  let!(:entity) { create(:business_entity, store: store) }
   let(:order) { create(:completed_order_with_totals, store: store) }
   let(:pdf) do
     ActiveStorage::Blob.create_and_upload!(

@@ -115,6 +115,10 @@
       "remove_tax_number": "Usuń numer podatkowy",
       "search_placeholder": "Szukaj według nazwy…"
     },
+    "business_entity_notice": {
+      "text": "Do wystawiania faktur potrzebne są najpierw dane Twojej firmy.",
+      "link": "Dodaj je w: Podmioty gospodarcze"
+    },
     "catalogs": {
       "actions": {
         "activate": "Aktywuj",
@@ -3932,6 +3936,11 @@
             "no_location": "Nie masz jeszcze własnej lokalizacji magazynowej — utwórz ją w ustawieniach, aby dodać adres.",
             "saved": "Adres wysyłki zapisany",
             "title": "Dodaj adres wysyłki"
+          },
+          "setup_business_entity": {
+            "title": "Dodaj dane firmy",
+            "description": "Nazwa prawna, adres i numer podatkowy Twojej firmy, drukowane na każdej fakturze i paragonie. Spree nie wystawi żadnego dokumentu, dopóki ich nie dodasz.",
+            "cta": "Dodaj dane firmy"
           },
           "setup_payment_method": {
             "cta": "Skonfiguruj płatności",

@@ -7,6 +7,7 @@ RSpec.describe 'Admin Order Invoices API', type: :request, swagger_doc: 'api-ref
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
   let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+  let!(:entity) { create(:business_entity, store: store) }
   let(:order) { create(:completed_order_with_totals, store: store) }
   let(:order_id) { order.prefixed_id }
   let(:pdf) do

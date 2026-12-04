@@ -17,7 +17,8 @@ module Spree
                            description: 'The legal name printed on invoices.'
             body.attribute :registration_number, :string, nullable: true, example: 'HRB 123456'
             body.attribute :default, :boolean,
-                           description: 'The entity of every market that names none. Setting true demotes the previous default.'
+                           description: "The entity of every market that names none. A store's first entity is its default; " \
+                                        'setting true on another demotes the previous one.'
             body.attribute :invoice_number_format, :string, example: 'INV-{year}-{number}', description: NUMBER_FORMAT_DESCRIPTION
             body.attribute :receipt_number_format, :string, example: 'REC-{year}-{number}', description: NUMBER_FORMAT_DESCRIPTION
             body.attribute :credit_note_number_format, :string, example: 'CN-{year}-{number}', description: NUMBER_FORMAT_DESCRIPTION
@@ -62,8 +63,6 @@ module Spree
           end
 
           def scope
-            # A store from before 6.1 gets its default entity here.
-            current_store.default_business_entity
             super.order(default: :desc, name: :asc)
           end
 

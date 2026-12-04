@@ -2,7 +2,12 @@ FactoryBot.define do
   factory :invoice, class: Spree::Invoice do
     association :order, factory: :completed_order_with_totals
     store { order&.store || seller_payout&.store }
-    issuer { order ? Spree::Invoice.issuer_for(order) : store.default_business_entity }
+    # A correction is issued by its original's issuer. The default entity is
+    # read from the database: a store loaded before one was added caches none.
+    issuer do
+      original_invoice&.issuer || (order && Spree::Invoice.issuer_for(order)) ||
+        store.business_entities.default.first || association(:business_entity, store: store)
+    end
     kind { 'invoice' }
     source { 'uploaded' }
     sequence(:number) { |n| "INV-2026-#{n.to_s.rjust(4, '0')}" }

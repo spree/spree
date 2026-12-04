@@ -80,7 +80,7 @@ import {
   SendIcon,
   UploadIcon,
 } from '@spree/dashboard-ui/icons'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
@@ -119,6 +119,7 @@ export function OrderDocumentsCard({
   currency,
   canEdit,
   canGenerate = true,
+  notice,
 }: {
   orderId: string
   currency: string
@@ -128,6 +129,8 @@ export function OrderDocumentsCard({
    * own sales. Only read by a panel whose client can generate at all.
    */
   canGenerate?: boolean
+  /** Shown at the top of the Invoices card, such as what invoicing still needs. */
+  notice?: ReactNode
 }) {
   const { t } = useTranslation()
   const [invoiceOpen, setInvoiceOpen] = useState(false)
@@ -182,6 +185,11 @@ export function OrderDocumentsCard({
           )}
         </SectionHeader>
         <Card>
+          {notice && (
+            <CardContent role="status" className="border-b text-base">
+              {notice}
+            </CardContent>
+          )}
           <OpenInvoiceRequest orderId={orderId} />
           <InvoiceTable
             orderId={orderId}

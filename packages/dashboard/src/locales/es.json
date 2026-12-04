@@ -1,5 +1,9 @@
 {
   "admin": {
+    "business_entity_notice": {
+      "text": "Las facturas necesitan primero los datos de tu empresa.",
+      "link": "Añádelos en Entidades comerciales"
+    },
     "maintenance_tasks": {
       "actions": {
         "cancel_run": "Cancelar ejecución"
@@ -188,6 +192,11 @@
             "no_location": "Todavía no tenés ninguna ubicación de stock propia: creá una en Configuración para agregar una dirección.",
             "saved": "Dirección de envío guardada",
             "title": "Agregá tu dirección de envío"
+          },
+          "setup_business_entity": {
+            "title": "Añade los datos de tu empresa",
+            "description": "La razón social, la dirección y el número fiscal de tu empresa, que aparecen en cada factura y recibo. Spree no emite ninguno hasta que los añadas.",
+            "cta": "Añadir datos de la empresa"
           },
           "setup_payment_method": {
             "cta": "Configurar métodos de pago",

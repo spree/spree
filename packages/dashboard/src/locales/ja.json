@@ -113,6 +113,10 @@
       "remove_tax_number": "税番号を削除",
       "search_placeholder": "名前で検索…"
     },
+    "business_entity_notice": {
+      "text": "請求書を発行するには、まず会社情報が必要です。",
+      "link": "事業体で追加"
+    },
     "catalogs": {
       "actions": {
         "activate": "有効にする",
@@ -3895,6 +3899,11 @@
             "no_location": "自社の在庫ロケーションがまだありません。住所を追加するには、設定で作成してください。",
             "saved": "配送先住所を保存しました",
             "title": "配送元の住所を追加"
+          },
+          "setup_business_entity": {
+            "title": "会社情報を追加",
+            "description": "すべての請求書と領収書に記載される、会社の正式名称、住所、税番号です。追加するまで Spree は書類を発行しません。",
+            "cta": "会社情報を追加"
           },
           "setup_payment_method": {
             "cta": "支払い方法を設定",

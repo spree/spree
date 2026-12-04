@@ -3,7 +3,7 @@ require 'spec_helper'
 RSpec.describe Spree::Invoices::BuildDocument do
   let(:store) { @default_store }
   let(:order) { create(:completed_order_with_totals, store: store, line_items_count: 2) }
-  let(:entity) { store.default_business_entity }
+  let(:entity) { create(:business_entity, store: store) }
 
   def build(kind: 'invoice', **options)
     described_class.new(order: order, issuer: entity, kind: kind, number: 'INV-1', issued_on: Date.new(2026, 12, 2), **options).call

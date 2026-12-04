@@ -4,6 +4,7 @@ RSpec.describe Spree::InvoiceIssuingSubscriber do
   let(:store) { @default_store }
   let(:order) { create(:completed_order_with_totals, store: store) }
   let(:subscriber) { described_class.new }
+  let!(:entity) { create(:business_entity, store: store) }
 
   def event(record, name, metadata: {})
     double('Event', name: name, payload: { 'id' => record.prefixed_id }, metadata: metadata, matches?: false)

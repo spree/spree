@@ -1161,7 +1161,9 @@ en:
       errors:
         already_issued: This order already has this document. Issue a credit note to correct it.
         amount_invalid: The amount must be more than zero and no more than what the order's credit notes have not yet given back.
+        business_entity_incomplete: '%{name} needs %{details} before it can issue this document. Add them in Settings → Business entities.'
         kind_invalid: The document must be an invoice, a receipt or a credit note.
+        no_business_entity: Add your company's details in Settings → Business entities before issuing invoices.
         no_consumer_document: This business entity gives consumers no document. Choose one to issue it anyway.
         nothing_left_to_credit: This order's credit notes already give back its whole total.
         nothing_to_correct: This order has no invoice or receipt for a credit note to correct.
@@ -1170,6 +1172,9 @@ en:
         seller_invoices_order: The seller invoices this order, so its invoices are uploaded by the seller.
         store_invoices_order: The marketplace invoices this order, so its invoices are uploaded by the marketplace.
         unsupported_characters: 'The invoice font cannot print these characters: %{characters}. Set a font that covers them on the invoice renderer, or upload the invoice.'
+      missing_details:
+        address: an address
+        tax_identifier: a tax number
       pdf:
         buyer: Buyer
         correction_of: Correction of %{number}

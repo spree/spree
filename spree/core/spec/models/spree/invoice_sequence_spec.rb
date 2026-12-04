@@ -1,7 +1,7 @@
 require 'spec_helper'
 
 RSpec.describe Spree::InvoiceSequence, type: :model do
-  let(:entity) { @default_store.default_business_entity }
+  let!(:entity) { create(:business_entity) }
 
   def next_number(kind: 'invoice', date: Date.new(2026, 12, 2))
     described_class.transaction { described_class.next_number(business_entity: entity, kind: kind, date: date) }

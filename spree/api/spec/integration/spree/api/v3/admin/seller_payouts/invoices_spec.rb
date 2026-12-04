@@ -7,6 +7,7 @@ RSpec.describe 'Admin Seller Payout Invoices API', type: :request, swagger_doc: 
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
   let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+  let!(:entity) { create(:business_entity, store: store) }
   let(:payout) { create(:seller_payout, store: store) }
   let(:seller_payout_id) { payout.prefixed_id }
 

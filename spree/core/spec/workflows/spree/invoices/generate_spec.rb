@@ -3,7 +3,7 @@ require 'spec_helper'
 RSpec.describe Spree::Invoices::Generate do
   let(:store) { @default_store }
   let(:order) { create(:completed_order_with_totals, store: store) }
-  let(:entity) { store.default_business_entity }
+  let!(:entity) { create(:business_entity, store: store) }
 
   def generate(**options)
     described_class.call(order: order, **options)
@@ -204,5 +204,27 @@ RSpec.describe Spree::Invoices::Generate do
 
   it 'refuses a cart' do
     expect(described_class.call(order: create(:order, store: store))).to be_failure
+  end
+
+  it 'refuses a store that has entered no company details' do
+    entity.delete
+    order.reload
+
+    result = generate
+
+    expect(result).to be_failure
+    expect(result.error.to_s).to include('Settings → Business entities')
+  end
+
+  it 'refuses an EU company without a tax number, and uses no number' do
+    entity.address.update!(country_code: 'DE', state_code: nil, postal_code: '10115', city: 'Berlin')
+
+    result = generate(kind: 'invoice')
+
+    expect(result).to be_failure
+    expect(result.error.to_s).to include('needs a tax number')
+    expect(order.invoices).to be_empty
+    expect(Spree::InvoiceSequence.where(business_entity: entity).sum(:value)).to eq(0)
+    expect(generate(kind: 'receipt')).to be_success
   end
 end

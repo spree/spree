@@ -113,6 +113,10 @@
       "remove_tax_number": "Retirer le numéro fiscal",
       "search_placeholder": "Rechercher par nom…"
     },
+    "business_entity_notice": {
+      "text": "Les factures nécessitent d'abord les informations de votre entreprise.",
+      "link": "Les ajouter dans Entités commerciales"
+    },
     "catalogs": {
       "actions": {
         "activate": "Activer",
@@ -3897,6 +3901,11 @@
             "no_location": "Vous n'avez pas encore de lieu de stock — créez-en un dans les paramètres pour ajouter une adresse.",
             "saved": "Adresse d’expédition enregistrée",
             "title": "Ajouter votre adresse d'expédition"
+          },
+          "setup_business_entity": {
+            "title": "Ajoutez les informations de votre entreprise",
+            "description": "La raison sociale, l'adresse et le numéro fiscal de votre entreprise, imprimés sur chaque facture et reçu. Spree n'en émet aucun tant que vous ne les avez pas ajoutés.",
+            "cta": "Ajouter les informations"
           },
           "setup_payment_method": {
             "cta": "Configurer les paiements",

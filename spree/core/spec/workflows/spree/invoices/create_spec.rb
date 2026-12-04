@@ -2,6 +2,7 @@ require 'spec_helper'
 
 RSpec.describe Spree::Invoices::Create do
   let(:store) { @default_store }
+  let!(:entity) { create(:business_entity, store: store) }
   let(:order) { create(:completed_order_with_totals, store: store) }
   let(:blob) do
     ActiveStorage::Blob.create_and_upload!(
@@ -17,7 +18,7 @@ RSpec.describe Spree::Invoices::Create do
 
   it "creates an uploaded invoice issued by the order's seller of record" do
     expect(result).to be_success
-    expect(result.value).to have_attributes(source: 'uploaded', issuer: store.default_business_entity, currency: order.currency, store: store)
+    expect(result.value).to have_attributes(source: 'uploaded', issuer: entity, currency: order.currency, store: store)
     expect(result.value.file).to be_attached
   end
 
@@ -63,7 +64,15 @@ RSpec.describe Spree::Invoices::Create do
     result = described_class.call(parent: payout, attributes: attributes)
 
     expect(result).to be_success
-    expect(result.value).to have_attributes(seller_payout: payout, issuer: store.default_business_entity, order: nil)
+    expect(result.value).to have_attributes(seller_payout: payout, issuer: entity, order: nil)
+  end
+
+  it 'refuses an upload before the store has a business entity' do
+    entity.delete
+    result = described_class.call(parent: order.reload, attributes: attributes)
+
+    expect(result).to be_failure
+    expect(result.error.to_s).to include('Settings → Business entities')
   end
 
   it 'publishes invoice.created', :events do

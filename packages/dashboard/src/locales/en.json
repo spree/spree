@@ -113,6 +113,10 @@
       "remove_tax_number": "Remove tax number",
       "search_placeholder": "Search by name…"
     },
+    "business_entity_notice": {
+      "text": "Invoices need your company's details first.",
+      "link": "Add them in Business entities"
+    },
     "catalogs": {
       "actions": {
         "activate": "Activate",
@@ -3896,6 +3900,11 @@
             "no_location": "You have no stock location of your own yet — create one in Settings to add an address.",
             "saved": "Shipping address saved",
             "title": "Add your shipping address"
+          },
+          "setup_business_entity": {
+            "title": "Add your company details",
+            "description": "Your company's legal name, address and tax number, printed on every invoice and receipt. Spree issues none until you add them.",
+            "cta": "Add company details"
           },
           "setup_payment_method": {
             "cta": "Set up payment methods",

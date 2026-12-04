@@ -7,6 +7,8 @@ RSpec.describe 'Admin Business Entities API', type: :request, swagger_doc: 'api-
 
   let(:Authorization) { "Bearer #{admin_jwt_token}" }
   let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+  # A store's first entity is its default.
+  let!(:default_entity) { create(:business_entity, store: store) }
   let!(:entity) { create(:business_entity, store: store, name: 'Northwind Trading GmbH') }
 
   path '/api/v3/admin/business_entities' do

@@ -68,7 +68,11 @@ A **commission invoice** is the marketplace's invoice to a seller for its commis
 
 A **business entity** (`Spree::BusinessEntity`) is a company the store sells as: its legal name, registration number, registered address and tax registrations. These are the seller details an invoice must show.
 
-Every store has a default entity. A store that sells from more than one company, such as an EU company and a US company, or a French and a German one, adds an entity for each and points each [market](/developer/core-concepts/markets) at the right one. A market that points at none uses the default.
+A store has none until the merchant adds one: a legal identity is never guessed, so the dashboard asks for it as a Getting Started task (`setup_business_entity`). The first entity a store gets is its default.
+
+Generation refuses until the entity can issue the document: every document needs an address, and an invoice or credit note from a company in the EU needs a tax number (Article 226 of the VAT Directive). `BusinessEntity#missing_details_for(kind)` returns what is missing. Uploads need an entity too, as their issuer, but not its details: the uploaded file already carries them.
+
+A store that sells from more than one company, such as an EU company and a US company, or a French and a German one, adds an entity for each and points each [market](/developer/core-concepts/markets) at the right one. A market that points at none uses the default.
 
 ```typescript
 const entity = await client.businessEntities.create({

@@ -21,6 +21,8 @@ Rails.application.config.after_initialize do
     position: 40,
     done: ->(_store) { Spree::TaxRate.any? }
 
+  Spree.store_setup_tasks.add :setup_business_entity, position: 45, done: ->(store) { store.business_entity_setup? }
+
   Spree.store_setup_tasks.add :setup_storefront,
     position: 50,
     done: ->(store) { store.storefront_setup? }

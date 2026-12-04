@@ -3854,9 +3854,9 @@ paths:
             application/json:
               example:
                 data:
-                - id: bent_UkLWZg9DAJ
-                  name: Spree Test Store
-                  registration_number:
+                - id: bent_gbHJdmfrXB
+                  name: Acme Trading 1 GmbH
+                  registration_number: HRB 123456
                   default: true
                   invoice_number_format: INV-{year}-{number}
                   receipt_number_format: REC-{year}-{number}
@@ -3868,7 +3868,37 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   tax_identifiers: []
-                - id: bent_gbHJdmfrXB
+                  address:
+                    id: addr_UkLWZg9DAJ
+                    label:
+                    first_name:
+                    last_name:
+                    full_name: ''
+                    address1: 1 Lovely Street
+                    address2: Northwest
+                    postal_code: '10118'
+                    city: New York
+                    phone: 555-555-0199
+                    company: Acme Trading 1 GmbH
+                    country_name: United States
+                    country_code: US
+                    state_text: NY
+                    state_code: NY
+                    quick_checkout: false
+                    is_default_billing: false
+                    is_default_shipping: false
+                    state_name: New York
+                    owner:
+                      id: bent_gbHJdmfrXB
+                      type: business_entity
+                      name:
+                    metadata: {}
+                    created_at: '2026-01-15T12:00:00.000Z'
+                    updated_at: '2026-01-15T12:00:00.000Z'
+                    latitude:
+                    longitude:
+                    customer_id:
+                - id: bent_EfhxLZ9ck8
                   name: Northwind Trading GmbH
                   registration_number: HRB 123456
                   default: false
@@ -3882,6 +3912,36 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   tax_identifiers: []
+                  address:
+                    id: addr_gbHJdmfrXB
+                    label:
+                    first_name:
+                    last_name:
+                    full_name: ''
+                    address1: 2 Lovely Street
+                    address2: Northwest
+                    postal_code: '10118'
+                    city: New York
+                    phone: 555-555-0199
+                    company: Northwind Trading GmbH
+                    country_name: United States
+                    country_code: US
+                    state_text: NY
+                    state_code: NY
+                    quick_checkout: false
+                    is_default_billing: false
+                    is_default_shipping: false
+                    state_name: New York
+                    owner:
+                      id: bent_EfhxLZ9ck8
+                      type: business_entity
+                      name:
+                    metadata: {}
+                    created_at: '2026-01-15T12:00:00.000Z'
+                    updated_at: '2026-01-15T12:00:00.000Z'
+                    latitude:
+                    longitude:
+                    customer_id:
                 meta:
                   page: 1
                   limit: 25
@@ -3965,7 +4025,7 @@ paths:
           content:
             application/json:
               example:
-                id: bent_EfhxLZ9ck8
+                id: bent_VqXmZF31wY
                 name: Northwind France SAS
                 registration_number: 552 100 554 RCS Paris
                 default: false
@@ -3993,7 +4053,7 @@ paths:
                   cart_id:
                   order_id:
                 address:
-                  id: addr_UkLWZg9DAJ
+                  id: addr_EfhxLZ9ck8
                   label:
                   first_name:
                   last_name:
@@ -4013,7 +4073,7 @@ paths:
                   is_default_shipping: false
                   state_name:
                   owner:
-                    id: bent_EfhxLZ9ck8
+                    id: bent_VqXmZF31wY
                     type: business_entity
                     name:
                   metadata: {}
@@ -4094,7 +4154,7 @@ paths:
           content:
             application/json:
               example:
-                id: bent_gbHJdmfrXB
+                id: bent_EfhxLZ9ck8
                 name: Northwind Trading GmbH
                 registration_number: HRB 123456
                 default: false
@@ -4108,6 +4168,36 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 tax_identifiers: []
+                address:
+                  id: addr_gbHJdmfrXB
+                  label:
+                  first_name:
+                  last_name:
+                  full_name: ''
+                  address1: 8 Lovely Street
+                  address2: Northwest
+                  postal_code: '10118'
+                  city: New York
+                  phone: 555-555-0199
+                  company: Northwind Trading GmbH
+                  country_name: United States
+                  country_code: US
+                  state_text: NY
+                  state_code: NY
+                  quick_checkout: false
+                  is_default_billing: false
+                  is_default_shipping: false
+                  state_name: New York
+                  owner:
+                    id: bent_EfhxLZ9ck8
+                    type: business_entity
+                    name:
+                  metadata: {}
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
+                  latitude:
+                  longitude:
+                  customer_id:
               schema:
                 "$ref": "#/components/schemas/BusinessEntity"
         '404':
@@ -4169,7 +4259,7 @@ paths:
           content:
             application/json:
               example:
-                id: bent_gbHJdmfrXB
+                id: bent_EfhxLZ9ck8
                 name: Northwind Trading GmbH
                 registration_number: HRB 123456
                 default: true
@@ -4196,6 +4286,36 @@ paths:
                   customer_id:
                   cart_id:
                   order_id:
+                address:
+                  id: addr_gbHJdmfrXB
+                  label:
+                  first_name:
+                  last_name:
+                  full_name: ''
+                  address1: 12 Lovely Street
+                  address2: Northwest
+                  postal_code: '10118'
+                  city: New York
+                  phone: 555-555-0199
+                  company: Northwind Trading GmbH
+                  country_name: United States
+                  country_code: US
+                  state_text: NY
+                  state_code: NY
+                  quick_checkout: false
+                  is_default_billing: false
+                  is_default_shipping: false
+                  state_name: New York
+                  owner:
+                    id: bent_EfhxLZ9ck8
+                    type: business_entity
+                    name:
+                  metadata: {}
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
+                  latitude:
+                  longitude:
+                  customer_id:
               schema:
                 "$ref": "#/components/schemas/BusinessEntity"
         '422':
@@ -25690,7 +25810,7 @@ paths:
                   tax_total: '18.70'
                   original_invoice_id:
                   issuer_type: business_entity
-                  issuer_name: Spree Test Store
+                  issuer_name: Acme Trading 10 GmbH
                   file_filename: FV-2026-11-1.pdf
                   file_byte_size: 24
                   file_content_type: application/pdf
@@ -25703,7 +25823,7 @@ paths:
                   updated_at: '2026-01-15T12:00:00.000Z'
                   order_id: or_UkLWZg9DAJ
                   seller_payout_id:
-                  issuer_id: bent_UkLWZg9DAJ
+                  issuer_id: bent_gbHJdmfrXB
                   order_number: R1001
                   uploaded_by_id:
                   uploaded_by_type:
@@ -25791,7 +25911,7 @@ paths:
                 tax_total: '18.70'
                 original_invoice_id:
                 issuer_type: business_entity
-                issuer_name: Spree Test Store
+                issuer_name: Acme Trading 11 GmbH
                 file_filename: FV-2026-11-1.pdf
                 file_byte_size: 24
                 file_content_type: application/pdf
@@ -25804,7 +25924,7 @@ paths:
                 updated_at: '2026-01-15T12:00:00.000Z'
                 order_id: or_UkLWZg9DAJ
                 seller_payout_id:
-                issuer_id: bent_UkLWZg9DAJ
+                issuer_id: bent_gbHJdmfrXB
                 order_number: R1001
                 uploaded_by_id:
                 uploaded_by_type:
@@ -25878,7 +25998,7 @@ paths:
                 tax_total: '18.70'
                 original_invoice_id:
                 issuer_type: business_entity
-                issuer_name: Spree Test Store
+                issuer_name: Acme Trading 14 GmbH
                 file_filename: FV-2026-11-1.pdf
                 file_byte_size: 24
                 file_content_type: application/pdf
@@ -25893,7 +26013,7 @@ paths:
                 updated_at: '2026-01-15T12:00:00.000Z'
                 order_id: or_UkLWZg9DAJ
                 seller_payout_id:
-                issuer_id: bent_UkLWZg9DAJ
+                issuer_id: bent_gbHJdmfrXB
                 order_number: R1001
                 uploaded_by_id:
                 uploaded_by_type:
@@ -26085,7 +26205,7 @@ paths:
                 tax_total: '18.70'
                 original_invoice_id:
                 issuer_type: business_entity
-                issuer_name: Spree Test Store
+                issuer_name: Acme Trading 18 GmbH
                 file_filename: FV-2026-11-1.pdf
                 file_byte_size: 24
                 file_content_type: application/pdf
@@ -26098,7 +26218,7 @@ paths:
                 updated_at: '2026-01-15T12:00:00.000Z'
                 order_id: or_UkLWZg9DAJ
                 seller_payout_id:
-                issuer_id: bent_UkLWZg9DAJ
+                issuer_id: bent_gbHJdmfrXB
                 order_number: R1001
                 uploaded_by_id:
                 uploaded_by_type:
@@ -26361,7 +26481,7 @@ paths:
                   tax_total: '18.70'
                   original_invoice_id:
                   issuer_type: business_entity
-                  issuer_name: Spree Test Store
+                  issuer_name: Acme Trading 19 GmbH
                   file_filename: INV-2026-0003.pdf
                   file_byte_size: 24
                   file_content_type: application/pdf
@@ -26374,7 +26494,7 @@ paths:
                   updated_at: '2026-01-15T12:00:00.000Z'
                   order_id: or_UkLWZg9DAJ
                   seller_payout_id:
-                  issuer_id: bent_UkLWZg9DAJ
+                  issuer_id: bent_gbHJdmfrXB
                   order_number: R1001
                   uploaded_by_id:
                   uploaded_by_type:
@@ -26471,7 +26591,7 @@ paths:
                 tax_total: '0.00'
                 original_invoice_id:
                 issuer_type: business_entity
-                issuer_name: Spree Test Store
+                issuer_name: Acme Trading 21 GmbH
                 file_filename: FV-2026-11-42.pdf
                 file_byte_size: 15
                 file_content_type: application/pdf
@@ -26484,7 +26604,7 @@ paths:
                 updated_at: '2026-01-15T12:00:00.000Z'
                 order_id: or_UkLWZg9DAJ
                 seller_payout_id:
-                issuer_id: bent_UkLWZg9DAJ
+                issuer_id: bent_gbHJdmfrXB
                 order_number: R1001
                 uploaded_by_id: adm_UkLWZg9DAJ
                 uploaded_by_type: admin_user
@@ -26591,7 +26711,7 @@ paths:
                 tax_total: '0.00'
                 original_invoice_id:
                 issuer_type: business_entity
-                issuer_name: Spree Test Store
+                issuer_name: Acme Trading 24 GmbH
                 file_filename: INV-2026-0001.pdf
                 file_byte_size: 19561
                 file_content_type: application/pdf
@@ -26604,7 +26724,7 @@ paths:
                 updated_at: '2026-01-15T12:00:00.000Z'
                 order_id: or_UkLWZg9DAJ
                 seller_payout_id:
-                issuer_id: bent_UkLWZg9DAJ
+                issuer_id: bent_gbHJdmfrXB
                 order_number: R1001
                 uploaded_by_id: adm_UkLWZg9DAJ
                 uploaded_by_type: admin_user
@@ -26767,7 +26887,7 @@ paths:
                   tax_total: '18.70'
                   original_invoice_id:
                   issuer_type: business_entity
-                  issuer_name: Spree Test Store
+                  issuer_name: Acme Trading 26 GmbH
                   file_filename: INV-2026-0006.pdf
                   file_byte_size: 24
                   file_content_type: application/pdf
@@ -26780,7 +26900,7 @@ paths:
                   updated_at: '2026-01-15T12:00:00.000Z'
                   order_id:
                   seller_payout_id: vpo_UkLWZg9DAJ
-                  issuer_id: bent_UkLWZg9DAJ
+                  issuer_id: bent_gbHJdmfrXB
                   order_number:
                   uploaded_by_id:
                   uploaded_by_type:
@@ -26873,7 +26993,7 @@ paths:
                 tax_total:
                 original_invoice_id:
                 issuer_type: business_entity
-                issuer_name: Spree Test Store
+                issuer_name: Acme Trading 27 GmbH
                 file_filename: com.pdf
                 file_byte_size: 15
                 file_content_type: application/pdf
@@ -26886,7 +27006,7 @@ paths:
                 updated_at: '2026-01-15T12:00:00.000Z'
                 order_id:
                 seller_payout_id: vpo_UkLWZg9DAJ
-                issuer_id: bent_UkLWZg9DAJ
+                issuer_id: bent_gbHJdmfrXB
                 order_number:
                 uploaded_by_id: adm_UkLWZg9DAJ
                 uploaded_by_type: admin_user
@@ -56167,6 +56287,8 @@ paths:
                   done: true
                 - name: setup_taxes_collection
                   done: false
+                - name: setup_business_entity
+                  done: false
                 - name: setup_storefront
                   done: false
                 supported_currencies:
@@ -56548,6 +56670,8 @@ paths:
                 - name: set_customer_support_email
                   done: true
                 - name: setup_taxes_collection
+                  done: false
+                - name: setup_business_entity
                   done: false
                 - name: setup_storefront
                   done: false
@@ -92315,8 +92439,8 @@ components:
           nullable: true
         default:
           type: boolean
-          description: The entity of every market that names none. Setting true demotes
-            the previous default.
+          description: The entity of every market that names none. A store's first
+            entity is its default; setting true on another demotes the previous one.
         invoice_number_format:
           type: string
           description: 'Tokens: `{year}`, `{month}` and `{number}`, which is required.
@@ -92396,8 +92520,8 @@ components:
           nullable: true
         default:
           type: boolean
-          description: The entity of every market that names none. Setting true demotes
-            the previous default.
+          description: The entity of every market that names none. A store's first
+            entity is its default; setting true on another demotes the previous one.
         invoice_number_format:
           type: string
           description: 'Tokens: `{year}`, `{month}` and `{number}`, which is required.

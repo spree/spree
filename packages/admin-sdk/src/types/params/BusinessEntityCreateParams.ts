@@ -7,7 +7,10 @@ export type BusinessEntityCreateParams = {
   /** The legal name printed on invoices. */
   name: string
   registration_number?: string | null
-  /** The entity of every market that names none. Setting true demotes the previous default. */
+  /**
+   * The entity of every market that names none. A store's first entity is its default; setting true
+   * on another demotes the previous one.
+   */
   default?: boolean
   /**
    * Tokens: `{year}`, `{month}` and `{number}`, which is required. The tokens used decide when the

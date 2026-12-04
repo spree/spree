@@ -51,6 +51,7 @@ module Spree
     validate :number_formats_hold_the_number
     validate :default_stays_set, on: :update
 
+    before_validation :become_first_default, on: :create
     before_destroy :ensure_not_default, prepend: true
     after_save :unset_other_defaults, if: -> { default? && saved_change_to_default? }
 
@@ -87,6 +88,25 @@ module Spree
       consumer_document unless consumer_document == 'none'
     end
 
+    # What the entity still lacks to issue a document of this kind: an address
+    # always, and a tax number on an invoice or credit note from an EU company,
+    # which the VAT Directive requires (Article 226).
+    #
+    # @param kind [String] invoice | receipt | credit_note
+    # @return [Array<Symbol>] :address, :tax_identifier; empty when it can issue
+    def missing_details_for(kind)
+      missing = []
+      missing << :address if address.nil?
+      missing << :tax_identifier if kind != 'receipt' && eu_based? && tax_identifiers.none?
+      missing
+    end
+
+    # @param kind [String] invoice | receipt | credit_note
+    # @return [Boolean]
+    def can_issue?(kind)
+      missing_details_for(kind).empty?
+    end
+
     # @param kind [String] invoice | receipt | credit_note
     # @return [String]
     def number_format_for(kind)
@@ -108,6 +128,16 @@ module Spree
     end
 
     private
+
+    def eu_based?
+      code = address&.country_code
+      code.present? && ISO3166::Country[code]&.in_eu?.present?
+    end
+
+    # A store's first company is its default: every market then has one.
+    def become_first_default
+      self.default = true if store && !store.business_entities.default.exists?
+    end
 
     def number_formats_hold_the_number
       Spree::Invoice::KINDS.each do |kind|

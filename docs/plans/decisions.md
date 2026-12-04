@@ -1,3 +1,13 @@
+## 2026-12-04: A store's business entity is entered by the merchant, never created for it
+
+**Context:** Spree 6.1 created each store's default business entity on first use, named after the store, with no address or tax number. Invoices are gapless and cannot be deleted, so a document issued from that entity before the merchant filled it in stayed non-compliant for good.
+
+**Decision:** No store gets a business entity automatically. Adding one is a Getting Started task (`setup_business_entity`), and the first one becomes the default. `Spree::Invoices::Generate` refuses until the issuing entity has an address, and for an invoice or credit note from an EU company, a tax number.
+
+**Consequences:** After upgrading to 6.1 a store issues nothing until the merchant adds the company. Code reading `store.default_business_entity` or `Spree::Invoice.issuer_for` must handle `nil`. Seeds, sample data and test setups create the entity they need.
+
+**Plans amended:** `6.1-invoices-and-receipts.md` (Decision 19, Migration Path).
+
 ## 2026-12-03: Invoice VAT in the national currency waits for stored exchange rates
 
 **Context:** Article 230 of the VAT Directive lets an invoice use any currency, but its VAT must also be stated in the issuer's national currency, at the rate of Article 91(2): the latest ECB rate, or the national market's, when the tax became chargeable. Spree 6.1 generates invoices, and a business entity may invoice in a currency other than its country's. `6.1-exchange-rates.md` says rates never touch an order (Decision 8) and has no stored rates yet.

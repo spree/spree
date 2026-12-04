@@ -79,7 +79,7 @@ module Spree
     # (the deemed-supplier case).
     #
     # @param order [Spree::Order]
-    # @return [Spree::BusinessEntity, Spree::Seller]
+    # @return [Spree::BusinessEntity, Spree::Seller, nil] nil until the store adds a business entity
     def self.issuer_for(order)
       seller = order.seller_id && Spree::Seller.with_deleted.find_by(id: order.seller_id)
       return seller if seller && seller.tax_remittance != 'platform'

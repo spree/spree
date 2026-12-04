@@ -38,6 +38,7 @@ module Spree
           order.class.lock.find(order.id)
           step :ensure_not_issued
           step :resolve_original
+          step :ensure_issuer_complete
           step :resolve_amount
           step :create_invoice
         end
@@ -63,6 +64,7 @@ module Spree
 
       def ensure_issuable
         refuse(:order_not_placed) unless order.completed?
+        refuse(:no_business_entity) if issuer.nil?
         refuse(:seller_invoices_order) unless issuer.is_a?(Spree::BusinessEntity)
         refuse(:no_consumer_document) if kind.nil?
         refuse(:kind_invalid) unless Spree::Invoice::KINDS.include?(kind)
@@ -100,6 +102,16 @@ module Spree
 
         @issuer = @original.issuer
         refuse(:seller_invoices_order) unless issuer.is_a?(Spree::BusinessEntity)
+      end
+
+      # A document is never withdrawn, so one missing what the law requires
+      # of its issuer is never issued.
+      def ensure_issuer_complete
+        missing = issuer.missing_details_for(kind)
+        return if missing.empty?
+
+        details = missing.map { |detail| I18n.t(detail, scope: 'spree.invoices.missing_details') }
+        refuse(:business_entity_incomplete, name: issuer.name, details: details.to_sentence)
       end
 
       # A credit note gives back what the original's earlier credit notes

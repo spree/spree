@@ -73,9 +73,10 @@ module Spree
       # A seller invoices their own orders; a platform-remitted seller's are
       # the store's, in the store's numbering.
       def ensure_issuer
-        return if issuer.nil? || invoice.issuer == issuer
+        return failure(invoice, I18n.t('spree.invoices.errors.store_invoices_order')) if issuer && invoice.issuer != issuer
+        return unless invoice.issuer.nil?
 
-        failure(invoice, I18n.t('spree.invoices.errors.store_invoices_order'))
+        failure(invoice, I18n.t('spree.invoices.errors.no_business_entity'))
       end
 
       # The unique index is the guarantee: two uploads of one number racing

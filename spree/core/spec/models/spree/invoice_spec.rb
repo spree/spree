@@ -2,6 +2,7 @@ require 'spec_helper'
 
 RSpec.describe Spree::Invoice, type: :model do
   let(:store) { @default_store }
+  let!(:entity) { create(:business_entity, store: store) }
   let(:order) { create(:completed_order_with_totals, store: store) }
 
   describe '.issuer_for' do

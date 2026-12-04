@@ -11178,7 +11178,7 @@ paths:
                   tax_total: '18.70'
                   original_invoice_id:
                   issuer_type: business_entity
-                  issuer_name: Spree Test Store
+                  issuer_name: Acme Trading 37 GmbH
                   file_filename: INV-2026-0036.pdf
                   file_byte_size: 24
                   file_content_type: application/pdf

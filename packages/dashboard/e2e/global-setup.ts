@@ -89,6 +89,9 @@ const BOOTSTRAP_RUBY = [
   'admin = Spree.admin_user_class.first || Spree.admin_user_class.create!(email: "admin@example.com", password: "spree123", password_confirmation: "spree123")',
   'admin.update!(password: "spree123", password_confirmation: "spree123")',
   's.add_user(admin, Spree::Role.default_admin_role(s)) unless s.role_users.exists?(user: admin)',
+  // The company invoices are issued as. A merchant adds it from Getting
+  // Started; the invoice specs need it complete before they generate.
+  `s.default_business_entity || s.create_default_business_entity!(name: 'E2E Trading Inc.', address: { address1: '548 Market Street', city: 'San Francisco', state_abbr: 'CA', postal_code: '94104', country_code: 'US' })`,
   // Idempotent fixtures for promotion rule/action editor specs. Customer
   // groups have no admin UI yet, so this is the only path to seed one.
   // Looked up by permalink, not name: category names are not unique, so a name

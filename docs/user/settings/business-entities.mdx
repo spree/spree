@@ -5,13 +5,13 @@ description: "Learn how to record the companies you sell as in Spree Commerce, s
 
 A business entity is a company you sell as. It holds what an invoice must say about the seller: the legal name, the registration number, the registered address and the tax numbers. Spree prints these on every invoice, receipt and credit note it generates.
 
-Most stores sell as one company and need only the entity every store starts with. A store that sells from several companies, for example one in the EU and one in the US, or one in France and one in Germany, adds an entity for each and tells each market which one it sells as.
+Most stores sell as one company and need only one entity. A store that sells from several companies, for example one in the EU and one in the US, or one in France and one in Germany, adds an entity for each and tells each market which one it sells as.
 
 To manage business entities, navigate to **Settings → Business entities**, under the **Selling** group.
 
 ## How to Fill In Your Company Details
 
-Your store starts with one business entity, named after the store. Click it and fill in:
+A store has no business entity until you add one, and Spree issues no invoice or receipt until then. The **Add your company details** step in Getting Started brings you here. Click **Add business entity** and fill in:
 
 - **Legal name** - Your company's registered name, exactly as it should appear on invoices.
 - **Registration number** - Your company register number, if you have one.
@@ -19,7 +19,14 @@ Your store starts with one business entity, named after the store. Click it and 
 - **Tax numbers** - Your VAT or other tax registration numbers. Add one for each tax registration you hold.
 - **Document for consumers** - What customers who are not businesses get. See [Documents for Consumers](#documents-for-consumers).
 
-Click **Save** when you are done.
+Click **Create business entity** when you are done. Your first entity becomes the default.
+
+Spree refuses to issue a document until the entity has what the law requires:
+
+- **Every document** needs an address.
+- **Invoices and credit notes** from a company in the EU also need a tax number, such as your VAT ID.
+
+Until then the Getting Started step stays open, and the order page says what is missing.
 
 ## How to Add Another Business Entity
 

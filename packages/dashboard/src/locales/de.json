@@ -113,6 +113,10 @@
       "remove_tax_number": "Steuernummer entfernen",
       "search_placeholder": "Nach Name suchen…"
     },
+    "business_entity_notice": {
+      "text": "Für Rechnungen werden zuerst Ihre Firmendaten benötigt.",
+      "link": "In Unternehmenseinheiten hinzufügen"
+    },
     "catalogs": {
       "actions": {
         "activate": "Aktivieren",
@@ -3896,6 +3900,11 @@
             "no_location": "Sie haben noch kein eigenes Lager — legen Sie in den Einstellungen eines an, um eine Adresse zu hinterlegen.",
             "saved": "Versandadresse gespeichert",
             "title": "Versandadresse hinzufügen"
+          },
+          "setup_business_entity": {
+            "title": "Firmendaten hinzufügen",
+            "description": "Firmenname, Anschrift und Steuernummer Ihres Unternehmens, die auf jeder Rechnung und Quittung stehen. Spree stellt keine aus, bevor Sie sie hinzufügen.",
+            "cta": "Firmendaten hinzufügen"
           },
           "setup_payment_method": {
             "cta": "Zahlungsmethoden einrichten",

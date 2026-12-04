@@ -113,6 +113,10 @@
       "remove_tax_number": "移除税号",
       "search_placeholder": "按名称搜索…"
     },
+    "business_entity_notice": {
+      "text": "开具发票前需要先填写公司信息。",
+      "link": "在商业实体中添加"
+    },
     "catalogs": {
       "actions": {
         "activate": "启用",
@@ -3887,6 +3891,11 @@
             "no_location": "您还没有自己的库存地点 — 请在设置中创建一个以添加地址。",
             "saved": "已保存发货地址",
             "title": "添加您的发货地址"
+          },
+          "setup_business_entity": {
+            "title": "添加公司信息",
+            "description": "贵公司的法定名称、地址和税号，将打印在每张发票和收据上。添加之前，Spree 不会开具任何单据。",
+            "cta": "添加公司信息"
           },
           "setup_payment_method": {
             "cta": "设置支付方式",

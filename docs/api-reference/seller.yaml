@@ -18582,7 +18582,7 @@ paths:
                   tax_total: '18.70'
                   original_invoice_id:
                   issuer_type: business_entity
-                  issuer_name: Spree Test Store
+                  issuer_name: Acme Trading 28 GmbH
                   file_filename: INV-2026-0008.pdf
                   file_byte_size: 24
                   file_content_type: application/pdf
@@ -18594,7 +18594,7 @@ paths:
                   updated_at: '2026-01-15T12:00:00.000Z'
                   order_id:
                   seller_payout_id: vpo_UkLWZg9DAJ
-                  issuer_id: bent_UkLWZg9DAJ
+                  issuer_id: bent_gbHJdmfrXB
                   order_number:
                   can_be_deleted: false
                   can_be_resent: false

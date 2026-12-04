@@ -3,28 +3,55 @@ require 'spec_helper'
 RSpec.describe Spree::BusinessEntity, type: :model do
   let(:store) { @default_store }
 
-  it 'gives every store a default entity named after it' do
-    expect(store.default_business_entity).to have_attributes(name: store.name, default: true)
+  it 'leaves a store without an entity until the merchant adds one' do
+    expect(store.business_entities).to be_empty
+    expect(store.default_business_entity).to be_nil
+    expect(store.setup_task_done?(:setup_business_entity)).to be(false)
   end
 
-  it 'gives a store from before business entities its default when asked' do
-    store.business_entities.delete_all
+  it "makes a store's first entity its default, and keeps one default" do
+    first = create(:business_entity, store: store)
+    expect(first).to be_default
 
-    expect(store.reload.default_business_entity).to have_attributes(name: store.name, default: true)
-    expect(store.business_entities.count).to eq(1)
-  end
+    second = create(:business_entity, store: store)
+    expect(second).not_to be_default
 
-  it 'keeps one default per store' do
-    entity = create(:business_entity, store: store, default: true)
-
-    expect(store.business_entities.default).to contain_exactly(entity)
+    second.update!(default: true)
+    expect(store.business_entities.default).to contain_exactly(second)
   end
 
   it 'refuses to leave the store without a default' do
-    default = store.default_business_entity
+    default = create(:business_entity, store: store)
 
     expect(default.update(default: false)).to be(false)
     expect(default.reload.destroy).to be(false)
+  end
+
+  describe '#missing_details_for' do
+    it 'needs an address for every document' do
+      entity = create(:business_entity, :without_address, store: store)
+
+      expect(entity.missing_details_for('receipt')).to eq([:address])
+      expect(entity.can_issue?('invoice')).to be(false)
+      expect(store.reload.setup_task_done?(:setup_business_entity)).to be(false)
+    end
+
+    it 'needs a tax number on the invoices and credit notes of an EU company' do
+      address = build(:address, country: Spree::Country.by_iso('DE'), first_name: nil, last_name: nil, company: nil)
+      entity = create(:business_entity, store: store, address: address)
+
+      expect(entity.missing_details_for('invoice')).to eq([:tax_identifier])
+      expect(entity.missing_details_for('credit_note')).to eq([:tax_identifier])
+      expect(entity.can_issue?('receipt')).to be(true)
+
+      entity.update!(tax_identifiers_attributes: [{ kind: 'eu_vat', value: 'DE811907980' }])
+      expect(entity.reload.can_issue?('invoice')).to be(true)
+      expect(store.reload.setup_task_done?(:setup_business_entity)).to be(true)
+    end
+
+    it 'needs no tax number outside the EU' do
+      expect(create(:business_entity, store: store).can_issue?('invoice')).to be(true)
+    end
   end
 
   it 'needs the number in every number format' do
@@ -42,6 +69,7 @@ RSpec.describe Spree::BusinessEntity, type: :model do
   end
 
   it 'cannot be deleted once it has issued an invoice' do
+    create(:business_entity, store: store)
     entity = create(:business_entity, store: store)
     order = create(:completed_order_with_totals, store: store)
     order.market.update!(business_entity: entity)
@@ -51,9 +79,11 @@ RSpec.describe Spree::BusinessEntity, type: :model do
   end
 
   describe 'issuing' do
+    let!(:default_entity) { create(:business_entity, store: store) }
+
     it 'issues for the market it is assigned to, and the default entity otherwise' do
       order = create(:completed_order_with_totals, store: store)
-      expect(Spree::Invoice.issuer_for(order)).to eq(store.default_business_entity)
+      expect(Spree::Invoice.issuer_for(order)).to eq(default_entity)
 
       entity = create(:business_entity, store: store)
       order.market.update!(business_entity: entity)
@@ -61,7 +91,7 @@ RSpec.describe Spree::BusinessEntity, type: :model do
     end
 
     it 'gives consumers the document it is set to, and business buyers an invoice' do
-      entity = store.default_business_entity
+      entity = default_entity
       order = create(:completed_order_with_totals, store: store)
 
       expect(entity.document_kind_for(order)).to eq('receipt')

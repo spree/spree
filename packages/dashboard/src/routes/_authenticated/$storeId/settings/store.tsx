@@ -66,6 +66,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Controller, FormProvider, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import {
+  BusinessEntityNotice,
+  useBusinessEntityIncomplete,
+} from '../../../../components/spree/business-entity-notice'
+import {
   DraftCustomFieldsCard,
   useCustomFieldsDraft,
 } from '../../../../components/spree/custom-fields/custom-fields-inline'
@@ -212,6 +216,9 @@ function StoreSettingsForm({ store }: { store: Store }) {
   const orderNumberPreview = `${numberPrefix ?? ''}${
     numberFormat === 'random' ? '482910375' : (numberStart ?? 1001)
   }${numberSuffix ?? ''}`
+
+  const autoIssue = form.watch('auto_issue_invoices')
+  const entityIncomplete = useBusinessEntityIncomplete()
 
   // When unit_system flips, reset weight_unit to the first valid option for
   // that system so the form never holds an inconsistent pair.
@@ -661,6 +668,11 @@ function StoreSettingsForm({ store }: { store: Store }) {
                       name="auto_issue_invoices"
                       control={form.control}
                     />
+                    {autoIssue && entityIncomplete && (
+                      <p className="text-base text-destructive" role="alert">
+                        <BusinessEntityNotice />
+                      </p>
+                    )}
                     <SettingsSwitchField
                       id="store-send-invoice-email"
                       label={t('admin.fields.store.send_invoice_email.label')}
