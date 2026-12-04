@@ -70737,12 +70737,12 @@ paths:
                   replaced_by:
                 meta:
                   page: 1
-                  limit: 295
-                  count: 295
+                  limit: 296
+                  count: 296
                   pages: 1
                   from: 1
-                  to: 295
-                  in: 295
+                  to: 296
+                  in: 296
                   previous:
                   next:
               schema:
@@ -79218,7 +79218,12 @@ components:
           description: The values listed are the built-in ones; extensions may add
             more.
         uploaded_by:
-          "$ref": "#/components/schemas/Actor"
+          anyOf:
+          - "$ref": "#/components/schemas/Actor"
+          - type: object
+            nullable: true
+            enum:
+            -
         can_be_deleted:
           type: boolean
         can_be_resent:
