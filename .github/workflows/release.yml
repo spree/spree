@@ -48,10 +48,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           test "$GITHUB_REF_TYPE" = tag
-          git merge-base --is-ancestor "$GITHUB_SHA" origin/main && exit 0
+          git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/main && exit 0
           for branch in $(git for-each-ref --format='%(refname:lstrip=3)' 'refs/remotes/origin/[0-9]*-stable'); do
             [[ "$branch" =~ ^[0-9]+-[0-9]+-stable$ ]] || continue
-            git merge-base --is-ancestor "$GITHUB_SHA" "origin/$branch" || continue
+            git merge-base --is-ancestor "$GITHUB_SHA" "refs/remotes/origin/$branch" || continue
             test "$(gh api "repos/$GITHUB_REPOSITORY/branches/$branch" --jq .protected)" = true && exit 0
             echo "$branch holds $GITHUB_SHA but is not protected" >&2
           done
