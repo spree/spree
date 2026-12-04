@@ -36,9 +36,7 @@ module Spree
         line_items.joins(:variant).with_digital_assets.distinct
       end
 
-      # Through the line items, not the variants' assets, so a link still
-      # counts once its product was deleted: it can be downloaded, emailed and
-      # revoked all the same. `reorder(nil)`: ordering a subquery buys nothing.
+      # `reorder(nil)`: ordering a subquery buys nothing.
       #
       # @return [ActiveRecord::Relation<Spree::DigitalLink>]
       def digital_links

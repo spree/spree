@@ -14,10 +14,11 @@ module Spree
 
       def call(order:)
         payment_status = payment_status_for(order)
+        fulfillment_status = fulfillment_status_for(order)
         entered_refunded = payment_status == 'refunded' && claim_refunded_status(order)
         order.update_columns(
           payment_status: payment_status,
-          fulfillment_status: fulfillment_status_for(order),
+          fulfillment_status: fulfillment_status,
           updated_at: Time.current
         )
         order.publish_event('order.refunded') if entered_refunded

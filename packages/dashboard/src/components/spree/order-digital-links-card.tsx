@@ -49,6 +49,10 @@ export function OrderDigitalLinksCard({ order }: { order: Order }) {
 
   if (rows.length === 0) return null
 
+  // The email lists only links that were not revoked, and is not sent at all
+  // when none is left.
+  const allRevoked = rows.every((row) => row.link.revoked)
+
   // Reset and restore give access back; revoke takes it away.
   async function confirmAndRun(action: DigitalLinkAction, row: LinkRow) {
     const confirmed = await confirm({
@@ -79,7 +83,7 @@ export function OrderDigitalLinksCard({ order }: { order: Order }) {
             type="button"
             variant="outline"
             size="sm"
-            disabled={resendEmail.isPending}
+            disabled={resendEmail.isPending || allRevoked}
             onClick={() => resendEmail.mutate(undefined)}
           >
             <MailIcon className="mr-2 size-4" />
