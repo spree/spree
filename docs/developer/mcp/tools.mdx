@@ -276,7 +276,7 @@ Beyond tools, the server offers MCP **resources** — files a client can fetch r
 | --- | --- |
 | `spree+export://<id>` | A finished export, as CSV. Reading one costs the same permission as reading the records in it, and an export of gift cards or coupon codes is never readable here. |
 
-A product's media, an order's purchase order and an import's own file are things an assistant *puts* there rather than reads back, so they are uploads rather than files it can fetch.
+A product's media, an order's purchase order and an import's own file are things an assistant *puts* there rather than reads back, so they are uploads rather than files it can fetch. An invoice's PDF is not a resource either: an assistant reads the invoice record, with its number, dates and totals, through `get_resource`.
 
 ## What no tool will do
 
