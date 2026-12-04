@@ -49,6 +49,14 @@ module Spree
         expect(subscription).not_to be_valid
       end
 
+      it 'refuses a currency change while items are priced in the old currency' do
+        subscription = create(:subscription, store: store)
+        create(:subscription_item, subscription: subscription)
+
+        expect(subscription.update(currency: 'EUR')).to be(false)
+        expect(subscription.errors[:currency]).to be_present
+      end
+
       it 'refuses an address book entry instead of a snapshot' do
         subscription = build(:subscription, store: store)
         subscription.ship_address = create(:address, customer: subscription.customer)
