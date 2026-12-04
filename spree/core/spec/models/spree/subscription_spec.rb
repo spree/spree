@@ -42,6 +42,11 @@ module Spree
 
         subscription.payment_source = card
         expect(subscription).to be_valid
+
+        deleted_card = create(:credit_card, customer: subscription.customer, payment_method: card.payment_method)
+        deleted_card.destroy!
+        subscription.assign_attributes(payment_source_type: 'Spree::CreditCard', payment_source_id: deleted_card.id)
+        expect(subscription).not_to be_valid
       end
 
       it 'refuses an address book entry instead of a snapshot' do

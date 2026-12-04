@@ -15,13 +15,14 @@ module Spree
       validates :interval_unit, inclusion: { in: INTERVAL_UNITS }
       validates :interval_count, numericality: { only_integer: true, greater_than: 0 }
       validates :lead_days, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
-      validate :lead_days_within_interval, if: -> { lead_days.to_i.positive? && interval_count.to_i.positive? }
+      validate :lead_days_within_interval,
+               if: -> { lead_days.to_i.positive? && interval_count.to_i.positive? && INTERVAL_UNITS.include?(interval_unit) }
     end
 
     private
 
     def lead_days_within_interval
-      shortest_interval = MINIMUM_DAYS_PER_UNIT.fetch(interval_unit, 0) * interval_count
+      shortest_interval = MINIMUM_DAYS_PER_UNIT.fetch(interval_unit) * interval_count
       errors.add(:lead_days, :less_than, count: shortest_interval) if lead_days >= shortest_interval
     end
   end

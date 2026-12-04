@@ -58,9 +58,10 @@ module Spree
     end
 
     # A saved card or other reusable source of this customer, for this
-    # subscription's payment method.
+    # subscription's payment method. A reference that loads nothing — a
+    # deleted card, a missing row — is refused too.
     def payment_source_belongs_to_customer
-      return if payment_source.nil?
+      return if payment_source_id.nil? && payment_source_type.nil?
       return if payment_source.is_a?(Spree::PaymentSourceConcern) &&
                 payment_source.customer_id == customer_id &&
                 payment_source.payment_method_id == payment_method_id
@@ -69,14 +70,11 @@ module Spree
     end
 
     # Ownerless copies, like an order's (Spree::Purchase::Addresses#owns_address?),
-    # or owned by this subscription, so editing or deleting an address book
-    # entry never moves or breaks a renewal.
+    # so editing or deleting an address book entry never moves or breaks a
+    # renewal.
     def addresses_are_snapshots
       { ship_address: ship_address, bill_address: bill_address }.each do |attribute, address|
-        next if address.nil? || address.owner_id.nil?
-        next if address.owner_type == self.class.name && address.owner_id == id
-
-        errors.add(attribute, :invalid)
+        errors.add(attribute, :invalid) if address&.owner_id.present?
       end
     end
   end
