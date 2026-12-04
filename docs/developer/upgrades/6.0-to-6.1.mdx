@@ -34,6 +34,7 @@ description: Guide to upgrading a Spree 6.0 application to Spree 6.1
 | `spree:categories:backfill_publications` | Does the same for categories. |
 | `spree:collections:backfill_membership_sources` | Records where each existing collection membership came from: rule-matched on automatic collections, hand-picked on the others. |
 | `spree:custom_fields:move_choices_to_records` | Stores each choice of a choice custom field as a record of its own, so its label can be translated. Only databases built from a development version of 6.1 hold choices to move; nothing changes for a store upgrading from 6.0. It stops at a choice whose value or label is longer than 255 characters and names it: shorten it and run the step again. A field stores the choice's value, so when you shorten a value, change it in the values already stored too, or they no longer match a choice. Shortening a label needs nothing more. |
+| `spree:digital_links:backfill_expiry` | Stores the expiry of every existing download link, computed as before from when it was granted and the day limit, so each link expires exactly when it would have. Links of stores that do not limit days stay without one and never expire. Until this step runs, a link without a stored expiry keeps the old rule. |
 | `spree:install:recurring_jobs` | Adds the scheduled jobs Spree needs to `config/recurring.yml`, where the file lacks them. See [Scheduled jobs](#scheduled-jobs). |
 
 ## Scheduled jobs
@@ -123,6 +124,12 @@ Rule types now state what they read about a product (`reads :prices`), and a wri
 ### Old collection and category permalinks keep working
 
 A request for a renamed collection or category by its old permalink now returns the record instead of a 404. Compare the returned `permalink` with the requested one to redirect.
+
+### Download links store their expiry and can be revoked
+
+A download link's expiry used to be computed on every download from when it was granted plus the day limit, so changing the store's or an asset's day limit moved every link already sold. A link now stores `expires_at` when it is granted, and a change to the day limit applies to new links only: turning it off no longer reopens expired links, so reset the ones you want to reopen. Run the data step `spree:digital_links:backfill_expiry` to store the expiry of existing links; the old rule covers links without one until then, and is removed in Spree 6.3. Links granted while the day limit is off have no stored expiry, so until 6.3 they still follow the day limit if it is turned on.
+
+Links are now revoked when their order is canceled, when a refunded return credits their units, and when the order is fully refunded. A revoked link refuses downloads with the same `403 digital_link_expired` as an expired one. The Store and Admin APIs add `revoked` to a link (the Admin API also `revoked_at`), the Admin API adds `PATCH /api/v3/admin/digital_links/{id}/revoke` and `/restore`, and three webhook events are new: `digital_link.revoked`, `digital_link.restored`, and `order.refunded`, sent when an order becomes fully refunded. Reset no longer rewrites a link's `created_at`.
 
 ### Sale rules read their own currency
 

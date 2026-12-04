@@ -105,6 +105,8 @@ There is no step three to configure. When the order is placed, the digital fulfi
 
 The customer downloads by following the link's token; each download is counted against the allowance and publishes a `digital_link.downloaded` event. If they exhaust their downloads or you replace the file mid-sale, an admin restores access by resetting the link from the order page.
 
+Canceling the order, refunding a return of the item, or refunding the order in full revokes its links, so a refunded customer loses access. You can also revoke or restore a link by hand from the same page. See [Revoking access](/developer/core-concepts/products#revoking-access).
+
 <Note>
 To deliver something other than an uploaded file — a license key minted on demand, an entitlement from your own system — the delivery step is pluggable. See [Build a Custom Digital Asset Provider](/developer/how-to/custom-digital-asset-provider).
 </Note>
