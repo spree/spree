@@ -154,6 +154,8 @@ Custom fields belong to the merchant. Before 6.1 Spree used two of its own, unde
 | `gateway.processing_errors` on a payment | `payment.metadata['gateway_processing_errors']`, a list of `{ "message": "…" }` |
 | `external.url` on a media file | The `external_url` column of the media file |
 
+Only Spree writes `gateway_processing_errors`: the Store API drops that key from the metadata a shopper sends with a payment.
+
 The `move_core_data_out_of_custom_fields` upgrade step moves every stored value and deletes the two definitions. It runs with the other data steps. To run it alone, or to see what it would do first:
 
 <Tabs>
