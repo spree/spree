@@ -418,10 +418,14 @@ Spree::Core::Engine.add_routes do
           end
         end
 
-        # Digital download grants — read and reset only; they are created by
-        # order completion, never by hand.
+        # Digital download grants — they are created by order completion, never
+        # by hand; a merchant resets, revokes or restores them.
         resources :digital_links, only: [:index, :show] do
-          patch :reset, on: :member
+          member do
+            patch :reset
+            patch :revoke
+            patch :restore
+          end
         end
 
         # Media library — every file in the store, placed or not. Files are put

@@ -1072,9 +1072,16 @@
       "reset": "Zurücksetzen",
       "reset_description": "Der Kunde erhält neue Downloads für „{{name}}“ und die Ablauffrist beginnt von vorn.",
       "reset_title": "Download-Zugriff wiederherstellen?",
+      "restore": "Zugriff wiederherstellen",
+      "restore_description": "Der Kunde kann „{{name}}“ wieder herunterladen, mit den bisherigen Downloads und dem bisherigen Ablaufdatum des Links.",
+      "restore_title": "Entzogenen Zugriff wiederherstellen?",
+      "revoke": "Zugriff entziehen",
+      "revoke_description": "Der Kunde kann „{{name}}“ nicht mehr herunterladen. Sie können den Zugriff später wiederherstellen.",
+      "revoke_title": "Downloadzugriff entziehen?",
       "status": {
         "available": "Verfügbar",
         "expired": "Abgelaufen",
+        "revoked": "Entzogen",
         "used_up": "Keine Downloads übrig"
       },
       "title": "Downloads"

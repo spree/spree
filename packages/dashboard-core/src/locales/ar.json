@@ -1234,6 +1234,8 @@
       "digital_asset_removed": "تمت إزالة الملف",
       "digital_asset_saved": "تم حفظ الملف",
       "digital_link_reset": "تمت استعادة إمكانية التنزيل",
+      "digital_link_restored": "تمت استعادة الوصول إلى التنزيل",
+      "digital_link_revoked": "تم إلغاء الوصول إلى التنزيل",
       "digital_links_email_sent": "تم إرسال بريد التنزيل",
       "gift_card_created": "تم إنشاء بطاقة الهدايا",
       "invitation_accepted": "مرحبًا بك في Spree",

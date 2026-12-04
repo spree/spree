@@ -7,7 +7,7 @@ module Spree
 
           # Redeclaring `set_resource` replaces the base class's filter rather
           # than extending it, so every routed member action is listed here.
-          before_action :set_resource, only: [:show, :reset]
+          before_action :set_resource, only: [:show, :reset, :revoke, :restore]
 
           # PATCH /api/v3/admin/digital_links/:id/reset
           #
@@ -16,6 +16,20 @@ module Spree
           # replaced after they had used up their attempts.
           def reset
             @resource.reset!
+
+            render json: serialize_resource(@resource)
+          end
+
+          # PATCH /api/v3/admin/digital_links/:id/revoke
+          def revoke
+            @resource.revoke!
+
+            render json: serialize_resource(@resource)
+          end
+
+          # PATCH /api/v3/admin/digital_links/:id/restore
+          def restore
+            @resource.restore!
 
             render json: serialize_resource(@resource)
           end
