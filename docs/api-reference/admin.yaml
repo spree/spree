@@ -56277,6 +56277,8 @@ paths:
                 url: http://www.example.com:3000
                 api_url: http://www.example.com:3000
                 setup_tasks:
+                - name: setup_business_entity
+                  done: false
                 - name: setup_address
                   done: false
                 - name: setup_payment_method
@@ -56286,8 +56288,6 @@ paths:
                 - name: set_customer_support_email
                   done: true
                 - name: setup_taxes_collection
-                  done: false
-                - name: setup_business_entity
                   done: false
                 - name: setup_storefront
                   done: false
@@ -56661,6 +56661,8 @@ paths:
                 url: http://www.example.com:3000
                 api_url: http://www.example.com:3000
                 setup_tasks:
+                - name: setup_business_entity
+                  done: false
                 - name: setup_address
                   done: false
                 - name: setup_payment_method
@@ -56670,8 +56672,6 @@ paths:
                 - name: set_customer_support_email
                   done: true
                 - name: setup_taxes_collection
-                  done: false
-                - name: setup_business_entity
                   done: false
                 - name: setup_storefront
                   done: false

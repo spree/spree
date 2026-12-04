@@ -3115,6 +3115,7 @@
       },
       "create_description": "Fassen Sie Länder zu einer einzigen Preisregion mit eigener Währung und eigenen Sprachen zusammen.",
       "create_label": "Markt erstellen",
+      "default_named": "Standard ({{name}})",
       "delete_confirm": {
         "message": "{{name}} wird entfernt. Bestellungen, die zuvor in diesem Markt aufgegeben wurden, bleiben erhalten.",
         "title": "Markt löschen?"

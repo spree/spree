@@ -1,6 +1,8 @@
 # Default Getting Started tasks shown on the admin dashboard.
 # See Spree::SetupTasks for how to add or remove tasks.
 Rails.application.config.after_initialize do
+  Spree.store_setup_tasks.add :setup_business_entity, position: 1, done: ->(store) { store.business_entity_setup? }
+
   Spree.store_setup_tasks.add :setup_address,
     position: 5,
     done: ->(store) { store.address_setup? }
@@ -20,8 +22,6 @@ Rails.application.config.after_initialize do
   Spree.store_setup_tasks.add :setup_taxes_collection,
     position: 40,
     done: ->(_store) { Spree::TaxRate.any? }
-
-  Spree.store_setup_tasks.add :setup_business_entity, position: 45, done: ->(store) { store.business_entity_setup? }
 
   Spree.store_setup_tasks.add :setup_storefront,
     position: 50,

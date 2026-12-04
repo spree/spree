@@ -3133,6 +3133,7 @@
       },
       "create_description": "Pogrupuj kraje w jeden region cenowy z własną walutą i ustawieniami regionalnymi.",
       "create_label": "Utwórz rynek",
+      "default_named": "Domyślny ({{name}})",
       "delete_confirm": {
         "message": "{{name}} zostanie usunięty. Zamówienia złożone wcześniej na tym rynku pozostaną nienaruszone.",
         "title": "Usunąć rynek?"

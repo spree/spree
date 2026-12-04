@@ -6430,6 +6430,7 @@
       },
       "create_description": "Agrupá países en una única región de precios con su propia moneda e idiomas.",
       "create_label": "Crear mercado",
+      "default_named": "Por defecto ({{name}})",
       "delete_confirm": {
         "message": "{{name}} se eliminará. Los pedidos hechos previamente en este mercado quedan intactos.",
         "title": "¿Eliminar mercado?"

@@ -3115,6 +3115,7 @@
       },
       "create_description": "Group countries into a single pricing region with its own currency and locales.",
       "create_label": "Create market",
+      "default_named": "Default ({{name}})",
       "delete_confirm": {
         "message": "{{name}} will be removed. Orders previously placed in this market remain intact.",
         "title": "Delete market?"

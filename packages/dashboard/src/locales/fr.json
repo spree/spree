@@ -3115,6 +3115,7 @@
       },
       "create_description": "Regroupez des pays dans une seule région tarifaire avec sa propre devise et ses propres langues.",
       "create_label": "Créer un marché",
+      "default_named": "Par défaut ({{name}})",
       "delete_confirm": {
         "message": "{{name}} sera supprimé. Les commandes précédemment passées sur ce marché restent intactes.",
         "title": "Supprimer le marché ?"

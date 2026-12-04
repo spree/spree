@@ -3115,6 +3115,7 @@
       },
       "create_description": "国をまとめて、独自の通貨と言語を持つ 1 つの価格地域にします。",
       "create_label": "マーケットを作成",
+      "default_named": "既定（{{name}}）",
       "delete_confirm": {
         "message": "{{name}}を削除します。このマーケットで受けた注文はそのまま残ります。",
         "title": "マーケットを削除しますか？"

@@ -199,7 +199,7 @@ settingsNav.add({
   path: '/business-entities',
   icon: Building2Icon,
   group: 'selling',
-  position: 150,
+  position: 50,
   subject: Subject.BusinessEntity,
 })
 

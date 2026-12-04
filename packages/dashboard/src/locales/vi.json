@@ -3115,6 +3115,7 @@
       },
       "create_description": "Nhóm các quốc gia thành một khu vực định giá duy nhất với đơn vị tiền tệ và địa phương riêng.",
       "create_label": "Tạo thị trường",
+      "default_named": "Mặc định ({{name}})",
       "delete_confirm": {
         "message": "{{name}} sẽ bị xóa. Các đơn đặt hàng trước đây ở thị trường này vẫn còn nguyên.",
         "title": "Xóa thị trường?"

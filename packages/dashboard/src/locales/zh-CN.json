@@ -3110,6 +3110,7 @@
       },
       "create_description": "将多个国家/地区归入一个定价区域，使用其专属货币和区域设置。",
       "create_label": "创建市场",
+      "default_named": "默认（{{name}}）",
       "delete_confirm": {
         "message": "{{name}} 将被移除。此前在该市场中下达的订单将保持不变。",
         "title": "删除市场？"
