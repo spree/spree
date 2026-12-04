@@ -1,4 +1,13 @@
-<<<<<<< Updated upstream
+## 2026-12-04: Subscription records settle numbering, deletion and permissions
+
+**Context:** Step 3 of `6.2-subscriptions.md` lands the tables and models that six later tracks build on in parallel. The plan's Models section named the columns but left a few details open.
+
+**Decision:** A subscription number is `SUB` plus the store's number sequence, like orders and purchase orders. A plan is soft-deleted (`deleted_at`) and never cascades to its subscriptions, which keep renewing on the cadence they copied and can still read the plan's name. A customer with a subscription cannot be deleted; the subscription and its cycles are billing history. Destroying a subscription keeps its orders and clears their `subscription_id`; deleting an order clears it from its cycle. A subscription's addresses are ownerless copies, like an order's, and its payment source is a saved source of its customer for its payment method. Item prices are `decimal(19,4)`. `lead_days` must be shorter than one interval. The `subscriptions` permission key is staff-only and covers subscriptions, items and cycles; plans and the plan-product join ride `products`. The renewal sweep reads three model scopes: `SubscriptionCycle.due_for_preparation`, `due_for_renewal` (both on active subscriptions only) and `due_for_retry` (on past-due subscriptions only).
+
+**Consequences:** `spree_subscription_plans` carries `metadata` and `deleted_at` beside the columns the plan listed, and the plan-product join gets the prefix `splanprod`. Erasure (`Customers::Anonymize`) redacts a subscription's addresses now and must learn to cancel subscriptions before they can be sold. The later tracks call these scopes and names instead of writing their own queries.
+
+**Plans amended:** `6.2-subscriptions.md` (Models).
+
 ## 2026-12-04: A store's business entity is entered by the merchant, never created for it
 
 **Context:** Spree 6.1 created each store's default business entity on first use, named after the store, with no address or tax number. Invoices are gapless and cannot be deleted, so a document issued from that entity before the merchant filled it in stayed non-compliant for good.
@@ -18,7 +27,7 @@
 **Consequences:** Until then, an entity invoicing in another currency prints no converted VAT, and its accountant converts by hand.
 
 **Plans amended:** `6.1-invoices-and-receipts.md` (Open Questions, Decision 18), `6.1-exchange-rates.md` (Open Question 1).
-=======
+
 ## 2026-12-04: Subscriptions are Spree's own, built on orders, saved payment sources and price lists
 
 **Context:** Merchants selling refills, boxes and memberships ask for subscriptions, and Spree has none. Projects build their own, usually on one provider's billing product. Two implementations were studied: a weekly meal-box store on Spree 5.3 and an open source subscription plugin for another commerce platform.
@@ -30,7 +39,6 @@ Rejected: an optional gem (it needs seams in line items, checkout, order complet
 **Consequences:** PayPal cannot be used for subscriptions until it vaults. Adyen needs merchant-initiated charges. `Spree::PriceList` gets a third kind of owner beside standalone and catalog. A digital link's expiry becomes a stored column instead of `created_at` plus days. No free trials, prepaid plans or "amount off" pricing in the first release.
 
 **Plans amended:** `6.0-digital-assets.md` (link expiry and revocation).
->>>>>>> Stashed changes
 
 ## 2026-12-03: A product's brand stays a custom field
 

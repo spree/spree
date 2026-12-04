@@ -5119,6 +5119,7 @@
         "staff": "Członkowie zespołu, zaproszenia, role i ich uprawnienia",
         "stock": "Stany magazynowe, lokalizacje, ruchy i transfery",
         "store_credits": "Salda środków sklepowych klientów",
+        "subscriptions": "Subskrypcje klientów, ich pozycje i cykle rozliczeniowe",
         "webhooks": "Punkty końcowe i dostarczenia webhooków",
         "oauth_applications": "Klienci OAuth zarejestrowani w tym sklepie"
       },
@@ -5172,6 +5173,7 @@
         "staff": "Zespół i role",
         "stock": "Stan magazynowy",
         "store_credits": "Środki w sklepie",
+        "subscriptions": "Subskrypcje",
         "webhooks": "Webhooki",
         "oauth_applications": "Aplikacje OAuth"
       }

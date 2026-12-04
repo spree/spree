@@ -13,6 +13,8 @@ module Spree
 
     belongs_to :digital_asset, class_name: 'Spree::DigitalAsset'
     belongs_to :line_item, class_name: 'Spree::LineItem'
+    # The continuing grant a subscription renews (docs/plans/6.2-subscriptions.md).
+    belongs_to :subscription_item, class_name: 'Spree::SubscriptionItem', optional: true, inverse_of: :digital_links
 
     before_validation :set_defaults, on: :create
     validates :access_counter, numericality: { greater_than_or_equal_to: 0 }

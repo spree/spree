@@ -242,6 +242,12 @@ module Spree
     belongs_to :cancel_reason, class_name: 'Spree::OrderCancellationReason', optional: true, inverse_of: :orders
 
     belongs_to :preferred_stock_location, class_name: 'Spree::StockLocation', optional: true
+    belongs_to :subscription, class_name: 'Spree::Subscription', optional: true, inverse_of: :orders
+    # Deleting a draft renewal order leaves its cycle without one, and the
+    # renewal builds a new order when it runs.
+    has_many :subscription_cycles, class_name: 'Spree::SubscriptionCycle', inverse_of: :order, dependent: :nullify
+    has_many :originated_subscriptions, class_name: 'Spree::Subscription', foreign_key: :origin_order_id,
+                                        inverse_of: :origin_order, dependent: :nullify
 
     with_options dependent: :destroy do
       has_many :line_items, -> { order(:created_at) }, inverse_of: :order, class_name: 'Spree::LineItem'

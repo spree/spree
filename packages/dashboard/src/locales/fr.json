@@ -5065,6 +5065,7 @@
         "staff": "Membres de l’équipe, invitations, rôles et leurs permissions",
         "stock": "Niveaux de stock, emplacements, mouvements et transferts",
         "store_credits": "Avoirs des clients",
+        "subscriptions": "Abonnements clients, leurs articles et cycles de facturation",
         "webhooks": "Points de terminaison et livraisons de webhooks",
         "oauth_applications": "Clients OAuth enregistrés pour cette boutique"
       },
@@ -5118,6 +5119,7 @@
         "staff": "Équipe et rôles",
         "stock": "Stock",
         "store_credits": "Avoirs en boutique",
+        "subscriptions": "Abonnements",
         "webhooks": "Webhooks",
         "oauth_applications": "Applications OAuth"
       }
