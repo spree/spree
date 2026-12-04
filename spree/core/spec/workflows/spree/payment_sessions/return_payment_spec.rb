@@ -65,11 +65,19 @@ RSpec.describe Spree::PaymentSessions::ReturnPayment do
       expect(Rails.error).to have_received(:report).once
     end
 
-    it 'keeps the payment counting when refreshing its cart fails, so a later run repeats it' do
+    it 'keeps the payment counting when refreshing its cart fails, so a later run finishes it' do
       allow_any_instance_of(Spree::Cart).to receive(:refresh_payment_total!).and_raise(ActiveRecord::Deadlocked)
 
       expect { call }.to raise_error(ActiveRecord::Deadlocked)
       expect(payment.reload).to be_completed
+
+      allow_any_instance_of(Spree::Cart).to receive(:refresh_payment_total!).and_call_original
+      expect(call).to be_success
+
+      expect(payment.refunds.count).to eq(1)
+      expect(payment.reload.status).to eq('invalid')
+      expect(cart.reload.payment_total).to eq(0)
+      expect(payment_session.reload).to be_canceled
     end
 
     # Adyen confirms refunds by webhook; the buyer must not wait for it.
