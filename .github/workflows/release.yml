@@ -1,7 +1,7 @@
 name: Release
 
 # Every release starts from a tag pushed on a commit already on main, or on a
-# stable branch (6-0-stable) for a patch to an older minor:
+# protected stable branch (6-0-stable) for a patch to an older minor:
 #
 #   v6.0.0.rc7               the Spree gems, and the npm packages that share the
 #                            Spree version (SDKs, @spree/core, dashboards,
@@ -41,13 +41,21 @@ jobs:
           node-version: 22
 
       # A patch for an older minor is cut from its stable branch (6-0-stable).
-      - name: The run is on a tag of a commit on main or a stable branch
+      # Anyone who can push can create a branch, so a stable branch counts only
+      # when it is protected, like main.
+      - name: The run is on a tag of a commit on main or a protected stable branch
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           test "$GITHUB_REF_TYPE" = tag
-          for branch in origin/main $(git for-each-ref --format='%(refname:short)' 'refs/remotes/origin/*-stable'); do
-            git merge-base --is-ancestor "$GITHUB_SHA" "$branch" && exit 0
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main && exit 0
+          for branch in $(git for-each-ref --format='%(refname:lstrip=3)' 'refs/remotes/origin/[0-9]*-stable'); do
+            [[ "$branch" =~ ^[0-9]+-[0-9]+-stable$ ]] || continue
+            git merge-base --is-ancestor "$GITHUB_SHA" "origin/$branch" || continue
+            test "$(gh api "repos/$GITHUB_REPOSITORY/branches/$branch" --jq .protected)" = true && exit 0
+            echo "$branch holds $GITHUB_SHA but is not protected" >&2
           done
-          echo "$GITHUB_SHA is on neither main nor a *-stable branch" >&2
+          echo "$GITHUB_SHA is on neither main nor a protected <major>-<minor>-stable branch" >&2
           exit 1
 
       - name: The tag matches the versions in the repository
