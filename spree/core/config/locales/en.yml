@@ -690,6 +690,9 @@ en:
     accepts_email_marketing: Accepts email marketing
     account: Account
     active: Active
+    activity_edit_window_passed: A comment can be edited only in the first %{minutes} minutes after it was posted.
+    activity_not_deletable: Only a comment can be deleted, and only by the person who wrote it.
+    activity_not_editable: Only a comment can be edited, and only by the person who wrote it.
     address: Address
     address1: Address
     address2: Address (contd.)

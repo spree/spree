@@ -349,8 +349,9 @@ RSpec.describe 'Spree::OrderChanges workflows' do
       apply({ kind: 'update_discount', discount: discount, amount: -0.5, label: 'Smaller' })
       expect(discount.reload).to have_attributes(amount: -0.5, label: 'Smaller')
 
-      apply({ kind: 'remove_discount', discount: discount })
+      removed = apply({ kind: 'remove_discount', discount: discount })
       expect(order.reload.discounts.manual).to be_empty
+      expect(removed.value.actions.sole.label).to eq('Smaller')
     end
 
     it 'refuses a promotion discount, which recalculation owns' do

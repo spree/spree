@@ -21,6 +21,8 @@ module Spree
       # 2026-03-16 "Consolidate metadata") — no public/private split.
       attribute :metadata, default: -> { {} }
 
+      include Spree::HasActivities
+
       publishes_lifecycle_events
       publishes_events 'customer.password_reset', 'customer.anonymized'
       publishes_event 'customer.password_reset_requested',

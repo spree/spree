@@ -1,4 +1,5 @@
 // This file is auto-generated. Do not edit directly.
+export { ActivitySchema, type Activity } from './Activity';
 export { ActorSchema, type Actor } from './Actor';
 export { AddressSchema, type Address } from './Address';
 export { AddressOwnerSchema, type AddressOwner } from './AddressOwner';

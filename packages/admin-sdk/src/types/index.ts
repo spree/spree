@@ -29,6 +29,7 @@ export type {
   DeliveryRateProviderOption,
   FulfillmentProviderOption,
 } from './fulfillment-providers'
+export type { default as Activity } from './generated/Activity'
 // Admin-specific generated types
 export type { default as Actor } from './generated/Actor'
 export type { default as Address } from './generated/Address'
