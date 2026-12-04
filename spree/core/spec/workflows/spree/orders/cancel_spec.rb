@@ -161,7 +161,7 @@ module Spree
       end
 
       it 'reports a failure to revoke and still finishes the cancel' do
-        allow_any_instance_of(Spree::DigitalLink).to receive(:revoke!).and_raise(StandardError, 'boom')
+        allow(Spree::DigitalLink).to receive(:revoke_all!).and_raise(StandardError, 'boom')
         expect(Rails.error).to receive(:report).with(kind_of(StandardError), hash_including(source: 'spree.orders.cancel'))
 
         expect(result).to be_success

@@ -94,11 +94,25 @@ module Spree
         end
     end
 
-    # Revokes every link in the relation that is not revoked yet: what an
-    # order cancel or a full refund does to the order's links.
+    # Revokes every link in the relation that is not revoked yet, in one
+    # statement, so access goes for all of them or for none. The events
+    # follow; a failure to announce one is reported and does not restore it.
+    #
+    # @return [Array<Integer>] the ids of the links this call revoked
     def self.revoke_all!
-      not_revoked.includes(digital_asset: { attachment_attachment: :blob }, line_item: { order: :store }).
-        find_each(&:revoke!)
+      ids = transaction do
+        not_revoked.lock.pluck(:id).tap do |locked|
+          where(id: locked).update_all(revoked_at: Time.current, updated_at: Time.current) if locked.any?
+        end
+      end
+
+      unscoped.where(id: ids).includes(digital_asset: { attachment_attachment: :blob }, line_item: { order: :store }).
+        find_each do |link|
+          link.publish_event('digital_link.revoked')
+        rescue StandardError => e
+          Rails.error.report(e, context: { digital_link_id: link.id }, source: 'spree.digital_link.revoke_all')
+        end
+      ids
     end
 
     # Gives the download allowance back and restarts the day limit from now.

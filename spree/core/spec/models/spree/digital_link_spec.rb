@@ -189,6 +189,30 @@ describe Spree::DigitalLink, type: :model do
     end
   end
 
+  describe '.revoke_all!' do
+    let!(:open_links) { create_list(:digital_link, 2) }
+    let!(:revoked) { create(:digital_link).tap(&:revoke!) }
+
+    it 'revokes the open links, publishes one event each and returns their ids' do
+      published = []
+      allow_any_instance_of(described_class).to receive(:publish_event) { |link, name| published << [link.id, name] }
+
+      ids = described_class.where(id: open_links.map(&:id) + [revoked.id]).revoke_all!
+
+      expect(ids).to match_array(open_links.map(&:id))
+      expect(open_links.map(&:reload)).to all(be_revoked)
+      expect(published).to match_array(open_links.map { |link| [link.id, 'digital_link.revoked'] })
+    end
+
+    it 'keeps them revoked when an event fails to publish' do
+      allow_any_instance_of(described_class).to receive(:publish_event).and_raise(StandardError, 'boom')
+
+      described_class.where(id: open_links.map(&:id)).revoke_all!
+
+      expect(open_links.map(&:reload)).to all(be_revoked)
+    end
+  end
+
   describe '#restore!' do
     let!(:digital_link) { create(:digital_link) }
 
