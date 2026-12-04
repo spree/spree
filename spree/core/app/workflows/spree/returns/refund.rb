@@ -160,32 +160,14 @@ module Spree
         end
       end
 
-      # The returned units' downloads go back with them: of each file on a
-      # returned item, only as many links stay standing as the units every
-      # refunded return has left the customer. Counting across returns rather
-      # than taking this return's units off again means a link a merchant
-      # already revoked for one of those units is not followed by another.
-      # Reported rather than raised, as the tax credit is: the money has moved.
+      # The returned units' downloads go back with them. Run inline, and
+      # handed to the job to retry when it fails: the money has moved and the
+      # return reads refunded, so this workflow cannot be run again for it.
       def revoke_returned_digital_links
-        line_item_ids = return_record.return_line_items.filter_map(&:line_item_id).uniq
-        return if line_item_ids.empty?
-
-        credited = Spree::ReturnLineItem.joins(:return).
-                   where(line_item_id: line_item_ids, Spree::Return.table_name => { status: 'refunded' }).
-                   includes(:return).
-                   each_with_object(Hash.new(0)) { |line, sums| sums[line.line_item_id] += line.credited_quantity }
-        quantities = Spree::LineItem.where(id: line_item_ids).pluck(:id, :quantity).to_h
-        standing = Spree::DigitalLink.not_revoked.where(line_item_id: line_item_ids).order(:id).
-                   pluck(:id, :line_item_id, :digital_asset_id)
-
-        to_revoke = standing.group_by { |_, line_item_id, asset_id| [line_item_id, asset_id] }.
-                    flat_map do |(line_item_id, _), links|
-                      keep = [quantities[line_item_id].to_i - credited[line_item_id], 0].max
-                      links.drop(keep).map(&:first)
-                    end
-        Spree::DigitalLink.where(id: to_revoke).revoke_all! if to_revoke.any?
+        Spree::DigitalLinks::RevokeReturnedJob.perform_now(return_record)
       rescue StandardError => e
         Rails.error.report(e, context: { return_id: return_record.id }, source: 'spree.returns.refund')
+        Spree::DigitalLinks::RevokeReturnedJob.perform_later(return_record)
       end
 
       def mark_refunded
