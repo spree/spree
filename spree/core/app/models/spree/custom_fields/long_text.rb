@@ -1,6 +1,10 @@
 module Spree
   module CustomFields
     class LongText < Spree::CustomField
+      def self.translatable?
+        true
+      end
+
       def self.storefront_writable?
         true
       end

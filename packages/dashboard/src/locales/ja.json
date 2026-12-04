@@ -4851,6 +4851,7 @@
         "resource_types": {
           "category": "カテゴリ",
           "collection": "コレクション",
+          "custom_field_definition": "カスタムフィールド",
           "option_type": "オプションタイプ",
           "product": "商品"
         },

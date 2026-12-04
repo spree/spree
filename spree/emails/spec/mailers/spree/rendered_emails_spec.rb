@@ -114,6 +114,24 @@ describe 'rendered emails', type: :mailer do
     end
   end
 
+  it "prints custom fields in the order's language, falling back to the default language" do
+    store.default_market.update!(supported_locales: 'en,de')
+    gift_wrap = create(:custom_field_definition, :choice_field, :for_order, store: store, key: 'gift_wrap', label: 'Gift wrap')
+    gift_note = create(:custom_field_definition, :for_order, store: store, key: 'gift_note', label: 'Gift note')
+    care = create(:custom_field_definition, :for_order, :long_text_field, store: store, key: 'care', label: 'Care')
+    gift_wrap.upsert_translations('de' => { 'label' => 'Geschenkverpackung' })
+    gift_wrap.choices.second.upsert_translations('de' => { 'label' => 'Zone Süd' })
+    order.set_custom_field(gift_wrap, 'b')
+    order.set_custom_field(gift_note, 'For Sam')
+    order.set_custom_field(care, 'Handle with care').upsert_translations('de' => { 'value' => 'Vorsichtig behandeln' })
+    order.update_columns(locale: 'de')
+
+    html = Spree::OrderMailer.confirm_email(order.id).html_part.decoded
+
+    expect(html).to include('Geschenkverpackung: Zone Süd', 'Gift note: For Sam', 'Care: Vorsichtig behandeln')
+    expect(html).not_to include('Gift wrap', 'Zone B', 'Handle with care')
+  end
+
   it 'prints what the shopper wrote on each line under it, escaped, and never an admin-only field' do
     engraving = create(:custom_field_definition, :for_line_item, store: store, label: 'Engraving')
     packing_note = create(:custom_field_definition, :admin_only, store: store, resource_type: 'Spree::LineItem', key: 'packing_note',

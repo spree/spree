@@ -1144,6 +1144,8 @@ export class AdminClient {
      */
     delete: (id: string, options?: RequestOptions): Promise<void> =>
       this.request<void>('DELETE', `/custom_field_definitions/${id}`, options),
+
+    translations: this.parentScopedTranslations('/custom_field_definitions'),
   }
 
   // ============================================

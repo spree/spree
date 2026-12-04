@@ -4840,6 +4840,7 @@
         "resource_types": {
           "category": "分类",
           "collection": "系列",
+          "custom_field_definition": "自定义字段",
           "option_type": "选项类型",
           "product": "商品"
         },

@@ -213,7 +213,7 @@ The GTIN (the number under the barcode: UPC, EAN, JAN or ISBN-13) works differen
 2. A custom field with the key `gtin` on the variant.
 3. A custom field with the key `gtin` on the product, but only when the feed holds a single variant of the product. A variant that is discontinued, or has no price in the store's currency, is not in the feed.
 
-A value counts as a GTIN when it has 8, 12, 13 or 14 digits and a correct check digit. Spaces and hyphens are ignored. In-store codes and coupon codes, which Google refuses, are skipped. When no valid GTIN is found, the variant is sent without one.
+A value counts as a GTIN when it has 8, 12, 13 or 14 digits and a correct check digit. Spaces and hyphens are ignored. In-store codes and coupon codes, which Google refuses, are skipped, including an 8-digit in-store code written with leading zeros. When no valid GTIN is found, the variant is sent without one.
 
 <Tip>For a product with several variants in the feed, fill in each variant's barcode. A product-level `gtin` field cannot tell the variants apart, so the feed leaves it out.</Tip>
 

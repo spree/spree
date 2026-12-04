@@ -70,14 +70,7 @@ import {
   useConfirm,
   useRowClickBridge,
 } from '@spree/dashboard-ui'
-import {
-  ImageIcon,
-  LanguagesIcon,
-  PlusIcon,
-  Trash2Icon,
-  UploadCloudIcon,
-  XIcon,
-} from '@spree/dashboard-ui/icons'
+import { ImageIcon, PlusIcon, Trash2Icon, UploadCloudIcon, XIcon } from '@spree/dashboard-ui/icons'
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { type CSSProperties, useEffect, useId, useRef, useState } from 'react'
@@ -90,7 +83,7 @@ import {
 } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod/v4'
-import { ResourceTranslationsDialog } from '../../../../components/spree/translations/resource-translations-dialog'
+import { ManageTranslationsButton } from '../../../../components/spree/translations/manage-translations-button'
 import {
   useCreateOptionType,
   useDeleteOptionType,
@@ -347,8 +340,6 @@ function EditOptionTypeSheet({
     }
   }
 
-  const [translationsOpen, setTranslationsOpen] = useState(false)
-
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="sm:max-w-2xl">
@@ -360,27 +351,9 @@ function EditOptionTypeSheet({
               </SheetTitle>
               <SheetDescription>{t('admin.products.options.edit_description')}</SheetDescription>
             </div>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => setTranslationsOpen(true)}
-            >
-              <LanguagesIcon className="size-4" />
-              {t('admin.translations.manage')}
-            </Button>
+            <ManageTranslationsButton resourceType="option_type" resourceId={id} />
           </div>
         </SheetHeader>
-        {/* Mounted only when opened so its translation fetch doesn't fire on
-            every option-type edit. */}
-        {translationsOpen && (
-          <ResourceTranslationsDialog
-            resourceType="option_type"
-            resourceId={id}
-            open={translationsOpen}
-            onOpenChange={setTranslationsOpen}
-          />
-        )}
         {isLoading ? (
           <div className="p-4 text-base text-muted-foreground">{t('admin.common.loading')}</div>
         ) : (
@@ -876,13 +849,13 @@ function OptionValueImageField({
             showCloseButton={true}
             // Full-viewport popup with no chrome so the bare image floats
             // on the backdrop and the surrounding area is dismissable.
-            className="fixed inset-0 left-0 top-0 flex h-screen w-screen max-w-none translate-x-0 translate-y-0 items-center justify-center border-0 p-4 shadow-none sm:max-w-none"
-            style={{ maxHeight: '100vh' }}
+            className="fixed inset-0 left-0 top-0 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 items-center justify-center border-0 p-4 shadow-none sm:max-w-none"
+            style={{ maxHeight: '100dvh' }}
           >
             <img
               src={preview}
               alt=""
-              className="block max-h-[90vh] max-w-[90vw] rounded-lg object-contain"
+              className="block max-h-[90dvh] max-w-[90vw] rounded-lg object-contain"
             />
           </DialogContent>
         </Dialog>

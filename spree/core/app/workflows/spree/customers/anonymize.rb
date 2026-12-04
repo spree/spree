@@ -271,9 +271,9 @@ module Spree
         # them: an engraving is often a name.
         { Spree::Order => :order_id, Spree::Cart => :cart_id }.each do |model, line_item_owner_column|
           purchase_ids = owned_purchases(model).select(:id)
-          Spree::CustomField.where(resource_type: model.polymorphic_name, resource_id: purchase_ids).delete_all
+          Spree::CustomField.where(resource_type: model.polymorphic_name, resource_id: purchase_ids).delete_all_with_translations
           line_item_ids = Spree::LineItem.where(line_item_owner_column => purchase_ids).select(:id)
-          Spree::CustomField.where(resource_type: Spree::LineItem.polymorphic_name, resource_id: line_item_ids).delete_all
+          Spree::CustomField.where(resource_type: Spree::LineItem.polymorphic_name, resource_id: line_item_ids).delete_all_with_translations
         end
 
         # Orders carry a staff-written note that carts have no column for, so

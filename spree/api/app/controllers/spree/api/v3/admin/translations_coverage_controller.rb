@@ -40,10 +40,19 @@ module Spree
 
           # Resolved from the required `resource_type` param. An unknown or
           # untranslatable type is a 404 rather than a 500 from a nil class.
+          #
+          # So is a type guarded record by record: a custom field's value is
+          # read with the permission of the record it is on, so no one
+          # permission could list every value in the store.
           def model_class
-            @model_class ||=
-              Spree::Translations.resource_class(params[:resource_type]) ||
-              raise(ActiveRecord::RecordNotFound, "Unknown translatable resource type: #{params[:resource_type]}")
+            @model_class ||= begin
+              klass = Spree::Translations.resource_class(params[:resource_type])
+              unless klass&.translations_listed_store_wide?
+                raise ActiveRecord::RecordNotFound, "Unknown translatable resource type: #{params[:resource_type]}"
+              end
+
+              klass
+            end
           end
 
           # Reading a product's coverage needs `read_products`, a category's

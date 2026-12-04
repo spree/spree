@@ -63,6 +63,22 @@ RSpec.describe Spree::Gtin do
       expect(described_class.normalize('73513537')).to eq('73513537')
     end
 
+    # Leading zeros do not change the check digit, and GS1 keeps the 13-digit
+    # prefixes 0000000 to 0000099 for GTIN-8s written in a longer form.
+    it 'judges a GTIN-8 padded with zeros by the GTIN-8 rules' do
+      %w[000020000004 0000020000004 00000020000004].each do |padded|
+        expect(described_class.normalize(padded)).to be_nil
+      end
+      %w[000073513537 0000073513537 00000073513537].each do |padded|
+        expect(described_class.normalize(padded)).to eq(padded)
+      end
+    end
+
+    it 'rejects a GTIN-14 that packs a restricted GTIN-8' do
+      expect(described_class.normalize('10000020000001')).to be_nil
+      expect(described_class.normalize('10000073513534')).to eq('10000073513534')
+    end
+
     it 'reads the prefix after the packaging indicator of a GTIN-14' do
       expect(described_class.normalize('20036000291456')).to eq('20036000291456')
       expect(described_class.normalize('12000000000012')).to be_nil

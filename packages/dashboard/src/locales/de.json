@@ -4852,6 +4852,7 @@
         "resource_types": {
           "category": "Kategorien",
           "collection": "Kollektionen",
+          "custom_field_definition": "Benutzerdefinierte Felder",
           "option_type": "Optionstypen",
           "product": "Produkte"
         },

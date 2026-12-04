@@ -255,8 +255,12 @@ module Spree
   def self.mobility_column_fallback
     return false if always_use_translations?
 
-    ->(locale) { locale.name == Spree::Current.content_locale }
+    CONTENT_LOCALE_COLUMN_FALLBACK
   end
+
+  # True for the locale the base columns are written in. Shared with models
+  # whose column always holds that text (Spree::SourceColumnTranslatable).
+  CONTENT_LOCALE_COLUMN_FALLBACK = ->(locale) { locale.name == Spree::Current.content_locale }
 
   # Stable anonymous identifier for this Spree installation, kept on the
   # default store, which generates it when it is first saved.

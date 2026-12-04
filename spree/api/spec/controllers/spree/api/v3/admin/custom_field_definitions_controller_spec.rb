@@ -21,6 +21,21 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldDefinitionsController, type: :c
       expect(keys).to include('fabric', order_definition.key)
     end
 
+    # A plain update writes the default-language text, so that is what is read.
+    it 'reads labels and choice labels in the default language, whatever language is asked for' do
+      configure_supported_locales(store, %w[en de])
+      zone = create(:custom_field_definition, :choice_field)
+      zone.upsert_translations('de' => { 'label' => 'Lagerzone' })
+      zone.choices.first.upsert_translations('de' => { 'label' => 'Zone Nord' })
+      request.headers['x-spree-locale'] = 'de'
+
+      get :index, params: { q: { key_eq: 'zone' } }, as: :json
+
+      definition = json_response['data'].sole
+      expect(definition['label']).to eq('Zone')
+      expect(definition['validations']['choices'].pluck('label')).to eq(['Zone A', 'Zone B', 'Zone C'])
+    end
+
     it 'filters by resource_type shorthand via Ransack' do
       get :index, params: { q: { resource_type_eq: 'product' } }, as: :json
 

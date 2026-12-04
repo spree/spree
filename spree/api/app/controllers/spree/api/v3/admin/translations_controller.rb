@@ -49,8 +49,7 @@ module Spree
             klass = parent_lookup.klass
             relation = klass.respond_to?(:translatable_scope) ? klass.translatable_scope(current_store) : klass.for_store(current_store)
 
-            children = klass.try(:translatable_children)
-            children ? relation.includes(children => :translations) : relation
+            relation.includes(Spree::Translations.child_includes(klass))
           end
 
           # Per-parent scope check: reading a product's translations needs

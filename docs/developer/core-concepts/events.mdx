@@ -39,7 +39,9 @@ Those exist for orders, carts, products, variants, customers, payments, fulfillm
 
 Adding a product to a category or collection, or taking it out, publishes `product_category.created` / `.deleted` and `product_collection.created` / `.deleted`. A price list does the same with `price_list_product.created` / `.deleted`, and a catalog's assortment with `catalog_product.created` / `.deleted` — one event per product in each case.
 
-A catalog that owns a price list carries its assortment into that list, but announces the move once: the cascade into the owned list is silent, and `catalog_product.*` is the event to listen for. `price_list_product.*` speaks for lists edited in their own right.
+A product joins a price list when it is added to the list or when a price write, such as a bulk price import, gives it its first price there. Either way, the list publishes `price_list_product.created` once for that product.
+
+A catalog that owns a price list keeps that list and its assortment in step, and announces each addition once, as `catalog_product.created`. Adding a product to the catalog carries it into the owned list silently. Adding a product to the owned list, or pricing a product there for the first time, also adds it to the catalog's assortment and publishes `catalog_product.created` instead of `price_list_product.created`. Removing a product from the catalog takes it out of the owned list and publishes only `catalog_product.deleted`.
 
 On top of that, meaningful business moments get their own events:
 

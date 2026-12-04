@@ -51,7 +51,7 @@ module Spree
               batch = Spree::Translations::Batch.new(batch_params, store: current_store)
               return unless require_batch_scopes!(batch)
 
-              records = batch.process! { |record| authorize!(:update, record) }
+              records = batch.process! { |record| authorize!(:update, record.translation_owner) }
               render json: { data: records.map { |record| serialize_translations(record) } }
             rescue Spree::Translations::Batch::EntryError => e
               render_error(

@@ -62,7 +62,7 @@ module Spree
     self.event_payload_expands = %w[custom_fields items.custom_fields]
     include Spree::HasCustomFields
     # What the shopper filled in at checkout: the fields a seller sees on their order.
-    has_many :storefront_writable_custom_fields, -> { includes(:custom_field_definition).storefront_writable.storefront_visible },
+    has_many :storefront_writable_custom_fields, -> { includes(Spree::CustomField.display_includes).storefront_writable.storefront_visible },
              as: :resource, class_name: 'Spree::CustomField', inverse_of: false, dependent: nil
     include Spree::Metadata
     include Spree::HasExternalReferences
