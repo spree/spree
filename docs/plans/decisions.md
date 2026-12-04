@@ -7261,3 +7261,13 @@ A session payment's `response_code` stays its Adyen session id, and the PSP refe
 **Consequences:** A broken commit on the starter's `main` cannot stop a base rebuild. A starter change is first booted on a new base when the starter is released, not when it is merged.
 
 **Plan:** `6.1-spree-base-image.md`.
+
+## 2026-12-04 — The base image's major tag is published from releases; `edge` from `main`
+
+**Context:** On 2026-12-01 `spree-base:6` was to be built from `main`. That publishes an unreleased change to the base, and a Spree `main` that may already be on the next version, to every Spree 6 project on its next build.
+
+**Decision:** `spree-base:6` is built from the newest Spree 6 release: when the release workflow finishes on a release tag, and weekly. `spree-base:edge` is built from `main` on every merge that changes the base and weekly. `docker/base/lines.json` holds `edge` (with `ref: main`) and one entry per supported major (no ref). The base image workflow follows the release workflow with `workflow_run`, because release tags are made with the workflow token and start no workflow themselves.
+
+**Consequences:** A fix to the base definition reaches projects on a release only with the next Spree release; weekly rebuilds still bring operating system, Ruby and Node fixes. `spree-base:6` is first published by the first Spree release that holds the base definition, so spree-starter's switch waits for that release. sandbox-v2, which follows `main`, uses `edge`.
+
+**Plan:** `6.1-spree-base-image.md`.

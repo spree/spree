@@ -1,9 +1,15 @@
 name: Base image
 
-# Builds ghcr.io/spree/spree-base (runtime and build variant) for every Spree
-# major in docker/base/lines.json, proves each build by booting a stock Spree
-# image on top of it, and publishes it. A pull request builds and proves, and
-# publishes nothing. See docker/README.md.
+# Builds ghcr.io/spree/spree-base (runtime and build variant) for the lines in
+# docker/base/lines.json, proves each build by booting a stock Spree image on
+# top of it, and publishes it. See docker/README.md.
+#
+#   edge   built from main: on every merge that changes the base, and weekly
+#   6, 7…  built from the newest Spree release of that major: when a release
+#          is published, and weekly
+#
+# A pull request builds and proves every line from its own definition, and
+# publishes nothing.
 
 on:
   pull_request:
@@ -15,6 +21,12 @@ on:
     paths:
       - "docker/**"
       - ".github/workflows/base-image.yml"
+  # A Spree release publishes its major's line. The release workflow runs on
+  # the release tag, and a tag made with a workflow token starts no workflow
+  # of its own, so the line follows the release workflow instead.
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
   schedule:
     # Weekly, so operating system, Ruby and Node security fixes reach projects
     # that rebuild.
@@ -36,8 +48,12 @@ env:
 jobs:
   lines:
     name: Read the lines to build
-    # Forks check their pull requests and publish nothing.
-    if: github.event_name == 'pull_request' || github.repository == 'spree/spree'
+    # Forks check their pull requests and publish nothing. A release run that
+    # failed publishes nothing either.
+    if: >-
+      github.event_name == 'pull_request' ||
+      (github.repository == 'spree/spree' &&
+       (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'))
     runs-on: ubuntu-latest
     outputs:
       lines: ${{ steps.read.outputs.lines }}
@@ -51,42 +67,97 @@ jobs:
       # a line build the same source even if a branch moves during the run.
       - id: read
         shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          # On a release, the tag the release workflow ran on and its commit.
+          RELEASE_TAG: ${{ github.event.workflow_run.head_branch }}
+          RELEASE_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           commit() { git ls-remote "$1" "$2" | head -n 1 | cut -f 1; }
 
-          # The stock Spree the gate boots: the newest starter release of the
-          # major (prereleases skipped), because that is what the published
-          # stock image is built from. An unreleased commit on the starter's
-          # main must not stop a rebuild that delivers security fixes. A major
-          # with no release yet is booted from the starter's main.
-          starter=https://github.com/spree/spree-starter.git
-          starter_commit() {
+          # The commit of the newest release of a major (prereleases skipped)
+          # in a repository, or nothing when the major has no release.
+          newest_release() {
             local tag peeled
-            tag=$(git ls-remote --tags --refs "$starter" "v$1.*" | sed 's#.*refs/tags/##' \
+            tag=$(git ls-remote --tags --refs "$1" "v$2.*" | sed 's#.*refs/tags/##' \
               | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)
-            if [ -z "$tag" ]; then commit "$starter" refs/heads/main; return; fi
+            [ -n "$tag" ] || return 0
             # An annotated tag lists the commit it points at under ^{}.
-            peeled=$(commit "$starter" "refs/tags/$tag^{}")
-            if [ -n "$peeled" ]; then echo "$peeled"; else commit "$starter" "refs/tags/$tag"; fi
+            peeled=$(commit "$1" "refs/tags/$tag^{}")
+            if [ -n "$peeled" ]; then echo "$peeled"; else commit "$1" "refs/tags/$tag"; fi
           }
 
+          # Whether a commit of this repository holds the base image definition.
+          has_definition() {
+            git fetch --quiet --depth 1 origin "$1" && git cat-file -e FETCH_HEAD:docker/base/Dockerfile 2>/dev/null
+          }
+
+          # The stock Spree the gate boots: the newest starter release of the
+          # major, which is what the published stock image is built from. An
+          # unreleased commit on the starter's main must not stop a rebuild
+          # that delivers security fixes. edge boots the newest major's.
+          starter=https://github.com/spree/spree-starter.git
+          newest_major=$(jq -r '[.[].line | select(test("^[0-9]+$")) | tonumber] | max' docker/base/lines.json)
+          starter_commit() {
+            local found
+            found=$(newest_release "$starter" "$1")
+            if [ -n "$found" ]; then echo "$found"; else commit "$starter" refs/heads/main; fi
+          }
+
+          release_major=""
+          if [ "$EVENT" = workflow_run ]; then
+            if [[ "$RELEASE_TAG" =~ ^v([0-9]+)\.[0-9]+\.[0-9]+$ ]]; then
+              release_major=${BASH_REMATCH[1]}
+            else
+              echo "Release run on $RELEASE_TAG, which is not a Spree release: nothing to build."
+            fi
+          fi
+
           lines=$(jq -c '.[]' docker/base/lines.json | while read -r line; do
-            ref=$(jq -r .ref <<< "$line")
-            if [ "refs/heads/$ref" = "$GITHUB_REF" ]; then sha=$GITHUB_SHA; else sha=$(commit origin "$ref"); fi
-            starter_sha=$(starter_commit "$(jq -r .line <<< "$line")")
+            name=$(jq -r .line <<< "$line")
+            ref=$(jq -r '.ref // empty' <<< "$line")
+
+            if [ -n "$ref" ]; then
+              # A line built from a branch (edge): never on a release.
+              [ "$EVENT" != workflow_run ] || continue
+              if [ "refs/heads/$ref" = "$GITHUB_REF" ]; then sha=$GITHUB_SHA; else sha=$(commit origin "$ref"); fi
+              starter_sha=$(starter_commit "$newest_major")
+            else
+              # A release line: only on a release of its own major, and never
+              # from a merge to main.
+              case "$EVENT" in
+                pull_request) sha=$GITHUB_SHA ;;
+                push) continue ;;
+                workflow_run)
+                  [ "$release_major" = "$name" ] || continue
+                  sha=$RELEASE_SHA ;;
+                *) sha=$(newest_release origin "$name") ;;
+              esac
+              if [ "$EVENT" != pull_request ] && { [ -z "$sha" ] || ! has_definition "$sha"; }; then
+                # stdout is the line list; the notice is printed after it.
+                echo "spree-base:$name is not built: no Spree $name release holds the base image definition yet." >> "$RUNNER_TEMP/skipped"
+                continue
+              fi
+              starter_sha=$(starter_commit "$name")
+            fi
+
             if [ -z "$sha" ] || [ -z "$starter_sha" ]; then
-              echo "::error::cannot resolve the refs of line $(jq -r .line <<< "$line")" >&2
+              echo "::error::cannot resolve the refs of line $name" >&2
               exit 1
             fi
             jq -c --arg sha "$sha" --arg starter "$starter_sha" '. + {sha: $sha, starter_sha: $starter}' <<< "$line"
           done | jq -sc .)
 
+          if [ -f "$RUNNER_TEMP/skipped" ]; then
+            while read -r message; do echo "::notice::$message"; done < "$RUNNER_TEMP/skipped"
+          fi
           echo "lines=$lines" >> "$GITHUB_OUTPUT"
           echo "date=$(date -u +%Y%m%d%H%M)" >> "$GITHUB_OUTPUT"
 
   build:
     name: "Build ${{ matrix.line.line }} (${{ matrix.platform.arch }})"
     needs: lines
+    if: needs.lines.outputs.lines != '[]'
     runs-on: ${{ matrix.platform.runner }}
     permissions:
       contents: read
@@ -107,9 +178,10 @@ jobs:
       RUBY_VERSION: ${{ matrix.line.ruby }}
       NODE_VERSION: ${{ matrix.line.node }}
     steps:
-      # A run on main builds each line from the commit its ref in lines.json
-      # resolved to. A pull request, or a manual run from another branch,
-      # proves its own definition.
+      # A run on main (a merge, a release, the weekly rebuild) builds each line
+      # from the commit it resolved to: main for edge, the release for a
+      # major. A pull request, or a manual run from another branch, proves its
+      # own definition.
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.ref == 'refs/heads/main' && matrix.line.sha || github.sha }}
@@ -144,7 +216,9 @@ jobs:
             echo "| build variant | $(size "$IMAGE:$LINE-build") |"
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # edge follows main, which may already be on the next major.
       - name: A project on a newer Spree major is refused
+        if: matrix.line.line != 'edge'
         run: |
           mkdir newer && touch newer/Gemfile
           printf 'GEM\n  specs:\n    spree_core (99.0.0)\n' > newer/Gemfile.lock
@@ -257,7 +331,7 @@ jobs:
 
   publish:
     name: "Publish ${{ matrix.line.line }}"
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && needs.lines.outputs.lines != '[]'
     needs: [lines, build]
     runs-on: ubuntu-latest
     permissions:
