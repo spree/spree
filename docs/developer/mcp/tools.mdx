@@ -4,7 +4,7 @@ sidebarTitle: Tools
 description: "Every tool the MCP server offers, what it is for and which permission it needs."
 ---
 
-104 tools ship with the server: 17 general ones, and one for each action the Admin API offers — cancel an order, capture a payment, approve a seller. An assistant is only ever shown the ones you approved, so a connection for products alone sees a fraction of them.
+111 tools ship with the server: 17 general ones, and one for each action the Admin API offers — cancel an order, capture a payment, approve a seller. An assistant is only ever shown the ones you approved, so a connection for products alone sees a fraction of them.
 
 The catalog is not a mirror of the API's 500-odd operations. Plain reads and writes of a record go through the generic tools under [creating, changing and deleting records](#creating-changing-and-deleting-records), and each [action](#actions) is a tool of its own, built from the Admin API operation it runs.
 
@@ -212,7 +212,6 @@ Every Admin API action that is not a plain create, update or delete is a tool, n
 | `products_bulk_remove_from_channels` | `write_products` |
 | `products_bulk_remove_from_collections` | `write_products` |
 | `products_bulk_remove_tags` | `write_products` |
-| `products_bulk_status_update` | `write_products` |
 | `products_clone` | `write_products` |
 | `products_draft` | `write_products` |
 | `products_reject` | `write_products` |
@@ -286,6 +285,7 @@ Some things are out of reach whatever you approve.
 - **Keys and codes.** API keys, integrations, webhooks and gift card codes are never shown. A gift card code is the money itself, and an integration's settings hold the passwords for another service.
 - **Making another way in.** An assistant cannot create API keys, roles, staff accounts or register another assistant — so it can never widen its own reach.
 - **Erasing a customer.** GDPR erasure is irreversible and is not something to put behind a single confirmation prompt. Do it in the dashboard.
+- **Uploading an invoice.** An uploaded invoice is a legal record that is never edited and is emailed to the buyer at once, so a mistaken one stays on the order until a credit note corrects it. An assistant generates invoices with `invoices_generate` instead, and searches, reads and exports them.
 - **Codes that spend money.** A gift card or coupon export carries live codes, so no tool creates or reads one. Download it from the dashboard.
 
 An action an assistant must not run is marked in the API reference with the reason. A contract spec fails when an admin action has no documented operation or an opt-out gives no reason.
