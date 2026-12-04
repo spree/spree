@@ -95,8 +95,10 @@ module Spree
     end
 
     # Revokes every link in the relation that is not revoked yet, in one
-    # statement, so access goes for all of them or for none. The events
-    # follow; a failure to announce one is reported and does not restore it.
+    # statement, so access goes for all of them or for none. The events follow
+    # once the outermost transaction commits, so a revoke that rolls back is
+    # never announced; a failure to announce one is reported and does not
+    # restore it.
     #
     # @return [Array<Integer>] the ids of the links this call revoked
     def self.revoke_all!
@@ -106,14 +108,20 @@ module Spree
         end
       end
 
+      ActiveRecord.after_all_transactions_commit { publish_revoked(ids) } if ids.any?
+      ids
+    end
+
+    # @param ids [Array<Integer>]
+    def self.publish_revoked(ids)
       unscoped.where(id: ids).includes(digital_asset: { attachment_attachment: :blob }, line_item: { order: :store }).
         find_each do |link|
           link.publish_event('digital_link.revoked')
         rescue StandardError => e
           Rails.error.report(e, context: { digital_link_id: link.id }, source: 'spree.digital_link.revoke_all')
         end
-      ids
     end
+    private_class_method :publish_revoked
 
     # Gives the download allowance back and restarts the day limit from now.
     # It never shortens an expiry (a subscription link keeps its period end)
