@@ -1089,7 +1089,7 @@
       "reset_description": "Klient otrzyma nowe pobrania pliku „{{name}}”, a czas wygaśnięcia zacznie biec od nowa.",
       "reset_title": "Przywrócić dostęp do pobierania?",
       "restore": "Przywróć dostęp",
-      "restore_description": "Klient znów będzie mógł pobrać „{{name}}”, z wykorzystanymi pobraniami i datą wygaśnięcia, które miał link.",
+      "restore_description": "Znosi cofnięcie dostępu do „{{name}}”. Jeśli link w międzyczasie wygasł lub wykorzystał pobrania, zresetuj go również.",
       "restore_title": "Przywrócić cofnięty dostęp?",
       "revoke": "Cofnij dostęp",
       "revoke_description": "Klient nie będzie mógł już pobrać „{{name}}”. Dostęp możesz przywrócić później.",

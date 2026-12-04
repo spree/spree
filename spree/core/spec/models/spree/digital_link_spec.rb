@@ -7,6 +7,14 @@ describe Spree::DigitalLink, type: :model do
 
   it_behaves_like 'lifecycle events'
 
+  # The shared default store is never saved in a spec; the links read these
+  # preferences from it, so they are stubbed instead.
+  def store_limits(limit_days: true, days: 7, limit_count: true)
+    allow_any_instance_of(Spree::Store).to receive(:preferred_limit_digital_download_days).and_return(limit_days)
+    allow_any_instance_of(Spree::Store).to receive(:preferred_digital_asset_authorized_days).and_return(days)
+    allow_any_instance_of(Spree::Store).to receive(:preferred_limit_digital_download_count).and_return(limit_count)
+  end
+
   describe '#store' do
     let(:order) { create(:order, store: store) }
     let(:line_item) { create(:line_item, order: order, variant: variant) }
@@ -25,7 +33,7 @@ describe Spree::DigitalLink, type: :model do
   end
 
   describe '#expires_at' do
-    before { store.update!(preferred_limit_digital_download_days: true, preferred_digital_asset_authorized_days: 7) }
+    before { store_limits }
 
     it 'is stored when the link is created, from the store day limit' do
       freeze_time do
@@ -50,7 +58,7 @@ describe Spree::DigitalLink, type: :model do
     end
 
     it 'is empty when the store does not limit days' do
-      store.update!(preferred_limit_digital_download_days: false)
+      store_limits(limit_days: false)
 
       expect(create(:digital_link).expires_at).to be_nil
     end
@@ -58,7 +66,7 @@ describe Spree::DigitalLink, type: :model do
     it 'does not move when the store setting changes' do
       link = create(:digital_link)
 
-      expect { store.update!(preferred_digital_asset_authorized_days: 1) }.not_to(change { link.reload.expires_at })
+      expect { store_limits(days: 1) }.not_to(change { link.reload.expires_at })
     end
 
     context 'when the link predates the stored expiry' do
@@ -71,7 +79,7 @@ describe Spree::DigitalLink, type: :model do
       end
 
       it 'has none while the store does not limit days' do
-        store.update!(preferred_limit_digital_download_days: false)
+        store_limits(limit_days: false)
 
         expect(link.reload.expires_at).to be_nil
       end
@@ -83,7 +91,7 @@ describe Spree::DigitalLink, type: :model do
     let!(:current) { create(:digital_link) }
 
     before do
-      store.update!(preferred_limit_digital_download_days: true, preferred_digital_asset_authorized_days: 7)
+      store_limits
       legacy.update_columns(expires_at: nil, created_at: 10.days.ago.change(usec: 0))
     end
 
@@ -102,7 +110,7 @@ describe Spree::DigitalLink, type: :model do
     end
 
     it 'leaves links of stores that do not limit days empty' do
-      store.update!(preferred_limit_digital_download_days: false)
+      store_limits(limit_days: false)
 
       expect(described_class.backfill_expires_at).to eq(0)
       expect(legacy.reload.read_attribute(:expires_at)).to be_nil
@@ -137,7 +145,7 @@ describe Spree::DigitalLink, type: :model do
     end
 
     it 'keeps a future expiry and clears a past one when the store has no day limit' do
-      store.update!(preferred_limit_digital_download_days: false)
+      store_limits(limit_days: false)
       later = 1.month.from_now.change(usec: 0)
       digital_link.update_column(:expires_at, later)
       digital_link.reset!
@@ -241,7 +249,7 @@ describe Spree::DigitalLink, type: :model do
       let(:digital_link) { create(:digital_link, expires_at: nil) }
 
       before do
-        store.update!(preferred_limit_digital_download_days: false)
+        store_limits(limit_days: false)
         digital_link.update_column(:expires_at, nil)
       end
 
@@ -271,11 +279,7 @@ describe Spree::DigitalLink, type: :model do
     context 'count exceeded but the store does not limit digital download count' do
       let(:digital_link) { create(:digital_link) }
 
-      before do
-        digital_link.line_item.order.store.preferred_limit_digital_download_count = false
-        digital_link.line_item.order.store.save!
-        digital_link.line_item.order.store.reload
-      end
+      before { store_limits(limit_count: false) }
 
       it { expect(digital_link.access_limit_exceeded?).to be false }
     end

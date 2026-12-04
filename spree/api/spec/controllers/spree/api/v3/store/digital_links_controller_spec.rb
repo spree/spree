@@ -31,13 +31,7 @@ RSpec.describe Spree::Api::V3::Store::DigitalLinksController, type: :controller 
     end
 
     context 'when link is expired' do
-      before do
-        store.update!(
-          preferred_limit_digital_download_days: true,
-          preferred_digital_asset_authorized_days: 1
-        )
-        digital_link.update_column(:expires_at, 1.day.ago)
-      end
+      before { digital_link.update_column(:expires_at, 1.day.ago) }
 
       it 'returns forbidden with digital_link_expired code' do
         get :show, params: { token: digital_link.token }
@@ -97,13 +91,7 @@ RSpec.describe Spree::Api::V3::Store::DigitalLinksController, type: :controller 
 
     # The signed URL is a bearer credential; it must not outlive the link.
     context 'when the link lapses sooner than the store download window' do
-      before do
-        store.update!(
-          preferred_limit_digital_download_days: true,
-          preferred_digital_asset_authorized_days: 1,
-          preferred_digital_asset_link_expire_time: 3600
-        )
-      end
+      before { allow_any_instance_of(Spree::Store).to receive(:preferred_digital_asset_link_expire_time).and_return(3600) }
 
       it 'clamps the signed URL to the link expiry' do
         digital_link.update_column(:expires_at, 30.seconds.from_now)

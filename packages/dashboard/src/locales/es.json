@@ -6592,7 +6592,7 @@
       "reset_description": "El cliente recibe un conjunto nuevo de descargas para «{{name}}» y el reloj de vencimiento se reinicia.",
       "reset_title": "¿Restaurar el acceso a las descargas?",
       "restore": "Restaurar acceso",
-      "restore_description": "El cliente podrá volver a descargar \"{{name}}\", con las descargas usadas y la caducidad que tenía el enlace.",
+      "restore_description": "Levanta la revocación de \"{{name}}\". Si mientras tanto el enlace ha caducado o ha agotado sus descargas, restablécelo también.",
       "restore_title": "¿Restaurar el acceso revocado?",
       "revoke": "Revocar acceso",
       "revoke_description": "El cliente ya no podrá descargar \"{{name}}\". Puedes restaurar el acceso más adelante.",
