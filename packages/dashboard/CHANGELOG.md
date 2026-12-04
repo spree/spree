@@ -1,5 +1,11 @@
 # @spree/dashboard
 
+## 6.0.8
+
+### Patch Changes
+
+- [#15417](https://github.com/spree/spree/pull/15417) [`2df5d12`](https://github.com/spree/spree/commit/2df5d121a60e17eba912052f6992a4a550f4cf83) - The dashboard now type checks against DOMPurify 3.5.1, which can return no content when it cannot parse release notes. New projects created with `create-spree-app` install that version and failed `tsc` without this.
+
 ## 6.0.7
 
 ### Patch Changes

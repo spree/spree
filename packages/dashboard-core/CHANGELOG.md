@@ -1,5 +1,9 @@
 # @spree/dashboard-core
 
+## 6.0.8
+
+Released with Spree 6.0.8, with no changes of its own.
+
 ## 6.0.7
 
 ### Patch Changes
