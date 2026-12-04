@@ -34,6 +34,50 @@ RSpec.describe Spree::Orders::UpdateStatuses do
     end
   end
 
+  describe 'order.refunded' do
+    let(:order) { create(:completed_order_with_totals, store: store) }
+    let!(:payment) { create(:payment, order: order, amount: order.total, status: 'completed') }
+
+    before do
+      order.update_column(:payment_status, 'paid')
+      allow(order).to receive(:publish_event).and_call_original
+    end
+
+    it 'is published when the order becomes fully refunded' do
+      create(:refund, payment: payment, amount: order.total)
+
+      described_class.call(order: order)
+
+      expect(order).to have_received(:publish_event).with('order.refunded')
+    end
+
+    it 'is not published after a partial refund' do
+      create(:refund, payment: payment, amount: 1)
+
+      described_class.call(order: order)
+
+      expect(order).not_to have_received(:publish_event).with('order.refunded')
+    end
+
+    it 'is not published by a caller holding a copy loaded before another call refunded the order' do
+      create(:refund, payment: payment, amount: order.total)
+      Spree::Order.where(id: order.id).update_all(payment_status: 'refunded')
+
+      described_class.call(order: order)
+
+      expect(order).not_to have_received(:publish_event).with('order.refunded')
+    end
+
+    it 'is not published again when an order already refunded is recomputed' do
+      create(:refund, payment: payment, amount: order.total)
+      order.update_column(:payment_status, 'refunded')
+
+      described_class.call(order: order)
+
+      expect(order).not_to have_received(:publish_event).with('order.refunded')
+    end
+  end
+
   describe 'fulfillment status' do
     let(:order) { create(:order_ready_to_ship, line_items_count: 2, store: store) }
 

@@ -22,7 +22,7 @@ module Spree
     def deliver(event, resend: false)
       order = find_order(event)
       return unless order
-      return if order.digital_links.empty?
+      return if order.digital_links.not_revoked.empty?
       return unless order.store.prefers_send_consumer_transactional_emails?
 
       DigitalAssetMailer.files_ready_email(order.id, resend).deliver_later

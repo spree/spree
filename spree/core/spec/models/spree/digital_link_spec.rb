@@ -24,6 +24,91 @@ describe Spree::DigitalLink, type: :model do
     end
   end
 
+  describe '#expires_at' do
+    before { store.update!(preferred_limit_digital_download_days: true, preferred_digital_asset_authorized_days: 7) }
+
+    it 'is stored when the link is created, from the store day limit' do
+      freeze_time do
+        link = create(:digital_link)
+
+        expect(link.read_attribute(:expires_at)).to eq(7.days.from_now)
+      end
+    end
+
+    it 'takes the asset override over the store setting' do
+      freeze_time do
+        link = create(:digital_link, digital_asset: create(:digital_asset, authorized_days: 30))
+
+        expect(link.expires_at).to eq(30.days.from_now)
+      end
+    end
+
+    it 'keeps an expiry given at creation' do
+      expiry = 1.year.from_now.change(usec: 0)
+
+      expect(create(:digital_link, expires_at: expiry).expires_at).to eq(expiry)
+    end
+
+    it 'is empty when the store does not limit days' do
+      store.update!(preferred_limit_digital_download_days: false)
+
+      expect(create(:digital_link).expires_at).to be_nil
+    end
+
+    it 'does not move when the store setting changes' do
+      link = create(:digital_link)
+
+      expect { store.update!(preferred_digital_asset_authorized_days: 1) }.not_to(change { link.reload.expires_at })
+    end
+
+    context 'when the link predates the stored expiry' do
+      let(:link) { create(:digital_link) }
+
+      before { link.update_columns(expires_at: nil, created_at: 2.days.ago.change(usec: 0)) }
+
+      it 'falls back to the day limit counted from when it was issued' do
+        expect(link.reload.expires_at).to eq(link.created_at + 7.days)
+      end
+
+      it 'has none while the store does not limit days' do
+        store.update!(preferred_limit_digital_download_days: false)
+
+        expect(link.reload.expires_at).to be_nil
+      end
+    end
+  end
+
+  describe '.backfill_expires_at' do
+    let!(:legacy) { create(:digital_link) }
+    let!(:current) { create(:digital_link) }
+
+    before do
+      store.update!(preferred_limit_digital_download_days: true, preferred_digital_asset_authorized_days: 7)
+      legacy.update_columns(expires_at: nil, created_at: 10.days.ago.change(usec: 0))
+    end
+
+    it 'stores the expiry each legacy link computes today' do
+      expect { described_class.backfill_expires_at }.to change { legacy.reload.read_attribute(:expires_at) }.from(nil).to(legacy.created_at + 7.days)
+    end
+
+    it 'leaves links that already have one alone and reports what it stored' do
+      expect { expect(described_class.backfill_expires_at).to eq(1) }.not_to(change { current.reload.expires_at })
+    end
+
+    it 'keeps an expired legacy link expired' do
+      described_class.backfill_expires_at
+
+      expect(legacy.reload).to be_expired
+    end
+
+    it 'leaves links of stores that do not limit days empty' do
+      store.update!(preferred_limit_digital_download_days: false)
+
+      expect(described_class.backfill_expires_at).to eq(0)
+      expect(legacy.reload.read_attribute(:expires_at)).to be_nil
+    end
+  end
+
   describe '#reset!' do
     let!(:digital_link) { create(:digital_link, access_counter: 5) }
 
@@ -31,13 +116,91 @@ describe Spree::DigitalLink, type: :model do
       expect { digital_link.reset! }.to change(digital_link, :access_counter).from(5).to(0)
     end
 
-    it 'resets created_at timestamp' do
-      travel 1.day do
-        expect do
-          digital_link.reset!
-          digital_link.reload
-        end.to change { digital_link.created_at.to_s }
+    it 'restarts the day limit from now' do
+      digital_link.update_column(:expires_at, 1.day.ago)
+
+      freeze_time do
+        digital_link.reset!
+
+        expect(digital_link.reload.expires_at).to eq(digital_link.digital_asset.effective_authorized_days(store).days.from_now)
+        expect(digital_link).not_to be_expired
       end
+    end
+
+    it 'never shortens an expiry' do
+      later = 1.year.from_now.change(usec: 0)
+      digital_link.update_column(:expires_at, later)
+
+      digital_link.reset!
+
+      expect(digital_link.reload.expires_at).to eq(later)
+    end
+
+    it 'keeps a future expiry and clears a past one when the store has no day limit' do
+      store.update!(preferred_limit_digital_download_days: false)
+      later = 1.month.from_now.change(usec: 0)
+      digital_link.update_column(:expires_at, later)
+      digital_link.reset!
+      expect(digital_link.reload.expires_at).to eq(later)
+
+      digital_link.update_column(:expires_at, 1.day.ago)
+      digital_link.reset!
+      expect(digital_link.reload.expires_at).to be_nil
+    end
+
+    it 'does not clear a revoke' do
+      digital_link.revoke!
+
+      digital_link.reset!
+
+      expect(digital_link.reload).to be_revoked
+    end
+  end
+
+  describe '#revoke!' do
+    let!(:digital_link) { create(:digital_link) }
+
+    it 'refuses downloads from then on' do
+      expect { digital_link.revoke! }.to change(digital_link, :authorizable?).from(true).to(false)
+      expect(digital_link.reload).to be_revoked
+      expect(digital_link.authorize!).to be_falsey
+    end
+
+    it 'publishes no lifecycle update beside it' do
+      allow(digital_link).to receive(:publish_event).and_call_original
+      expect(digital_link).not_to receive(:publish_event).with('digital_link.updated', any_args)
+
+      digital_link.revoke!
+    end
+
+    it 'shows the stored state when another caller revoked it first' do
+      Spree::DigitalLink.where(id: digital_link.id).update_all(revoked_at: Time.current)
+
+      expect(digital_link.revoke!).to be(false)
+      expect(digital_link).to be_revoked
+    end
+
+    it 'publishes digital_link.revoked once' do
+      allow(digital_link).to receive(:publish_event).and_call_original
+      expect(digital_link).to receive(:publish_event).with('digital_link.revoked').once
+
+      expect(digital_link.revoke!).to be(true)
+      expect(digital_link.revoke!).to be(false)
+    end
+  end
+
+  describe '#restore!' do
+    let!(:digital_link) { create(:digital_link) }
+
+    before { digital_link.revoke! }
+
+    it 'gives access back once, publishing digital_link.restored' do
+      allow(digital_link).to receive(:publish_event).and_call_original
+      expect(digital_link).to receive(:publish_event).with('digital_link.restored').once
+
+      expect(digital_link.restore!).to be(true)
+      expect(digital_link.restore!).to be(false)
+      expect(digital_link.reload).to be_authorizable
     end
   end
 
@@ -45,25 +208,20 @@ describe Spree::DigitalLink, type: :model do
     context 'out of date' do
       let(:digital_link) { create(:digital_link) }
 
-      before do
-        digital_link.update(created_at: 3.years.ago)
-        digital_link.save!
-        digital_link.reload
-      end
+      before { digital_link.update_column(:expires_at, 1.minute.ago) }
 
       it { expect(digital_link.expired?).to be true }
     end
 
-    context 'out of date but the store does not track date of expire' do
-      let(:digital_link) { create(:digital_link) }
+    context 'without an expiry' do
+      let(:digital_link) { create(:digital_link, expires_at: nil) }
 
       before do
-        digital_link.line_item.order.store.preferred_limit_digital_download_days = false
-        digital_link.line_item.order.store.save!
-        digital_link.line_item.order.store.reload
+        store.update!(preferred_limit_digital_download_days: false)
+        digital_link.update_column(:expires_at, nil)
       end
 
-      it { expect(digital_link.expired?).to be false }
+      it { expect(digital_link.reload.expired?).to be false }
     end
 
     context 'still in date' do
@@ -121,11 +279,7 @@ describe Spree::DigitalLink, type: :model do
     context 'out of date' do
       let(:digital_link) { create(:digital_link) }
 
-      before do
-        digital_link.update(created_at: 3.years.ago)
-        digital_link.save!
-        digital_link.reload
-      end
+      before { digital_link.update_column(:expires_at, 1.minute.ago) }
 
       it { expect(digital_link.authorizable?).to be false }
     end

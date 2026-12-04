@@ -7,7 +7,7 @@ module Spree
       @order = order.respond_to?(:id) ? order : Spree::Order.find(order)
       # The template reads each link's filename and expiry, both of which reach
       # through the asset — preload rather than paying per link.
-      @digital_links = @order.digital_links.includes(digital_asset: { attachment_attachment: :blob })
+      @digital_links = @order.digital_links.not_revoked.includes(digital_asset: { attachment_attachment: :blob })
       return if @digital_links.empty?
 
       @download_host = current_store.formatted_url

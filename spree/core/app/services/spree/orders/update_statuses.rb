@@ -13,15 +13,30 @@ module Spree
       PAYMENT_STATUSES = Spree::Order::PAYMENT_STATUSES
 
       def call(order:)
+        payment_status = payment_status_for(order)
+        entered_refunded = payment_status == 'refunded' && claim_refunded_status(order)
         order.update_columns(
-          payment_status: payment_status_for(order),
+          payment_status: payment_status,
           fulfillment_status: fulfillment_status_for(order),
           updated_at: Time.current
         )
+        order.publish_event('order.refunded') if entered_refunded
         success(order)
       end
 
       private
+
+      # Announced on the change only, so a later recomputation of an order
+      # already refunded does not undo what a merchant restored since. Decided
+      # by the row, not the caller's copy, so two recomputations racing each
+      # other announce it once.
+      #
+      # @return [Boolean] whether this call moved the order into `refunded`
+      def claim_refunded_status(order)
+        Spree::Order.where(id: order.id).
+          where.not(payment_status: 'refunded').or(Spree::Order.where(id: order.id, payment_status: nil)).
+          update_all(payment_status: 'refunded') == 1
+      end
 
       # Money is quantized to currency precision before comparing, and
       # granted refunds are subtracted from the target total — the two rules

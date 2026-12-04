@@ -49,6 +49,7 @@ module Spree
 
         external_step :refund_tax unless @amount_to_refund.zero?
         step :cancel_returned_gift_cards
+        step :revoke_returned_digital_links
         run_hooks :after_refund
         return_record.publish_event('return.refunded')
         success(return_record.reload)
@@ -157,6 +158,33 @@ module Spree
             Spree.gift_card_cancel_workflow.call(gift_card: gift_card)
           end
         end
+      end
+
+      # The returned units' downloads go back with them: of each file on a
+      # returned item, only as many links stay standing as the units every
+      # refunded return has left the customer. Counting across returns rather
+      # than taking this return's units off again means a link a merchant
+      # already revoked for one of those units is not followed by another.
+      # Reported rather than raised, as the tax credit is: the money has moved.
+      def revoke_returned_digital_links
+        line_item_ids = return_record.return_line_items.filter_map(&:line_item_id).uniq
+        return if line_item_ids.empty?
+
+        credited = Spree::ReturnLineItem.joins(:return).
+                   where(line_item_id: line_item_ids, Spree::Return.table_name => { status: 'refunded' }).
+                   includes(:return).
+                   each_with_object(Hash.new(0)) { |line, sums| sums[line.line_item_id] += line.credited_quantity }
+        quantities = Spree::LineItem.where(id: line_item_ids).pluck(:id, :quantity).to_h
+        links = Spree::DigitalLink.where(line_item_id: line_item_ids).
+                includes(digital_asset: { attachment_attachment: :blob }, line_item: { order: :store }).
+                order(:id)
+
+        links.group_by { |link| [link.line_item_id, link.digital_asset_id] }.each do |(line_item_id, _), asset_links|
+          keep = [quantities[line_item_id].to_i - credited[line_item_id], 0].max
+          asset_links.reject(&:revoked?).drop(keep).each(&:revoke!)
+        end
+      rescue StandardError => e
+        Rails.error.report(e, context: { return_id: return_record.id }, source: 'spree.returns.refund')
       end
 
       def mark_refunded
