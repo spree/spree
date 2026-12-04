@@ -215,6 +215,33 @@ RSpec.describe Spree::PaymentSessions::ReturnPayment do
     end
   end
 
+  # A split checkout holds its payments on the order group, shared by every
+  # seller's order.
+  context 'when the payment was recorded on a split checkout' do
+    let(:group) { create(:order_group, :with_orders, store: store) }
+    let(:child) { group.orders.first }
+    let(:payment_session) { create(:bogus_payment_session, order: child, payment_method: payment_method, amount: 50) }
+    let!(:payment) do
+      group.orders.each { |order| order.update_columns(status: 'placed', completed_at: Time.current, total: 25) }
+      create(:payment, order: nil, order_group: group, payment_method: payment_method, amount: 50, status: 'completed')
+      payment_session.settle_payment!(captured: true)
+      payment_session.own_payment
+    end
+
+    it "refunds all of it without naming a seller's order, and stops counting it" do
+      expect(payment.order_group).to eq(group)
+      expect(payment).to be_unapplied
+
+      expect(call).to be_success
+
+      refund = payment.refunds.sole
+      expect(refund.amount).to eq(50)
+      expect(refund.order).to be_nil
+      expect(payment.reload.status).to eq('invalid')
+      expect(payment_session.reload).to be_canceled
+    end
+  end
+
   context 'when the payment belongs to a placed order' do
     let(:order) { create(:completed_order_with_totals, store: store) }
     let(:payment_session) { create(:bogus_payment_session, order: order, payment_method: payment_method, amount: order.total) }
