@@ -1,5 +1,5 @@
 import type { DigitalLink, Order } from '@spree/admin-sdk'
-import { formatStoreDateTime, useStore } from '@spree/dashboard-core'
+import { formatStoreDateTime, usePermissions, useStore } from '@spree/dashboard-core'
 import {
   Button,
   Card,
@@ -7,10 +7,7 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
+  RowActions,
   StatusBadge,
   Table,
   TableBody,
@@ -20,19 +17,12 @@ import {
   TableRow,
   useConfirm,
 } from '@spree/dashboard-ui'
-import {
-  BanIcon,
-  EllipsisVerticalIcon,
-  MailIcon,
-  RotateCcwIcon,
-  UndoIcon,
-} from '@spree/dashboard-ui/icons'
+import { BanIcon, MailIcon, RotateCcwIcon, UndoIcon } from '@spree/dashboard-ui/icons'
 import { useTranslation } from 'react-i18next'
 import {
+  type DigitalLinkAction,
+  useDigitalLinkAction,
   useResendDigitalLinks,
-  useResetDigitalLink,
-  useRestoreDigitalLink,
-  useRevokeDigitalLink,
 } from '../../hooks/use-digital-assets'
 
 interface LinkRow {
@@ -44,9 +34,13 @@ export function OrderDigitalLinksCard({ order }: { order: Order }) {
   const { t } = useTranslation()
   const { timezone } = useStore()
   const confirm = useConfirm()
-  const resetLink = useResetDigitalLink(order.id)
-  const revokeLink = useRevokeDigitalLink(order.id)
-  const restoreLink = useRestoreDigitalLink(order.id)
+  const { permissionKeys } = usePermissions()
+  const canManage = permissionKeys.includes('write_orders')
+  const mutations = {
+    reset: useDigitalLinkAction(order.id, 'reset'),
+    revoke: useDigitalLinkAction(order.id, 'revoke'),
+    restore: useDigitalLinkAction(order.id, 'restore'),
+  }
   const resendEmail = useResendDigitalLinks(order.id)
 
   const rows: LinkRow[] = (order.items ?? []).flatMap((item) =>
@@ -55,31 +49,15 @@ export function OrderDigitalLinksCard({ order }: { order: Order }) {
 
   if (rows.length === 0) return null
 
-  async function handleReset(row: LinkRow) {
+  // Reset and restore give access back; revoke takes it away.
+  async function confirmAndRun(action: DigitalLinkAction, row: LinkRow) {
     const confirmed = await confirm({
-      title: t('admin.digital_links.reset_title'),
-      message: t('admin.digital_links.reset_description', { name: row.link.filename }),
+      title: t(`admin.digital_links.${action}_title`),
+      message: t(`admin.digital_links.${action}_description`, { name: row.link.filename }),
+      ...(action === 'reset' ? {} : { confirmLabel: t(`admin.digital_links.${action}`) }),
+      ...(action === 'revoke' ? { variant: 'destructive' as const } : {}),
     })
-    if (confirmed) await resetLink.mutateAsync(row.link.id)
-  }
-
-  async function handleRevoke(row: LinkRow) {
-    const confirmed = await confirm({
-      title: t('admin.digital_links.revoke_title'),
-      message: t('admin.digital_links.revoke_description', { name: row.link.filename }),
-      variant: 'destructive',
-      confirmLabel: t('admin.digital_links.revoke'),
-    })
-    if (confirmed) await revokeLink.mutateAsync(row.link.id)
-  }
-
-  async function handleRestore(row: LinkRow) {
-    const confirmed = await confirm({
-      title: t('admin.digital_links.restore_title'),
-      message: t('admin.digital_links.restore_description', { name: row.link.filename }),
-      confirmLabel: t('admin.digital_links.restore'),
-    })
-    if (confirmed) await restoreLink.mutateAsync(row.link.id)
+    if (confirmed) await mutations[action].mutateAsync(row.link.id)
   }
 
   // `authorizable` already folds every refusal reason; the specific one is
@@ -140,31 +118,37 @@ export function OrderDigitalLinksCard({ order }: { order: Order }) {
                     />
                   </TableCell>
                   <TableCell className="text-right">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon-xs">
-                          <EllipsisVerticalIcon className="size-4" />
-                          <span className="sr-only">{t('admin.actions.actions_menu')}</span>
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => handleReset(row)}>
-                          <RotateCcwIcon className="size-4" />
-                          {t('admin.digital_links.reset')}
-                        </DropdownMenuItem>
-                        {row.link.revoked ? (
-                          <DropdownMenuItem onClick={() => handleRestore(row)}>
-                            <UndoIcon className="size-4" />
-                            {t('admin.digital_links.restore')}
-                          </DropdownMenuItem>
-                        ) : (
-                          <DropdownMenuItem variant="destructive" onClick={() => handleRevoke(row)}>
-                            <BanIcon className="size-4" />
-                            {t('admin.digital_links.revoke')}
-                          </DropdownMenuItem>
-                        )}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                    <RowActions
+                      actions={[
+                        {
+                          key: 'reset',
+                          label: t('admin.digital_links.reset'),
+                          icon: <RotateCcwIcon className="size-4" />,
+                          // Reset never undoes a revoke, so it is offered once
+                          // access is back.
+                          visible: canManage && !row.link.revoked,
+                          disabled: mutations.reset.isPending,
+                          onSelect: () => confirmAndRun('reset', row),
+                        },
+                        {
+                          key: 'revoke',
+                          label: t('admin.digital_links.revoke'),
+                          icon: <BanIcon className="size-4" />,
+                          destructive: true,
+                          visible: canManage && !row.link.revoked,
+                          disabled: mutations.revoke.isPending,
+                          onSelect: () => confirmAndRun('revoke', row),
+                        },
+                        {
+                          key: 'restore',
+                          label: t('admin.digital_links.restore'),
+                          icon: <UndoIcon className="size-4" />,
+                          visible: canManage && row.link.revoked,
+                          disabled: mutations.restore.isPending,
+                          onSelect: () => confirmAndRun('restore', row),
+                        },
+                      ]}
+                    />
                   </TableCell>
                 </TableRow>
               ))}
