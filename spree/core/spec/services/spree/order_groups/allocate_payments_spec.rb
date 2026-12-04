@@ -82,6 +82,26 @@ RSpec.describe Spree::OrderGroups::AllocatePayments do
     end
   end
 
+  # A second charge for the same basket, recorded to be returned.
+  describe 'a payment Spree is returning' do
+    let!(:orders) do
+      [BigDecimal('40'), BigDecimal('60')].map do |total|
+        create(:order, store: store, order_group: group, total: total)
+      end
+    end
+    let!(:returned) { payment_for(100).tap(&:mark_unapplied!) }
+
+    before do
+      payment_for(100)
+      described_class.call(group: group)
+    end
+
+    it 'gives it no share, so the payment kept covers each child' do
+      expect(returned.payment_splits).to be_empty
+      expect(shares_by_order).to eq([BigDecimal('40'), BigDecimal('60')])
+    end
+  end
+
   describe 'a pending payment' do
     let!(:order) { create(:order, store: store, order_group: group, total: 25) }
 

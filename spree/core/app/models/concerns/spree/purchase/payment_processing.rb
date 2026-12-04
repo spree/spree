@@ -62,6 +62,17 @@ module Spree
         payments.select(&:checkout?)
       end
 
+      # What completed payments Spree is returning still add to payment_total
+      # until their refund lands. They pay for nothing, so a replacement can be
+      # taken and charged meanwhile.
+      #
+      # @return [BigDecimal]
+      def returning_payment_total
+        return BigDecimal('0') unless persisted?
+
+        payments.where(status: 'completed').select(&:unapplied?).sum(BigDecimal('0'), &:amount)
+      end
+
       # What is still owed once every live payment is counted, settled or not —
       # the amount a new payment should be for. Never negative.
       #
@@ -107,7 +118,8 @@ module Spree
 
       # @return [BigDecimal] payment_total as it stands in the database
       def settled_payment_total
-        persisted? ? self.class.where(id: id).pick(:payment_total).to_d : payment_total.to_d
+        settled = persisted? ? self.class.where(id: id).pick(:payment_total).to_d : payment_total.to_d
+        settled - returning_payment_total
       end
     end
   end

@@ -1605,6 +1605,47 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       end
     end
 
+    # SANDBOX-V2-2Q: the gateway took the money, then the cart could not
+    # become an order. The buyer is still on the page, so the money goes
+    # back now and they can pay again.
+    context 'when a paid cart cannot be completed' do
+      let(:payment_method) { create(:bogus_payment_method, store: store) }
+      let(:payment_session) { create(:bogus_payment_session, cart: order, payment_method: payment_method, amount: order.reload.total) }
+
+      before do
+        allow(Rails.error).to receive(:report)
+        payment_session.settle_payment!(captured: true)
+        payment_session.complete
+        order.update_column(:email, nil)
+      end
+
+      it 'returns the payment and tells the buyer to pay again' do
+        post :complete, params: { id: order.prefixed_id }
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['code']).to eq('payment_returned')
+        expect(json_response['error']['message']).to eq(I18n.t('spree.payment_returned'))
+
+        payment = payment_session.own_payment
+        expect(payment.status).to eq('invalid')
+        expect(payment.refunds.sole.amount).to eq(payment.amount)
+        expect(payment_session.reload.status).to eq('canceled')
+        expect(order.reload).not_to be_completion_claimed
+      end
+
+      # Stock held by another cart's reservation may come back; the webhook
+      # job waits for it before returning the money.
+      it 'keeps the payment while the cart is only out of stock' do
+        error = Spree::ServiceModule::ResultError.new({ code: 'validation_failed', errors: [{ code: 'out_of_stock', message: 'Sold out' }] })
+        allow(Spree::Carts::Complete).to receive(:call).and_return(Spree::ServiceModule::Result.new(false, order, error))
+
+        post :complete, params: { id: order.prefixed_id }
+
+        expect(json_response['error']['code']).to eq('cart_cannot_complete')
+        expect(payment_session.own_payment.status).to eq('completed')
+      end
+    end
+
     context 'when order cannot be completed' do
       let(:incomplete_order) { create(:cart_with_line_items, customer: user, store: store) }
 

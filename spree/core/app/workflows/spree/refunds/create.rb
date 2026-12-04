@@ -75,9 +75,12 @@ module Spree
       # spend a sibling's captured share — the money would go back to the
       # customer, and the other seller would find nothing left to draw.
       #
+      # A payment Spree is returning paid for none of the group's orders, so
+      # its whole balance goes back without naming one.
+      #
       # @return [BigDecimal] the payment's own balance when it is not shared
       def refundable_share
-        return payment.credit_allowed.to_d unless payment.grouped?
+        return payment.credit_allowed.to_d if !payment.grouped? || payment.unapplied?
 
         split = order && payment.payment_splits.find_by(order_id: order.id)
         return 0 if split.nil?
@@ -117,7 +120,7 @@ module Spree
       # is locked, so a sibling refund that landed since the pre-flight check
       # is counted.
       def ensure_share_still_available
-        return unless payment.grouped?
+        return if !payment.grouped? || payment.unapplied?
 
         payment.payment_splits.reload
         failure(payment, :refund_amount_exceeds_balance) if @amount_to_refund.to_d > refundable_share

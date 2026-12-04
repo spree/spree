@@ -236,12 +236,14 @@ module Spree
 
       # What checkout has to collect, which is the whole total unless an
       # arrangement collects only part of it up front.
+      # A payment Spree is returning pays for nothing.
       def payment_satisfied?
-        paid = if @cart.read_association_in_memory?(:payments)
-                 @cart.payments.reject(&:has_invalid_status?).sum(BigDecimal('0'), &:amount)
-               else
-                 @cart.payments.valid.sum(:amount)
-               end
+        payments = if @cart.read_association_in_memory?(:payments)
+                     @cart.payments.reject(&:has_invalid_status?)
+                   else
+                     @cart.payments.valid
+                   end
+        paid = payments.reject(&:unapplied?).sum(BigDecimal('0'), &:amount)
 
         paid >= @cart.amount_due_at_checkout
       end

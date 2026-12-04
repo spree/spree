@@ -32,6 +32,49 @@ describe Spree::Cart, type: :model do
     end
   end
 
+  describe '#payment_sessions_holding_money' do
+    let(:cart) { create(:cart, store: store) }
+    let(:payment_method) { create(:bogus_payment_method, store: store) }
+
+    def session_with(status:, payment_status: nil)
+      session = create(:bogus_payment_session, cart: cart, payment_method: payment_method, amount: 10)
+      session.update_column(:status, status)
+      if payment_status
+        create(:payment, cart: cart, order: nil, payment_method: payment_method, response_code: session.external_id,
+                         amount: 10, status: payment_status, skip_amount_limit: true)
+      end
+      session
+    end
+
+    it 'lists settled sessions whose payment still counts' do
+      held = session_with(status: 'completed', payment_status: 'completed')
+      session_with(status: 'completed', payment_status: 'invalid')
+      session_with(status: 'processing')
+      session_with(status: 'pending', payment_status: 'checkout')
+
+      expect(cart.payment_sessions_holding_money).to eq([held])
+    end
+
+    # Replaced by another session and paid anyway, or returned with a void the
+    # provider refused.
+    it 'lists a canceled session whose payment still counts' do
+      held = session_with(status: 'canceled', payment_status: 'pending')
+      session_with(status: 'canceled', payment_status: 'void')
+      session_with(status: 'canceled')
+
+      expect(cart.payment_sessions_holding_money).to eq([held])
+    end
+
+    # A session Spree gave up on can still be paid; its payment fences the cart all the same.
+    it 'lists a failed or expired session whose payment still counts' do
+      failed = session_with(status: 'failed', payment_status: 'completed')
+      expired = session_with(status: 'expired', payment_status: 'pending')
+      session_with(status: 'failed')
+
+      expect(cart.payment_sessions_holding_money).to contain_exactly(failed, expired)
+    end
+  end
+
   describe '#completion_claimed?' do
     let(:cart) { create(:cart, store: store) }
 

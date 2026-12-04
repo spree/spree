@@ -125,7 +125,8 @@ RSpec.describe Spree::Payments::HandleWebhookJob, type: :job do
 
     # A cart a gateway took money for is fenced, so a requirement it fails
     # at completion stays failed: retrying only repeats it (SANDBOX-V2-1Y).
-    context 'when the cart cannot complete for a reason a retry cannot change' do
+    # With no payment recorded there is nothing to return.
+    context 'when the cart cannot complete for a reason a retry cannot change and no payment is recorded' do
       before do
         allow_any_instance_of(Spree::Payments::HandleWebhook).to receive(:call).and_return(failed)
         allow(Rails.error).to receive(:report)
@@ -186,6 +187,64 @@ RSpec.describe Spree::Payments::HandleWebhookJob, type: :job do
             anything, hash_including(context: hash_including(errors: requirements))
           )
         end
+      end
+    end
+
+    # The money goes back and the buyer can pay again (SANDBOX-V2-2Q).
+    context 'when the cart cannot complete and its payment is recorded' do
+      let(:failed) do
+        Spree::ServiceModule::Result.new(
+          false, order, Spree::ServiceModule::ResultError.new({ code: 'validation_failed', errors: [] })
+        )
+      end
+      let(:return_workflow) { Spree.payment_session_return_payment_workflow }
+
+      before do
+        create(:payment, order: order, payment_method: payment_method, response_code: payment_session.external_id,
+                         amount: order.total, status: 'completed')
+        allow_any_instance_of(Spree::Payments::HandleWebhook).to receive(:call).and_return(failed)
+        allow(Rails.error).to receive(:report)
+      end
+
+      def perform_job
+        described_class.perform_now(
+          payment_method_id: payment_method.id,
+          action: 'captured',
+          payment_session_id: payment_session.id
+        )
+      end
+
+      it 'returns the payment, naming why, and reports nothing itself' do
+        allow(return_workflow).to receive(:call).and_return(Spree::ServiceModule::Result.new(true, payment_session, nil))
+
+        expect { perform_job }.not_to have_enqueued_job(described_class)
+        expect(return_workflow).to have_received(:call).with(
+          payment_session: payment_session, reason: 'its cart cannot be completed (validation_failed)'
+        )
+        expect(Rails.error).not_to have_received(:report)
+      end
+
+      it 'retries when returning the payment fails' do
+        allow(return_workflow).to receive(:call).and_return(Spree::ServiceModule::Result.new(false, payment_session, 'gateway down'))
+
+        expect { perform_job }.to have_enqueued_job(described_class)
+      end
+
+      # Another completion placed the order with this payment meanwhile.
+      it 'stops when the payment went to a placed order' do
+        allow(return_workflow).to receive(:call).and_return(
+          Spree::ServiceModule::Result.new(false, payment_session, Spree::ServiceModule::ResultError.new({ code: 'payment_applied' }))
+        )
+
+        expect { perform_job }.not_to have_enqueued_job(described_class)
+      end
+
+      it 'raises once the retries are spent' do
+        allow(return_workflow).to receive(:call).and_return(Spree::ServiceModule::Result.new(false, payment_session, 'gateway down'))
+
+        expect {
+          described_class.new.perform(payment_method_id: payment_method.id, action: 'captured', payment_session_id: payment_session.id)
+        }.to raise_error(described_class::ReturnFailed, /returning the payment failed: gateway down/)
       end
     end
 
