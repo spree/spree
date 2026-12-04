@@ -360,7 +360,7 @@ module Spree
     end
 
     # Returns true if the user can be deleted
-    # Customers can be deleted if they have no completed orders
+    # Customers can be deleted if they have no completed orders and no subscriptions
     # @return [Boolean]
     def can_be_deleted?
       orders.complete.none? && subscriptions.none?
@@ -416,7 +416,7 @@ module Spree
     private
 
     def check_completed_orders
-      raise Spree::Core::DestroyWithOrdersError if !spree_admin? && orders.complete.present?
+      raise Spree::Core::DestroyWithOrdersError if !spree_admin? && orders.complete.exists?
       raise Spree::Core::DestroyWithOrdersError, I18n.t('spree.error_user_destroy_with_subscriptions') if subscriptions.exists?
     end
 
