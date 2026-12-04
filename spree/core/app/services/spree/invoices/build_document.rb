@@ -180,11 +180,13 @@ module Spree
         )
       end
 
-      # A buyer who asked for an invoice gave the company to invoice; otherwise
-      # the order's billing details are the buyer.
+      # A buyer who asked for an invoice gave the company to invoice. Otherwise
+      # a company's order names its legal entity, whose tax number the order
+      # carries, and any other order its billing details.
       def buyer_party
         address = invoice_request&.billing_address || order.bill_address || order.ship_address
-        name = invoice_request&.company_name.presence || address&.company.presence || address&.full_name.presence || order.email
+        name = invoice_request&.company_name.presence || order.company_legal_entity&.name.presence ||
+               address&.company.presence || address&.full_name.presence || order.email
         # A requested number was typed with no kind; the order's own says its kind.
         tax_id = if invoice_request&.tax_id.present?
                    Document::TaxId.new(value: invoice_request.tax_id)

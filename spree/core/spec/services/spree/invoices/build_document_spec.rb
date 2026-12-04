@@ -84,6 +84,15 @@ RSpec.describe Spree::Invoices::BuildDocument do
     expect(document.buyer.address_lines).to include(order.bill_address.address1)
   end
 
+  it "names a company's order after the legal entity whose tax number it carries" do
+    division = create(:company_division, store: store, name: 'Purchasing')
+    division.parent.update!(name: 'Nordwind Handel GmbH')
+    order.update_columns(company_id: division.id)
+    order.bill_address.update_columns(company: nil)
+
+    expect(build.buyer.name).to eq('Nordwind Handel GmbH')
+  end
+
   it 'prints the company a buyer asked to be invoiced as' do
     request = create(:invoice_request, order: order, company_name: 'Nordwind Handel GmbH', tax_id: 'DE811907980')
 

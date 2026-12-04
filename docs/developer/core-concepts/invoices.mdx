@@ -118,6 +118,8 @@ Without a `kind`, Spree issues an **invoice** when the buyer is a business (a co
 
 The PDF shows what European VAT law asks an invoice to show: the number and dates, the seller's and the buyer's details and tax numbers, each line with its quantity, net price, VAT rate and amounts, a summary per VAT rate, and the reason when no VAT is charged, such as a reverse charge.
 
+The buyer is the company a buyer asked to be invoiced as, when they asked. Otherwise a company's order names the company's legal entity, with the tax number the order was placed with: a division's order names the company above it. Any other order names the billing address's company or person.
+
 ### Numbering
 
 Each business entity numbers its own documents, with one series per kind. A number format takes three tokens:
