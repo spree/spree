@@ -60,6 +60,20 @@ RSpec.describe Spree::Payments::Process do
     end
   end
 
+  describe 'a merchant-initiated payment' do
+    it 'is refused before the gateway when its method cannot charge unattended' do
+      payment.update_columns(initiator: 'merchant')
+      allow(gateway).to receive(:unattended_payments_supported?).and_return(false)
+      expect(gateway).not_to receive(:purchase)
+      expect(gateway).not_to receive(:authorize)
+
+      result = described_class.call(payment: payment)
+
+      expect(result).to be_failure
+      expect(result.error.value.to_s).to eq(I18n.t('spree.payment_method_cannot_charge_unattended'))
+    end
+  end
+
   describe 'preconditions' do
     it 'is a no-op for a payment already in flight' do
       payment.update_column(:status, 'processing')
