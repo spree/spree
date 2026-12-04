@@ -17,6 +17,7 @@ import {
   warnDashboardNotRunnable,
 } from '../dashboard-server.js'
 import { appServices, dockerCompose, hasProjectContainers, primeBundleVolume } from '../docker.js'
+import { newerBaseImageNotice } from '../lib/base-image-notice.js'
 import { ensureDashboardDevEnv } from './add.js'
 import { openBrowser, runFirstRunSetup, waitForHealthy } from './init.js'
 
@@ -113,6 +114,9 @@ export function registerDevCommand(program: Command): void {
         ].join('\n'),
         'Spree Commerce',
       )
+
+      const baseImageNotice = await newerBaseImageNotice(ctx.projectDir)
+      if (baseImageNotice) p.log.warn(baseImageNotice)
 
       p.log.info(
         `Starting services — ${withDashboard ? 'API + dashboard logs' : 'API logs'} stream below. ` +

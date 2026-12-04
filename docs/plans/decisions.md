@@ -7102,6 +7102,56 @@ which loads them on demand.
 
 **Plan:** `6.0-diagnostics-and-issue-reporting.md`.
 
+## 2026-11-13 — Spree publishes a base image; project Dockerfiles build on it
+
+**Context:** Every project builds its production image from a 200-line Dockerfile copied from `spree/spree-starter`. Each copy drifts from upstream, and operating system, Ruby and Node security fixes have to be applied by each project by hand. The stock image is rebuilt only when a Spree version tag is pushed. The planned TypeScript subscribers app also needs Node in the production image, which the current Dockerfile deliberately leaves out.
+
+**Decision:** Spree publishes `ghcr.io/spree/spree-base` per Spree minor line: a runtime image and a build variant, both with Ruby and Node, and no gems. Build logic moves into a `spree-image-build` script in the build variant, run as two steps (gems, then app). A project's Dockerfile starts `FROM` the floating line tag. An ejected project runs in development on the build variant directly, with no local image build. The definition lives in `spree/spree` and replaces the spree-starter Dockerfile; the stock `ghcr.io/spree/spree` image is built from the same base. Target is Spree 6.1.
+
+**Consequences:** Node is always present in the production image. The base is rebuilt weekly for the current and the previous Spree minor line (an older line is frozen), and a rebuild moves the floating tag only after the stock image built on it passes its health check. The Ruby patch version belongs to the base, so the starter's `Gemfile` stops pinning an exact patch. A new runtime system package goes into the base, not into project Dockerfiles. The image contract (app path, build commands, port, health check, entrypoint behaviour, the two dashboard path variables) is kept small on purpose, so a later Spree major can change what is inside the base without changing project Dockerfiles.
+
+**Plan:** `6.1-spree-base-image.md`. **Plans amended:** `5.6-project-layout-and-dashboard.md` ("No Node in the final image", and the dashboard build stages living in the project Dockerfile, are superseded).
+
+## 2026-11-13 — Spree images are published to GHCR only, named in full, and signed
+
+**Context:** Spree does not control the `spree` or `spreecommerce` namespaces on Docker Hub. `spreecommerce/spree` there was last updated in 2019 and is still pulled. An image name with no registry host resolves to Docker Hub, which is what a person or a coding agent writing from memory produces.
+
+**Decision:** Spree images (`spree`, `spree-base`) are published only at `ghcr.io/spree`. There is no Docker Hub mirror and no new Docker Hub namespace. Every image reference in code, scaffolded files and docs includes the registry host. Each published image carries a build provenance attestation. The `AGENTS.md` files scaffolded into projects say that nothing on Docker Hub is official.
+
+**Consequences:** Spree images do not appear in Docker Hub search. A bare `spree/...` or `spreecommerce/...` image name must never be written anywhere. A Docker Hub mirror becomes possible only if a namespace claim with Docker succeeds; until then it stays a deferred item.
+
+**Plan:** `6.1-spree-base-image.md`.
+
+## 2026-11-13 — TypeScript subscribers are a bridge: a queue table and a Node worker, reacting only
+
+**Context:** A `create-spree-app` project can react to events only in Ruby. Spree's webhooks need a receiving service with a public address. A Ruby server cannot run TypeScript handlers in-process. A later Spree major is planned to be TypeScript-native, so any TypeScript API added now must not be broken then.
+
+**Decision:** `apps/subscribers` holds TypeScript files, found by folder, written with `defineSubscriber` from a new `@spree/subscribers` package. Spree writes events to a dedicated `spree_subscriber_events` queue table; a Node worker in the same container reads it directly from Postgres, runs the handlers and writes back through the Admin API with a key the scaffolder creates. Rows are deleted on success and swept after a retention period. Events caused by the worker's own writes are not queued. It ships in 6.1 as a developer preview and is stable in 6.2. It stays a bridge: no blocking calls, no multiple apps, no externally hosted apps, no dashboard extensions from apps in 6.x.
+
+**Consequences:** TypeScript subscribers need Postgres. No Admin API operations are added for the worker. Handlers get the event and an `admin` client only, never a database handle, and must be safe to run twice. Events that carry credentials stay in Ruby. The next major is bound to three commitments: an in-process subscriber receives the same full event envelope; `defineSubscriber` and `admin` keep working; subscribers stay asynchronous and after-commit.
+
+**Plan:** `6.2-typescript-subscribers.md` (renamed from `6.1-typescript-subscribers.md` on 2026-11-14).
+
+## 2026-11-13 — `@spree/core` stays the browser-safe shared package; server TypeScript gets its own package
+
+**Context:** `@spree/core` holds what every client shares (enums, money helpers, filters, event names) and is imported by the dashboards in the browser. A TypeScript-native server will need a home for models and services, and the name matches the Ruby gem that is the server core.
+
+**Decision:** `@spree/core` keeps its current meaning: no server code, no HTTP, no runtime dependencies. Server-side TypeScript goes in a separate package that depends on `@spree/core`, never the other way round. Moving the shared code out and giving the name to the server was rejected: it is a breaking rename for everything that imports `@spree/core` today. Start with one server package, not many.
+
+**Consequences:** The TypeScript package name does not match the Ruby gem: `spree_core` is the server, `@spree/core` is not. No general server package is created in 6.x; the subscribers runner lives inside `@spree/subscribers` until the next major is designed.
+
+**Plan:** `6.2-typescript-subscribers.md` (renamed from `6.1-typescript-subscribers.md` on 2026-11-14).
+
+## 2026-11-14 — TypeScript subscribers move to 6.2; handlers read the database through read-only models
+
+**Context:** The 2026-11-13 entry gave a handler the event and an `admin` client only, so every read was an Admin API request: a network call and one of Puma's request threads, for code that runs next to the server. The next major keeps most of today's tables. Two other transports were examined: a Node process started per event by a Solid Queue job, measured in a spike, and two Postgres queue libraries, read in full.
+
+**Decision:** The plan moves from 6.1 to 6.2, still as a developer preview. A handler receives the event, a read-only `db` (Drizzle, with generated models) and `admin`. Reads go to Postgres directly. Writes go through `admin`, which is promised as the Admin API's operations and not as an HTTP client, so the same calls can run in-process later. Models are generated for the models that publish events (about 55) and the records read next to them, not for every table. The queue table and the long-running Node worker are confirmed over the two alternatives.
+
+**Consequences:** The "never a database handle" consequence of the 2026-11-13 entry is reversed. The table layout becomes visible to projects, so the models are labelled unstable and are outside what the preview promises. Handlers never get a way to write to the database. The models are the first server-side TypeScript that is more than one table, so the 2026-11-13 statement that no general server package is created in 6.x is open again; the models get their own plan. The base image keeps its 6.1 target.
+
+**Plan:** `6.2-typescript-subscribers.md`.
+
 ## 2026-11-16 — Adyen becomes a provider gem in a 6.0 patch; core learns to wait for a provider's answer
 
 **Context:** `spree_adyen` 0.11.0 does not run on 6.0, so merchants taking Adyen on 5.x cannot upgrade. Its payment-session path keyed payments on the Adyen session id and never recorded the PSP reference that capture, cancel and refund need. It completed a session from any `redirectResult`, took any return URL a client sent, and kept its previous HMAC key in `private_metadata`, which 6.0's metadata consolidation moved into `metadata`, where the Admin API returns it. Adyen answers every capture, cancel and refund with `received` and reports the outcome by webhook, sometimes failing days after a success. Its docs say to wait for that webhook, and its partner checklist requires webhooks that update the systems integrated with the payments flow. 5.x waited for captures and voids through decorator statuses (`capture_pending`, `void_pending`), which 6.0's rule against decorating core models forbids. Separately, core's payment webhook endpoint has dropped the `metadata` a gateway's `parse_webhook_event` returns since webhooks became asynchronous (#13776).
@@ -7114,6 +7164,25 @@ A session payment's `response_code` stays its Adyen session id, and the PSP refe
 
 **Plan:** `6.0-adyen-payment-provider.md`. **Plan amended:** `6.0-payment-gateways-monorepo.md` (Adyen SDK pin, keep-set and the asynchronous-modification constraint).
 
+## 2026-11-16 — Server-side TypeScript gets `@spree/server`; its models are generated from the Rails models
+
+**Context:** TypeScript subscribers now read the database directly (2026-11-14 entry), which needs TypeScript models. The 2026-11-13 entry on `@spree/core` said no general server package is created in 6.x. The next major is TypeScript-native and keeps most of today's tables.
+
+**Decision:** A server package, `@spree/server`, is created in 6.2. Its first content is `@spree/server/db`: read-only Drizzle models generated by a rake task from the Rails models, for the models that publish events and a hand-kept list of the records read next to them. One server package was chosen over a separate database package so imports do not move when services join the models in the next major. Fields are camelCase in TypeScript and snake_case in the database, mapped by Drizzle's `snakeCase` table builder, which means Drizzle 1.0.
+
+**Consequences:** The 2026-11-13 statement that no general server package is created in 6.x is reversed; the name and top-level shape of the next major's server package are fixed now. `@spree/core` stays browser-safe, and `@spree/server` is never imported by browser code. The models are unstable until the next major settles its schema, version with the Spree gems, and give no way to write in 6.x. Ruby class names, encrypted attributes and floats for money stay out of them. A handler works with two vocabularies: snake_case in event payloads and the API, camelCase in the models. The base image keeps Node in its 6.1 runtime image although nothing in 6.1 runs it.
+
+**Plan:** `6.2-typescript-models.md`. **Plans amended:** `6.2-typescript-subscribers.md` (the models now have a plan and a package), `6.1-spree-base-image.md` (Node in the runtime image reconfirmed).
+
+## 2026-11-16 — The `spree` CLI runs its operations commands inside the production image
+
+**Context:** The CLI reaches an app only through Docker Compose, so a developer uses `spree` on their machine and `bin/rails` on production. The base image puts Node in every production image. The longer-term goal is a hosted offering where the CLI on a laptop reaches a remote machine; that design is not settled.
+
+**Decision:** The CLI gains a second way to run a backend command: directly, when the image sets `SPREE_CLI_RUNNER=direct`. Eight operations commands work that way (`migrate`, `migrate:status`, `migrate:rollback`, `task`, `upgrade`, `console`, `seed`, `exec`); every other command stops and says it belongs on the developer's machine. The base runtime image carries the CLI for its Spree line. A Ruby `bin/spree` was rejected as a second implementation of the same commands. Remote access is out of scope.
+
+**Consequences:** `spree` for operations joins the base image's contract, so whatever later runs commands in a container can call it without knowing the backend. Inside the image `spree upgrade` runs only the post-deploy steps and `spree migrate` copies no migrations from the gems. The image's CLI and a developer's CLI can differ within a release line, so a direct command must keep working across the versions of one line. The work is two pull requests: the CLI change now, the image step after the base image merges.
+
+**Plan:** `6.1-cli-inside-the-container.md`. **Plans amended:** `6.1-spree-base-image.md` (the image contract gains the CLI's operations commands).
 
 ## 2026-11-22 — Store currency and locale columns stop writing through to the default market
 
@@ -7172,3 +7241,33 @@ A session payment's `response_code` stays its Adyen session id, and the PSP refe
 **Consequences:** A new scheduled job is added to `recurring_jobs.yml` in the release that adds its class, to the background jobs guide (a spec compares the two) and to the starter. A manifest that needs it lists the step last, after the data steps. The starter must carry a release's jobs when it moves to that release, or the step fails on projects that run its image.
 
 **Plan:** `5.6-solid-queue-single-container.md` (recurring jobs standardize on `config/recurring.yml`), `6.0-maintenance-tasks.md` (manifest steps).
+
+## 2026-12-01 — One base image per Spree major
+
+**Context:** The base image was designed with a line per Spree minor (`spree-base:6.1`, `spree-base:6.2`), each built from its own branch, with the current and the previous line rebuilt. A security fix to the base definition would then be applied on two or three branches. An `edge` line built from `main`, for projects that follow `main`, was drafted the same day.
+
+**Decision:** One base image per Spree major: `spree-base:6` and `spree-base:6-build` serve every 6.x release and are built from `main` while `main` is on Spree 6. `docker/base/lines.json` holds one entry per supported major. The build script refuses a project on a newer major, not a newer minor. `spree upgrade` never changes the tag of a project already on the base image; moving to the next major's base is a step in that major's upgrade guide. No `edge` line: a project on `main` builds on its major's base. This replaces the per-minor part of the 2026-11-13 decision.
+
+**Consequences:** A base fix lands once, on `main`; twice once `main` is on the next major. The Ruby minor and the Node major are fixed for the whole major. The gate boots only the newest stock Spree, so older minors of a major rely on the image contract. No project loses patches because a newer minor shipped.
+
+**Plan:** `6.1-spree-base-image.md`, `6.1-cli-inside-the-container.md`.
+
+## 2026-12-01 — The base image gate boots the newest starter release, not the starter's `main`
+
+**Context:** The gate built the stock app from `spree/spree-starter` `main`. On 2026-12-01 that branch scheduled two jobs that exist only in Spree 6.1 while it locked Spree 6.0.7, so the app exited seconds after boot and the base image build failed for a reason outside the base. The weekly rebuild would have failed the same way and delivered no security fixes.
+
+**Decision:** The gate boots the newest starter release of the major (`v6.*`, prereleases skipped), the source the published stock image is built from. A major with no release yet is booted from the starter's `main`. `docker/base/lines.json` no longer names a starter ref. The gate also checks that the app is still up half a minute after its first healthy answer.
+
+**Consequences:** A broken commit on the starter's `main` cannot stop a base rebuild. A starter change is first booted on a new base when the starter is released, not when it is merged.
+
+**Plan:** `6.1-spree-base-image.md`.
+
+## 2026-12-04 — The base image's major tag is published from releases; `edge` from `main`
+
+**Context:** On 2026-12-01 `spree-base:6` was to be built from `main`. That publishes an unreleased change to the base, and a Spree `main` that may already be on the next version, to every Spree 6 project on its next build.
+
+**Decision:** `spree-base:6` is built from the newest Spree 6 release: when the release workflow finishes on a release tag, and weekly. `spree-base:edge` is built from `main` on every merge that changes the base and weekly. `docker/base/lines.json` holds `edge` (with `ref: main`) and one entry per supported major (no ref). The base image workflow follows the release workflow with `workflow_run`, because release tags are made with the workflow token and start no workflow themselves.
+
+**Consequences:** A fix to the base definition reaches projects on a release only with the next Spree release; weekly rebuilds still bring operating system, Ruby and Node fixes. `spree-base:6` is first published by the first Spree release that holds the base definition, so spree-starter's switch waits for that release. sandbox-v2, which follows `main`, uses `edge`.
+
+**Plan:** `6.1-spree-base-image.md`.
