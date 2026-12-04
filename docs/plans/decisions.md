@@ -6,7 +6,7 @@
 
 Rejected: revoking on any refund (a goodwill refund on shipping would remove access to everything); a backfill with no fallback (expired links would reopen until the upgrade step ran).
 
-**Consequences:** Code reads `DigitalLink#expires_at` and never derives expiry from `created_at`. Changing a store's day limit no longer changes links already sold; turning it off no longer reopens expired links, which a merchant resets instead. A full refund revokes on the order's change into the `refunded` payment status, so a link restored afterwards stays restored. `digital_link.revoked`, `digital_link.restored` and `order.refunded` are new webhook events; the last fires when an order becomes fully refunded, and the full-refund revoke subscribes to it.
+**Consequences:** Code reads `DigitalLink#expires_at` and never derives expiry from `created_at`. Changing a store's day limit no longer changes links already sold; turning it off no longer reopens expired links, which a merchant resets instead. A full refund revokes on the order's change into the `refunded` payment status, inside the transaction that writes it, so a failed revoke leaves the order unrefunded for the next recomputation to retry, and a link restored afterwards stays restored. `digital_link.revoked`, `digital_link.restored` and `order.refunded` are new webhook events; the last fires after that transaction commits.
 
 **Plans amended:** `6.2-subscriptions.md` (Physical and digital), `6.0-digital-assets.md` (amendment note).
 

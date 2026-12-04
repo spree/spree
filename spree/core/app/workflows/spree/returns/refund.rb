@@ -175,14 +175,15 @@ module Spree
                    includes(:return).
                    each_with_object(Hash.new(0)) { |line, sums| sums[line.line_item_id] += line.credited_quantity }
         quantities = Spree::LineItem.where(id: line_item_ids).pluck(:id, :quantity).to_h
-        links = Spree::DigitalLink.not_revoked.where(line_item_id: line_item_ids).
-                includes(digital_asset: { attachment_attachment: :blob }, line_item: { order: :store }).
-                order(:id)
+        standing = Spree::DigitalLink.not_revoked.where(line_item_id: line_item_ids).order(:id).
+                   pluck(:id, :line_item_id, :digital_asset_id)
 
-        links.group_by { |link| [link.line_item_id, link.digital_asset_id] }.each do |(line_item_id, _), asset_links|
-          keep = [quantities[line_item_id].to_i - credited[line_item_id], 0].max
-          asset_links.drop(keep).each(&:revoke!)
-        end
+        to_revoke = standing.group_by { |_, line_item_id, asset_id| [line_item_id, asset_id] }.
+                    flat_map do |(line_item_id, _), links|
+                      keep = [quantities[line_item_id].to_i - credited[line_item_id], 0].max
+                      links.drop(keep).map(&:first)
+                    end
+        Spree::DigitalLink.where(id: to_revoke).revoke_all! if to_revoke.any?
       rescue StandardError => e
         Rails.error.report(e, context: { return_id: return_record.id }, source: 'spree.returns.refund')
       end
