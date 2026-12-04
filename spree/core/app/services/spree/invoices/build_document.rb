@@ -78,7 +78,7 @@ module Spree
         lines
       end
 
-      # @param taxable [BigDecimal] what the row costs after discounts, with any included tax inside
+      # `taxable` is what the row costs after discounts, with any included tax inside.
       def line(record, description, quantity, taxable, reason: nil)
         taxes = taxes_by_record.fetch([record.class.base_class.name, record.id], [])
         included, additional = taxes.partition(&:included).map { |rows| rows.sum(0.to_d, &:amount) }

@@ -13,7 +13,7 @@ RSpec.describe Spree::InvoiceIssuingSubscriber do
   before { allow_any_instance_of(Spree::Order).to receive(:paid?).and_return(true) }
 
   context 'with automatic issuing on' do
-    before { store.update!(preferred_auto_issue_invoices: true) }
+    before { allow_any_instance_of(Spree::Store).to receive(:prefers_auto_issue_invoices?).and_return(true) }
 
     it 'issues a receipt when an order is paid, once' do
       2.times { subscriber.call(event(order, 'order.paid')) }

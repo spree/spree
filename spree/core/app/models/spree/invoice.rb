@@ -52,7 +52,7 @@ module Spree
     validates :source, inclusion: { in: SOURCES }
     validates :issuer_type, inclusion: { in: ISSUER_TYPES }
     validates :issuer_type, :issuer_id, :number, :issued_on, :currency, :total, presence: true
-    validates :number, uniqueness: { scope: [:issuer_type, :issuer_id, :kind] }
+    validates :number, uniqueness: { scope: [:issuer_type, :issuer_id, :kind, *spree_base_uniqueness_scope] }
     validates :total, :net_total, :tax_total, numericality: true, allow_nil: true
     validate :belongs_to_one_parent
     validate :issuer_matches_parent, on: :create
@@ -109,11 +109,12 @@ module Spree
       documents.reject { |document| replaced.include?(document.id) || !document.remaining_total.positive? }
     end
 
-    # What is left of the document once its credit notes are taken off.
+    # What is left of the document once its credit notes are taken off. The
+    # invoice that replaces a receipt points at it too, and corrects nothing.
     #
     # @return [BigDecimal]
     def remaining_total
-      total + credit_notes.sum(0.to_d, &:total)
+      total + credit_notes.select(&:credit_note?).sum(0.to_d, &:total)
     end
 
     # The net, tax and gross per tax rate the document charged, when Spree

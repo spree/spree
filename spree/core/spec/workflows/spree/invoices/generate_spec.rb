@@ -108,6 +108,25 @@ RSpec.describe Spree::Invoices::Generate do
     expect(Spree::Invoice.standing_for(order)).not_to include(invoice)
   end
 
+  it "moves the buyer's request to the invoice that reissues it" do
+    request = create(:invoice_request, order: order)
+    generate
+    generate(kind: 'credit_note')
+
+    reissued = generate(kind: 'invoice', invoice_request: request.reload).value
+
+    expect(request.reload.invoice).to eq(reissued)
+  end
+
+  it 'corrects a replaced receipt through the invoice that replaced it' do
+    receipt = generate.value
+    create(:invoice_request, order: order)
+    generate
+
+    expect(receipt.reload.remaining_total).to eq(receipt.total)
+    expect(generate(kind: 'credit_note', original_invoice: receipt)).to be_failure
+  end
+
   describe 'a credit note for a refund' do
     let(:refund) { instance_double(Spree::Refund, amount: 10.to_d, prefixed_id: 're_1') }
 

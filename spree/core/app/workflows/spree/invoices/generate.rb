@@ -95,7 +95,8 @@ module Spree
                     when 'invoice' then standing.reverse.find { |document| document.kind == 'receipt' }
                     when 'credit_note' then original_invoice || standing.reverse.find { |document| document.kind == 'invoice' } || standing.last
                     end
-        if kind == 'credit_note' && @original.nil?
+        # A receipt an invoice replaced is corrected through that invoice.
+        if kind == 'credit_note' && (@original.nil? || standing.exclude?(@original))
           refuse(order.invoices.sale_documents.exists? ? :nothing_left_to_credit : :nothing_to_correct)
         end
         return if @original.nil?
@@ -150,6 +151,9 @@ module Spree
         )
         failure(result.value, result.error) if result.failure?
 
+        # A reissued invoice answers the request its predecessor did, so the
+        # documents that follow still name the company the buyer gave.
+        @invoice_request.fulfill!(result.value) if kind == 'invoice' && @invoice_request&.fulfilled?
         result.value
       rescue Spree::Invoices::PdfRenderer::UnsupportedText => e
         refuse(:unsupported_characters, characters: e.message)

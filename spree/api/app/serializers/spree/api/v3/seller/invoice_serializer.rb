@@ -21,7 +21,7 @@ module Spree
           end
 
           attribute :can_be_resent do |invoice|
-            invoice.issuer_type == 'Spree::Seller' && invoice.order_id.present?
+            invoice.issuer_type == 'Spree::Seller' && invoice.order_id.present? && invoice.can_be_resent?
           end
 
           attribute :download_url do |invoice|
