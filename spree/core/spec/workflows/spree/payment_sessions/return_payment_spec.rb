@@ -78,6 +78,25 @@ RSpec.describe Spree::PaymentSessions::ReturnPayment do
       end
     end
 
+    # The webhook job and the storefront can return the same payment at once.
+    context 'when another return refunded it first' do
+      before do
+        allow(Spree.refund_create_workflow).to receive(:call) do
+          payment.refunds.create!(amount: payment.amount, status: 'completed',
+                                  reason: Spree::RefundReason.payment_not_applied_reason(store))
+          Spree::ServiceModule::Result.new(false, nil, Spree::ServiceModule::ResultError.new('refund_amount_exceeds_balance'))
+        end
+      end
+
+      it 'succeeds without reporting it again, and still stops counting the payment' do
+        expect(call).to be_success
+
+        expect(payment.reload.status).to eq('invalid')
+        expect(payment_session.reload).to be_canceled
+        expect(Rails.error).not_to have_received(:report)
+      end
+    end
+
     context 'when the provider refuses the refund' do
       before do
         allow_any_instance_of(Spree::Gateway::Bogus).to receive(:credit).and_raise(Spree::Core::GatewayError, 'Refund declined')

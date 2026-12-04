@@ -417,6 +417,22 @@ RSpec.describe Spree::PaymentSession, type: :model do
 
         expect(payment_session.find_or_create_payment!).not_to be_unapplied
       end
+
+      it 'marks any payment of a canceled order' do
+        order.update_columns(status: 'canceled')
+
+        expect(payment_session.find_or_create_payment!).to be_unapplied
+      end
+    end
+
+    # The buyer started paying another way, then paid through the session,
+    # whose payment replaces that attempt.
+    it 'does not count a checkout payment on the cart the new payment replaces' do
+      cart = create(:cart, store: store, total: 50)
+      create(:payment, cart: cart, amount: 50, status: 'checkout')
+      session = create(:bogus_payment_session, order: cart, payment_method: payment_method, amount: 50)
+
+      expect(session.find_or_create_payment!).not_to be_unapplied
     end
 
     it 'does not mark a payment the owner still owes' do

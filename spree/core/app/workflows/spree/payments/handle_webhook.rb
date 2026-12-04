@@ -117,7 +117,8 @@ module Spree
       end
 
       def return_unapplied_payment
-        result = Spree.payment_session_return_payment_workflow.call(payment_session: payment_session, reason: 'more than was owed')
+        # No reason given: a job retrying a blocked cart's failed return lands here too.
+        result = Spree.payment_session_return_payment_workflow.call(payment_session: payment_session)
         failure(payment_session, result.error.to_s) if result.failure?
       end
 

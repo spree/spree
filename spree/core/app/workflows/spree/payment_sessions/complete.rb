@@ -35,7 +35,7 @@ module Spree
       # Money Spree does not keep goes back at once, while the buyer is here
       # to pay again, rather than when the gateway's webhook arrives.
       def return_unapplied_payment
-        Spree.payment_session_return_payment_workflow.call(payment_session: payment_session, reason: 'more than was owed')
+        Spree.payment_session_return_payment_workflow.call(payment_session: payment_session)
         failure(payment_session, I18n.t('spree.payment_returned'))
       end
 

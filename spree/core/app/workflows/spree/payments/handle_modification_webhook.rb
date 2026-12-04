@@ -39,7 +39,7 @@ module Spree
         step :apply_outcome
         external_step :authorize_remainder
         step :rederive_order_figures
-        step :report_failed_return if action.to_sym.in?(%i[refund_failed void_failed]) && payment.unapplied?
+        step :report_failed_return if @return_refused && payment.unapplied?
 
         @events.each { |(publisher, name, metadata)| publisher.publish_event(name, nil, metadata || {}) }
         success(record)
@@ -129,6 +129,7 @@ module Spree
 
         payment.update!(status: payment.captured_amount.positive? ? 'completed' : 'pending')
         record_reason_on_payment
+        @return_refused = true
         @events << [payment, 'payment.void_failed']
       end
 
@@ -143,6 +144,7 @@ module Spree
         return if record.failed?
 
         record.update!(status: 'failed', failure_reason: reason)
+        @return_refused = true
         @events << [record, 'refund.failed']
       end
 

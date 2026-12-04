@@ -254,8 +254,15 @@ module Spree
     # The owner's total less every live payment already against it,
     # authorised or captured, and what has been refunded from them.
     def amount_still_owed
+      # Read as Order#outstanding_balance is: a canceled order owes nothing.
+      return 0 if owner.is_a?(Spree::Order) && owner.canceled?
+
       live = owner.payments.valid
-      owner.total - live.sum(:amount) + Spree::Refund.completed_or_unset.where(payment_id: live.select(:id)).sum(:amount)
+      # A cart's checkout payment is replaced by this one (Payment#invalidate_old_payments), so it does not count.
+      live = live.where.not(status: 'checkout').or(live.store_credits) if owner.is_a?(Spree::Cart)
+      owed = owner.total - live.sum(:amount) + Spree::Refund.completed_or_unset.where(payment_id: live.select(:id)).sum(:amount)
+      # A refund for returned goods settled what was owed for them, as Payment#max_amount has it.
+      owner.respond_to?(:returned_items_refund_total) ? owed - owner.returned_items_refund_total : owed
     end
 
     # Only for payments with no Spree-side source — a gateway that does record

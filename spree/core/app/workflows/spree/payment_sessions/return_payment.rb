@@ -56,6 +56,11 @@ module Spree
         !payment.requested? && payment.can_void?
       end
 
+      def money_held_now?
+        payment.reload
+        money_held?
+      end
+
       def return_money
         result = if payment.completed?
                    Spree.refund_create_workflow.call(
@@ -66,7 +71,12 @@ module Spree
                  else
                    Spree.payment_void_workflow.call(payment: payment)
                  end
-        failure(payment, result.error.to_s) if result.failure?
+        if result.failure?
+          # A concurrent return (the webhook job and the storefront) asked first; that one reports it.
+          return unless money_held_now?
+
+          failure(payment, result.error.to_s)
+        end
 
         report_return
       end
