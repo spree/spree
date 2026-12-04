@@ -1,4 +1,3 @@
-<<<<<<< Updated upstream
 ## 2026-12-04: A store's business entity is entered by the merchant, never created for it
 
 **Context:** Spree 6.1 created each store's default business entity on first use, named after the store, with no address or tax number. Invoices are gapless and cannot be deleted, so a document issued from that entity before the merchant filled it in stayed non-compliant for good.
@@ -18,7 +17,7 @@
 **Consequences:** Until then, an entity invoicing in another currency prints no converted VAT, and its accountant converts by hand.
 
 **Plans amended:** `6.1-invoices-and-receipts.md` (Open Questions, Decision 18), `6.1-exchange-rates.md` (Open Question 1).
-=======
+
 ## 2026-12-04: Subscriptions are Spree's own, built on orders, saved payment sources and price lists
 
 **Context:** Merchants selling refills, boxes and memberships ask for subscriptions, and Spree has none. Projects build their own, usually on one provider's billing product. Two implementations were studied: a weekly meal-box store on Spree 5.3 and an open source subscription plugin for another commerce platform.
@@ -30,7 +29,6 @@ Rejected: an optional gem (it needs seams in line items, checkout, order complet
 **Consequences:** PayPal cannot be used for subscriptions until it vaults. Adyen needs merchant-initiated charges. `Spree::PriceList` gets a third kind of owner beside standalone and catalog. A digital link's expiry becomes a stored column instead of `created_at` plus days. No free trials, prepaid plans or "amount off" pricing in the first release.
 
 **Plans amended:** `6.0-digital-assets.md` (link expiry and revocation).
->>>>>>> Stashed changes
 
 ## 2026-12-03: A product's brand stays a custom field
 
