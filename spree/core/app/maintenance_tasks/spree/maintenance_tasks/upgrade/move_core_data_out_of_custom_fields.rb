@@ -60,7 +60,7 @@ module Spree
           return outcome(:without_a_record) if payment.nil?
 
           key = Spree::Payment::GATEWAY_PROCESSING_ERRORS_METADATA_KEY
-          errors = stored_errors(custom_field) + Array(payment.metadata[key])
+          errors = stored_errors(custom_field) + Array.wrap(payment.metadata[key])
           payment.update_columns(metadata: payment.metadata.merge(key => errors)) if errors.any? && !dry_run?
           outcome(:gateway_errors_moved)
         end

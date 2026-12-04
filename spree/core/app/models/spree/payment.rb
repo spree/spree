@@ -600,7 +600,7 @@ module Spree
     def add_gateway_processing_error(error_message)
       @gateway_processing_error_messages = nil
       key = GATEWAY_PROCESSING_ERRORS_METADATA_KEY
-      record = ->(stored) { stored.merge(key => Array(stored[key]) + [{ 'message' => error_message }]) }
+      record = ->(stored) { stored.merge(key => Array.wrap(stored[key]) + [{ 'message' => error_message }]) }
 
       return self.metadata = record.call(metadata) unless persisted?
 
@@ -615,8 +615,7 @@ module Spree
     # @return [Array<String>] every refusal the gateway gave, oldest first
     def gateway_processing_error_messages
       @gateway_processing_error_messages ||=
-        legacy_gateway_processing_error_messages +
-        Array(metadata[GATEWAY_PROCESSING_ERRORS_METADATA_KEY]).filter_map { |error| error['message'] }
+        legacy_gateway_processing_error_messages + gateway_error_messages_in(metadata[GATEWAY_PROCESSING_ERRORS_METADATA_KEY])
     end
 
     def has_invalid_status?
@@ -693,9 +692,15 @@ module Spree
         'Reading payment gateway errors from the gateway.processing_errors custom field is deprecated and will be removed in Spree 6.4. ' \
         'Run the move_core_data_out_of_custom_fields upgrade step (`spree upgrade`) to move them to payment metadata.'
       )
-      Array(JSON.parse(legacy.value.to_s)).filter_map { |error| error['message'] }
+      gateway_error_messages_in(JSON.parse(legacy.value.to_s))
     rescue JSON::ParserError
       []
+    end
+
+    # Metadata is free-form, so the key may hold something an integration
+    # wrote: only the `{ 'message' => }` entries Spree records are read.
+    def gateway_error_messages_in(entries)
+      Array.wrap(entries).filter_map { |entry| entry['message'] if entry.is_a?(Hash) }
     end
 
     # Session-created payments never pass through the gateway response path

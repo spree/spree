@@ -26,9 +26,22 @@ export function RequirementCustomFields({ fields }: { fields: RequirementCustomF
   const { t } = useTranslation()
   const timezone = useStoreTimezone()
   const update = useUpdateProfile()
-  const saved = useMemo(
-    () => Object.fromEntries(fields.map((field) => [field.id, field.value ?? null])),
+  // A switch reads "No" before it is answered, and saving records what it
+  // shows: otherwise a seller could only answer "No" by switching it on and
+  // off again, and the requirement would stay open.
+  const unanswered = useMemo(
+    () => fields.filter((field) => field.field_type === 'boolean' && field.value == null),
     [fields],
+  )
+  const saved = useMemo(
+    () =>
+      Object.fromEntries(
+        fields.map((field) => [
+          field.id,
+          field.value ?? (unanswered.includes(field) ? false : null),
+        ]),
+      ),
+    [fields, unanswered],
   )
   const form = useForm<FieldValues>({ values: saved })
   const { dirtyFields, isDirty, isSubmitting } = form.formState
@@ -36,7 +49,7 @@ export function RequirementCustomFields({ fields }: { fields: RequirementCustomF
   const [showRequiredErrors, setShowRequiredErrors] = useState(false)
 
   async function onSubmit(values: FieldValues) {
-    const changed = fields.filter((field) => dirtyFields[field.id])
+    const changed = fields.filter((field) => dirtyFields[field.id] || unanswered.includes(field))
     const invalid = invalidCustomFieldValues(
       fields,
       values,
@@ -89,7 +102,7 @@ export function RequirementCustomFields({ fields }: { fields: RequirementCustomF
         />
       ))}
       <div className="flex justify-start">
-        <Button type="submit" disabled={!isDirty || isSubmitting}>
+        <Button type="submit" disabled={(!isDirty && unanswered.length === 0) || isSubmitting}>
           {t('common.save')}
         </Button>
       </div>

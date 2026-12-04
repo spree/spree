@@ -196,7 +196,7 @@ end
 
 Integration data, such as a provider's reference on a payment, belongs in the record's [metadata](/developer/customization/metadata) rather than in a custom field.
 
-Channels, catalogs, tax exemption certificates, payment sessions and payment setup sessions no longer include `Spree::HasCustomFields`. No definition could be created for them, so they held no values. Calling `custom_fields` or `set_custom_field` on one now raises an error that says so.
+Channels, catalogs, tax exemption certificates, payment sessions and payment setup sessions no longer include `Spree::HasCustomFields`. No definition could be created for them, so they held no values. Calling `custom_fields` or `set_custom_field` on one now raises an error that says so. An application that had registered one of them itself includes the concern again, in a `to_prepare` block of an initializer: `Spree::Channel.include Spree::HasCustomFields`.
 
 ### Customer imports read custom field columns
 

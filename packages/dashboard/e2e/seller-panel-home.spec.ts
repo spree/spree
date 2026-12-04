@@ -310,6 +310,8 @@ test.describe('seller panel — setup', () => {
       await expect(step.getByLabel(labels.trading_name)).toHaveValue('')
       // Only the field the marketplace made required is marked.
       await expect(step.getByRole('button', { name: /^required$/i })).toHaveCount(1)
+      // An unanswered switch reads "No", and that can be saved as the answer.
+      await expect(save).toBeEnabled()
 
       // A blank required field holds the save back and says why.
       await vatSwitch.click()

@@ -1346,6 +1346,15 @@ describe Spree::Payment, type: :model do
 
       expect(payment.reload.gateway_processing_error_messages).to eq(['Insufficient balance on payment'])
     end
+
+    # Metadata is free-form, so an integration may have used the key first.
+    it 'records and reads the error beside a value of another shape under the same key' do
+      payment.update!(metadata: { 'gateway_processing_errors' => { 'code' => '51' } })
+      subject
+
+      expect(payment.reload.metadata['gateway_processing_errors']).to eq([{ 'code' => '51' }, { 'message' => 'Insufficient balance on payment' }])
+      expect(payment.gateway_processing_error_messages).to eq(['Insufficient balance on payment'])
+    end
   end
 
   describe '#has_invalid_status?' do
