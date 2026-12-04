@@ -102,7 +102,8 @@ module Spree
     # invoiced or once it is wholly corrected.
     #
     # A document that charged nothing has nothing to credit, so it stands
-    # while the order charges nothing and gives way once the order has a total.
+    # while the order charges nothing, and gives way for good once the order
+    # has a total or a later document.
     #
     # @param order [Spree::Order]
     # @return [Array<Spree::Invoice>] oldest first
@@ -112,7 +113,9 @@ module Spree
       documents.select do |document|
         next false if replaced.include?(document.id)
 
-        document.total.zero? ? order.total.zero? : document.remaining_total.positive?
+        next document.remaining_total.positive? unless document.total.zero?
+
+        order.total.zero? && document == documents.last
       end
     end
 

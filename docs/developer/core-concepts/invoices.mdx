@@ -267,7 +267,8 @@ module MyStore
       document = Spree::Invoices::BuildDocument.new(
         order: invoice.order, issuer: invoice.issuer, kind: invoice.kind, number: invoice.number,
         issued_on: invoice.issued_on, original: invoice.original_invoice,
-        # The buyer's request moves to the order's newest invoice, so read it from the order.
+        # An order has one invoice request at most, and it moves to the order's newest invoice,
+        # so read it from the order.
         invoice_request: (invoice.order.invoice_requests.last if invoiced.kind == 'invoice'),
         amount: (-invoice.total if invoice.credit_note?)
       ).call

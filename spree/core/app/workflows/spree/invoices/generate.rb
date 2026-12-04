@@ -90,9 +90,14 @@ module Spree
         refuse(:already_issued) if taken
       end
 
+      # Any document of the order counts, not only its credit notes: the
+      # document issued for a change is not then credited for that change.
+      # Queried here, under the lock, whatever the caller had loaded.
       def answered_already?
         answered = { 'refund_id' => refund&.prefixed_id, 'order_change_id' => order_change&.prefixed_id }.compact
-        answered.any? && credit_notes.any? { |note| answered.any? { |key, id| note.metadata&.dig(key) == id } }
+        return false if answered.empty?
+
+        order.invoices.where.not(metadata: nil).any? { |document| answered.any? { |key, id| document.metadata[key] == id } }
       end
 
       # An invoice replaces the order's receipt; a credit note corrects the
@@ -154,10 +159,6 @@ module Spree
         refuse(:refund_already_credited) unless excess.positive?
 
         [refund.amount, excess, @original.remaining_total].min
-      end
-
-      def credit_notes
-        order.invoices.where(kind: 'credit_note')
       end
 
       def create_invoice

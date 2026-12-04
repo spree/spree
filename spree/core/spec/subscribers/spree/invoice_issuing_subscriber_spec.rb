@@ -122,6 +122,44 @@ RSpec.describe Spree::InvoiceIssuingSubscriber do
       expect { subscriber.call(event(first, 'order_change.confirmed')) }.not_to(change { order.invoices.count })
     end
 
+    it 'issues a free receipt again when a later change takes the total back to nothing' do
+      total = order.total
+      order.update_columns(total: 0)
+      subscriber.call(event(order, 'order.paid'))
+      first = create(:order_change, order: order, status: 'confirmed', previous_total: 0, new_total: total)
+      order.update_columns(total: total)
+      subscriber.call(event(first, 'order_change.confirmed'))
+      second = create(:order_change, order: order, status: 'confirmed', previous_total: total, new_total: 0)
+      order.update_columns(total: 0)
+
+      subscriber.call(event(second, 'order_change.confirmed'))
+
+      documents = order.invoices.order(:id)
+      expect(documents.pluck(:kind, :total)).to eq([['receipt', 0], ['receipt', total], ['credit_note', -total], ['receipt', 0]])
+      expect(Spree::Invoice.standing_for(order)).to eq([documents.last])
+    end
+
+    it 'leaves the document another delivery of the same change just issued' do
+      total = order.total
+      order.update_columns(total: 0)
+      subscriber.call(event(order, 'order.paid'))
+      order_change = create(:order_change, order: order, status: 'confirmed', previous_total: 0, new_total: total)
+      order.update_columns(total: total)
+      # The other delivery issues the new receipt after this one has looked for it.
+      raced = false
+      allow(Spree::Invoice).to receive(:standing_for).and_wrap_original do |standing_for, *args|
+        unless raced
+          raced = true
+          Spree::Invoices::Generate.call(order: order, kind: 'receipt', order_change: order_change)
+        end
+        standing_for.call(*args)
+      end
+
+      subscriber.call(event(order_change, 'order_change.confirmed'))
+
+      expect(order.invoices.order(:id).pluck(:kind, :total)).to eq([['receipt', 0], ['receipt', total]])
+    end
+
     it 'issues the new document on a retry that finds only the credit note' do
       subscriber.call(event(order, 'order.paid'))
       receipt = order.invoices.first
