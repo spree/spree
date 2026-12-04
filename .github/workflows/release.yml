@@ -1,6 +1,7 @@
 name: Release
 
-# Every release starts from a tag pushed on a commit already on main:
+# Every release starts from a tag pushed on a commit already on main, or on a
+# stable branch (6-0-stable) for a patch to an older minor:
 #
 #   v6.0.0.rc7               the Spree gems, and the npm packages that share the
 #                            Spree version (SDKs, @spree/core, dashboards,
@@ -39,10 +40,15 @@ jobs:
         with:
           node-version: 22
 
-      - name: The run is on a tag of a commit on main
+      # A patch for an older minor is cut from its stable branch (6-0-stable).
+      - name: The run is on a tag of a commit on main or a stable branch
         run: |
           test "$GITHUB_REF_TYPE" = tag
-          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+          for branch in origin/main $(git for-each-ref --format='%(refname:short)' 'refs/remotes/origin/*-stable'); do
+            git merge-base --is-ancestor "$GITHUB_SHA" "$branch" && exit 0
+          done
+          echo "$GITHUB_SHA is on neither main nor a *-stable branch" >&2
+          exit 1
 
       - name: The tag matches the versions in the repository
         run: node scripts/publish-packages.mjs verify "$GITHUB_REF_NAME"
