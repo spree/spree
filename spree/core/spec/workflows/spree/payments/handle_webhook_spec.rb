@@ -171,6 +171,17 @@ RSpec.describe Spree::Payments::HandleWebhook do
         subject.call(payment_method: payment_method, action: :refused, payment_session: payment_session, metadata: refused)
       end
 
+      it 'records the failure kind the provider gave, or a decline' do
+        refused['failure_kind'] = 'source_invalid'
+        refuse
+        expect(order.payments.reload.last.failure_kind).to eq('source_invalid')
+      end
+
+      it 'records a decline when the provider gave no failure kind' do
+        refuse
+        expect(order.payments.reload.last.failure_kind).to eq('declined')
+      end
+
       it "records the provider's reason on the payment" do
         refused['reason'] = 'FRAUD'
 

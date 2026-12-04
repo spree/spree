@@ -50,6 +50,16 @@ RSpec.describe Spree::Payments::Process do
     end
   end
 
+  describe 'recording why a charge failed' do
+    it 'reads a kind core does not know as a decline' do
+      allow(gateway).to receive(:purchase).and_return(double(success?: false, failure_kind: :fraud, message: 'No', params: {}))
+
+      expect(described_class.call(payment: payment)).to be_failure
+      expect(payment.reload).to be_failed
+      expect(payment.failure_kind).to eq('declined')
+    end
+  end
+
   describe 'preconditions' do
     it 'is a no-op for a payment already in flight' do
       payment.update_column(:status, 'processing')
