@@ -18,7 +18,7 @@ describe Spree::Order, type: :model do
       allow(order).to receive(:publish_event).with(anything)
       allow(order).to receive(:publish_event).with(anything, anything)
 
-      Spree.order_complete_workflow.call(order: order, payment_pending: true)
+      Spree.order_complete_workflow.call(order: order, payment_pending: true, skip_requirements: true)
     end
   end
 end
