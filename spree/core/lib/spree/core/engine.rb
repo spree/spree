@@ -538,7 +538,10 @@ module Spree
         # `expand=custom_fields` returns them. A host application registers a
         # type of its own, or one that left the list in 6.1, with
         #   Rails.application.config.spree.custom_fields.enabled_resources << Spree::Payment
-        Rails.application.config.spree.custom_fields.enabled_resources = [
+        #
+        # Unioned rather than assigned, so what an initializer registered
+        # before this runs survives.
+        Rails.application.config.spree.custom_fields.enabled_resources |= [
           Spree::Claim,
           Spree::Collection,
           Spree::Company,

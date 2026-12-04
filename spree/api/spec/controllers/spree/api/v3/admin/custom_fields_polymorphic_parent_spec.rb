@@ -76,6 +76,25 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldsController, type: :controller 
     end
   end
 
+  # A fulfillment and an option value reach their store through their order
+  # and their option type, so the definition is checked against the request's
+  # store rather than a `store_id` of their own.
+  { fulfillment: 'Spree::Fulfillment', option_value: 'Spree::OptionValue' }.each do |factory, resource_type|
+    describe "another store's definition on a #{factory}" do
+      let!(:parent) { create(factory) }
+      let!(:foreign_definition) { create(:custom_field_definition, resource_type: resource_type, store: create(:store)) }
+
+      it 'is refused' do
+        post :create,
+             params: { "#{factory}_id": parent.prefixed_id, custom_field_definition_id: foreign_definition.prefixed_id, value: 'x' },
+             as: :json
+
+        expect(response).to have_http_status(:not_found)
+        expect(parent.custom_fields.reload).to be_empty
+      end
+    end
+  end
+
   describe 'the store' do
     let!(:definition) { create(:custom_field_definition, resource_type: 'Spree::Store') }
 

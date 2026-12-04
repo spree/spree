@@ -87,10 +87,16 @@ module Spree
             Spree::Translations.permission_resource_name(parent_lookup.klass) if parent_lookup
           end
 
-          # `custom_field_definition_id` is an alias_attribute on Spree::CustomField;
-          # AR resolves the prefixed-ID and the alias to the canonical FK on assign.
+          # Definitions are store-owned, so the one a value is written under is
+          # looked up in the request's store, whichever parent it is on: a
+          # fulfillment or an option value has no `store_id` for the model's
+          # own check to compare.
           def permitted_params
-            params.permit(*permitted_attributes)
+            permitted = params.permit(*permitted_attributes)
+            return permitted if permitted[:custom_field_definition_id].blank?
+
+            definition = current_store.custom_field_definitions.find_by_prefix_id!(permitted[:custom_field_definition_id])
+            permitted.merge(custom_field_definition_id: definition.id)
           end
 
           def update_permitted_params
