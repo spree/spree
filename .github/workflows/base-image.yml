@@ -50,10 +50,15 @@ jobs:
     name: Read the lines to build
     # Forks check their pull requests and publish nothing. A release run that
     # failed publishes nothing either.
+    # A release run counts only when it succeeded in this repository; it is
+    # started by a release tag or by hand, never by a pull request.
     if: >-
       github.event_name == 'pull_request' ||
       (github.repository == 'spree/spree' &&
-       (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'))
+       (github.event_name != 'workflow_run' ||
+        (github.event.workflow_run.conclusion == 'success' &&
+         github.event.workflow_run.head_repository.full_name == github.repository &&
+         (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch'))))
     runs-on: ubuntu-latest
     outputs:
       lines: ${{ steps.read.outputs.lines }}
@@ -69,9 +74,6 @@ jobs:
         shell: bash
         env:
           EVENT: ${{ github.event_name }}
-          # On a release, the tag the release workflow ran on and its commit.
-          RELEASE_TAG: ${{ github.event.workflow_run.head_branch }}
-          RELEASE_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           commit() { git ls-remote "$1" "$2" | head -n 1 | cut -f 1; }
 
@@ -104,15 +106,6 @@ jobs:
             if [ -n "$found" ]; then echo "$found"; else commit "$starter" refs/heads/main; fi
           }
 
-          release_major=""
-          if [ "$EVENT" = workflow_run ]; then
-            if [[ "$RELEASE_TAG" =~ ^v([0-9]+)\.[0-9]+\.[0-9]+$ ]]; then
-              release_major=${BASH_REMATCH[1]}
-            else
-              echo "Release run on $RELEASE_TAG, which is not a Spree release: nothing to build."
-            fi
-          fi
-
           lines=$(jq -c '.[]' docker/base/lines.json | while read -r line; do
             name=$(jq -r .line <<< "$line")
             ref=$(jq -r '.ref // empty' <<< "$line")
@@ -123,14 +116,14 @@ jobs:
               if [ "refs/heads/$ref" = "$GITHUB_REF" ]; then sha=$GITHUB_SHA; else sha=$(commit origin "$ref"); fi
               starter_sha=$(starter_commit "$newest_major")
             else
-              # A release line: only on a release of its own major, and never
-              # from a merge to main.
+              # A release line: built from the newest release of its major, as
+              # this repository's tags say, never from what the triggering
+              # event names. A merge to main does not build it. After a
+              # release, a major whose newest release did not change is
+              # rebuilt as it would be weekly.
               case "$EVENT" in
                 pull_request) sha=$GITHUB_SHA ;;
                 push) continue ;;
-                workflow_run)
-                  [ "$release_major" = "$name" ] || continue
-                  sha=$RELEASE_SHA ;;
                 *) sha=$(newest_release origin "$name") ;;
               esac
               if [ "$EVENT" != pull_request ] && { [ -z "$sha" ] || ! has_definition "$sha"; }; then
