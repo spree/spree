@@ -1,3 +1,15 @@
+## 2026-12-03: Meilisearch counts keep to the caller's scope
+
+**Context:** The Store API hands a search provider the products a buyer may see, narrowed to their curated catalogs, and the filters endpoint narrows it further to a category or collection page. The Meilisearch provider intersected the returned records with that scope, but took totals, facet counts, price bounds and pages from the index alone. The index records store, channel, market, status, locale, currency and dates, not catalog membership. So a buyer narrowed to a curated catalog could read how many products matched a filter, and their price range, including products their catalog hides (information exposure, found in review on spree/spree#15422).
+
+**Decision:** When the scope hides products the index's system conditions admit, the provider adds `product_id IN [...]` with the scope's prefixed ids to every query it sends, including each query of a disjunctive option facet, for both `filters` and `search_and_filter`. A scope with no products answers empty without asking the index. A scope whose SQL matches the storefront's unrestricted listing (`for_store.available(...).available_in_market(...)`) needs no narrowing and costs no extra query. Every other scope sends its ids, even one that covers the whole listing today, because the index can still hold documents for products the database has since hidden.
+
+Rejected: indexing each product's catalog ids and filtering on the buyer's catalogs. It keeps one plain query, but every catalog membership write (including bulk `upsert_all` and `delete_all`) would have to reindex products, every index would need a rebuild before curated buyers saw anything, and it would not cover other narrowing such as a category page. Also rejected: computing the total and price range from the scope in SQL, which leaves facet counts describing the whole store.
+
+**Consequences:** Totals, facet counts, price ranges and pagination match the Database provider for a catalog-restricted buyer. Catalog changes need no reindex. A curated buyer's queries carry their assortment's ids, which suits assortments of up to tens of thousands of products; larger ones would want the indexed approach. The filters endpoint for a category or collection page on Meilisearch now counts that page's products rather than the whole store.
+
+**Plans amended:** `5.4-search-provider.md` (Provider owns search + filtering + facets; Constraints on Current Work).
+
 ## 2026-12-03: A product's brand stays a custom field
 
 **Context:** Spree 6.0 removed `Product#brand_taxon` and `#brand_name` and shipped no brand construct, telling stores to group products by brand with a category or a collection. The Google feed, the one thing that sends a brand anywhere, reads neither: it sends `g:brand` from a storefront-visible product custom field with the key `brand`. A core `Spree::Brand` was built for 6.1 (#15422) and set aside.

@@ -143,13 +143,19 @@ product.search_presentation
 GET /api/v3/store/products?q[search]=shirt&q[price_gte]=20&sort=price
 ```
 
-1. Controller builds AR scope for security: `store.products.active(currency).accessible_by(ability)`
+1. Controller builds the AR scope of products this buyer may see: the store's available products, narrowed to the buyer's [catalogs](/developer/core-concepts/catalogs)
 2. Meilisearch provider adds base filters: `locale='en' AND currency='USD' AND status='active' AND store_ids='{id}' AND not_discontinued`
 3. Provider sends **one Meilisearch API call**: search + user filters + facets + sort + pagination
 4. Provider intersects Meilisearch product IDs with AR scope (safety net)
 5. Returns products + facets with adjusted counts + pagination
 
-The base filters ensure Meilisearch only returns products visible in the current locale and currency. The AR scope is a safety net — it should not filter out any additional products.
+The base filters ensure Meilisearch only returns products visible in the current locale and currency.
+
+### Catalogs
+
+Catalog membership is not stored in the index, so adding products to a catalog or removing them needs no reindex. When a buyer's catalogs curate what they see — a B2B company's catalog, a customer group's, or the channel's default catalog — the provider limits each Meilisearch query to the products in that assortment. Totals, facet counts, price ranges and pagination then describe only what the buyer may see. The same applies to the filters endpoint for a single category or collection page.
+
+Each such query carries the assortment's product IDs, which suits assortments of up to tens of thousands of products. Buyers whose catalogs hide nothing, and stores without catalogs, send no IDs and keep the single plain query.
 
 ### Index Name
 
