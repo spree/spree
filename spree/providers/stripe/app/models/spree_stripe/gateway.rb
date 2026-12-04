@@ -23,6 +23,14 @@ module SpreeStripe
       connect_webhook_signing_secret
     ].freeze
 
+    # Card errors Stripe raises when the saved card itself can no longer be
+    # charged, as its error code or its decline code.
+    SOURCE_INVALID_CODES = %w[
+      expired_card incorrect_number invalid_number invalid_expiry_month invalid_expiry_year card_not_supported
+      lost_card stolen_card pickup_card restricted_card invalid_account new_account_information_available
+      revocation_of_authorization revocation_of_all_authorizations stop_payment_order
+    ].freeze
+
     validates :preferred_secret_key, :preferred_publishable_key, presence: true
     validate :validate_secret_key, unless: -> { Rails.env.test? }, if: -> { preferred_secret_key.present? }
     # Stripe Connect pays sellers from the account that took the charge, and a
@@ -73,11 +81,12 @@ module SpreeStripe
       'stripe'
     end
 
-    def payment_profiles_supported?
+    # A saved card is charged by confirming its intent off-session.
+    def unattended_payments_supported?
       true
     end
 
-    def unattended_payments_supported?
+    def payment_profiles_supported?
       true
     end
 
@@ -304,6 +313,8 @@ module SpreeStripe
     private
 
     def handle_authorize_or_purchase(money, payment_source, gateway_options, capture:)
+      merchant_initiated = gateway_options[:initiator] == :merchant
+
       # Scoped through this gateway's own payments — a cart-owned payment
       # (checkout is still in flight) has no order to join through, and the
       # payment method already belongs to exactly one store. Found by the
@@ -325,36 +336,34 @@ module SpreeStripe
         # eg. payment created via admin
         retry_of_intent = payment.response_code.present?
         if !retry_of_intent && (refusal = saved_card_refusal(payment, payment_source))
-          return failure(refusal)
+          return failure(refusal, failure_kind: :source_invalid)
         end
 
         payment = ensure_payment_intent_exists_for_payment(payment, money, payment_source, manual_capture: (true unless capture))
-        return failure('Payment is missing a payment intent') if payment.response_code.blank?
+        # A merchant charge needs a saved payment method; without one there is
+        # nothing to charge, unless Stripe already accepted the intent.
+        no_saved_source = merchant_initiated && payment_source&.gateway_payment_profile_id.blank?
+        if payment.response_code.blank?
+          return no_saved_source ? no_saved_source_failure : failure('Payment is missing a payment intent')
+        end
 
         stripe_payment_intent = retrieve_payment_intent(payment.response_code)
-        if payment_intent_accepted?(stripe_payment_intent)
-          # A purchase of an admin charge Stripe only holds takes the money.
-          if capture && payment.payment_session.blank? && payment_intent_requires_capture?(stripe_payment_intent)
-            captured = capture_payment_intent(stripe_payment_intent.id, SpreeStripe::Units.to_stripe(money, money.currency))
-            return success(captured.id, captured)
-          end
-
-          # already confirmed via the session flow
-          return success(stripe_payment_intent.id, stripe_payment_intent)
-        end
+        return accepted_intent_response(stripe_payment_intent, payment, money, capture) if payment_intent_accepted?(stripe_payment_intent)
+        return no_saved_source_failure if no_saved_source
 
         # A declined charge keeps its intent, so a retry is checked here too.
         if retry_of_intent && (refusal = saved_card_refusal(payment, payment_source))
-          return failure(refusal)
+          return failure(refusal, failure_kind: :source_invalid)
         end
 
         align_capture_method(stripe_payment_intent, capture) if payment.payment_session.blank?
-        response = confirm_payment_intent(stripe_payment_intent.id, **off_session_confirmation(payment, payment_source))
-
-        success(response.id, response)
+        response = confirm_payment_intent(
+          stripe_payment_intent.id, **off_session_confirmation(payment, payment_source, merchant_initiated)
+        )
+        unconfirmed_intent_failure(response) || success(response.id, response)
       end
     rescue Spree::Core::GatewayError => error
-      failure(error.message)
+      failure(error.message, failure_kind: failure_kind_for(error.cause))
     end
 
     def public_preference_keys
@@ -409,8 +418,54 @@ module SpreeStripe
       Spree::PaymentResponse.new(true, nil, full_response.as_json, authorization: authorization)
     end
 
-    def failure(error = nil)
-      Spree::PaymentResponse.new(false, error)
+    # An intent Stripe already accepted, as through the session flow. A
+    # purchase of an admin charge Stripe only holds takes the money.
+    def accepted_intent_response(payment_intent, payment, money, capture)
+      if capture && payment.payment_session.blank? && payment_intent_requires_capture?(payment_intent)
+        captured = capture_payment_intent(payment_intent.id, SpreeStripe::Units.to_stripe(money, money.currency))
+        return success(captured.id, captured)
+      end
+
+      success(payment_intent.id, payment_intent)
+    end
+
+    def no_saved_source_failure
+      failure(I18n.t('spree.stripe.errors.no_saved_payment_method'), failure_kind: :source_invalid)
+    end
+
+    def failure(error = nil, failure_kind: nil)
+      Spree::PaymentResponse.new(false, error, {}, failure_kind: failure_kind)
+    end
+
+    # Reads a raised Stripe error or an intent's +last_payment_error+, which
+    # carry the same code, decline code and param.
+    def failure_kind_for(error)
+      details = error.is_a?(Stripe::StripeError) ? error.error : error
+      codes = [error.try(:code), details.try(:decline_code)].compact.map(&:to_s)
+      saved_source_missing = codes.include?('resource_missing') &&
+                             %w[payment_method customer].include?((error.try(:param) || details.try(:param)).to_s)
+
+      if codes.include?('authentication_required')
+        :action_required
+      elsif saved_source_missing || codes.intersect?(SOURCE_INVALID_CODES)
+        :source_invalid
+      else
+        :declined
+      end
+    end
+
+    # A confirm that did not charge: still waiting on the buyer, or refused
+    # without raising. A card charge still in flight counts as accepted, as
+    # it always has.
+    def unconfirmed_intent_failure(payment_intent)
+      return if payment_intent_accepted?(payment_intent) || payment_intent.status == 'processing'
+      if payment_intent.status == 'requires_action'
+        return failure(I18n.t('spree.stripe.errors.authentication_required'), failure_kind: :action_required)
+      end
+
+      last_error = payment_intent.try(:last_payment_error)
+      failure(last_error.try(:message).presence || I18n.t('spree.stripe.errors.payment_declined'),
+              failure_kind: failure_kind_for(last_error))
     end
 
     def protect_from_error
@@ -449,10 +504,12 @@ module SpreeStripe
 
     # A saved card has no checkout session. Confirming it is the charge, and a
     # decline keeps the intent id so the next attempt confirms that same intent.
-    # A session payment was confirmed by the shopper, so this sends nothing.
-    def off_session_confirmation(payment, payment_source)
+    # A session payment was confirmed by the shopper, so this sends nothing
+    # unless the merchant initiates the charge.
+    def off_session_confirmation(payment, payment_source, merchant_initiated)
       profile_id = payment_source&.gateway_payment_profile_id
-      return {} if profile_id.blank? || payment.payment_session.present?
+      return {} if profile_id.blank?
+      return {} if !merchant_initiated && payment.payment_session.present?
 
       { payment_method_id: profile_id, off_session: true }
     end
