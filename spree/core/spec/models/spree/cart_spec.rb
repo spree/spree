@@ -64,6 +64,15 @@ describe Spree::Cart, type: :model do
 
       expect(cart.payment_sessions_holding_money).to eq([held])
     end
+
+    # A session Spree gave up on can still be paid; its payment fences the cart all the same.
+    it 'lists a failed or expired session whose payment still counts' do
+      failed = session_with(status: 'failed', payment_status: 'completed')
+      expired = session_with(status: 'expired', payment_status: 'pending')
+      session_with(status: 'failed')
+
+      expect(cart.payment_sessions_holding_money).to contain_exactly(failed, expired)
+    end
   end
 
   describe '#completion_claimed?' do

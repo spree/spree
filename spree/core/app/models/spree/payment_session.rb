@@ -270,7 +270,9 @@ module Spree
       live = holder.payments.valid
       # A cart's checkout payment is replaced by this one (Payment#invalidate_old_payments), so it does not count.
       live = live.where.not(status: 'checkout').or(live.store_credits) if holder.is_a?(Spree::Cart)
-      owed = holder.total - live.sum(:amount) + Spree::Refund.completed_or_unset.where(payment_id: live.select(:id)).sum(:amount)
+      # Nor does one Spree is returning, so a buyer who pays again keeps that payment.
+      live = live.reject(&:unapplied?)
+      owed = holder.total - live.sum(&:amount) + Spree::Refund.completed_or_unset.where(payment_id: live.map(&:id)).sum(:amount)
       # A refund for returned goods settled what was owed for them, as Payment#max_amount has it.
       holder.respond_to?(:returned_items_refund_total) ? owed - holder.returned_items_refund_total : owed
     end

@@ -117,6 +117,19 @@ module Spree
         expect(ready_cart.reload.completed_at).to be_present
       end
 
+      # A return that failed leaves the payment on the cart, to be retried;
+      # placing the order with it would let the retry refund the order's money.
+      it 'does not place the order with a payment Spree is returning' do
+        ready_cart.payments.valid.each(&:mark_unapplied!)
+
+        result = subject
+
+        expect(result).to be_failure
+        expect(Spree::Order.where(cart_id: ready_cart.id)).to be_empty
+        expect(ready_cart.reload.completed_at).to be_nil
+        expect(ready_cart.payments.valid).to all(be_unapplied)
+      end
+
       it 'takes over a stale completion lock' do
         ready_cart.update_columns(completing_at: 10.minutes.ago)
 

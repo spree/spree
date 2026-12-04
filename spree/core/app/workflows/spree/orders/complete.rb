@@ -333,13 +333,14 @@ module Spree
 
       # Net of refunds on captured payments, as Payment#amount_owed_by_order
       # counts them: money given back is owed again, except what a return
-      # refunded, since those goods came back too.
+      # refunded, since those goods came back too. A payment Spree is
+      # returning covers nothing.
       def payment_covered?
         order.payments.reset
-        live = order.payments.valid.where(status: %w[pending processing completed])
-        refunded = Spree::Refund.where(payment_id: order.payments.where(status: 'completed').select(:id)).sum(:amount) -
-                   order.returned_items_refund_total
-        live.sum(:amount) - refunded >= order.amount_due_at_checkout
+        live = order.payments.valid.where(status: %w[pending processing completed]).reject(&:unapplied?)
+        captured = live.select(&:completed?).map(&:id)
+        refunded = Spree::Refund.where(payment_id: captured).sum(:amount) - order.returned_items_refund_total
+        live.sum(&:amount) - refunded >= order.amount_due_at_checkout
       end
     end
   end

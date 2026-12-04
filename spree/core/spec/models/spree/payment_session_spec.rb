@@ -418,6 +418,13 @@ RSpec.describe Spree::PaymentSession, type: :model do
         expect(payment_session.find_or_create_payment!).not_to be_unapplied
       end
 
+      # Its return may still be on its way; the buyer who paid again keeps this one.
+      it 'does not count a payment Spree is returning' do
+        create(:payment, order: order, amount: 50, status: 'completed').mark_unapplied!
+
+        expect(payment_session.find_or_create_payment!).not_to be_unapplied
+      end
+
       it 'marks any payment of a canceled order' do
         order.update_columns(status: 'canceled')
 
