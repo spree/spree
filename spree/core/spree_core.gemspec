@@ -80,7 +80,12 @@ Gem::Specification.new do |s|
   s.add_dependency 'tracking_number'
   s.add_dependency 'validates_zipcode'
   s.add_dependency 'valvat', '~> 2.0'
-  s.add_dependency 'image_processing', '~> 1.2'
+  # 1.x has remote code execution through operation and MiniMagick option names
+  # (GHSA-jm85-wxjw-3vv5, GHSA-v99p-m5vm-fqqc); 2.2.1 closes the last bypass, through
+  # ActiveSupport's Object#try. Since 2.0 the processor backends are optional, so the
+  # libvips binding Active Storage uses is listed here.
+  s.add_dependency 'image_processing', '~> 2.2', '>= 2.2.2'
+  s.add_dependency 'ruby-vips', '~> 2.2'
   s.add_dependency 'active_storage_validations', '>= 1.3', '< 4'
   s.add_dependency 'mobility', '~> 1.3', '>= 1.3.2'
   s.add_dependency 'mobility-ransack', '~> 1.2'
