@@ -57,6 +57,23 @@ steps:
 
       Idempotent: a definition whose rules no longer list choices is skipped.
 
+  - id: move_core_data_out_of_custom_fields
+    name: "Move gateway errors and media source addresses out of custom fields"
+    task_class: "Spree::MaintenanceTasks::Upgrade::MoveCoreDataOutOfCustomFields"
+    notes: |
+      Before 6.1 Spree kept two things of its own in custom fields, under
+      definitions it created itself: a payment's gateway errors
+      (gateway.processing_errors) and the address a media file was imported
+      from (external.url). In 6.1 the errors are in the payment's metadata and
+      the address is the media's external_url column. This step moves every
+      stored value and deletes the two definitions, so they no longer show in
+      Settings → Custom Fields.
+
+      Until it has run, Spree still reads the old values, with a deprecation
+      warning. That fallback is removed in Spree 6.4.
+
+      Idempotent, and supports a dry run.
+
   - id: install_recurring_jobs
     name: "Schedule the jobs Spree needs to run on a timer"
     task: "spree:install:recurring_jobs"
