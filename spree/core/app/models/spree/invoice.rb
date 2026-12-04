@@ -110,12 +110,14 @@ module Spree
     def self.standing_for(order)
       documents = order.invoices.sale_documents.includes(:credit_notes).order(:issued_on, :id).to_a
       replaced = documents.map(&:original_invoice_id)
+      # By when it was recorded: an upload may carry an earlier issue date.
+      newest = documents.max_by(&:id)
       documents.select do |document|
         next false if replaced.include?(document.id)
 
         next document.remaining_total.positive? unless document.total.zero?
 
-        order.total.zero? && document == documents.last
+        order.total.zero? && document == newest
       end
     end
 

@@ -83,7 +83,7 @@ module Spree
 
       # A document that charged nothing has nothing to credit, so an order
       # that now has a total is only issued its document again.
-      free = order.invoices.sale_documents.order(:issued_on, :id).last
+      free = order.invoices.sale_documents.order(:id).last
       issue(order, kind: free.kind, order_change: order_change) if free&.generated? && free.total.zero?
     end
 

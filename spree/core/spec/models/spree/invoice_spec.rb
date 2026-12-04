@@ -109,6 +109,24 @@ RSpec.describe Spree::Invoice, type: :model do
     end
   end
 
+  describe '.standing_for' do
+    it 'keeps a free receipt superseded by a later upload, even one dated earlier' do
+      order.update_columns(total: 0)
+      create(:invoice, :receipt, order: order, total: 0, issued_on: Date.new(2026, 12, 4))
+      paid = create(:invoice, :receipt, order: order, total: 10, issued_on: Date.new(2026, 12, 3))
+      create(:invoice, :credit_note, order: order, original_invoice: paid, total: -10)
+
+      expect(described_class.standing_for(order)).to be_empty
+    end
+
+    it 'counts a free receipt as standing while the order charges nothing' do
+      order.update_columns(total: 0)
+      free = create(:invoice, :receipt, order: order, total: 0)
+
+      expect(described_class.standing_for(order)).to eq([free])
+    end
+  end
+
   describe 'immutability' do
     let!(:invoice) { create(:invoice, order: order) }
 
