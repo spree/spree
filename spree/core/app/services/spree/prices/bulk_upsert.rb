@@ -90,19 +90,62 @@ module Spree
 
         base_rows, override_rows = payload.partition { |r| r[:price_list_id].nil? }
 
-        write_and_announce(base_rows, override_rows, upsert_rows, clear_rows, affected_keys)
+        write_and_announce(base_rows, override_rows, upsert_rows, clear_rows, affected_keys, stored)
 
         success(price_count: payload.length)
       end
 
       private
 
-      def write_and_announce(base_rows, override_rows, upsert_rows, clear_rows, affected_keys)
+      def write_and_announce(base_rows, override_rows, upsert_rows, clear_rows, affected_keys, stored)
         Spree::Price.transaction do
           products_before = current_products(affected_keys)
           write_rows(base_rows, override_rows, upsert_rows, clear_rows, affected_keys)
           register_new_products(products_before)
+          announce_price_changes(upsert_rows, stored)
         end
+      end
+
+      def announce_price_changes(upsert_rows, stored)
+        return unless Spree::Events.enabled?
+
+        rows = upsert_rows.select { |row| row[:price_list_id].present? }
+        return if rows.empty?
+
+        rows_by_list = rows.group_by { |row| row[:price_list_id].to_s }
+        products = variant_products(rows)
+
+        Spree::PriceList.where(id: rows_by_list.keys).find_each do |price_list|
+          changes = rows_by_list.fetch(price_list.id.to_s, []).filter_map do |row|
+            change_for(row, stored, products)
+          end
+
+          price_list.publish_price_events(changes)
+        end
+      end
+
+      # nil for a rung the write left charging what it already charged — the
+      # batch named it, but nothing about it moved.
+      def change_for(row, stored, products)
+        quantity = quantity_of(row)
+        previous = stored.dig(ladder_key(row), quantity)
+        return nil if previous.present? && previous == row[:amount]
+
+        {
+          variant_id: row[:variant_id].to_s,
+          product_id: products[row[:variant_id].to_s],
+          currency: row[:currency],
+          min_quantity: quantity,
+          amount: row[:amount],
+          previous_amount: previous
+        }
+      end
+
+      # @return [Hash{String => Integer}] variant id => product id
+      def variant_products(rows)
+        Spree::Variant.where(id: rows.map { |row| row[:variant_id] }.uniq).
+          pluck(:id, :product_id).
+          to_h { |variant_id, product_id| [variant_id.to_s, product_id] }
       end
 
       def write_rows(base_rows, override_rows, upsert_rows, clear_rows, affected_keys)
