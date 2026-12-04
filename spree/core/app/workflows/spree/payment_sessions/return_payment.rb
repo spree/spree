@@ -106,11 +106,15 @@ module Spree
       def stop_counting
         return unless payment.completed? && payment.refunds.exists?
 
-        payment.skip_source_requirement = true if payment.source.blank?
-        payment.invalidate!
         owner = payment.owner
-        owner.refresh_payment_total!
-        owner.update_statuses! if owner.is_a?(Spree::Order) && owner.completed?
+        # Under the lock settlement holds while it reads what is owed, and in
+        # one transaction with the refresh, so a failed refresh is repeated.
+        owner.with_lock do
+          payment.skip_source_requirement = true if payment.source.blank?
+          payment.invalidate!
+          owner.refresh_payment_total!
+          owner.update_statuses! if owner.is_a?(Spree::Order) && owner.completed?
+        end
       end
 
       def retire_session

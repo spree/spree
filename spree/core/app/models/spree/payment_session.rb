@@ -187,6 +187,8 @@ module Spree
     # @return [Spree::Payment, nil]
     def settle_payment!(captured:, metadata: {})
       owner.with_lock do
+        # A split checkout's sessions all read what the whole group owes.
+        payments_owner.lock! unless payments_owner == owner
         settled_payment = find_or_create_payment!(metadata)
 
         if settled_payment.present?

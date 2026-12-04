@@ -65,6 +65,13 @@ RSpec.describe Spree::PaymentSessions::ReturnPayment do
       expect(Rails.error).to have_received(:report).once
     end
 
+    it 'keeps the payment counting when refreshing its cart fails, so a later run repeats it' do
+      allow_any_instance_of(Spree::Cart).to receive(:refresh_payment_total!).and_raise(ActiveRecord::Deadlocked)
+
+      expect { call }.to raise_error(ActiveRecord::Deadlocked)
+      expect(payment.reload).to be_completed
+    end
+
     # Adyen confirms refunds by webhook; the buyer must not wait for it.
     context 'when the provider confirms the refund later' do
       before { payment_method.update!(preferred_requested_mode: true) }

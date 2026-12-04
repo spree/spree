@@ -457,6 +457,13 @@ RSpec.describe Spree::PaymentSession, type: :model do
         expect(Spree::Payment.where(response_code: payment_session.external_id).count).to eq(1)
       end
 
+      # Its sessions may sit on different orders of the group.
+      it 'settles under the group lock' do
+        expect_any_instance_of(Spree::OrderGroup).to receive(:lock!).and_call_original
+
+        payment_session.settle_payment!(captured: true)
+      end
+
       it 'marks a payment of another session the group has already been paid for' do
         create(:payment, order_group: group, payment_method: payment_method, response_code: 'GROUP-PAID', amount: 50, status: 'completed')
 
