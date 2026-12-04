@@ -177,7 +177,7 @@ Before going to production, verify:
 
 - **API URL** points to your production Spree instance (not `localhost`)
 - **HTTPS** is enabled on both the storefront and the Spree API
-- **Images** load — if they don't, the host in Spree's image URLs isn't the `SPREE_API_URL` host; see [Image host](/developer/storefront/nextjs/environment-variables#image-host)
+- **Images** load — if `/_next/image` rejects them with `"url" parameter is not allowed`, the storefront doesn't allow the host in Spree's image URLs; see [Image host](/developer/storefront/nextjs/environment-variables#image-host)
 - **CORS** is configured on your Spree API to allow requests from your storefront domain
 - **Sentry** is configured for error monitoring (`SENTRY_DSN`)
 - **GTM/GA4** is set up for analytics (`GTM_ID`)
