@@ -130,6 +130,23 @@ module Spree
         expect(ready_cart.payments.valid).to all(be_unapplied)
       end
 
+      # The buyer pays again by other means while a failed return is retried.
+      it 'places the order with a replacement payment while one Spree is returning still stands' do
+        ready_cart.payments.each(&:destroy!)
+        returning = create(:payment, cart: ready_cart, order: nil, payment_method: Spree::PaymentMethod.first,
+                                     amount: ready_cart.total, status: 'completed')
+        returning.mark_unapplied!
+        ready_cart.refresh_payment_total!
+        replacement = create(:payment, cart: ready_cart.reload, order: nil, payment_method: Spree::PaymentMethod.first,
+                                       amount: ready_cart.total)
+
+        result = described_class.call(cart: ready_cart.reload)
+
+        expect(result).to be_success
+        expect(replacement.reload.status).to be_in(%w[pending completed])
+        expect(returning.reload).to be_unapplied
+      end
+
       it 'takes over a stale completion lock' do
         ready_cart.update_columns(completing_at: 10.minutes.ago)
 

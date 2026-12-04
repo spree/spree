@@ -301,6 +301,8 @@ module Spree
       return amount if owner.nil?
 
       amount_from_order = owner.total - owner.payment_total
+      # A payment Spree is returning pays for nothing, so the buyer can pay again.
+      amount_from_order += owner.returning_payment_total if owner.respond_to?(:returning_payment_total)
       # A refund for returned goods settled what was owed for them; without
       # this the order would accept a fresh charge for goods it took back.
       amount_from_order -= owner.returned_items_refund_total if owner.respond_to?(:returned_items_refund_total)
@@ -477,6 +479,9 @@ module Spree
       return BigDecimal('0') if fresh_order.canceled?
 
       others = fresh_order.payments.where.not(id: id)
+      # A payment Spree is returning pays for nothing.
+      returning = others.select(&:unapplied?).map(&:id)
+      others = others.where.not(id: returning) if returning.any?
       by_status, awaiting = sibling_amounts(others)
       captured = others.where(status: 'completed')
       owed = fresh_order.total - by_status.fetch('completed', 0) - awaiting +
