@@ -65,20 +65,6 @@ docker build \
 docker run -p 3001:3001 --env-file .env.local spree-storefront
 ```
 
-### Images on a different host
-
-The storefront only loads images from hosts on the Next.js image allowlist, which is fixed at build time. By default that is the `SPREE_API_URL` host. If Spree returns image URLs on another host, pass that host as a build arg. This is typically when Spree has `CDN_HOST` set, or when `SPREE_API_URL` is an internal address:
-
-```bash
-docker build \
-  --build-arg SPREE_API_URL=https://your-spree.example.com \
-  --build-arg SPREE_PUBLISHABLE_KEY=your_publishable_key \
-  --build-arg SPREE_IMAGES_URL=https://cdn.your-store.com \
-  -t spree-storefront .
-```
-
-Use the host from the image URLs Spree returns, not an S3 or R2 bucket address: Spree serves images from its own host under `/rails/active_storage/`.
-
 ### Sentry source maps at build time
 
 `SENTRY_AUTH_TOKEN` is passed via a BuildKit secret so it never lands in image layers or the build cache. The other Sentry vars are regular build args:
@@ -96,14 +82,7 @@ SENTRY_AUTH_TOKEN=... docker build \
 
 ### Images on a different host
 
-[`SPREE_IMAGES_URL`](/developer/storefront/nextjs/environment-variables#image-host) is read while the image is built, so passing it to `docker run` has no effect. The Dockerfile takes only `SPREE_API_URL` and `SPREE_PUBLISHABLE_KEY` as build arguments — if your store needs `SPREE_IMAGES_URL`, declare it next to them in the `builder` stage:
-
-```dockerfile
-ARG SPREE_IMAGES_URL=""
-ENV SPREE_IMAGES_URL=$SPREE_IMAGES_URL
-```
-
-Then pass it with the others:
+[`SPREE_IMAGES_URL`](/developer/storefront/nextjs/environment-variables#image-host) is read while the image is built, so passing it to `docker run` has no effect. Pass it as a build argument with the others:
 
 ```bash
 docker build \
