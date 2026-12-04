@@ -118,7 +118,7 @@ export function createSellerApiClient({
     // the Admin API's minus operator-only expansions.
     orderPaperwork: {
       invoices: {
-        list: (orderId) => sellerClient().orders.invoices.list(orderId, { limit: 100 }) as never,
+        list: (orderId, params) => sellerClient().orders.invoices.list(orderId, params) as never,
         create: (orderId, params) =>
           sellerClient().orders.invoices.create(orderId, params as never) as never,
         delete: (id) => sellerClient().invoices.delete(id),
@@ -132,7 +132,7 @@ export function createSellerApiClient({
           }) as never,
       },
       documents: {
-        list: (orderId) => sellerClient().orders.documents.list(orderId, { limit: 100 }) as never,
+        list: (orderId, params) => sellerClient().orders.documents.list(orderId, params) as never,
         create: (orderId, params) =>
           sellerClient().orders.documents.create(orderId, params) as never,
         update: (orderId, id, params) =>

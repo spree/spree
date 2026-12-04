@@ -2325,6 +2325,7 @@
       "not_provided": "Không được cung cấp"
     },
     "order_documents": {
+      "request_load_failed": "Không tải được yêu cầu hóa đơn của người mua.",
       "title": "Tài liệu",
       "invoices": "Hóa đơn",
       "upload_invoice": "Tải lên hóa đơn",
@@ -2370,6 +2371,7 @@
         "number": "Số",
         "number_help": "Số do phần mềm hóa đơn cấp. Mỗi số chỉ dùng một lần cho mỗi loại.",
         "issued_on": "Ngày phát hành",
+        "replaced_receipt": "Thay thế biên lai",
         "supplied_on": "Ngày giao hàng",
         "supplied_on_help": "Ngày giao hàng, nếu khác ngày phát hành.",
         "total": "Tổng cộng",

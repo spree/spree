@@ -27,6 +27,7 @@ RSpec.describe 'Admin Business Entities API', type: :request, swagger_doc: 'api-
       parameter name: :Authorization, in: :header, type: :string, required: true
       parameter name: :page, in: :query, type: :integer, required: false
       parameter name: :limit, in: :query, type: :integer, required: false
+      pagination_parameters
       filter_parameters_for
 
       response '200', 'business entities found' do

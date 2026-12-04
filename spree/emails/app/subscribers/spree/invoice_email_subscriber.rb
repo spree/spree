@@ -13,7 +13,7 @@ module Spree
     # buyer invoices still sends sellers their commission invoices.
     def deliver_new(event)
       invoice = find_invoice(event)
-      return if invoice.nil? || !audience_emails_enabled?(invoice)
+      return if invoice.nil? || !invoice.audience_emails_enabled?
       return if invoice.order && !invoice.store.prefers_send_invoice_email?
 
       deliver(invoice, resend: false)
@@ -23,21 +23,13 @@ module Spree
     # store that turned this audience's emails off.
     def deliver_again(event)
       invoice = find_invoice(event)
-      deliver(invoice, resend: true) if invoice && audience_emails_enabled?(invoice)
+      deliver(invoice, resend: true) if invoice&.audience_emails_enabled?
     end
 
     private
 
     def find_invoice(event)
       Spree::Invoice.find_by_prefix_id(event.payload['id'])
-    end
-
-    def audience_emails_enabled?(invoice)
-      if invoice.order
-        invoice.store.prefers_send_consumer_transactional_emails?
-      else
-        invoice.store.prefers_send_seller_transactional_emails?
-      end
     end
 
     def deliver(invoice, resend:)

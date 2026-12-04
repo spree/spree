@@ -2327,6 +2327,7 @@
       "not_provided": "Not provided"
     },
     "order_documents": {
+      "request_load_failed": "The buyer's invoice request could not be loaded.",
       "title": "Documents",
       "invoices": "Invoices",
       "upload_invoice": "Upload invoice",
@@ -2372,6 +2373,7 @@
         "number": "Number",
         "number_help": "The number your invoicing software gave it. Each number can be used once per type.",
         "issued_on": "Issue date",
+        "replaced_receipt": "Replaces receipt",
         "supplied_on": "Supply date",
         "supplied_on_help": "When the goods were supplied, if not the issue date.",
         "total": "Total",

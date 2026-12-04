@@ -13,6 +13,10 @@ module Spree
               Spree.api.seller_order_document_serializer
             end
 
+            def serializer_params
+              super.merge(team_user_ids: current_seller.users.ids)
+            end
+
             # A seller reads every document on their order but changes only
             # what their own team uploaded: the operator's and the buyer's
             # paperwork are not theirs to show, hide or delete.

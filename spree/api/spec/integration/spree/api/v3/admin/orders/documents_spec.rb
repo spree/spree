@@ -24,6 +24,7 @@ RSpec.describe 'Admin Order Documents API', type: :request, swagger_doc: 'api-re
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
       parameter name: :Authorization, in: :header, type: :string, required: true
+      pagination_parameters
       filter_parameters_for
 
       response '200', 'documents found' do
@@ -121,6 +122,7 @@ RSpec.describe 'Admin Order Documents API', type: :request, swagger_doc: 'api-re
 
     get 'Download an order document' do
       tags 'Order Documents'
+      produces 'application/octet-stream'
       security [api_key: [], bearer_auth: []]
       admin_scope :read, :orders
       admin_sdk_example 'order-documents/download'
@@ -130,6 +132,8 @@ RSpec.describe 'Admin Order Documents API', type: :request, swagger_doc: 'api-re
 
       response '200', 'the file' do
         let(:id) { document.prefixed_id }
+
+        schema type: :string, format: :binary
 
         run_test! { |response| expect(response.body).to start_with('%PDF') }
       end

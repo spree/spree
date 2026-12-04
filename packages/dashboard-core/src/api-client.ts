@@ -21,6 +21,7 @@ import type {
   InvoiceKind,
   InvoiceRequest,
   OrderDocument,
+  PaginatedResponse,
   PaginationMeta,
   PermissionRule,
   UploadFileOptions,
@@ -72,7 +73,7 @@ export interface PanelPermissions {
  */
 export interface PanelOrderPaperwork {
   invoices: {
-    list(orderId: string): Promise<{ data: Invoice[] }>
+    list(orderId: string, params: PanelPageParams): Promise<PaginatedResponse<Invoice>>
     create(orderId: string, params: PanelInvoiceCreateParams): Promise<Invoice>
     /**
      * Issues the document from the order: Spree numbers it and makes the PDF.
@@ -87,7 +88,7 @@ export interface PanelOrderPaperwork {
     list(orderId: string): Promise<{ data: InvoiceRequest[] }>
   }
   documents: {
-    list(orderId: string): Promise<{ data: OrderDocument[] }>
+    list(orderId: string, params: PanelPageParams): Promise<PaginatedResponse<OrderDocument>>
     create(orderId: string, params: PanelOrderDocumentCreateParams): Promise<OrderDocument>
     update(
       orderId: string,
@@ -96,6 +97,13 @@ export interface PanelOrderPaperwork {
     ): Promise<OrderDocument>
     delete(orderId: string, id: string): Promise<void>
   }
+}
+
+/** One page of a nested list: the card reads every page, so no record is out of reach. */
+// A type rather than an interface, so it fits the SDKs' list params.
+export type PanelPageParams = {
+  page: number
+  limit: number
 }
 
 /**

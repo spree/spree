@@ -7,9 +7,13 @@ module Spree
                    order_id: :string,
                    uploaded_by_id: [:string, nullable: true],
                    uploaded_by_type: [:string, nullable: true],
-                   metadata: 'Record<string, unknown> | null'
+                   metadata: 'Record<string, unknown> | null',
+                   can_be_changed: [:boolean, comment: 'Whether this viewer may show, hide or delete it']
 
           attributes :customer_visible, :metadata, created_at: :iso8601, updated_at: :iso8601
+
+          # Staff change any document on the order.
+          attribute(:can_be_changed) { true }
 
           prefixed_id_attributes :order, :uploaded_by
 

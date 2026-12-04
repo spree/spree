@@ -51,7 +51,7 @@ setApiClient({
   // Backs the shared order Documents card, which both panels render.
   orderPaperwork: {
     invoices: {
-      list: (orderId) => adminClient.orders.invoices.list(orderId, { limit: 100 }),
+      list: (orderId, params) => adminClient.orders.invoices.list(orderId, params),
       create: (orderId, params) => adminClient.orders.invoices.create(orderId, params),
       generate: (orderId, params) => adminClient.orders.invoices.generate(orderId, params),
       delete: (id) => adminClient.invoices.delete(id),
@@ -62,7 +62,7 @@ setApiClient({
         adminClient.orders.invoiceRequests.list(orderId, { status_eq: 'open', limit: 1 }),
     },
     documents: {
-      list: (orderId) => adminClient.orders.documents.list(orderId, { limit: 100 }),
+      list: (orderId, params) => adminClient.orders.documents.list(orderId, params),
       create: (orderId, params) => adminClient.orders.documents.create(orderId, params),
       update: (orderId, id, params) => adminClient.orders.documents.update(orderId, id, params),
       delete: (orderId, id) => adminClient.orders.documents.delete(orderId, id),

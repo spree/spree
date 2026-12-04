@@ -1448,6 +1448,15 @@ export class StoreClient {
      * within the store's request window while the order has no invoice.
      */
     invoiceRequests: {
+      /**
+       * @example
+       * ```ts
+       * const { data: invoiceRequests } = await client.orders.invoiceRequests.list('or_abc123', {
+       *   token: '<token>',
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/store-api/orders/list-the-orders-invoice-requests | API reference}
+       */
       list: (
         orderId: string,
         options?: RequestOptions,

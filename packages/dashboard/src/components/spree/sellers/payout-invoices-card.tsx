@@ -34,7 +34,7 @@ export function PayoutInvoicesCard({
   const { t } = useTranslation()
   const download = useDownload()
   const [uploading, setUploading] = useState(false)
-  const { data, isLoading } = usePayoutInvoices(payout.id)
+  const { data, isLoading, isError } = usePayoutInvoices(payout.id)
   const create = useCreatePayoutInvoice(payout.id)
   const invoices = data?.data ?? []
 
@@ -55,9 +55,14 @@ export function PayoutInvoicesCard({
         )}
       </CardHeader>
       <CardContent>
+        {isError && (
+          <p className="text-base text-destructive" role="alert">
+            {t('admin.errors.failed_to_load')}
+          </p>
+        )}
         {isLoading ? (
           <p className="text-muted-foreground text-base">{t('admin.common.loading')}</p>
-        ) : invoices.length === 0 ? (
+        ) : isError && invoices.length === 0 ? null : invoices.length === 0 ? (
           <p className="text-muted-foreground text-base">{t('admin.payouts.invoices.empty')}</p>
         ) : (
           <ItemGroup className="gap-2">

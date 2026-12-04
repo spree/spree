@@ -174,15 +174,19 @@ module Spree
     def mark_sent!
       return if sent?
 
+      now = Time.current
+      # The payload is built before the claim, so one that cannot be built
+      # leaves the invoice unsent rather than sent without its event.
+      assign_attributes(sent_at: now, updated_at: now)
+      payload = event_payload_for('invoice.sent')
       # Claimed in one conditional write, so two deliveries finishing at once
       # publish `invoice.sent` only once.
-      now = Time.current
-      return if self.class.where(id: id, sent_at: nil).update_all(sent_at: now, updated_at: now).zero?
-
-      self.sent_at = now
-      self.updated_at = now
-      clear_attribute_changes(%i[sent_at updated_at])
-      publish_event('invoice.sent')
+      claimed = self.class.where(id: id, sent_at: nil).update_all(sent_at: now, updated_at: now).positive?
+      claimed ? clear_attribute_changes(%i[sent_at updated_at]) : reload
+      publish_event('invoice.sent', payload) if claimed
+    rescue StandardError
+      restore_attributes(%i[sent_at updated_at]) unless claimed
+      raise
     end
 
     # The seller a commission invoice was issued to, a soft-deleted one
@@ -205,11 +209,20 @@ module Spree
       commission_seller&.billing_email.presence || commission_seller&.contact_email
     end
 
-    # Whether sending it again would reach anyone.
+    # Whether sending it again would reach anyone: it has an address, and the
+    # store has not turned off this audience's transactional emails.
     #
     # @return [Boolean]
     def can_be_resent?
-      recipient_email.present?
+      recipient_email.present? && audience_emails_enabled?
+    end
+
+    # Whether the store emails this invoice's audience: buyers for an order's
+    # invoice, sellers for a commission invoice.
+    #
+    # @return [Boolean]
+    def audience_emails_enabled?
+      order ? store.prefers_send_consumer_transactional_emails? : store.prefers_send_seller_transactional_emails?
     end
 
     private
@@ -245,8 +258,10 @@ module Spree
         { total: total, net_total: net_total, tax_total: tax_total }.each do |attribute, amount|
           errors.add(attribute, :less_than_or_equal_to, count: 0) if amount&.positive?
         end
-      elsif total&.negative?
-        errors.add(:total, :greater_than_or_equal_to, count: 0)
+      else
+        { total: total, net_total: net_total, tax_total: tax_total }.each do |attribute, amount|
+          errors.add(attribute, :greater_than_or_equal_to, count: 0) if amount&.negative?
+        end
       end
     end
 
@@ -277,7 +292,10 @@ module Spree
       invoice_request.update!(status: replacement ? 'fulfilled' : 'open', invoice: replacement)
     end
 
+    # The row is locked and read again first, so a send committing since the
+    # invoice was loaded is seen and the delete refused.
     def ensure_deletable
+      lock!
       return if can_be_deleted?
 
       errors.add(:base, :invoice_cannot_be_deleted)

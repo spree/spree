@@ -60,6 +60,10 @@ export type InvoiceFields = Filter.RangeFilters<'created_at' | 'issued_on' | 'se
   & Filter.EnumFilters<'kind', 'invoice' | 'receipt' | 'credit_note'>
   & Filter.EnumFilters<'source', 'uploaded' | 'generated'>
 
+export type InvoiceRequestFields = Filter.RangeFilters<'created_at' | 'updated_at'>
+  & Filter.IdFilters<'id'>
+  & Filter.EnumFilters<'status', 'open' | 'fulfilled'>
+
 export type OptionTypeFields = Filter.RangeFilters<'created_at' | 'updated_at'>
   & Filter.IdFilters<'id'>
   & Filter.TextFilters<'label' | 'name'>
@@ -400,6 +404,26 @@ export type InvoiceFilters = InvoiceFields
   & InvoiceFilterExtensions
 
 export type InvoiceSort = Filter.SortKey<'created_at' | 'currency' | 'id' | 'issued_on' | 'issuer_id' | 'issuer_type' | 'kind' | 'number' | 'order_id' | 'seller_payout_id' | 'sent_at' | 'source' | 'supplied_on' | 'total' | 'updated_at' | (keyof InvoiceSortExtensions & string)>
+
+/**
+ * Filters your app adds to InvoiceRequest lists. Generate them with `spree filters types`,
+ * or declare them by hand in a file that has an `export`:
+ *
+ *     export {}
+ *     declare module '@spree/seller-sdk' {
+ *       interface InvoiceRequestFilterExtensions { erp_id_eq?: string }
+ *     }
+ */
+export interface InvoiceRequestFilterExtensions {}
+
+/** Sort fields your app adds to InvoiceRequest lists, as keys: `{ erp_id: true }`. */
+export interface InvoiceRequestSortExtensions {}
+
+export type InvoiceRequestFilters = InvoiceRequestFields
+  & Filter.OrFilters
+  & InvoiceRequestFilterExtensions
+
+export type InvoiceRequestSort = Filter.SortKey<'created_at' | 'id' | 'status' | 'updated_at' | (keyof InvoiceRequestSortExtensions & string)>
 
 /**
  * Filters your app adds to OptionType lists. Generate them with `spree filters types`,

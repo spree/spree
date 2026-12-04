@@ -2,6 +2,9 @@
 
 export type CreateOrderDocumentParams = {
   label: string
-  /** A `signed_id` from `orders.documents.upload()`. PDF, image, office document or CSV. */
+  /**
+   * A `signed_id` from `orders.documents.upload()`. PDF, JPEG, PNG, HEIC or WebP image, Word (.doc,
+   * .docx), Excel (.xls, .xlsx), OpenDocument spreadsheet (.ods) or CSV.
+   */
   file_signed_id: string
 }

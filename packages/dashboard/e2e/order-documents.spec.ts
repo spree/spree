@@ -151,6 +151,39 @@ test.describe('order documents', () => {
     await expect(row).toContainText(order.total)
   })
 
+  test('uploads an invoice that replaces the receipt the buyer got', async ({ page }) => {
+    const session = await login(page)
+    const order = await createPlacedOrder(page, session.accessToken, { ship: false })
+    const stamp = Date.now()
+
+    await page.goto(`/${session.store_id}/orders/${order.id}`)
+    for (const [kind, number] of [
+      [/^receipt$/i, `PAR/${stamp}`],
+      [/^invoice$/i, `FV/${stamp}`],
+    ] as const) {
+      await invoicesSection(page)
+        .getByRole('button', { name: /upload invoice/i })
+        .click()
+      const sheet = page.getByRole('dialog')
+      await attach(sheet, INVOICE_PDF)
+      await sheet.locator('#invoice-kind').click()
+      await page.getByRole('option', { name: kind }).click()
+      await sheet.locator('#invoice-number').fill(number)
+      if (number.startsWith('FV')) {
+        await sheet.locator('#invoice-original').click()
+        await page.getByRole('option', { name: `PAR/${stamp}` }).click()
+      }
+      await sheet.getByRole('button', { name: /^upload$/i }).click()
+      await expect(sheet).toBeHidden({ timeout: 15_000 })
+    }
+
+    // The invoice names the receipt it replaces.
+    const invoiceRow = invoicesSection(page)
+      .locator('tbody tr')
+      .filter({ hasText: `FV/${stamp}` })
+    await expect(invoiceRow).toContainText(`PAR/${stamp}`, { timeout: 15_000 })
+  })
+
   test('generates an invoice from the order and lists it with its number', async ({ page }) => {
     const session = await login(page)
     const order = await createPlacedOrder(page, session.accessToken, { ship: false })
@@ -376,5 +409,46 @@ test.describe('seller panel — invoices', () => {
     await expect(page.getByRole('heading', { name: /^invoices$/i, level: 1 })).toBeVisible({
       timeout: 15_000,
     })
+  })
+
+  test("offers no changes to a document the seller's team did not upload", async ({ page }) => {
+    await sellerLogin(page)
+    await page
+      .getByRole('link', { name: /^orders$/i })
+      .first()
+      .click()
+    const sellerOrder = page.getByRole('button', { name: /^R\d+/ }).first()
+    await expect(sellerOrder).toBeVisible({ timeout: 15_000 })
+    await sellerOrder.click()
+    await expect(invoicesSection(page)).toBeVisible({ timeout: 15_000 })
+    const orderId = page.url().match(/or_[A-Za-z0-9]+/)?.[0]
+    expect(orderId).toBeTruthy()
+
+    // The operator adds a document to the seller's order.
+    const session = await login(page)
+    const label = `Operator note ${Date.now()}`
+    await page.goto(`/${session.store_id}/orders/${orderId}`)
+    await documentsSection(page)
+      .getByRole('button', { name: /upload document/i })
+      .click()
+    const sheet = page.getByRole('dialog')
+    await sheet.locator('#document-label').fill(label)
+    await attach(sheet, OTHER_DOCUMENT)
+    await sheet.getByRole('button', { name: /^upload$/i }).click()
+    await expect(documentsSection(page).locator('tbody tr').filter({ hasText: label })).toBeVisible(
+      {
+        timeout: 15_000,
+      },
+    )
+
+    // The seller can download it, but neither hide nor delete it.
+    const home = await sellerLogin(page)
+    await page.goto(`${home}/orders/${orderId}`)
+    const row = documentsSection(page).locator('tbody tr').filter({ hasText: label })
+    await expect(row).toBeVisible({ timeout: 15_000 })
+    await row.getByRole('button', { name: /actions/i }).click()
+    await expect(page.getByRole('menuitem', { name: /download/i })).toBeVisible()
+    await expect(page.getByRole('menuitem', { name: /^delete$/i })).toHaveCount(0)
+    await expect(page.getByRole('menuitem', { name: /to customer/i })).toHaveCount(0)
   })
 })

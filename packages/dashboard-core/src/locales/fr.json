@@ -2325,6 +2325,7 @@
       "not_provided": "Non renseigné"
     },
     "order_documents": {
+      "request_load_failed": "La demande de facture de l'acheteur n'a pas pu être chargée.",
       "title": "Documents",
       "invoices": "Factures",
       "upload_invoice": "Téléverser une facture",
@@ -2370,6 +2371,7 @@
         "number": "Numéro",
         "number_help": "Le numéro attribué par votre logiciel de facturation. Chaque numéro ne peut servir qu'une fois par type.",
         "issued_on": "Date d'émission",
+        "replaced_receipt": "Remplace le reçu",
         "supplied_on": "Date de livraison",
         "supplied_on_help": "Date de livraison des marchandises, si elle diffère de la date d'émission.",
         "total": "Total",

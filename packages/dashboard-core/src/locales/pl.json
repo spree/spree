@@ -2358,6 +2358,7 @@
       "not_provided": "Nie podano"
     },
     "order_documents": {
+      "request_load_failed": "Nie udało się wczytać prośby kupującego o fakturę.",
       "title": "Dokumenty",
       "invoices": "Faktury",
       "upload_invoice": "Prześlij fakturę",
@@ -2403,6 +2404,7 @@
         "number": "Numer",
         "number_help": "Numer nadany w programie do fakturowania. Każdy numer można użyć raz dla danego rodzaju.",
         "issued_on": "Data wystawienia",
+        "replaced_receipt": "Zastępuje paragon",
         "supplied_on": "Data dostawy",
         "supplied_on_help": "Kiedy dostarczono towar, jeśli inna niż data wystawienia.",
         "total": "Kwota brutto",

@@ -2324,6 +2324,7 @@
       "not_provided": "未填写"
     },
     "order_documents": {
+      "request_load_failed": "无法加载买家的发票申请。",
       "title": "文件",
       "invoices": "发票",
       "upload_invoice": "上传发票",
@@ -2369,6 +2370,7 @@
         "number": "编号",
         "number_help": "开票软件分配的编号。每个编号在同一类型中只能使用一次。",
         "issued_on": "开票日期",
+        "replaced_receipt": "替换收据",
         "supplied_on": "供货日期",
         "supplied_on_help": "如与开票日期不同，填写交付商品的日期。",
         "total": "总额",

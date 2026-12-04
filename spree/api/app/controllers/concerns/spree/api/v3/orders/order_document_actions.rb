@@ -22,7 +22,8 @@ module Spree
               # A file is the document; replacing it is uploading a new one.
               body.attribute :file_signed_id, :string,
                              required: true, only: :create,
-                             description: "A `signed_id` from `files.upload()` with `visibility: 'private'`. PDF, image, office document or CSV."
+                             description: "A `signed_id` from `files.upload()` with `visibility: 'private'`. PDF, JPEG, PNG, HEIC or WebP image, " \
+                                          'Word (.doc, .docx), Excel (.xls, .xlsx), OpenDocument spreadsheet (.ods) or CSV.'
               body.attribute :metadata, :hash
             end
           end
@@ -46,7 +47,7 @@ module Spree
           end
 
           def permitted_params
-            params.permit(*declared_permitted_attributes)
+            params.permit(*declared_permitted_attributes, *model_additional_permitted_attributes)
           end
 
           def build_resource

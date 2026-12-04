@@ -3718,7 +3718,7 @@ paths:
           const key = await client.apiKeys.revoke('key_xxx')
       - lang: bash
         label: Spree CLI
-        source: spree api patch /api_keys/{id}/revoke -d '{ ... }'
+        source: spree api patch /api_keys/{id}/revoke
       x-spree-sdk-call: client.apiKeys.revoke
       parameters:
       - name: x-spree-api-key
@@ -3810,6 +3810,18 @@ paths:
       - name: limit
         in: query
         required: false
+        schema:
+          type: integer
+      - name: page
+        in: query
+        required: false
+        description: Page number
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        required: false
+        description: Number of records per page
         schema:
           type: integer
       - name: q
@@ -4776,7 +4788,7 @@ paths:
           const { added_count } = await client.catalogs.importProducts('cat_86Rf07xd4z')
       - lang: bash
         label: Spree CLI
-        source: spree api post /catalogs/{id}/import_products -d '{ ... }'
+        source: spree api post /catalogs/{id}/import_products
       x-spree-sdk-call: client.catalogs.importProducts
       security:
       - api_key: []
@@ -5129,7 +5141,7 @@ paths:
           ])
       - lang: bash
         label: Spree CLI
-        source: spree api post /catalogs/{catalog_id}/products -d '{ ... }'
+        source: spree api post /catalogs/{catalog_id}/products
       x-spree-sdk-call: client.catalogs.products.create
       parameters:
       - name: x-spree-api-key
@@ -5637,7 +5649,7 @@ paths:
           const catalog = await client.catalogs.activate('cat_xxx')
       - lang: bash
         label: Spree CLI
-        source: spree api patch /catalogs/{id}/activate -d '{ ... }'
+        source: spree api patch /catalogs/{id}/activate
       x-spree-sdk-call: client.catalogs.activate
       parameters:
       - name: x-spree-api-key
@@ -5707,7 +5719,7 @@ paths:
           const catalog = await client.catalogs.deactivate('cat_xxx')
       - lang: bash
         label: Spree CLI
-        source: spree api patch /catalogs/{id}/deactivate -d '{ ... }'
+        source: spree api patch /catalogs/{id}/deactivate
       x-spree-sdk-call: client.catalogs.deactivate
       parameters:
       - name: x-spree-api-key
@@ -6630,7 +6642,7 @@ paths:
           ])
       - lang: bash
         label: Spree CLI
-        source: spree api post /categories/{category_id}/products -d '{ ... }'
+        source: spree api post /categories/{category_id}/products
       x-spree-sdk-call: client.categories.products.create
       parameters:
       - name: x-spree-api-key
@@ -9192,7 +9204,7 @@ paths:
           ])
       - lang: bash
         label: Spree CLI
-        source: spree api post /collections/{collection_id}/products -d '{ ... }'
+        source: spree api post /collections/{collection_id}/products
       x-spree-sdk-call: client.collections.products.create
       parameters:
       - name: x-spree-api-key
@@ -11953,7 +11965,6 @@ paths:
       - lang: bash
         label: Spree CLI
         source: spree api post /companies/{company_id}/tax_exemption_certificates
-          -d '{ ... }'
       x-spree-sdk-call: client.companies.taxExemptionCertificates.create
       parameters: []
       responses:
@@ -12151,7 +12162,6 @@ paths:
       - lang: bash
         label: Spree CLI
         source: spree api patch /companies/{company_id}/tax_exemption_certificates/{id}/verify
-          -d '{ ... }'
       x-spree-sdk-call: client.companies.taxExemptionCertificates.verify
       responses:
         '200':
@@ -12235,7 +12245,6 @@ paths:
       - lang: bash
         label: Spree CLI
         source: spree api patch /companies/{company_id}/tax_exemption_certificates/{id}/revoke
-          -d '{ ... }'
       x-spree-sdk-call: client.companies.taxExemptionCertificates.revoke
       responses:
         '200':
@@ -12601,7 +12610,6 @@ paths:
       - lang: bash
         label: Spree CLI
         source: spree api post /companies/{company_id}/tax_identifiers/{id}/validate
-          -d '{ ... }'
       x-spree-sdk-call: client.companies.taxIdentifiers.validate
       responses:
         '422':
@@ -14473,7 +14481,7 @@ paths:
           const customer = await client.customers.anonymize('cus_UkLWZg9DAJ')
       - lang: bash
         label: Spree CLI
-        source: spree api post /customers/{id}/anonymize -d '{ ... }'
+        source: spree api post /customers/{id}/anonymize
       x-spree-sdk-call: client.customers.anonymize
       parameters:
       - name: x-spree-api-key
@@ -16184,7 +16192,6 @@ paths:
       - lang: bash
         label: Spree CLI
         source: spree api post /customers/{customer_id}/tax_identifiers/{id}/validate
-          -d '{ ... }'
       x-spree-sdk-call: client.customers.taxIdentifiers.validate
       operationId: customer_tax_identifiers_validate
       security:
@@ -17452,7 +17459,6 @@ paths:
       - lang: bash
         label: Spree CLI
         source: spree api patch /orders/{order_id}/fulfillments/{fulfillment_id}/deliveries/{id}/mark_delivered
-          -d '{ ... }'
       x-spree-sdk-call: client.orders.fulfillments.deliveries.markDelivered
       parameters:
       - name: x-spree-api-key
@@ -19986,8 +19992,7 @@ paths:
           const template = await client.emailTemplates.publish('spree.order_mailer.confirm_email')
       - lang: bash
         label: Spree CLI
-        source: spree api post /email_templates/{email_template_id}/publication -d
-          '{ ... }'
+        source: spree api post /email_templates/{email_template_id}/publication
       x-spree-sdk-call: client.emailTemplates.publish
       parameters:
       - name: x-spree-api-key
@@ -20629,7 +20634,6 @@ paths:
       - lang: bash
         label: Spree CLI
         source: spree api post /email_templates/{email_template_id}/revisions/{revision_id}/restoration
-          -d '{ ... }'
       x-spree-sdk-call: client.emailTemplates.revisions.restore
       parameters:
       - name: x-spree-api-key
@@ -21734,8 +21738,7 @@ paths:
           const fulfillment = await client.orders.fulfillments.fulfill('or_UkLWZg9DAJ', 'ful_UkLWZg9DAJ')
       - lang: bash
         label: Spree CLI
-        source: spree api patch /orders/{order_id}/fulfillments/{id}/fulfill -d '{
-          ... }'
+        source: spree api patch /orders/{order_id}/fulfillments/{id}/fulfill
       x-spree-sdk-call: client.orders.fulfillments.fulfill
       parameters:
       - name: x-spree-api-key
@@ -21973,8 +21976,7 @@ paths:
           const fulfillment = await client.orders.fulfillments.cancel('or_UkLWZg9DAJ', 'ful_UkLWZg9DAJ')
       - lang: bash
         label: Spree CLI
-        source: spree api patch /orders/{order_id}/fulfillments/{id}/cancel -d '{
-          ... }'
+        source: spree api patch /orders/{order_id}/fulfillments/{id}/cancel
       x-spree-sdk-call: client.orders.fulfillments.cancel
       parameters:
       - name: x-spree-api-key
@@ -24752,7 +24754,7 @@ paths:
           const productImport = await client.imports.retryFailedRows('imp_UkLWZg9DAJ')
       - lang: bash
         label: Spree CLI
-        source: spree api patch /imports/{id}/retry_failed_rows -d '{ ... }'
+        source: spree api patch /imports/{id}/retry_failed_rows
       x-spree-sdk-call: client.imports.retryFailedRows
       parameters:
       - name: x-spree-api-key
@@ -25638,7 +25640,7 @@ paths:
           const result = await client.integrations.test('int_abc123')
       - lang: bash
         label: Spree CLI
-        source: spree api post /integrations/{id}/test -d '{ ... }'
+        source: spree api post /integrations/{id}/test
       x-spree-sdk-call: client.integrations.test
       parameters:
       - name: x-spree-api-key
@@ -25680,6 +25682,9 @@ paths:
         seller payouts — the list an accountant exports. Create one under the order or seller payout it
         belongs to.
 
+        Commission invoices on seller payouts are listed only for callers who may also read payouts
+        (`read_payouts` for an API key). Without it the list holds order documents only.
+
 
         **Required scope:** `read_orders` (for API-key authentication).
       x-codeSamples:
@@ -25715,6 +25720,18 @@ paths:
         description: 'Comma-separated associations to expand: `order`, `uploaded_by`.'
         schema:
           type: string
+      - name: page
+        in: query
+        required: false
+        description: Page number
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        required: false
+        description: Number of records per page
+        schema:
+          type: integer
       - name: q
         in: query
         required: false
@@ -26036,7 +26053,7 @@ paths:
       - api_key: []
         bearer_auth: []
       description: |-
-        Only an upload the buyer has not been sent. A sent or generated invoice is corrected with a credit note.
+        Only an uploaded invoice that has not been sent to the buyer can be deleted. A sent or generated invoice is corrected with a credit note.
 
         **Required scope:** `write_orders` (for API-key authentication).
       x-codeSamples:
@@ -26142,6 +26159,11 @@ paths:
       responses:
         '200':
           description: the PDF
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
   "/api/v3/admin/invoices/{id}/resend":
     parameters:
     - name: id
@@ -26158,7 +26180,7 @@ paths:
       - api_key: []
         bearer_auth: []
       description: |-
-        Emails the invoice to the order's buyer, or a commission invoice to the seller, whatever the store's automatic invoice email setting says.
+        Emails the invoice to the order's buyer, or a commission invoice to the seller, whatever the store's automatic invoice email setting says. Refused when the invoice has no recipient or the store has turned off that audience's transactional emails; `can_be_resent` says which.
 
         **Required scope:** `write_orders` (for API-key authentication).
       x-codeSamples:
@@ -26175,7 +26197,7 @@ paths:
           const invoice = await client.invoices.resend('invc_UkLWZg9DAJ')
       - lang: bash
         label: Spree CLI
-        source: spree api post /invoices/{id}/resend -d '{ ... }'
+        source: spree api post /invoices/{id}/resend
       x-spree-sdk-call: client.invoices.resend
       parameters:
       - name: x-spree-api-key
@@ -26226,6 +26248,15 @@ paths:
                 can_be_resent: true
               schema:
                 "$ref": "#/components/schemas/Invoice"
+        '422':
+          description: nobody would receive it
+          content:
+            application/json:
+              example:
+                error:
+                  code: processing_error
+                  message: This invoice has no recipient, or the store has turned
+                    off emails to them.
   "/api/v3/admin/orders/{order_id}/invoice_requests":
     parameters:
     - name: order_id
@@ -26272,6 +26303,18 @@ paths:
         required: true
         schema:
           type: string
+      - name: page
+        in: query
+        required: false
+        description: Page number
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        required: false
+        description: Number of records per page
+        schema:
+          type: integer
       - name: q
         in: query
         required: false
@@ -26386,6 +26429,18 @@ paths:
         required: true
         schema:
           type: string
+      - name: page
+        in: query
+        required: false
+        description: Page number
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        required: false
+        description: Number of records per page
+        schema:
+          type: integer
       - name: q
         in: query
         required: false
@@ -26681,7 +26736,7 @@ paths:
           })
       - lang: bash
         label: Spree CLI
-        source: spree api post /orders/{order_id}/invoices/generate -d '{ ... }'
+        source: spree api post /orders/{order_id}/invoices/generate
       x-spree-sdk-call: client.orders.invoices.generate
       parameters:
       - name: x-spree-api-key
@@ -26792,6 +26847,18 @@ paths:
         required: true
         schema:
           type: string
+      - name: page
+        in: query
+        required: false
+        description: Page number
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        required: false
+        description: Number of records per page
+        schema:
+          type: integer
       - name: q
         in: query
         required: false
@@ -27386,7 +27453,6 @@ paths:
       - lang: bash
         label: Spree CLI
         source: spree api post /maintenance_task_runs/{maintenance_task_run_id}/cancellation
-          -d '{ ... }'
       x-spree-sdk-call: client.maintenanceTaskRuns.cancel
       parameters:
       - name: x-spree-api-key
@@ -30507,6 +30573,18 @@ paths:
         required: true
         schema:
           type: string
+      - name: page
+        in: query
+        required: false
+        description: Page number
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        required: false
+        description: Number of records per page
+        schema:
+          type: integer
       - name: q
         in: query
         required: false
@@ -30558,6 +30636,7 @@ paths:
                   metadata: {}
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
+                  can_be_changed: true
                   order_id: or_UkLWZg9DAJ
                   uploaded_by_id:
                   uploaded_by_type:
@@ -30646,6 +30725,7 @@ paths:
                 metadata: {}
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
+                can_be_changed: true
                 order_id: or_UkLWZg9DAJ
                 uploaded_by_id: adm_UkLWZg9DAJ
                 uploaded_by_type: admin_user
@@ -30741,6 +30821,7 @@ paths:
                 metadata: {}
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
+                can_be_changed: true
                 order_id: or_UkLWZg9DAJ
                 uploaded_by_id:
                 uploaded_by_type:
@@ -30859,6 +30940,11 @@ paths:
       responses:
         '200':
           description: the file
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
   "/api/v3/admin/claims":
     get:
       summary: List claims
@@ -31384,7 +31470,7 @@ paths:
           const claim = await client.orders.claims.approve('or_UkLWZg9DAJ', 'claim_UkLWZg9DAJ')
       - lang: bash
         label: Spree CLI
-        source: spree api patch /orders/{order_id}/claims/{id}/approve -d '{ ... }'
+        source: spree api patch /orders/{order_id}/claims/{id}/approve
       x-spree-sdk-call: client.orders.claims.approve
       security:
       - api_key: []
@@ -32067,7 +32153,7 @@ paths:
           const digitalLink = await client.digitalLinks.reset('dl_xxx')
       - lang: bash
         label: Spree CLI
-        source: spree api patch /digital_links/{id}/reset -d '{ ... }'
+        source: spree api patch /digital_links/{id}/reset
       x-spree-sdk-call: client.digitalLinks.reset
       security:
       - api_key: []
@@ -32627,8 +32713,7 @@ paths:
           const exchange = await client.orders.exchanges.approve('or_UkLWZg9DAJ', 'exch_UkLWZg9DAJ')
       - lang: bash
         label: Spree CLI
-        source: spree api patch /orders/{order_id}/exchanges/{id}/approve -d '{ ...
-          }'
+        source: spree api patch /orders/{order_id}/exchanges/{id}/approve
       x-spree-sdk-call: client.orders.exchanges.approve
       security:
       - api_key: []
@@ -35183,8 +35268,7 @@ paths:
           const orderChange = await client.orders.orderChanges.confirm('or_UkLWZg9DAJ', 'ordchg_UkLWZg9DAJ')
       - lang: bash
         label: Spree CLI
-        source: spree api patch /orders/{order_id}/order_changes/{id}/confirm -d '{
-          ... }'
+        source: spree api patch /orders/{order_id}/order_changes/{id}/confirm
       x-spree-sdk-call: client.orders.orderChanges.confirm
       parameters:
       - name: x-spree-api-key
@@ -35281,8 +35365,7 @@ paths:
           const orderChange = await client.orders.orderChanges.cancel('or_UkLWZg9DAJ', 'ordchg_UkLWZg9DAJ')
       - lang: bash
         label: Spree CLI
-        source: spree api patch /orders/{order_id}/order_changes/{id}/cancel -d '{
-          ... }'
+        source: spree api patch /orders/{order_id}/order_changes/{id}/cancel
       x-spree-sdk-call: client.orders.orderChanges.cancel
       parameters:
       - name: x-spree-api-key
@@ -36845,7 +36928,7 @@ paths:
           const order = await client.orders.approve('or_UkLWZg9DAJ')
       - lang: bash
         label: Spree CLI
-        source: spree api patch /orders/{id}/approve -d '{ ... }'
+        source: spree api patch /orders/{id}/approve
       x-spree-sdk-call: client.orders.approve
       parameters:
       - name: x-spree-api-key
@@ -36985,7 +37068,7 @@ paths:
           await client.orders.resendConfirmation('or_UkLWZg9DAJ')
       - lang: bash
         label: Spree CLI
-        source: spree api post /orders/{id}/resend_confirmation -d '{ ... }'
+        source: spree api post /orders/{id}/resend_confirmation
       x-spree-sdk-call: client.orders.resendConfirmation
       parameters:
       - name: x-spree-api-key
@@ -37118,7 +37201,7 @@ paths:
           await client.orders.resendDigitalLinks('or_UkLWZg9DAJ')
       - lang: bash
         label: Spree CLI
-        source: spree api post /orders/{id}/resend_digital_links -d '{ ... }'
+        source: spree api post /orders/{id}/resend_digital_links
       x-spree-sdk-call: client.orders.resendDigitalLinks
       security:
       - api_key: []
@@ -37796,8 +37879,7 @@ paths:
           const orderReturn = await client.orders.returns.approve('or_UkLWZg9DAJ', 'ret_UkLWZg9DAJ')
       - lang: bash
         label: Spree CLI
-        source: spree api patch /orders/{order_id}/returns/{id}/approve -d '{ ...
-          }'
+        source: spree api patch /orders/{order_id}/returns/{id}/approve
       x-spree-sdk-call: client.orders.returns.approve
       security:
       - api_key: []
@@ -38327,7 +38409,6 @@ paths:
       - lang: bash
         label: Spree CLI
         source: spree api patch /orders/{order_id}/returns/{return_id}/labels/{id}/refund
-          -d '{ ... }'
       x-spree-sdk-call: client.orders.returns.labels.refund
       operationId: return_labels_refund
       security:
@@ -40423,8 +40504,7 @@ paths:
           const payment = await client.orders.payments.capture('or_UkLWZg9DAJ', 'pay_UkLWZg9DAJ')
       - lang: bash
         label: Spree CLI
-        source: spree api patch /orders/{order_id}/payments/{id}/capture -d '{ ...
-          }'
+        source: spree api patch /orders/{order_id}/payments/{id}/capture
       x-spree-sdk-call: client.orders.payments.capture
       parameters:
       - name: x-spree-api-key
@@ -40536,7 +40616,7 @@ paths:
           const payment = await client.orders.payments.void('or_UkLWZg9DAJ', 'pay_UkLWZg9DAJ')
       - lang: bash
         label: Spree CLI
-        source: spree api patch /orders/{order_id}/payments/{id}/void -d '{ ... }'
+        source: spree api patch /orders/{order_id}/payments/{id}/void
       x-spree-sdk-call: client.orders.payments.void
       parameters:
       - name: x-spree-api-key
@@ -41364,7 +41444,7 @@ paths:
           ])
       - lang: bash
         label: Spree CLI
-        source: spree api post /price_lists/{price_list_id}/products -d '{ ... }'
+        source: spree api post /price_lists/{price_list_id}/products
       x-spree-sdk-call: client.priceLists.products.create
       parameters:
       - name: x-spree-api-key
@@ -41993,7 +42073,7 @@ paths:
           const priceList = await client.priceLists.activate('pl_xxx')
       - lang: bash
         label: Spree CLI
-        source: spree api patch /price_lists/{id}/activate -d '{ ... }'
+        source: spree api patch /price_lists/{id}/activate
       x-spree-sdk-call: client.priceLists.activate
       parameters:
       - name: x-spree-api-key
@@ -42062,7 +42142,7 @@ paths:
           const priceList = await client.priceLists.deactivate('pl_xxx')
       - lang: bash
         label: Spree CLI
-        source: spree api patch /price_lists/{id}/deactivate -d '{ ... }'
+        source: spree api patch /price_lists/{id}/deactivate
       x-spree-sdk-call: client.priceLists.deactivate
       parameters:
       - name: x-spree-api-key
@@ -43286,7 +43366,7 @@ paths:
           const result = await client.productTypes.applyToProducts('pt_UkLWZg9DAJ')
       - lang: bash
         label: Spree CLI
-        source: spree api post /product_types/{id}/apply_to_products -d '{ ... }'
+        source: spree api post /product_types/{id}/apply_to_products
       x-spree-sdk-call: client.productTypes.applyToProducts
       parameters:
       - name: x-spree-api-key
@@ -44983,7 +45063,7 @@ paths:
           const copy = await client.products.clone('prod_UkLWZg9DAJ')
       - lang: bash
         label: Spree CLI
-        source: spree api post /products/{id}/clone -d '{ ... }'
+        source: spree api post /products/{id}/clone
       x-spree-sdk-call: client.products.clone
       security:
       - api_key: []
@@ -45718,7 +45798,7 @@ paths:
           const product = await client.products.approve('prod_UkLWZg9DAJ')
       - lang: bash
         label: Spree CLI
-        source: spree api patch /products/{id}/approve -d '{ ... }'
+        source: spree api patch /products/{id}/approve
       x-spree-sdk-call: client.products.approve
       security:
       - api_key: []
@@ -45977,7 +46057,7 @@ paths:
           const product = await client.products.activate('prod_UkLWZg9DAJ')
       - lang: bash
         label: Spree CLI
-        source: spree api patch /products/{id}/activate -d '{ ... }'
+        source: spree api patch /products/{id}/activate
       x-spree-sdk-call: client.products.activate
       security:
       - api_key: []
@@ -46110,7 +46190,7 @@ paths:
           const product = await client.products.archive('prod_UkLWZg9DAJ')
       - lang: bash
         label: Spree CLI
-        source: spree api patch /products/{id}/archive -d '{ ... }'
+        source: spree api patch /products/{id}/archive
       x-spree-sdk-call: client.products.archive
       security:
       - api_key: []
@@ -46235,7 +46315,7 @@ paths:
           const product = await client.products.draft('prod_UkLWZg9DAJ')
       - lang: bash
         label: Spree CLI
-        source: spree api patch /products/{id}/draft -d '{ ... }'
+        source: spree api patch /products/{id}/draft
       x-spree-sdk-call: client.products.draft
       security:
       - api_key: []
@@ -49199,7 +49279,7 @@ paths:
           const purchaseOrder = await client.purchaseOrders.markOrdered('po_1234567890')
       - lang: bash
         label: Spree CLI
-        source: spree api patch /purchase_orders/{id}/mark_ordered -d '{ ... }'
+        source: spree api patch /purchase_orders/{id}/mark_ordered
       x-spree-sdk-call: client.purchaseOrders.markOrdered
       parameters:
       - name: x-spree-api-key
@@ -49527,7 +49607,7 @@ paths:
           const purchaseOrder = await client.purchaseOrders.markDraft('po_1234567890')
       - lang: bash
         label: Spree CLI
-        source: spree api patch /purchase_orders/{id}/mark_draft -d '{ ... }'
+        source: spree api patch /purchase_orders/{id}/mark_draft
       x-spree-sdk-call: client.purchaseOrders.markDraft
       parameters:
       - name: x-spree-api-key
@@ -54509,8 +54589,7 @@ paths:
           const invitation = await client.sellers.invitations.resend('seller_UkLWZg9DAJ', 'inv_UkLWZg9DAJ')
       - lang: bash
         label: Spree CLI
-        source: spree api patch /sellers/{seller_id}/invitations/{id}/resend -d '{
-          ... }'
+        source: spree api patch /sellers/{seller_id}/invitations/{id}/resend
       x-spree-sdk-call: client.sellers.invitations.resend
       security:
       - api_key: []
@@ -54617,7 +54696,7 @@ paths:
           const seller = await client.sellers.approve('sel_UkLWZg9DAJ')
       - lang: bash
         label: Spree CLI
-        source: spree api patch /sellers/{id}/approve -d '{ ... }'
+        source: spree api patch /sellers/{id}/approve
       x-spree-sdk-call: client.sellers.approve
       parameters:
       - name: x-spree-api-key
@@ -55167,7 +55246,7 @@ paths:
           const { data: payouts } = await client.sellers.settle('sel_UkLWZg9DAJ')
       - lang: bash
         label: Spree CLI
-        source: spree api post /sellers/{seller_id}/payouts -d '{ ... }'
+        source: spree api post /sellers/{seller_id}/payouts
       x-spree-sdk-call: client.sellers.settle
       parameters:
       - name: x-spree-api-key
@@ -57989,7 +58068,7 @@ paths:
           ])
       - lang: bash
         label: Spree CLI
-        source: spree api post /translations/batch -d '{ ... }'
+        source: spree api post /translations/batch
       x-spree-sdk-call: client.translations.batch
       parameters:
       - name: x-spree-api-key
@@ -58301,7 +58380,6 @@ paths:
       - lang: bash
         label: Spree CLI
         source: spree api post /orders/{order_id}/fulfillments/{fulfillment_id}/labels
-          -d '{ ... }'
       x-spree-sdk-call: client.orders.fulfillments.labels.create
       parameters:
       - name: x-spree-api-key
@@ -58560,7 +58638,6 @@ paths:
       - lang: bash
         label: Spree CLI
         source: spree api patch /orders/{order_id}/fulfillments/{fulfillment_id}/labels/{id}/refund
-          -d '{ ... }'
       x-spree-sdk-call: client.orders.fulfillments.labels.refund
       parameters:
       - name: x-spree-api-key
@@ -59284,7 +59361,7 @@ paths:
           const invitation = await client.invitations.resend('inv_xxx')
       - lang: bash
         label: Spree CLI
-        source: spree api patch /invitations/{id}/resend -d '{ ... }'
+        source: spree api patch /invitations/{id}/resend
       x-spree-sdk-call: client.invitations.resend
       parameters:
       - name: x-spree-api-key
@@ -62447,7 +62524,7 @@ paths:
           const transfer = await client.stockTransfers.markReady('st_1234567890')
       - lang: bash
         label: Spree CLI
-        source: spree api patch /stock_transfers/{id}/mark_ready -d '{ ... }'
+        source: spree api patch /stock_transfers/{id}/mark_ready
       x-spree-sdk-call: client.stockTransfers.markReady
       parameters:
       - name: x-spree-api-key
@@ -62532,7 +62609,7 @@ paths:
           const stockTransfer = await client.stockTransfers.markInTransit('st_1234567890')
       - lang: bash
         label: Spree CLI
-        source: spree api patch /stock_transfers/{id}/mark_in_transit -d '{ ... }'
+        source: spree api patch /stock_transfers/{id}/mark_in_transit
       x-spree-sdk-call: client.stockTransfers.markInTransit
       parameters:
       - name: x-spree-api-key
@@ -62860,7 +62937,7 @@ paths:
           const stockTransfer = await client.stockTransfers.markDraft('st_1234567890')
       - lang: bash
         label: Spree CLI
-        source: spree api patch /stock_transfers/{id}/mark_draft -d '{ ... }'
+        source: spree api patch /stock_transfers/{id}/mark_draft
       x-spree-sdk-call: client.stockTransfers.markDraft
       parameters:
       - name: x-spree-api-key
@@ -65855,7 +65932,6 @@ paths:
       - lang: bash
         label: Spree CLI
         source: spree api post /webhook_endpoints/{webhook_endpoint_id}/deliveries/{id}/redeliver
-          -d '{ ... }'
       x-spree-sdk-call: client.webhookEndpoints.deliveries.redeliver
       parameters:
       - name: x-spree-api-key
@@ -66434,7 +66510,7 @@ paths:
           const delivery = await client.webhookEndpoints.sendTest('whe_xxx')
       - lang: bash
         label: Spree CLI
-        source: spree api post /webhook_endpoints/{id}/send_test -d '{ ... }'
+        source: spree api post /webhook_endpoints/{id}/send_test
       x-spree-sdk-call: client.webhookEndpoints.sendTest
       parameters:
       - name: x-spree-api-key
@@ -66506,7 +66582,7 @@ paths:
           const endpoint = await client.webhookEndpoints.enable('whe_xxx')
       - lang: bash
         label: Spree CLI
-        source: spree api patch /webhook_endpoints/{id}/enable -d '{ ... }'
+        source: spree api patch /webhook_endpoints/{id}/enable
       x-spree-sdk-call: client.webhookEndpoints.enable
       parameters:
       - name: x-spree-api-key
@@ -79085,6 +79161,9 @@ components:
           type: string
         updated_at:
           type: string
+        can_be_changed:
+          type: boolean
+          description: Whether this viewer may show, hide or delete it
         order_id:
           type: string
         uploaded_by_id:
@@ -79105,6 +79184,7 @@ components:
       - metadata
       - created_at
       - updated_at
+      - can_be_changed
       - order_id
       - uploaded_by_id
       - uploaded_by_type
@@ -96476,7 +96556,8 @@ components:
         file_signed_id:
           type: string
           description: 'A `signed_id` from `files.upload()` with `visibility: ''private''`.
-            PDF, image, office document or CSV.'
+            PDF, JPEG, PNG, HEIC or WebP image, Word (.doc, .docx), Excel (.xls, .xlsx),
+            OpenDocument spreadsheet (.ods) or CSV.'
         metadata:
           type: object
           additionalProperties: true

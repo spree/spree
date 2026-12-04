@@ -23,6 +23,7 @@ RSpec.describe 'Admin Order Invoice Requests API', type: :request, swagger_doc: 
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
       parameter name: :Authorization, in: :header, type: :string, required: true
+      pagination_parameters
       filter_parameters_for
 
       response '200', 'requests found' do

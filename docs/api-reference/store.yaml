@@ -11080,6 +11080,8 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
+      - api_key: []
+        order_token: []
       description: The invoices, receipts and credit notes on one of the customer's
         orders. Accessible via JWT or the order token header for guests.
       x-codeSamples:
@@ -11117,6 +11119,18 @@ paths:
         required: false
         schema:
           type: string
+      - name: page
+        in: query
+        required: false
+        description: Page number
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        required: false
+        description: Number of records per page
+        schema:
+          type: integer
       - name: q
         in: query
         required: false
@@ -11233,6 +11247,8 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
+      - api_key: []
+        order_token: []
       description: Streams the PDF to whoever owns the order.
       parameters:
       - name: x-spree-api-key
@@ -11253,6 +11269,11 @@ paths:
       responses:
         '200':
           description: the PDF
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
   "/api/v3/store/orders/{order_id}/invoice_requests":
     parameters:
     - name: order_id
@@ -11260,6 +11281,96 @@ paths:
       required: true
       schema:
         type: string
+    get:
+      summary: List the order's invoice requests
+      operationId: orders_invoice_requests_list
+      tags:
+      - Orders
+      security:
+      - api_key: []
+        bearer_auth: []
+      - api_key: []
+        order_token: []
+      description: The invoice requests made on the order, each `open` until an invoice
+        answers it.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          const { data: invoiceRequests } = await client.orders.invoiceRequests.list('or_abc123', {
+            token: '<token>',
+          })
+      x-spree-sdk-call: client.orders.invoiceRequests.list
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: false
+        schema:
+          type: string
+      - name: x-spree-token
+        in: header
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        description: Page number
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        required: false
+        description: Number of records per page
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: invoice requests found
+          content:
+            application/json:
+              example:
+                data:
+                - id: ireq_UkLWZg9DAJ
+                  status: open
+                  company_name: Acme GmbH
+                  tax_id: DE123456789
+                  order_id: or_UkLWZg9DAJ
+                  invoice_id:
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 1
+                  pages: 1
+                  from: 1
+                  to: 1
+                  in: 1
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/InvoiceRequest"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
     post:
       summary: Request an invoice
       operationId: orders_invoice_requests_create
@@ -11268,6 +11379,8 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
+      - api_key: []
+        order_token: []
       description: |
         Asks for an invoice on an order bought as a private buyer, within the store's request window and while the
         order has no invoice. Whoever issues the order's invoices is told through the `order.invoice_requested`
@@ -11348,6 +11461,8 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
+      - api_key: []
+        order_token: []
       description: Documents the merchant made visible on the order, and those the
         customer added.
       x-codeSamples:
@@ -11385,6 +11500,18 @@ paths:
         required: false
         schema:
           type: string
+      - name: page
+        in: query
+        required: false
+        description: Page number
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        required: false
+        description: Number of records per page
+        schema:
+          type: integer
       - name: q
         in: query
         required: false
@@ -11462,6 +11589,8 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
+      - api_key: []
+        order_token: []
       description: The customer's own paperwork — a purchase order, a tax form. Always
         visible to them, flagged as theirs for the merchant.
       x-codeSamples:
@@ -11521,6 +11650,62 @@ paths:
             schema:
               "$ref": "#/components/schemas/CreateOrderDocumentParams"
         required: true
+  "/api/v3/store/orders/{order_id}/documents/{id}/download":
+    parameters:
+    - name: order_id
+      in: path
+      required: true
+      schema:
+        type: string
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      summary: Download an order document
+      operationId: orders_documents_download
+      tags:
+      - Orders
+      security:
+      - api_key: []
+        bearer_auth: []
+      - api_key: []
+        order_token: []
+      description: Streams a document visible to the customer, or one they added,
+        to whoever owns the order. This is the document's `download_url`.
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: false
+        schema:
+          type: string
+      - name: x-spree-token
+        in: header
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: the file
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: a document the customer cannot see
+          content:
+            application/json:
+              example:
+                error:
+                  code: record_not_found
+                  message: Order document not found
   "/api/v3/store/orders/{order_id}/documents/upload":
     parameters:
     - name: order_id
@@ -11536,6 +11721,8 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
+      - api_key: []
+        order_token: []
       description: |
         Prepares a private upload for a document the customer adds to their order. Send the file's metadata,
         `PUT` the bytes to `upload.url` with exactly `upload.headers`, then create the document with the
@@ -14787,6 +14974,11 @@ components:
       scheme: bearer
       bearerFormat: JWT
       description: JWT token for authenticated customers
+    order_token:
+      type: apiKey
+      name: x-spree-token
+      in: header
+      description: A guest's cart or order token, in place of a JWT
   schemas:
     PaginationMeta:
       type: object
@@ -26724,8 +26916,9 @@ components:
           example: Purchase order 4471
         file_signed_id:
           type: string
-          description: A `signed_id` from `orders.documents.upload()`. PDF, image,
-            office document or CSV.
+          description: A `signed_id` from `orders.documents.upload()`. PDF, JPEG,
+            PNG, HEIC or WebP image, Word (.doc, .docx), Excel (.xls, .xlsx), OpenDocument
+            spreadsheet (.ods) or CSV.
       required:
       - label
       - file_signed_id

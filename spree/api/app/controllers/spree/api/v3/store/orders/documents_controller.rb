@@ -24,7 +24,8 @@ module Spree
               body.attribute :label, :string, required: true, example: 'Purchase order 4471'
               body.attribute :file_signed_id, :string,
                              required: true,
-                             description: 'A `signed_id` from `orders.documents.upload()`. PDF, image, office document or CSV.'
+                             description: 'A `signed_id` from `orders.documents.upload()`. PDF, JPEG, PNG, HEIC or WebP image, ' \
+                                          'Word (.doc, .docx), Excel (.xls, .xlsx), OpenDocument spreadsheet (.ods) or CSV.'
             end
 
             # POST /api/v3/store/orders/:order_id/documents/upload

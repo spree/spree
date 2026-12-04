@@ -81,6 +81,14 @@ RSpec.describe Spree::Invoice, type: :model do
                                                     tax_total: [hash_including(error: :less_than_or_equal_to)])
     end
 
+    it 'needs an invoice or receipt to carry net and tax totals of zero or more' do
+      invoice = build(:invoice, order: order, total: 10, net_total: -1, tax_total: -1)
+
+      expect(invoice).not_to be_valid
+      expect(invoice.errors.details).to include(net_total: [hash_including(error: :greater_than_or_equal_to)],
+                                                tax_total: [hash_including(error: :greater_than_or_equal_to)])
+    end
+
     it 'lets only a credit note or an invoice replacing a receipt point at an original' do
       original = create(:invoice, order: order)
       receipt = create(:invoice, :receipt, order: order)
@@ -117,9 +125,17 @@ RSpec.describe Spree::Invoice, type: :model do
       invoice.mark_sent!
       first_sent_at = invoice.reload.sent_at
 
-      travel(1.day { invoice.mark_sent! })
+      travel(1.day) { invoice.mark_sent! }
 
       expect(invoice.reload.sent_at).to eq(first_sent_at)
+    end
+
+    it 'stays unsent when its invoice.sent payload cannot be built' do
+      allow(invoice).to receive(:event_payload_for).and_raise(StandardError)
+
+      expect { invoice.mark_sent! }.to raise_error(StandardError)
+      expect(invoice.sent_at).to be_nil
+      expect(invoice.reload.sent_at).to be_nil
     end
 
     it 'publishes invoice.sent once when another delivery marked it sent first' do
@@ -174,6 +190,15 @@ RSpec.describe Spree::Invoice, type: :model do
       expect(invoice.errors.details[:base]).to include(error: :invoice_cannot_be_deleted)
     end
 
+    it 'refuses deleting an invoice sent since it was loaded' do
+      invoice = create(:invoice, order: order)
+      loaded_before_sending = described_class.find(invoice.id)
+      invoice.mark_sent!
+
+      expect(loaded_before_sending.destroy).to be(false)
+      expect(described_class.exists?(invoice.id)).to be(true)
+    end
+
     it 'refuses deleting a generated invoice' do
       invoice = create(:invoice, order: order, source: 'generated')
 
@@ -216,6 +241,14 @@ RSpec.describe Spree::Invoice, type: :model do
       seller.update_columns(billing_email: nil, contact_email: nil)
       invoice = build(:invoice, :commission, seller_payout: create(:seller_payout, seller: seller, store: store))
 
+      expect(invoice.can_be_resent?).to be(false)
+    end
+
+    it "is false when the store has turned off its buyers' emails" do
+      invoice = build(:invoice, order: order)
+      expect(invoice.can_be_resent?).to be(true)
+
+      allow(invoice.store).to receive(:prefers_send_consumer_transactional_emails?).and_return(false)
       expect(invoice.can_be_resent?).to be(false)
     end
   end

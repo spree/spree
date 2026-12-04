@@ -13,6 +13,7 @@ export const OrderDocumentSchema = z.object({
   metadata: z.record(z.string(), z.unknown()).nullable(),
   created_at: z.string(),
   updated_at: z.string(),
+  can_be_changed: z.boolean(),
   order_id: z.string(),
 });
 

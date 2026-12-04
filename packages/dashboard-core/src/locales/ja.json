@@ -2325,6 +2325,7 @@
       "not_provided": "未提出"
     },
     "order_documents": {
+      "request_load_failed": "購入者の請求書リクエストを読み込めませんでした。",
       "title": "書類",
       "invoices": "請求書",
       "upload_invoice": "請求書をアップロード",
@@ -2370,6 +2371,7 @@
         "number": "番号",
         "number_help": "請求書ソフトで付けられた番号です。種類ごとに一度だけ使用できます。",
         "issued_on": "発行日",
+        "replaced_receipt": "置き換える領収書",
         "supplied_on": "納品日",
         "supplied_on_help": "発行日と異なる場合の納品日。",
         "total": "合計",

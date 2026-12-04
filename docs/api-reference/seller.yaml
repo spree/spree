@@ -18484,6 +18484,18 @@ paths:
         required: true
         schema:
           type: string
+      - name: page
+        in: query
+        required: false
+        description: Page number
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        required: false
+        description: Number of records per page
+        schema:
+          type: integer
       - name: q
         in: query
         required: false
@@ -18615,8 +18627,11 @@ paths:
                     type: array
                     items:
                       "$ref": "#/components/schemas/Invoice"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
                 required:
                 - data
+                - meta
   "/api/v3/seller/invoices/{id}":
     parameters:
     - name: id
@@ -18787,6 +18802,11 @@ paths:
       responses:
         '200':
           description: the store's invoice on the seller's own order
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
         '404':
           description: another seller's invoice
           content:
@@ -18795,6 +18815,204 @@ paths:
                 error:
                   code: record_not_found
                   message: Invoice not found
+  "/api/v3/seller/invoices/{id}/resend":
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    post:
+      summary: Send an invoice again
+      operationId: invoices_resend
+      tags:
+      - Invoices
+      security:
+      - bearer_auth: []
+      description: Emails an invoice the seller issued to the order's buyer again.
+        Refused when it has no recipient or the store has turned off buyer emails;
+        `can_be_resent` says which.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Seller SDK
+        source: |-
+          import { createSellerClient } from '@spree/seller-sdk'
+
+          const client = createSellerClient({
+            baseUrl: 'https://your-store.com',
+            jwtToken: 'eyJhbGciOi...',
+            sellerId: 'sel_UkLWZg9DAJ',
+          })
+
+          const invoice = await client.invoices.resend('invc_UkLWZg9DAJ')
+      x-spree-sdk-call: client.invoices.resend
+      parameters:
+      - name: X-Spree-Seller-Id
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '202':
+          description: sending
+          content:
+            application/json:
+              example:
+                id: invc_UkLWZg9DAJ
+                kind: invoice
+                number: INV-2026-0036
+                currency: USD
+                issued_on: '2026-01-15'
+                supplied_on:
+                total: '100.00'
+                net_total: '81.30'
+                tax_total: '18.70'
+                original_invoice_id:
+                issuer_type: seller
+                issuer_name: Seller 112
+                file_filename: INV-2026-0036.pdf
+                file_byte_size: 24
+                file_content_type: application/pdf
+                download_url: "/api/v3/seller/invoices/invc_UkLWZg9DAJ/download"
+                source: uploaded
+                metadata: {}
+                sent_at:
+                created_at: '2026-01-15T12:00:00.000Z'
+                updated_at: '2026-01-15T12:00:00.000Z'
+                order_id: or_UkLWZg9DAJ
+                seller_payout_id:
+                issuer_id: sel_UkLWZg9DAJ
+                order_number: R1001
+                can_be_deleted: true
+                can_be_resent: true
+              schema:
+                "$ref": "#/components/schemas/Invoice"
+        '404':
+          description: another seller's invoice
+          content:
+            application/json:
+              example:
+                error:
+                  code: record_not_found
+                  message: Invoice not found
+  "/api/v3/seller/orders/{order_id}/invoice_requests":
+    parameters:
+    - name: order_id
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      summary: List an order's invoice requests
+      operationId: orders_invoice_requests_list
+      tags:
+      - Invoices
+      security:
+      - bearer_auth: []
+      description: The buyer's requests for an invoice on this order, each `open`
+        until an invoice answers it.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Seller SDK
+        source: |-
+          import { createSellerClient } from '@spree/seller-sdk'
+
+          const client = createSellerClient({
+            baseUrl: 'https://your-store.com',
+            jwtToken: 'eyJhbGciOi...',
+            sellerId: 'sel_UkLWZg9DAJ',
+          })
+
+          const { data: invoiceRequests } = await client.orders.invoiceRequests.list('or_UkLWZg9DAJ', {
+            status_eq: 'open',
+          })
+      x-spree-sdk-call: client.orders.invoiceRequests.list
+      parameters:
+      - name: X-Spree-Seller-Id
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        description: Page number
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        required: false
+        description: Number of records per page
+        schema:
+          type: integer
+      - name: q
+        in: query
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: object
+          additionalProperties: true
+        description: Attribute filters, as `q[<attribute>_<predicate>]=value`. See
+          Filters above for the list.
+      x-mint:
+        content: |-
+          ## Filters
+
+          Filter with `q[<attribute>_<predicate>]=value`, for example `q[created_at_eq]=…`. Send a list as `q[<attribute>_in][]=a&q[<attribute>_in][]=b`. [How filters work](/api-reference/admin-api/querying#which-filters-an-endpoint-accepts).
+
+          | Attribute | Kind | Predicates |
+          |---|---|---|
+          | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `status` | One of `open`, `fulfilled` | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+
+          **Sort by:** `created_at`, `id`, `status`, `updated_at`. Prefix a field with `-` to sort descending.
+      x-spree-filters:
+        table: InvoiceRequest
+        sortable:
+        - created_at
+        - id
+        - status
+        - updated_at
+      responses:
+        '200':
+          description: invoice requests listed
+          content:
+            application/json:
+              example:
+                data:
+                - id: ireq_UkLWZg9DAJ
+                  status: open
+                  company_name: Acme GmbH
+                  tax_id: DE123456789
+                  order_id: or_UkLWZg9DAJ
+                  invoice_id:
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  billing_address:
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 1
+                  pages: 1
+                  from: 1
+                  to: 1
+                  in: 1
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/InvoiceRequest"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
   "/api/v3/seller/orders/{order_id}/invoices":
     parameters:
     - name: order_id
@@ -19614,6 +19832,7 @@ paths:
                 metadata: {}
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
+                can_be_changed: true
                 order_id: or_UkLWZg9DAJ
               schema:
                 "$ref": "#/components/schemas/OrderDocument"
@@ -19705,6 +19924,18 @@ paths:
         required: true
         schema:
           type: string
+      - name: page
+        in: query
+        required: false
+        description: Page number
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        required: false
+        description: Number of records per page
+        schema:
+          type: integer
       - name: q
         in: query
         required: false
@@ -19756,6 +19987,7 @@ paths:
                   metadata: {}
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
+                  can_be_changed: false
                   order_id: or_UkLWZg9DAJ
                 meta:
                   page: 1
@@ -19774,8 +20006,11 @@ paths:
                     type: array
                     items:
                       "$ref": "#/components/schemas/OrderDocument"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
                 required:
                 - data
+                - meta
     post:
       summary: Upload an order document
       operationId: orders_documents_create
@@ -19826,6 +20061,7 @@ paths:
                 metadata: {}
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
+                can_be_changed: true
                 order_id: or_UkLWZg9DAJ
               schema:
                 "$ref": "#/components/schemas/OrderDocument"
@@ -19835,6 +20071,40 @@ paths:
             schema:
               "$ref": "#/components/schemas/OrderDocumentCreateParams"
         required: true
+  "/api/v3/seller/orders/{order_id}/documents/{id}/download":
+    parameters:
+    - name: order_id
+      in: path
+      required: true
+      schema:
+        type: string
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      summary: Download an order document
+      operationId: orders_documents_download
+      tags:
+      - Order Documents
+      security:
+      - bearer_auth: []
+      description: Streams the file. This is the document's `download_url`.
+      parameters:
+      - name: X-Spree-Seller-Id
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: the file
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
   "/api/v3/seller/orders":
     get:
       summary: List orders
@@ -29427,6 +29697,9 @@ components:
           type: string
         updated_at:
           type: string
+        can_be_changed:
+          type: boolean
+          description: Whether this viewer may show, hide or delete it
         order_id:
           type: string
       required:
@@ -29441,6 +29714,7 @@ components:
       - metadata
       - created_at
       - updated_at
+      - can_be_changed
       - order_id
       x-typelizer: true
     OrderLineItem:
@@ -35345,7 +35619,8 @@ components:
         file_signed_id:
           type: string
           description: 'A `signed_id` from `files.upload()` with `visibility: ''private''`.
-            PDF, image, office document or CSV.'
+            PDF, JPEG, PNG, HEIC or WebP image, Word (.doc, .docx), Excel (.xls, .xlsx),
+            OpenDocument spreadsheet (.ods) or CSV.'
         metadata:
           type: object
           additionalProperties: true
@@ -36566,6 +36841,17 @@ components:
           - generated
         supplied_on: date
         total: decimal
+        updated_at: datetime
+      associations: {}
+      scopes: {}
+    InvoiceRequest:
+      attributes:
+        created_at: datetime
+        id: id
+        status:
+          enum:
+          - open
+          - fulfilled
         updated_at: datetime
       associations: {}
       scopes: {}

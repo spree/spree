@@ -1430,6 +1430,15 @@ export class SellerClient {
 
     /** The buyer's requests for an invoice on this order. */
     invoiceRequests: {
+      /**
+       * @example
+       * ```ts
+       * const { data: invoiceRequests } = await client.orders.invoiceRequests.list('or_UkLWZg9DAJ', {
+       *   status_eq: 'open',
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/invoices/list-an-orders-invoice-requests | API reference}
+       */
       list: (
         orderId: string,
         params?: ListParams<{ status_eq?: 'open' | 'fulfilled' }>,
@@ -2616,6 +2625,13 @@ export class SellerClient {
     delete: (id: string, options?: RequestOptions): Promise<void> =>
       this.request<void>('DELETE', `/invoices/${id}`, options),
 
+    /**
+     * @example
+     * ```ts
+     * const invoice = await client.invoices.resend('invc_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/invoices/send-an-invoice-again | API reference}
+     */
     resend: (id: string, options?: RequestOptions): Promise<Invoice> =>
       this.request<Invoice>('POST', `/invoices/${id}/resend`, options),
   }

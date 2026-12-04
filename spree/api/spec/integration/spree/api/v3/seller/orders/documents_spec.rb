@@ -84,12 +84,11 @@ RSpec.describe 'Seller Order Documents API', type: :request, swagger_doc: 'api-r
       seller_sdk_example 'order-documents/list'
 
       parameter name: 'X-Spree-Seller-Id', in: :header, type: :string, required: true
+      pagination_parameters
       filter_parameters_for
 
       response '200', 'documents listed' do
-        schema type: :object,
-               properties: { data: { type: :array, items: { '$ref' => '#/components/schemas/OrderDocument' } } },
-               required: %w[data]
+        schema SwaggerSchemaHelpers.paginated('OrderDocument')
 
         run_test! do |response|
           data = JSON.parse(response.body)['data']
@@ -118,6 +117,54 @@ RSpec.describe 'Seller Order Documents API', type: :request, swagger_doc: 'api-r
         schema '$ref' => '#/components/schemas/OrderDocument'
 
         run_test!
+      end
+    end
+  end
+
+  path '/api/v3/seller/orders/{order_id}/documents/{id}/download' do
+    parameter name: :order_id, in: :path, type: :string, required: true
+    parameter name: :id, in: :path, type: :string, required: true
+
+    get 'Download an order document' do
+      tags 'Order Documents'
+      produces 'application/octet-stream'
+      security [bearer_auth: []]
+      description "Streams the file. This is the document's `download_url`."
+
+      parameter name: 'X-Spree-Seller-Id', in: :header, type: :string, required: true
+
+      response '200', 'the file' do
+        let(:id) { document.prefixed_id }
+
+        schema type: :string, format: :binary
+
+        run_test! { |response| expect(response.body).to start_with('%PDF') }
+      end
+    end
+  end
+
+  path '/api/v3/seller/orders/{order_id}/invoice_requests' do
+    parameter name: :order_id, in: :path, type: :string, required: true
+
+    get "List an order's invoice requests" do
+      tags 'Invoices'
+      produces 'application/json'
+      security [bearer_auth: []]
+      description "The buyer's requests for an invoice on this order, each `open` until an invoice answers it."
+      seller_sdk_example 'order-invoice-requests/list'
+
+      parameter name: 'X-Spree-Seller-Id', in: :header, type: :string, required: true
+      pagination_parameters
+      filter_parameters_for
+
+      response '200', 'invoice requests listed' do
+        let!(:invoice_request) { create(:invoice_request, order: order) }
+
+        schema SwaggerSchemaHelpers.paginated('InvoiceRequest')
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['data'].pluck('id')).to eq([invoice_request.prefixed_id])
+        end
       end
     end
   end

@@ -15,13 +15,14 @@ RSpec.describe 'Order Invoices API', type: :request, swagger_doc: 'api-reference
     get "List the order's invoices" do
       tags 'Orders'
       produces 'application/json'
-      security [api_key: [], bearer_auth: []]
+      security [{ api_key: [], bearer_auth: [] }, { api_key: [], order_token: [] }]
       description "The invoices, receipts and credit notes on one of the customer's orders. Accessible via JWT or the order token header for guests."
       sdk_example 'order-invoices/list'
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
       parameter name: 'Authorization', in: :header, type: :string, required: false
       parameter name: 'x-spree-token', in: :header, type: :string, required: false
+      pagination_parameters
       filter_parameters_for
 
       response '200', 'invoices listed' do
@@ -54,7 +55,8 @@ RSpec.describe 'Order Invoices API', type: :request, swagger_doc: 'api-reference
 
     get 'Download an invoice' do
       tags 'Orders'
-      security [api_key: [], bearer_auth: []]
+      produces 'application/pdf'
+      security [{ api_key: [], bearer_auth: [] }, { api_key: [], order_token: [] }]
       description 'Streams the PDF to whoever owns the order.'
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
@@ -66,6 +68,8 @@ RSpec.describe 'Order Invoices API', type: :request, swagger_doc: 'api-reference
         let(:Authorization) { "Bearer #{jwt_token}" }
         let(:id) { invoice.prefixed_id }
 
+        schema type: :string, format: :binary
+
         run_test! { |response| expect(response.body).to start_with('%PDF') }
       end
     end
@@ -74,11 +78,36 @@ RSpec.describe 'Order Invoices API', type: :request, swagger_doc: 'api-reference
   path '/api/v3/store/orders/{order_id}/invoice_requests' do
     parameter name: :order_id, in: :path, type: :string, required: true
 
+    get "List the order's invoice requests" do
+      tags 'Orders'
+      produces 'application/json'
+      security [{ api_key: [], bearer_auth: [] }, { api_key: [], order_token: [] }]
+      description 'The invoice requests made on the order, each `open` until an invoice answers it.'
+      sdk_example 'order-invoice-requests/list'
+
+      parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      parameter name: 'Authorization', in: :header, type: :string, required: false
+      parameter name: 'x-spree-token', in: :header, type: :string, required: false
+      pagination_parameters
+
+      response '200', 'invoice requests found' do
+        let(:'x-spree-api-key') { api_key.token }
+        let(:Authorization) { "Bearer #{jwt_token}" }
+        let!(:invoice_request) { create(:invoice_request, order: order) }
+
+        schema SwaggerSchemaHelpers.paginated('InvoiceRequest')
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['data'].pluck('id')).to eq([invoice_request.prefixed_id])
+        end
+      end
+    end
+
     post 'Request an invoice' do
       tags 'Orders'
       consumes 'application/json'
       produces 'application/json'
-      security [api_key: [], bearer_auth: []]
+      security [{ api_key: [], bearer_auth: [] }, { api_key: [], order_token: [] }]
       description <<~DESC
         Asks for an invoice on an order bought as a private buyer, within the store's request window and while the
         order has no invoice. Whoever issues the order's invoices is told through the `order.invoice_requested`
@@ -123,13 +152,14 @@ RSpec.describe 'Order Invoices API', type: :request, swagger_doc: 'api-reference
     get "List the order's documents" do
       tags 'Orders'
       produces 'application/json'
-      security [api_key: [], bearer_auth: []]
+      security [{ api_key: [], bearer_auth: [] }, { api_key: [], order_token: [] }]
       description 'Documents the merchant made visible on the order, and those the customer added.'
       sdk_example 'order-documents/list'
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
       parameter name: 'Authorization', in: :header, type: :string, required: false
       parameter name: 'x-spree-token', in: :header, type: :string, required: false
+      pagination_parameters
       filter_parameters_for
 
       response '200', 'visible documents only' do
@@ -150,7 +180,7 @@ RSpec.describe 'Order Invoices API', type: :request, swagger_doc: 'api-reference
       tags 'Orders'
       consumes 'application/json'
       produces 'application/json'
-      security [api_key: [], bearer_auth: []]
+      security [{ api_key: [], bearer_auth: [] }, { api_key: [], order_token: [] }]
       description "The customer's own paperwork — a purchase order, a tax form. Always visible to them, flagged as theirs for the merchant."
       sdk_example 'order-documents/create'
 
@@ -177,6 +207,41 @@ RSpec.describe 'Order Invoices API', type: :request, swagger_doc: 'api-reference
     end
   end
 
+  path '/api/v3/store/orders/{order_id}/documents/{id}/download' do
+    parameter name: :order_id, in: :path, type: :string, required: true
+    parameter name: :id, in: :path, type: :string, required: true
+
+    get 'Download an order document' do
+      tags 'Orders'
+      produces 'application/octet-stream'
+      security [{ api_key: [], bearer_auth: [] }, { api_key: [], order_token: [] }]
+      description 'Streams a document visible to the customer, or one they added, to whoever owns the order. ' \
+                  "This is the document's `download_url`."
+
+      parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      parameter name: 'Authorization', in: :header, type: :string, required: false
+      parameter name: 'x-spree-token', in: :header, type: :string, required: false
+
+      response '200', 'the file' do
+        let(:'x-spree-api-key') { api_key.token }
+        let(:Authorization) { "Bearer #{jwt_token}" }
+        let(:id) { create(:order_document, order: order, customer_visible: true).prefixed_id }
+
+        schema type: :string, format: :binary
+
+        run_test! { |response| expect(response.body).to start_with('%PDF') }
+      end
+
+      response '404', 'a document the customer cannot see' do
+        let(:'x-spree-api-key') { api_key.token }
+        let(:Authorization) { "Bearer #{jwt_token}" }
+        let(:id) { create(:order_document, order: order).prefixed_id }
+
+        run_test!
+      end
+    end
+  end
+
   path '/api/v3/store/orders/{order_id}/documents/upload' do
     parameter name: :order_id, in: :path, type: :string, required: true
 
@@ -184,7 +249,7 @@ RSpec.describe 'Order Invoices API', type: :request, swagger_doc: 'api-reference
       tags 'Orders'
       consumes 'application/json'
       produces 'application/json'
-      security [api_key: [], bearer_auth: []]
+      security [{ api_key: [], bearer_auth: [] }, { api_key: [], order_token: [] }]
       description <<~DESC
         Prepares a private upload for a document the customer adds to their order. Send the file's metadata,
         `PUT` the bytes to `upload.url` with exactly `upload.headers`, then create the document with the

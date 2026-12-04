@@ -80,7 +80,7 @@ import {
   SendIcon,
   UploadIcon,
 } from '@spree/dashboard-ui/icons'
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
@@ -106,6 +106,14 @@ import { InvoiceKindBadge, invoiceKindLabel } from './invoice-kind-badge'
 import { Money } from './money'
 import { useMetadataSheet } from './record-metadata'
 import { StoreDatePicker } from './store-date-picker'
+
+const AWAIT_SENT_FOR = 60_000
+
+/** What each kind may point at: a credit note corrects a sale document, an invoice may replace a receipt. */
+const ORIGINAL_KINDS: Partial<Record<InvoiceKind, InvoiceKind[]>> = {
+  credit_note: ['invoice', 'receipt'],
+  invoice: ['receipt'],
+}
 
 /**
  * An order's paperwork (docs/plans/6.1-invoices-and-receipts.md): its
@@ -136,7 +144,15 @@ export function OrderDocumentsCard({
   const [invoiceOpen, setInvoiceOpen] = useState(false)
   const [creditNoteOpen, setCreditNoteOpen] = useState(false)
   const [documentOpen, setDocumentOpen] = useState(false)
-  const invoicesQuery = useOrderInvoices(orderId)
+  // An invoice sent again is marked sent by the email job, which the list
+  // watches for, up to a minute.
+  const [awaitingSent, setAwaitingSent] = useState<string | null>(null)
+  useEffect(() => {
+    if (!awaitingSent) return
+    const timer = setTimeout(() => setAwaitingSent(null), AWAIT_SENT_FOR)
+    return () => clearTimeout(timer)
+  }, [awaitingSent])
+  const invoicesQuery = useOrderInvoices(orderId, awaitingSent)
   const createInvoice = useCreateOrderInvoice(orderId)
   const generateInvoice = useGenerateOrderInvoice(orderId)
   const invoices = invoicesQuery.data?.data ?? []
@@ -197,6 +213,7 @@ export function OrderDocumentsCard({
             isLoading={invoicesQuery.isLoading}
             isError={invoicesQuery.isError}
             canEdit={canEdit}
+            onResent={setAwaitingSent}
           />
         </Card>
       </Section>
@@ -243,7 +260,15 @@ export function OrderDocumentsCard({
 
 function OpenInvoiceRequest({ orderId }: { orderId: string }) {
   const { t } = useTranslation()
-  const { data } = useOrderInvoiceRequests(orderId)
+  const { data, isError } = useOrderInvoiceRequests(orderId)
+  // A failed load must not read as "the buyer asked for nothing".
+  if (isError) {
+    return (
+      <CardContent role="alert" className="border-b text-base text-destructive">
+        {t('admin.order_documents.request_load_failed')}
+      </CardContent>
+    )
+  }
   const open = (data?.data ?? []).find((request: InvoiceRequest) => request.status === 'open')
   if (!open) return null
 
@@ -258,6 +283,16 @@ function OpenInvoiceRequest({ orderId }: { orderId: string }) {
           {details || t('admin.order_documents.request_no_details')}
         </span>
       </div>
+    </CardContent>
+  )
+}
+
+/** Shown above rows a refresh failed to replace, so they are not taken as current. */
+function StaleNotice() {
+  const { t } = useTranslation()
+  return (
+    <CardContent role="alert" className="border-b text-base text-destructive">
+      {t('admin.errors.failed_to_load')}
     </CardContent>
   )
 }
@@ -294,12 +329,14 @@ function InvoiceTable({
   isLoading,
   isError,
   canEdit,
+  onResent,
 }: {
   orderId: string
   invoices: Invoice[]
   isLoading: boolean
   isError: boolean
   canEdit: boolean
+  onResent: (id: string) => void
 }) {
   const { t } = useTranslation()
   const confirm = useConfirm()
@@ -332,7 +369,8 @@ function InvoiceTable({
 
   return (
     <>
-      <Table roundedTop>
+      {isError && <StaleNotice />}
+      <Table roundedTop={!isError}>
         <TableHeader>
           <TableRow>
             <TableHead>{t('admin.order_documents.fields.number')}</TableHead>
@@ -413,7 +451,11 @@ function InvoiceTable({
                         icon: <SendIcon className="size-4" />,
                         visible: canEdit && !!invoice.can_be_resent,
                         disabled: resend.isPending,
-                        onSelect: () => resend.mutateAsync(invoice.id).catch(() => undefined),
+                        onSelect: () =>
+                          resend
+                            .mutateAsync(invoice.id)
+                            .then(() => onResent(invoice.id))
+                            .catch(() => undefined),
                       },
                       {
                         key: 'delete',
@@ -464,102 +506,106 @@ function DocumentTable({ orderId, canEdit }: { orderId: string; canEdit: boolean
   }
 
   return (
-    <Table roundedTop>
-      <TableHeader>
-        <TableRow>
-          <TableHead>{t('admin.order_documents.fields.label')}</TableHead>
-          <TableHead>{t('admin.order_documents.visibility')}</TableHead>
-          <TableHead className="w-10" />
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {documents.map((document) => (
-          <TableRow key={document.id}>
-            <TableCell>
-              <div className="flex min-w-0 flex-col gap-0.5">
-                <span className="flex flex-wrap items-center gap-2">
-                  {document.label}
-                  {document.uploaded_by_customer && (
-                    <Badge variant="outline">{t('admin.order_documents.from_customer')}</Badge>
-                  )}
-                </span>
-                {document.file_filename && (
-                  <Button
-                    type="button"
-                    variant="link"
-                    size="sm"
-                    className="h-auto justify-start p-0 text-xs"
-                    onClick={() => download(document.download_url, document.file_filename)}
-                  >
-                    <PaperclipIcon className="size-3" />
-                    {document.file_filename}
-                    {document.file_byte_size ? (
-                      <span className="text-muted-foreground">
-                        ({formatFileSize(document.file_byte_size)})
-                      </span>
-                    ) : null}
-                  </Button>
-                )}
-              </div>
-            </TableCell>
-            <TableCell>
-              {document.customer_visible ? (
-                <StatusBadge
-                  status="visible"
-                  tone="success"
-                  label={t('admin.order_documents.visible')}
-                />
-              ) : (
-                <StatusBadge
-                  status="internal"
-                  tone="neutral"
-                  label={t('admin.order_documents.internal')}
-                />
-              )}
-            </TableCell>
-            <TableCell className="w-10 text-right">
-              <RowActions
-                actions={[
-                  {
-                    key: 'download',
-                    label: t('admin.order_documents.download'),
-                    icon: <DownloadIcon className="size-4" />,
-                    visible: !!document.download_url,
-                    onSelect: () => download(document.download_url, document.file_filename),
-                  },
-                  {
-                    key: 'visibility',
-                    label: document.customer_visible
-                      ? t('admin.order_documents.hide_from_customer')
-                      : t('admin.order_documents.show_to_customer'),
-                    icon: document.customer_visible ? (
-                      <EyeOffIcon className="size-4" />
-                    ) : (
-                      <EyeIcon className="size-4" />
-                    ),
-                    visible: canEdit && !document.uploaded_by_customer,
-                    disabled: update.isPending,
-                    onSelect: () =>
-                      update
-                        .mutateAsync({
-                          id: document.id,
-                          params: { customer_visible: !document.customer_visible },
-                        })
-                        .catch(() => undefined),
-                  },
-                  {
-                    key: 'delete',
-                    visible: canEdit,
-                    destructive: true,
-                    onSelect: () => handleDelete(document),
-                  },
-                ]}
-              />
-            </TableCell>
+    <>
+      {isError && <StaleNotice />}
+      <Table roundedTop={!isError}>
+        <TableHeader>
+          <TableRow>
+            <TableHead>{t('admin.order_documents.fields.label')}</TableHead>
+            <TableHead>{t('admin.order_documents.visibility')}</TableHead>
+            <TableHead className="w-10" />
           </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+        </TableHeader>
+        <TableBody>
+          {documents.map((document) => (
+            <TableRow key={document.id}>
+              <TableCell>
+                <div className="flex min-w-0 flex-col gap-0.5">
+                  <span className="flex flex-wrap items-center gap-2">
+                    {document.label}
+                    {document.uploaded_by_customer && (
+                      <Badge variant="outline">{t('admin.order_documents.from_customer')}</Badge>
+                    )}
+                  </span>
+                  {document.file_filename && (
+                    <Button
+                      type="button"
+                      variant="link"
+                      size="sm"
+                      className="h-auto justify-start p-0 text-xs"
+                      onClick={() => download(document.download_url, document.file_filename)}
+                    >
+                      <PaperclipIcon className="size-3" />
+                      {document.file_filename}
+                      {document.file_byte_size ? (
+                        <span className="text-muted-foreground">
+                          ({formatFileSize(document.file_byte_size)})
+                        </span>
+                      ) : null}
+                    </Button>
+                  )}
+                </div>
+              </TableCell>
+              <TableCell>
+                {document.customer_visible ? (
+                  <StatusBadge
+                    status="visible"
+                    tone="success"
+                    label={t('admin.order_documents.visible')}
+                  />
+                ) : (
+                  <StatusBadge
+                    status="internal"
+                    tone="neutral"
+                    label={t('admin.order_documents.internal')}
+                  />
+                )}
+              </TableCell>
+              <TableCell className="w-10 text-right">
+                <RowActions
+                  actions={[
+                    {
+                      key: 'download',
+                      label: t('admin.order_documents.download'),
+                      icon: <DownloadIcon className="size-4" />,
+                      visible: !!document.download_url,
+                      onSelect: () => download(document.download_url, document.file_filename),
+                    },
+                    {
+                      key: 'visibility',
+                      label: document.customer_visible
+                        ? t('admin.order_documents.hide_from_customer')
+                        : t('admin.order_documents.show_to_customer'),
+                      icon: document.customer_visible ? (
+                        <EyeOffIcon className="size-4" />
+                      ) : (
+                        <EyeIcon className="size-4" />
+                      ),
+                      visible: canEdit && document.can_be_changed && !document.uploaded_by_customer,
+                      disabled: update.isPending,
+                      onSelect: () =>
+                        update
+                          .mutateAsync({
+                            id: document.id,
+                            params: { customer_visible: !document.customer_visible },
+                          })
+                          .catch(() => undefined),
+                    },
+                    {
+                      key: 'delete',
+                      // A seller changes only what their own team uploaded.
+                      visible: canEdit && document.can_be_changed,
+                      destructive: true,
+                      onSelect: () => handleDelete(document),
+                    },
+                  ]}
+                />
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </>
   )
 }
 
@@ -674,7 +720,7 @@ export function InvoiceUploadSheet({
   onOpenChange,
 }: {
   currency: string
-  /** Earlier invoices a credit note may correct. */
+  /** Earlier documents: what a credit note corrects, or the receipt an invoice replaces. */
   invoices: Pick<Invoice, 'id' | 'number' | 'kind'>[]
   /**
    * Always ask for the total. For a document with no order to take it from:
@@ -692,7 +738,8 @@ export function InvoiceUploadSheet({
     defaultValues: INVOICE_DEFAULTS,
   })
   const kind = form.watch('kind')
-  const correctable = invoices.filter((invoice) => invoice.kind !== 'credit_note')
+  const originalKinds = ORIGINAL_KINDS[kind] ?? []
+  const correctable = invoices.filter((invoice) => originalKinds.includes(invoice.kind))
   const kindItems = INVOICE_KINDS.map((value) => ({
     value,
     label: invoiceKindLabel(value),
@@ -712,8 +759,11 @@ export function InvoiceUploadSheet({
         kind,
         number,
         file_signed_id,
-        // Only a credit note corrects an earlier invoice.
-        ...(kind === 'credit_note' && original_invoice_id ? { original_invoice_id } : {}),
+        // A credit note corrects an earlier document; an invoice may replace a receipt.
+        // A choice made for another kind is dropped.
+        ...(correctable.some((invoice) => invoice.id === original_invoice_id)
+          ? { original_invoice_id }
+          : {}),
       })
       onOpenChange(false)
     } catch (err) {
@@ -834,10 +884,12 @@ export function InvoiceUploadSheet({
 
               {totalUpFront && amountField('total')}
 
-              {kind === 'credit_note' && originalItems.length > 0 && (
+              {originalItems.length > 0 && (
                 <Field>
                   <FieldLabel htmlFor="invoice-original">
-                    {t('admin.order_documents.fields.original_invoice')}
+                    {kind === 'credit_note'
+                      ? t('admin.order_documents.fields.original_invoice')
+                      : t('admin.order_documents.fields.replaced_receipt')}
                   </FieldLabel>
                   <Controller
                     name="original_invoice_id"

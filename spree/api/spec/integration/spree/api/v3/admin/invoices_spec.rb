@@ -19,6 +19,9 @@ RSpec.describe 'Admin Invoices API', type: :request, swagger_doc: 'api-reference
         Every invoice, receipt and credit note in the store, uploaded or generated, across orders and
         seller payouts — the list an accountant exports. Create one under the order or seller payout it
         belongs to.
+
+        Commission invoices on seller payouts are listed only for callers who may also read payouts
+        (`read_payouts` for an API key). Without it the list holds order documents only.
       DESC
       admin_scope :read, :orders
       admin_sdk_example 'invoices/list'
@@ -27,6 +30,7 @@ RSpec.describe 'Admin Invoices API', type: :request, swagger_doc: 'api-reference
       parameter name: :Authorization, in: :header, type: :string, required: true
       parameter name: :expand, in: :query, type: :string, required: false,
                 description: 'Comma-separated associations to expand: `order`, `uploaded_by`.'
+      pagination_parameters
       filter_parameters_for
 
       response '200', 'invoices found' do
@@ -107,7 +111,8 @@ RSpec.describe 'Admin Invoices API', type: :request, swagger_doc: 'api-reference
     delete 'Delete an invoice' do
       tags 'Invoices'
       security [api_key: [], bearer_auth: []]
-      description 'Only an upload the buyer has not been sent. A sent or generated invoice is corrected with a credit note.'
+      description 'Only an uploaded invoice that has not been sent to the buyer can be deleted. ' \
+                  'A sent or generated invoice is corrected with a credit note.'
       admin_scope :write, :orders
       admin_sdk_example 'invoices/delete'
 
@@ -145,6 +150,8 @@ RSpec.describe 'Admin Invoices API', type: :request, swagger_doc: 'api-reference
       response '200', 'the PDF' do
         let(:id) { invoice.prefixed_id }
 
+        schema type: :string, format: :binary
+
         run_test! do |response|
           expect(response.body).to start_with('%PDF')
           expect(response.headers['Content-Disposition']).to include('attachment')
@@ -161,7 +168,8 @@ RSpec.describe 'Admin Invoices API', type: :request, swagger_doc: 'api-reference
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
       description "Emails the invoice to the order's buyer, or a commission invoice to the seller, " \
-                  "whatever the store's automatic invoice email setting says."
+                  "whatever the store's automatic invoice email setting says. Refused when the invoice has no " \
+                  "recipient or the store has turned off that audience's transactional emails; `can_be_resent` says which."
       admin_scope :write, :orders
       admin_sdk_example 'invoices/resend'
 
@@ -172,6 +180,14 @@ RSpec.describe 'Admin Invoices API', type: :request, swagger_doc: 'api-reference
         let(:id) { invoice.prefixed_id }
 
         schema '$ref' => '#/components/schemas/Invoice'
+
+        run_test!
+      end
+
+      response '422', 'nobody would receive it' do
+        let(:id) { invoice.prefixed_id }
+
+        before { allow_any_instance_of(Spree::Store).to receive(:prefers_send_consumer_transactional_emails?).and_return(false) }
 
         run_test!
       end

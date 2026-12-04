@@ -16,7 +16,13 @@ module Spree
 
         # POST .../invoices/:id/resend — emails the invoice to its recipient
         # again, whatever the store's automatic invoice email setting says.
+        # Refused when nobody would receive it, rather than accepted and dropped.
         def resend
+          unless @resource.can_be_resent?
+            return render_error(code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:processing_error],
+                                message: I18n.t('spree.invoices.errors.cannot_be_resent'), status: :unprocessable_content)
+          end
+
           @resource.publish_event('invoice.delivery_requested')
           render json: serialize_resource(@resource), status: :accepted
         end

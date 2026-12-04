@@ -1,13 +1,24 @@
 import type { Invoice, InvoiceCreateParams } from '@spree/admin-sdk'
-import { adminClient, useResourceKey, useResourceMutation } from '@spree/dashboard-core'
+import {
+  adminClient,
+  listEveryPage,
+  useResourceKey,
+  useResourceMutation,
+} from '@spree/dashboard-core'
 import { useQuery } from '@tanstack/react-query'
 import i18n from 'i18next'
 
-/** Commission invoices the marketplace issued a seller for one payout. */
+/**
+ * Every commission invoice the marketplace issued a seller for one payout,
+ * read page by page: any of them can be the original a credit note corrects.
+ */
 export function usePayoutInvoices(payoutId: string) {
   return useQuery({
     queryKey: useResourceKey('seller-payout-invoices', payoutId),
-    queryFn: () => adminClient.sellerPayouts.invoices.list(payoutId, { limit: 100 }),
+    queryFn: () =>
+      listEveryPage((page) =>
+        adminClient.sellerPayouts.invoices.list(payoutId, { page, limit: 100 }),
+      ),
   })
 }
 

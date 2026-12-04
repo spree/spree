@@ -8,8 +8,8 @@ export type OrderDocumentCreateParams = {
    */
   customer_visible?: boolean
   /**
-   * A `signed_id` from `files.upload()` with `visibility: 'private'`. PDF, image, office document
-   * or CSV.
+   * A `signed_id` from `files.upload()` with `visibility: 'private'`. PDF, JPEG, PNG, HEIC or WebP
+   * image, Word (.doc, .docx), Excel (.xls, .xlsx), OpenDocument spreadsheet (.ods) or CSV.
    */
   file_signed_id: string
   metadata?: Record<string, unknown>

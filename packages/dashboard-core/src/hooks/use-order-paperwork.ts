@@ -8,6 +8,7 @@ import {
 } from '../api-client'
 import { i18n } from '../lib/i18n'
 import { useResourceKey } from '../lib/query-keys'
+import { listEveryPage } from '../lib/store-config'
 import { useResourceMutation } from './use-resource-mutation'
 
 /**
@@ -26,12 +27,28 @@ function resource() {
   return paperwork
 }
 
-export function useOrderInvoices(orderId: string) {
+const PAGE_SIZE = 100
+
+/**
+ * Every invoice on the order, read page by page: the card lists them all and
+ * any one of them can be the original a credit note corrects. While
+ * `awaitingSent` names an invoice just sent again and not yet marked sent,
+ * the list is read again every few seconds: the email job marks it.
+ */
+export function useOrderInvoices(orderId: string, awaitingSent?: string | null) {
   return useQuery({
     queryKey: useResourceKey('order-invoices', orderId),
-    queryFn: () => resource().invoices.list(orderId),
+    queryFn: () =>
+      listEveryPage((page) => resource().invoices.list(orderId, { page, limit: PAGE_SIZE })),
+    refetchInterval: (query) => {
+      if (!awaitingSent) return false
+      const invoice = query.state.data?.data.find((candidate) => candidate.id === awaitingSent)
+      return invoice && !invoice.sent_at ? SENT_POLL_INTERVAL : false
+    },
   })
 }
+
+const SENT_POLL_INTERVAL = 3_000
 
 export function useOrderInvoiceRequests(orderId: string) {
   return useQuery({
@@ -40,10 +57,12 @@ export function useOrderInvoiceRequests(orderId: string) {
   })
 }
 
+/** Every document on the order, read page by page. */
 export function useOrderDocuments(orderId: string) {
   return useQuery({
     queryKey: useResourceKey('order-documents', orderId),
-    queryFn: () => resource().documents.list(orderId),
+    queryFn: () =>
+      listEveryPage((page) => resource().documents.list(orderId, { page, limit: PAGE_SIZE })),
   })
 }
 
@@ -97,7 +116,7 @@ export function useDeleteOrderInvoice(orderId: string) {
 
 export function useResendOrderInvoice() {
   return useResourceMutation<Invoice, Error, string>({
-    // Sending happens later in a job, so there is nothing new to refetch.
+    // Sending happens later in a job: the invoices list watches for it.
     mutationFn: (id) => resource().invoices.resend(id),
     successMessage: i18n.t('admin.order_documents.invoice_resent'),
     errorMessage: i18n.t('admin.errors.failed_to_update'),
