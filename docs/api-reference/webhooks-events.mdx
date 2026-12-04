@@ -62,7 +62,7 @@ These events were removed in Spree 6.0 and are no longer sent:
 
 ## Order Events
 
-Events: `order.created`, `order.updated`, `order.deleted`, `order.placed`, `order.approved`, `order.canceled`, `order.paid`, `order.fulfilled`, `order.delivered`, `order.resend_confirmation_email`, `order.resend_digital_links_email`
+Events: `order.created`, `order.updated`, `order.deleted`, `order.placed`, `order.approved`, `order.canceled`, `order.paid`, `order.refunded`, `order.fulfilled`, `order.delivered`, `order.resend_confirmation_email`, `order.resend_digital_links_email`
 
 | Event | When it fires |
 |---|---|
@@ -72,6 +72,7 @@ Events: `order.created`, `order.updated`, `order.deleted`, `order.placed`, `orde
 | `order.paid` | Payments cover the order total in full |
 | `order.fulfilled` | Every fulfillment on the order was handed over to the customer or carrier |
 | `order.delivered` | Every fulfillment on the order was delivered |
+| `order.refunded` | Everything paid on the order has been given back, by refunds or store credit. Fires when the order becomes fully refunded, not again while it stays so. A canceled order whose money went back is announced by `order.canceled` instead |
 | `order.resend_confirmation_email` | An admin asked to send the order confirmation again |
 | `order.resend_digital_links_email` | An admin asked to send the download links again |
 
@@ -851,10 +852,13 @@ Events: `digital_asset.created`, `digital_asset.updated`, `digital_asset.deleted
 
 ## Digital Link Events
 
-Events: `digital_link.created`, `digital_link.updated`, `digital_link.deleted`, `digital_link.downloaded`
+Events: `digital_link.created`, `digital_link.updated`, `digital_link.deleted`, `digital_link.downloaded`, `digital_link.revoked`, `digital_link.restored`
 
-`digital_link.downloaded` fires each time a customer successfully downloads the
-file, after the access counter has been incremented.
+| Event | When it fires |
+|---|---|
+| `digital_link.downloaded` | A customer downloaded the file, after the access counter was incremented |
+| `digital_link.revoked` | Access was taken away: the order was canceled, a return of the item or the whole order was refunded, or a merchant revoked the link |
+| `digital_link.restored` | A merchant gave back access a revoke took away |
 
 ```json
 {
@@ -866,7 +870,8 @@ file, after the access counter has been incremented.
   "expires_at": "2025-01-22T10:30:00Z",
   "authorizable": true,
   "expired": false,
-  "access_limit_exceeded": false
+  "access_limit_exceeded": false,
+  "revoked": false
 }
 ```
 
