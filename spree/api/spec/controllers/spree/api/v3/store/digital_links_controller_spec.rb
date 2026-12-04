@@ -36,7 +36,7 @@ RSpec.describe Spree::Api::V3::Store::DigitalLinksController, type: :controller 
           preferred_limit_digital_download_days: true,
           preferred_digital_asset_authorized_days: 1
         )
-        digital_link.update_column(:created_at, 2.days.ago)
+        digital_link.update_column(:expires_at, 1.day.ago)
       end
 
       it 'returns forbidden with digital_link_expired code' do
@@ -45,6 +45,17 @@ RSpec.describe Spree::Api::V3::Store::DigitalLinksController, type: :controller 
         expect(response).to have_http_status(:forbidden)
         expect(json_response['error']['code']).to eq('digital_link_expired')
         expect(json_response['error']['message']).to be_present
+      end
+    end
+
+    context 'when the link is revoked' do
+      before { digital_link.revoke! }
+
+      it 'refuses it as it refuses an expired link, without spending a download' do
+        expect { get :show, params: { token: digital_link.token } }.not_to(change { digital_link.reload.access_counter })
+
+        expect(response).to have_http_status(:forbidden)
+        expect(json_response['error']['code']).to eq('digital_link_expired')
       end
     end
 
@@ -95,7 +106,7 @@ RSpec.describe Spree::Api::V3::Store::DigitalLinksController, type: :controller 
       end
 
       it 'clamps the signed URL to the link expiry' do
-        digital_link.update_column(:created_at, (1.day - 30.seconds).ago)
+        digital_link.update_column(:expires_at, 30.seconds.from_now)
 
         expect_any_instance_of(Spree::DigitalAsset).to receive(:deliver) do |_asset, _link, expires_in:|
           expect(expires_in).to be <= 30.seconds

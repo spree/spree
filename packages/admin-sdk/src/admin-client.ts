@@ -2438,6 +2438,26 @@ export class AdminClient {
      */
     reset: (id: string, options?: RequestOptions): Promise<DigitalLink> =>
       this.request<DigitalLink>('PATCH', `/digital_links/${id}/reset`, options),
+
+    /**
+     * @example
+     * ```ts
+     * const digitalLink = await client.digitalLinks.revoke('dl_xxx')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/orders/revoke-a-digital-link | API reference}
+     */
+    revoke: (id: string, options?: RequestOptions): Promise<DigitalLink> =>
+      this.request<DigitalLink>('PATCH', `/digital_links/${id}/revoke`, options),
+
+    /**
+     * @example
+     * ```ts
+     * const digitalLink = await client.digitalLinks.restore('dl_xxx')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/orders/restore-a-digital-link | API reference}
+     */
+    restore: (id: string, options?: RequestOptions): Promise<DigitalLink> =>
+      this.request<DigitalLink>('PATCH', `/digital_links/${id}/restore`, options),
   }
 
   // ============================================

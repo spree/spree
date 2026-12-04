@@ -1898,6 +1898,8 @@
       "digital_asset_removed": "Archivo eliminado",
       "digital_asset_saved": "Archivo guardado",
       "digital_link_reset": "Acceso de descarga restablecido",
+      "digital_link_restored": "Acceso a la descarga restaurado",
+      "digital_link_revoked": "Acceso a la descarga revocado",
       "digital_links_email_sent": "Email de descarga enviado",
       "gift_card_created": "Tarjeta de regalo creada",
       "invitation_accepted": "Bienvenido a Spree",

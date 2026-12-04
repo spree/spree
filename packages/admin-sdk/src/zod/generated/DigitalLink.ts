@@ -11,8 +11,10 @@ export const DigitalLinkSchema = z.object({
   authorizable: z.boolean(),
   expired: z.boolean(),
   access_limit_exceeded: z.boolean(),
+  revoked: z.boolean(),
   created_at: z.string(),
   updated_at: z.string(),
+  revoked_at: z.string().nullable(),
 });
 
 export type DigitalLink = z.infer<typeof DigitalLinkSchema>;

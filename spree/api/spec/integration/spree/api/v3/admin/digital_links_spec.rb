@@ -89,8 +89,9 @@ RSpec.describe 'Admin Digital Links API', type: :request, swagger_doc: 'api-refe
       security [api_key: [], bearer_auth: []]
       description <<~DESC
         Gives the customer their full download allowance back and restarts the
-        link's expiry clock. Use it when a download failed, or the file was
-        replaced after the customer had used up their attempts.
+        link's day limit from now. Use it when a download failed, or the file
+        was replaced after the customer had used up their attempts. It never
+        shortens a later expiry and does not restore a revoked link.
       DESC
       admin_scope :write, :orders
 
@@ -108,6 +109,69 @@ RSpec.describe 'Admin Digital Links API', type: :request, swagger_doc: 'api-refe
 
         run_test! do |response|
           expect(JSON.parse(response.body)['access_counter']).to eq(0)
+        end
+      end
+    end
+  end
+
+  path '/api/v3/admin/digital_links/{id}/revoke' do
+    parameter name: :id, in: :path, type: :string, required: true, description: 'Digital link ID'
+
+    patch 'Revoke a digital link' do
+      tags 'Orders'
+      admin_sdk_example 'digital-links/revoke'
+      produces 'application/json'
+      security [api_key: [], bearer_auth: []]
+      description <<~DESC
+        Takes the customer's access to a purchased file away: the link refuses
+        every download, as an expired one does, until it is restored. Use it
+        when access should end outside a cancellation or refund, which revoke
+        links on their own. Revoking a link that is already revoked changes
+        nothing.
+      DESC
+      admin_scope :write, :orders
+
+      parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      parameter name: :Authorization, in: :header, type: :string, required: true,
+                description: 'Bearer token for admin authentication'
+
+      response '200', 'digital link revoked' do
+        let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+        let(:id) { digital_link.prefixed_id }
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['revoked']).to be(true)
+        end
+      end
+    end
+  end
+
+  path '/api/v3/admin/digital_links/{id}/restore' do
+    parameter name: :id, in: :path, type: :string, required: true, description: 'Digital link ID'
+
+    patch 'Restore a digital link' do
+      tags 'Orders'
+      admin_sdk_example 'digital-links/restore'
+      produces 'application/json'
+      security [api_key: [], bearer_auth: []]
+      description <<~DESC
+        Gives back access a revoke took away. The link keeps the downloads it
+        had used and its expiry; reset it as well to give those back.
+      DESC
+      admin_scope :write, :orders
+
+      parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      parameter name: :Authorization, in: :header, type: :string, required: true,
+                description: 'Bearer token for admin authentication'
+
+      response '200', 'digital link restored' do
+        let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+        let(:id) { digital_link.prefixed_id }
+
+        before { digital_link.revoke! }
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['revoked']).to be(false)
         end
       end
     end

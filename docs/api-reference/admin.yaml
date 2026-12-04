@@ -3866,7 +3866,7 @@ paths:
             application/json:
               example:
                 data:
-                - id: bent_gbHJdmfrXB
+                - id: bent_UkLWZg9DAJ
                   name: Acme Trading 1 GmbH
                   registration_number: HRB 123456
                   default: true
@@ -3901,7 +3901,7 @@ paths:
                     is_default_shipping: false
                     state_name: New York
                     owner:
-                      id: bent_gbHJdmfrXB
+                      id: bent_UkLWZg9DAJ
                       type: business_entity
                       name:
                     metadata: {}
@@ -3910,7 +3910,7 @@ paths:
                     latitude:
                     longitude:
                     customer_id:
-                - id: bent_EfhxLZ9ck8
+                - id: bent_gbHJdmfrXB
                   name: Northwind Trading GmbH
                   registration_number: HRB 123456
                   default: false
@@ -3945,7 +3945,7 @@ paths:
                     is_default_shipping: false
                     state_name: New York
                     owner:
-                      id: bent_EfhxLZ9ck8
+                      id: bent_gbHJdmfrXB
                       type: business_entity
                       name:
                     metadata: {}
@@ -4037,7 +4037,7 @@ paths:
           content:
             application/json:
               example:
-                id: bent_VqXmZF31wY
+                id: bent_EfhxLZ9ck8
                 name: Northwind France SAS
                 registration_number: 552 100 554 RCS Paris
                 default: false
@@ -4085,7 +4085,7 @@ paths:
                   is_default_shipping: false
                   state_name:
                   owner:
-                    id: bent_VqXmZF31wY
+                    id: bent_EfhxLZ9ck8
                     type: business_entity
                     name:
                   metadata: {}
@@ -4166,7 +4166,7 @@ paths:
           content:
             application/json:
               example:
-                id: bent_EfhxLZ9ck8
+                id: bent_gbHJdmfrXB
                 name: Northwind Trading GmbH
                 registration_number: HRB 123456
                 default: false
@@ -4201,7 +4201,7 @@ paths:
                   is_default_shipping: false
                   state_name: New York
                   owner:
-                    id: bent_EfhxLZ9ck8
+                    id: bent_gbHJdmfrXB
                     type: business_entity
                     name:
                   metadata: {}
@@ -4271,7 +4271,7 @@ paths:
           content:
             application/json:
               example:
-                id: bent_EfhxLZ9ck8
+                id: bent_gbHJdmfrXB
                 name: Northwind Trading GmbH
                 registration_number: HRB 123456
                 default: true
@@ -4319,7 +4319,7 @@ paths:
                   is_default_shipping: false
                   state_name: New York
                   owner:
-                    id: bent_EfhxLZ9ck8
+                    id: bent_gbHJdmfrXB
                     type: business_entity
                     name:
                   metadata: {}
@@ -11261,7 +11261,7 @@ paths:
                   first_name:
                   last_name:
                   full_name: ''
-                  address1: 25 Lovely Street
+                  address1: 43 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -11473,7 +11473,7 @@ paths:
                 first_name:
                 last_name:
                 full_name: ''
-                address1: 27 Lovely Street
+                address1: 45 Lovely Street
                 address2: Northwest
                 postal_code: '10118'
                 city: New York
@@ -15127,7 +15127,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 29 Lovely Street
+                  address1: 47 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -15336,7 +15336,7 @@ paths:
                 first_name: John
                 last_name: Doe
                 full_name: John Doe
-                address1: 31 Lovely Street
+                address1: 49 Lovely Street
                 address2: Northwest
                 postal_code: '10118'
                 city: Manhattan
@@ -25972,7 +25972,7 @@ paths:
                   updated_at: '2026-01-15T12:00:00.000Z'
                   order_id: or_UkLWZg9DAJ
                   seller_payout_id:
-                  issuer_id: bent_gbHJdmfrXB
+                  issuer_id: bent_UkLWZg9DAJ
                   order_number: R1001
                   uploaded_by_id:
                   uploaded_by_type:
@@ -26073,7 +26073,7 @@ paths:
                 updated_at: '2026-01-15T12:00:00.000Z'
                 order_id: or_UkLWZg9DAJ
                 seller_payout_id:
-                issuer_id: bent_gbHJdmfrXB
+                issuer_id: bent_UkLWZg9DAJ
                 order_number: R1001
                 uploaded_by_id:
                 uploaded_by_type:
@@ -26162,7 +26162,7 @@ paths:
                 updated_at: '2026-01-15T12:00:00.000Z'
                 order_id: or_UkLWZg9DAJ
                 seller_payout_id:
-                issuer_id: bent_gbHJdmfrXB
+                issuer_id: bent_UkLWZg9DAJ
                 order_number: R1001
                 uploaded_by_id:
                 uploaded_by_type:
@@ -26372,7 +26372,7 @@ paths:
                 updated_at: '2026-01-15T12:00:00.000Z'
                 order_id: or_UkLWZg9DAJ
                 seller_payout_id:
-                issuer_id: bent_gbHJdmfrXB
+                issuer_id: bent_UkLWZg9DAJ
                 order_number: R1001
                 uploaded_by_id:
                 uploaded_by_type:
@@ -26668,7 +26668,7 @@ paths:
                   tax_total: '18.70'
                   original_invoice_id:
                   issuer_type: business_entity
-                  issuer_name: Acme Trading 19 GmbH
+                  issuer_name: Acme Trading 20 GmbH
                   file_filename: INV-2026-0003.pdf
                   file_byte_size: 24
                   file_content_type: application/pdf
@@ -26681,7 +26681,7 @@ paths:
                   updated_at: '2026-01-15T12:00:00.000Z'
                   order_id: or_UkLWZg9DAJ
                   seller_payout_id:
-                  issuer_id: bent_gbHJdmfrXB
+                  issuer_id: bent_UkLWZg9DAJ
                   order_number: R1001
                   uploaded_by_id:
                   uploaded_by_type:
@@ -26778,7 +26778,7 @@ paths:
                 tax_total: '0.00'
                 original_invoice_id:
                 issuer_type: business_entity
-                issuer_name: Acme Trading 21 GmbH
+                issuer_name: Acme Trading 22 GmbH
                 file_filename: FV-2026-11-42.pdf
                 file_byte_size: 15
                 file_content_type: application/pdf
@@ -26791,7 +26791,7 @@ paths:
                 updated_at: '2026-01-15T12:00:00.000Z'
                 order_id: or_UkLWZg9DAJ
                 seller_payout_id:
-                issuer_id: bent_gbHJdmfrXB
+                issuer_id: bent_UkLWZg9DAJ
                 order_number: R1001
                 uploaded_by_id: adm_UkLWZg9DAJ
                 uploaded_by_type: admin_user
@@ -26898,9 +26898,9 @@ paths:
                 tax_total: '0.00'
                 original_invoice_id:
                 issuer_type: business_entity
-                issuer_name: Acme Trading 24 GmbH
+                issuer_name: Acme Trading 25 GmbH
                 file_filename: INV-2026-0001.pdf
-                file_byte_size: 19561
+                file_byte_size: 21100
                 file_content_type: application/pdf
                 download_url: "/api/v3/admin/invoices/invc_UkLWZg9DAJ/download"
                 external_references: {}
@@ -26911,7 +26911,7 @@ paths:
                 updated_at: '2026-01-15T12:00:00.000Z'
                 order_id: or_UkLWZg9DAJ
                 seller_payout_id:
-                issuer_id: bent_gbHJdmfrXB
+                issuer_id: bent_UkLWZg9DAJ
                 order_number: R1001
                 uploaded_by_id: adm_UkLWZg9DAJ
                 uploaded_by_type: admin_user
@@ -27077,7 +27077,7 @@ paths:
                 data:
                 - id: invc_UkLWZg9DAJ
                   kind: invoice
-                  number: INV-2026-0005
+                  number: INV-2026-0006
                   currency: USD
                   issued_on: '2026-01-15'
                   supplied_on:
@@ -27086,7 +27086,7 @@ paths:
                   tax_total: '18.70'
                   original_invoice_id:
                   issuer_type: business_entity
-                  issuer_name: Acme Trading 26 GmbH
+                  issuer_name: Acme Trading 27 GmbH
                   file_filename: INV-2026-0006.pdf
                   file_byte_size: 24
                   file_content_type: application/pdf
@@ -27099,7 +27099,7 @@ paths:
                   updated_at: '2026-01-15T12:00:00.000Z'
                   order_id:
                   seller_payout_id: vpo_UkLWZg9DAJ
-                  issuer_id: bent_gbHJdmfrXB
+                  issuer_id: bent_UkLWZg9DAJ
                   order_number:
                   uploaded_by_id:
                   uploaded_by_type:
@@ -27192,7 +27192,7 @@ paths:
                 tax_total:
                 original_invoice_id:
                 issuer_type: business_entity
-                issuer_name: Acme Trading 27 GmbH
+                issuer_name: Acme Trading 28 GmbH
                 file_filename: com.pdf
                 file_byte_size: 15
                 file_content_type: application/pdf
@@ -27205,7 +27205,7 @@ paths:
                 updated_at: '2026-01-15T12:00:00.000Z'
                 order_id:
                 seller_payout_id: vpo_UkLWZg9DAJ
-                issuer_id: bent_gbHJdmfrXB
+                issuer_id: bent_UkLWZg9DAJ
                 order_number:
                 uploaded_by_id: adm_UkLWZg9DAJ
                 uploaded_by_type: admin_user
@@ -28707,7 +28707,7 @@ paths:
               example:
                 data:
                 - kind: media
-                  name: Product 603397
+                  name: Product 643397
                   owner_type: product
                   owner_id: prod_UkLWZg9DAJ
                   field: attachment
@@ -32157,6 +32157,8 @@ paths:
                   authorizable: true
                   expired: false
                   access_limit_exceeded: false
+                  revoked: false
+                  revoked_at:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                 meta:
@@ -32244,6 +32246,8 @@ paths:
                 authorizable: true
                 expired: false
                 access_limit_exceeded: false
+                revoked: false
+                revoked_at:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
               schema:
@@ -32292,8 +32296,9 @@ paths:
         bearer_auth: []
       description: |-
         Gives the customer their full download allowance back and restarts the
-        link's expiry clock. Use it when a download failed, or the file was
-        replaced after the customer had used up their attempts.
+        link's day limit from now. Use it when a download failed, or the file
+        was replaced after the customer had used up their attempts. It never
+        shortens a later expiry and does not restore a revoked link.
 
 
         **Required scope:** `write_orders` (for API-key authentication).
@@ -32324,6 +32329,153 @@ paths:
                 authorizable: true
                 expired: false
                 access_limit_exceeded: false
+                revoked: false
+                revoked_at:
+                created_at: '2026-01-15T12:00:00.000Z'
+                updated_at: '2026-01-15T12:00:00.000Z'
+              schema:
+                "$ref": "#/components/schemas/DigitalLink"
+  "/api/v3/admin/digital_links/{id}/revoke":
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Digital link ID
+      schema:
+        type: string
+    patch:
+      summary: Revoke a digital link
+      operationId: digital_links_revoke
+      tags:
+      - Orders
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const digitalLink = await client.digitalLinks.revoke('dl_xxx')
+      - lang: bash
+        label: Spree CLI
+        source: spree api patch /digital_links/{id}/revoke
+      x-spree-sdk-call: client.digitalLinks.revoke
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Takes the customer's access to a purchased file away: the link refuses
+        every download, as an expired one does, until it is restored. Use it
+        when access should end outside a cancellation or refund, which revoke
+        links on their own. Revoking a link that is already revoked changes
+        nothing.
+
+
+        **Required scope:** `write_orders` (for API-key authentication).
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        description: Bearer token for admin authentication
+        schema:
+          type: string
+      responses:
+        '200':
+          description: digital link revoked
+          content:
+            application/json:
+              example:
+                id: dl_UkLWZg9DAJ
+                access_counter: 0
+                filename: thinking-cat.jpg
+                content_type: image/jpeg
+                download_url: "/api/v3/store/digital_links/qQHD1QiSY7mRrH5D65gN4cYp"
+                expires_at: '2026-01-22T12:00:00Z'
+                authorizable: false
+                expired: false
+                access_limit_exceeded: false
+                revoked: true
+                revoked_at: '2026-01-15T12:00:00.000Z'
+                created_at: '2026-01-15T12:00:00.000Z'
+                updated_at: '2026-01-15T12:00:00.000Z'
+              schema:
+                "$ref": "#/components/schemas/DigitalLink"
+  "/api/v3/admin/digital_links/{id}/restore":
+    parameters:
+    - name: id
+      in: path
+      required: true
+      description: Digital link ID
+      schema:
+        type: string
+    patch:
+      summary: Restore a digital link
+      operationId: digital_links_restore
+      tags:
+      - Orders
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const digitalLink = await client.digitalLinks.restore('dl_xxx')
+      - lang: bash
+        label: Spree CLI
+        source: spree api patch /digital_links/{id}/restore
+      x-spree-sdk-call: client.digitalLinks.restore
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Gives back access a revoke took away. The link keeps the downloads it
+        had used and its expiry; reset it as well to give those back.
+
+
+        **Required scope:** `write_orders` (for API-key authentication).
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        description: Bearer token for admin authentication
+        schema:
+          type: string
+      responses:
+        '200':
+          description: digital link restored
+          content:
+            application/json:
+              example:
+                id: dl_UkLWZg9DAJ
+                access_counter: 0
+                filename: thinking-cat.jpg
+                content_type: image/jpeg
+                download_url: "/api/v3/store/digital_links/NNGa2mR8chUZ1XP8UcKxDbdu"
+                expires_at: '2026-01-22T12:00:00Z'
+                authorizable: true
+                expired: false
+                access_limit_exceeded: false
+                revoked: false
+                revoked_at:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
               schema:
@@ -34497,8 +34649,8 @@ paths:
                   preorder_ships_at:
                   quantity: 2
                   currency: USD
-                  name: Product 1119180
-                  slug: product-1119180
+                  name: Product 1159180
+                  slug: product-1159180
                   options_text: 'Size: S'
                   gift_card: false
                   price: '10.00'
@@ -34624,8 +34776,8 @@ paths:
                 preorder_ships_at:
                 quantity: 3
                 currency: USD
-                name: Product 11399
-                slug: product-11399
+                name: Product 11799
+                slug: product-11799
                 options_text: 'Size: S'
                 gift_card: false
                 price: '19.99'
@@ -34755,8 +34907,8 @@ paths:
                 preorder_ships_at:
                 quantity: 2
                 currency: USD
-                name: Product 1142714
-                slug: product-1142714
+                name: Product 1182714
+                slug: product-1182714
                 options_text: 'Size: S'
                 gift_card: false
                 price: '10.00'
@@ -34867,8 +35019,8 @@ paths:
                 preorder_ships_at:
                 quantity: 5
                 currency: USD
-                name: Product 1159758
-                slug: product-1159758
+                name: Product 1199758
+                slug: product-1199758
                 options_text: 'Size: S'
                 gift_card: false
                 price: '19.99'
@@ -35107,7 +35259,7 @@ paths:
                       id: variant_UkLWZg9DAJ
                       product_id: prod_UkLWZg9DAJ
                       gift_card: false
-                      sku: SKU-144
+                      sku: SKU-148
                       barcode:
                       options_text: ''
                       track_inventory: true
@@ -35162,7 +35314,7 @@ paths:
                       available_stock: 0
                       reserved_quantity: 0
                       total_on_hand: 0
-                      product_name: Product 1217583
+                      product_name: Product 1287583
                       delivery_profile_id: fp_UkLWZg9DAJ
                 meta:
                   page: 1
@@ -37888,7 +38040,7 @@ paths:
               example:
                 error:
                   code: processing_error
-                  message: Only 1 of Product 2352493 can be returned
+                  message: Only 1 of Product 2422493 can be returned
               schema:
                 "$ref": "#/components/schemas/ErrorResponse"
       requestBody:
@@ -41512,12 +41664,12 @@ paths:
               example:
                 data:
                 - id: prod_UkLWZg9DAJ
-                  name: Product 1463365
+                  name: Product 1533365
                   thumbnail_url:
                   price_list_variants:
                   - id: variant_UkLWZg9DAJ
                     label:
-                    sku: SKU-167
+                    sku: SKU-174
                     currency: USD
                     source: base
                     break_count: 1
@@ -44613,8 +44765,8 @@ paths:
               example:
                 data:
                 - id: prod_UkLWZg9DAJ
-                  name: Product 1706550
-                  slug: product-1706550
+                  name: Product 1746550
+                  slug: product-1746550
                   gift_card: false
                   meta_title:
                   meta_description:
@@ -44906,8 +45058,8 @@ paths:
             application/json:
               example:
                 id: prod_UkLWZg9DAJ
-                name: Product 1742061
-                slug: product-1742061
+                name: Product 1782061
+                slug: product-1782061
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -45024,7 +45176,7 @@ paths:
               example:
                 id: prod_UkLWZg9DAJ
                 name: Updated Name
-                slug: product-1765339
+                slug: product-1805339
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -45226,8 +45378,8 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: COPY OF Product 1802357
-                slug: copy-of-product-1802357
+                name: COPY OF Product 1842357
+                slug: copy-of-product-1842357
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -45958,8 +46110,8 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 1958682
-                slug: product-1958682
+                name: Product 1998682
+                slug: product-1998682
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -46092,8 +46244,8 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 1984387
-                slug: product-1984387
+                name: Product 2024387
+                slug: product-2024387
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -46217,8 +46369,8 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 2004119
-                slug: product-2004119
+                name: Product 2044119
+                slug: product-2044119
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -46350,8 +46502,8 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 2044768
-                slug: product-2044768
+                name: Product 2084768
+                slug: product-2084768
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -46475,8 +46627,8 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 2082527
-                slug: product-2082527
+                name: Product 2122527
+                slug: product-2122527
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -49251,8 +49403,8 @@ paths:
                   purchase_order_id: po_UkLWZg9DAJ
                   variant_id: variant_gbHJdmfrXB
                   product_id: prod_UkLWZg9DAJ
-                  variant_name: Product 2199018
-                  variant_sku: SKU-256
+                  variant_name: Product 2269018
+                  variant_sku: SKU-263
                   options_text: 'Size: S'
                   thumbnail_url:
                 supplier:
@@ -60598,8 +60750,8 @@ paths:
                   reserved_count: 0
                   incoming_count: 0
                   purchasable_count: 0
-                  variant_name: Product 2485410
-                  variant_sku: SKU-295
+                  variant_name: Product 2555410
+                  variant_sku: SKU-302
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   stock_location_name: Jong Schamberger
@@ -60618,8 +60770,8 @@ paths:
                   reserved_count: 0
                   incoming_count: 0
                   purchasable_count: 0
-                  variant_name: Product 2485410
-                  variant_sku: SKU-296
+                  variant_name: Product 2555410
+                  variant_sku: SKU-303
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   stock_location_name: Jong Schamberger
@@ -60638,8 +60790,8 @@ paths:
                   reserved_count: 2
                   incoming_count: 20
                   purchasable_count: 35
-                  variant_name: Product 2485410
-                  variant_sku: SKU-296
+                  variant_name: Product 2555410
+                  variant_sku: SKU-303
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   stock_location_name: Pilar Stokes
@@ -60832,8 +60984,8 @@ paths:
                 reserved_count: 0
                 incoming_count: 0
                 purchasable_count: 25
-                variant_name: Product 2519378
-                variant_sku: SKU-302
+                variant_name: Product 2589378
+                variant_sku: SKU-309
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 stock_location_name: Gilbert Marquardt
@@ -61751,8 +61903,8 @@ paths:
                   stock_location_id: sloc_UkLWZg9DAJ
                   stock_location_name: Mona Hegmann
                   variant_id: variant_gbHJdmfrXB
-                  variant_name: Product 2528513
-                  variant_sku: SKU-303
+                  variant_name: Product 2598513
+                  variant_sku: SKU-310
                   order_id:
                   fulfillment_id:
                   return_id:
@@ -61868,8 +62020,8 @@ paths:
                 stock_location_id: sloc_UkLWZg9DAJ
                 stock_location_name: Chrystal Sauer
                 variant_id: variant_gbHJdmfrXB
-                variant_name: Product 2542954
-                variant_sku: SKU-307
+                variant_name: Product 2612954
+                variant_sku: SKU-314
                 order_id:
                 fulfillment_id:
                 return_id:
@@ -62429,8 +62581,8 @@ paths:
                   stock_transfer_id: st_UkLWZg9DAJ
                   variant_id: variant_gbHJdmfrXB
                   product_id: prod_UkLWZg9DAJ
-                  variant_name: Product 2612176
-                  variant_sku: SKU-320
+                  variant_name: Product 2682176
+                  variant_sku: SKU-327
                   options_text: 'Size: S'
                   thumbnail_url:
                 source_location:
@@ -64684,7 +64836,7 @@ paths:
                 - id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
                   gift_card: false
-                  sku: SKU-350
+                  sku: SKU-354
                   barcode:
                   options_text: ''
                   track_inventory: true
@@ -64739,12 +64891,12 @@ paths:
                   available_stock: 0
                   reserved_quantity: 0
                   total_on_hand: 0
-                  product_name: Product 2776804
+                  product_name: Product 2816804
                   delivery_profile_id: fp_UkLWZg9DAJ
                 - id: variant_gbHJdmfrXB
                   product_id: prod_UkLWZg9DAJ
                   gift_card: false
-                  sku: SKU-351
+                  sku: SKU-355
                   barcode:
                   options_text: 'Size: S'
                   track_inventory: true
@@ -64811,7 +64963,7 @@ paths:
                   available_stock: 0
                   reserved_quantity: 0
                   total_on_hand: 0
-                  product_name: Product 2746804
+                  product_name: Product 2816804
                   delivery_profile_id: fp_UkLWZg9DAJ
                 meta:
                   page: 1
@@ -64972,7 +65124,7 @@ paths:
                 available_stock: 0
                 reserved_quantity: 0
                 total_on_hand: 0
-                product_name: Product 2751771
+                product_name: Product 2821771
                 delivery_profile_id: fp_UkLWZg9DAJ
               schema:
                 "$ref": "#/components/schemas/Variant"
@@ -64986,7 +65138,7 @@ paths:
                   message: SKU has already been taken
                   details:
                     sku:
-                    - value: SKU-352
+                    - value: SKU-359
                       code: taken
                       message: has already been taken
                       specific: false
@@ -65077,7 +65229,7 @@ paths:
                 id: variant_gbHJdmfrXB
                 product_id: prod_UkLWZg9DAJ
                 gift_card: false
-                sku: SKU-357
+                sku: SKU-361
                 barcode:
                 options_text: 'Size: S'
                 track_inventory: true
@@ -65144,7 +65296,7 @@ paths:
                 available_stock: 0
                 reserved_quantity: 0
                 total_on_hand: 0
-                product_name: Product 2774025
+                product_name: Product 2844025
                 delivery_profile_id: fp_UkLWZg9DAJ
               schema:
                 "$ref": "#/components/schemas/Variant"
@@ -65289,7 +65441,7 @@ paths:
                 available_stock: 0
                 reserved_quantity: 0
                 total_on_hand: 0
-                product_name: Product 2795672
+                product_name: Product 2865672
                 delivery_profile_id: fp_UkLWZg9DAJ
               schema:
                 "$ref": "#/components/schemas/Variant"
@@ -65587,7 +65739,7 @@ paths:
                 - id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
                   gift_card: false
-                  sku: SKU-364
+                  sku: SKU-368
                   barcode:
                   options_text: ''
                   track_inventory: true
@@ -65642,12 +65794,12 @@ paths:
                   available_stock: 0
                   reserved_quantity: 0
                   total_on_hand: 0
-                  product_name: Product 2843647
+                  product_name: Product 2883647
                   delivery_profile_id: fp_UkLWZg9DAJ
                 - id: variant_gbHJdmfrXB
                   product_id: prod_UkLWZg9DAJ
                   gift_card: false
-                  sku: SKU-365
+                  sku: SKU-369
                   barcode:
                   options_text: 'Size: S'
                   track_inventory: true
@@ -65714,7 +65866,7 @@ paths:
                   available_stock: 0
                   reserved_quantity: 0
                   total_on_hand: 0
-                  product_name: Product 2813647
+                  product_name: Product 2883647
                   delivery_profile_id: fp_UkLWZg9DAJ
                 meta:
                   page: 1
@@ -67199,6 +67351,18 @@ paths:
                   credential: false
                   deprecated: false
                   replaced_by:
+                - name: digital_link.restored
+                  group: digital_link
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
+                - name: digital_link.revoked
+                  group: digital_link
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
                 - name: digital_link.updated
                   group: digital_link
                   credential_permission:
@@ -67638,6 +67802,12 @@ paths:
                   deprecated: false
                   replaced_by:
                 - name: order.placed
+                  group: order
+                  credential_permission:
+                  credential: false
+                  deprecated: false
+                  replaced_by:
+                - name: order.refunded
                   group: order
                   credential_permission:
                   credential: false
@@ -68683,12 +68853,12 @@ paths:
                   replaced_by:
                 meta:
                   page: 1
-                  limit: 295
-                  count: 295
+                  limit: 299
+                  count: 299
                   pages: 1
                   from: 1
-                  to: 295
-                  in: 295
+                  to: 299
+                  in: 299
                   previous:
                   next:
               schema:
@@ -74756,6 +74926,11 @@ components:
           type: boolean
         access_limit_exceeded:
           type: boolean
+        revoked:
+          type: boolean
+        revoked_at:
+          type: string
+          nullable: true
         created_at:
           type: string
         updated_at:
@@ -74770,6 +74945,8 @@ components:
       - authorizable
       - expired
       - access_limit_exceeded
+      - revoked
+      - revoked_at
       - created_at
       - updated_at
       x-typelizer: true

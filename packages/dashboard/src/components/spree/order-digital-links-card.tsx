@@ -7,6 +7,10 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
   StatusBadge,
   Table,
   TableBody,
@@ -16,9 +20,20 @@ import {
   TableRow,
   useConfirm,
 } from '@spree/dashboard-ui'
-import { MailIcon, RotateCcwIcon } from '@spree/dashboard-ui/icons'
+import {
+  BanIcon,
+  EllipsisVerticalIcon,
+  MailIcon,
+  RotateCcwIcon,
+  UndoIcon,
+} from '@spree/dashboard-ui/icons'
 import { useTranslation } from 'react-i18next'
-import { useResendDigitalLinks, useResetDigitalLink } from '../../hooks/use-digital-assets'
+import {
+  useResendDigitalLinks,
+  useResetDigitalLink,
+  useRestoreDigitalLink,
+  useRevokeDigitalLink,
+} from '../../hooks/use-digital-assets'
 
 interface LinkRow {
   link: DigitalLink
@@ -30,6 +45,8 @@ export function OrderDigitalLinksCard({ order }: { order: Order }) {
   const { timezone } = useStore()
   const confirm = useConfirm()
   const resetLink = useResetDigitalLink(order.id)
+  const revokeLink = useRevokeDigitalLink(order.id)
+  const restoreLink = useRestoreDigitalLink(order.id)
   const resendEmail = useResendDigitalLinks(order.id)
 
   const rows: LinkRow[] = (order.items ?? []).flatMap((item) =>
@@ -46,9 +63,30 @@ export function OrderDigitalLinksCard({ order }: { order: Order }) {
     if (confirmed) await resetLink.mutateAsync(row.link.id)
   }
 
-  // `authorizable` already folds both refusal reasons; the specific one is
+  async function handleRevoke(row: LinkRow) {
+    const confirmed = await confirm({
+      title: t('admin.digital_links.revoke_title'),
+      message: t('admin.digital_links.revoke_description', { name: row.link.filename }),
+      variant: 'destructive',
+      confirmLabel: t('admin.digital_links.revoke'),
+    })
+    if (confirmed) await revokeLink.mutateAsync(row.link.id)
+  }
+
+  async function handleRestore(row: LinkRow) {
+    const confirmed = await confirm({
+      title: t('admin.digital_links.restore_title'),
+      message: t('admin.digital_links.restore_description', { name: row.link.filename }),
+      confirmLabel: t('admin.digital_links.restore'),
+    })
+    if (confirmed) await restoreLink.mutateAsync(row.link.id)
+  }
+
+  // `authorizable` already folds every refusal reason; the specific one is
   // what the merchant needs to see, so it is named rather than inferred.
-  function statusFor(link: DigitalLink): 'expired' | 'used_up' | 'available' {
+  // Revoked comes first: restoring is the only way back from it.
+  function statusFor(link: DigitalLink): 'revoked' | 'expired' | 'used_up' | 'available' {
+    if (link.revoked) return 'revoked'
     if (link.expired) return 'expired'
     if (link.access_limit_exceeded) return 'used_up'
     return 'available'
@@ -102,16 +140,31 @@ export function OrderDigitalLinksCard({ order }: { order: Order }) {
                     />
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      disabled={resetLink.isPending}
-                      onClick={() => handleReset(row)}
-                    >
-                      <RotateCcwIcon className="mr-2 size-4" />
-                      {t('admin.digital_links.reset')}
-                    </Button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon-xs">
+                          <EllipsisVerticalIcon className="size-4" />
+                          <span className="sr-only">{t('admin.actions.actions_menu')}</span>
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => handleReset(row)}>
+                          <RotateCcwIcon className="size-4" />
+                          {t('admin.digital_links.reset')}
+                        </DropdownMenuItem>
+                        {row.link.revoked ? (
+                          <DropdownMenuItem onClick={() => handleRestore(row)}>
+                            <UndoIcon className="size-4" />
+                            {t('admin.digital_links.restore')}
+                          </DropdownMenuItem>
+                        ) : (
+                          <DropdownMenuItem variant="destructive" onClick={() => handleRevoke(row)}>
+                            <BanIcon className="size-4" />
+                            {t('admin.digital_links.revoke')}
+                          </DropdownMenuItem>
+                        )}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </TableCell>
                 </TableRow>
               ))}
