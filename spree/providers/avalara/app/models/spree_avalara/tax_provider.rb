@@ -30,6 +30,14 @@ module SpreeAvalara
       'Avalara AvaTax'
     end
 
+    # Selectable only while the store's Avalara integration is connected and
+    # active; until then the admin offers to connect it instead.
+    #
+    # @see Spree::TaxProvider::Base.available_for_store?
+    def self.available_for_store?(store)
+      Integration.active_for(store).present?
+    end
+
     # A location orders ship from without a full address reaches Avalara as an
     # incomplete ship-from, and the shopper is told "The address value was
     # incomplete", which only the merchant can fix.

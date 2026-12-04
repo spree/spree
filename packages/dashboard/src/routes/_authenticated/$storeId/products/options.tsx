@@ -849,13 +849,13 @@ function OptionValueImageField({
             showCloseButton={true}
             // Full-viewport popup with no chrome so the bare image floats
             // on the backdrop and the surrounding area is dismissable.
-            className="fixed inset-0 left-0 top-0 flex h-screen w-screen max-w-none translate-x-0 translate-y-0 items-center justify-center border-0 p-4 shadow-none sm:max-w-none"
-            style={{ maxHeight: '100vh' }}
+            className="fixed inset-0 left-0 top-0 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 items-center justify-center border-0 p-4 shadow-none sm:max-w-none"
+            style={{ maxHeight: '100dvh' }}
           >
             <img
               src={preview}
               alt=""
-              className="block max-h-[90vh] max-w-[90vw] rounded-lg object-contain"
+              className="block max-h-[90dvh] max-w-[90vw] rounded-lg object-contain"
             />
           </DialogContent>
         </Dialog>

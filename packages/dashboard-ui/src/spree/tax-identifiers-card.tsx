@@ -15,6 +15,7 @@ import {
   Empty,
   EmptyHeader,
   EmptyMedia,
+  EmptySkeleton,
   EmptyTitle,
   Field,
   FieldDescription,
@@ -160,7 +161,7 @@ export function TaxIdentifiersCard({
         <Card>
           <CardContent>
             {isLoading ? (
-              <p className="text-muted-foreground text-base">{t('admin.common.loading')}</p>
+              <EmptySkeleton className="p-4" label={t('admin.common.loading')} />
             ) : (
               <Empty className="p-4">
                 <EmptyHeader>
