@@ -6,7 +6,7 @@ Releases before 5.6.0 are on the [GitHub releases page](https://github.com/spree
 
 ## 6.0.8 (2026-12-04)
 
-A security release. It moves image processing to `image_processing` 2.2, closing two critical remote code execution advisories in the 1.x line that every Spree 6.0 app inherits. Run `bundle update spree` and `bundle audit` passes again.
+A security release. It moves image processing to `image_processing` 2.2, closing two critical remote code execution advisories in the 1.x line that every Spree 6.0 app inherits. Run `bundle update spree` and `bundle audit` passes again. New `create-spree-app` projects also type check again.
 
 ```bash
 npx spree upgrade
@@ -22,6 +22,7 @@ npx spree upgrade
   - An app that sets `config.active_storage.variant_processor = :mini_magick` must add `mini_magick` to its own Gemfile.
 
   [#15431](https://github.com/spree/spree/pull/15431)
+- New projects created with `create-spree-app` type check again: the dashboard handles DOMPurify 3.5.1, which `tsc` rejected before. [#15417](https://github.com/spree/spree/pull/15417)
 
 ---
 
