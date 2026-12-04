@@ -1399,6 +1399,9 @@ en:
         store_credits:
           description: Customer store credit balances
           label: Store credits
+        subscriptions:
+          description: Customer subscriptions, their items and billing cycles
+          label: Subscriptions
         webhooks:
           description: Webhook endpoints and deliveries
           label: Webhooks

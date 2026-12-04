@@ -5045,6 +5045,7 @@
         "staff": "Thành viên nhóm, lời mời, vai trò và quyền của họ",
         "stock": "Mức tồn kho, địa điểm, sự di chuyển và chuyển giao",
         "store_credits": "Số dư tín dụng của cửa hàng khách hàng",
+        "subscriptions": "Gói đăng ký của khách hàng, các mặt hàng và chu kỳ thanh toán",
         "webhooks": "Điểm cuối và phân phối Webhook",
         "oauth_applications": "Khách hàng OAuth đã đăng ký với cửa hàng này"
       },
@@ -5098,6 +5099,7 @@
         "staff": "Nhân viên & vai trò",
         "stock": "Kho",
         "store_credits": "Lưu trữ tín dụng",
+        "subscriptions": "Gói đăng ký",
         "webhooks": "Webhook",
         "oauth_applications": "Ứng dụng OAuth"
       }

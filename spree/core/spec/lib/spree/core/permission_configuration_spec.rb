@@ -228,6 +228,12 @@ RSpec.describe Spree::PermissionConfiguration do
       expect(configuration.scope_for_resource(Spree::OptionType).name).to eq(:products)
     end
 
+    it 'puts subscriptions under their own key and plans under products' do
+      expect(configuration.scope_for_resource(Spree::SubscriptionCycle).name).to eq(:subscriptions)
+      expect(configuration.scope(:subscriptions).keys).to eq(%w[read_subscriptions write_subscriptions])
+      expect(configuration.scope_for_resource(Spree::SubscriptionPlan).name).to eq(:products)
+    end
+
     it 'matches by ancestry so subclasses resolve to the base subject' do
       expect(configuration.scope_for_resource(Spree::Gateway).name).to eq(:settings)
     end
