@@ -4888,6 +4888,7 @@
         "resource_types": {
           "category": "الفئات",
           "collection": "المجموعات",
+          "custom_field_definition": "الحقول المخصصة",
           "option_type": "أنواع الخيارات",
           "product": "المنتجات"
         },

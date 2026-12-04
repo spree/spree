@@ -32,6 +32,7 @@ import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod/v4'
 import { DefinitionFormFields } from '../../../../components/spree/custom-fields/definition-form'
+import { ManageTranslationsButton } from '../../../../components/spree/translations/manage-translations-button'
 import {
   CUSTOM_FIELD_DEFINITION_DEFAULTS,
   type CustomFieldDefinitionFormValues,
@@ -248,13 +249,18 @@ function EditSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent>
         <SheetHeader>
-          <SheetTitle>
-            {definition?.label ??
-              t('admin.pages.settings.custom_field_definitions.edit_sheet_title')}
-          </SheetTitle>
-          <SheetDescription>
-            {t('admin.custom_field_definitions.edit_description')}
-          </SheetDescription>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <SheetTitle>
+                {definition?.label ??
+                  t('admin.pages.settings.custom_field_definitions.edit_sheet_title')}
+              </SheetTitle>
+              <SheetDescription>
+                {t('admin.custom_field_definitions.edit_description')}
+              </SheetDescription>
+            </div>
+            <ManageTranslationsButton resourceType="custom_field_definition" resourceId={id} />
+          </div>
         </SheetHeader>
         {isLoading ? (
           <div className="p-4 text-base text-muted-foreground">{t('admin.common.loading')}</div>

@@ -166,7 +166,7 @@ module Spree
                  select { |_id, definition_id, updated_at| kept[definition_id].nil? || updated_at > kept[definition_id] }
         return if moving.empty?
 
-        cart.custom_fields.unscope(:includes).where(custom_field_definition_id: moving.map(&:second)).delete_all
+        cart.custom_fields.where(custom_field_definition_id: moving.map(&:second)).delete_all_with_translations
         Spree::CustomField.where(id: moving.map(&:first)).update_all(resource_id: cart.id)
         cart.reset_custom_fields
       end

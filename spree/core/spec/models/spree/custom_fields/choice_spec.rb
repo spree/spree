@@ -48,7 +48,8 @@ describe Spree::CustomFields::Choice, type: :model do
     end
 
     it 'keeps a value that is itself a choice whole, even when it holds a comma' do
-      definition.update!(validations: definition.validations.merge('choices' => definition.choices + [{ 'value' => 'a,c', 'label' => 'A and C' }]))
+      rules = definition.validation_rules
+      definition.update!(validations: rules.merge('choices' => rules['choices'] + [{ 'value' => 'a,c', 'label' => 'A and C' }]))
 
       expect(product.set_custom_field(definition, 'a,c').serialize_value).to eq(['a,c'])
     end

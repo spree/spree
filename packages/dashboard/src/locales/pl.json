@@ -4908,6 +4908,7 @@
         "resource_types": {
           "category": "Kategorie",
           "collection": "Kolekcje",
+          "custom_field_definition": "Pola niestandardowe",
           "option_type": "Typy opcji",
           "product": "Produkty"
         },

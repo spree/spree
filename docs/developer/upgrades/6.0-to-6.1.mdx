@@ -33,6 +33,7 @@ description: Guide to upgrading a Spree 6.0 application to Spree 6.1
 | `spree:collections:backfill_publications` | Publishes every collection that has no publication on every active channel of its store, so collections stay visible once the Store API filters on publications. |
 | `spree:categories:backfill_publications` | Does the same for categories. |
 | `spree:collections:backfill_membership_sources` | Records where each existing collection membership came from: rule-matched on automatic collections, hand-picked on the others. |
+| `spree:custom_fields:move_choices_to_records` | Stores each choice of a choice custom field as a record of its own, so its label can be translated. Only databases built from a development version of 6.1 hold choices to move; nothing changes for a store upgrading from 6.0. It stops at a choice whose value or label is longer than 255 characters and names it: shorten it and run the step again. A field stores the choice's value, so when you shorten a value, change it in the values already stored too, or they no longer match a choice. Shortening a label needs nothing more. |
 | `spree:install:recurring_jobs` | Adds the scheduled jobs Spree needs to `config/recurring.yml`, where the file lacks them. See [Scheduled jobs](#scheduled-jobs). |
 
 ## Scheduled jobs

@@ -13,6 +13,11 @@ export interface TranslatableField {
   key: string
   type: TranslatableFieldType
   source: string | null
+  /**
+   * What to call the row, where the record names it: a custom field's value
+   * carries its field's label. Absent for fields named by their key.
+   */
+  label?: string
 }
 
 /**
@@ -33,9 +38,10 @@ export interface ResourceTranslations {
   fields: TranslatableField[]
   translations: Record<string, LocaleTranslations>
   /**
-   * Translatable child records nested under the parent (e.g. an option type
-   * carries its option values), so an editor fetches both in one read. Writes
-   * stay flat via the batch endpoint.
+   * Records translated with the parent, so an editor fetches them in one
+   * read: an option type's values, a custom field definition's choices, and
+   * the text custom fields shoppers see on the record. Writes stay flat via
+   * the batch endpoint.
    */
   children?: ResourceTranslationsNode[]
 }

@@ -827,6 +827,21 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
         )
       end
 
+      # The storefront sends the shopper's language with every request.
+      it 'stores what a shopper writes as the default-language value, whatever their language' do
+        configure_supported_locales(store, %w[en fr])
+        request.headers['x-spree-locale'] = 'fr'
+
+        patch :update, params: { id: order.prefixed_id, custom_fields: [{ key: 'checkout.gift_message', value: 'Joyeux anniversaire' }],
+                                 expand: 'custom_fields' }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response['custom_fields'].sole).to include('value' => 'Joyeux anniversaire')
+        written = order.custom_fields.reload.sole
+        expect(written[:value]).to eq('Joyeux anniversaire')
+        expect(written.translations).to be_empty
+      end
+
       it 'removes a field sent blank' do
         order.set_custom_field(gift_message, 'Happy birthday')
 

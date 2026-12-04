@@ -992,6 +992,7 @@
         "resource_types": {
           "category": "Categorías",
           "collection": "Colecciones",
+          "custom_field_definition": "Campos personalizados",
           "option_type": "Tipos de opción",
           "product": "Productos"
         },

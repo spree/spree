@@ -4854,6 +4854,7 @@
         "resource_types": {
           "category": "Catégories",
           "collection": "Collections",
+          "custom_field_definition": "Champs personnalisés",
           "option_type": "Types d'options",
           "product": "Produits"
         },

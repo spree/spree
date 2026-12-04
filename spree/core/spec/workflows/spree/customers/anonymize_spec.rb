@@ -127,6 +127,14 @@ RSpec.describe Spree::Customers::Anonymize do
       expect(line_item.reload.custom_fields).to be_empty
     end
 
+    it 'erases a translation staff wrote of it too' do
+      store.default_market.update!(supported_locales: 'en,de')
+      definition = create(:custom_field_definition, :for_order, store: store, key: 'gift_message')
+      order.set_custom_field(definition, 'For Sam').upsert_translations('de' => { 'value' => 'Für Sam' })
+
+      expect { result }.to change(Spree::CustomField::Translation, :count).from(1).to(0)
+    end
+
     it 'keeps the financial record intact' do
       original_total = order.total
       original_item_total = order.item_total

@@ -143,6 +143,8 @@ Each object's fields, and the fields of the objects nested in it. Format an amou
 
 Print `display_value` rather than `value`: it shows a choice field's labels instead of its stored values, a boolean as Yes or No, and rich text without its markup. Dates stay ISO 8601, so format them with the `date` filter, as the default templates do (`spree/shared/custom_fields`).
 
+`label`, `display_value` and a text field's `value` are in the email's language where the field has a [translation](/developer/core-concepts/metafields#translations), and in the store's default language where it has none.
+
 ```liquid
 {% for field in order.custom_fields %}
   {{ field.label }}: {{ field.display_value }}

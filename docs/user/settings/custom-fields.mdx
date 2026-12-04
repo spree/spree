@@ -153,11 +153,28 @@ When the field's validation has **Required** on:
 
 <Note>Your storefront has to show the field for shoppers to fill it in. A storefront built on Spree reads the list of fields from the Store API, so new fields appear without code changes once it supports them.</Note>
 
+## How to Translate a Custom Field
+
+If your store sells in more than one language, shoppers can read a custom field in their own. You translate two things, in two places:
+
+- **The field's label, and each choice of a choice field.** Go to **Settings → Custom Fields**, click the field and choose **Manage translations**. The editor lists the label first and each choice under it. Pick the language, fill in the translations and click **Save translations**. Custom fields are also listed on **Products → Translations**: choose **Custom fields** from the dropdown above **Records**.
+- **What a record says.** Short text, long text and rich text fields that shoppers can see are translated with the record they are on. Open a product, category, collection or option type, click **Manage translations**, and the fields appear as rows under the record's own, each named by its label.
+
+Numbers, dates, true or false fields and JSON are the same in every language, so they are not offered. For a choice field you translate the choices once, on the field, and every record that uses them follows.
+
+Where a translation is missing, shoppers see your original wording. Emails about an order print the fields in the order's language.
+
+<Note>The dashboard always shows your original wording. Translations appear on the storefront, to shoppers in a market that offers the language. Staff-only fields are not offered for translation, since shoppers never see them.</Note>
+
+<Note>Search, sorting and filters on a custom field use your original wording in every language.</Note>
+
 ## How to Edit a Custom Field
 
 Open the row menu and choose **Edit**. You can change the **Label**, the **Key** and the storefront switches at any time.
 
 **Applies to** and **Type** are fixed once the field is created. You can change the validation rules at any time.
+
+Relabelling a choice keeps its translations. Changing a choice's **Value** replaces the choice, so its translations have to be entered again.
 
 ## How to Delete a Custom Field
 
@@ -170,3 +187,4 @@ Open the row menu and choose **Delete**.
 - [<u>Product Types</u>](/user/settings/product-types) - Making a field appear on a product automatically
 - [<u>Custom Product Fields</u>](/user/products/custom-product-fields) - Using custom fields on products specifically
 - [<u>Import & Export</u>](/user/products/import-and-export) - Setting values in bulk
+- [<u>Translations</u>](/user/translations/translations) - The translation editor and how coverage is counted
