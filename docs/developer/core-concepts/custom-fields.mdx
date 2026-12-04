@@ -235,8 +235,9 @@ Each value arrives with its own label and type, so you can render a spec table s
 The same `expand` works on every Store API record that can carry custom fields:
 
 - **Catalog:** products, variants, option types and values, media, categories, collections and [sellers](/developer/core-concepts/sellers)
-- **Checkout:** carts, line items, delivery methods, payment methods, fulfillments and payments
-- **A customer's own records:** their account, addresses, orders, saved cards and payment sources, gift cards, store credits, returns, claims, companies and newsletter subscription
+- **Checkout:** carts, line items, delivery methods, payment methods and fulfillments
+- **A customer's own records:** their account, orders, gift cards, store credits, returns, exchanges, claims and companies
+- **The store itself**
 
 On a marketplace, for example, merchants can manage seller merchandising from the dashboard — a `merchandising.navigation_position` number that picks featured sellers and orders them:
 
@@ -567,19 +568,23 @@ In the dashboard, fields with these flags become available in the product table'
 
 ## What can carry custom fields
 
-Most things you'd want to annotate: products, variants, orders, line items, customers, categories, payments, fulfillments, gift cards and store credits, among others. **Settings → Custom Fields** lists every type your installation supports; types no dashboard screen edits appear under **Through the API only**, for integrations to fill in.
+Most things a merchant would want to annotate: products, variants, option types and their values, categories, collections, media, orders, line items, fulfillments, returns, exchanges, claims, customers, companies, sellers, suppliers, purchase orders, stock transfers, promotions, gift cards, store credits, payment methods, delivery methods, tax rates, product types and the store itself. **Settings → Custom Fields** lists every type your installation supports.
+
+Every type on that list can be written through the Admin API, edited in the dashboard and read back with `expand=custom_fields`. Records that a payment provider or another integration writes, such as payments and refunds, are not on it: keep that data in [metadata](/developer/customization/metadata).
 
 Merchants fill values in from the record's own screen in the dashboard:
 
 | Where | Records | How values save |
 |---|---|---|
 | Detail page | Products, categories, collections, promotions, store settings | With the page's Save button |
-| Detail page | Orders, customers, companies, sellers, stock transfers, purchase orders | With the card's own Edit and Save |
+| Detail page | Orders, customers, companies, sellers, suppliers, stock transfers, purchase orders | With the card's own Edit and Save |
 | Edit sheet | Option types, product types, tax rates, payment methods, delivery methods, gift cards, media | With the sheet's Save button |
 | Product page sheet | Variants, product media | With the sheet's Done (Cancel discards) |
 | Detail sheet | Store credits | With the card's own Edit and Save |
+| **Custom fields** in the record's menu | An order's fulfillments, returns, exchanges and claims; an option type's values | With the card's own Edit and Save |
+| Line item dialog | An order's line items | With the dialog's Save button |
 
-Sheets show the card only once the store defines a field for that type, so a store that uses none sees no empty sections. Staff who can view a record but not edit it don't see its custom fields: reading them needs edit access.
+Sheets and menus show custom fields only once the store defines a field for that type, so a store that uses none sees no empty sections. Staff who can view a record but not edit it don't see its custom fields: reading them needs edit access.
 
 Each record type in the table above has the same nested endpoint. The Admin SDK reaches any of them through one accessor, named by the record's type:
 
@@ -596,6 +601,25 @@ spree api get /stock_transfers/st_xxx/custom_fields
 ```
 
 </CodeGroup>
+
+### Registering a type of your own
+
+A model of your application takes custom fields once it includes the concern and is registered. Its type then appears in **Settings → Custom Fields** under **Through the API only**, because no dashboard screen edits it until you add one:
+
+```ruby server/app/models/my_app/showroom.rb
+class MyApp::Showroom < Spree.base_class
+  include Spree::SingleStoreResource
+  include Spree::HasCustomFields
+end
+```
+
+```ruby server/config/initializers/spree.rb
+Rails.application.config.after_initialize do
+  Rails.application.config.spree.custom_fields.enabled_resources << MyApp::Showroom
+end
+```
+
+To let the Admin API write its fields, mount the nested `custom_fields` resource on its routes with the `custom_fieldable` concern, as Spree's own routes do.
 
 ## Definitions belong to a store
 

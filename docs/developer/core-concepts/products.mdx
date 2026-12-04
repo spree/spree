@@ -1074,7 +1074,7 @@ curl -X POST 'https://api.mystore.com/api/v3/admin/collections/coll_abc123/exclu
 
 ### Brand
 
-Spree has no brand model. A product's brand is a product [custom field](/developer/core-concepts/metafields) with the key `brand`: a **Short text** field, **Visible on storefront**, created under **Settings → Custom fields**. The dashboard's default namespace is `custom`, so its full key is `custom.brand`.
+Spree has no brand model. A product's brand is a product [custom field](/developer/core-concepts/custom-fields) with the key `brand`: a **Short text** field, **Visible on storefront**, created under **Settings → Custom fields**. The dashboard's default namespace is `custom`, so its full key is `custom.brand`.
 
 The [Google Merchant Center feed](/user/products/custom-product-fields#custom-fields-in-the-google-merchant-center-feed) sends it as `g:brand`. The Store API returns it with the product's other storefront-visible custom fields when you ask for `custom_fields`. Each field's `key` is `namespace.key`:
 
@@ -1099,7 +1099,7 @@ curl 'https://api.mystore.com/api/v3/store/products/spree-tote?expand=custom_fie
 ]
 ```
 
-To filter products by brand, turn on **Searchable** for the field. Then `q[cf_custom_brand_eq]=Acme` matches the exact value, and `q[cf_custom_brand_i_cont]=acme` ignores case (database search provider only). From the SDK: `client.products.list({ q: { cf_custom_brand_eq: 'Acme' } })`. A filter on a field that is hidden from the storefront, or neither searchable nor sortable, is ignored. See [Searching, sorting and filtering](/developer/core-concepts/metafields#searching-sorting-and-filtering).
+To filter products by brand, turn on **Searchable** for the field. Then `q[cf_custom_brand_eq]=Acme` matches the exact value, and `q[cf_custom_brand_i_cont]=acme` ignores case (database search provider only). From the SDK: `client.products.list({ q: { cf_custom_brand_eq: 'Acme' } })`. A filter on a field that is hidden from the storefront, or neither searchable nor sortable, is ignored. See [Searching, sorting and filtering](/developer/core-concepts/custom-fields#searching-sorting-and-filtering).
 
 For a brand page, turn on **Use in collection rules** for the field and create a collection with a `custom_field` rule that names the field's definition (its `cfdef_` id). Products join it as their brand is set:
 
