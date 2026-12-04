@@ -29,6 +29,18 @@ describe Spree::DigitalAssetMailer, type: :mailer do
     expect(body).to match(%r{https?://[^"\s]+/api/v3/store/digital_links/#{digital_link.token}})
   end
 
+  it 'leaves out links whose access was revoked, and is not sent when none is left' do
+    kept = create(:digital_link, digital_asset: digital_asset, line_item: line_item)
+    digital_link.revoke!
+
+    body = email_body(described_class.files_ready_email(order))
+    expect(body).to include(kept.token)
+    expect(body).not_to include(digital_link.token)
+
+    kept.revoke!
+    expect(described_class.files_ready_email(order).to).to be_nil
+  end
+
   it 'is not sent when the order has no downloads' do
     plain_order = create(:order_with_line_items, store: store, email: 'plain@example.com')
 

@@ -590,6 +590,7 @@ module Spree
           Spree::OrderCommissionSubscriber,
           Spree::GiftCardIssuanceSubscriber,
           Spree::OrderStatusSubscriber,
+          Spree::DigitalAccessSubscriber,
           Spree::PaymentSplitSubscriber,
           Spree::SellerTransferSubscriber,
           Spree::SellerTransferReversalSubscriber,

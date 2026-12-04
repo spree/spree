@@ -150,6 +150,25 @@ module Spree
       end
     end
 
+    describe 'digital links' do
+      let(:line_item) { order.line_items.first }
+      let!(:link) { create(:digital_link, line_item: line_item, digital_asset: create(:digital_asset, variant: line_item.variant)) }
+
+      it 'revokes them, whether or not the money goes back' do
+        expect(result).to be_success
+        expect(link.reload).to be_revoked
+        expect(link).not_to be_authorizable
+      end
+
+      it 'reports a failure to revoke and still finishes the cancel' do
+        allow_any_instance_of(Spree::DigitalLink).to receive(:revoke!).and_raise(StandardError, 'boom')
+        expect(Rails.error).to receive(:report).with(kind_of(StandardError), hash_including(source: 'spree.orders.cancel'))
+
+        expect(result).to be_success
+        expect(order.reload).to be_canceled
+      end
+    end
+
     describe 'tax lifecycle' do
       it 'reverses the filed tax document so the sale leaves the liability' do
         provider = instance_double(Spree::TaxProvider::Internal, void: nil, estimate: nil)

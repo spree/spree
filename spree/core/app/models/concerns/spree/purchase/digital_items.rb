@@ -36,14 +36,13 @@ module Spree
         line_items.joins(:variant).with_digital_assets.distinct
       end
 
-      # One query rather than one per line item — this is read for every
-      # digital order's email. `reorder(nil)` drops the line-item default order:
-      # PostgreSQL rejects SELECT DISTINCT ordered by a column that is not in
-      # the select list, and ordering a subquery buys nothing anyway.
+      # Through the line items, not the variants' assets, so a link still
+      # counts once its product was deleted: it can be downloaded, emailed and
+      # revoked all the same. `reorder(nil)`: ordering a subquery buys nothing.
       #
       # @return [ActiveRecord::Relation<Spree::DigitalLink>]
       def digital_links
-        Spree::DigitalLink.where(line_item_id: digital_line_items.reorder(nil).select(:id))
+        Spree::DigitalLink.where(line_item_id: line_items.reorder(nil).select(:id))
       end
 
       # Whether the customer must choose a delivery option in checkout —
