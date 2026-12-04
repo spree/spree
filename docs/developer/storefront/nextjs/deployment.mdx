@@ -80,6 +80,25 @@ SENTRY_AUTH_TOKEN=... docker build \
   -t spree-storefront .
 ```
 
+### Images on a different host
+
+[`SPREE_IMAGES_URL`](/developer/storefront/nextjs/environment-variables#image-host) is read while the image is built, so passing it to `docker run` has no effect. The Dockerfile takes only `SPREE_API_URL` and `SPREE_PUBLISHABLE_KEY` as build arguments — if your store needs `SPREE_IMAGES_URL`, declare it next to them in the `builder` stage:
+
+```dockerfile
+ARG SPREE_IMAGES_URL=""
+ENV SPREE_IMAGES_URL=$SPREE_IMAGES_URL
+```
+
+Then pass it with the others:
+
+```bash
+docker build \
+  --build-arg SPREE_API_URL=https://your-spree.example.com \
+  --build-arg SPREE_PUBLISHABLE_KEY=your_publishable_key \
+  --build-arg SPREE_IMAGES_URL=https://cdn.your-spree.example.com \
+  -t spree-storefront .
+```
+
 ### Building against a local Spree backend
 
 On Docker Desktop (macOS/Windows), reach the host's Spree via `host.docker.internal`:
@@ -158,6 +177,7 @@ Before going to production, verify:
 
 - **API URL** points to your production Spree instance (not `localhost`)
 - **HTTPS** is enabled on both the storefront and the Spree API
+- **Images** load — if `/_next/image` rejects them with `"url" parameter is not allowed`, the storefront doesn't allow the host in Spree's image URLs; see [Image host](/developer/storefront/nextjs/environment-variables#image-host)
 - **CORS** is configured on your Spree API to allow requests from your storefront domain
 - **Sentry** is configured for error monitoring (`SENTRY_DSN`)
 - **GTM/GA4** is set up for analytics (`GTM_ID`)
