@@ -156,7 +156,7 @@ Custom fields belong to the merchant. Before 6.1 Spree used two of its own, unde
 
 Only Spree writes `gateway_processing_errors`: the Store API drops that key from the metadata a shopper sends with a payment.
 
-Spree 6.0 stored a shopper's payment metadata as it was sent. A payment made before the upgrade that already holds this key is read as a gateway refusal. No payment should hold the key before the upgrade step runs, so check first and remove what you find:
+Spree 6.0 stored a shopper's payment metadata as it was sent. A payment made before the upgrade that already holds this key is read as a gateway refusal. Nothing in 6.0 writes the key, so run this check on 6.0, before you deploy 6.1, and remove what it finds. Once 6.1 is running, the key also holds real refusals:
 
 ```ruby
 Spree::Payment.find_each.select { |payment| payment.metadata&.key?('gateway_processing_errors') }
