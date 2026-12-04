@@ -64,11 +64,20 @@ module Spree
       order = order_change&.order
       return if order.nil? || order_change.balance_delta.to_d.zero?
 
-      Spree::Invoice.standing_for(order).select(&:generated?).each do |document|
+      standing = Spree::Invoice.standing_for(order)
+      standing.select(&:generated?).each do |document|
+        # Issued for this very change, when its event is heard twice.
+        next if document.metadata&.dig('order_change_id') == order_change.prefixed_id
         next unless issue(order, kind: 'credit_note', original_invoice: document, order_change: order_change)
 
         issue(order, kind: document.kind, order_change: order_change, invoice_request: document.invoice_request)
       end
+      return if standing.any?
+
+      # A document that charged nothing has nothing to credit, so an order
+      # that now has a total is only issued its document again.
+      free = order.invoices.sale_documents.order(:issued_on, :id).last
+      issue(order, kind: free.kind, order_change: order_change) if free&.generated? && free.total.zero?
     end
 
     # Only for orders Spree issued the sale document of.

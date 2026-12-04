@@ -118,6 +118,44 @@ RSpec.describe Spree::Invoices::Generate do
     expect(request.reload.invoice).to eq(reissued)
   end
 
+  it 'names the company the buyer gave on an invoice issued again by hand' do
+    request = create(:invoice_request, order: order, company_name: 'Nordwind Handel GmbH')
+    generate
+    generate(kind: 'credit_note')
+    expect(Spree::Invoices::BuildDocument).to receive(:new).with(hash_including(invoice_request: request)).and_call_original
+
+    reissued = generate(kind: 'invoice').value
+
+    expect(request.reload.invoice).to eq(reissued)
+  end
+
+  it 'issues a free order its document once' do
+    order.update_columns(total: 0)
+
+    expect(generate.value.total).to be_zero
+    expect(generate.error.to_s).to eq(I18n.t('spree.invoices.errors.already_issued'))
+  end
+
+  it 'issues a free order again once it has a total' do
+    total = order.total
+    order.update_columns(total: 0)
+    free = generate.value
+    order.update_columns(total: total)
+
+    expect(generate.value.total).to eq(total)
+    expect(Spree::Invoice.standing_for(order)).not_to include(free)
+  end
+
+  it "reads the store's logo before the transaction that numbers the document" do
+    outside = ApplicationRecord.connection.open_transactions
+    inside = nil
+    allow(Spree::Invoices::BuildDocument).to receive(:logo_for) { inside = ApplicationRecord.connection.open_transactions and nil }
+
+    generate
+
+    expect(inside).to eq(outside)
+  end
+
   it 'corrects a replaced receipt through the invoice that replaced it' do
     receipt = generate.value
     create(:invoice_request, order: order)

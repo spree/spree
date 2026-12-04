@@ -114,7 +114,9 @@ Spree generates a document for any placed order that a business entity invoices.
   </Tab>
 </Tabs>
 
-Without a `kind`, Spree issues an **invoice** when the buyer is a business (a company order, a tax number on the order, or an open invoice request). Any other buyer gets what the business entity's `consumer_document` says: a `receipt` (the default), an `invoice` for countries that require one for every sale, or `none`, in which case the call fails unless you pass a `kind`. Use `none` where consumers get no document, or get a fiscal receipt from another system. An order gets one invoice; generating an invoice for an order that has a receipt replaces the receipt. A credit note corrects the order's invoice, or its receipt when it has no invoice, for the `amount` you give, split across the original's VAT rates. Without an `amount` it gives back whatever the order's earlier credit notes have not, and an order's credit notes never add up to more than its total. A credit note is issued by the business entity that issued the original, to the buyer named on it, even if the market has since moved to another entity.
+Without a `kind`, Spree issues an **invoice** when the buyer is a business (a company order, a tax number on the order, or an open invoice request). Any other buyer gets what the business entity's `consumer_document` says: a `receipt` (the default), an `invoice` for countries that require one for every sale, or `none`, in which case the call fails unless you pass a `kind`. Use `none` where consumers get no document, or get a fiscal receipt from another system. An order gets one invoice; generating an invoice for an order that has a receipt replaces the receipt. A credit note corrects the order's invoice, or its receipt when it has no invoice, for the `amount` you give, split across the original's VAT rates. Without an `amount` it gives back whatever the order's earlier credit notes have not, and an order's credit notes never add up to more than its total. A credit note is issued by the business entity that issued the original, to the buyer named on it, even if the market has since moved to another entity. An invoice issued again after its predecessor was credited in full names the company from the buyer's invoice request, as the first one did.
+
+An order that charges nothing, after a 100% discount for example, gets one document with a total of zero. That document has nothing to credit, so once the order has a total it is simply issued a new document.
 
 The PDF shows what European VAT law asks an invoice to show: the number and dates, the seller's and the buyer's details and tax numbers, each line with its quantity, net price, VAT rate and amounts, a summary per VAT rate, and the reason when no VAT is charged, such as a reverse charge.
 
@@ -143,7 +145,7 @@ Turn on `auto_issue_invoices` on the store, and Spree issues:
 | An order is placed and paid | An invoice for a business buyer; for anyone else, the entity's consumer document, or nothing when it is `none` |
 | A buyer requests an invoice | The invoice, replacing the receipt |
 | A refund completes, to a payment or as store credit | A credit note for the refunded amount, when Spree generated the order's invoice or receipt. A refund that only pays back a total an order change already lowered adds none |
-| A confirmed order change moves the total | A credit note for the whole invoice or receipt, then a new one for the order as it now stands |
+| A confirmed order change moves the total | A credit note for the whole invoice or receipt, then a new one for the order as it now stands. A document with a total of zero gets no credit note, only the new document |
 
 The setting is off by default, so that you can enter your business entity's legal details first. Orders invoiced by a marketplace seller are never generated automatically.
 

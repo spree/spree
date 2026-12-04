@@ -58,7 +58,7 @@ RSpec.describe Spree::Invoices::BuildDocument do
     logo = double(attached?: true, blob: double(content_type: 'image/png'), download: png)
     allow_any_instance_of(Spree::Store).to receive(:logo).and_return(logo)
 
-    document = build
+    document = build(logo: described_class.logo_for(store))
 
     expect(document.logo).to eq(png)
     expect(Spree::Invoices::PdfRenderer.new(document).render).to start_with('%PDF-')

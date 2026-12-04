@@ -101,12 +101,19 @@ module Spree
     # an invoice nor credited in full. Normally one; none before the order is
     # invoiced or once it is wholly corrected.
     #
+    # A document that charged nothing has nothing to credit, so it stands
+    # while the order charges nothing and gives way once the order has a total.
+    #
     # @param order [Spree::Order]
     # @return [Array<Spree::Invoice>] oldest first
     def self.standing_for(order)
       documents = order.invoices.sale_documents.includes(:credit_notes).order(:issued_on, :id).to_a
       replaced = documents.map(&:original_invoice_id)
-      documents.reject { |document| replaced.include?(document.id) || !document.remaining_total.positive? }
+      documents.select do |document|
+        next false if replaced.include?(document.id)
+
+        document.total.zero? ? order.total.zero? : document.remaining_total.positive?
+      end
     end
 
     # What is left of the document once its credit notes are taken off. The

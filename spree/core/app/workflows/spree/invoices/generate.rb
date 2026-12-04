@@ -19,7 +19,8 @@ module Spree
       # @param order_change [Spree::OrderChange, nil] the confirmed change a
       #   credit note or reissued document answers
       # @param invoice_request [Spree::InvoiceRequest, nil] the company an
-      #   invoice names; the order's open request when nil
+      #   invoice names; when nil the order's open request, or the one its
+      #   earlier invoice answered
       # @param issued_by [Object, nil] the admin user who asked for it
       # @return [Spree::ServiceModule::Result] the invoice on success
       def perform(order:, kind: nil, original_invoice: nil, amount: nil, refund: nil, order_change: nil, invoice_request: nil,
@@ -31,6 +32,9 @@ module Spree
         @amount = amount.presence && (BigDecimal(amount.to_s, exception: false) || 0.to_d)
 
         step :ensure_issuable
+        # Read from storage before the locks below are taken, so a slow
+        # download holds up no other order's number.
+        @logo = Spree::Invoices::BuildDocument.logo_for(order.store)
 
         invoice = ApplicationRecord.transaction do
           # Two requests for one order wait here, so the second sees what the
@@ -54,8 +58,10 @@ module Spree
 
       attr_reader :issuer
 
+      # An invoice issued again after its predecessor was credited still
+      # names the company the buyer gave.
       def invoice_request
-        @invoice_request ||= order.invoice_requests.open.first
+        @invoice_request ||= order.invoice_requests.open.first || order.invoice_requests.with_status(:fulfilled).order(:id).last
       end
 
       def standing
@@ -153,7 +159,7 @@ module Spree
 
         # A reissued invoice answers the request its predecessor did, so the
         # documents that follow still name the company the buyer gave.
-        @invoice_request.fulfill!(result.value) if kind == 'invoice' && @invoice_request&.fulfilled?
+        invoice_request.fulfill!(result.value) if kind == 'invoice' && invoice_request&.fulfilled?
         result.value
       rescue Spree::Invoices::PdfRenderer::UnsupportedText => e
         refuse(:unsupported_characters, characters: e.message)
@@ -164,7 +170,8 @@ module Spree
         number = Spree::InvoiceSequence.next_number(business_entity: issuer, kind: kind, date: issued_on)
         document = Spree::Invoices::BuildDocument.new(
           order: order, issuer: issuer, kind: kind, number: number, issued_on: issued_on, original: @original,
-          amount: amount, invoice_request: kind == 'credit_note' ? @original.invoice_request : (invoice_request if kind == 'invoice')
+          amount: amount, invoice_request: kind == 'credit_note' ? @original.invoice_request : (invoice_request if kind == 'invoice'),
+          logo: @logo
         ).call
         # Stored now, not when the invoice commits: whoever hears
         # `invoice.created` must find the file there.

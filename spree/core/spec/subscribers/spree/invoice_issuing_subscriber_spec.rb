@@ -96,6 +96,18 @@ RSpec.describe Spree::InvoiceIssuingSubscriber do
       expect(order.total).to be > receipt.total
     end
 
+    it 'issues a free order its document again, with no credit note, when a change gives it a total' do
+      total = order.total
+      order.update_columns(total: 0)
+      subscriber.call(event(order, 'order.paid'))
+      order_change = create(:order_change, order: order, status: 'confirmed', previous_total: 0, new_total: total)
+      order.update_columns(total: total)
+
+      2.times { subscriber.call(event(order_change, 'order_change.confirmed')) }
+
+      expect(order.invoices.order(:id).pluck(:kind, :total)).to eq([['receipt', 0], ['receipt', total]])
+    end
+
     it 'issues no credit note for the refund that settles a lowered total' do
       subscriber.call(event(order, 'order.paid'))
       payment = create(:payment, order: order, amount: order.total, status: 'completed')
