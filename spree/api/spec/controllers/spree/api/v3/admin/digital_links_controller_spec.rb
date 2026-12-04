@@ -62,8 +62,7 @@ RSpec.describe Spree::Api::V3::Admin::DigitalLinksController, type: :controller 
     end
 
     it 'restarts the expiry clock' do
-      store.update!(preferred_limit_digital_download_days: true, preferred_digital_asset_authorized_days: 1)
-      digital_link.update_column(:created_at, 5.days.ago)
+      digital_link.update_column(:expires_at, 4.days.ago)
       expect(digital_link.reload).to be_expired
 
       patch :reset, params: { id: digital_link.prefixed_id }
@@ -115,6 +114,47 @@ RSpec.describe Spree::Api::V3::Admin::DigitalLinksController, type: :controller 
       patch :reset, params: { id: digital_link.prefixed_id }
 
       expect(response).to have_http_status(:ok)
+    end
+  end
+
+  describe 'PATCH #revoke' do
+    it 'takes access away and says so' do
+      patch :revoke, params: { id: digital_link.prefixed_id }
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response['revoked']).to be(true)
+      expect(json_response['revoked_at']).to be_present
+      expect(json_response['authorizable']).to be(false)
+      expect(digital_link.reload).to be_revoked
+    end
+
+    it 'does not revoke a link from another store' do
+      patch :revoke, params: { id: other_store_link.prefixed_id }
+
+      expect(response).to have_http_status(:not_found)
+      expect(other_store_link.reload).not_to be_revoked
+    end
+  end
+
+  describe 'PATCH #restore' do
+    before { digital_link.revoke! }
+
+    it 'gives access back' do
+      patch :restore, params: { id: digital_link.prefixed_id }
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response['revoked']).to be(false)
+      expect(json_response['revoked_at']).to be_nil
+      expect(digital_link.reload).to be_authorizable
+    end
+
+    it 'does not restore a link from another store' do
+      other_store_link.revoke!
+
+      patch :restore, params: { id: other_store_link.prefixed_id }
+
+      expect(response).to have_http_status(:not_found)
+      expect(other_store_link.reload).to be_revoked
     end
   end
 end

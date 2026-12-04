@@ -1065,9 +1065,16 @@
       "reset": "重置",
       "reset_description": "客户将获得“{{name}}”的全新下载次数，过期时间重新开始计算。",
       "reset_title": "恢复下载权限？",
+      "restore": "恢复访问权限",
+      "restore_description": "解除对\"{{name}}\"的撤销。如果链接在此期间已过期或下载次数已用完，请同时重置。",
+      "restore_title": "恢复已撤销的访问权限？",
+      "revoke": "撤销访问权限",
+      "revoke_description": "客户将无法再下载\"{{name}}\"。您可以稍后恢复访问权限。",
+      "revoke_title": "撤销下载权限？",
       "status": {
         "available": "可用",
         "expired": "已过期",
+        "revoked": "已撤销",
         "used_up": "下载次数已用完"
       },
       "title": "下载"

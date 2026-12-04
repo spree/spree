@@ -120,6 +120,8 @@ type WebhookEventName =
   | 'digital_link.created'
   | 'digital_link.deleted'
   | 'digital_link.downloaded'
+  | 'digital_link.restored'
+  | 'digital_link.revoked'
   | 'digital_link.updated'
   | 'email_template.published'
   | 'email_template.reverted'
@@ -194,6 +196,7 @@ type WebhookEventName =
   | 'order.invoice_requested'
   | 'order.paid'
   | 'order.placed'
+  | 'order.refunded'
   | 'order.resend_confirmation_email'
   | 'order.resend_digital_links_email'
   | 'order.shipped'
@@ -419,6 +422,8 @@ export const webhookEventSchemas: Readonly<Record<WebhookEventName, z.ZodType>> 
   'digital_link.created': DigitalLinkSchema,
   'digital_link.deleted': DigitalLinkSchema,
   'digital_link.downloaded': DigitalLinkSchema,
+  'digital_link.restored': DigitalLinkSchema,
+  'digital_link.revoked': DigitalLinkSchema,
   'digital_link.updated': DigitalLinkSchema,
   'email_template.published': WebhookRecordReferenceSchema,
   'email_template.reverted': WebhookRecordReferenceSchema,
@@ -493,6 +498,7 @@ export const webhookEventSchemas: Readonly<Record<WebhookEventName, z.ZodType>> 
   'order.invoice_requested': InvoiceRequestSchema,
   'order.paid': OrderSchema,
   'order.placed': OrderSchema,
+  'order.refunded': OrderSchema,
   'order.resend_confirmation_email': OrderSchema,
   'order.resend_digital_links_email': OrderSchema,
   'order.shipped': OrderSchema,
