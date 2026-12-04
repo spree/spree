@@ -17,6 +17,8 @@ import {
 import { ChevronDownIcon, GlobeIcon, SearchIcon } from '@spree/dashboard-ui/icons'
 import i18n from 'i18next'
 import { useState } from 'react'
+import { useBusinessEntities } from '../hooks/use-business-entities'
+import { useTaxProviders } from '../hooks/use-tax-rates'
 
 const countryName = (code: string) => intlDisplayName('region', i18n.language, code) ?? code
 
@@ -91,6 +93,35 @@ function MarketRegions({ codes }: { codes: string[] }) {
   )
 }
 
+/** A market without its own choice runs on the store default, named when known. */
+function InheritedDefault({ name }: { name?: string }) {
+  return (
+    <span className="text-muted-foreground">
+      {name
+        ? i18n.t('admin.markets.default_named', { name })
+        : i18n.t('admin.markets.columns.default')}
+    </span>
+  )
+}
+
+function MarketTaxEngine({ id }: { id: string | null }) {
+  const { data } = useTaxProviders()
+  const providers = data?.data ?? []
+  const chosen = id ? providers.find((provider) => provider.id === id) : undefined
+  if (chosen) return <>{chosen.name}</>
+  if (id) return <>{id}</>
+  return <InheritedDefault name={providers.find((provider) => provider.default)?.name} />
+}
+
+function MarketBusinessEntity({ id }: { id: string | null }) {
+  const { data } = useBusinessEntities()
+  const entities = data?.data ?? []
+  const chosen = id ? entities.find((entity) => entity.id === id) : undefined
+  if (chosen) return <>{chosen.name}</>
+  if (id) return <span className="text-muted-foreground">—</span>
+  return <InheritedDefault name={entities.find((entity) => entity.default)?.name} />
+}
+
 defineTable<Market>('markets', {
   title: i18n.t('admin.settings_nav.items.markets'),
   docsPath: 'settings/markets',
@@ -141,6 +172,18 @@ defineTable<Market>('markets', {
           inactiveLabel={i18n.t('admin.markets.tax_exclusive')}
         />
       ),
+    },
+    {
+      key: 'tax_provider',
+      label: i18n.t('admin.fields.market.tax_provider.label'),
+      default: false,
+      render: (market) => <MarketTaxEngine id={market.tax_provider} />,
+    },
+    {
+      key: 'business_entity_id',
+      label: i18n.t('admin.fields.market.business_entity_id.label'),
+      default: false,
+      render: (market) => <MarketBusinessEntity id={market.business_entity_id} />,
     },
     {
       key: 'default',

@@ -1,0 +1,137 @@
+require 'spec_helper'
+
+RSpec.describe Spree::InvoiceIssuingSubscriber do
+  let(:store) { @default_store }
+  let(:order) { create(:completed_order_with_totals, store: store) }
+  let(:subscriber) { described_class.new }
+  let!(:entity) { create(:business_entity, store: store) }
+
+  def event(record, name, metadata: {})
+    double('Event', name: name, payload: { 'id' => record.prefixed_id }, metadata: metadata, matches?: false)
+  end
+
+  before { allow_any_instance_of(Spree::Order).to receive(:paid?).and_return(true) }
+
+  context 'with automatic issuing on' do
+    before { store.update!(preferred_auto_issue_invoices: true) }
+
+    it 'issues a receipt when an order is paid, once' do
+      2.times { subscriber.call(event(order, 'order.paid')) }
+
+      expect(order.invoices.pluck(:kind, :source)).to eq([%w[receipt generated]])
+    end
+
+    it 'issues nothing to a consumer of an entity that gives consumers no document' do
+      store.default_business_entity.update!(consumer_document: 'none')
+      subscriber.call(event(order, 'order.paid'))
+      expect(order.invoices).to be_empty
+
+      create(:tax_identifier, owner: order)
+      subscriber.call(event(order.reload, 'order.paid'))
+      expect(order.invoices.pluck(:kind)).to eq(['invoice'])
+    end
+
+    it 'waits for an order paid at checkout to be placed' do
+      cart = create(:order_with_totals, store: store)
+      subscriber.call(event(cart, 'order.paid'))
+      expect(cart.invoices).to be_empty
+
+      subscriber.call(event(order, 'order.placed'))
+      expect(order.invoices.pluck(:kind)).to eq(['receipt'])
+    end
+
+    it 'waits for a placed order to be paid' do
+      allow_any_instance_of(Spree::Order).to receive(:paid?).and_return(false)
+
+      subscriber.call(event(order, 'order.placed'))
+
+      expect(order.invoices).to be_empty
+    end
+
+    it 'issues the invoice a buyer asks for, in place of the receipt' do
+      subscriber.call(event(order, 'order.paid'))
+      request = create(:invoice_request, order: order)
+
+      subscriber.call(event(request, 'order.invoice_requested'))
+
+      expect(order.invoices.invoices.first.original_invoice).to eq(order.invoices.find_by(kind: 'receipt'))
+      expect(request.reload).to be_fulfilled
+    end
+
+    it 'issues a credit note for a completed refund, once' do
+      subscriber.call(event(order, 'order.paid'))
+      payment = create(:payment, order: order, amount: order.total, status: 'completed')
+      refund = create(:refund, payment: payment, amount: 10)
+
+      subscriber.call(event(refund, 'refund.created'))
+      subscriber.call(event(payment, 'payment.refunded', metadata: { 'refund_id' => refund.prefixed_id }))
+
+      notes = order.invoices.where(kind: 'credit_note')
+      expect(notes.pluck(:total)).to eq([-10])
+      expect(notes.first.metadata).to eq('refund_id' => refund.prefixed_id)
+    end
+
+    it 'issues a credit note for a refund paid as store credit' do
+      subscriber.call(event(order, 'order.paid'))
+      create(:payment, order: order, amount: order.total, status: 'completed')
+      credit = create(:store_credit, store: store, customer: order.customer || create(:user), refunded_order: order,
+                                     amount: 10, currency: order.currency)
+
+      subscriber.call(event(credit, 'store_credit.created'))
+
+      expect(order.invoices.where(kind: 'credit_note').pluck(:total)).to eq([-10])
+    end
+
+    it 'credits and reissues the receipt when a change moves the order total' do
+      subscriber.call(event(order, 'order.paid'))
+      receipt = order.invoices.first
+      order_change = create(:requested_order_change, order: order)
+      Spree::OrderChanges::Confirm.call(order_change: order_change)
+
+      2.times { subscriber.call(event(order_change, 'order_change.confirmed')) }
+
+      expect(order.invoices.order(:id).pluck(:kind, :total)).to eq(
+        [['receipt', receipt.total], ['credit_note', -receipt.total], ['receipt', order.reload.total]]
+      )
+      expect(order.total).to be > receipt.total
+    end
+
+    it 'issues no credit note for the refund that settles a lowered total' do
+      subscriber.call(event(order, 'order.paid'))
+      payment = create(:payment, order: order, amount: order.total, status: 'completed')
+      order_change = create(:order_change, order: order, status: 'confirmed', previous_total: order.total, new_total: order.total - 10)
+      order.update_columns(total: order.total - 10)
+      subscriber.call(event(order_change, 'order_change.confirmed'))
+      refund = create(:refund, payment: payment, amount: 10)
+
+      subscriber.call(event(refund, 'refund.created'))
+
+      expect(order.invoices.where(kind: 'credit_note').pluck(:total)).to eq([-(order.total + 10)])
+      expect(order.invoices.where(kind: 'receipt').order(:id).last.total).to eq(order.total)
+    end
+
+    it 'leaves a refund alone when Spree did not issue the sale document' do
+      create(:invoice, order: order)
+      payment = create(:payment, order: order, amount: order.total, status: 'completed')
+      refund = create(:refund, payment: payment, amount: 10)
+
+      subscriber.call(event(refund, 'refund.created'))
+
+      expect(order.invoices.where(kind: 'credit_note')).to be_empty
+    end
+
+    it 'leaves an order its seller invoices alone' do
+      order.update_column(:seller_id, create(:seller, store: store).id)
+
+      subscriber.call(event(order, 'order.paid'))
+
+      expect(order.invoices).to be_empty
+    end
+  end
+
+  it 'issues nothing while automatic issuing is off' do
+    subscriber.call(event(order, 'order.paid'))
+
+    expect(order.invoices).to be_empty
+  end
+end

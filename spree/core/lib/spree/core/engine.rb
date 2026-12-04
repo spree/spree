@@ -440,6 +440,7 @@ module Spree
           Spree::Exports::CouponCodes,
           Spree::Exports::PriceListPrices,
           Spree::Exports::PurchaseOrders,
+          Spree::Exports::Invoices,
           Spree::Exports::Report
         ]
 
@@ -599,7 +600,8 @@ module Spree
           Spree::AdminUserEmailSubscriber,
           Spree::SellerUserEmailSubscriber,
           Spree::ProductMetricsSubscriber,
-          Spree::TaxIdentifierValidationSubscriber
+          Spree::TaxIdentifierValidationSubscriber,
+          Spree::InvoiceIssuingSubscriber
         )
 
         # Pre-load authentication strategy classes to avoid reflection at request time

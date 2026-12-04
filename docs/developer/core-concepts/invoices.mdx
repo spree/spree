@@ -1,0 +1,329 @@
+---
+title: Invoices & Order Documents
+description: How Spree issues and keeps the invoices, receipts and credit notes for an order, gets them to the buyer, lets buyers ask for one, and holds the other paperwork on an order.
+---
+
+## Overview
+
+An order produces paperwork. In much of the world, Europe especially, the most important piece is the **invoice**: a legal document issued by whoever sold the goods, which the buyer needs for their accounts and the seller must keep for years. Spree keeps two kinds of records for this:
+
+| Record | What it is | Who can see it |
+|---|---|---|
+| **Invoice** (`Spree::Invoice`) | An invoice, receipt or credit note, with its number, totals and PDF | The buyer, staff and, on a marketplace, the seller |
+| **Order document** (`Spree::OrderDocument`) | Any other file on an order: the buyer's purchase order, a specification, a shipping document | Staff and sellers; the buyer only when it is made visible, or when they uploaded it themselves |
+
+An invoice reaches Spree in one of two ways, and both write the same record:
+
+- **Spree generates it.** For an order the store itself invoices, Spree takes the next number of your own numbering series, renders the PDF from the order, and saves it. This happens when staff click **Generate**, or automatically when the order is paid.
+- **You upload it.** Your ERP, accounting tool, national e-invoicing platform or a marketplace seller's own software issues the invoice, and you upload the PDF with its number.
+
+Either way, Spree stores the invoice privately, shows it on the order, emails it to the buyer, and lets buyers request one. Structured e-invoicing formats (KSeF, Peppol, XRechnung, Factur-X), invoices generated on a marketplace seller's behalf, and commission invoices are part of Spree Enterprise.
+
+```mermaid
+erDiagram
+    Order ||--o{ Invoice : "has many"
+    BusinessEntity ||--o{ Invoice : "issues"
+    Market }o--o| BusinessEntity : "sells as"
+    SellerPayout ||--o{ Invoice : "commission invoices"
+    Invoice ||--o{ Invoice : "corrected by credit notes"
+    Order ||--o{ InvoiceRequest : "buyer asks"
+    Order ||--o{ OrderDocument : "has many"
+
+    Invoice {
+        string kind
+        string number
+        date issued_on
+        decimal total
+        string source
+    }
+    BusinessEntity {
+        string name
+        string registration_number
+        boolean default
+    }
+    InvoiceRequest {
+        string status
+        string company_name
+        string tax_id
+    }
+    OrderDocument {
+        string label
+        boolean customer_visible
+    }
+```
+
+## Who issues an invoice
+
+An invoice is issued by whoever sold the goods. Spree works out the **issuer** from the order:
+
+- a first-party order is invoiced by one of the store's **business entities**: the one its market points at, or the store's default;
+- a marketplace seller's order is invoiced by the **seller**, who is the merchant of record for it;
+- a seller whose sales tax the marketplace collects (`tax_remittance: platform`) is invoiced for by the store's **business entity**.
+
+A marketplace checkout split across three sellers produces three seller orders, so the buyer gets three invoices, one from each seller.
+
+A **commission invoice** is the marketplace's invoice to a seller for its commission. It belongs to a seller payout, and the store's default business entity is its issuer.
+
+## Business entities
+
+A **business entity** (`Spree::BusinessEntity`) is a company the store sells as: its legal name, registration number, registered address and tax registrations. These are the seller details an invoice must show.
+
+A store has none until the merchant adds one: a legal identity is never guessed, so the dashboard asks for it as a Getting Started task (`setup_business_entity`). The first entity a store gets is its default.
+
+Generation refuses until the entity can issue the document: every document needs an address, and an invoice or credit note from a company in the EU needs a tax number (Article 226 of the VAT Directive). `BusinessEntity#missing_details_for(kind)` returns what is missing. Uploads need an entity too, as their issuer, but not its details: the uploaded file already carries them.
+
+A store that sells from more than one company, such as an EU company and a US company, or a French and a German one, adds an entity for each and points each [market](/developer/core-concepts/markets) at the right one. A market that points at none uses the default.
+
+```typescript
+const entity = await client.businessEntities.create({
+  name: 'Northwind France SAS',
+  registration_number: '552 100 554 RCS Paris',
+  address: { address1: '12 rue de la Paix', city: 'Paris', postal_code: '75002', country_code: 'FR' },
+  tax_identifiers: [{ kind: 'eu_vat', value: 'FR40303265045' }],
+})
+
+await client.markets.update('mkt_xxx', { business_entity_id: entity.id })
+```
+
+The default entity cannot be deleted, and neither can one that has issued invoices.
+
+## Generating an invoice
+
+Spree generates a document for any placed order that a business entity invoices.
+
+<Tabs>
+  <Tab title="Admin SDK">
+    ```typescript
+    // A receipt or an invoice, chosen by buyer type
+    const invoice = await client.orders.invoices.generate('or_xxx')
+
+    // A credit note for part of the order
+    const creditNote = await client.orders.invoices.generate('or_xxx', {
+      kind: 'credit_note',
+      amount: '25.00',
+    })
+    ```
+  </Tab>
+  <Tab title="cURL">
+    ```bash
+    curl -X POST https://your-store.com/api/v3/admin/orders/or_xxx/invoices/generate \
+      -H "Authorization: Bearer $SECRET_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{"kind":"invoice"}'
+    ```
+  </Tab>
+</Tabs>
+
+Without a `kind`, Spree issues an **invoice** when the buyer is a business (a company order, a tax number on the order, or an open invoice request). Any other buyer gets what the business entity's `consumer_document` says: a `receipt` (the default), an `invoice` for countries that require one for every sale, or `none`, in which case the call fails unless you pass a `kind`. Use `none` where consumers get no document, or get a fiscal receipt from another system. An order gets one invoice; generating an invoice for an order that has a receipt replaces the receipt. A credit note corrects the order's invoice, or its receipt when it has no invoice, for the `amount` you give, split across the original's VAT rates. Without an `amount` it gives back whatever the order's earlier credit notes have not, and an order's credit notes never add up to more than its total. A credit note is issued by the business entity that issued the original, to the buyer named on it, even if the market has since moved to another entity.
+
+The PDF shows what European VAT law asks an invoice to show: the number and dates, the seller's and the buyer's details and tax numbers, each line with its quantity, net price, VAT rate and amounts, a summary per VAT rate, and the reason when no VAT is charged, such as a reverse charge.
+
+The buyer is the company a buyer asked to be invoiced as, when they asked. Otherwise a company's order names the company's legal entity, with the tax number the order was placed with: a division's order names the company above it. Any other order names the billing address's company or person.
+
+### Numbering
+
+Each business entity numbers its own documents, with one series per kind. A number format takes three tokens:
+
+| Token | Becomes |
+|---|---|
+| `{number}` | The counter, at least four digits. Required. |
+| `{year}` | The issue year |
+| `{month}` | The issue month, two digits |
+
+The defaults are `INV-{year}-{number}`, `REC-{year}-{number}` and `CN-{year}-{number}`. The tokens a format uses decide when its counter restarts: a format with `{month}` restarts every month, one with only `{year}` every year, and one with neither never restarts.
+
+The series has no gaps. A number is taken in the same database transaction that saves the invoice, so a failed attempt gives its number back. An uploaded invoice that already holds a number in the series fills that place.
+
+### Issuing automatically
+
+Turn on `auto_issue_invoices` on the store, and Spree issues:
+
+| When | What |
+|---|---|
+| An order is placed and paid | An invoice for a business buyer; for anyone else, the entity's consumer document, or nothing when it is `none` |
+| A buyer requests an invoice | The invoice, replacing the receipt |
+| A refund completes, to a payment or as store credit | A credit note for the refunded amount, when Spree generated the order's invoice or receipt. A refund that only pays back a total an order change already lowered adds none |
+| A confirmed order change moves the total | A credit note for the whole invoice or receipt, then a new one for the order as it now stands |
+
+The setting is off by default, so that you can enter your business entity's legal details first. Orders invoiced by a marketplace seller are never generated automatically.
+
+### Changing the layout
+
+Without code, each business entity sets an `invoice_title` ("VAT invoice", "Faktura VAT"; blank prints "Invoice") and an `invoice_footer` printed on every document, such as bank details or payment terms. The store's logo is drawn at the top when it is a PNG or JPEG. Every other printed word is a translation under `spree.invoices.pdf` in your application's locale files: a tax registration prints under its kind's name (`tax_id_kinds.eu_vat` is "VAT ID"), and an issuer registered for EU VAT prints exemptions from `reasons_eu`, which cite the article of the VAT Directive behind them.
+
+Generated documents do not yet state VAT in the issuer's national currency when the invoice uses another one (Article 230 of the VAT Directive). That waits for stored exchange rates.
+
+The PDF is drawn by `Spree::Invoices::PdfRenderer`, which receives a `Spree::Invoices::Document`: plain values for the parties, lines, VAT summary and totals. To change the layout, or to render with another tool, register your own renderer. It takes the document and returns the PDF's bytes from `render`.
+
+```ruby config/initializers/spree.rb
+Spree::Dependencies.invoice_renderer = 'MyStore::InvoiceRenderer'
+```
+
+The built-in renderer embeds a font that covers Latin, Greek and Cyrillic scripts. To invoice in another script, such as Arabic, Chinese or Japanese, give it a TrueType font that covers it:
+
+```ruby config/initializers/spree.rb
+Spree::Invoices::PdfRenderer.font = {
+  normal: Rails.root.join('app/assets/fonts/NotoSansJP-Regular.ttf'),
+  bold: Rails.root.join('app/assets/fonts/NotoSansJP-Bold.ttf')
+}
+```
+
+Spree refuses to generate a document that holds characters the font cannot print, and says which ones, because an issued invoice cannot be corrected afterwards.
+
+## Kinds and corrections
+
+| Kind | Used for |
+|---|---|
+| `invoice` | A tax invoice, usually for a business buyer |
+| `receipt` | A sales receipt for a private buyer |
+| `credit_note` | A correction of an earlier invoice or receipt, with negative totals |
+
+Invoices are legal records, so **an invoice never changes once it exists**: its number, totals and file are fixed. A mistaken upload can be deleted only until the buyer has been sent it. After that, correct it by uploading a credit note that points at the original through `original_invoice_id`.
+
+A credit note corrects what its original charged, at the original's tax rates, even after the order has changed. It never gives back more than what is left of that original.
+
+Gift cards and store credit are payments, so they change nothing on a document: an invoice paid partly by gift card shows the full sale and its tax. A line that sells a gift card carries no tax, because the tax is due when the card is spent.
+
+Numbers belong to the issuer: a generated invoice takes the next number of its business entity's series, and an uploaded invoice keeps the number its issuing system gave it, unique per issuer and kind. Spree's order numbers are never invoice numbers.
+
+## Uploading an invoice
+
+Upload the PDF privately first, then record the invoice on the order with its kind and number. The issue date defaults to today, the supply date to the day the order was placed, and the totals to the order's. Send them only when they differ, for a partial invoice for example. A credit note always states its `total`.
+
+<Tabs>
+  <Tab title="Admin SDK">
+    ```typescript
+    const upload = await client.files.upload(file, { visibility: 'private' })
+
+    const invoice = await client.orders.invoices.create('or_xxx', {
+      kind: 'invoice',
+      number: 'FV/2026/11/42',
+      file_signed_id: upload.signed_id,
+    })
+    ```
+  </Tab>
+  <Tab title="cURL">
+    ```bash
+    curl -X POST https://your-store.com/api/v3/admin/orders/or_xxx/invoices \
+      -H "Authorization: Bearer $SECRET_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{"kind":"invoice","number":"FV/2026/11/42","file_signed_id":"eyJfcmFpbHMi..."}'
+    ```
+  </Tab>
+</Tabs>
+
+A marketplace seller uploads to their own orders through the Seller API (`client.orders.invoices.create` in `@spree/seller-sdk`). Commission invoices are uploaded to the payout: `client.sellerPayouts.invoices.create`.
+
+## Connecting your invoicing system
+
+If another system issues your invoices, leave `auto_issue_invoices` off. The external system issues invoices from the events Spree already publishes, then uploads the result:
+
+| Event | What to do |
+|---|---|
+| `order.paid` | Issue the invoice or receipt for the order |
+| `refund.created` | Issue a credit note against the order's invoice |
+| `order_change.confirmed` | The order's total may have moved: correct its invoice with a credit note, and issue a new one |
+| `order.invoice_requested` | Issue an invoice for a buyer who asked for one; the payload carries their company name and tax number |
+| `invoice.created` | An invoice was added, uploaded or generated |
+
+Subscribe a [webhook endpoint](/developer/core-concepts/webhooks) to these events and upload with the Admin API, giving your system's own id in [`external_references`](/developer/core-concepts/external-references), such as `{ "fakturownia": "FV/2026/12/042" }`. The invoice can then be read as `/invoices/external:fakturownia:FV%2F2026%2F12%2F042`, with the id URL-encoded. To find gaps, list orders with the `missing_invoice` filter: placed and paid orders with no invoice or receipt yet.
+
+## E-invoicing
+
+In a growing number of countries the legal invoice is a structured file that passes through a national system, not a PDF: Italy's SDI, Poland's KSeF, Belgium's Peppol, and France and Germany as their mandates phase in. The PDF Spree generates is then the buyer's copy. Spree does not submit invoices to these systems itself; an integration does. There are two ways to build one.
+
+### Your invoicing system submits
+
+This is the simplest and the most complete. An accounting or invoicing product that already supports the national system issues every invoice, submits it, and uploads the result to Spree, as described in [Connecting your invoicing system](#connecting-your-invoicing-system):
+
+1. Leave `auto_issue_invoices` off, so Spree issues nothing itself.
+2. Issue from the events in the table above, reading the order's lines, taxes and buyer from the Admin API. A buyer who asked for an invoice gave their company and tax number in the request.
+3. Once the national system accepts the invoice, upload its PDF with the number it was issued under and the national id in `external_references`, such as `{ "ksef": "5252344078-20261203-0A1B2C3D4E5F-6A" }`.
+4. Turn off `send_invoice_email` if your system delivers invoices itself.
+
+Spree then lists the invoice on the order, shows it to the buyer, includes it in the export, and stops counting the order as missing an invoice.
+
+### Spree issues, an integration submits
+
+When Spree generates the invoice, an integration can submit it from inside the application:
+
+```ruby app/subscribers/my_store/einvoice_subscriber.rb
+module MyStore
+  class EinvoiceSubscriber < Spree::Subscriber
+    subscribes_to 'invoice.created'
+
+    on 'invoice.created', :submit
+
+    private
+
+    def submit(event)
+      invoice = Spree::Invoice.find_by_prefix_id(event.payload['id'])
+      return unless invoice&.generated? && invoice.order
+
+      document = Spree::Invoices::BuildDocument.new(
+        order: invoice.order, issuer: invoice.issuer, kind: invoice.kind, number: invoice.number,
+        issued_on: invoice.issued_on, original: invoice.original_invoice,
+        # A credit note is made out to the buyer its invoice was, for the part it gives back.
+        invoice_request: (invoice.credit_note? ? invoice.original_invoice : invoice).invoice_request,
+        amount: (-invoice.total if invoice.credit_note?)
+      ).call
+      response = MyStore::Ksef.submit(document) # your mapping to FA(3), FatturaPA or UBL
+
+      invoice.set_external_id('ksef', response.number)
+    end
+  end
+end
+```
+
+What the integration can rely on:
+
+- **The document as plain values.** `Spree::Invoices::BuildDocument` returns the parties with their tax numbers by kind, each line with its net, tax rate, tax and gross, the totals per rate and the exemption reasons: what a structured invoice asks for.
+- **What it stored.** Every generated invoice keeps its number, dates, totals and `tax_summary` (net, tax and gross per rate) and never changes. A credit note points at the invoice it corrects through `original_invoice`.
+- **External references and metadata.** An issued invoice never changes, but what an integration learns about it can be recorded: the national id as an [external reference](/developer/core-concepts/external-references) (`invoice.set_external_id('ksef', number)`), and a submission status in `metadata`. An integration running outside Spree writes both with `PATCH /api/v3/admin/invoices/:id` (`client.invoices.update`), which accepts nothing else, and can then address the invoice as `external:ksef:<id>`.
+- **Events** for every invoice added (`invoice.created`) and every credit note, including those issued when an order changes.
+
+What it has to handle itself:
+
+- **Lines are rebuilt from the order.** Build the document as soon as `invoice.created` arrives: an order edited later gives different lines. The totals and per-rate summary stored on the invoice do not change, so compare them before submitting.
+- **The PDF is issued first.** The national id or QR code some systems require on the buyer's copy is not printed on the PDF. Where that matters, render your own copy with a [replacement renderer](#changing-the-layout), or use the first approach.
+- **A rejected invoice stays.** A generated invoice cannot be deleted. When the national system refuses one, correct it with a credit note and issue a new one.
+- **Delivery.** Turn off `send_invoice_email` if the buyer should receive the invoice only once it is accepted.
+
+## Invoice requests
+
+A private buyer can ask for an invoice on their order, adding a company name and tax number if they have one. This is required in some countries, such as Poland, where a consumer may ask for an invoice up to three months after the purchase.
+
+<CodeGroup>
+
+```typescript Store SDK
+const invoiceRequest = await client.orders.invoiceRequests.create(
+  'or_xxx',
+  { company_name: 'Acme GmbH', tax_id: 'DE123456789' },
+  { token: '<order token>' },
+)
+```
+
+</CodeGroup>
+
+A request is accepted while the order has no invoice and within the store's request window (`invoice_request_window_days`, 90 days by default; 0 turns requests off). It stays open until an invoice of kind `invoice` is added to the order, which fulfils it.
+
+## Delivering invoices to the buyer
+
+When an invoice is added and the store's `send_invoice_email` setting is on, the buyer is emailed the PDF. Turn it off when your own system already emails invoices. Staff and sellers can always send an invoice again with `POST /invoices/:id/resend`.
+
+Buyers list their invoices with `client.orders.invoices.list` and download each one from its `download_url`. Files are streamed through the API, never linked to storage, so only the order's owner can fetch them.
+
+## Order documents
+
+Order documents hold the rest of an order's paperwork. Staff and sellers upload them with `client.orders.documents.create` and choose with `customer_visible` whether the buyer sees each one. A buyer can add their own documents from their account, such as their purchase order; those are always visible to them and marked as theirs.
+
+## Privacy and retention
+
+Tax law requires keeping invoices for five to ten years, depending on the country, so erasing a customer's personal data leaves their invoices in place. It removes the documents the buyer uploaded, and clears the company name and tax number from their invoice requests.
+
+## Related
+
+- [Orders](/developer/core-concepts/orders)
+- [Commissions](/developer/core-concepts/commissions)
+- [Webhooks](/developer/core-concepts/webhooks)
+- [Email variables](/developer/customization/email-variables)

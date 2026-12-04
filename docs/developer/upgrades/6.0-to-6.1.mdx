@@ -60,6 +60,17 @@ To keep a job out, leave its entry in the `production:` section as a comment: th
 
 ## Behavior changes
 
+### Invoices and receipts start switched off
+
+Spree 6.1 adds [invoices, receipts and credit notes](/developer/core-concepts/invoices). The upgrade only creates empty tables, and a store issues nothing until the merchant acts:
+
+- **No business entity is created for you.** The dashboard's Getting Started checklist gains **Add your company details**, which leads to **Settings → Business entities**. The first entity a store adds is its default.
+- **Generation refuses an incomplete entity.** Every document needs the entity's address, and an invoice or credit note from an EU company needs its tax number.
+- **Automatic issuing is off.** A store turns it on with "Issue invoices automatically" in store settings (`auto_issue_invoices`).
+- **Invoices from another system keep working.** A store that already invoices elsewhere can upload those documents to the order and record the other system's id as an [External Reference](/developer/core-concepts/external-references), or simply leave invoicing to that system.
+
+Code that reads `store.default_business_entity` or `Spree::Invoice.issuer_for(order)` must handle `nil` until the merchant adds an entity. Seeds and test setups that generate invoices create the entity they need, for example `create(:business_entity, store: store)` with Spree's factories.
+
 ### Categories and collections are published per channel
 
 The Store API serves a category or collection only on channels where it is published. Unpublishing a category hides its subcategories too. After the backfill every existing category and collection is published on every active channel, so shoppers see no change.
