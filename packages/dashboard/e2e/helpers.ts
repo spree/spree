@@ -519,17 +519,26 @@ export async function expandCustomFieldsCard(page: Page) {
 /**
  * Sets a value through a custom fields card that edits and saves itself (a
  * detail page with no form of its own), and checks it survives a reload.
+ * `within` is where the card is when the page holds more than one, and
+ * `reopen` brings it back into view after the reload.
  */
-export async function saveCustomFieldOnCard(page: Page, label: string, value: string) {
-  const card = customFieldsCardOn(page)
-  await card.getByRole('button', { name: /^edit$/i }).click()
-  await card.getByLabel(label).fill(value)
-  await card.getByRole('button', { name: /^save$/i }).click()
-  await expect(card.getByText(value)).toBeVisible({ timeout: 15_000 })
+export async function saveCustomFieldOnCard(
+  page: Page,
+  label: string,
+  value: string,
+  {
+    within = customFieldsCardOn(page),
+    reopen = () => expandCustomFieldsCard(page),
+  }: { within?: Locator; reopen?: () => Promise<void> } = {},
+) {
+  await within.getByRole('button', { name: /^edit$/i }).click({ timeout: 15_000 })
+  await within.getByLabel(label).fill(value)
+  await within.getByRole('button', { name: /^save$/i }).click()
+  await expect(within.getByText(value)).toBeVisible({ timeout: 15_000 })
 
   await page.reload()
-  await expandCustomFieldsCard(page)
-  await expect(customFieldsCardOn(page).getByText(value)).toBeVisible({ timeout: 15_000 })
+  await reopen()
+  await expect(within.getByText(value)).toBeVisible({ timeout: 15_000 })
 }
 
 /**
@@ -565,6 +574,24 @@ export async function saveCustomFieldInSheet(
 
   await page.goto(url)
   await expect(page.getByRole('dialog').getByLabel(label)).toHaveValue(value, { timeout: 15_000 })
+}
+
+/**
+ * Sets a value on a record whose custom fields open in a sheet of their own
+ * (an order's fulfillments, returns, exchanges and claims, an option type's
+ * values), and checks it survives a reload. `open` opens that sheet.
+ */
+export async function saveCustomFieldInRecordSheet(
+  page: Page,
+  open: () => Promise<void>,
+  label: string,
+  value: string,
+) {
+  await open()
+  await saveCustomFieldOnCard(page, label, value, {
+    within: page.getByRole('dialog', { name: /^custom fields$/i }),
+    reopen: open,
+  })
 }
 
 /**

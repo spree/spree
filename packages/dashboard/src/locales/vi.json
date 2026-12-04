@@ -657,18 +657,7 @@
         "empty_title": "Chưa có trường tùy chỉnh nào",
         "errors": {
           "failed_to_save": "Không lưu được trường tùy chỉnh",
-          "failed_to_load": "Không thể tải các trường tùy chỉnh. Tải lại trang để thử lại.",
-          "required": "Nhập giá trị",
-          "too_short": "Dùng ít nhất {{count}} ký tự",
-          "too_long": "Dùng tối đa {{count}} ký tự",
-          "regex_mismatch": "Không khớp với định dạng yêu cầu",
-          "less_than_min": "Phải ít nhất là {{min}}",
-          "greater_than_max": "Phải tối đa là {{max}}",
-          "invalid_number": "Nhập một số",
-          "before_min": "Phải vào hoặc sau {{min}}",
-          "after_max": "Phải vào hoặc trước {{max}}",
-          "invalid_date_time": "Nhập ngày giờ hợp lệ",
-          "choice_not_offered": "{{value}} không phải là một lựa chọn"
+          "failed_to_load": "Không thể tải các trường tùy chỉnh. Tải lại trang để thử lại."
         },
         "manage_in_settings": "Quản lý trong cài đặt",
         "new_definition_description": "Xác định trường tùy chỉnh để lưu trữ thông tin có cấu trúc, đã nhập trên {{resource}} của bạn.",
@@ -682,9 +671,7 @@
         "customer_input_hint": "Khách hàng điền trường này trên cửa hàng",
         "required_field_hint": "Bắt buộc",
         "values_invalid": "Sửa các trường tùy chỉnh này trước khi lưu: {{fields}}",
-        "definitions_check_failed": "Không thể kiểm tra các trường tùy chỉnh. Hãy thử lưu lại.",
-        "choose": "Chọn…",
-        "no_choices": "Không có lựa chọn phù hợp"
+        "definitions_check_failed": "Không thể kiểm tra các trường tùy chỉnh. Hãy thử lưu lại."
       }
     },
     "custom_field_definitions": {
@@ -1637,7 +1624,14 @@
             "tax_rate": "Thuế suất",
             "product_type": "Các loại sản phẩm",
             "media": "Phương tiện truyền thông",
-            "store": "Cửa hàng"
+            "store": "Cửa hàng",
+            "line_item": "Mục đơn hàng",
+            "return": "Trả lại",
+            "exchange": "Trao đổi",
+            "claim": "Khiếu nại",
+            "fulfillment": "Phiếu xử lý đơn hàng",
+            "option_value": "Giá trị tùy chọn",
+            "supplier": "Nhà cung cấp"
           },
           "read_only_help": "Không thể thay đổi chủ sở hữu khi đã có giá trị cho trường này.",
           "api_only_group": "Chỉ thông qua API"

@@ -88,7 +88,24 @@
         "placeholder": "Seleccionar una moneda",
         "search_placeholder": "Buscar monedas…"
       },
+      "custom_field_input": {
+        "choose": "Elegir…",
+        "no_choices": "No hay opciones que coincidan"
+      },
       "custom_fields": {
+        "errors": {
+          "after_max": "Debe ser el {{max}} o anterior",
+          "before_min": "Debe ser el {{min}} o posterior",
+          "choice_not_offered": "{{value}} no es una de las opciones",
+          "greater_than_max": "Debe ser como máximo {{max}}",
+          "invalid_date_time": "Introduce una fecha y hora válidas",
+          "invalid_number": "Introduce un número",
+          "less_than_min": "Debe ser al menos {{min}}",
+          "regex_mismatch": "No tiene el formato requerido",
+          "required": "Introduce un valor",
+          "too_long": "Usa como máximo {{count}} caracteres",
+          "too_short": "Usa al menos {{count}} caracteres"
+        },
         "json_placeholder": "{ \"example\": \"value\" }"
       },
       "date_range_picker": {

@@ -657,18 +657,7 @@
         "empty_title": "Aucun champ personnalisé pour le moment",
         "errors": {
           "failed_to_save": "Impossible d’enregistrer le champ personnalisé",
-          "failed_to_load": "Impossible de charger les champs personnalisés. Rechargez la page pour réessayer.",
-          "required": "Saisissez une valeur",
-          "too_short": "Utilisez au moins {{count}} caractères",
-          "too_long": "Utilisez au plus {{count}} caractères",
-          "regex_mismatch": "Ne respecte pas le format requis",
-          "less_than_min": "Doit être au moins {{min}}",
-          "greater_than_max": "Doit être au plus {{max}}",
-          "invalid_number": "Saisissez un nombre",
-          "before_min": "Doit être le {{min}} ou après",
-          "after_max": "Doit être le {{max}} ou avant",
-          "invalid_date_time": "Saisissez une date et une heure valides",
-          "choice_not_offered": "{{value}} ne fait pas partie des choix"
+          "failed_to_load": "Impossible de charger les champs personnalisés. Rechargez la page pour réessayer."
         },
         "manage_in_settings": "Gérer dans les paramètres",
         "new_definition_description": "Définissez un champ personnalisé pour stocker des informations typées et structurées sur vos {{resource}}.",
@@ -682,9 +671,7 @@
         "customer_input_hint": "Le client remplit ce champ sur la boutique",
         "required_field_hint": "Obligatoire",
         "values_invalid": "Corrigez ces champs personnalisés avant d'enregistrer : {{fields}}",
-        "definitions_check_failed": "Impossible de vérifier les champs personnalisés. Réessayez d’enregistrer.",
-        "choose": "Choisir…",
-        "no_choices": "Aucun choix correspondant"
+        "definitions_check_failed": "Impossible de vérifier les champs personnalisés. Réessayez d’enregistrer."
       }
     },
     "custom_field_definitions": {
@@ -1637,7 +1624,14 @@
             "tax_rate": "Taux de taxe",
             "product_type": "Types de produit",
             "media": "Médias",
-            "store": "Boutique"
+            "store": "Boutique",
+            "line_item": "Articles de commande",
+            "return": "Retours",
+            "exchange": "Échanges",
+            "claim": "Réclamations",
+            "fulfillment": "Traitements",
+            "option_value": "Valeurs d'option",
+            "supplier": "Fournisseurs"
           },
           "read_only_help": "Le propriétaire ne peut pas être modifié une fois que des valeurs existent pour ce champ.",
           "api_only_group": "Uniquement via l'API"

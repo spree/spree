@@ -655,18 +655,7 @@
         "empty_title": "尚无自定义字段",
         "errors": {
           "failed_to_save": "保存自定义字段失败",
-          "failed_to_load": "无法加载自定义字段。请刷新页面重试。",
-          "required": "请输入值",
-          "too_short": "至少使用 {{count}} 个字符",
-          "too_long": "最多使用 {{count}} 个字符",
-          "regex_mismatch": "不符合要求的格式",
-          "less_than_min": "必须至少为 {{min}}",
-          "greater_than_max": "必须最多为 {{max}}",
-          "invalid_number": "请输入数字",
-          "before_min": "必须在 {{min}} 当天或之后",
-          "after_max": "必须在 {{max}} 当天或之前",
-          "invalid_date_time": "请输入有效的日期和时间",
-          "choice_not_offered": "{{value}} 不是可选项之一"
+          "failed_to_load": "无法加载自定义字段。请刷新页面重试。"
         },
         "manage_in_settings": "在设置中管理",
         "new_definition_description": "定义自定义字段，以在您的{{resource}}上存储有类型的结构化信息。",
@@ -680,9 +669,7 @@
         "customer_input_hint": "由顾客在店面填写",
         "required_field_hint": "必填",
         "values_invalid": "保存前请修正以下自定义字段：{{fields}}",
-        "definitions_check_failed": "无法检查自定义字段。请重新保存。",
-        "choose": "选择…",
-        "no_choices": "没有匹配的选项"
+        "definitions_check_failed": "无法检查自定义字段。请重新保存。"
       }
     },
     "custom_field_definitions": {
@@ -1632,7 +1619,14 @@
             "tax_rate": "税率",
             "product_type": "商品类型",
             "media": "媒体",
-            "store": "店铺"
+            "store": "店铺",
+            "line_item": "订单明细",
+            "return": "退货",
+            "exchange": "换货",
+            "claim": "索赔",
+            "fulfillment": "履约单",
+            "option_value": "选项值",
+            "supplier": "供应商"
           },
           "read_only_help": "一旦此字段存在值，所属对象便无法更改。",
           "api_only_group": "仅通过 API"

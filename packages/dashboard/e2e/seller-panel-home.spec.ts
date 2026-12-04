@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test'
 import {
+  adminApiSession,
+  adminRequest,
+  deleteSeededRecords,
   FIXTURE_LEDGER_SELLER,
   FIXTURE_SELLER_PASSWORD,
   FIXTURE_SELLER_USER_EMAIL,
@@ -7,6 +10,7 @@ import {
   login,
   rowButton,
   SELLER_PANEL,
+  seedRecord,
   sellerLogin,
 } from './helpers'
 
@@ -228,6 +232,109 @@ test.describe('seller panel — setup', () => {
         await context.close()
         await setRequireEmail(false)
       }
+    }
+  })
+
+  // A store holds one requirement of this kind and the panel seller is shared,
+  // so the requirement and its fields go again however the test ends.
+  test('fills in the custom fields a requirement asks for, each with the input of its type', async ({
+    page,
+  }) => {
+    const admin = await adminApiSession(page)
+    const suffix = Date.now()
+    const name = `E2E Business details ${suffix}`
+    const labels = {
+      type: `E2E Business type ${suffix}`,
+      since: `E2E Trading since ${suffix}`,
+      vat: `E2E VAT registered ${suffix}`,
+      trading_name: `E2E Trading name ${suffix}`,
+    }
+
+    try {
+      // One a failed run left behind would refuse this one.
+      const { data: existing } = await adminRequest<{ data: { id: string; kind: string }[] }>(
+        page,
+        admin,
+        'get',
+        '/seller_requirements?limit=100',
+      )
+      for (const requirement of existing) {
+        if (requirement.kind !== 'required_custom_fields') continue
+        await adminRequest(page, admin, 'delete', `/seller_requirements/${requirement.id}`)
+      }
+
+      const define = (key: keyof typeof labels, fieldType: string, validations?: object) =>
+        seedRecord(page, admin, '/custom_field_definitions', {
+          namespace: 'e2e',
+          key: `${key}_${suffix}`,
+          label: labels[key],
+          field_type: fieldType,
+          resource_type: 'seller',
+          validations,
+        })
+      const type = await define('type', 'choice', {
+        required: true,
+        choices: [
+          { value: 'sole_trader', label: 'Sole trader' },
+          { value: 'company', label: 'Limited company' },
+        ],
+      })
+      const since = await define('since', 'date')
+      const vat = await define('vat', 'boolean')
+      // Left blank, so the step stays outstanding and its fields stay on show.
+      const tradingName = await define('trading_name', 'short_text')
+      await seedRecord(page, admin, '/seller_requirements', {
+        type: 'required_custom_fields',
+        name,
+        required: false,
+        custom_field_definition_ids: [type.id, since.id, vat.id, tradingName.id],
+      })
+
+      const home = await sellerLogin(page, FIXTURE_SELLER_WRITER_EMAIL)
+      const step = page.locator('[data-slot="accordion-item"]').filter({ hasText: name })
+      const expand = async () => {
+        const trigger = step.getByRole('button', { name })
+        await expect(trigger).toBeVisible({ timeout: 15_000 })
+        if ((await trigger.getAttribute('aria-expanded')) !== 'true') await trigger.click()
+      }
+      const typeSelect = step.getByLabel(labels.type)
+      const sinceDate = step.locator(`#cf-${since.id}`)
+      const vatSwitch = step.getByRole('switch', { name: labels.vat })
+      const save = step.getByRole('button', { name: /^save$/i })
+      const blankMessage = step.getByText(/^enter a value$/i)
+
+      await page.goto(`${home}/onboarding`)
+      await expand()
+      await expect(vatSwitch).toBeVisible()
+      await expect(sinceDate).toContainText(/pick a date/i)
+      await expect(step.getByLabel(labels.trading_name)).toHaveValue('')
+      // Only the field the marketplace made required is marked.
+      await expect(step.getByRole('button', { name: /^required$/i })).toHaveCount(1)
+
+      // A blank required field holds the save back and says why.
+      await vatSwitch.click()
+      await save.click()
+      await expect(blankMessage).toBeVisible()
+
+      await typeSelect.click()
+      await expect(page.getByRole('option', { name: /^sole trader$/i })).toBeVisible()
+      await page.getByRole('option', { name: /^limited company$/i }).click()
+      await expect(blankMessage).toHaveCount(0)
+
+      await sinceDate.click()
+      await page.getByRole('dialog').getByRole('gridcell', { name: '15' }).click()
+      await expect(sinceDate).toContainText('15')
+
+      await save.click()
+      await expect(page.getByText(/profile saved/i)).toBeVisible({ timeout: 15_000 })
+
+      await page.reload()
+      await expand()
+      await expect(typeSelect).toContainText('Limited company', { timeout: 15_000 })
+      await expect(sinceDate).toContainText('15')
+      await expect(vatSwitch).toBeChecked()
+    } finally {
+      await deleteSeededRecords(page)
     }
   })
 })

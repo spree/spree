@@ -664,18 +664,7 @@
         "empty_title": "لا توجد حقول مخصصة بعد",
         "errors": {
           "failed_to_save": "فشل حفظ الحقل المخصص",
-          "failed_to_load": "تعذّر تحميل الحقول المخصصة. أعد تحميل الصفحة للمحاولة مرة أخرى.",
-          "required": "أدخل قيمة",
-          "too_short": "استخدم {{count}} أحرف على الأقل",
-          "too_long": "استخدم {{count}} أحرف كحد أقصى",
-          "regex_mismatch": "لا يطابق التنسيق المطلوب",
-          "less_than_min": "يجب أن تكون {{min}} على الأقل",
-          "greater_than_max": "يجب أن تكون {{max}} كحد أقصى",
-          "invalid_number": "أدخل رقمًا",
-          "before_min": "يجب أن يكون في {{min}} أو بعده",
-          "after_max": "يجب أن يكون في {{max}} أو قبله",
-          "invalid_date_time": "أدخل تاريخًا ووقتًا صالحين",
-          "choice_not_offered": "{{value}} ليس من الخيارات"
+          "failed_to_load": "تعذّر تحميل الحقول المخصصة. أعد تحميل الصفحة للمحاولة مرة أخرى."
         },
         "manage_in_settings": "الإدارة في الإعدادات",
         "new_definition_description": "حدّد حقلاً مخصصاً لتخزين معلومات مكتوبة ومنظمة في {{resource}} الخاصة بك.",
@@ -689,9 +678,7 @@
         "customer_input_hint": "يملأ العميل هذا الحقل في المتجر",
         "required_field_hint": "مطلوب",
         "values_invalid": "صحّح هذه الحقول المخصصة قبل الحفظ: {{fields}}",
-        "definitions_check_failed": "تعذّر التحقق من الحقول المخصصة. حاول الحفظ مرة أخرى.",
-        "choose": "اختر…",
-        "no_choices": "لا توجد خيارات مطابقة"
+        "definitions_check_failed": "تعذّر التحقق من الحقول المخصصة. حاول الحفظ مرة أخرى."
       }
     },
     "custom_field_definitions": {
@@ -1655,7 +1642,14 @@
             "tax_rate": "نسب الضريبة",
             "product_type": "أنواع المنتجات",
             "media": "الوسائط",
-            "store": "المتجر"
+            "store": "المتجر",
+            "line_item": "بنود الطلب",
+            "return": "المرتجعات",
+            "exchange": "الاستبدالات",
+            "claim": "المطالبات",
+            "fulfillment": "عمليات التنفيذ",
+            "option_value": "قيم الخيارات",
+            "supplier": "الموردون"
           },
           "read_only_help": "لا يمكن تغيير المالك بعد وجود قيم لهذا الحقل.",
           "api_only_group": "عبر واجهة البرمجة فقط"
