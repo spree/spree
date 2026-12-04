@@ -3676,6 +3676,13 @@
             "expires": "有効期限",
             "recipient": "受取人"
           }
+        },
+        "complete": {
+          "title": "注文を完了",
+          "requirements_title": "この注文にはチェックアウトで必要な情報が不足しています",
+          "override_help": "電話注文やB2B注文のように情報が後から届く場合は、このまま完了できます。",
+          "no_override_help": "注文に情報を追加するか、「注文の例外処理」権限を持つ人にこのまま完了するよう依頼してください。",
+          "complete_anyway": "このまま完了"
         }
       },
       "edit": {
@@ -5047,6 +5054,7 @@
         "gift_cards": "ギフトカードとその一括作成",
         "integrations": "プロバイダーの認証情報と接続",
         "media": "メディアライブラリの画像・動画・ファイル",
+        "order_overrides": "商品、メールアドレス、配送先住所、配送方法がない注文を完了する",
         "orders": "注文・明細・返品・交換・クレーム",
         "payments": "注文の支払いと支払いの確定",
         "payouts": "販売者への支払いとそのスケジュール",
@@ -5100,6 +5108,7 @@
         "gift_cards": "ギフトカード",
         "integrations": "連携",
         "media": "メディア",
+        "order_overrides": "注文の例外処理",
         "orders": "注文",
         "payments": "支払い",
         "payouts": "販売者への支払い",

@@ -3677,6 +3677,13 @@
             "expires": "Expires",
             "recipient": "Recipient"
           }
+        },
+        "complete": {
+          "title": "Complete order",
+          "requirements_title": "This order is missing details checkout requires",
+          "override_help": "You can complete it anyway if the details will follow, as for a phone or B2B order.",
+          "no_override_help": "Add them to the order, or ask someone with the Order overrides permission to complete it anyway.",
+          "complete_anyway": "Complete anyway"
         }
       },
       "edit": {
@@ -5048,6 +5055,7 @@
         "gift_cards": "Gift cards and gift card batches",
         "integrations": "Provider credentials and connections",
         "media": "Images, video and files in the media library",
+        "order_overrides": "Complete orders that have no items, email, shipping address or delivery method",
         "orders": "Orders, line items, returns, exchanges and claims",
         "payments": "Order payments and payment capture",
         "payouts": "Money paid out to sellers and its schedule",
@@ -5101,6 +5109,7 @@
         "gift_cards": "Gift cards",
         "integrations": "Integrations",
         "media": "Media",
+        "order_overrides": "Order overrides",
         "orders": "Orders",
         "payments": "Payments",
         "payouts": "Payouts",

@@ -1368,6 +1368,9 @@ en:
         gift_cards:
           description: Gift cards and gift card batches
           label: Gift cards
+        order_overrides:
+          description: Complete orders that have no items, email, shipping address or delivery method
+          label: Order overrides
         orders:
           description: Orders, line items, returns, exchanges and claims
           label: Orders

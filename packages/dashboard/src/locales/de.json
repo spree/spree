@@ -3677,6 +3677,13 @@
             "expires": "Läuft ab",
             "recipient": "Empfänger"
           }
+        },
+        "complete": {
+          "title": "Bestellung abschließen",
+          "requirements_title": "Dieser Bestellung fehlen Angaben, die der Checkout verlangt",
+          "override_help": "Du kannst sie trotzdem abschließen, wenn die Angaben nachgereicht werden, etwa bei einer telefonischen oder B2B-Bestellung.",
+          "no_override_help": "Ergänze sie in der Bestellung oder bitte jemanden mit der Berechtigung Bestellungsausnahmen, sie trotzdem abzuschließen.",
+          "complete_anyway": "Trotzdem abschließen"
         }
       },
       "edit": {
@@ -5048,6 +5055,7 @@
         "gift_cards": "Geschenkkarten und Geschenkkarten-Chargen",
         "integrations": "Anbieter-Zugangsdaten und Verbindungen",
         "media": "Bilder, Videos und Dateien in der Medienbibliothek",
+        "order_overrides": "Bestellungen ohne Artikel, E-Mail, Lieferadresse oder Versandart abschließen",
         "orders": "Bestellungen, Positionen, Retouren, Umtausch und Reklamationen",
         "payments": "Zahlungen und Zahlungserfassung",
         "payouts": "An Verkäufer ausgezahlte Beträge und deren Zeitplan",
@@ -5101,6 +5109,7 @@
         "gift_cards": "Geschenkkarten",
         "integrations": "Integrationen",
         "media": "Medien",
+        "order_overrides": "Bestellungsausnahmen",
         "orders": "Bestellungen",
         "payments": "Zahlungen",
         "payouts": "Auszahlungen",

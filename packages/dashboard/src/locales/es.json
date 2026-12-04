@@ -3283,6 +3283,13 @@
             "expires": "Caduca",
             "recipient": "Destinatario"
           }
+        },
+        "complete": {
+          "title": "Completar pedido",
+          "requirements_title": "A este pedido le faltan datos que exige el checkout",
+          "override_help": "Puedes completarlo de todos modos si los datos llegarán después, como en un pedido telefónico o B2B.",
+          "no_override_help": "Añádelos al pedido o pide a alguien con el permiso Excepciones de pedidos que lo complete de todos modos.",
+          "complete_anyway": "Completar de todos modos"
         }
       },
       "edit": {
@@ -4700,6 +4707,7 @@
         "gift_cards": "Tarjetas de regalo y lotes de tarjetas",
         "integrations": "Credenciales y conexiones de proveedores",
         "media": "Imágenes, video y archivos en la biblioteca de medios",
+        "order_overrides": "Completar pedidos sin artículos, correo electrónico, dirección de envío o método de entrega",
         "orders": "Pedidos, artículos, devoluciones, cambios y reclamos",
         "payments": "Pagos y captura de pagos de pedidos",
         "payouts": "El dinero que se paga a los vendedores y su programación",
@@ -4753,6 +4761,7 @@
         "gift_cards": "Tarjetas de regalo",
         "integrations": "Integraciones",
         "media": "Medios",
+        "order_overrides": "Excepciones de pedidos",
         "orders": "Pedidos",
         "payments": "Pagos",
         "payouts": "Pagos a vendedores",

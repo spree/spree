@@ -1088,6 +1088,72 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
       end
     end
 
+    context 'when the draft lacks what checkout requires' do
+      let!(:order) { create(:order_with_line_items, store: store) }
+
+      before { order.update_columns(ship_address_id: nil) }
+
+      it 'refuses it and lists every unmet requirement' do
+        order.update_columns(email: nil)
+
+        patch :complete, params: { id: order.prefixed_id, payment_pending: true }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        error = json_response['error']
+        expect(error['code']).to eq('order_cannot_complete')
+        expect(error['message']).to include(I18n.t('spree.checkout_requirements.ship_address_required'))
+        expect(error['details']['code']).to eq('requirements_not_met')
+        expect(error['details']['errors'].pluck('code')).to contain_exactly('email_required', 'ship_address_required')
+        expect(order.reload).to be_draft
+      end
+
+      it 'completes it anyway for staff who may override them' do
+        patch :complete, params: { id: order.prefixed_id, payment_pending: true, skip_requirements: true }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(order.reload).to be_placed
+      end
+
+      context 'with a key that may complete orders but not override them' do
+        let(:secret_api_key) { create(:api_key, :secret, store: store, scopes: %w[write_orders]) }
+        let(:headers) { api_key_headers }
+
+        it 'refuses to complete anyway' do
+          patch :complete, params: { id: order.prefixed_id, payment_pending: true, skip_requirements: true }, as: :json
+
+          expect(response).to have_http_status(:forbidden)
+          expect(json_response['error']['details']['required_permission']).to eq('write_order_overrides')
+          expect(order.reload).to be_draft
+        end
+      end
+
+      context 'with a key that may override them' do
+        let(:secret_api_key) { create(:api_key, :secret, store: store, scopes: %w[write_orders write_order_overrides]) }
+        let(:headers) { api_key_headers }
+
+        it 'completes anyway' do
+          patch :complete, params: { id: order.prefixed_id, payment_pending: true, skip_requirements: true }, as: :json
+
+          expect(response).to have_http_status(:ok)
+          expect(order.reload).to be_placed
+        end
+      end
+
+      context 'with a staff role that may complete orders but not override them' do
+        include_context 'API v3 Admin with custom permissions'
+
+        let(:custom_permissions) { %w[write_orders] }
+
+        it 'refuses to complete anyway' do
+          patch :complete, params: { id: order.prefixed_id, payment_pending: true, skip_requirements: true }, as: :json
+
+          expect(response).to have_http_status(:forbidden)
+          expect(json_response['error']['details']['required_permission']).to eq('write_order_overrides')
+          expect(order.reload).to be_draft
+        end
+      end
+    end
+
     # An order holding several sellers' goods divides on completion, so the
     # operator is answered with the purchase rather than one part of it.
     context 'when the order divides between sellers' do

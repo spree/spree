@@ -30,6 +30,10 @@ module Spree
           [Spree::Fulfillment, Spree::ShippingLabel, Spree::Delivery]
         })
         catalog.register_scope(:refunds, group: :orders, resources: -> { [Spree::Refund] })
+        # Completing an order checkout would refuse — no items, email, ship
+        # address or delivery method — for a phone or B2B order whose details
+        # follow. Its own key, so `write_orders` alone does not waive them.
+        catalog.register_scope(:order_overrides, group: :orders, resources: -> { [:order_overrides] })
 
         # `Spree::Import` and its rows are resources here because a CSV import is
         # a bulk product write and nothing else — which is the same reasoning

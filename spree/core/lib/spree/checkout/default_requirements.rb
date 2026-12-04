@@ -38,15 +38,22 @@ module Spree
         requirements + completion_requirements
       end
 
+      # What every placed order has, however it was raised: lines, an email,
+      # a ship address when its delivery needs one, and a delivery method
+      # when one is chosen. Staff completion runs only these; the rest are
+      # shopper input or terms staff may waive.
+      #
+      # @return [Array<Hash{Symbol => String}>] unmet requirements, shaped as {#call} returns them
+      def order_requirements
+        [line_items_requirement, email_requirement, ship_address_requirement, delivery_method_requirement].compact
+      end
+
       private
 
       def advisory_requirements
-        [].tap do |r|
-          r << req('cart', 'line_items', I18n.t('spree.checkout_requirements.line_items_required')) unless @cart.line_items.any?
-          r << req('address', 'email', I18n.t('spree.checkout_requirements.email_required')) unless @cart.email.present?
-          r << req('address', 'ship_address', I18n.t('spree.checkout_requirements.ship_address_required')) if @cart.shipping_address_required? && @cart.ship_address.blank?
+        [line_items_requirement, email_requirement, ship_address_requirement].compact.tap do |r|
           r << ship_address_outside_market_requirement unless @cart.market_serves_address?(@cart.ship_address)
-          r << req('delivery', 'delivery_method', I18n.t('spree.checkout_requirements.delivery_method_required')) if delivery_step_required? && !delivery_method_selected?
+          r.concat([delivery_method_requirement].compact)
           r.concat(undeliverable_errors)
           r.concat(market_exclusion_errors)
           r << req('payment', 'payment', I18n.t('spree.checkout_requirements.payment_required')) if payment_required? && !payment_satisfied?
@@ -90,6 +97,26 @@ module Spree
         line_items.reject { |line_item| orderable_ids.include?(line_item.variant_id) }.map do |line_item|
           req('cart', 'line_items', I18n.t('spree.cart_line_item.not_orderable', li_name: line_item.name), code: 'not_orderable')
         end
+      end
+
+      def line_items_requirement
+        req('cart', 'line_items', I18n.t('spree.checkout_requirements.line_items_required')) unless @cart.line_items.any?
+      end
+
+      def email_requirement
+        req('address', 'email', I18n.t('spree.checkout_requirements.email_required')) if @cart.email.blank?
+      end
+
+      def ship_address_requirement
+        return unless @cart.shipping_address_required? && @cart.ship_address.blank?
+
+        req('address', 'ship_address', I18n.t('spree.checkout_requirements.ship_address_required'))
+      end
+
+      def delivery_method_requirement
+        return unless delivery_step_required? && !delivery_method_selected?
+
+        req('delivery', 'delivery_method', I18n.t('spree.checkout_requirements.delivery_method_required'))
       end
 
       # Carts::Update refuses a new address outside the market, but a cart can

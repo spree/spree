@@ -24,9 +24,12 @@ module Spree
       #   validate hook is skipped: checkout's finalize, whose
       #   carts.complete.validate ran before the payment was taken, and the
       #   orders a seller division places beside the one it came from
+      # @param skip_requirements [Boolean] staff complete anyway an order that
+      #   lacks lines, an email, a ship address or a delivery method — a phone
+      #   or B2B order whose details follow. The caller decides who may
       # @return [Spree::ServiceModule::Result] value is the order, or the
       #   Spree::OrderGroup when it divided between sellers
-      def perform(order:, payment_pending: false, notify_customer: nil, validated: false)
+      def perform(order:, payment_pending: false, notify_customer: nil, validated: false, skip_requirements: false)
         super
 
         order.notify_customer = notify_customer unless notify_customer.nil?
@@ -88,9 +91,20 @@ module Spree
       # it waits for the outcome. Rejecting rolls the lock back before any
       # payment is processed.
       def validate_order
+        ensure_requirements_met unless skip_requirements
         ensure_ships_inside_market
         ensure_available_in_market
         run_hooks :validate
+      end
+
+      # What checkout asks of every cart, which a staff draft reaches here
+      # without: lines, an email, a ship address where the delivery needs one
+      # (not for digital or pickup orders) and a delivery method.
+      def ensure_requirements_met
+        requirements = Spree::Checkout::DefaultRequirements.new(order).order_requirements
+        return if requirements.empty?
+
+        failure(order, code: 'requirements_not_met', message: requirements.pluck(:message).join(', '), errors: requirements)
       end
 
       # A cart refuses such an address when it is written. A staff draft takes

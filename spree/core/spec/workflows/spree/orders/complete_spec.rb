@@ -221,6 +221,116 @@ module Spree
       end
     end
 
+    # A staff draft never passes through checkout, so completion asks what
+    # checkout would have.
+    describe 'checkout requirements' do
+      let(:draft) { create(:order_with_line_items, store: store) }
+
+      def unmet_codes(result)
+        result.error.value[:errors].pluck(:code)
+      end
+
+      def select_delivery_method(order, delivery_method)
+        order.fulfillments.each do |fulfillment|
+          fulfillment.delivery_rates.update_all(selected: false)
+          fulfillment.delivery_rates.create!(delivery_method: delivery_method, cost: 0, selected: true)
+        end
+        order.fulfillments.reset
+      end
+
+      it 'places a draft that meets them' do
+        expect(described_class.call(order: draft, payment_pending: true)).to be_success
+      end
+
+      it 'refuses a draft with no items' do
+        result = described_class.call(order: order, payment_pending: true)
+
+        expect(result).to be_failure
+        expect(result.error.value[:code]).to eq('requirements_not_met')
+        expect(unmet_codes(result)).to eq(['line_items_required'])
+        expect(order.reload).to be_draft
+      end
+
+      it 'refuses a draft with no email' do
+        draft.update_columns(email: nil)
+
+        result = described_class.call(order: draft, payment_pending: true)
+
+        expect(unmet_codes(result)).to eq(['email_required'])
+        expect(draft.reload).to be_draft
+      end
+
+      it 'refuses a draft with no shipping address' do
+        draft.update_columns(ship_address_id: nil)
+
+        result = described_class.call(order: draft.reload, payment_pending: true)
+
+        expect(unmet_codes(result)).to eq(['ship_address_required'])
+        expect(draft.reload).to be_draft
+      end
+
+      it 'refuses a draft with no delivery method' do
+        Spree::DeliveryRate.where(fulfillment_id: draft.fulfillments.select(:id)).delete_all
+
+        result = described_class.call(order: draft.reload, payment_pending: true)
+
+        expect(unmet_codes(result)).to eq(['delivery_method_required'])
+        expect(draft.reload).to be_draft
+      end
+
+      it 'lists every requirement the draft misses, with its message' do
+        draft.update_columns(email: nil, ship_address_id: nil)
+
+        result = described_class.call(order: draft.reload, payment_pending: true)
+
+        expect(result.error.value[:errors]).to contain_exactly(
+          a_hash_including(code: 'email_required', message: I18n.t('spree.checkout_requirements.email_required')),
+          a_hash_including(code: 'ship_address_required', message: I18n.t('spree.checkout_requirements.ship_address_required'))
+        )
+      end
+
+      it 'asks no shipping address of an order picked up in store' do
+        select_delivery_method(draft, create(:pickup_delivery_method, store: store))
+        draft.update_columns(ship_address_id: nil)
+
+        expect(described_class.call(order: draft.reload, payment_pending: true)).to be_success
+        expect(draft.reload).to be_placed
+      end
+
+      it 'asks no shipping address or delivery method of a digital-only order' do
+        digital_variant = create(:variant, product: create(:digital_product, store: store), digitals: [create(:digital_asset)])
+        digital = create(:order_with_line_items, store: store, variants: [digital_variant], line_items_count: 1)
+        select_delivery_method(digital, create(:digital_delivery_method))
+        digital.update_columns(ship_address_id: nil)
+
+        expect(described_class.call(order: digital.reload, payment_pending: true)).to be_success
+        expect(digital.reload).to be_placed
+      end
+
+      it 'places the draft anyway when the caller skips them' do
+        draft.update_columns(ship_address_id: nil)
+
+        result = described_class.call(order: draft.reload, payment_pending: true, skip_requirements: true)
+
+        expect(result).to be_success
+        expect(draft.reload).to be_placed
+      end
+
+      it 'still runs the validate hook when they are skipped' do
+        Spree.hooks.register('orders.complete.validate') { |workflow| workflow.reject!('quote changed') }
+
+        result = described_class.call(order: draft, payment_pending: true, skip_requirements: true)
+
+        expect(result.error.to_s).to eq('quote changed')
+      end
+
+      it 'is not run again when the caller already validated the order, as checkout does' do
+        draft.update_columns(ship_address_id: nil)
+
+        expect(described_class.call(order: draft.reload, payment_pending: true, validated: true)).to be_success
+      end
+    end
+
     describe 'the validate hook' do
       let(:order) { create(:order_with_line_items, store: store) }
 
@@ -293,8 +403,10 @@ module Spree
       expect(order.reload).to be_canceled
     end
 
+    # The bare `order` has no items or address. These examples are about what
+    # placement does, so they complete it past checkout's requirements.
     it 'sets completed_at and places the order' do
-      result = described_class.call(order: order)
+      result = described_class.call(order: order, skip_requirements: true)
 
       expect(result).to be_success
       expect(order.completed_at).to be_present
@@ -321,7 +433,7 @@ module Spree
       order.shipments.reload
 
       allow(order).to receive_messages(paid?: true, complete?: true)
-      described_class.call(order: order)
+      described_class.call(order: order, skip_requirements: true)
       order.reload
 
       expect(order.shipment_state).to eq('unfulfilled')
@@ -334,7 +446,7 @@ module Spree
     end
 
     it 'freezes adjustment recalculation (order-level freeze)' do
-      described_class.call(order: order)
+      described_class.call(order: order, skip_requirements: true)
 
       expect(Spree::Adjusters::Promotion).not_to receive(:adjust)
       order.recalculate_totals!
@@ -346,7 +458,7 @@ module Spree
       end
 
       it 'changes state to risky', :events do
-        expect { described_class.call(order: order) }.to change { order.reload.considered_risky }.to(true)
+        expect { described_class.call(order: order, skip_requirements: true) }.to change { order.reload.considered_risky }.to(true)
       end
 
       context 'and order is approved' do
@@ -355,7 +467,7 @@ module Spree
         end
 
         it 'leaves the order placed' do
-          described_class.call(order: order)
+          described_class.call(order: order, skip_requirements: true)
           expect(order.status).to eq 'placed'
         end
       end
@@ -403,7 +515,7 @@ module Spree
           original.call(*args)
         end
 
-        described_class.call(order: order, payment_pending: true)
+        described_class.call(order: order, payment_pending: true, skip_requirements: true)
 
         expect(links_at_publish).to eq(2)
       end
@@ -415,7 +527,7 @@ module Spree
       end
 
       it 'sets completed_at' do
-        described_class.call(order: order)
+        described_class.call(order: order, skip_requirements: true)
         expect(order.completed_at).to be_present
       end
     end

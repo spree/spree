@@ -116,6 +116,41 @@ test.describe('order manager permissions', () => {
     })
   })
 
+  // Completing a draft that checkout would refuse is the order overrides
+  // permission's, which the Order manager template leaves out.
+  test('a teammate without order overrides cannot complete an incomplete draft', async ({
+    page,
+    browser,
+  }) => {
+    const session = await login(page)
+    const stamp = Date.now()
+    const email = `e2e-order-manager-complete-${stamp}@example.com`
+    const order = await adminRequest<{ id: string }>(page, session, 'post', '/orders', {
+      email: `e2e-order-manager-incomplete-${stamp}@example.com`,
+    })
+    const role = await adminRequest<{ id: string }>(page, session, 'post', '/roles', {
+      name: `e2e-order-manager-complete-${stamp}`,
+      permissions: ORDER_MANAGER_PERMISSIONS,
+    })
+    await addTeammate(page, session, email, role.id)
+
+    const context = await browser.newContext({ baseURL: new URL(page.url()).origin })
+    try {
+      const teammate = await context.newPage()
+      await login(teammate, { email, password: TEAMMATE_PASSWORD })
+      await teammate.goto(`/${session.store_id}/orders/${order.id}`)
+      await teammate.getByRole('button', { name: /^complete order$/i }).click({ timeout: 15_000 })
+      const dialog = teammate.getByRole('dialog')
+      await dialog.getByRole('button', { name: /^complete order$/i }).click()
+
+      await expect(dialog.getByText(/add at least one item/i)).toBeVisible({ timeout: 15_000 })
+      await expect(dialog.getByText(/order overrides permission/i)).toBeVisible()
+      await expect(dialog.getByRole('button', { name: /^complete anyway$/i })).toHaveCount(0)
+    } finally {
+      await context.close()
+    }
+  })
+
   test.describe('adding a payment', () => {
     test.afterEach(async ({ page }) => deleteSeededRecords(page))
 

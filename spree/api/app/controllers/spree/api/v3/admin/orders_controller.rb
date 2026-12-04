@@ -8,6 +8,8 @@ module Spree
 
           scoped_resource :orders
 
+          OVERRIDE_PERMISSION = 'write_order_overrides'.freeze
+
           # The order accepts a `po_document_signed_id` and streams it back.
           include ActiveStorage::SetCurrent
 
@@ -75,6 +77,10 @@ module Spree
             body.attribute :payment_pending, :boolean
             body.attribute :notify_customer, :boolean,
               description: 'Send the order confirmation email after completion.'
+            body.attribute :skip_requirements, :boolean,
+                           description: 'Completes the order even when it has no items, email, shipping address or ' \
+                                        'delivery method, for a phone or B2B order whose details follow. ' \
+                                        'Requires `write_order_overrides`.'
           end
 
           request_params 'OrderCancelParams', action: :cancel do |body|
@@ -92,6 +98,7 @@ module Spree
           skip_before_action :set_resource, only: [:index, :create]
           before_action :set_resource, only: [:show, :update, :destroy, :complete, :cancel, :approve, :resend_confirmation, :resend_digital_links, :po_document]
           before_action :require_refund_permission!, only: :cancel, if: -> { params[:refund_payments].to_b }
+          before_action :require_override_permission!, only: :complete, if: :skip_requirements?
 
           # POST /api/v3/admin/orders
           def create
@@ -139,7 +146,8 @@ module Spree
               result = Spree.order_complete_workflow.call(
                 order: @resource,
                 payment_pending: params[:payment_pending].to_b,
-                notify_customer: ActiveModel::Type::Boolean.new.cast(params[:notify_customer])
+                notify_customer: ActiveModel::Type::Boolean.new.cast(params[:notify_customer]),
+                skip_requirements: skip_requirements?
               )
 
               if result.success?
@@ -329,6 +337,18 @@ module Spree
           end
 
           private
+
+          def skip_requirements?
+            ActiveModel::Type::Boolean.new.cast(params[:skip_requirements]) == true
+          end
+
+          # Completing an order that checkout would refuse is its own
+          # authority, apart from `write_orders`.
+          def require_override_permission!
+            return if holds_permission?(OVERRIDE_PERMISSION)
+
+            render_missing_permission(OVERRIDE_PERMISSION)
+          end
 
           def resolve_customer
             customer_param = params[:customer_id].presence

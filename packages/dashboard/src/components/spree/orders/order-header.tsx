@@ -1,4 +1,4 @@
-import { isOrderGroup, type Order } from '@spree/admin-sdk'
+import { isOrderGroup, type Order, type OrderGroup } from '@spree/admin-sdk'
 import {
   adminClient,
   Can,
@@ -33,6 +33,7 @@ import { useTranslation } from 'react-i18next'
 import { orderQueryKey, useDeleteOrder } from '../../../hooks/use-order'
 import { orderGroupSearch } from '../../../lib/order-group-search'
 import { OrderCancelDialog } from './order-cancel-dialog'
+import { OrderCompleteDialog } from './order-complete-dialog'
 
 export function OrderHeader({ order }: { order: Order }) {
   const { t } = useTranslation()
@@ -45,40 +46,33 @@ export function OrderHeader({ order }: { order: Order }) {
 
   const backFallback = order.completed_at ? 'orders' : 'orders/drafts'
 
-  const completeMutation = useResourceMutation({
-    mutationFn: () => adminClient.orders.complete(orderId),
-    invalidate: [orderQueryKey(orderId)],
-    // Announced here instead, because what to say depends on whether the order
-    // divided.
-    successMessage: false,
-    errorMessage: t('admin.orders.detail.errors.complete_failed'),
-    showValidationErrors: true,
-    onSuccess: (result) => {
-      if (!isOrderGroup(result)) {
-        toastManager.add({ type: 'success', title: t('admin.orders.detail.messages.completed') })
-        return
-      }
+  const [completeOpen, setCompleteOpen] = useState(false)
 
-      toastManager.add({
-        type: 'success',
-        // The orders it produced, not seller_count — a basket mixing the
-        // operator's own goods with a seller's makes two orders and names one
-        // seller.
-        title: t('admin.orders.detail.messages.completed_as_group', {
-          count: result.orders.length,
-        }),
-      })
-      // The order divided into one per seller, so this page now shows only
-      // part of what was completed. Replaced rather than pushed: going back
-      // would land on that same partial view.
-      navigate({
-        to: '/$storeId/orders',
-        params: { storeId },
-        search: orderGroupSearch(result.id),
-        replace: true,
-      })
-    },
-  })
+  function announceCompletion(result: Order | OrderGroup) {
+    if (!isOrderGroup(result)) {
+      toastManager.add({ type: 'success', title: t('admin.orders.detail.messages.completed') })
+      return
+    }
+
+    toastManager.add({
+      type: 'success',
+      // The orders it produced, not seller_count — a basket mixing the
+      // operator's own goods with a seller's makes two orders and names one
+      // seller.
+      title: t('admin.orders.detail.messages.completed_as_group', {
+        count: result.orders.length,
+      }),
+    })
+    // The order divided into one per seller, so this page now shows only
+    // part of what was completed. Replaced rather than pushed: going back
+    // would land on that same partial view.
+    navigate({
+      to: '/$storeId/orders',
+      params: { storeId },
+      search: orderGroupSearch(result.id),
+      replace: true,
+    })
+  }
   const approveMutation = useResourceMutation({
     mutationFn: () => adminClient.orders.approve(orderId),
     invalidate: [orderQueryKey(orderId)],
@@ -201,6 +195,13 @@ export function OrderHeader({ order }: { order: Order }) {
   return (
     <>
       {cancelOpen && <OrderCancelDialog orderId={orderId} onClose={() => setCancelOpen(false)} />}
+      {completeOpen && (
+        <OrderCompleteDialog
+          orderId={orderId}
+          onClose={() => setCompleteOpen(false)}
+          onCompleted={announceCompletion}
+        />
+      )}
       <PageHeader
         title={order.number}
         subtitle={subtitle}
@@ -240,19 +241,7 @@ export function OrderHeader({ order }: { order: Order }) {
             )}
 
             {order.status === 'draft' && (
-              <Button
-                onClick={async () => {
-                  if (
-                    await confirm({
-                      message: t('admin.orders.detail.confirm.complete_message'),
-                      confirmLabel: t('admin.orders.detail.dropdown.complete_order'),
-                    })
-                  ) {
-                    completeMutation.mutate(undefined)
-                  }
-                }}
-                disabled={completeMutation.isPending}
-              >
+              <Button onClick={() => setCompleteOpen(true)}>
                 <CheckCircleIcon />
                 {t('admin.orders.detail.dropdown.complete_order')}
               </Button>

@@ -3676,6 +3676,13 @@
             "expires": "Hết hạn",
             "recipient": "Người nhận"
           }
+        },
+        "complete": {
+          "title": "Hoàn tất đơn hàng",
+          "requirements_title": "Đơn hàng này thiếu thông tin mà bước thanh toán yêu cầu",
+          "override_help": "Bạn vẫn có thể hoàn tất nếu thông tin sẽ được bổ sung sau, như với đơn hàng qua điện thoại hoặc B2B.",
+          "no_override_help": "Hãy thêm chúng vào đơn hàng, hoặc nhờ người có quyền Ngoại lệ đơn hàng hoàn tất đơn này.",
+          "complete_anyway": "Vẫn hoàn tất"
         }
       },
       "edit": {
@@ -5030,6 +5037,7 @@
         "gift_cards": "Thẻ quà tặng và lô thẻ quà tặng",
         "integrations": "Thông tin đăng nhập và kết nối của nhà cung cấp",
         "media": "Hình ảnh, video và tập tin trong thư viện phương tiện",
+        "order_overrides": "Hoàn tất đơn hàng không có sản phẩm, email, địa chỉ giao hàng hoặc phương thức giao hàng",
         "orders": "Đơn đặt hàng, chi tiết đơn hàng, trả lại, trao đổi và khiếu nại",
         "payments": "Thanh toán đơn hàng và thu hồi thanh toán",
         "payouts": "Tiền trả cho người bán và lịch trình của nó",
@@ -5083,6 +5091,7 @@
         "gift_cards": "Thẻ quà tặng",
         "integrations": "Tích hợp",
         "media": "Phương tiện truyền thông",
+        "order_overrides": "Ngoại lệ đơn hàng",
         "orders": "Đơn đặt hàng",
         "payments": "Thanh toán",
         "payouts": "Xuất chi",

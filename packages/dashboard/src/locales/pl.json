@@ -3707,6 +3707,13 @@
             "expires": "Wygasa",
             "recipient": "Odbiorca"
           }
+        },
+        "complete": {
+          "title": "Sfinalizuj zamówienie",
+          "requirements_title": "W tym zamówieniu brakuje danych wymaganych przy kasie",
+          "override_help": "Możesz je mimo to sfinalizować, jeśli dane zostaną uzupełnione później, jak w zamówieniu telefonicznym lub B2B.",
+          "no_override_help": "Dodaj je do zamówienia lub poproś osobę z uprawnieniem Wyjątki zamówień o sfinalizowanie go mimo to.",
+          "complete_anyway": "Sfinalizuj mimo to"
         }
       },
       "edit": {
@@ -5104,6 +5111,7 @@
         "gift_cards": "Karty podarunkowe i ich partie",
         "integrations": "Dane dostępowe i połączenia dostawców",
         "media": "Obrazy, filmy i pliki w bibliotece multimediów",
+        "order_overrides": "Finalizowanie zamówień bez pozycji, e-maila, adresu dostawy lub metody dostawy",
         "orders": "Zamówienia, pozycje, zwroty, wymiany i reklamacje",
         "payments": "Płatności zamówień i pobieranie płatności",
         "payouts": "Środki wypłacane sprzedawcom i ich harmonogram",
@@ -5157,6 +5165,7 @@
         "gift_cards": "Karty podarunkowe",
         "integrations": "Integracje",
         "media": "Multimedia",
+        "order_overrides": "Wyjątki zamówień",
         "orders": "Zamówienia",
         "payments": "Płatności",
         "payouts": "Wypłaty",

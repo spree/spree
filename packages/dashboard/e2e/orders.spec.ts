@@ -918,10 +918,11 @@ test.describe('order addresses', () => {
     const complete = page.getByRole('button', { name: /^complete order$/i })
     await expect(complete).toBeVisible({ timeout: 15_000 })
     await complete.click()
-    await page
-      .getByRole('dialog')
-      .getByRole('button', { name: /^complete order$/i })
-      .click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('button', { name: /^complete order$/i }).click()
+    // The draft has no items either. Completing it anyway waives checkout's
+    // requirements, never the market.
+    await dialog.getByRole('button', { name: /^complete anyway$/i }).click()
 
     await expect(page.getByText(/cannot be shipped to United States/i)).toBeVisible({
       timeout: 15_000,
@@ -930,6 +931,33 @@ test.describe('order addresses', () => {
     await expect(page.getByRole('button', { name: /^complete order$/i })).toBeVisible({
       timeout: 15_000,
     })
+  })
+})
+
+test.describe('completing a draft', () => {
+  // A staff draft never goes through checkout, so completing it asks what
+  // checkout would have, and names what is missing.
+  test('lists what a draft is missing and completes it anyway', async ({ page }) => {
+    const creds = await login(page)
+    const order = await adminRequest<{ id: string }>(page, creds, 'post', '/orders', {
+      email: `e2e-order-incomplete-${Date.now()}@example.com`,
+    })
+
+    await page.goto(`${ORDERS_PATH(creds.store_id)}/${order.id}`)
+    await page.getByRole('button', { name: /^complete order$/i }).click({ timeout: 15_000 })
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('button', { name: /^complete order$/i }).click()
+
+    await expect(dialog.getByText(/missing details checkout requires/i)).toBeVisible({
+      timeout: 15_000,
+    })
+    await expect(dialog.getByText(/add at least one item/i)).toBeVisible()
+
+    await dialog.getByRole('button', { name: /^complete anyway$/i }).click()
+
+    await expect(dialog).toBeHidden({ timeout: 15_000 })
+    await expect(page.getByText(/^order completed$/i)).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole('button', { name: /^complete order$/i })).toHaveCount(0)
   })
 })
 

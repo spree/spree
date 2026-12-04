@@ -3678,6 +3678,13 @@
             "expires": "Expire",
             "recipient": "Destinataire"
           }
+        },
+        "complete": {
+          "title": "Finaliser la commande",
+          "requirements_title": "Il manque à cette commande des informations exigées au paiement",
+          "override_help": "Vous pouvez la finaliser quand même si les informations suivront, comme pour une commande par téléphone ou B2B.",
+          "no_override_help": "Ajoutez-les à la commande, ou demandez à une personne disposant de l'autorisation Dérogations de commande de la finaliser quand même.",
+          "complete_anyway": "Finaliser quand même"
         }
       },
       "edit": {
@@ -5050,6 +5057,7 @@
         "gift_cards": "Cartes cadeaux et lots de cartes cadeaux",
         "integrations": "Identifiants et connexions des fournisseurs",
         "media": "Images, vidéos et fichiers de la médiathèque",
+        "order_overrides": "Finaliser des commandes sans articles, e-mail, adresse de livraison ou mode de livraison",
         "orders": "Commandes, articles, retours, échanges et réclamations",
         "payments": "Paiements des commandes et capture des paiements",
         "payouts": "Sommes versées aux vendeurs et leur calendrier",
@@ -5103,6 +5111,7 @@
         "gift_cards": "Cartes cadeaux",
         "integrations": "Intégrations",
         "media": "Médias",
+        "order_overrides": "Dérogations de commande",
         "orders": "Commandes",
         "payments": "Paiements",
         "payouts": "Versements",

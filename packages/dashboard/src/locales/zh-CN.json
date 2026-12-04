@@ -3668,6 +3668,13 @@
             "expires": "到期",
             "recipient": "收件人"
           }
+        },
+        "complete": {
+          "title": "完成订单",
+          "requirements_title": "此订单缺少结账所需的信息",
+          "override_help": "如果信息稍后补充（例如电话订单或 B2B 订单），你仍可以完成此订单。",
+          "no_override_help": "请将这些信息添加到订单中，或请拥有“订单例外”权限的人员完成此订单。",
+          "complete_anyway": "仍然完成"
         }
       },
       "edit": {
@@ -5036,6 +5043,7 @@
         "gift_cards": "礼品卡及其批次",
         "integrations": "服务商凭据与连接",
         "media": "媒体库中的图片、视频和文件",
+        "order_overrides": "完成缺少商品、电子邮件、收货地址或配送方式的订单",
         "orders": "订单、订单项、退货、换货与索赔",
         "payments": "订单付款与扣款",
         "payouts": "向卖家支付的款项及其结算周期",
@@ -5089,6 +5097,7 @@
         "gift_cards": "礼品卡",
         "integrations": "集成",
         "media": "媒体",
+        "order_overrides": "订单例外",
         "orders": "订单",
         "payments": "支付",
         "payouts": "结算",

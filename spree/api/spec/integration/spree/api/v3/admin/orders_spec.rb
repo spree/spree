@@ -206,13 +206,21 @@ RSpec.describe 'Admin Orders API', type: :request, swagger_doc: 'api-reference/a
       description <<~DESC
         Completes an order in the `confirm` state, marking it as placed.
 
+        The order must meet what checkout requires: at least one item, an
+        email, a shipping address (not for digital-only or pickup orders) and
+        a delivery method. Otherwise the response is a 422
+        `order_cannot_complete` whose `details.errors` lists each unmet
+        requirement. Set `skip_requirements: true` to complete it anyway, for
+        a phone or B2B order whose details follow; that needs the
+        `write_order_overrides` permission.
+
         Set `notify_customer: true` to send the order confirmation email.
 
         On a marketplace, an order holding several sellers' goods becomes one
         order per seller, and the response is the order group they belong to
         with those orders nested inside it.
       DESC
-      admin_scope :write, :orders
+      admin_scope_note('`write_orders`, plus `write_order_overrides` with `skip_requirements`')
 
       admin_sdk_example 'orders/complete'
 
