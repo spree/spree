@@ -34,6 +34,18 @@ Rejected: an optional gem (it needs seams in line items, checkout, order complet
 
 **Plans amended:** `6.0-digital-assets.md` (link expiry and revocation).
 
+## 2026-12-04: A digital link stores its expiry and can be revoked
+
+**Context:** Subscriptions need a renewal to move a link's expiry forward, and single-purchase access products (courses) need a refund to remove access. A link's expiry was computed on every read from `created_at` plus the day limit, so changing the store setting moved every link ever sold, and nothing could take access away.
+
+**Decision:** `spree_digital_links` gains `expires_at` and `revoked_at`. `expires_at` is set when the link is created, from the asset's day limit or the store's, and is what every reader uses; the store settings apply to new links only. Existing links get theirs from a 6.0 → 6.1 upgrade step that stores the value they compute today. Until it runs, and for links created while day limits are off, an empty column falls back to the old rule, so no emailed link changes on deploy; the fallback is deprecated and removed in 6.3, after which an empty column means the link never expires. A revoked link refuses downloads exactly as an expired one does. Links are revoked when their order is canceled, when a refunded return credits their units, and when a refund leaves the order fully refunded; a partial refund keeps access. A merchant can revoke and restore a link from the order page. Reset gives back downloads and time but never clears a revoke, and never shortens an expiry: restoring access is its own decision.
+
+Rejected: revoking on any refund (a goodwill refund on shipping would remove access to everything); a backfill with no fallback (expired links would reopen until the upgrade step ran).
+
+**Consequences:** Code reads `DigitalLink#expires_at` and never derives expiry from `created_at`. Changing a store's day limit no longer changes links already sold. `digital_link.revoked` and `digital_link.restored` are new webhook events.
+
+**Plans amended:** `6.2-subscriptions.md` (Physical and digital), `6.0-digital-assets.md` (amendment note).
+
 ## 2026-12-04: A store's business entity is entered by the merchant, never created for it
 
 **Context:** Spree 6.1 created each store's default business entity on first use, named after the store, with no address or tax number. Invoices are gapless and cannot be deleted, so a document issued from that entity before the merchant filled it in stayed non-compliant for good.
