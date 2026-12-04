@@ -19,7 +19,7 @@ module Spree
       # @param order_change [Spree::OrderChange, nil] the confirmed change a
       #   credit note or reissued document answers
       # @param invoice_request [Spree::InvoiceRequest, nil] the company an
-      #   invoice names; the order's open request when nil
+      #   invoice names; the order's own request when nil
       # @param issued_by [Object, nil] the admin user who asked for it
       # @return [Spree::ServiceModule::Result] the invoice on success
       def perform(order:, kind: nil, original_invoice: nil, amount: nil, refund: nil, order_change: nil, invoice_request: nil,
@@ -31,6 +31,13 @@ module Spree
         @amount = amount.presence && (BigDecimal(amount.to_s, exception: false) || 0.to_d)
 
         step :ensure_issuable
+        # A first look without the lock refuses the usual repeat, a refund
+        # announced twice, before storage is asked for anything.
+        step :ensure_not_issued
+        @standing = nil
+        # Read from storage before the locks below are taken, so a slow
+        # download holds up no other order's number.
+        @logo = Spree::Invoices::BuildDocument.logo_for(order.store)
 
         invoice = ApplicationRecord.transaction do
           # Two requests for one order wait here, so the second sees what the
@@ -54,8 +61,10 @@ module Spree
 
       attr_reader :issuer
 
+      # The buyer's request, open or answered: an invoice issued again after
+      # its predecessor was credited still names the company the buyer gave.
       def invoice_request
-        @invoice_request ||= order.invoice_requests.open.first
+        @invoice_request ||= order.invoice_requests.order(:id).last
       end
 
       def standing
@@ -81,9 +90,14 @@ module Spree
         refuse(:already_issued) if taken
       end
 
+      # Any document of the order counts, not only its credit notes: the
+      # document issued for a change is not then credited for that change.
+      # Queried here, under the lock, whatever the caller had loaded.
       def answered_already?
         answered = { 'refund_id' => refund&.prefixed_id, 'order_change_id' => order_change&.prefixed_id }.compact
-        answered.any? && credit_notes.any? { |note| answered.any? { |key, id| note.metadata&.dig(key) == id } }
+        return false if answered.empty?
+
+        order.invoices.where.not(metadata: nil).any? { |document| answered.any? { |key, id| document.metadata[key] == id } }
       end
 
       # An invoice replaces the order's receipt; a credit note corrects the
@@ -93,15 +107,22 @@ module Spree
       def resolve_original
         @original = case kind
                     when 'invoice' then standing.reverse.find { |document| document.kind == 'receipt' }
-                    when 'credit_note' then original_invoice || standing.reverse.find { |document| document.kind == 'invoice' } || standing.last
+                    when 'credit_note' then standing_original
                     end
-        if kind == 'credit_note' && @original.nil?
-          refuse(order.invoices.sale_documents.exists? ? :nothing_left_to_credit : :nothing_to_correct)
-        end
+        refuse(order.invoices.sale_documents.exists? ? :nothing_left_to_credit : :nothing_to_correct) if kind == 'credit_note' && @original.nil?
         return if @original.nil?
 
         @issuer = @original.issuer
         refuse(:seller_invoices_order) unless issuer.is_a?(Spree::BusinessEntity)
+      end
+
+      # The document asked for is read again under the lock, with the credit
+      # notes it has by now. A receipt an invoice replaced no longer stands:
+      # it is corrected through that invoice.
+      def standing_original
+        return standing.find { |document| document == original_invoice } if original_invoice
+
+        standing.reverse.find { |document| document.kind == 'invoice' } || standing.last
       end
 
       # A document is never withdrawn, so one missing what the law requires
@@ -140,16 +161,15 @@ module Spree
         [refund.amount, excess, @original.remaining_total].min
       end
 
-      def credit_notes
-        order.invoices.where(kind: 'credit_note')
-      end
-
       def create_invoice
         result = Spree.invoice_create_workflow.call(
           parent: order, attributes: attributes, uploaded_by: issued_by, source: 'generated'
         )
         failure(result.value, result.error) if result.failure?
 
+        # A reissued invoice answers the request its predecessor did, so the
+        # documents that follow still name the company the buyer gave.
+        invoice_request.fulfill!(result.value) if kind == 'invoice' && invoice_request&.fulfilled?
         result.value
       rescue Spree::Invoices::PdfRenderer::UnsupportedText => e
         refuse(:unsupported_characters, characters: e.message)
@@ -160,7 +180,8 @@ module Spree
         number = Spree::InvoiceSequence.next_number(business_entity: issuer, kind: kind, date: issued_on)
         document = Spree::Invoices::BuildDocument.new(
           order: order, issuer: issuer, kind: kind, number: number, issued_on: issued_on, original: @original,
-          amount: amount, invoice_request: kind == 'credit_note' ? @original.invoice_request : (invoice_request if kind == 'invoice')
+          amount: amount, invoice_request: kind == 'credit_note' ? @original.invoice_request : (invoice_request if kind == 'invoice'),
+          logo: @logo
         ).call
         # Stored now, not when the invoice commits: whoever hears
         # `invoice.created` must find the file there.

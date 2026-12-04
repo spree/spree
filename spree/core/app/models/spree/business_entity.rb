@@ -78,12 +78,13 @@ module Spree
     end
 
     # The document a sale gets when nobody chose one: an invoice for a business
-    # buyer, otherwise what this company gives consumers.
+    # buyer or one who asked for an invoice, otherwise what this company
+    # gives consumers.
     #
     # @param order [Spree::Order]
     # @return [String, nil] invoice or receipt; nil when consumers get none
     def document_kind_for(order)
-      return 'invoice' if order.company_id.present? || order.tax_identifier.present? || order.invoice_requests.open.exists?
+      return 'invoice' if order.company_id.present? || order.tax_identifier.present? || order.invoice_requests.exists?
 
       consumer_document unless consumer_document == 'none'
     end
