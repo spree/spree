@@ -1073,7 +1073,7 @@
       "reset_description": "Le client obtient de nouveaux téléchargements pour « {{name}} » et le délai d'expiration repart à zéro.",
       "reset_title": "Rétablir l'accès au téléchargement ?",
       "restore": "Rétablir l'accès",
-      "restore_description": "Le client pourra de nouveau télécharger « {{name}} », avec les téléchargements utilisés et l'expiration qu'avait le lien.",
+      "restore_description": "Lève la révocation de « {{name}} ». Si le lien a expiré ou épuisé ses téléchargements entre-temps, réinitialisez-le également.",
       "restore_title": "Rétablir l'accès révoqué ?",
       "revoke": "Révoquer l'accès",
       "revoke_description": "Le client ne pourra plus télécharger « {{name}} ». Vous pourrez rétablir l'accès plus tard.",

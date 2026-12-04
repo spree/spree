@@ -88,7 +88,7 @@ module Spree
           transaction do
             links.count do |link|
               expiry = link.expiry_from(link.created_at)
-              expiry && link.update_column(:expires_at, expiry)
+              expiry && where(id: link.id, expires_at: nil).update_all(expires_at: expiry) == 1
             end
           end
         end
@@ -121,15 +121,17 @@ module Spree
     # no day limit to restart, a future expiry stays and a past one is
     # cleared, so the customer can download again.
     def reset!
-      fresh = expiry_from(Time.current)
-      current = expires_at
-      self.access_counter = 0
-      self.expires_at = if fresh
-                          [current, fresh].compact.max
-                        elsif current&.future?
-                          current
-                        end
-      save!
+      with_lock do
+        fresh = expiry_from(Time.current)
+        current = expires_at
+        self.access_counter = 0
+        self.expires_at = if fresh
+                            [current, fresh].compact.max
+                          elsif current&.future?
+                            current
+                          end
+        save!
+      end
     end
 
     # Takes access away: the link refuses every download until restored.

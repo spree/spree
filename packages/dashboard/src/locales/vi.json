@@ -1073,7 +1073,7 @@
       "reset_description": "Khách hàng nhận được một bộ nội dung tải xuống mới cho \"{{name}}\" và đồng hồ hết hạn sẽ khởi động lại.",
       "reset_title": "Khôi phục quyền truy cập tải xuống?",
       "restore": "Khôi phục quyền truy cập",
-      "restore_description": "Khách hàng có thể tải xuống \"{{name}}\" lại, với số lượt tải đã dùng và thời hạn mà liên kết đang có.",
+      "restore_description": "Gỡ bỏ việc thu hồi \"{{name}}\". Nếu trong thời gian đó liên kết đã hết hạn hoặc hết lượt tải, hãy đặt lại nó.",
       "restore_title": "Khôi phục quyền đã thu hồi?",
       "revoke": "Thu hồi quyền truy cập",
       "revoke_description": "Khách hàng sẽ không thể tải xuống \"{{name}}\" nữa. Bạn có thể khôi phục quyền truy cập sau.",

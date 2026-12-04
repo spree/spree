@@ -1232,7 +1232,7 @@
       "digital_asset_removed": "ファイルを削除しました",
       "digital_asset_saved": "ファイルを保存しました",
       "digital_link_reset": "ダウンロードできるように戻しました",
-      "digital_link_restored": "ダウンロードアクセスを復元しました",
+      "digital_link_restored": "取り消しを解除しました",
       "digital_link_revoked": "ダウンロードアクセスを取り消しました",
       "digital_links_email_sent": "ダウンロード用のメールを送りました",
       "gift_card_created": "ギフトカードを作成しました",

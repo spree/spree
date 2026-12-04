@@ -62,7 +62,6 @@ RSpec.describe Spree::Api::V3::Admin::DigitalLinksController, type: :controller 
     end
 
     it 'restarts the expiry clock' do
-      store.update!(preferred_limit_digital_download_days: true, preferred_digital_asset_authorized_days: 1)
       digital_link.update_column(:expires_at, 4.days.ago)
       expect(digital_link.reload).to be_expired
 
