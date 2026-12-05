@@ -125,9 +125,10 @@ RSpec.describe 'Admin Digital Links API', type: :request, swagger_doc: 'api-refe
       description <<~DESC
         Takes the customer's access to a purchased file away: the link refuses
         every download, as an expired one does, until it is restored. Use it
-        when access should end outside a cancellation or refund, which revoke
-        links on their own. Revoking a link that is already revoked changes
-        nothing.
+        when access should end for another reason: canceling the order,
+        refunding a return of the item and refunding the order in full revoke
+        links on their own, while other partial refunds leave them open.
+        Revoking a link that is already revoked changes nothing.
       DESC
       admin_scope :write, :orders
 

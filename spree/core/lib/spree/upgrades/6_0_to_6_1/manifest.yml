@@ -83,8 +83,9 @@ steps:
       link was issued and the day limit, on every download. This step stores
       that same value on every existing link, so each one expires exactly
       when it would have. From 6.1 on, changing the day limit applies to new
-      links only, except that until 6.3 a link issued while day limits
-      were off still follows them if they are turned on.
+      links only. The exception, until 6.3: a link left without a stored
+      expiry, because day limits were off when it was issued or when this
+      step ran, still follows them if they are turned on.
 
       Until this step runs, links without a stored expiry keep the old rule,
       so nothing a customer sees changes on deploy. Spree 6.3 removes that
