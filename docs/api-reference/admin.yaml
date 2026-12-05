@@ -74833,6 +74833,14 @@ components:
           type: array
           items:
             "$ref": "#/components/schemas/StoreCredit"
+        credit_cards:
+          type: array
+          items:
+            "$ref": "#/components/schemas/CreditCard"
+        payment_sources:
+          type: array
+          items:
+            "$ref": "#/components/schemas/PaymentSource"
         customer_group_ids:
           type: array
           items:

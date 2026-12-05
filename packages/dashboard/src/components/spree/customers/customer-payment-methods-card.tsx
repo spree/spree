@@ -27,8 +27,6 @@ import { CreditCardIcon } from '@spree/dashboard-ui/icons'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  useCustomerCreditCards,
-  useCustomerPaymentSources,
   useDeleteCustomerCreditCard,
   useDeleteCustomerPaymentSource,
 } from '../../../hooks/use-customers'
@@ -42,8 +40,6 @@ export function cardExpired(card: Pick<CreditCard, 'month' | 'year'>, now = new 
 /** The cards and other ways to pay the customer saved at checkout. */
 export function CustomerPaymentMethodsCard({ customer }: { customer: Customer }) {
   const { t } = useTranslation()
-  const cards = useCustomerCreditCards(customer.id)
-  const sources = useCustomerPaymentSources(customer.id)
   const { permissions } = usePermissions()
   const confirm = useConfirm()
   const deleteCard = useDeleteCustomerCreditCard(customer.id)
@@ -63,9 +59,9 @@ export function CustomerPaymentMethodsCard({ customer }: { customer: Customer })
     }
   }
 
-  const savedCards = cards.data?.data ?? []
-  const savedSources = sources.data?.data ?? []
-  const count = (cards.data?.meta.count ?? 0) + (sources.data?.meta.count ?? 0)
+  const savedCards = customer.credit_cards ?? []
+  const savedSources = customer.payment_sources ?? []
+  const count = savedCards.length + savedSources.length
 
   return (
     <Section>
@@ -77,18 +73,14 @@ export function CustomerPaymentMethodsCard({ customer }: { customer: Customer })
         </SectionTitle>
       </SectionHeader>
       <Card>
-        {savedCards.length + savedSources.length === 0 ? (
+        {count === 0 ? (
           <CardContent>
             <Empty className="p-4">
               <EmptyHeader>
                 <EmptyMedia variant="icon">
                   <CreditCardIcon />
                 </EmptyMedia>
-                <EmptyTitle>
-                  {cards.isPending || sources.isPending
-                    ? t('admin.common.loading')
-                    : t('admin.customers.detail.payment_methods.empty')}
-                </EmptyTitle>
+                <EmptyTitle>{t('admin.customers.detail.payment_methods.empty')}</EmptyTitle>
               </EmptyHeader>
             </Empty>
           </CardContent>

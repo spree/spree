@@ -62,7 +62,17 @@ export function useCustomer(customerId: string) {
     queryKey: useResourceKey('customers', customerId),
     queryFn: () =>
       adminClient.customers.get(customerId, {
-        expand: ['addresses', 'store_credits', 'customer_groups'],
+        // Each saved card and source's payment method is listed separately:
+        // the API drops it, and only it, for staff who cannot read it.
+        expand: [
+          'addresses',
+          'store_credits',
+          'customer_groups',
+          'credit_cards',
+          'credit_cards.payment_method',
+          'payment_sources',
+          'payment_sources.payment_method',
+        ],
       }),
     enabled: isAuthenticated,
   })
@@ -171,22 +181,6 @@ export function useDeleteCustomerAddress(customerId: string) {
 // ---------------------------------------------------------------------------
 // Saved ways to pay
 // ---------------------------------------------------------------------------
-
-export function useCustomerCreditCards(customerId: string, limit = 50) {
-  return useQuery({
-    queryKey: useResourceKey('customers', customerId, 'credit-cards', `${limit}`),
-    queryFn: () =>
-      adminClient.customers.creditCards.list(customerId, { limit, expand: ['payment_method'] }),
-  })
-}
-
-export function useCustomerPaymentSources(customerId: string, limit = 50) {
-  return useQuery({
-    queryKey: useResourceKey('customers', customerId, 'payment-sources', `${limit}`),
-    queryFn: () =>
-      adminClient.customers.paymentSources.list(customerId, { limit, expand: ['payment_method'] }),
-  })
-}
 
 export function useDeleteCustomerCreditCard(customerId: string) {
   return useResourceMutation({
