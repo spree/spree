@@ -29,12 +29,14 @@ module Spree
     # Takes the source off its customer's saved payment methods. The record
     # stays, so the payments made with it still say what they were paid with;
     # payments on orders not yet placed are invalidated or voided first, as a
-    # deleted source's would be.
+    # deleted source's would be. Its payment method is then asked to remove it
+    # at the provider, as for a removed card.
     def remove_from_customer!
       transaction do
         cleanup_payments_on_incomplete_orders
         update!(customer: nil)
       end
+      Spree::Payments::RemoveSavedCardJob.perform_later(id, self.class.base_class.name) if has_payment_profile?
     end
 
     # Returns the gateway customer for the user.

@@ -58,5 +58,12 @@ RSpec.describe Spree::PaymentSource, type: :model do
       expect(placed_payment.reload).to have_attributes(source: payment_source, status: 'completed')
       expect(cart_payment.reload.status).to eq('invalid')
     end
+
+    it 'asks its payment method to remove it at the provider' do
+      payment_source.update!(gateway_payment_profile_id: 'SRC1')
+
+      expect { payment_source.remove_from_customer! }.
+        to have_enqueued_job(Spree::Payments::RemoveSavedCardJob).with(payment_source.id, 'Spree::PaymentSource')
+    end
   end
 end
