@@ -199,12 +199,18 @@ apps/dashboard/.tanstack
 server/log
 server/tmp
 server/storage
+# Secrets never belong in an image layer or an exported build cache.
+.env*
 server/.env*
+server/config/master.key
+server/config/credentials/*.key
 # Legacy layout (projects scaffolded before the server/ rename)
 backend/log
 backend/tmp
 backend/storage
 backend/.env*
+backend/config/master.key
+backend/config/credentials/*.key
 `
 
 /**
