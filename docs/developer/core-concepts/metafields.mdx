@@ -555,7 +555,7 @@ GET /api/v3/admin/products?q[cf_properties_weight_gteq]=3.5
 | `date`, `date_time` | `eq`, `gt`, `gteq`, `lt`, `lteq`, `present`, `blank` |
 | `choice` | `eq`, `not_eq`, `in`, `not_in`, `present`, `blank` |
 
-A `choice` field that allows several values matches when any of its values does. `not_in` matches only products that have a value for the field.
+A `choice` field that allows several values matches when any of its values does. So `not_eq` and `not_in` leave a product out when any of its values is listed: a product holding `zone_a` and `zone_b` is left out by `not_in` with `zone_a` alone. `not_in` matches only products that have a value for the field.
 
 Use `i_cont` for case-insensitive matching. A comparison that doesn't suit the field's type is ignored rather than rejected, so a stale filter in a saved view can't break a page.
 
