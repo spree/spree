@@ -259,6 +259,27 @@ describe Spree::PaymentMethod, type: :model do
     end
   end
 
+  describe '#unattended_payments_supported?' do
+    it 'is false unless a gateway declares it' do
+      expect(Spree::PaymentMethod::Check.new.unattended_payments_supported?).to be(false)
+    end
+
+    it 'is required for a merchant-initiated payment' do
+      check = create(:check_payment_method, store: store)
+      payment = build(:payment, payment_method: check, initiator: 'merchant')
+      payment.validate
+
+      expect(payment.errors[:initiator]).to include(I18n.t('spree.payment_method_cannot_charge_unattended'))
+    end
+
+    it 'is required when a merchant-initiated payment moves to another method' do
+      payment = create(:payment, initiator: 'merchant')
+      payment.payment_method = create(:check_payment_method, store: store)
+
+      expect(payment).not_to be_valid
+    end
+  end
+
   describe '#available_for_order?' do
     subject { payment_method.available_for_order?(order) }
 

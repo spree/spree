@@ -9,6 +9,14 @@ module Spree
 
     VALID_CCS = ['1', TEST_VISA, TEST_MC, TEST_AMEX, TEST_DISC].flatten
 
+    # A card that fails authorize and purchase with the given failure kind,
+    # matched by its number or, for a saved card, its gateway_payment_profile_id.
+    FAILURE_KIND_CARDS = {
+      declined: '4000000000000002',
+      action_required: '4000002760003184',
+      source_invalid: '4000000000000069'
+    }.freeze
+
     attr_accessor :test
 
     preference :dummy_key, :string, default: 'PUBLICKEY123'
@@ -35,20 +43,26 @@ module Spree
     end
 
     def authorize(_money, credit_card, _options = {})
+      failure_kind = failure_kind_for(credit_card)
+      return forced_failure(failure_kind) if failure_kind
+
       profile_id = credit_card.gateway_customer_profile_id
       if VALID_CCS.include?(credit_card.number) || (profile_id&.starts_with?('BGS-'))
         Spree::PaymentResponse.new(true, 'Bogus Gateway: Forced success', {}, test: true, authorization: generate_authorization, avs_result: { code: 'D' })
       else
-        Spree::PaymentResponse.new(false, 'Bogus Gateway: Forced failure', { message: 'Bogus Gateway: Forced failure' }, test: true)
+        forced_failure(:declined)
       end
     end
 
     def purchase(_money, credit_card, _options = {})
+      failure_kind = failure_kind_for(credit_card)
+      return forced_failure(failure_kind) if failure_kind
+
       profile_id = credit_card.gateway_customer_profile_id
       if VALID_CCS.include?(credit_card.number) || (profile_id&.starts_with?('BGS-'))
         Spree::PaymentResponse.new(true, 'Bogus Gateway: Forced success', {}, test: true, authorization: generate_authorization, avs_result: { code: 'M' })
       else
-        Spree::PaymentResponse.new(false, 'Bogus Gateway: Forced failure', message: 'Bogus Gateway: Forced failure', test: true)
+        forced_failure(:declined)
       end
     end
 
@@ -102,6 +116,10 @@ module Spree
       "https://dashboard.bogus.example/payments/#{payment.transaction_id}"
     end
 
+    def unattended_payments_supported?
+      true
+    end
+
     def test?
       # Test mode is not really relevant with bogus gateway (no such thing as live server)
       true
@@ -127,7 +145,14 @@ module Spree
       PaymentSessions::Bogus
     end
 
-    def create_payment_session(order:, amount: nil, external_data: {})
+    # Records +save_for_unattended_payments+ in the session's external data
+    # when asked, so specs can see what core requested.
+    def create_payment_session(order:, amount: nil, external_data: {}, save_for_unattended_payments: false)
+      if save_for_unattended_payments
+        raise Spree::Core::GatewayError, 'Bogus Gateway: a guest cannot save a source' if order.customer.blank?
+
+        external_data = external_data.merge('save_for_unattended_payments' => true)
+      end
       payment_session_class.create(
         owner: order,
         payment_method: self,
@@ -213,6 +238,15 @@ module Spree
     end
 
     private
+
+    def failure_kind_for(credit_card)
+      FAILURE_KIND_CARDS.key(credit_card.number) || FAILURE_KIND_CARDS.key(credit_card.gateway_payment_profile_id)
+    end
+
+    def forced_failure(failure_kind)
+      Spree::PaymentResponse.new(false, 'Bogus Gateway: Forced failure', { message: 'Bogus Gateway: Forced failure' },
+                                 test: true, failure_kind: failure_kind)
+    end
 
     def generate_authorization
       "BGS-#{SecureRandom.hex(6)}"
