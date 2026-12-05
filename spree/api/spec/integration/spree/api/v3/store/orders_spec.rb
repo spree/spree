@@ -11,7 +11,7 @@ RSpec.describe 'Orders API', type: :request, swagger_doc: 'api-reference/store.y
     get 'Get an order' do
       tags 'Orders'
       produces 'application/json'
-      security [api_key: [], bearer_auth: []]
+      security [{ api_key: [], bearer_auth: [] }, { api_key: [], order_token: [] }]
       description <<~DESCRIPTION
         Returns a completed purchase. Accessible via JWT (authenticated users) or order token header (guests).
 

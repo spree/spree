@@ -14,7 +14,7 @@ RSpec.describe 'Cart Purchase Order Document API', type: :request, swagger_doc: 
       tags 'Carts'
       consumes 'application/json'
       produces 'application/json'
-      security [api_key: [], bearer_auth: []]
+      security [{ api_key: [], bearer_auth: [] }, { api_key: [], order_token: [] }]
       description <<~DESC
         Prepares an upload for the buyer's signed purchase order document. Send the
         file's metadata, then `PUT` the bytes to `upload.url` with exactly
@@ -28,6 +28,27 @@ RSpec.describe 'Cart Purchase Order Document API', type: :request, swagger_doc: 
       parameter name: 'Authorization', in: :header, type: :string, required: false
       parameter name: 'x-spree-token', in: :header, type: :string, required: false
       request_body_for
+
+      response '201', 'upload target created (guest via cart token)' do
+        let(:cart) { create(:cart_with_line_items, store: store, customer: nil) }
+        let(:'x-spree-api-key') { api_key.token }
+        let(:'x-spree-token') { cart.token }
+        let(:cart_id) { cart.prefixed_id }
+        let(:body) do
+          {
+            filename: 'purchase-order.pdf',
+            content_type: 'application/pdf',
+            byte_size: 48_210,
+            checksum: Digest::MD5.base64digest('purchase order')
+          }
+        end
+
+        schema SwaggerSchemaHelpers.ref('FileUpload')
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['signed_id']).to be_present
+        end
+      end
 
       response '201', 'upload target created' do
         let(:'x-spree-api-key') { api_key.token }

@@ -14,7 +14,7 @@ RSpec.describe 'Order Returns API', type: :request, swagger_doc: 'api-reference/
     get 'List returns' do
       tags 'Orders'
       produces 'application/json'
-      security [api_key: [], bearer_auth: []]
+      security [{ api_key: [], bearer_auth: [] }, { api_key: [], order_token: [] }]
       description 'The returns opened on one of the customer\'s orders, newest first. Accessible via JWT or the order token header for guests.'
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
@@ -23,6 +23,19 @@ RSpec.describe 'Order Returns API', type: :request, swagger_doc: 'api-reference/
       parameter name: 'x-spree-token', in: :header, type: :string, required: false,
                 description: 'Order token for guest access'
       filter_parameters_for
+
+      response '200', 'returns listed (guest via order token)' do
+        let(:order) { create(:shipped_order, store: store, customer: nil, email: 'guest@example.com') }
+        let(:'x-spree-api-key') { api_key.token }
+        let(:'x-spree-token') { order.token }
+        let(:order_id) { order.prefixed_id }
+
+        schema SwaggerSchemaHelpers.paginated('Return')
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['data'].pluck('id')).to eq([return_record.prefixed_id])
+        end
+      end
 
       response '200', 'returns listed' do
         let(:'x-spree-api-key') { api_key.token }
@@ -41,7 +54,7 @@ RSpec.describe 'Order Returns API', type: :request, swagger_doc: 'api-reference/
       tags 'Orders'
       consumes 'application/json'
       produces 'application/json'
-      security [api_key: [], bearer_auth: []]
+      security [{ api_key: [], bearer_auth: [] }, { api_key: [], order_token: [] }]
       description 'Opens a return for shipped units of one of the customer\'s orders. Approving, receiving and refunding it are the merchant\'s. Accessible via JWT or the order token header for guests.'
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
@@ -50,6 +63,20 @@ RSpec.describe 'Order Returns API', type: :request, swagger_doc: 'api-reference/
       parameter name: 'x-spree-token', in: :header, type: :string, required: false,
                 description: 'Order token for guest access'
       request_body_for
+
+      response '201', 'return opened (guest via order token)' do
+        let(:returnable_order) { create(:shipped_order, store: store, customer: nil, email: 'guest@example.com') }
+        let(:'x-spree-api-key') { api_key.token }
+        let(:'x-spree-token') { returnable_order.token }
+        let(:order_id) { returnable_order.prefixed_id }
+        let(:body) { { items: [{ fulfillment_item_id: returnable_order.fulfillment_items.first.prefixed_id, quantity: 1 }], memo: 'Wrong size' } }
+
+        schema '$ref' => '#/components/schemas/Return'
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['status']).to eq('requested')
+        end
+      end
 
       response '201', 'return opened' do
         let(:'x-spree-api-key') { api_key.token }

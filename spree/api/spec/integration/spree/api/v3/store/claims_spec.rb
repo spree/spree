@@ -14,7 +14,7 @@ RSpec.describe 'Order Claims API', type: :request, swagger_doc: 'api-reference/s
     get 'List claims' do
       tags 'Orders'
       produces 'application/json'
-      security [api_key: [], bearer_auth: []]
+      security [{ api_key: [], bearer_auth: [] }, { api_key: [], order_token: [] }]
       description 'The damage or missing-item claims opened on one of the customer\'s orders, newest first. Accessible via JWT or the order token header for guests.'
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
@@ -23,6 +23,19 @@ RSpec.describe 'Order Claims API', type: :request, swagger_doc: 'api-reference/s
       parameter name: 'x-spree-token', in: :header, type: :string, required: false,
                 description: 'Order token for guest access'
       filter_parameters_for
+
+      response '200', 'claims listed (guest via order token)' do
+        let(:order) { create(:shipped_order, store: store, customer: nil, email: 'guest@example.com') }
+        let(:'x-spree-api-key') { api_key.token }
+        let(:'x-spree-token') { order.token }
+        let(:order_id) { order.prefixed_id }
+
+        schema SwaggerSchemaHelpers.paginated('Claim')
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['data'].pluck('id')).to eq([claim.prefixed_id])
+        end
+      end
 
       response '200', 'claims listed' do
         let(:'x-spree-api-key') { api_key.token }
@@ -41,7 +54,7 @@ RSpec.describe 'Order Claims API', type: :request, swagger_doc: 'api-reference/s
       tags 'Orders'
       consumes 'application/json'
       produces 'application/json'
-      security [api_key: [], bearer_auth: []]
+      security [{ api_key: [], bearer_auth: [] }, { api_key: [], order_token: [] }]
       description 'Reports a damaged, missing or wrong item on one of the customer\'s orders. Approving, denying and resolving it are the merchant\'s. Accessible via JWT or the order token header for guests.'
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
@@ -50,6 +63,20 @@ RSpec.describe 'Order Claims API', type: :request, swagger_doc: 'api-reference/s
       parameter name: 'x-spree-token', in: :header, type: :string, required: false,
                 description: 'Order token for guest access'
       request_body_for
+
+      response '201', 'claim opened (guest via order token)' do
+        let(:claimable_order) { create(:shipped_order, store: store, customer: nil, email: 'guest@example.com') }
+        let(:'x-spree-api-key') { api_key.token }
+        let(:'x-spree-token') { claimable_order.token }
+        let(:order_id) { claimable_order.prefixed_id }
+        let(:body) { { items: [{ line_item_id: claimable_order.line_items.first.prefixed_id, quantity: 1 }], memo: 'Box was crushed in transit' } }
+
+        schema '$ref' => '#/components/schemas/Claim'
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['id']).to start_with('claim_')
+        end
+      end
 
       response '201', 'claim opened' do
         let(:'x-spree-api-key') { api_key.token }

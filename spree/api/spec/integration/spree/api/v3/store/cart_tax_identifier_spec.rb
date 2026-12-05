@@ -14,7 +14,7 @@ RSpec.describe 'Cart Tax Identifier API', type: :request, swagger_doc: 'api-refe
       tags 'Carts'
       consumes 'application/json'
       produces 'application/json'
-      security [api_key: [], bearer_auth: []]
+      security [{ api_key: [], bearer_auth: [] }, { api_key: [], order_token: [] }]
       description <<~DESC
         Sets the tax registration this cart is taxed against, overriding the one on the
         customer's profile — for a buyer paying through a different company than the one
@@ -26,6 +26,20 @@ RSpec.describe 'Cart Tax Identifier API', type: :request, swagger_doc: 'api-refe
       parameter name: 'Authorization', in: :header, type: :string, required: false
       parameter name: 'x-spree-token', in: :header, type: :string, required: false
       request_body_for
+
+      response '201', 'tax identifier set (guest via cart token)' do
+        let(:cart) { create(:cart_with_line_items, store: store, customer: nil) }
+        let(:'x-spree-api-key') { api_key.token }
+        let(:'x-spree-token') { cart.token }
+        let(:cart_id) { cart.prefixed_id }
+        let(:body) { { kind: 'eu_vat', value: TaxIdentifierValidatorHelpers.eu_vat_number(0) } }
+
+        schema '$ref' => '#/components/schemas/TaxIdentifier'
+
+        run_test! do |_response|
+          expect(cart.reload.tax_identifier).to be_present
+        end
+      end
 
       response '201', 'tax identifier set' do
         let(:'x-spree-api-key') { api_key.token }
