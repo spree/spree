@@ -155,20 +155,24 @@ module Spree
 
     # Read from the owner's own list rather than the database: its numbers are
     # saved together, so two new ones for one country have to see each other.
-    # The later of the two takes the error.
+    # Of two being saved, the later takes the error. A saved number that is
+    # not changing is never validated, so it refuses a rival wherever it sits
+    # in the list.
     def one_per_kind_and_country
       return if owner.nil?
 
-      earlier = owner.tax_identifiers.reject(&:marked_for_destruction?).take_while { |other| other != self }
-      return unless earlier.any? { |other| other.kind == kind && other.country_code == country_code }
-      return errors.add(:kind, :taken) if country_code.nil?
+      listed = owner.tax_identifiers.reject(&:marked_for_destruction?)
+      position = listed.index(self) || listed.size
+      taken = listed.each_with_index.any? do |other, index|
+        next false if other == self || other.kind != kind || other.country_code != country_code
 
-      errors.add(:value, :country_taken, kind: kind_label, country: country_name)
-    end
+        index < position || !other.changed_for_autosave?
+      end
+      return unless taken
+      return errors.add(:value, :kind_taken, kind: kind_label) if country_code.nil?
 
-    def country_name
-      country = ISO3166::Country[country_code]
-      country&.translation(I18n.locale.to_s.split('-').first) || country&.iso_short_name || country_code
+      country = Spree::Country.by_iso(country_code)&.name || country_code
+      errors.add(:value, :country_taken, kind: kind_label, country: country)
     end
 
     # Format knowledge lives entirely in the registered validator, so a kind

@@ -25,7 +25,9 @@ module Spree
         # The country that issued the number, when the number itself says so.
         # A kind that answers lets a business entity hold one number per
         # country (docs/plans/6.1-invoices-and-receipts.md, Decision 20), and
-        # an invoice print the one for the country its goods ship from.
+        # an invoice print the one for the country its goods ship from. A
+        # validator that replaces core's +eu_vat+ one subclasses {EuVat} or
+        # answers this itself, or its entities go back to one number.
         #
         # @param value [String] already normalized (whitespace stripped, upcased)
         # @return [String, nil] ISO 3166-1 alpha-2; nil when the number names no country

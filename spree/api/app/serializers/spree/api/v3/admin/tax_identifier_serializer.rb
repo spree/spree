@@ -21,9 +21,6 @@ module Spree
           # knows how to ask".
           attribute :validatable, &:validatable?
 
-          # The country that issued the number, read from the number itself:
-          # `GR` for a Greek `EL` number, `GB` for Northern Ireland's `XI`.
-          # Null for a kind whose numbers name no country.
           attribute :country_code, &:country_code
 
           # The owner, reported under the name of what it is, so a client can

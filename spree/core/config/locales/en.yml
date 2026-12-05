@@ -489,6 +489,7 @@ en:
             value:
               country_taken: is a second %{kind} number for %{country}, and a business entity holds one per country
               invalid: does not look like a valid %{kind} registration
+              kind_taken: is a second %{kind} number, and a business entity holds one
         spree/user:
           attributes:
             bill_address_id:

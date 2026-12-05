@@ -128,9 +128,9 @@ RSpec.describe Spree::Invoices::BuildDocument do
       ship_from('GR')
 
       expect(printed(kind: 'credit_note', original: original, amount: 5.to_d)).to eq(['DE811907980'])
-      # A document that printed no number is corrected with none.
+      # A document that printed no number gives nothing to repeat.
       original.update_columns(issuer_tax_identifiers: [])
-      expect(printed(kind: 'credit_note', original: original, amount: 5.to_d)).to be_empty
+      expect(printed(kind: 'credit_note', original: original, amount: 5.to_d)).to contain_exactly('EL094259216', 'CHE-123.456.789')
       expect(printed(kind: 'credit_note', original: create(:invoice, order: order, number: 'INV-0'), amount: 5.to_d)).
         to contain_exactly('EL094259216', 'CHE-123.456.789')
     end
