@@ -87,16 +87,21 @@ volumes:
   postgres_data:
 ```
 
-Generate the secrets into a `.env` file next to the compose file, then start everything:
+Generate the secrets once, into a `.env` file next to the compose file:
 
 ```bash
-{
+test -f .env || {
   echo "SECRET_KEY_BASE=$(openssl rand -hex 64)"
   echo "ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY=$(openssl rand -hex 16)"
   echo "ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY=$(openssl rand -hex 16)"
   echo "ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT=$(openssl rand -hex 16)"
-} >> .env
+} > .env
 chmod 600 .env
+```
+
+The command does nothing when `.env` already exists, so running it again never replaces keys that data is encrypted with. Then start everything:
+
+```bash
 docker compose up -d
 ```
 
