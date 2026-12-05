@@ -13,7 +13,7 @@ module Spree
 
     def commission_invoice_email
       invoice = Spree::Invoice.where.not(seller_payout_id: nil).last
-      invoice.store.default_locale = locale if invoice && locale.present?
+      invoice.store = Spree::PreviewData.store(locale) if invoice && locale.present?
       Spree::InvoiceMailer.commission_invoice_email(invoice)
     end
   end

@@ -53,6 +53,7 @@ import {
   useOrderExchanges,
 } from '../../hooks/use-post-sale'
 import { variantLabel } from '../../lib/variant-label'
+import { CustomFieldsMenuItem, useCustomFieldsSheet } from './custom-fields/custom-fields-sheet'
 import {
   CreateClaimDialog,
   CreateExchangeDialog,
@@ -84,6 +85,7 @@ export function OrderExchangesCard({ order }: { order: Order }) {
   const metadataSheet = useMetadataSheet()
 
   const exchanges = data?.data ?? []
+  const customFieldsSheet = useCustomFieldsSheet('exchange', { enabled: exchanges.length > 0 })
   const canCreate = fulfilledUnits(order).length > 0
 
   return (
@@ -125,7 +127,8 @@ export function OrderExchangesCard({ order }: { order: Order }) {
                 </CardTitle>
 
                 {(EXCHANGE_ACTIONABLE.includes(exchange.status) ||
-                  hasMetadata(exchange.metadata)) && (
+                  hasMetadata(exchange.metadata) ||
+                  customFieldsSheet.available) && (
                   <CardAction>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
@@ -174,6 +177,11 @@ export function OrderExchangesCard({ order }: { order: Order }) {
                             {t('admin.pages.orders.detail.exchanges.actions.fulfill')}
                           </DropdownMenuItem>
                         )}
+                        <CustomFieldsMenuItem
+                          sheet={customFieldsSheet}
+                          id={exchange.id}
+                          name={exchange.number}
+                        />
                         <ViewMetadataMenuItem
                           metadata={exchange.metadata}
                           onClick={() => metadataSheet.show(exchange.metadata, exchange.number)}
@@ -268,6 +276,7 @@ export function OrderExchangesCard({ order }: { order: Order }) {
       )}
 
       {metadataSheet.sheet}
+      {customFieldsSheet.sheet}
     </>
   )
 }
@@ -289,6 +298,7 @@ export function OrderClaimsCard({ order }: { order: Order }) {
   const metadataSheet = useMetadataSheet()
 
   const claims = data?.data ?? []
+  const customFieldsSheet = useCustomFieldsSheet('claim', { enabled: claims.length > 0 })
   // A claim is about ordered items, so it never depends on anything shipping.
   const canCreate = (order.items ?? []).length > 0
 
@@ -327,7 +337,9 @@ export function OrderClaimsCard({ order }: { order: Order }) {
                   <span className="text-base font-medium">{claim.number}</span>
                 </CardTitle>
 
-                {(CLAIM_ACTIONABLE.includes(claim.status) || hasMetadata(claim.metadata)) && (
+                {(CLAIM_ACTIONABLE.includes(claim.status) ||
+                  hasMetadata(claim.metadata) ||
+                  customFieldsSheet.available) && (
                   <CardAction>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
@@ -349,6 +361,11 @@ export function OrderClaimsCard({ order }: { order: Order }) {
                             {t('admin.pages.orders.detail.claims.actions.resolve')}
                           </DropdownMenuItem>
                         )}
+                        <CustomFieldsMenuItem
+                          sheet={customFieldsSheet}
+                          id={claim.id}
+                          name={claim.number}
+                        />
                         <ViewMetadataMenuItem
                           metadata={claim.metadata}
                           onClick={() => metadataSheet.show(claim.metadata, claim.number)}
@@ -456,6 +473,7 @@ export function OrderClaimsCard({ order }: { order: Order }) {
       )}
 
       {metadataSheet.sheet}
+      {customFieldsSheet.sheet}
     </>
   )
 }

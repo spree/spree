@@ -18,9 +18,6 @@ import { CSS } from '@dnd-kit/utilities'
 import type { PaymentMethod } from '@spree/admin-sdk'
 import { adminClient } from '@spree/dashboard-core'
 import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
   Button,
   cn,
   DragHandle,
@@ -43,6 +40,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query'
 import { type CSSProperties, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { PaymentMethodLogo } from './payment-method-logo'
 
 /**
  * The order checkout lists its payment methods in. Methods hold one shared
@@ -165,19 +163,7 @@ function CheckoutOrderRow({ method }: { method: PaymentMethod }) {
         <DragHandle attributes={attributes} listeners={listeners} />
       </span>
       <ItemMedia>
-        <Avatar
-          className={cn(
-            'size-8 rounded-md p-1 after:rounded-md after:border-border-subtle',
-            method.logo_url ? 'bg-white' : 'bg-background',
-          )}
-        >
-          {method.logo_url && (
-            <AvatarImage src={method.logo_url} className="rounded-none object-contain" />
-          )}
-          <AvatarFallback className="rounded-md bg-transparent font-semibold text-xs">
-            {method.name.charAt(0).toUpperCase()}
-          </AvatarFallback>
-        </Avatar>
+        <PaymentMethodLogo method={method} />
       </ItemMedia>
       <ItemContent className="min-w-0">
         <ItemTitle className="w-full truncate">{method.name}</ItemTitle>

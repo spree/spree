@@ -108,7 +108,7 @@ module Spree
         })
 
         catalog.register_scope(:customers, group: :customers, resources: -> {
-          [Spree.customer_class, Spree::Address, Spree::CreditCard, Spree::CustomerGroup,
+          [Spree.customer_class, Spree::Address, Spree::CreditCard, Spree::PaymentSource, Spree::CustomerGroup,
            Spree::Company, Spree::CompanyMembership,
            Spree::CompanyInvitation,
            Spree::TaxIdentifier, Spree::TaxExemptionCertificate,

@@ -39,6 +39,9 @@ catalogs:
     '@playwright/test':
       specifier: ^1.65.1
       version: 1.65.1
+    '@tabler/payments-react':
+      specifier: 0.1.0
+      version: 0.1.0
     '@tanstack/react-hotkeys':
       specifier: 0.27.0
       version: 0.27.0
@@ -743,6 +746,9 @@ importers:
       '@spree/core':
         specifier: workspace:^
         version: link:../core
+      '@tabler/payments-react':
+        specifier: 'catalog:'
+        version: 0.1.0(react@19.3.1)
       '@tanstack/react-hotkeys':
         specifier: 'catalog:'
         version: 0.27.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -2147,6 +2153,11 @@ packages:
 
   '@standard-schema/utils@0.3.0':
     resolution: {integrity: sha512-e7Mew686owMaPJVNNLs55PUvgz371nKgwsc4vxE49zsODpJEnxgxRo2y/OKrqueavXgZNMDVj3DdHFlaSAeU8g==}
+
+  '@tabler/payments-react@0.1.0':
+    resolution: {integrity: sha512-ulGkbVVeAWQDsqy4rWaAMysMqxcgeBiZINI5h9bfAKio9nuwEgEODk7eNHwYzYMp1FLq9yj0j5hE3F8c7YvlaQ==}
+    peerDependencies:
+      react: '>= 16'
 
   '@tailwindcss/node@4.3.5':
     resolution: {integrity: sha512-yT53FzV4ke0cr/BguDxhWMpm5MJu1O2muzk+tKw6lKHjODAsYArBbWwFbJiaksfzFv1tpkO9QHGzmfs1hJT66g==}
@@ -5413,6 +5424,10 @@ snapshots:
   '@standard-schema/spec@1.1.0': {}
 
   '@standard-schema/utils@0.3.0': {}
+
+  '@tabler/payments-react@0.1.0(react@19.3.1)':
+    dependencies:
+      react: 19.3.1
 
   '@tailwindcss/node@4.3.5':
     dependencies:

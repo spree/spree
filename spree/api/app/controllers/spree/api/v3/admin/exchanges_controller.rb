@@ -22,7 +22,7 @@ module Spree
           end
 
           def collection_includes
-            [:order, :reason, :stock_location, { exchange_line_items: [:original_variant, :new_variant] }]
+            [:order, :reason, :stock_location, { exchange_line_items: [:original_variant, { new_variant: :prices }] }]
           end
         end
       end

@@ -281,7 +281,24 @@
         "placeholder": "通貨を選択",
         "search_placeholder": "通貨を検索…"
       },
+      "custom_field_input": {
+        "choose": "選択…",
+        "no_choices": "一致する選択肢がありません"
+      },
       "custom_fields": {
+        "errors": {
+          "after_max": "{{max}}以前である必要があります",
+          "before_min": "{{min}}以降である必要があります",
+          "choice_not_offered": "{{value}}は選択肢にありません",
+          "greater_than_max": "{{max}}以下である必要があります",
+          "invalid_date_time": "有効な日時を入力してください",
+          "invalid_number": "数値を入力してください",
+          "less_than_min": "{{min}}以上である必要があります",
+          "regex_mismatch": "必要な形式と一致しません",
+          "required": "値を入力してください",
+          "too_long": "{{count}}文字以内で入力してください",
+          "too_short": "{{count}}文字以上で入力してください"
+        },
         "json_placeholder": "{ \"example\": \"value\" }"
       },
       "date_range_picker": {

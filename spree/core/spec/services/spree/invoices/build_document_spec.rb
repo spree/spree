@@ -122,7 +122,7 @@ RSpec.describe Spree::Invoices::BuildDocument do
   end
 
   it 'dates the supply by the store clock' do
-    store.update!(preferred_timezone: 'America/Los_Angeles')
+    stub_store_preferences(store, timezone: 'America/Los_Angeles')
     order.update_column(:completed_at, Time.utc(2027, 1, 1, 1, 0))
 
     expect(build.supplied_on).to eq(Date.new(2026, 12, 31))

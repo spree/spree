@@ -13,6 +13,7 @@ import { CustomerInternalNoteCard } from '../../../../components/spree/customers
 import { CustomerLastOrderCard } from '../../../../components/spree/customers/customer-last-order-card'
 import { CustomerLifetimeStatsCard } from '../../../../components/spree/customers/customer-lifetime-stats-card'
 import { CustomerOrdersCard } from '../../../../components/spree/customers/customer-orders-card'
+import { CustomerPaymentMethodsCard } from '../../../../components/spree/customers/customer-payment-methods-card'
 import { CustomerPrivacyCard } from '../../../../components/spree/customers/customer-privacy-card'
 import { CustomerProfileCard } from '../../../../components/spree/customers/customer-profile-card'
 import { CustomerStoreCreditsCard } from '../../../../components/spree/customers/customer-store-credits-card'
@@ -101,6 +102,7 @@ function CustomerBody({ customer }: { customer: Customer }) {
           />
           <CustomerStoreCreditsCard customer={customer} />
           <CustomerAddressesCard customer={customer} />
+          <CustomerPaymentMethodsCard customer={customer} />
           <CustomerTaxIdentifiersCard customer={customer} />
           <EditableApiCustomFieldsProvider
             ownerType="customer"

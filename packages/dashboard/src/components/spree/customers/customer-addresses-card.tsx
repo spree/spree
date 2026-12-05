@@ -1,8 +1,8 @@
 import type { Address, Customer } from '@spree/admin-sdk'
 import { AddressFormDialog, type AddressParams, useCountries } from '@spree/dashboard-core'
 import {
-  AddressBookTable,
-  AddressBookTableRow,
+  AddressBookList,
+  AddressBookListRow,
   Badge,
   Button,
   Card,
@@ -81,9 +81,9 @@ export function CustomerAddressesCard({ customer }: { customer: Customer }) {
           </Card>
         ) : (
           <Card>
-            <AddressBookTable>
+            <AddressBookList>
               {addresses.map((addr) => (
-                <AddressBookTableRow
+                <AddressBookListRow
                   key={addr.id}
                   address={addr}
                   onEdit={() => setEditing(addr)}
@@ -102,7 +102,7 @@ export function CustomerAddressesCard({ customer }: { customer: Customer }) {
                   }}
                 />
               ))}
-            </AddressBookTable>
+            </AddressBookList>
           </Card>
         )}
       </Section>

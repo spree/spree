@@ -13,7 +13,7 @@ picking the right one is mostly a question of *what kind of rule* you have.
 |---|---|
 | Whether an **operation** may happen — a purchase limit, B2B eligibility, a region policy | A workflow [`validate` hook](/developer/customization/workflows) |
 | The **shape of a record** — a field you added must be present, a format must match | A [decorator](/developer/customization/decorators) adding a validation |
-| A **new attribute** you need on an existing model | [Custom fields](/developer/core-concepts/metafields) |
+| A **new attribute** you need on an existing model | [Custom fields](/developer/core-concepts/custom-fields) |
 
 Spree deliberately has no registry for adding or removing arbitrary model
 validations. Adding one with a decorator is already a single line of ordinary

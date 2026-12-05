@@ -5,6 +5,8 @@ import {
   createPlacedOrder,
   FIXTURE_PROMO_PRODUCT,
   login,
+  saveCustomFieldInRecordSheet,
+  withCustomFieldDefinition,
 } from './helpers'
 
 const NEW_ORDER_PATH = (storeId: string) => `/${storeId}/orders/new`
@@ -119,6 +121,28 @@ test.describe('order fulfillments', () => {
     await expect(dialog).toBeHidden({ timeout: 15_000 })
     await expect(card.getByText(/^uploaded$/i)).toBeVisible({ timeout: 15_000 })
     await expect(card.getByRole('button', { name: /print label/i })).toBeVisible()
+  })
+
+  // A fulfillment has no page of its own, so its custom fields open from its menu.
+  test('records a custom field on a fulfillment', async ({ page }) => {
+    const creds = await login(page)
+    await withCustomFieldDefinition(page, creds, 'fulfillment', async (label) => {
+      const order = await createPlacedOrder(page, creds.accessToken, { ship: false })
+      await page.goto(`/${creds.store_id}/orders/${order.id}`)
+
+      await saveCustomFieldInRecordSheet(
+        page,
+        async () => {
+          await fulfillmentsCard(page)
+            .getByRole('button', { name: /^actions$/i })
+            .first()
+            .click({ timeout: 15_000 })
+          await page.getByRole('menuitem', { name: /^custom fields$/i }).click()
+        },
+        label,
+        'Pallet 7',
+      )
+    })
   })
 
   // Marking delivered emails the customer unless the merchant unticks it.

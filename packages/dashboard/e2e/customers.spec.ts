@@ -140,7 +140,8 @@ test.describe('customers', () => {
       await expect(page.getByText(address1)).toBeVisible({ timeout: 15_000 })
     }
 
-    const row = (address1: string) => page.getByRole('row').filter({ hasText: address1 })
+    const row = (address1: string) =>
+      page.getByTestId('address-book-row').filter({ hasText: address1 })
     const setDefault = async (address1: string, kind: 'billing' | 'shipping') => {
       await row(address1)
         .getByRole('button', { name: /actions/i })

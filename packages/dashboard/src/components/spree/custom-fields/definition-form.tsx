@@ -1,4 +1,4 @@
-import { StoreDatePicker } from '@spree/dashboard-core'
+import { fieldTypeBoundKind, StoreDatePicker } from '@spree/dashboard-core'
 import {
   Button,
   Field,
@@ -29,7 +29,6 @@ import {
   type CustomFieldDefinitionFormValues,
   DEFAULT_RESOURCE_TYPES,
   FIELD_TYPES,
-  fieldTypeBoundKind,
   fieldTypeLabel,
   fieldTypeSupportsSearchable,
   fieldTypeSupportsSortable,
@@ -109,6 +108,10 @@ export function DefinitionFormFields({
     value: resource_type,
     label: resourceTypeLabel(resource_type, name),
   }))
+  // A definition made before its type stopped being offered still names it.
+  if (resourceType && !resourceTypeItems.some((item) => item.value === resourceType)) {
+    resourceTypeItems.push({ value: resourceType, label: resourceTypeLabel(resourceType) })
+  }
   // Where shoppers may fill fields in, as the server decides.
   const writableResourceTypes = new Set(
     (resourceTypesResponse?.data ?? [])

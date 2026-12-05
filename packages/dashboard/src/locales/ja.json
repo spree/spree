@@ -657,18 +657,7 @@
         "empty_title": "カスタムフィールドはまだありません",
         "errors": {
           "failed_to_save": "カスタムフィールドを保存できませんでした",
-          "failed_to_load": "カスタムフィールドを読み込めませんでした。ページを再読み込みしてお試しください。",
-          "required": "値を入力してください",
-          "too_short": "{{count}}文字以上で入力してください",
-          "too_long": "{{count}}文字以内で入力してください",
-          "regex_mismatch": "必要な形式と一致しません",
-          "less_than_min": "{{min}}以上である必要があります",
-          "greater_than_max": "{{max}}以下である必要があります",
-          "invalid_number": "数値を入力してください",
-          "before_min": "{{min}}以降である必要があります",
-          "after_max": "{{max}}以前である必要があります",
-          "invalid_date_time": "有効な日時を入力してください",
-          "choice_not_offered": "{{value}}は選択肢にありません"
+          "failed_to_load": "カスタムフィールドを読み込めませんでした。ページを再読み込みしてお試しください。"
         },
         "manage_in_settings": "設定で管理",
         "new_definition_description": "{{resource}}に型付きの構造化情報を保存するカスタムフィールドを定義します。",
@@ -682,9 +671,13 @@
         "customer_input_hint": "顧客がストアフロントで入力する項目です",
         "required_field_hint": "必須",
         "values_invalid": "保存する前に次のカスタムフィールドを修正してください: {{fields}}",
-        "definitions_check_failed": "カスタムフィールドを確認できませんでした。もう一度保存してください。",
-        "choose": "選択…",
-        "no_choices": "一致する選択肢がありません"
+        "definitions_check_failed": "カスタムフィールドを確認できませんでした。もう一度保存してください。"
+      },
+      "reason_field": {
+        "placeholder": "理由を選択または入力",
+        "search_placeholder": "検索するか新しい理由を入力",
+        "empty": "理由はまだありません。入力すると追加できます。",
+        "create_option": "「{{name}}」を追加"
       }
     },
     "custom_field_definitions": {
@@ -765,6 +758,15 @@
         "orders_table": {
           "date": "日付",
           "order": "注文"
+        },
+        "payment_methods": {
+          "default": "既定",
+          "empty": "保存済みの支払い方法はありません",
+          "expired": "期限切れ",
+          "expires": "有効期限 {{date}}",
+          "remove_confirm": "{{name}} をこの顧客の保存済みの支払い方法から削除しますか？これまでの支払いはそのまま残ります。",
+          "removed": "支払い方法を削除しました",
+          "title": "保存済みの支払い方法"
         },
         "store_credit": {
           "add_description": "この顧客のアカウントにストアクレジットを発行します。",
@@ -1637,7 +1639,14 @@
             "tax_rate": "税率",
             "product_type": "商品タイプ",
             "media": "メディア",
-            "store": "ストア"
+            "store": "ストア",
+            "line_item": "注文明細",
+            "return": "返品",
+            "exchange": "交換",
+            "claim": "クレーム",
+            "fulfillment": "フルフィルメント",
+            "option_value": "オプション値",
+            "supplier": "仕入れ先"
           },
           "read_only_help": "このフィールドに値が入った後は、持ち主を変更できません。",
           "api_only_group": "API からのみ"
@@ -3564,7 +3573,6 @@
         },
         "payments_table": {
           "method": "方法",
-          "number": "番号",
           "state": "状態",
           "this_order": "この注文",
           "shared_help": "複数の販売者にまたがるカートに 1 回で支払いました。この注文はその一部です。",
@@ -3574,7 +3582,10 @@
           "failed_card_checks": "カードの確認に失敗",
           "card_checks_unavailable": "カード確認は利用不可",
           "capture_requested": "キャプチャ依頼中",
-          "void_requested": "取消依頼中"
+          "void_requested": "取消依頼中",
+          "card": "カード",
+          "store_credit": "ストアクレジット",
+          "open": "支払い {{number}} を開く"
         },
         "priced_by": "{{name}}による価格",
         "purchase_order": {
@@ -3628,7 +3639,7 @@
         },
         "payment_details": {
           "title": "支払い {{number}}",
-          "description": "カード発行会社の報告と、代金の確定ごとの記録です。",
+          "description": "支払い方法、決済事業者からの報告、各キャプチャと返金。",
           "transaction_id": "取引 ID",
           "address_check": "住所の確認",
           "security_code_check": "セキュリティコードの確認",
@@ -3649,7 +3660,14 @@
             "completed": "完了",
             "failed": "失敗"
           },
-          "failure_reason": "理由: {{reason}}"
+          "failure_reason": "理由: {{reason}}",
+          "capture_amount": "{{amount}} を確定",
+          "card_expires": "有効期限 {{date}}",
+          "refused_by": "{{gateway}} により拒否されました",
+          "refused": "決済事業者により拒否されました",
+          "copy_transaction_id": "取引IDをコピー",
+          "created": "作成日時",
+          "wallet": "ウォレット"
         },
         "customer_edit": {
           "title": "顧客を編集",
@@ -3676,6 +3694,19 @@
             "expires": "有効期限",
             "recipient": "受取人"
           }
+        },
+        "refund_form": {
+          "open": "返金",
+          "title": "支払い {{number}} を返金",
+          "description": "お客様が支払った方法で返金されます。この操作は取り消せません。",
+          "amount_help": "最大 {{amount}} まで返金できます。",
+          "amount_positive": "0 より大きい金額を入力してください。",
+          "amount_too_large": "返金できるのは {{amount}} までです。",
+          "submit": "返金",
+          "submit_amount": "{{amount}} を返金",
+          "submitting": "返金中…",
+          "created": "返金しました",
+          "failed": "返金できませんでした。"
         }
       },
       "edit": {

@@ -63,6 +63,18 @@ RSpec.describe Spree::Images::SaveFromUrlJob, type: :job do
       end
     end
 
+    # A store that has not run the 6.1 upgrade step yet.
+    context 'when the existing image keeps its URL in the pre-6.1 custom field' do
+      let!(:image) { create(:media, viewable: variant) }
+
+      before { image.set_custom_field('external.url', external_url.strip) }
+
+      it 'does not import it a second time' do
+        expect(SsrfFilter).not_to receive(:get)
+        expect { subject }.not_to change(Spree::Media, :count)
+      end
+    end
+
     context 'when the source system names the media' do
       let(:external_id) { { 'system' => 'dam', 'external_id' => 'ASSET-9' } }
 
@@ -235,18 +247,6 @@ RSpec.describe Spree::Images::SaveFromUrlJob, type: :job do
         expect { subject }.to have_enqueued_job(described_class)
         expect(Spree::Media.count).to eq(0)
         expect(Spree::CustomField.count).to eq(0)
-      end
-    end
-
-    context 'when the external URL cannot be saved' do
-      before do
-        allow_any_instance_of(Spree::Media).to receive(:external_url=).
-          and_raise(ActiveRecord::RecordInvalid.new(Spree::Media.new))
-      end
-
-      it 'rolls the media back so the retry does not duplicate it' do
-        expect { subject }.to have_enqueued_job(described_class)
-        expect(Spree::Media.count).to eq(0)
       end
     end
 

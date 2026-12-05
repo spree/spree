@@ -286,7 +286,24 @@
         "placeholder": "Wybierz walutę",
         "search_placeholder": "Szukaj walut…"
       },
+      "custom_field_input": {
+        "choose": "Wybierz…",
+        "no_choices": "Brak pasujących opcji"
+      },
       "custom_fields": {
+        "errors": {
+          "after_max": "Musi przypadać {{max}} lub wcześniej",
+          "before_min": "Musi przypadać {{min}} lub później",
+          "choice_not_offered": "{{value}} nie jest jedną z opcji",
+          "greater_than_max": "Może wynosić najwyżej {{max}}",
+          "invalid_date_time": "Wpisz poprawną datę i godzinę",
+          "invalid_number": "Wpisz liczbę",
+          "less_than_min": "Musi wynosić co najmniej {{min}}",
+          "regex_mismatch": "Nie pasuje do wymaganego formatu",
+          "required": "Wpisz wartość",
+          "too_long": "Użyj najwyżej {{count}} znaków",
+          "too_short": "Użyj co najmniej {{count}} znaków"
+        },
         "json_placeholder": "{ \"example\": \"value\" }"
       },
       "date_range_picker": {

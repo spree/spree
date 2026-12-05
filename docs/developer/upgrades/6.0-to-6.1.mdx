@@ -34,6 +34,7 @@ description: Guide to upgrading a Spree 6.0 application to Spree 6.1
 | `spree:categories:backfill_publications` | Does the same for categories. |
 | `spree:collections:backfill_membership_sources` | Records where each existing collection membership came from: rule-matched on automatic collections, hand-picked on the others. |
 | `spree:custom_fields:move_choices_to_records` | Stores each choice of a choice custom field as a record of its own, so its label can be translated. Only databases built from a development version of 6.1 hold choices to move; nothing changes for a store upgrading from 6.0. It stops at a choice whose value or label is longer than 255 characters and names it: shorten it and run the step again. A field stores the choice's value, so when you shorten a value, change it in the values already stored too, or they no longer match a choice. Shortening a label needs nothing more. |
+| `move_core_data_out_of_custom_fields` | Moves the gateway errors Spree kept on payments and the source addresses it kept on media files out of custom fields, then deletes the two definitions Spree had created for them. See [Spree no longer keeps its own data in custom fields](#spree-no-longer-keeps-its-own-data-in-custom-fields). |
 | `spree:install:recurring_jobs` | Adds the scheduled jobs Spree needs to `config/recurring.yml`, where the file lacks them. See [Scheduled jobs](#scheduled-jobs). |
 
 ## Scheduled jobs
@@ -143,3 +144,77 @@ What a merchant may notice:
 ### Prefixed ID prefixes are lowercase letters only
 
 `has_prefix_id` now raises an `ArgumentError` at load time for a prefix with an underscore or a digit, such as `has_prefix_id :size_guide`. A prefixed ID is read up to its first underscore, so with an underscore the model's IDs could never be looked up, and with a digit they were not recognised when sent as a reference such as `size_guide_id`. Change the prefix to letters only (`has_prefix_id :sizeguide`). The model's IDs change with it, so update any that clients have stored.
+
+### Spree no longer keeps its own data in custom fields
+
+Custom fields belong to the merchant. Before 6.1 Spree used two of its own, under definitions it created in every store, and both showed in **Settings → Custom Fields**:
+
+| Before | In 6.1 |
+|---|---|
+| `gateway.processing_errors` on a payment | `payment.metadata['gateway_processing_errors']`, a list of `{ "message": "…" }` |
+| `external.url` on a media file | The `external_url` column of the media file |
+
+Only Spree writes `gateway_processing_errors`: the Store API drops that key from the metadata a shopper sends with a payment.
+
+Spree 6.0 stored a shopper's payment metadata as it was sent. A payment made before the upgrade that already holds this key is read as a gateway refusal. Nothing in 6.0 writes the key, so run this check on 6.0, before you deploy 6.1, and remove what it finds. Once 6.1 is running, the key also holds real refusals:
+
+```ruby
+Spree::Payment.find_each.select { |payment| payment.metadata&.key?('gateway_processing_errors') }
+```
+
+The `move_core_data_out_of_custom_fields` upgrade step moves every stored value and deletes the two definitions. It runs with the other data steps. To run it alone, or to see what it would do first:
+
+<Tabs>
+  <Tab title="Spree CLI">
+    ```bash
+    spree upgrade --step move_core_data_out_of_custom_fields
+    ```
+  </Tab>
+  <Tab title="Without CLI">
+    ```bash
+    DRY_RUN=1 bin/rake "spree:maintenance_tasks:perform[move_core_data_out_of_custom_fields]"
+    STEP=move_core_data_out_of_custom_fields bundle exec rake spree:upgrade
+    ```
+  </Tab>
+</Tabs>
+
+Run it from the command line like every upgrade step, not from a deploy script.
+
+What changes for your code:
+
+- `payment.gateway_processing_error_messages` and `media.external_url` keep working. Until the step has run they also read the old custom field, with a deprecation warning. That fallback is removed in Spree 6.4.
+- Code that read the values through `get_custom_field('gateway.processing_errors')` or `get_custom_field('external.url')` reads nothing once the step has run. Use the two methods above.
+
+### Fewer record types take custom fields
+
+A record type is now offered in **Settings → Custom Fields** only when the Admin API can write its fields, the dashboard has a place to edit them, and `expand=custom_fields` returns them.
+
+- **New places to edit.** Returns, exchanges, claims, fulfillments and option values have a **Custom fields** entry in their menu on the order page and in the option type sheet. Suppliers take custom fields for the first time, on the supplier page.
+- **New routes.** `/api/v3/admin/<type>/:id/custom_fields` now exists for `returns`, `exchanges`, `claims`, `fulfillments`, `option_values` and `suppliers`.
+- **`expand=custom_fields`** is new on Admin API exchanges, product types, promotions, purchase orders, stock transfers, suppliers, tax rates and the store, and on Store API exchanges and the store.
+- **Check what is visible on the storefront.** With the new Store API expands, a store or exchange custom field whose definition is marked visible on the storefront is now returned to shoppers: the store's to anyone with the publishable key (to signed-in customers only where the storefront requires a sign-in), an exchange's to the customer who owns it. Definitions created in 6.0 were visible on the storefront unless you said otherwise, so review those two types in **Settings → Custom Fields**.
+- **No longer offered:** addresses, credit cards, newsletter subscribers, payments, payment sources, refunds and stock levels. Nothing in the Admin API or the dashboard could write their fields, so only Ruby code ever did.
+
+These seven types keep working until Spree 6.6. Values already stored stay where they are, `expand=custom_fields` still returns them, and their definitions can still be read, edited and deleted. Creating a definition for one, through the Admin API or with `set_custom_field`, still works and prints a deprecation warning. To keep one of these types for good, register it in your application:
+
+```ruby server/config/initializers/spree.rb
+Rails.application.config.after_initialize do
+  Rails.application.config.spree.custom_fields.enabled_resources << Spree::Payment
+end
+```
+
+Integration data, such as a provider's reference on a payment, belongs in the record's [metadata](/developer/customization/metadata) rather than in a custom field.
+
+Channels, catalogs, tax exemption certificates, payment sessions and payment setup sessions no longer include `Spree::HasCustomFields`. No definition could be created for them, so they held no values. Calling `custom_fields` or `set_custom_field` on one now raises an error that says so. An application that had registered one of them itself includes the concern again, in a `to_prepare` block of an initializer: `Spree::Channel.include Spree::HasCustomFields`.
+
+### The sample data's demo buyer gets a random password outside development
+
+The wholesale sample data creates a demo buyer, `wholesale@example.com`. In development and test the buyer's password is still `spree123`. Anywhere else the buyer now gets a random password, because sample data can also be loaded into a live store. [Build a B2B Store](/developer/how-to/build-a-b2b-store#before-you-start) explains how to sign in as that buyer.
+
+The upgrade does not change a buyer that already exists. A store that loaded the sample data with Spree 6.0 or earlier may still have the buyer with the password `spree123`. On a store other people can reach, reset the password the way that guide describes, or open the buyer under **Customers** in the admin dashboard and choose **Erase personal data**, which removes the sign-in.
+
+### Customer imports read custom field columns
+
+The customer CSV template already offered one `custom_field.<namespace>.<key>` column per customer custom field, but the import ignored them. It now writes them. A column that matches no definition is skipped. An empty cell leaves the customer's value alone, like every other empty cell of a customer row. A value that breaks the field's rules fails that row, and the row creates or changes nothing.
+
+The purchase order and product translation templates no longer list `custom_field.*` columns. Those imports never wrote them. An import type of your own offers the columns once its row processor declares `self.writes_custom_fields = true` and calls `assign_custom_fields(record)`.

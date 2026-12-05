@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { CustomFieldSchema } from './CustomField';
 import { SetupTaskSchema } from './SetupTask';
 
 export const StoreSchema = z.object({
@@ -13,6 +14,7 @@ export const StoreSchema = z.object({
   instagram: z.string().nullable(),
   customer_support_email: z.string().nullable(),
   logo_url: z.string().nullable(),
+  custom_fields: z.array(CustomFieldSchema).optional(),
   metadata: z.record(z.string(), z.unknown()),
   code: z.string(),
   default_currency: z.string(),

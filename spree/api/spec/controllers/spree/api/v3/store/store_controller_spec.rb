@@ -85,5 +85,44 @@ RSpec.describe Spree::Api::V3::Store::StoreController, type: :controller do
       expect(json_response.keys).to match_array(%w[id name seo_title meta_description meta_keywords logo_url
                                                    facebook twitter instagram customer_support_email])
     end
+
+    context 'with a storefront-visible custom field on the store' do
+      let(:definition) do
+        create(:custom_field_definition, resource_type: 'Spree::Store', key: 'opening_hours', store: store, storefront_visible: true)
+      end
+
+      # A store's own fields are defined in the store of the request.
+      before { Spree::Current.set(store: store) { store.set_custom_field(definition, 'Mon to Fri') } }
+
+      it 'returns it when asked to expand custom fields' do
+        get :show, params: { expand: 'custom_fields' }
+
+        expect(json_response['custom_fields'].pluck('value')).to eq(['Mon to Fri'])
+      end
+
+      # The endpoint stays open on a storefront that asks for a sign-in, for
+      # its sign-in wall, so what the merchant wrote waits for the sign-in.
+      context 'on a storefront that requires a sign-in' do
+        before do
+          store.default_channel.update!(preferred_storefront_access: 'login_required')
+          request.headers['X-Spree-Channel'] = store.default_channel.code
+        end
+
+        it 'keeps it from a guest' do
+          get :show, params: { expand: 'custom_fields' }
+
+          expect(response).to have_http_status(:ok)
+          expect(json_response).not_to have_key('custom_fields')
+        end
+
+        it 'returns it to a signed-in customer' do
+          request.headers['Authorization'] = "Bearer #{jwt_token}"
+
+          get :show, params: { expand: 'custom_fields' }
+
+          expect(json_response['custom_fields'].pluck('value')).to eq(['Mon to Fri'])
+        end
+      end
+    end
   end
 end

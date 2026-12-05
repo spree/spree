@@ -65,7 +65,8 @@ async function postOutcome(page: Page, paymentMethodId: string, outcome: Record<
   expect(res.ok(), `webhook: ${await res.text()}`).toBeTruthy()
 }
 
-const paymentRow = (page: Page) => page.locator('tr').filter({ hasText: FIXTURE_BOGUS_GATEWAY })
+const paymentRow = (page: Page) =>
+  page.getByTestId('payment-item').filter({ hasText: FIXTURE_BOGUS_GATEWAY })
 
 // The outcome is handled by a background job, so the page is reloaded until
 // it shows.

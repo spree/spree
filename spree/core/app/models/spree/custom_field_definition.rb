@@ -6,6 +6,17 @@ module Spree
     include Spree::CustomFieldDefinition::SearchCapabilities
     include Spree::SourceColumnTranslatable
 
+    # Record types that took custom fields in 6.0 and are no longer registered,
+    # because nothing in the Admin API or the dashboard writes their values.
+    # A definition for one is still accepted until Spree 6.6, with a
+    # deprecation warning when it is created, and their models keep the
+    # concern, so stored values stay attached. An application that wants one
+    # for good registers it in `Spree.custom_fields.enabled_resources`.
+    DEPRECATED_RESOURCE_TYPES = %w[
+      Spree::Address Spree::CreditCard Spree::NewsletterSubscriber Spree::Payment
+      Spree::PaymentSource Spree::Refund Spree::StockLevel
+    ].freeze
+
     #
     # Translations
     #
@@ -14,6 +25,14 @@ module Spree
 
     self::Translation.class_eval do
       validates :label, length: { maximum: 255 }
+    end
+
+    # What showing a definition reads besides its own row: its choices and,
+    # only when another language is being read, the translations of both.
+    #
+    # @return [Symbol, Array] for `includes`
+    def self.display_includes
+      reading_translations? ? [:translations, { choices: :translations }] : :choices
     end
 
     # Definitions are store settings — see Admin::CustomFieldDefinitionsController.
@@ -64,10 +83,13 @@ module Spree
     # The API names resources by shorthand (`product`); the column keeps the
     # class name the custom fields themselves are stored under. Also applies to
     # `where(resource_type:)`, so finders accept either.
-    normalizes :resource_type, with: ->(value) { Spree::Base.polymorphic_type_for(value, available_resources) || value }
+    normalizes :resource_type, with: lambda { |value|
+      Spree::Base.polymorphic_type_for(value, available_resources + DEPRECATED_RESOURCE_TYPES) || value
+    }
     normalizes :key, with: ->(value) { value.to_s.parameterize.underscore.strip }
     normalizes :namespace, with: ->(value) { value.to_s.parameterize.underscore.strip }
     before_validation :set_default_type, if: -> { self[:field_type].blank? }, on: :create
+    before_create :warn_about_deprecated_resource_type
     before_validation :set_label_from_key, if: -> { label.blank? }, on: :create
     before_validation :set_filter_key
 
@@ -295,7 +317,16 @@ module Spree
     end
 
     def valid_available_resources
-      self.class.available_resources.map(&:to_s)
+      self.class.available_resources.map(&:to_s) | DEPRECATED_RESOURCE_TYPES
+    end
+
+    def warn_about_deprecated_resource_type
+      return if self.class.available_resources.map(&:to_s).include?(resource_type)
+
+      Spree::Deprecation.warn(
+        "Custom fields on #{resource_type} are deprecated and will be removed in Spree 6.6. Keep integration data in metadata, " \
+        "or keep the type by adding #{resource_type} to Rails.application.config.spree.custom_fields.enabled_resources."
+      )
     end
 
     def set_default_type
