@@ -34,8 +34,8 @@ module Spree
       # process, and an unsupported card brand invalidates the payment.
       def ensure_processable
         halt!(payment) if payment.processing?
-        # The payment validates this on save; this also covers a row written
-        # without validation, before anything reaches the gateway.
+        # A method can lose the capability after the payment was created, as
+        # with the remainder of a split capture, so this is checked here.
         if payment.initiator.present? && !payment.payment_method&.unattended_payments_supported?
           failure(payment, I18n.t('spree.payment_method_cannot_charge_unattended'))
         end
