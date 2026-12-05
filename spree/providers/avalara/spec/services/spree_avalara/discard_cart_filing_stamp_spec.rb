@@ -21,9 +21,22 @@ RSpec.describe SpreeAvalara::DiscardCartFilingStamp do
 
   it 'leaves an order without them alone' do
     order.update_column(:metadata, { 'gift' => 'yes' })
+    expect(order).not_to receive(:update_column)
 
-    expect { described_class.call(cart: cart, order: order, line_item_map: {}) }.not_to(change { order.reload.updated_at })
-    expect(order.metadata).to eq('gift' => 'yes')
+    described_class.call(cart: cart, order: order, line_item_map: {})
+
+    expect(order.reload.metadata).to eq('gift' => 'yes')
+  end
+
+  it 'covers checkout' do
+    ready_cart = create(:cart_ready_to_complete, store: @default_store)
+    ready_cart.update_column(:metadata, { 'avalara_company_code' => 'SOMEONE-ELSE', 'avalara_transaction_id' => '5', 'gift' => 'yes' })
+
+    result = Spree::Carts::Complete.call(cart: ready_cart.reload)
+
+    expect(result).to be_success, -> { result.error.inspect }
+    expect(result.value).to be_a(Spree::Order)
+    expect(result.value.reload.metadata).to eq('gift' => 'yes')
   end
 
   # The draft order a quote or a buyer's request is built from is a copy of a
