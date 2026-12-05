@@ -352,6 +352,10 @@ module Spree
     # ordering and leave the suppliers behind.
     has_many :purchase_orders, class_name: 'Spree::PurchaseOrder', dependent: :destroy, inverse_of: :store
     has_many :suppliers, class_name: 'Spree::Supplier', dependent: :destroy, inverse_of: :store
+    # Subscriptions are billing history, like invoices: a store holding any
+    # cannot be deleted.
+    has_many :subscriptions, class_name: 'Spree::Subscription', dependent: :restrict_with_error, inverse_of: :store
+    has_many :subscription_plans, class_name: 'Spree::SubscriptionPlan', dependent: :destroy, inverse_of: :store
     has_many :promotions, class_name: 'Spree::Promotion', dependent: :nullify
 
     has_many :tax_categories, class_name: 'Spree::TaxCategory', dependent: :destroy, inverse_of: :store

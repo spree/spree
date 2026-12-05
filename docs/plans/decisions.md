@@ -34,6 +34,16 @@ Rejected: an optional gem (it needs seams in line items, checkout, order complet
 
 **Plans amended:** `6.0-digital-assets.md` (link expiry and revocation).
 
+## 2026-12-04: Subscription records settle numbering, deletion and permissions
+
+**Context:** Step 3 of `6.2-subscriptions.md` lands the tables and models that six later tracks build on in parallel. The plan's Models section named the columns but left a few details open.
+
+**Decision:** A subscription number is `SUB` plus the store's number sequence, like orders and purchase orders. A plan is soft-deleted (`deleted_at`) and never cascades to its subscriptions, which keep renewing on the cadence they copied and can still read the plan's name. A customer or a store with a subscription cannot be deleted; the subscription and its cycles are billing history. A subscription that has billed a cycle cannot be destroyed (cancel it instead); one that has not deletes its unbilled cycles and keeps its orders, clearing their `subscription_id`; deleting an order clears it from its cycle. A subscription's addresses are ownerless copies, like an order's, and its payment source is a saved source of its customer for its payment method. Item prices are `decimal(19,4)`. `lead_days` must be shorter than one interval. The `subscriptions` permission key is staff-only and covers subscriptions, items and cycles; plans and the plan-product join ride `products`. The renewal sweep reads three model scopes: `SubscriptionCycle.due_for_preparation`, `due_for_renewal` (both on active subscriptions only) and `due_for_retry` (on past-due subscriptions only).
+
+**Consequences:** `spree_subscription_plans` carries `metadata` and `deleted_at` beside the columns the plan listed, and the plan-product join gets the prefix `splanprod`. Erasure (`Customers::Anonymize`) redacts a subscription's addresses now and must learn to cancel subscriptions before they can be sold. The later tracks call these scopes and names instead of writing their own queries.
+
+**Plans amended:** `6.2-subscriptions.md` (Models).
+
 ## 2026-12-04: A store's business entity is entered by the merchant, never created for it
 
 **Context:** Spree 6.1 created each store's default business entity on first use, named after the store, with no address or tax number. Invoices are gapless and cannot be deleted, so a document issued from that entity before the merchant filled it in stayed non-compliant for good.
