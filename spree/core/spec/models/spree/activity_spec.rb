@@ -3,6 +3,29 @@ require 'spec_helper'
 RSpec.describe Spree::Activity, type: :model do
   let(:order) { create(:completed_order_with_totals) }
 
+  describe '#details_for' do
+    let(:payment_entry) do
+      build(:activity, subject: order, kind: 'payment.completed', category: 'payments', body: nil,
+                       details: { 'amount' => '10.00', 'last4' => '4242', 'transaction_id' => 'ch_1' })
+    end
+    let(:refund_entry) do
+      build(:activity, subject: order, kind: 'payment.refunded', category: 'payments', body: nil,
+                       details: { 'amount' => '10.00', 'last4' => '4242', 'refund_id' => 'ref_1', 'transaction_id' => 're_1' })
+    end
+
+    it 'shows only the amount to a caller who may read neither payments nor refunds' do
+      expect(payment_entry.details_for(payment_records: false, refund_records: false)).to eq('amount' => '10.00')
+      expect(refund_entry.details_for(payment_records: false, refund_records: false)).to eq('amount' => '10.00')
+    end
+
+    it 'shows a transaction reference to a caller who may read the record it belongs to' do
+      expect(payment_entry.details_for(payment_records: true, refund_records: false)).to eq(payment_entry.details)
+      expect(refund_entry.details_for(payment_records: true, refund_records: false)).to eq('amount' => '10.00', 'last4' => '4242')
+      expect(refund_entry.details_for(payment_records: false, refund_records: true)).
+        to eq('amount' => '10.00', 'refund_id' => 'ref_1', 'transaction_id' => 're_1')
+    end
+  end
+
   describe 'editing' do
     it 'lets a comment be rewritten within the window and marks it edited' do
       comment = create(:activity, subject: order)

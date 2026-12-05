@@ -302,7 +302,7 @@ Spree.activity_kinds.register('loyalty.points_awarded', category: 'loyalty') do 
 end
 ```
 
-Timelines are not limited to orders: customers have one too, listed at `GET /api/v3/admin/customers/{customer_id}/activities`, and one event can put an entry on both, as an order being placed does. Entries are `Spree::Activity` records whose `subject` can be any model that includes `Spree::HasActivities`; a builder that names such a record puts the entry on its timeline, and a builder returns several entries to reach several timelines. A model whose timeline starts later overrides `records_activity?`, as an order does to start recording once it is placed.
+Timelines are not limited to orders: customers have one too, listed at `GET /api/v3/admin/customers/{customer_id}/activities`, and one event can put an entry on both, as an order being placed does. A customer's store credit and gift card entries are listed only for a caller who may read those records (`read_store_credits`, `read_gift_cards`). Entries are `Spree::Activity` records whose `subject` can be any model that includes `Spree::HasActivities`; a builder that names such a record puts the entry on its timeline, and a builder returns several entries to reach several timelines. A model whose timeline starts later overrides `records_activity?`, as an order does to start recording once it is placed.
 
 Then tell the dashboard how to show it. An entry with no renderer still appears, named by its event:
 

@@ -17,7 +17,15 @@ module Spree
   #     { subject: order, details: { points: event.payload['points'] } }
   #   end
   class ActivityKinds
-    Kind = Struct.new(:category, :builder, keyword_init: true)
+    # What one event records: the category its entries go under and the
+    # block that builds them.
+    class Kind
+      include ActiveModel::Model
+      include ActiveModel::Attributes
+
+      attribute :category, :string
+      attribute :builder
+    end
 
     POST_SALE_EVENTS = {
       'return' => %w[return.requested return.approved return.received return.refunded return.canceled],
@@ -101,8 +109,12 @@ module Spree
         next unless order
 
         # Checkout settles its payments before the order is placed, when there
-        # is no timeline yet, so the placement records them.
-        settled = order_payments(order).select { |payment, _| payment.completed? }.map do |payment, amount|
+        # is no timeline yet, so the placement records them. One settled between
+        # placement and this event already has its entry: a capture on dispatch
+        # of goods delivered at once.
+        recorded = order.activities.where(kind: 'payment.completed').pluck(:details).filter_map { |details| details&.dig('payment_id') }
+        unrecorded = order_payments(order).select { |payment, _| payment.completed? && recorded.exclude?(payment.prefixed_id) }
+        settled = unrecorded.map do |payment, amount|
           { subject: order, kind: 'payment.completed', details: payment_details(payment, amount) }
         end
         spent = order.payments.valid.store_credits.includes(source: :originator).map { |payment| balance_entry(payment, payment.amount, 'used') }
@@ -226,14 +238,14 @@ module Spree
       { subject: order, details: details.compact }
     end
 
-    # @return [Array<Array(Spree::Payment, BigDecimal)>] the order's payments, and its share of a split checkout's
+    # The order's payments, and its share of a split checkout's, each with its amount.
     def order_payments(order)
       own = order.payments.includes(:payment_method, :source).map { |payment| [payment, payment.amount] }
       shares = order.payment_splits.includes(payment: [:payment_method, :source]).map { |split| [split.payment, share(split)] }
       own + shares
     end
 
-    # @return [Array<Array(Spree::Order, BigDecimal)>] who a payment paid, and how much of it each
+    # Who a payment paid, and how much of it each.
     def paid_orders(payment)
       return [[payment.order, payment.amount]] if payment.order
 
