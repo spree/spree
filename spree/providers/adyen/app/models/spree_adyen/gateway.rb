@@ -99,12 +99,16 @@ module SpreeAdyen
     end
 
     # Called by core when a session-created payment moves on. Adyen already
-    # holds the authorisation, so this makes no call.
+    # holds the authorisation, so this makes no call. A payment with no
+    # session, as one staff add with a saved card, is refused: answered, not
+    # raised, so core records it as failed.
     #
     # @return [Spree::PaymentResponse] authorized by the session id
     def authorize(_money, _source, gateway_options = {})
       payment = payment_from_options(gateway_options)
-      raise Spree::Core::GatewayError, I18n.t('spree.adyen.errors.session_required') if payment&.payment_session.nil?
+      if payment&.payment_session.nil?
+        return Spree::PaymentResponse.new(false, I18n.t('spree.adyen.errors.session_required'))
+      end
 
       success(payment.response_code)
     end

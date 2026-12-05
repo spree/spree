@@ -904,6 +904,9 @@ RSpec.describe SpreeStripe::Gateway do
     end
   end
 
+  # A card is saved, with its Stripe customer and payment method, when the
+  # shopper checks out. Its payment method stays attached to that customer, so
+  # adding a payment never creates or re-points one.
   describe '#create_profile' do
     let(:order) { create(:order_with_line_items, store: store, customer: create(:customer)) }
     let(:credit_card) do

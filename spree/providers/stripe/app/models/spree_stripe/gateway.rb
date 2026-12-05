@@ -287,11 +287,6 @@ module SpreeStripe
       }
     end
 
-    # A card is saved, with its Stripe customer and payment method, when the
-    # shopper checks out. Spree never creates a profile for one afterwards: its
-    # payment method stays attached to the customer it was saved under.
-    def create_profile(_payment); end
-
     def api_options
       { api_key: preferred_secret_key }
     end

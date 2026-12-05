@@ -348,8 +348,44 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
     it 'refuses a payment with no session' do
       loose = create(:payment, payment_method: gateway, response_code: 'NOSESSION', source: nil, skip_source_requirement: true)
 
-      expect { gateway.purchase(money, nil, payment_prefixed_id: loose.prefixed_id) }.
-        to raise_error(Spree::Core::GatewayError, 'Adyen payments are taken through a payment session.')
+      response = gateway.purchase(money, nil, payment_prefixed_id: loose.prefixed_id)
+
+      expect(response).not_to be_success
+      expect(response.message).to eq('Adyen payments are taken through a payment session.')
+    end
+  end
+
+  # Staff can add a payment with a saved card from the admin, which no
+  # checkout session ever backed.
+  describe 'a payment staff add with a saved card' do
+    let(:order) { create(:order_with_line_items, store: store, customer: create(:customer)) }
+    let(:card) do
+      create(:credit_card, payment_method: gateway, customer: order.customer,
+                           gateway_payment_profile_id: 'STORED1', gateway_customer_profile_id: 'shopper_1')
+    end
+    let(:staff_payment) do
+      create(:payment, payment_method: gateway, order: order, source: card, amount: order.total,
+                       status: 'checkout', response_code: nil)
+    end
+
+    it 'is added without asking Adyen to save the card again' do
+      expect { staff_payment.create_payment_profile }.not_to raise_error
+    end
+
+    it 'is refused when charged, since Adyen takes payments through a session' do
+      result = Spree.payment_process_workflow.call(payment: staff_payment.reload)
+
+      expect(result).to be_failure
+      expect(result.error.value.to_s).to eq('Adyen payments are taken through a payment session.')
+      expect(staff_payment.reload).to be_failed
+    end
+
+    it 'is refused the same way when captured on an order already placed' do
+      result = Spree.payment_capture_workflow.call(payment: staff_payment.reload)
+
+      expect(result).to be_failure
+      expect(result.error.value.to_s).to eq('Adyen payments are taken through a payment session.')
+      expect(staff_payment.reload).to be_failed
     end
   end
 
