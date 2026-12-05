@@ -6612,6 +6612,7 @@
     "tax_providers": {
       "limitations_title": "{{name}} ne prend pas en charge",
       "setup_issues_title": "{{name}} ne peut pas calculer les taxes tant que ce n'est pas corrigé",
+      "setup_warnings_title": "Vérifiez la configuration de {{name}}",
       "unavailable_option": "{{name}} (non configuré)",
       "use_default": "Utiliser le moteur par défaut",
       "use_default_named": "Par défaut ({{name}})",

@@ -324,8 +324,8 @@ function EditBusinessEntitySheet({
 
 /**
  * Refuses an Avalara company code another business entity already holds,
- * before it is sent: a company code names one company, and the API reads a
- * new record with a known external id as an update of the record that has it.
+ * naming that entity. A company code names one company, and the server
+ * refuses it too, without saying who has it.
  */
 function useAvalaraCodeCheck(form: UseFormReturn<BusinessEntityFormValues>, currentId?: string) {
   const { t } = useTranslation()

@@ -6609,6 +6609,7 @@
     "tax_providers": {
       "limitations_title": "{{name}}では扱いません",
       "setup_issues_title": "これを修正するまで {{name}} は税金を計算できません",
+      "setup_warnings_title": "{{name}} の設定を確認してください",
       "unavailable_option": "{{name}}（未設定）",
       "use_default": "既定のエンジンを使う",
       "use_default_named": "既定（{{name}}）",

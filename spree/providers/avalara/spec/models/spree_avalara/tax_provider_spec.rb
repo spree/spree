@@ -406,7 +406,8 @@ RSpec.describe SpreeAvalara::TaxProvider do
         expect(filed_companies).to eq(%w[US-INC US-INC])
       end
 
-      # The first attempt filed the document and died before stamping the order.
+      # Recorded before the call, so a retry and the sale's credits name the
+      # same company however the first attempt ended.
       it 'is kept on the order when the document turns out to be filed already' do
         refusal = SpreeAvalara::RequestError.new('Document already exists.', status: 400, details: { 'code' => 'DocumentAlreadyExists' })
         allow(client).to receive(:create_or_adjust_transaction).and_raise(refusal)
@@ -508,6 +509,16 @@ RSpec.describe SpreeAvalara::TaxProvider do
       provider.void(order)
 
       expect(client).to have_received(:void_transaction).with(order.number, company_code: 'US-OLD')
+    end
+
+    # Placed before orders recorded their company, when every sale went to the
+    # integration's.
+    it "reverses a sale that records no company in the integration's" do
+      create(:business_entity, store: @default_store).set_external_id('avalara', 'US-NEW')
+
+      provider.void(order)
+
+      expect(client).to have_received(:void_transaction).with(order.number, company_code: integration.preferred_company_code)
     end
 
     # Nothing was filed through an integration that is not connected.
@@ -829,6 +840,8 @@ RSpec.describe SpreeAvalara::TaxProvider do
         expect(issue[:label]).to eq('Europe sells as a business entity with no Avalara company code')
         expect(issue[:description]).to include('Settings → Business entities')
         expect(issue[:highlights]).to eq(['Europe'])
+        # Tax is still calculated, so the admin offers it for review.
+        expect(issue[:blocking]).to be(false)
       end
 
       it "reads a market that names no entity as the default entity's" do

@@ -201,11 +201,11 @@ If an update names a key that already belongs to a **different** record, Spree k
 
 This usually means two records in Spree map to one record in the other system — for example, a product that was duplicated by hand. Remove the reference from one of them (send a blank key), then retry.
 
-A business entity is the exception: it is saved together with its references, so a refused key leaves the entity unchanged.
+A business entity is the exception: it is saved together with its references, so a refused key leaves the entity unchanged. Creating one with a key another business entity holds is refused the same way, and never updates that entity as a [repeatable feed](#repeatable-feeds) would.
 
 ## Checking a key against its system
 
-The system a key belongs to can check it before Spree records it. Register an `ActiveModel::Validator` on `Spree.validators.external_references`; it runs for every reference, so it names the system and record type it checks. The Avalara provider uses this to refuse a company code your Avalara account does not hold. See [validations](/developer/customization/validations#the-external-reference-validator-registry).
+The system a key belongs to can check it before Spree records it. Register an `ActiveModel::Validator` on `Spree.validators.external_references`; it runs for every reference, so it names the system and record type it checks. A key it refuses is answered with `422` and the code `invalid_external_reference`. The Avalara provider uses this to refuse a company code your Avalara account does not hold. See [validations](/developer/customization/validations#the-external-reference-validator-registry).
 
 ## Filtering companies by key
 

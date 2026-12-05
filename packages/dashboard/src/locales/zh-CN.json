@@ -6596,6 +6596,7 @@
     "tax_providers": {
       "limitations_title": "{{name}} 不支持",
       "setup_issues_title": "修复此问题之前，{{name}} 无法计算税费",
+      "setup_warnings_title": "请检查 {{name}} 的设置",
       "unavailable_option": "{{name}}（未配置）",
       "use_default": "使用默认计算引擎",
       "use_default_named": "默认（{{name}}）",

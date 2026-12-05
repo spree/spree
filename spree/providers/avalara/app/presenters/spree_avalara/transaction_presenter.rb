@@ -14,10 +14,13 @@ module SpreeAvalara
     # @param exemptions [Array<Spree::TaxExemption>] accepted; placement is Phase 4
     # @param tax_inclusive [Boolean, nil] whether the prices include tax, as core
     #   passes it; nil = ask the owner
+    # @param company_code [String, nil] the Avalara company the sale is reported
+    #   under; nil = resolved from the owner
     def initialize(owner:, integration:, items:, type:, code: nil, commit: false,
-                   tax_date: nil, tax_identifier: nil, exemptions: [], tax_inclusive: nil)
+                   tax_date: nil, tax_identifier: nil, exemptions: [], tax_inclusive: nil, company_code: nil)
       @owner = owner
       @integration = integration
+      @company_code = company_code || SpreeAvalara.company_code(owner, integration)
       @items = items
       @type = type
       @code = code
@@ -32,7 +35,7 @@ module SpreeAvalara
     def call
       payload = {
         type: type,
-        companyCode: SpreeAvalara.company_code(owner, integration),
+        companyCode: company_code,
         date: document_date,
         commit: commit,
         currencyCode: owner.currency,
@@ -77,7 +80,7 @@ module SpreeAvalara
     private
 
     attr_reader :owner, :integration, :items, :type, :code, :commit,
-                :tax_date, :tax_identifier, :exemptions, :tax_inclusive
+                :tax_date, :tax_identifier, :exemptions, :tax_inclusive, :company_code
 
     # Which day's rates apply, read in the store's own zone: a merchant closing
     # a sale late on the 31st means their 31st, not the server's next morning.

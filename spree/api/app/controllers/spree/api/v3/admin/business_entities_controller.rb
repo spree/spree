@@ -12,6 +12,8 @@ module Spree
           # reference is recorded once the entity is saved, and one refused then
           # (a company code the tax service does not hold) would otherwise leave
           # the entity saved behind a 422, to be created again on the next try.
+          # A validator that asks a remote service does so inside the
+          # transaction: these are a store's few legal entities, written rarely.
           around_action :write_with_references, only: [:create, :update]
 
           NUMBER_FORMAT_DESCRIPTION = 'Tokens: `{year}`, `{month}` and `{number}`, which is required. ' \
@@ -75,6 +77,17 @@ module Spree
 
           def write_with_references(&)
             Spree::BusinessEntity.transaction(&)
+          end
+
+          # The Admin API turns a create naming a known external id into an
+          # update, which suits a feed. A company's legal details are typed by
+          # a person, and a second company given a code the first one holds
+          # must not rewrite the first: the create is refused instead.
+          def update_instead_when_external_id_known
+            return if find_by_external_reference_params.blank?
+
+            taken = Spree::ExternalReference.new.tap { |reference| reference.errors.add(:external_id, :taken) }
+            raise Spree::Api::V3::Admin::Concerns::ExternalReferences::ConflictingReference, taken.errors.full_messages.to_sentence
           end
 
           def permitted_params

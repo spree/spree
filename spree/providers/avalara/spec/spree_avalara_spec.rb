@@ -74,18 +74,20 @@ RSpec.describe SpreeAvalara do
       end
     end
 
-    describe 'a filed sale' do
-      it 'stays with the company it was filed under' do
-        order.update_column(:metadata, { 'avalara_company_code' => 'EU-OLD', 'avalara_transaction_id' => '5' })
+    describe 'a placed order' do
+      before { order.update_column(:completed_at, Time.current) }
+
+      # Recorded by commit before the sale is filed.
+      it 'stays with the company its sale was filed under' do
+        order.update_column(:metadata, { 'avalara_company_code' => 'EU-OLD' })
 
         expect(described_class.company_code(order, integration)).to eq('EU-OLD')
       end
 
-      # Filed before orders recorded their company, when every sale went to
-      # the integration's.
-      it "is the integration's code for a sale filed without one" do
-        order.update_column(:metadata, { 'avalara_transaction_id' => '5' })
-
+      # Placed before orders recorded their company, when every sale went to
+      # the integration's. The legacy extension left nothing on its orders.
+      it "is the integration's code when the order records none" do
+        expect(described_class.selling_company_code(order, integration)).to eq('EU-GMBH')
         expect(described_class.company_code(order, integration)).to eq('DEFAULT')
       end
     end

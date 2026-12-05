@@ -41,6 +41,14 @@ RSpec.describe SpreeAvalara::RefundPresenter do
     expect(present.call[:companyCode]).to eq('SPARK-OLD')
   end
 
+  # Filed before orders recorded their company, when every sale went to the
+  # integration's.
+  it "files the credit of a sale that records no company under the integration's" do
+    create(:business_entity, store: @default_store).set_external_id('avalara', 'SPARK-NEW')
+
+    expect(present.call[:companyCode]).to eq('SPARK')
+  end
+
   # The same merchant preference governs the credit, so a store filing sales
   # uncommitted files its credits the same way.
   it 'files the credit with the status the merchant chose' do

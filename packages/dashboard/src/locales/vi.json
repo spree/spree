@@ -6576,6 +6576,7 @@
     "tax_providers": {
       "limitations_title": "{{name}} không xử lý được",
       "setup_issues_title": "{{name}} không thể tính thuế cho đến khi khắc phục điều này",
+      "setup_warnings_title": "Kiểm tra thiết lập của {{name}}",
       "unavailable_option": "{{name}} (không được định cấu hình)",
       "use_default": "Sử dụng công cụ mặc định",
       "use_default_named": "Mặc định ({{name}})",

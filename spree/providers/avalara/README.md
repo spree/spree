@@ -90,9 +90,10 @@ company code on its business entity, under **Settings → Business entities** or
 the entity's `external_references` in the Admin API. A sale is filed under the code of its market's
 business entity (the default entity when the market names none), and under `company_code` above when
 that entity has no code, so a store with one company changes nothing. A code is checked against the
-Avalara account when it is saved. The company a sale was filed under is kept on the order, as
+Avalara account when it is saved. The company a sale is filed under is kept on the order, as
 `avalara_company_code` in its metadata, and its void, credits and exchange replacements are filed
-under that company whatever the settings say by then. An order whose seller remits their own tax is
+under that company whatever the settings say by then. An order placed before this was recorded stays
+with `company_code`. An order whose seller remits their own tax is
 filed under `company_code`.
 
 **Logging.** With `logging_enabled` on, every call to Avalara is recorded in the integration's log: the

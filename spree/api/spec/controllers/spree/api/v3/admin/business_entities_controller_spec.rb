@@ -59,7 +59,8 @@ RSpec.describe Spree::Api::V3::Admin::BusinessEntitiesController, type: :control
         end.not_to change(Spree::BusinessEntity, :count)
 
         expect(response).to have_http_status(:unprocessable_content)
-        expect(json_response['error']['message']).to eq('Company code TYPO was not found')
+        # No other record holds the id, so it is not reported as a conflict.
+        expect(json_response['error']).to include('code' => 'invalid_external_reference', 'message' => 'Company code TYPO was not found')
       end
 
       it 'keeps the entity as it was on update' do
@@ -69,6 +70,18 @@ RSpec.describe Spree::Api::V3::Admin::BusinessEntitiesController, type: :control
         expect(entity.reload.name).to eq('Northwind GmbH')
         expect(entity.external_id_for('avalara')).to eq('NORTHWINDDE')
       end
+    end
+
+    # Elsewhere a create naming a known external id updates its record. Here
+    # that would rewrite one company's legal details with another's.
+    it 'refuses a code another entity holds, and leaves that entity alone' do
+      expect do
+        post :create, params: { name: 'Northwind SAS', external_references: { avalara: 'NORTHWINDDE' } }, as: :json
+      end.not_to change(Spree::BusinessEntity, :count)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['code']).to eq('conflicting_external_reference')
+      expect(entity.reload.name).to eq('Northwind GmbH')
     end
   end
 

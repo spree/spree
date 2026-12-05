@@ -6610,6 +6610,7 @@
     "tax_providers": {
       "limitations_title": "{{name}} does not handle",
       "setup_issues_title": "{{name}} cannot calculate tax until this is fixed",
+      "setup_warnings_title": "Check the setup of {{name}}",
       "unavailable_option": "{{name}} (not configured)",
       "use_default": "Use the default engine",
       "use_default_named": "Default ({{name}})",

@@ -49,7 +49,9 @@ RSpec.describe 'Admin Business Entities API', type: :request, swagger_doc: 'api-
         Adds a company the store sells as. Number formats take the tokens `{year}`, `{month}` and `{number}`;
         the tokens a format uses decide when its numbering restarts. `external_references` holds the id a tax or
         accounting system knows the company by: under `avalara`, the company code of its Avalara account, which
-        the Avalara tax provider reports the company's sales under.
+        the Avalara tax provider reports the company's sales under. An id another business entity holds is
+        refused with `conflicting_external_reference`: unlike other resources, a create never updates the
+        entity that holds it.
       DESC
       admin_scope :write, :settings
       admin_sdk_example 'business-entities/create'

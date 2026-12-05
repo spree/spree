@@ -86,7 +86,9 @@ module SpreeAvalara
         key: 'company_code_missing',
         label: I18n.t("#{scope}.label", count: names.size, markets: names.to_sentence),
         description: I18n.t("#{scope}.description"),
-        highlights: names
+        highlights: names,
+        # Tax is still calculated, under the integration's company.
+        blocking: false
       }
     end
     private_class_method :company_code_issue
@@ -235,7 +237,7 @@ module SpreeAvalara
       integration = filing_integration(order)
       return if integration.nil?
 
-      company_code = SpreeAvalara.company_code(order, integration)
+      record_company(order, integration)
       body = integration.client.create_or_adjust_transaction(
         createTransactionModel: TransactionPresenter.new(
           owner: order, integration: integration, items: order.taxable_items,
@@ -249,12 +251,9 @@ module SpreeAvalara
         ).call
       )
 
-      stamp_document(order, company_code, body['id'])
+      stamp(order, SpreeAvalara::TRANSACTION_ID_KEY => body['id'].to_s) if body['id'].present?
     rescue SpreeAvalara::RequestError => error
       raise tax_failure(error) unless integration.client.duplicate_document_error?(error)
-
-      # Filed by an earlier attempt that never got to stamp the order.
-      stamp_document(order, company_code)
     end
 
     # Reverses the filed document when the order is cancelled.
@@ -412,16 +411,23 @@ module SpreeAvalara
       nil
     end
 
-    # The company is what a void, a credit and a replacement are later filed
-    # under, even after the business entity's code or the market's entity
-    # changes. The document id is informational: those key on the document
+    # Decides the company a sale is filed under, once, before it is filed: the
+    # business entity's as it stands now. Everything filed for the order later,
+    # a replayed commit included, reads it back, so a code or a market's entity
+    # that changes afterwards moves no document to other books. Recorded before
+    # the call, so a filing that fails leaves the same company for its retry
+    # and for the credits of the sale.
+    def record_company(order, integration)
+      return if (order.metadata || {})[SpreeAvalara::COMPANY_CODE_KEY].present?
+
+      stamp(order, SpreeAvalara::COMPANY_CODE_KEY => SpreeAvalara.selling_company_code(order, integration))
+    end
+
+    # The document id is informational: void and refund key on the document
     # code, which is the order number. update_column because completion may
     # replay and there is nothing here to validate.
-    def stamp_document(order, company_code, document_id = nil)
-      stamp = { SpreeAvalara::COMPANY_CODE_KEY => company_code, SpreeAvalara::TRANSACTION_ID_KEY => document_id&.to_s }.compact_blank
-      return if stamp.empty?
-
-      order.metadata = (order.metadata || {}).merge(stamp)
+    def stamp(order, values)
+      order.metadata = (order.metadata || {}).merge(values)
       order.update_column(:metadata, order.metadata)
     end
 
@@ -442,8 +448,11 @@ module SpreeAvalara
     end
 
     def fetch(owner, taxable, integration, tax_date, tax_identifier, exemptions, tax_inclusive)
+      # Resolved once: the key and the request must name the same company,
+      # and an estimate runs on every change to a cart.
+      company_code = SpreeAvalara.company_code(owner, integration)
       cache_key = EstimateCacheKey.new(
-        owner: owner, items: taxable, integration: integration,
+        owner: owner, items: taxable, integration: integration, company_code: company_code,
         tax_identifier: tax_identifier, exemptions: exemptions, tax_inclusive: tax_inclusive
       )
 
@@ -454,7 +463,7 @@ module SpreeAvalara
           TransactionPresenter.new(
             owner: owner, integration: integration, items: taxable, type: 'SalesOrder',
             tax_date: tax_date, tax_identifier: tax_identifier, exemptions: exemptions,
-            tax_inclusive: tax_inclusive
+            tax_inclusive: tax_inclusive, company_code: company_code
           ).call
         )
       end

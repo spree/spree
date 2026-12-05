@@ -14,6 +14,8 @@ module SpreeAvalara
       return unless reference.system == SpreeAvalara::PROVIDER_ID
       return unless reference.resource_type == Spree::BusinessEntity.polymorphic_name
       return if reference.external_id.blank? || !reference.external_id_changed?
+      # Already refused, as a code another entity holds is: nothing to ask Avalara.
+      return if reference.errors.any?
 
       integration = Integration.active_for(reference.store)
       return if integration.nil? || integration.client.company_exists?(reference.external_id)

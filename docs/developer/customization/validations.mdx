@@ -166,7 +166,7 @@ Rails.application.config.to_prepare do
 end
 ```
 
-The Admin API answers a refused key with `422` and the validator's message.
+Add the error to `:base`. The Admin API then answers a refused key with `422`, the code `invalid_external_reference` and the validator's message.
 
 ## Checkout requirements
 

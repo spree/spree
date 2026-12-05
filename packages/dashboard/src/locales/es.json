@@ -6853,6 +6853,7 @@
     "tax_providers": {
       "limitations_title": "{{name}} no maneja",
       "setup_issues_title": "{{name}} no puede calcular impuestos hasta que se corrija esto",
+      "setup_warnings_title": "Revisa la configuración de {{name}}",
       "unavailable_option": "{{name}} (no configurado)",
       "use_default": "Usar el motor predeterminado",
       "use_default_named": "Predeterminado ({{name}})",

@@ -18,6 +18,7 @@ module SpreeAvalara
   # filed under, and the id Avalara gave the document.
   COMPANY_CODE_KEY = 'avalara_company_code'.freeze
   TRANSACTION_ID_KEY = 'avalara_transaction_id'.freeze
+  FILING_STAMP_KEYS = [COMPANY_CODE_KEY, TRANSACTION_ID_KEY].freeze
 
   # Deployment configuration rather than merchant preferences: how long a
   # checkout waits on Avalara is an infrastructure decision, and an estimate runs
@@ -72,19 +73,33 @@ module SpreeAvalara
     owner.customer&.prefixed_id.presence || owner.email.presence || owner.prefixed_id
   end
 
-  # The Avalara company a sale is reported under. A filed sale stays with the
-  # company it was filed under, so its void, credits and replacements reach the
-  # same books whatever the settings say by then. Any other sale is reported
-  # under the company of the business entity that sells it, and under the
-  # integration's own where that entity records no code.
+  # The Avalara company a sale is reported under.
+  #
+  # A placed order stays with the company its sale was filed under, which
+  # commit records on it, so its void, credits and replacements reach the same
+  # books whatever the settings say by then. An order placed before sales
+  # recorded their company went to the integration's, the only one there was.
+  #
+  # A cart or a draft order is reported under the company of the business
+  # entity that sells it.
   #
   # @param owner [Spree::Cart, Spree::Order]
   # @param integration [SpreeAvalara::Integration]
   # @return [String]
   def self.company_code(owner, integration)
-    filed_company_code(owner, integration) ||
-      selling_entity(owner)&.external_id_for(PROVIDER_ID).presence ||
-      integration.preferred_company_code
+    return selling_company_code(owner, integration) unless owner.is_a?(Spree::Order) && owner.completed_at.present?
+
+    (owner.metadata || {})[COMPANY_CODE_KEY].presence || integration.preferred_company_code
+  end
+
+  # The code of the business entity that makes a sale, and the integration's
+  # own where that entity records none, as in a store with one company.
+  #
+  # @param owner [Spree::Cart, Spree::Order]
+  # @param integration [SpreeAvalara::Integration]
+  # @return [String]
+  def self.selling_company_code(owner, integration)
+    selling_entity(owner)&.external_id_for(PROVIDER_ID).presence || integration.preferred_company_code
   end
 
   # The business entity that makes a sale, resolved as
@@ -104,19 +119,6 @@ module SpreeAvalara
               Spree::Seller.with_deleted.where(id: seller_ids).where.not(tax_remittance: 'platform').count == seller_ids.size
 
     owner.market&.business_entity || owner.store&.default_business_entity
-  end
-
-  # The company an order's sale was filed under. A sale filed before orders
-  # recorded it went to the integration's company, the only one there was.
-  #
-  # @param owner [Spree::Cart, Spree::Order]
-  # @param integration [SpreeAvalara::Integration]
-  # @return [String, nil] nil for a sale not filed yet
-  def self.filed_company_code(owner, integration)
-    return unless owner.is_a?(Spree::Order)
-
-    metadata = owner.metadata || {}
-    metadata[COMPANY_CODE_KEY].presence || (integration.preferred_company_code if metadata[TRANSACTION_ID_KEY].present?)
   end
 
   # Where a sale ships from, which decides the origin jurisdiction. Avalara
