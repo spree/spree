@@ -1,11 +1,16 @@
 import { expect, type Page, test } from '@playwright/test'
 import {
   addNewOrderItem,
+  addTeammate,
+  adminRequest,
+  createPlacedOrder,
+  FIXTURE_PROMO_CUSTOMER_EMAIL,
   FIXTURE_PROMO_CUSTOMER_GROUP,
   FIXTURE_PROMO_PRODUCT,
   fillAddressForm,
   gotoIndex,
   login,
+  TEAMMATE_PASSWORD,
 } from './helpers'
 
 const CUSTOMERS_PATH = (storeId: string) => `/${storeId}/customers`
@@ -69,6 +74,66 @@ test.describe('customers', () => {
     await createCustomer(page, `e2e-slots-${Date.now()}@example.com`)
 
     await expect(page.getByText('Slot probe: customer.form_main')).toBeVisible()
+  })
+
+  test('shows the customer’s timeline with comments', async ({ page }) => {
+    const creds = await login(page)
+    await gotoIndex(page, CUSTOMERS_PATH(creds.store_id), CTA)
+    await createCustomer(page, `e2e-timeline-${Date.now()}@example.com`)
+
+    const timeline = page.getByTestId('activity-timeline')
+    const created = timeline.locator('li[data-kind="user.created"]')
+    await expect(created).toContainText(`Customer created · ${creds.admin_email}`, {
+      timeout: 15_000,
+    })
+
+    await timeline.getByLabel('Leave a comment…').fill('Prefers calls after 5pm')
+    await timeline.getByRole('button', { name: /^post$/i }).click()
+    const comment = timeline.locator('li[data-kind="comment"]')
+    await expect(comment.getByText('Prefers calls after 5pm')).toBeVisible()
+    await comment.getByRole('button', { name: /^actions$/i }).click()
+    await page.getByRole('menuitem', { name: /^edit comment$/i }).click()
+    await comment.getByLabel('Edit comment').fill('Prefers calls after 6pm')
+    await comment.getByRole('button', { name: /^save$/i }).click()
+    await expect(comment.getByText('Prefers calls after 6pm')).toBeVisible()
+    await expect(comment).toContainText('edited')
+  })
+
+  test('shows store credit issued to a customer and spent on their order', async ({ page }) => {
+    const creds = await login(page)
+    const order = await createPlacedOrder(page, creds.accessToken, { ship: false })
+    const customers = await adminRequest<{ data: { id: string }[] }>(
+      page,
+      creds,
+      'get',
+      `/customers?q[email_eq]=${encodeURIComponent(FIXTURE_PROMO_CUSTOMER_EMAIL)}`,
+    )
+
+    await page.goto(`${CUSTOMERS_PATH(creds.store_id)}/${customers.data[0].id}`)
+    const timeline = page.getByTestId('activity-timeline')
+    await expect(timeline.locator('li[data-kind="store_credit.created"]').first()).toContainText(
+      /Issued \$[\d,.]+ in store credit/,
+      { timeout: 15_000 },
+    )
+    const spent = timeline.locator('li[data-kind="store_credit.used"]').first()
+    await expect(spent).toContainText(`in store credit on order #${order.number}`)
+    await expect(spent.getByRole('link', { name: `#${order.number}` })).toBeVisible()
+
+    // Store credit has its own permission, so a teammate without it sees the
+    // customer's orders on the timeline but not their credit.
+    const stamp = Date.now()
+    const email = `e2e-no-credits-${stamp}@example.com`
+    const role = await adminRequest<{ id: string }>(page, creds, 'post', '/roles', {
+      name: `e2e-no-credits-${stamp}`,
+      permissions: ['read_customers', 'read_orders', 'read_products'],
+    })
+    await addTeammate(page, creds, email, role.id)
+    await login(page, { email, password: TEAMMATE_PASSWORD })
+    await page.goto(`${CUSTOMERS_PATH(creds.store_id)}/${customers.data[0].id}`)
+    await expect(timeline.locator('li[data-kind="order.placed"]').first()).toBeVisible({
+      timeout: 15_000,
+    })
+    await expect(timeline.locator('li[data-kind^="store_credit."]')).toHaveCount(0)
   })
 
   test('edits a customer profile', async ({ page }) => {

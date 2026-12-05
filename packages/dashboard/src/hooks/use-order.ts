@@ -153,20 +153,33 @@ export function useOrderFees(orderId: string) {
 }
 
 /**
- * Keyed under the order, so anything that refreshes the order — saving an
- * edit, receiving a return — refreshes its change history too.
+ * The change waiting to be applied, if any — an order has at most one open.
+ * Keyed under the order, so anything that refreshes the order refreshes it too.
  */
-export function useOrderChanges(orderId: string, page: number) {
+export function useRequestedOrderChange(orderId: string) {
   return useQuery({
-    queryKey: useResourceKey('orders', orderId, 'order_changes', page),
+    queryKey: useResourceKey('orders', orderId, 'order_changes', 'requested'),
     queryFn: () =>
       adminClient.orders.orderChanges.list(orderId, {
-        page,
-        limit: 10,
-        sort: '-created_at',
+        status_eq: 'requested',
+        limit: 1,
         expand: ['requested_by', 'actions.variant'],
       }),
+    select: (response) => response.data[0] ?? null,
     enabled: !!orderId,
+  })
+}
+
+/** Applies or discards the order's requested change. */
+export function useSettleOrderChange(orderId: string) {
+  return useResourceMutation({
+    mutationFn: ({ id, action }: { id: string; action: 'confirm' | 'cancel' }) =>
+      action === 'confirm'
+        ? adminClient.orders.orderChanges.confirm(orderId, id)
+        : adminClient.orders.orderChanges.cancel(orderId, id),
+    invalidate: [orderQueryKey(orderId)],
+    successMessage: false,
+    showValidationErrors: true,
   })
 }
 

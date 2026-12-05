@@ -36,6 +36,13 @@ module Spree
       nil
     end
 
+    # The picture a timeline shows beside this actor's name, if it has one.
+    #
+    # @return [ActiveStorage::Attached::One, nil]
+    def actor_avatar
+      avatar if respond_to?(:avatar)
+    end
+
     # The wire shorthand for this actor's kind — `admin_user`, `api_key`, …
     # The same derivation every polymorphic type column on the Admin API uses.
     #

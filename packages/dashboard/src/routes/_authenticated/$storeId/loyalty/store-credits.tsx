@@ -1,6 +1,7 @@
 import type { StoreCredit, StoreCreditCurrencyTotal } from '@spree/admin-sdk'
 import { isZeroMoney } from '@spree/core'
 import {
+  ActorLabel,
   Can,
   formatAmount,
   Money,
@@ -40,7 +41,6 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { type ReactNode, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod/v4'
-import { ActorLabel } from '../../../../components/spree/actor-label'
 import { ApiCustomFieldsCard } from '../../../../components/spree/custom-fields/custom-fields-inline'
 import { EditStoreCreditDialog } from '../../../../components/spree/store-credits/edit-store-credit-dialog'
 import { IssueStoreCreditDialog } from '../../../../components/spree/store-credits/issue-store-credit-dialog'
