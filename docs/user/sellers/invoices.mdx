@@ -52,13 +52,13 @@ Spree sets the issue date to the day of the upload, and takes the supply date an
 
 Two types ask for more:
 
-- **Credit note** - Its **Total**, entered as a negative amount, and the invoice or receipt it **Corrects**.
-- **Invoice**, on an order that already has a receipt - Optionally, the receipt it replaces.
+- **Credit note** - Its **Total**, entered as a negative amount. When the order already has an invoice or receipt, the form also offers **Corrects**, to choose the one the credit note corrects.
+- **Invoice**, on an order that already has a receipt - The form offers **Replaces receipt**, to choose the receipt the invoice replaces. It is optional.
 
 Once uploaded:
 
 - The customer sees it on their order page and can download it.
-- The customer is emailed the PDF, if **Email new invoices to customers** is on in your [<u>store settings</u>](/user/orders/invoices#settings).
+- The customer is emailed the PDF, if **Email new invoices to customers** is on in your [<u>store settings</u>](/user/orders/invoices#settings) and **Send transactional emails to customers** is on under [<u>Emails</u>](/user/settings/emails). Both are on unless you turned them off.
 - An open invoice request on the order is fulfilled, if the upload is an invoice.
 
 ### Correcting or Removing an Invoice

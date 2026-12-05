@@ -52,7 +52,7 @@ Each invoice has:
 
 `issued_on` is a date, not a moment. Format it as UTC so that no time zone shows the day before.
 
-On a marketplace, a checkout that reached several sellers produced one order per seller, and each seller invoices their own. List the paperwork of each order.
+On a marketplace, a checkout that reached several sellers produced one order per seller, and each order has its own invoices. List the paperwork of each order. A seller invoices their own order, unless the marketplace remits the tax on that seller's sales: then the store's company invoices it. `issuer_type` says which.
 
 ## Listing documents
 
@@ -198,7 +198,7 @@ Spree accepts a request only when all of these hold:
 - The order is placed and has not been canceled.
 - The order has no invoice yet. A receipt does not count, so a buyer with a receipt can still ask.
 - The order has no open request already.
-- The store's request window is still open. The window is a number of days counted from when the buyer paid, or from when they placed the order if no payment was recorded. It is 90 days unless the merchant changed it, and a merchant who sets it to 0 turns requests off.
+- The store's request window is still open. The window is a number of days counted from when the buyer made their latest completed payment, not from a later capture, or from when they placed the order if no payment was recorded. It is 90 days unless the merchant changed it, and a merchant who sets it to 0 turns requests off.
 
 Anything else is refused with `422` and a message that says why, such as "The time to request an invoice for this order has passed." The SDK throws it as a `SpreeError`.
 
@@ -210,11 +210,12 @@ The API does not say in advance whether the window is open. Decide what to show 
     const options = { token: jwtToken }
 
     const [{ data: invoices }, { data: requests }] = await Promise.all([
-      client.orders.invoices.list('or_xxx', {}, options),
+      // Filtered, so a long list of receipts and credit notes cannot push the invoice off the page.
+      client.orders.invoices.list('or_xxx', { kind_eq: 'invoice', limit: 1 }, options),
       client.orders.invoiceRequests.list('or_xxx', options),
     ])
 
-    const hasInvoice = invoices.some((invoice) => invoice.kind === 'invoice')
+    const hasInvoice = invoices.length > 0
     const openRequest = requests.find((request) => request.status === 'open')
 
     // hasInvoice: nothing to ask for
@@ -224,6 +225,12 @@ The API does not say in advance whether the window is open. Decide what to show 
   </Tab>
   <Tab title="cURL">
     ```bash
+    # Does the order have an invoice?
+    curl -g 'https://your-store.com/api/v3/store/orders/or_xxx/invoices?q[kind_eq]=invoice&limit=1' \
+      -H 'X-Spree-API-Key: pk_xxx' \
+      -H 'Authorization: Bearer <jwt>'
+
+    # Is a request already open?
     curl 'https://your-store.com/api/v3/store/orders/or_xxx/invoice_requests' \
       -H 'X-Spree-API-Key: pk_xxx' \
       -H 'Authorization: Bearer <jwt>'
@@ -261,9 +268,9 @@ A buyer can add their own paperwork to the order, such as a purchase order. It t
             "checksum": "BASE64_MD5"
           }'
 
-    # 2. Send the bytes to upload.url, with exactly the headers in upload.headers.
+    # 2. Send the bytes to upload.url with upload.method, and one -H for every entry of upload.headers.
     curl -X PUT '<upload.url>' \
-      -H 'Content-Type: application/pdf' \
+      -H '<name>: <value>' \
       --data-binary @purchase-order-4471.pdf
 
     # 3. Attach the file to the order.

@@ -71,7 +71,7 @@ Use this when your own invoicing software issued the invoice.
    - **Number** - The number your invoicing software gave it. Each number can be used once per type.
 4. Click **Upload**.
 
-Spree sets the issue date to the day of the upload, and takes the supply date and totals from the order. Open **More details** to change them, for example for an invoice issued on an earlier day or one that covers part of an order. A credit note also asks for its **Total**, entered as a negative amount, and the invoice it **Corrects**.
+Spree sets the issue date to the day of the upload, and takes the supply date and totals from the order. Open **More details** to change them, for example for an invoice issued on an earlier day or one that covers part of an order. A credit note also asks for its **Total**, entered as a negative amount. When the order already has an invoice or receipt, the form also offers **Corrects**, to choose the one the credit note corrects.
 
 If you uploaded the wrong file and the customer hasn't been sent it yet, delete it and upload the right one. Once the customer has it, upload a credit note instead.
 
@@ -108,7 +108,7 @@ You can show or hide a document later, or delete it, from its **⋯** menu. Docu
 In **Settings → Store**, the **Invoices** card has these settings:
 
 - **Issue invoices automatically** - Issues receipts, invoices and credit notes as orders are paid and refunded. Leave it off if your own software issues invoices.
-- **Email new invoices to customers** - Sends the customer the PDF when an invoice is added. Turn it off if your invoicing software already emails invoices.
+- **Email new invoices to customers** - Sends the customer the PDF when an invoice is added. Turn it off if your invoicing software already emails invoices. Nothing is sent while **Send transactional emails to customers** is off under [Emails](/user/settings/emails).
 - **Invoice requests** - How many days after paying a customer can ask for an invoice. Set it to 0 to turn requests off.
 
 ## Marketplaces
