@@ -13,7 +13,9 @@ import { useTenantId } from '../providers/tenant-provider'
 interface UseResourceMutationOptions<TData, TError, TVariables>
   extends Omit<UseMutationOptions<TData, TError, TVariables>, 'onSuccess' | 'onError'> {
   /**
-   * Query keys to invalidate after success. Pass logical keys without
+   * Query keys to invalidate after success, and after a failure other than a
+   * field-level 422: a refusal can still change the record, as a declined
+   * charge leaves the payment failed. Pass logical keys without
    * tenant id (e.g. `[['channels'], ['channels', id]]`) — the hook injects the
    * current tenant id at position 1 automatically so invalidation matches the
    * store-scoped keys used by `ResourceTable` and other queries.
@@ -54,11 +56,6 @@ interface UseResourceMutationOptions<TData, TError, TVariables>
   showValidationErrors?: boolean
   /** Forwarded onSuccess callback. Runs after invalidation + toast. */
   onSuccess?: UseMutationOptions<TData, TError, TVariables>['onSuccess']
-  /**
-   * Invalidate `invalidate` after a failure too, for actions whose refusal
-   * still changes the record: a declined charge leaves the payment failed.
-   */
-  refreshOnError?: boolean
   /** Forwarded onError callback. Runs after error toast. */
   onError?: UseMutationOptions<TData, TError, TVariables>['onError']
 }
@@ -89,7 +86,6 @@ export function useResourceMutation<TData = unknown, TError = Error, TVariables 
     successMessage = i18n.t('admin.messages.saved'),
     errorMessage = i18n.t('admin.errors.generic'),
     showValidationErrors = false,
-    refreshOnError = false,
     onSuccess,
     onError,
     ...rest
@@ -116,7 +112,7 @@ export function useResourceMutation<TData = unknown, TError = Error, TVariables 
       return onSuccess?.(data, variables, onMutateResult, ctx)
     },
     onError: (error, variables, onMutateResult, ctx) => {
-      if (refreshOnError) invalidateQueries()
+      if (!isValidationError(error)) invalidateQueries()
       if (errorMessage !== false && showValidationErrors && isValidationError(error)) {
         toastManager.add({ type: 'error', title: fieldMessages(error) ?? errorMessage })
       } else if (errorMessage !== false && !isValidationError(error)) {

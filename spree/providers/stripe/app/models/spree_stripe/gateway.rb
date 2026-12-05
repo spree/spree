@@ -287,18 +287,10 @@ module SpreeStripe
       }
     end
 
-    def create_profile(payment)
-      # A saved card's payment method is attached to the Stripe customer it was
-      # saved under, or to none, and charging it under any other is refused.
-      source = payment.source
-      return if source.blank?
-      return if source.gateway_customer_profile_id.present? || source.gateway_payment_profile_id.present?
-
-      gateway_customer = fetch_or_create_customer(order: payment.order)
-      return if gateway_customer.blank?
-
-      source.update(gateway_customer_profile_id: gateway_customer.profile_id)
-    end
+    # A card is saved, with its Stripe customer and payment method, when the
+    # shopper checks out. Spree never creates a profile for one afterwards: its
+    # payment method stays attached to the customer it was saved under.
+    def create_profile(_payment); end
 
     def api_options
       { api_key: preferred_secret_key }
@@ -421,12 +413,14 @@ module SpreeStripe
     # checked again when it is charged, not only when the payment was added:
     # the order's customer can change, and the customer can remove the card,
     # in between. A session payment was chosen by the shopper, so it is not.
+    # Without a session, a source with no saved Stripe payment method has
+    # nothing to charge.
     def saved_card_refusal(payment, payment_source)
       source = payment_source || payment.source
       return if payment.payment_session.present?
-      return if source&.gateway_payment_profile_id.blank?
-      return if source.gateway_customer_profile_id.present? && !source.try(:deleted?) &&
-                source.customer_id.present? && source.customer_id == payment.owner&.customer_id
+      return if source&.gateway_payment_profile_id.present? && source.gateway_customer_profile_id.present? &&
+                !source.try(:deleted?) && source.customer_id.present? &&
+                source.customer_id == payment.owner&.customer_id
 
       I18n.t('spree.stripe.payment_errors.saved_payment_method_required')
     end

@@ -111,8 +111,6 @@ export function useRefundPayment(orderId: string, orderGroupId?: string | null) 
     ],
     successMessage: i18n.t('admin.orders.detail.refund_form.created'),
     errorMessage: i18n.t('admin.orders.detail.refund_form.failed'),
-    // A refund the gateway refused is recorded as failed.
-    refreshOnError: true,
   })
 }
 

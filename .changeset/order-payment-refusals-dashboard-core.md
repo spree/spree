@@ -2,4 +2,4 @@
 "@spree/dashboard-core": minor
 ---
 
-`useResourceMutation` takes `refreshOnError`, which refreshes the `invalidate` queries after a failure too, for actions whose refusal still changes the record, such as a declined charge that leaves the payment failed.
+`useResourceMutation` now refreshes its `invalidate` queries after a failure too, unless the failure is a field-level validation error. A refusal can still change the record: a declined charge leaves the payment failed, and the page now shows it without a reload.
