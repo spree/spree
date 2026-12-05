@@ -52,7 +52,7 @@ RSpec.describe Spree::PaymentSource, type: :model do
     end
 
     it 'leaves the source on placed payments and invalidates those of an unplaced order' do
-      perform_enqueued_jobs { payment_source.remove_from_customer! }
+      payment_source.remove_from_customer!
 
       expect(payment_source.reload.customer).to be_nil
       expect(placed_payment.reload).to have_attributes(source: payment_source, status: 'completed')

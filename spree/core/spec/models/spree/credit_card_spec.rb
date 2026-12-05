@@ -200,12 +200,11 @@ describe Spree::CreditCard, type: :model do
       expect(card.reload).to be_deleted
     end
 
-    it 'asks nothing of the provider for a card it never held' do
+    it 'asks nothing for a card the provider never held' do
       card = create(:credit_card, payment_method: payment_method, gateway_customer_profile_id: nil,
                                   gateway_payment_profile_id: nil)
-      expect_any_instance_of(payment_method.class).not_to receive(:remove_payment_source)
 
-      perform_enqueued_jobs { card.destroy }
+      expect { card.destroy }.not_to have_enqueued_job(Spree::Payments::RemoveSavedCardJob)
     end
   end
 
@@ -501,10 +500,7 @@ describe Spree::CreditCard, type: :model do
     end
   end
 
-  # The payments are settled by Spree::Payments::RemoveSavedCardJob, after the destroy commits.
   describe '#destroy (PaymentSourceConcern callback)' do
-    around { |example| perform_enqueued_jobs { example.run } }
-
     let!(:incomplete_order) { create(:order_with_line_items) }
     let!(:card) { create(:credit_card, customer_id: incomplete_order.customer_id) }
 
