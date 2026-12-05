@@ -487,6 +487,7 @@ en:
             owner:
               must_be_legal_entity: must be the legal entity, not a division
             value:
+              country_taken: is a second %{kind} number for %{country}, and a business entity holds one per country
               invalid: does not look like a valid %{kind} registration
         spree/user:
           attributes:

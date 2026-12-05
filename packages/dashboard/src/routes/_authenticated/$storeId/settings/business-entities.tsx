@@ -9,6 +9,7 @@ import {
   ResourceTable,
   resourceSearchSchema,
   Subject,
+  useDisplayName,
   usePermissions,
 } from '@spree/dashboard-core'
 import {
@@ -40,7 +41,7 @@ import {
 } from '@spree/dashboard-ui'
 import { PencilIcon, PlusIcon, Trash2Icon } from '@spree/dashboard-ui/icons'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Controller, type UseFormReturn, useFieldArray, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod/v4'
@@ -58,6 +59,7 @@ import {
   type BusinessEntityFormValues,
   businessEntityFormSchema,
   businessEntityValuesToParams,
+  taxNumberKey,
 } from '../../../../schemas/business-entity'
 import { TAX_IDENTIFIER_DEFAULTS } from '../../../../schemas/company'
 import '../../../../tables/business-entities'
@@ -260,6 +262,18 @@ function EditBusinessEntitySheet({
     })
   }, [entity, form])
 
+  // The country each saved number was issued in, which the server reads from
+  // the number.
+  const taxNumberCountries = useMemo(
+    () =>
+      Object.fromEntries(
+        (entity?.tax_identifiers ?? []).flatMap(({ kind, value, country_code }) =>
+          country_code ? [[taxNumberKey(kind, value), country_code]] : [],
+        ),
+      ),
+    [entity],
+  )
+
   async function onSubmit(values: BusinessEntityFormValues) {
     if (!(await avalaraCodeIsFree(values))) return
 
@@ -297,6 +311,7 @@ function EditBusinessEntitySheet({
                 form={form}
                 isDefault={entity.default}
                 hasAvalaraCode={!!entity.external_references[AVALARA_SYSTEM]}
+                taxNumberCountries={taxNumberCountries}
               />
             </div>
             <SheetFooter>
@@ -368,12 +383,15 @@ function BusinessEntityFormFields({
   form,
   isDefault = false,
   hasAvalaraCode = false,
+  taxNumberCountries = {},
 }: {
   form: UseFormReturn<BusinessEntityFormValues>
   /** The saved entity is the store's default, which only another entity can take over. */
   isDefault?: boolean
   /** The saved entity has an Avalara company code, shown even after Avalara is disconnected. */
   hasAvalaraCode?: boolean
+  /** Country codes of the saved tax numbers, by `taxNumberKey`. */
+  taxNumberCountries?: Record<string, string>
 }) {
   const { t } = useTranslation()
   const { errors } = form.formState
@@ -387,6 +405,8 @@ function BusinessEntityFormFields({
     hasAvalaraCode ||
     !!taxProviders?.data.some((provider) => provider.id === AVALARA_SYSTEM && provider.available)
   const avalaraCodeError = errors.external_references?.[AVALARA_SYSTEM]
+  const taxNumbers = form.watch('tax_identifiers')
+  const regionName = useDisplayName('region')
 
   return (
     <FieldGroup>
@@ -455,6 +475,8 @@ function BusinessEntityFormFields({
         </div>
         {taxIdentifiers.fields.map((row, index) => {
           const rowErrors = errors.tax_identifiers?.[index]
+          const { kind = '', value = '' } = taxNumbers[index] ?? {}
+          const country = taxNumberCountries[taxNumberKey(kind, value)]
           return (
             <div key={row.id} className="flex flex-col gap-1">
               <div className="flex items-start gap-2">
@@ -490,6 +512,13 @@ function BusinessEntityFormFields({
                   <Trash2Icon className="size-4" />
                 </Button>
               </div>
+              {country && (
+                <p className="text-muted-foreground text-xs">
+                  {t('admin.business_entities.tax_number_country', {
+                    country: regionName(country) ?? country,
+                  })}
+                </p>
+              )}
               <FieldError errors={[rowErrors?.kind, rowErrors?.value]} />
             </div>
           )

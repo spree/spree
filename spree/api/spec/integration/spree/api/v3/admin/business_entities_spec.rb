@@ -140,12 +140,18 @@ RSpec.describe 'Admin Business Entities API', type: :request, swagger_doc: 'api-
 
       response '200', 'business entity updated' do
         let(:id) { entity.prefixed_id }
-        let(:body) { { default: true, tax_identifiers: [{ kind: 'eu_vat', value: 'DE811907980' }] } }
+        # One company registered for VAT in two EU countries.
+        let(:body) do
+          { default: true, tax_identifiers: [{ kind: 'eu_vat', value: 'DE811907980' }, { kind: 'eu_vat', value: 'PL5252344078' }] }
+        end
 
         schema '$ref' => '#/components/schemas/BusinessEntity'
 
         run_test! do |response|
-          expect(JSON.parse(response.body)).to include('default' => true)
+          data = JSON.parse(response.body)
+          expect(data).to include('default' => true)
+          expect(data['tax_identifiers'].map { |identifier| identifier.values_at('value', 'country_code') }).
+            to contain_exactly(%w[DE811907980 DE], %w[PL5252344078 PL])
           expect(store.reload.default_business_entity).to eq(entity)
         end
       end

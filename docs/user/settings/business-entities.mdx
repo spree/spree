@@ -16,7 +16,7 @@ A store has no business entity until you add one, and Spree issues no invoice or
 - **Legal name** - Your company's registered name, exactly as it should appear on invoices.
 - **Registration number** - Your company register number, if you have one.
 - **Address** - Your registered address.
-- **Tax numbers** - Your VAT or other tax registration numbers. Add one for each tax registration you hold.
+- **Tax numbers** - Your VAT or other tax registration numbers. Add one for each tax registration you hold. See [EU VAT Numbers in Several Countries](#eu-vat-numbers-in-several-countries) if you are registered for VAT in more than one EU country.
 - **Document for consumers** - What customers who are not businesses get. See [Documents for Consumers](#documents-for-consumers).
 
 Click **Create business entity** when you are done. Your first entity becomes the default.
@@ -54,6 +54,27 @@ Leave the field blank and the entity's sales are reported under the company code
 Once your store has more than one business entity, a market's **Tax engine** field warns you while a market taxed by Avalara sells as an entity with no code.
 
 <Note>An order keeps the Avalara company it was placed under. If you change a code later, cancellations and refunds of earlier orders still go to the company those orders were reported to. Orders placed before business entities had this field kept no company. Their cancellations and refunds go to the integration's company code as it is at the time, so after you change that code, Avalara may not find their documents.</Note>
+
+## EU VAT Numbers in Several Countries
+
+A company that keeps stock in another EU country is usually registered for VAT there too, and so holds several EU VAT numbers. It is still one company, so keep it as one business entity and add each number under **Tax numbers**, with the kind **EU VAT**:
+
+1. Open the business entity.
+2. Click **Add tax number**, choose **EU VAT** and enter the number with its country prefix, such as `PL5252344078`.
+3. Repeat for each country, then click **Save**.
+
+An entity holds one EU VAT number per country. Spree reads the country from the number's prefix and shows it under each saved number. A Greek number starts with `EL`, and a Northern Ireland number starts with `XI` and counts as the United Kingdom. Every other kind of tax number is held once.
+
+Each invoice, receipt and credit note then prints the right number:
+
+- **Goods shipped from one country** - The number registered in the country of the stock location the order ships from.
+- **Goods shipped from two countries** - Both countries' numbers, because an order gets one document.
+- **No number for the ship-from country, or nothing shipped** - The number for the country of the entity's address. A digital order is one example. If the entity has no number for that country either, the first number you added is printed.
+- **A credit note** - The same numbers as the invoice or receipt it corrects.
+
+Other tax numbers, such as a UK or Swiss VAT number, are printed on every document as before. The choice of number changes only what the document shows, never the tax charged on an order.
+
+<Info>An invoice keeps the number it was issued with. Changing an entity's tax numbers affects only documents issued afterwards.</Info>
 
 ## Invoice Number Formats
 

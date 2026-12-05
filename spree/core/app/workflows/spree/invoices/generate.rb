@@ -215,6 +215,7 @@ module Spree
           kind: kind, number: number, issued_on: issued_on, supplied_on: document.supplied_on,
           currency: document.currency, total: document.total, net_total: document.net_total,
           tax_total: document.tax_total, tax_summary: document.tax_summary.map { |row| summary_row(row) },
+          issuer_tax_identifiers: document.issuer.tax_ids.map { |tax_id| { 'kind' => tax_id.kind, 'value' => tax_id.value } },
           original_invoice: @original, file: @blob,
           metadata: { 'refund_id' => refund&.prefixed_id, 'order_change_id' => order_change&.prefixed_id }.compact.presence
         }

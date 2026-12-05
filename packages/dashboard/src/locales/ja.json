@@ -100,7 +100,7 @@
         "failed_to_delete": "事業体を削除できませんでした",
         "failed_to_update": "事業体を更新できませんでした",
         "number_format_invalid": "番号形式には {number} が必要です",
-        "tax_number_kind_taken": "同じ種類は一度だけ使用できます"
+        "tax_number_taken": "この番号はすでに追加されています"
       },
       "messages": {
         "created": "事業体を作成しました",
@@ -113,7 +113,8 @@
         "title": "番号形式"
       },
       "remove_tax_number": "税番号を削除",
-      "search_placeholder": "名前で検索…"
+      "search_placeholder": "名前で検索…",
+      "tax_number_country": "登録国：{{country}}"
     },
     "business_entity_notice": {
       "text": "請求書を発行するには、まず会社情報が必要です。",
@@ -1409,7 +1410,7 @@
           "label": "登記番号"
         },
         "tax_identifiers": {
-          "help": "VAT番号などの税の登録番号です。登録ごとに1つ追加してください。",
+          "help": "VAT番号などの税の登録番号です。登録ごとに1つ追加してください。複数のEU加盟国でVAT登録している会社は、国ごとに番号を1つ追加します。請求書には商品の発送元の国の番号が記載されます。",
           "label": "税番号"
         }
       },

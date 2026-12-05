@@ -4,7 +4,10 @@ RSpec.describe Spree::Exports::Invoices, type: :model do
   let(:store) { @default_store }
   let(:user) { create(:admin_user) }
   let(:order) { create(:completed_order_with_totals, store: store) }
-  let!(:invoice) { create(:invoice, order: order, number: 'FV/2026/11/42', total: 123, net_total: 100, tax_total: 23) }
+  let!(:invoice) do
+    create(:invoice, order: order, number: 'FV/2026/11/42', total: 123, net_total: 100, tax_total: 23,
+                     issuer_tax_identifiers: [{ 'kind' => 'eu_vat', 'value' => 'PL5252344078' }])
+  end
   let!(:credit_note) do
     create(:invoice, :credit_note, order: order, original_invoice: invoice, number: 'CN/1', total: -10, net_total: -8.13, tax_total: -1.87)
   end
@@ -21,6 +24,7 @@ RSpec.describe Spree::Exports::Invoices, type: :model do
 
     expect(rows.headers).to eq(Spree::CSV::InvoicePresenter::HEADERS)
     expect(rows.pluck('Number')).to contain_exactly('FV/2026/11/42', 'CN/1')
+    expect(rows.find { |row| row['Number'] == 'FV/2026/11/42' }['Issuer Tax Numbers']).to eq('PL5252344078')
     expect(rows.find { |row| row['Number'] == 'CN/1' }.to_h).to include(
       'Kind' => 'credit_note', 'Corrects' => 'FV/2026/11/42', 'Order Number' => order.number,
       'Net Total' => '-8.13', 'Tax Total' => '-1.87', 'Total' => '-10.00'

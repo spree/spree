@@ -100,7 +100,7 @@
         "failed_to_delete": "Failed to delete business entity",
         "failed_to_update": "Failed to update business entity",
         "number_format_invalid": "A number format needs {number}",
-        "tax_number_kind_taken": "Each kind can be used once"
+        "tax_number_taken": "This number is already listed"
       },
       "messages": {
         "created": "Business entity created",
@@ -113,7 +113,8 @@
         "title": "Number formats"
       },
       "remove_tax_number": "Remove tax number",
-      "search_placeholder": "Search by name…"
+      "search_placeholder": "Search by name…",
+      "tax_number_country": "Registered in: {{country}}"
     },
     "business_entity_notice": {
       "text": "Invoices need your company's details first.",
@@ -1409,7 +1410,7 @@
           "label": "Registration number"
         },
         "tax_identifiers": {
-          "help": "Your VAT or other tax registration numbers. Add one for each tax registration you hold.",
+          "help": "Your VAT or other tax registration numbers. Add one for each registration you hold. A company registered for EU VAT in several countries adds one number per country, and each invoice shows the number for the country the goods ship from.",
           "label": "Tax numbers"
         }
       },

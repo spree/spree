@@ -100,7 +100,7 @@
         "failed_to_delete": "Unternehmenseinheit konnte nicht gelöscht werden",
         "failed_to_update": "Unternehmenseinheit konnte nicht aktualisiert werden",
         "number_format_invalid": "Ein Nummernformat braucht {number}",
-        "tax_number_kind_taken": "Jede Art kann nur einmal verwendet werden"
+        "tax_number_taken": "Diese Nummer ist bereits eingetragen"
       },
       "messages": {
         "created": "Unternehmenseinheit erstellt",
@@ -113,7 +113,8 @@
         "title": "Nummernformate"
       },
       "remove_tax_number": "Steuernummer entfernen",
-      "search_placeholder": "Nach Name suchen…"
+      "search_placeholder": "Nach Name suchen…",
+      "tax_number_country": "Registrierungsland: {{country}}"
     },
     "business_entity_notice": {
       "text": "Für Rechnungen werden zuerst Ihre Firmendaten benötigt.",
@@ -1409,7 +1410,7 @@
           "label": "Registernummer"
         },
         "tax_identifiers": {
-          "help": "Ihre Umsatzsteuer-ID oder andere Steuernummern. Fügen Sie für jede steuerliche Registrierung eine hinzu.",
+          "help": "Ihre Umsatzsteuer-ID oder andere Steuernummern. Fügen Sie für jede steuerliche Registrierung eine hinzu. Ein Unternehmen, das in mehreren EU-Ländern für die Umsatzsteuer registriert ist, fügt eine Nummer pro Land hinzu, und jede Rechnung zeigt die Nummer des Landes, aus dem die Ware versendet wird.",
           "label": "Steuernummern"
         }
       },

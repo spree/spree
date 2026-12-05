@@ -48,10 +48,17 @@ module Spree
     # Which link of the resolution chain produced an order's snapshot.
     SOURCES = %w[override company customer].freeze
 
+    # Owners that may hold several numbers of one kind, one per country: a
+    # company the store sells as is often registered for VAT wherever it
+    # keeps stock (docs/plans/6.1-invoices-and-receipts.md, Decision 20).
+    # A buyer's number decides tax, so buyers keep one per kind.
+    PER_COUNTRY_OWNER_TYPES = %w[Spree::BusinessEntity].freeze
+
     # Whoever holds this registration. Polymorphic rather than one nullable FK
     # per owner: there is one relationship here with two cardinalities — a
     # customer, company or seller holds one per kind, a cart or order holds
-    # one — and a further owner should cost no schema change.
+    # one — and a further owner should cost no schema change. A business
+    # entity holds one per kind and country.
     belongs_to :owner, polymorphic: true
 
     # Whitespace and case only. Punctuation is deliberately kept: for several
@@ -70,8 +77,10 @@ module Spree
 
     validates :kind, :value, presence: true
     # One per kind per owner — what the storefront upsert assumes, and what
-    # makes resolution deterministic.
-    validates :kind, uniqueness: { scope: [:owner_type, :owner_id] }
+    # makes resolution deterministic. A business entity may hold one per
+    # country of a kind whose numbers name their country.
+    validates :kind, uniqueness: { scope: [:owner_type, :owner_id] }, unless: :per_country_owner?
+    validate :one_per_kind_and_country, if: :per_country_owner?
     # Data hygiene, not a format claim — no tax regime issues numbers this long.
     validates :value, length: { maximum: 64 }
     validates :validation_status, inclusion: { in: VALIDATION_STATUSES }, allow_nil: true
@@ -97,6 +106,16 @@ module Spree
 
     def verified?
       validation_status == 'verified'
+    end
+
+    # The country that issued the number, when its kind's validator can read
+    # one from it: +GR+ for a Greek +EL+ number, +GB+ for Northern Ireland's
+    # +XI+.
+    #
+    # @return [String, nil] ISO 3166-1 alpha-2
+    def country_code
+      validator = validator_class
+      validator.country_code(value) if value.present? && validator.respond_to?(:country_code)
     end
 
     # Whether a registry can be asked about a number of this kind here. What
@@ -128,6 +147,28 @@ module Spree
     # it immutable and exempt from re-validation.
     def order_owned?
       owner_type == 'Spree::Order'
+    end
+
+    def per_country_owner?
+      PER_COUNTRY_OWNER_TYPES.include?(owner_type)
+    end
+
+    # Read from the owner's own list rather than the database: its numbers are
+    # saved together, so two new ones for one country have to see each other.
+    # The later of the two takes the error.
+    def one_per_kind_and_country
+      return if owner.nil?
+
+      earlier = owner.tax_identifiers.reject(&:marked_for_destruction?).take_while { |other| other != self }
+      return unless earlier.any? { |other| other.kind == kind && other.country_code == country_code }
+      return errors.add(:kind, :taken) if country_code.nil?
+
+      errors.add(:value, :country_taken, kind: kind_label, country: country_name)
+    end
+
+    def country_name
+      country = ISO3166::Country[country_code]
+      country&.translation(I18n.locale.to_s.split('-').first) || country&.iso_short_name || country_code
     end
 
     # Format knowledge lives entirely in the registered validator, so a kind

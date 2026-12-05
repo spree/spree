@@ -1,7 +1,9 @@
 module Spree
   # A company the store sells as: the legal name, registration number, address
   # and tax registrations printed on its invoices
-  # (docs/plans/6.1-invoices-and-receipts.md, Decision 12).
+  # (docs/plans/6.1-invoices-and-receipts.md, Decision 12). A company
+  # registered for VAT in several EU countries holds one number per country
+  # (Decision 20).
   #
   # A store has one or more. Each market may point at one, so a store selling
   # in several countries invoices from the right company; a market that points
@@ -117,18 +119,25 @@ module Spree
       public_send(:"#{kind}_number_format")
     end
 
-    # Replaces the entity's registrations with the given ones.
+    # Replaces the entity's registrations with the given ones. A number that
+    # stays keeps its row, and a corrected one takes over the row of its kind
+    # and country.
     #
     # @param values [Array<Hash>, nil] each with `kind` and `value`
     # @return [void]
     def tax_identifiers_attributes=(values)
-      rows = Array(values).map { |row| row.to_h.with_indifferent_access.slice(:kind, :value) }
-      kept = rows.pluck(:kind)
-      tax_identifiers.each { |identifier| identifier.mark_for_destruction unless kept.include?(identifier.kind) }
-      rows.each do |row|
-        identifier = tax_identifiers.find { |existing| existing.kind == row[:kind] } || tax_identifiers.build(kind: row[:kind])
-        identifier.value = row[:value]
+      wanted = Array(values).map { |row| Spree::TaxIdentifier.new(row.to_h.with_indifferent_access.slice(:kind, :value)) }
+      unclaimed = tax_identifiers.to_a
+      unchanged = wanted.map do |row|
+        unclaimed.delete(unclaimed.find { |existing| existing.kind == row.kind && existing.value == row.value })
       end
+
+      wanted.zip(unchanged).each do |row, identifier|
+        identifier ||= unclaimed.delete(unclaimed.find { |existing| existing.kind == row.kind && existing.country_code == row.country_code })
+        identifier ||= tax_identifiers.build(kind: row.kind)
+        identifier.value = row.value
+      end
+      unclaimed.each(&:mark_for_destruction)
     end
 
     private

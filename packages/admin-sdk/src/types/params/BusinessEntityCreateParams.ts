@@ -48,7 +48,11 @@ export type BusinessEntityCreateParams = {
   invoice_footer?: string | null
   /** The entity's registered address, written inline. No personal name is needed. */
   address?: BusinessEntityAddressParams
-  /** The entity's tax registrations. The list replaces the stored one. */
+  /**
+   * The entity's tax registrations. The list replaces the stored one. It holds one number per kind,
+   * except that a company registered for VAT in several EU countries sends one `eu_vat` number per
+   * country. An invoice prints the number of the country its goods ship from.
+   */
   tax_identifiers?: BusinessEntityTaxIdentifierParams[]
   metadata?: Record<string, unknown>
 }

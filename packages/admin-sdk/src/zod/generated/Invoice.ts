@@ -24,6 +24,7 @@ export const InvoiceSchema = z.object({
   external_references: z.record(z.string(), z.string()),
   source: z.enum(INVOICE_SOURCES),
   metadata: z.record(z.string(), z.unknown()).nullable(),
+  issuer_tax_identifiers: z.array(z.object({ kind: z.string(), value: z.string() })).nullable(),
   sent_at: z.string().nullable(),
   created_at: z.string(),
   updated_at: z.string(),

@@ -76,6 +76,51 @@ RSpec.describe Spree::BusinessEntity, type: :model do
     expect(entity.reload.tax_identifiers.pluck(:kind, :value)).to contain_exactly(%w[eu_vat PL5252344078], %w[gb_vat GB123456789])
   end
 
+  describe 'a company registered for VAT in several EU countries' do
+    let(:entity) do
+      numbers = [{ kind: 'eu_vat', value: 'DE811907980' }, { kind: 'eu_vat', value: 'PL5252344078' }]
+      create(:business_entity, store: store, tax_identifiers_attributes: numbers)
+    end
+
+    it 'holds one EU VAT number per country' do
+      expect(entity.reload.tax_identifiers.map { |identifier| [identifier.kind, identifier.country_code] }).
+        to contain_exactly(%w[eu_vat DE], %w[eu_vat PL])
+    end
+
+    it 'refuses a second number for a country, on the number that came second' do
+      numbers = [{ kind: 'eu_vat', value: 'DE811907980' }, { kind: 'eu_vat', value: 'PL5252344078' },
+                 { kind: 'eu_vat', value: 'DE100000008' }]
+
+      expect(entity.update(tax_identifiers_attributes: numbers)).to be(false)
+      expect(entity.errors.full_messages.join).to include('is a second EU VAT number for Germany')
+      expect(entity.reload.tax_identifiers.count).to eq(2)
+    end
+
+    it 'still holds one number of a kind that names no country' do
+      numbers = [{ kind: 'gb_vat', value: 'GB123456789' }, { kind: 'gb_vat', value: 'GB987654321' }]
+
+      expect(build(:business_entity, store: store, tax_identifiers_attributes: numbers)).not_to be_valid
+    end
+
+    it 'keeps the row of a number that stays, and of one corrected within its country' do
+      german, polish = entity.tax_identifiers.sort_by(&:value)
+
+      numbers = [{ kind: 'eu_vat', value: 'FR40303265045' }, { kind: 'eu_vat', value: 'DE100000008' },
+                 { kind: 'eu_vat', value: 'PL5252344078' }]
+      entity.update!(tax_identifiers_attributes: numbers)
+
+      expect(entity.reload.tax_identifiers.pluck(:value)).to contain_exactly('FR40303265045', 'DE100000008', 'PL5252344078')
+      expect(german.reload.value).to eq('DE100000008')
+      expect(polish.reload.value).to eq('PL5252344078')
+    end
+
+    it 'swaps one country for another in one save' do
+      entity.update!(tax_identifiers_attributes: [{ kind: 'eu_vat', value: 'FR40303265045' }, { kind: 'eu_vat', value: 'PL5252344078' }])
+
+      expect(entity.reload.tax_identifiers.pluck(:value)).to contain_exactly('FR40303265045', 'PL5252344078')
+    end
+  end
+
   it 'cannot be deleted once it has issued an invoice' do
     create(:business_entity, store: store)
     entity = create(:business_entity, store: store)

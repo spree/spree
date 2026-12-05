@@ -1368,7 +1368,7 @@
           "label": "Número de registro"
         },
         "tax_identifiers": {
-          "help": "Tu número de IVA u otros números de registro fiscal. Agrega uno por cada registro fiscal que tengas.",
+          "help": "Tu número de IVA u otros números de registro fiscal. Agrega uno por cada registro fiscal que tengas. Una empresa registrada a efectos de IVA en varios países de la UE agrega un número por país, y cada factura muestra el del país desde el que se envía la mercancía.",
           "label": "Números fiscales"
         }
       },
@@ -5803,7 +5803,7 @@
         "failed_to_delete": "No se pudo eliminar la entidad comercial",
         "failed_to_update": "No se pudo actualizar la entidad comercial",
         "number_format_invalid": "Un formato de numeración necesita {number}",
-        "tax_number_kind_taken": "Cada tipo se puede usar una sola vez"
+        "tax_number_taken": "Este número ya está en la lista"
       },
       "messages": {
         "created": "Entidad comercial creada",
@@ -5816,7 +5816,8 @@
         "title": "Formatos de numeración"
       },
       "remove_tax_number": "Quitar número fiscal",
-      "search_placeholder": "Buscar por nombre…"
+      "search_placeholder": "Buscar por nombre…",
+      "tax_number_country": "País de registro: {{country}}"
     },
     "store_credits": {
       "columns": {
