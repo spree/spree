@@ -207,6 +207,12 @@ Integration data, such as a provider's reference on a payment, belongs in the re
 
 Channels, catalogs, tax exemption certificates, payment sessions and payment setup sessions no longer include `Spree::HasCustomFields`. No definition could be created for them, so they held no values. Calling `custom_fields` or `set_custom_field` on one now raises an error that says so. An application that had registered one of them itself includes the concern again, in a `to_prepare` block of an initializer: `Spree::Channel.include Spree::HasCustomFields`.
 
+### The sample data's demo buyer gets a random password outside development
+
+The wholesale sample data creates a demo buyer, `wholesale@example.com`. In development and test the buyer's password is still `spree123`. Anywhere else the buyer now gets a random password, because sample data can also be loaded into a live store. [Build a B2B Store](/developer/how-to/build-a-b2b-store#before-you-start) explains how to sign in as that buyer.
+
+The upgrade does not change a buyer that already exists. A store that loaded the sample data with Spree 6.0 or earlier still has the buyer with the password `spree123`. On a store other people can reach, delete the buyer under **Customers** in the admin dashboard, or reset the password the way that guide describes.
+
 ### Customer imports read custom field columns
 
 The customer CSV template already offered one `custom_field.<namespace>.<key>` column per customer custom field, but the import ignored them. It now writes them. A column that matches no definition is skipped. An empty cell leaves the customer's value alone, like every other empty cell of a customer row. A value that breaks the field's rules fails that row, and the row creates or changes nothing.
