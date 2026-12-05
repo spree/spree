@@ -87,6 +87,14 @@ module Spree
         expect(subscription.reload.destroy).to be_truthy
         expect(Spree::SubscriptionCycle.exists?(cycle.id)).to be(false)
       end
+
+      it 'stops its store being deleted' do
+        other_store = create(:store)
+        create(:subscription, store: other_store)
+
+        expect(other_store.destroy).to be(false)
+        expect(other_store.reload.deleted_at).to be_nil
+      end
     end
   end
 end

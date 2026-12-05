@@ -33,7 +33,7 @@ module Spree
     belongs_to :origin_order, class_name: 'Spree::Order', optional: true, inverse_of: :originated_subscriptions
 
     # A billed cycle is billing history: it records which renewal produced
-    # which order. A store cascade is the only way to remove one.
+    # which order.
     before_destroy :ensure_no_billed_cycles, prepend: true
 
     has_many :items, class_name: 'Spree::SubscriptionItem', inverse_of: :subscription, dependent: :destroy
@@ -52,7 +52,6 @@ module Spree
     private
 
     def ensure_no_billed_cycles
-      return if destroyed_by_association.present?
       return unless cycles.where.not(order_id: nil).exists?
 
       errors.add(:base, :cannot_destroy_with_billed_cycles)
