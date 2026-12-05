@@ -4,10 +4,6 @@
       "delete_image": "删除图片",
       "edit_media": "编辑媒体"
     },
-    "actors": {
-      "api_key": "API 密钥",
-      "unnamed": "未命名"
-    },
     "allowed_origins": {
       "add_cta": "添加允许的来源",
       "create_description": "从该来源加载的浏览器可以调用管理 API。CORS 允许列表和管理后台 Cookie 会话都依赖此列表——请保持精简。",
@@ -636,6 +632,20 @@
       }
     },
     "components": {
+      "activity_timeline": {
+        "title": "时间线",
+        "comment_placeholder": "发表评论…",
+        "post_comment": "发布",
+        "comments_staff_only": "只有你和其他员工可以看到评论。",
+        "comment_deleted": "评论已删除",
+        "earlier_not_recorded": "时间线上线之前的操作不会显示。",
+        "show_details": "显示详情",
+        "load_failed": "无法加载时间线。"
+      },
+      "actor_label": {
+        "api_key": "API 密钥",
+        "unnamed": "未命名"
+      },
       "adjustment_action_editor": {
         "calculator_label": "计算器",
         "loading_calculators": "正在加载计算器…",
@@ -6612,18 +6622,10 @@
       "select_category": "选择类别"
     },
     "timeline": {
-      "title": "时间线",
-      "comment_placeholder": "发表评论…",
-      "post_comment": "发布",
-      "comments_staff_only": "只有你和其他员工可以看到评论。",
       "delete_comment": "删除评论",
       "delete_comment_confirm": "删除这条评论？",
       "edit_comment": "编辑评论",
       "edited": "已编辑",
-      "comment_deleted": "评论已删除",
-      "earlier_not_recorded": "时间线上线之前的操作不会显示。",
-      "show_details": "显示详情",
-      "load_failed": "无法加载时间线。",
       "total_moved": "总计 {{previous}} → {{next}}",
       "transaction": "交易 {{id}}",
       "kinds": {

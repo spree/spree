@@ -153,11 +153,9 @@ export function useOrderFees(orderId: string) {
 }
 
 /**
- * Keyed under the order, so anything that refreshes the order — saving an
- * edit, receiving a return — refreshes its timeline too.
+ * The change waiting to be applied, if any — an order has at most one open.
+ * Keyed under the order, so anything that refreshes the order refreshes it too.
  */
-
-/** The change waiting to be applied, if any — an order has at most one open. */
 export function useRequestedOrderChange(orderId: string) {
   return useQuery({
     queryKey: useResourceKey('orders', orderId, 'order_changes', 'requested'),

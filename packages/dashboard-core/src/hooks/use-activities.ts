@@ -1,6 +1,8 @@
-import { adminClient, useResourceKey, useResourceMutation } from '@spree/dashboard-core'
 import { useQuery } from '@tanstack/react-query'
 import i18n from 'i18next'
+import { adminClient } from '../client'
+import { useResourceKey } from '../lib/query-keys'
+import { useResourceMutation } from './use-resource-mutation'
 
 /**
  * The records that have a timeline, each with the Admin API resource it is
@@ -62,6 +64,6 @@ export function useDeleteComment(subjectType: ActivitySubjectType, subjectId: st
   return useResourceMutation({
     mutationFn: (id: string) => ACTIVITY_SUBJECTS[subjectType].client().delete(subjectId, id),
     invalidate: [activitiesKey(subjectType, subjectId)],
-    successMessage: i18n.t('admin.timeline.comment_deleted'),
+    successMessage: i18n.t('admin.components.activity_timeline.comment_deleted'),
   })
 }

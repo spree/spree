@@ -4,10 +4,6 @@
       "delete_image": "Delete image",
       "edit_media": "Edit media"
     },
-    "actors": {
-      "api_key": "API key",
-      "unnamed": "Unnamed"
-    },
     "allowed_origins": {
       "add_cta": "Add allowed origin",
       "create_description": "Browsers loaded from this origin can call the admin API. The CORS allowlist and admin cookie session both rely on this list — keep it tight.",
@@ -638,6 +634,20 @@
       }
     },
     "components": {
+      "activity_timeline": {
+        "title": "Timeline",
+        "comment_placeholder": "Leave a comment…",
+        "post_comment": "Post",
+        "comments_staff_only": "Only you and other staff can see comments.",
+        "comment_deleted": "Comment deleted",
+        "earlier_not_recorded": "Steps taken before the timeline was added are not shown.",
+        "show_details": "Show details",
+        "load_failed": "The timeline could not be loaded."
+      },
+      "actor_label": {
+        "api_key": "API key",
+        "unnamed": "Unnamed"
+      },
       "adjustment_action_editor": {
         "calculator_label": "Calculator",
         "loading_calculators": "Loading calculators…",
@@ -6626,18 +6636,10 @@
       "select_category": "Select a category"
     },
     "timeline": {
-      "title": "Timeline",
-      "comment_placeholder": "Leave a comment…",
-      "post_comment": "Post",
-      "comments_staff_only": "Only you and other staff can see comments.",
       "delete_comment": "Delete comment",
       "delete_comment_confirm": "Delete this comment?",
       "edit_comment": "Edit comment",
       "edited": "edited",
-      "comment_deleted": "Comment deleted",
-      "earlier_not_recorded": "Steps taken before the timeline was added are not shown.",
-      "show_details": "Show details",
-      "load_failed": "The timeline could not be loaded.",
       "total_moved": "Total {{previous}} → {{next}}",
       "transaction": "Transaction {{id}}",
       "kinds": {

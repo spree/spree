@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react'
 
 /**
  * How a timeline shows each kind of entry. Mirrors `search-registry.ts`: a
- * module singleton the dashboard fills at boot (`@/timeline/default`), read
+ * module singleton the dashboard fills at boot (`@/timeline/register`), read
  * reactively by the timeline.
  *
  * A kind is the event that recorded the entry (`payment.completed`) or

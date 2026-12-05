@@ -4,10 +4,6 @@
       "delete_image": "Supprimer l'image",
       "edit_media": "Modifier le média"
     },
-    "actors": {
-      "api_key": "Clé API",
-      "unnamed": "Sans nom"
-    },
     "allowed_origins": {
       "add_cta": "Ajouter une origine autorisée",
       "create_description": "Les navigateurs chargés depuis cette origine peuvent appeler l'API admin. La liste blanche CORS et la session par cookie admin reposent toutes deux sur cette liste — restez restrictif.",
@@ -638,6 +634,20 @@
       }
     },
     "components": {
+      "activity_timeline": {
+        "title": "Historique",
+        "comment_placeholder": "Laisser un commentaire…",
+        "post_comment": "Publier",
+        "comments_staff_only": "Seuls vous et les autres membres de l’équipe voyez les commentaires.",
+        "comment_deleted": "Commentaire supprimé",
+        "earlier_not_recorded": "Les étapes antérieures à l’ajout de l’historique ne sont pas affichées.",
+        "show_details": "Afficher les détails",
+        "load_failed": "Impossible de charger l’historique."
+      },
+      "actor_label": {
+        "api_key": "Clé API",
+        "unnamed": "Sans nom"
+      },
       "adjustment_action_editor": {
         "calculator_label": "Calculateur",
         "loading_calculators": "Chargement des calculateurs…",
@@ -6628,18 +6638,10 @@
       "select_category": "Choisir une catégorie"
     },
     "timeline": {
-      "title": "Historique",
-      "comment_placeholder": "Laisser un commentaire…",
-      "post_comment": "Publier",
-      "comments_staff_only": "Seuls vous et les autres membres de l’équipe voyez les commentaires.",
       "delete_comment": "Supprimer le commentaire",
       "delete_comment_confirm": "Supprimer ce commentaire ?",
       "edit_comment": "Modifier le commentaire",
       "edited": "modifié",
-      "comment_deleted": "Commentaire supprimé",
-      "earlier_not_recorded": "Les étapes antérieures à l’ajout de l’historique ne sont pas affichées.",
-      "show_details": "Afficher les détails",
-      "load_failed": "Impossible de charger l’historique.",
       "total_moved": "Total {{previous}} → {{next}}",
       "transaction": "Transaction {{id}}",
       "kinds": {

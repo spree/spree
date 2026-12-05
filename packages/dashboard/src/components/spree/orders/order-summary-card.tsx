@@ -1,6 +1,6 @@
 import type { Order } from '@spree/admin-sdk'
 import { isZeroMoney } from '@spree/core'
-import { isPositiveMoney, LocaleLabel, Money, useStore } from '@spree/dashboard-core'
+import { ActorLabel, isPositiveMoney, LocaleLabel, Money, useStore } from '@spree/dashboard-core'
 import {
   Card,
   CardContent,
@@ -16,7 +16,6 @@ import { Link } from '@tanstack/react-router'
 import i18n from 'i18next'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActorLabel } from '../actor-label'
 
 function formatDate(iso: string | null) {
   if (!iso) return '—'

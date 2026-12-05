@@ -1,11 +1,9 @@
 import type { Order } from '@spree/admin-sdk'
-import { Subject } from '@spree/dashboard-core'
+import { ActivityTimeline, ActorLabel, Subject } from '@spree/dashboard-core'
 import { Button, Card } from '@spree/dashboard-ui'
 import { useTranslation } from 'react-i18next'
 import { useRequestedOrderChange, useSettleOrderChange } from '../../../hooks/use-order'
-import { OrderChangeActions } from '../../../timeline/default'
-import { ActivityTimeline } from '../activity-timeline'
-import { ActorLabel } from '../actor-label'
+import { OrderChangeActions } from '../../../timeline/register'
 
 /**
  * A placed order's timeline. A change still waiting to be applied sits on top,

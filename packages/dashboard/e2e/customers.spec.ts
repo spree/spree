@@ -1,6 +1,7 @@
 import { expect, type Page, test } from '@playwright/test'
 import {
   addNewOrderItem,
+  addTeammate,
   adminRequest,
   createPlacedOrder,
   FIXTURE_PROMO_CUSTOMER_EMAIL,
@@ -9,6 +10,7 @@ import {
   fillAddressForm,
   gotoIndex,
   login,
+  TEAMMATE_PASSWORD,
 } from './helpers'
 
 const CUSTOMERS_PATH = (storeId: string) => `/${storeId}/customers`
@@ -116,6 +118,22 @@ test.describe('customers', () => {
     const spent = timeline.locator('li[data-kind="store_credit.used"]').first()
     await expect(spent).toContainText(`in store credit on order #${order.number}`)
     await expect(spent.getByRole('link', { name: `#${order.number}` })).toBeVisible()
+
+    // Store credit has its own permission, so a teammate without it sees the
+    // customer's orders on the timeline but not their credit.
+    const stamp = Date.now()
+    const email = `e2e-no-credits-${stamp}@example.com`
+    const role = await adminRequest<{ id: string }>(page, creds, 'post', '/roles', {
+      name: `e2e-no-credits-${stamp}`,
+      permissions: ['read_customers', 'read_orders', 'read_products'],
+    })
+    await addTeammate(page, creds, email, role.id)
+    await login(page, { email, password: TEAMMATE_PASSWORD })
+    await page.goto(`${CUSTOMERS_PATH(creds.store_id)}/${customers.data[0].id}`)
+    await expect(timeline.locator('li[data-kind="order.placed"]').first()).toBeVisible({
+      timeout: 15_000,
+    })
+    await expect(timeline.locator('li[data-kind^="store_credit."]')).toHaveCount(0)
   })
 
   test('edits a customer profile', async ({ page }) => {
