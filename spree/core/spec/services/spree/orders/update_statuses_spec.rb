@@ -34,6 +34,70 @@ RSpec.describe Spree::Orders::UpdateStatuses do
     end
   end
 
+  describe 'a full refund' do
+    let(:order) { create(:completed_order_with_totals, store: store) }
+    let(:line_item) { order.line_items.first }
+    let!(:link) { create(:digital_link, line_item: line_item, digital_asset: create(:digital_asset, variant: line_item.variant)) }
+    let!(:payment) { create(:payment, order: order, amount: order.total, status: 'completed') }
+
+    before do
+      order.update_column(:payment_status, 'paid')
+      allow(order).to receive(:publish_event).and_call_original
+    end
+
+    it 'revokes the downloads and publishes order.refunded' do
+      create(:refund, payment: payment, amount: order.total)
+
+      described_class.call(order: order)
+
+      expect(order.reload.payment_status).to eq('refunded')
+      expect(link.reload).to be_revoked
+      expect(order).to have_received(:publish_event).with('order.refunded')
+    end
+
+    it 'does neither after a partial refund' do
+      create(:refund, payment: payment, amount: 1)
+
+      described_class.call(order: order)
+
+      expect(link.reload).not_to be_revoked
+      expect(order).not_to have_received(:publish_event).with('order.refunded')
+    end
+
+    it 'leaves a link restored afterwards alone when the order is recomputed' do
+      create(:refund, payment: payment, amount: order.total)
+      described_class.call(order: order)
+      link.reload.restore!
+
+      described_class.call(order: order.reload)
+
+      expect(link.reload).not_to be_revoked
+    end
+
+    it 'is judged by the stored status, not a copy loaded before another call refunded the order' do
+      create(:refund, payment: payment, amount: order.total)
+      Spree::Order.where(id: order.id).update_all(payment_status: 'refunded')
+
+      described_class.call(order: order)
+
+      expect(link.reload).not_to be_revoked
+      expect(order).not_to have_received(:publish_event).with('order.refunded')
+    end
+
+    it 'leaves the order unrefunded when the revoke fails, so the next recomputation retries' do
+      create(:refund, payment: payment, amount: order.total)
+      allow(Spree::DigitalLink).to receive(:revoke_all!).and_raise(ActiveRecord::StatementInvalid, 'boom')
+
+      expect { described_class.call(order: order) }.to raise_error(ActiveRecord::StatementInvalid)
+      expect(order.reload.payment_status).to eq('paid')
+
+      allow(Spree::DigitalLink).to receive(:revoke_all!).and_call_original
+      described_class.call(order: order)
+
+      expect(link.reload).to be_revoked
+    end
+  end
+
   describe 'fulfillment status' do
     let(:order) { create(:order_ready_to_ship, line_items_count: 2, store: store) }
 

@@ -49,6 +49,7 @@ module Spree
 
         external_step :refund_tax unless @amount_to_refund.zero?
         step :cancel_returned_gift_cards
+        step :revoke_returned_digital_links
         run_hooks :after_refund
         return_record.publish_event('return.refunded')
         success(return_record.reload)
@@ -157,6 +158,16 @@ module Spree
             Spree.gift_card_cancel_workflow.call(gift_card: gift_card)
           end
         end
+      end
+
+      # The returned units' downloads go back with them. Run inline, and
+      # handed to the job to retry when it fails: the money has moved and the
+      # return reads refunded, so this workflow cannot be run again for it.
+      def revoke_returned_digital_links
+        Spree::DigitalLinks::RevokeReturnedJob.perform_now(return_record)
+      rescue StandardError => e
+        Rails.error.report(e, context: { return_id: return_record.id }, source: 'spree.returns.refund')
+        Spree::DigitalLinks::RevokeReturnedJob.perform_later(return_record)
       end
 
       def mark_refunded

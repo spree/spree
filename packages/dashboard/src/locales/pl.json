@@ -1090,9 +1090,16 @@
       "reset": "Zresetuj",
       "reset_description": "Klient otrzyma nowe pobrania pliku „{{name}}”, a czas wygaśnięcia zacznie biec od nowa.",
       "reset_title": "Przywrócić dostęp do pobierania?",
+      "restore": "Przywróć dostęp",
+      "restore_description": "Znosi cofnięcie dostępu do „{{name}}”. Jeśli link w międzyczasie wygasł lub wykorzystał pobrania, zresetuj go również.",
+      "restore_title": "Przywrócić cofnięty dostęp?",
+      "revoke": "Cofnij dostęp",
+      "revoke_description": "Klient nie będzie mógł już pobrać „{{name}}”. Dostęp możesz przywrócić później.",
+      "revoke_title": "Cofnąć dostęp do pobierania?",
       "status": {
         "available": "Dostępne",
         "expired": "Wygasło",
+        "revoked": "Cofnięty",
         "used_up": "Brak pobrań"
       },
       "title": "Pobrania"

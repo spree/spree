@@ -372,6 +372,36 @@ RSpec.describe 'Spree::Returns workflows' do
         expect(spent.reload.status).to eq('partially_redeemed')
       end
 
+      context 'with downloads on the returned item' do
+        let(:line) { return_record.return_line_items.first }
+        let(:line_item) { line.line_item }
+        let(:asset) { create(:digital_asset, variant: line_item.variant) }
+        let!(:links) { create_list(:digital_link, line_item.quantity + 1, line_item: line_item, digital_asset: asset) }
+
+        before { line_item.update_column(:quantity, links.size) }
+
+        it 'revokes one download per asset for each unit the return credits, and keeps the rest' do
+          expect(Spree::Returns::Refund.call(return_record: return_record, refund_method: 'store_credit')).to be_success
+
+          expect(links.map(&:reload).count(&:revoked?)).to eq(line.credited_quantity)
+        end
+
+        it 'hands the revoke to a retry when it fails, and still finishes the refund' do
+          allow(Spree::DigitalLinks::RevokeReturnedJob).to receive(:perform_now).and_raise(ActiveRecord::StatementInvalid, 'boom')
+
+          expect { expect(Spree::Returns::Refund.call(return_record: return_record, refund_method: 'store_credit')).to be_success }.
+            to have_enqueued_job(Spree::DigitalLinks::RevokeReturnedJob).with(return_record)
+        end
+
+        it 'counts a link the merchant already revoked toward the returned units' do
+          links.first.revoke!
+
+          expect(Spree::Returns::Refund.call(return_record: return_record, refund_method: 'store_credit')).to be_success
+
+          expect(links.map(&:reload).count(&:revoked?)).to eq([line.credited_quantity, 1].max)
+        end
+      end
+
       it 'credits only the lines that actually arrived' do
         # Two of three announced units came back, so the third must not be
         # credited — the same rule resolve_amount applies to the money.

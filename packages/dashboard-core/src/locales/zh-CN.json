@@ -1232,6 +1232,8 @@
       "digital_asset_removed": "文件已删除",
       "digital_asset_saved": "文件已保存",
       "digital_link_reset": "下载权限已恢复",
+      "digital_link_restored": "已解除撤销",
+      "digital_link_revoked": "已撤销下载权限",
       "digital_links_email_sent": "下载邮件已发送",
       "gift_card_created": "礼品卡已创建",
       "invitation_accepted": "欢迎使用 Spree",

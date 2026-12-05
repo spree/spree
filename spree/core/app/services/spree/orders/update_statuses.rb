@@ -12,16 +12,37 @@ module Spree
 
       PAYMENT_STATUSES = Spree::Order::PAYMENT_STATUSES
 
+      # Derived and written under the order's row lock, so a recomputation
+      # that read older money cannot overwrite a newer one, and the change
+      # into `refunded` is seen exactly once.
       def call(order:)
-        order.update_columns(
-          payment_status: payment_status_for(order),
-          fulfillment_status: fulfillment_status_for(order),
-          updated_at: Time.current
-        )
+        entered_refunded = Spree::Order.transaction do
+          previous = Spree::Order.lock.where(id: order.id).pick(:payment_status)
+          payment_status = payment_status_for(order)
+          order.update_columns(
+            payment_status: payment_status,
+            fulfillment_status: fulfillment_status_for(order),
+            updated_at: Time.current
+          )
+          (payment_status == 'refunded' && previous != 'refunded').tap do |entered|
+            revoke_digital_access(order) if entered
+          end
+        end
+        order.publish_event('order.refunded') if entered_refunded
         success(order)
       end
 
       private
+
+      # An order that has given all its money back grants no downloads. Inside
+      # the status transaction, so a failure leaves the order unrefunded and
+      # the next recomputation tries again; only on the change into
+      # `refunded`, so a link a merchant restored afterwards stays restored.
+      # A partial refund keeps access; a refunded return revokes its own units
+      # in Spree::Returns::Refund.
+      def revoke_digital_access(order)
+        order.digital_links.revoke_all!
+      end
 
       # Money is quantized to currency precision before comparing, and
       # granted refunds are subtracted from the target total — the two rules

@@ -130,6 +130,8 @@ export interface WebhookEventMap {
   'digital_link.created': DigitalLink
   'digital_link.deleted': DigitalLink
   'digital_link.downloaded': DigitalLink
+  'digital_link.restored': DigitalLink
+  'digital_link.revoked': DigitalLink
   'digital_link.updated': DigitalLink
   'email_template.published': WebhookRecordReference
   'email_template.reverted': WebhookRecordReference
@@ -205,6 +207,7 @@ export interface WebhookEventMap {
   'order.invoice_requested': InvoiceRequest
   'order.paid': Order
   'order.placed': Order
+  'order.refunded': Order
   'order.resend_confirmation_email': Order
   'order.resend_digital_links_email': Order
   /** @deprecated Use `order.fulfilled` instead. */

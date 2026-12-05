@@ -1072,9 +1072,16 @@
       "reset": "Reset",
       "reset_description": "The customer gets a fresh set of downloads for \"{{name}}\" and the expiry clock restarts.",
       "reset_title": "Restore download access?",
+      "restore": "Restore access",
+      "restore_description": "Lifts the revocation on \"{{name}}\". If the link has expired or used up its downloads in the meantime, reset it as well.",
+      "restore_title": "Restore revoked access?",
+      "revoke": "Revoke access",
+      "revoke_description": "The customer can no longer download \"{{name}}\". You can restore access later.",
+      "revoke_title": "Revoke download access?",
       "status": {
         "available": "Available",
         "expired": "Expired",
+        "revoked": "Revoked",
         "used_up": "No downloads left"
       },
       "title": "Downloads"

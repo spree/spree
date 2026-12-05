@@ -30,12 +30,13 @@ description: Guide to upgrading a Spree 6.0 application to Spree 6.1
 
 | Step | What it does |
 |---|---|
-| `spree:collections:backfill_publications` | Publishes every collection that has no publication on every active channel of its store, so collections stay visible once the Store API filters on publications. |
-| `spree:categories:backfill_publications` | Does the same for categories. |
-| `spree:collections:backfill_membership_sources` | Records where each existing collection membership came from: rule-matched on automatic collections, hand-picked on the others. |
-| `spree:custom_fields:move_choices_to_records` | Stores each choice of a choice custom field as a record of its own, so its label can be translated. Only databases built from a development version of 6.1 hold choices to move; nothing changes for a store upgrading from 6.0. It stops at a choice whose value or label is longer than 255 characters and names it: shorten it and run the step again. A field stores the choice's value, so when you shorten a value, change it in the values already stored too, or they no longer match a choice. Shortening a label needs nothing more. |
+| `backfill_collection_publications` | Publishes every collection that has no publication on every active channel of its store, so collections stay visible once the Store API filters on publications. |
+| `backfill_category_publications` | Does the same for categories. |
+| `backfill_collection_membership_sources` | Records where each existing collection membership came from: rule-matched on automatic collections, hand-picked on the others. |
+| `move_custom_field_choices_to_records` | Stores each choice of a choice custom field as a record of its own, so its label can be translated. Only databases built from a development version of 6.1 hold choices to move; nothing changes for a store upgrading from 6.0. It stops at a choice whose value or label is longer than 255 characters and names it: shorten it and run the step again. A field stores the choice's value, so when you shorten a value, change it in the values already stored too, or they no longer match a choice. Shortening a label needs nothing more. |
 | `move_core_data_out_of_custom_fields` | Moves the gateway errors Spree kept on payments and the source addresses it kept on media files out of custom fields, then deletes the two definitions Spree had created for them. See [Spree no longer keeps its own data in custom fields](#spree-no-longer-keeps-its-own-data-in-custom-fields). |
-| `spree:install:recurring_jobs` | Adds the scheduled jobs Spree needs to `config/recurring.yml`, where the file lacks them. See [Scheduled jobs](#scheduled-jobs). |
+| `backfill_digital_link_expiry` | Stores the expiry of every existing download link, computed as before from when it was granted and the day limit, so each link expires exactly when it would have. Links of stores that do not limit days stay without one. Until Spree 6.3, a link without a stored expiry keeps the old rule, so it expires if the store turns day limits on. |
+| `install_recurring_jobs` | Adds the scheduled jobs Spree needs to `config/recurring.yml`, where the file lacks them. See [Scheduled jobs](#scheduled-jobs). |
 
 ## Scheduled jobs
 
@@ -124,6 +125,25 @@ Rule types now state what they read about a product (`reads :prices`), and a wri
 ### Old collection and category permalinks keep working
 
 A request for a renamed collection or category by its old permalink now returns the record instead of a 404. Compare the returned `permalink` with the requested one to redirect.
+
+### Download links store their expiry and can be revoked
+
+A download link's expiry used to be computed on every download from when it was granted plus the day limit, so changing the store's or an asset's day limit moved every link already sold. A link now stores `expires_at` when it is granted, and a change to the day limit applies to new links only: turning it off no longer reopens expired links, so reset the ones you want to reopen, and restore a revoked one first, since reset never lifts a revocation. The data step `backfill_digital_link_expiry` stores the expiry of existing links; the old rule covers links without one until then, and is removed in Spree 6.3. A link left without a stored expiry, because the day limit was off when it was granted or when the step ran, still follows the day limit until 6.3 if it is turned on. To run the step on its own:
+
+<Tabs>
+  <Tab title="Spree CLI">
+    ```bash
+    spree upgrade --step backfill_digital_link_expiry
+    ```
+  </Tab>
+  <Tab title="Without CLI">
+    ```bash
+    bundle exec rake spree:digital_links:backfill_expiry
+    ```
+  </Tab>
+</Tabs>
+
+Links are now revoked when their order is canceled, when a refunded return credits their units, and when the order is fully refunded. A revoked link refuses downloads with the same `403 digital_link_expired` as an expired one. The Store and Admin APIs add `revoked` to a link (the Admin API also `revoked_at`), the Admin API adds `PATCH /api/v3/admin/digital_links/{id}/revoke` and `/restore`, and three webhook events are new: `digital_link.revoked`, `digital_link.restored`, and `order.refunded`, sent when an order becomes fully refunded. Reset no longer rewrites a link's `created_at`.
 
 ### Sale rules read their own currency
 

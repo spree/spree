@@ -68,6 +68,7 @@ module Spree
         # Before the gateway calls, so a failed refund cannot leave a canceled
         # order whose cards are still spendable.
         step :cancel_issued_gift_cards if refund_payments
+        step :revoke_digital_links
 
         external_step :notify_fulfillment_providers
         external_step :settle_payments
@@ -90,6 +91,16 @@ module Spree
         Spree::GiftCard.where(line_item_id: order.line_items.select(:id), status: 'active').each do |gift_card|
           Spree.gift_card_cancel_workflow.call(gift_card: gift_card)
         end
+      end
+
+      # A canceled sale grants no access, whether or not the money goes back:
+      # the order no longer stands. Unlike a gift card, a download cannot be
+      # partly spent, so every link goes. Reported rather than raised: the
+      # cancel has committed and its payments still have to settle.
+      def revoke_digital_links
+        order.digital_links.revoke_all!
+      rescue StandardError => e
+        Rails.error.report(e, context: { order_id: order.id }, source: 'spree.orders.cancel')
       end
 
       def ensure_cancellable
