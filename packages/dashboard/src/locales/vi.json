@@ -759,6 +759,17 @@
           "date": "Ngày",
           "order": "Đặt hàng"
         },
+        "payment_methods": {
+          "default": "Mặc định",
+          "empty": "Chưa có phương thức thanh toán nào được lưu",
+          "expired": "Đã hết hạn",
+          "table": {
+            "expires": "Hết hạn",
+            "method": "Phương thức thanh toán",
+            "saved": "Đã lưu"
+          },
+          "title": "Phương thức thanh toán đã lưu"
+        },
         "store_credit": {
           "add_description": "Cấp tín dụng cửa hàng cho tài khoản của khách hàng này.",
           "delete_confirm_message": "Xóa tín dụng cửa hàng này?",

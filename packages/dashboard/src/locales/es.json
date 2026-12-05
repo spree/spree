@@ -4462,6 +4462,17 @@
           "date": "Fecha",
           "order": "Pedido"
         },
+        "payment_methods": {
+          "default": "Predeterminado",
+          "empty": "No hay métodos de pago guardados",
+          "expired": "Caducada",
+          "table": {
+            "expires": "Caduca",
+            "method": "Método de pago",
+            "saved": "Guardado"
+          },
+          "title": "Métodos de pago guardados"
+        },
         "store_credit": {
           "add_description": "Emití crédito de tienda para la cuenta de este cliente.",
           "delete_confirm_message": "¿Eliminar este crédito de tienda?",

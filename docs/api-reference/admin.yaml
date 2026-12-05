@@ -15675,6 +15675,217 @@ paths:
       responses:
         '204':
           description: credit card deleted
+  "/api/v3/admin/customers/{customer_id}/payment_sources":
+    get:
+      summary: List customer payment sources
+      operationId: customers_payment_sources_list
+      tags:
+      - Customers
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Returns the customer's saved ways to pay other than cards, such as a PayPal or Klarna account. Saved cards are listed by `GET /admin/customers/:id/credit_cards`.
+
+        **Required scope:** `read_customers` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const { data: sources } = await client.customers.paymentSources.list('cus_UkLWZg9DAJ')
+      - lang: bash
+        label: Spree CLI
+        source: spree api get /customers/{customer_id}/payment_sources
+      x-spree-sdk-call: client.customers.paymentSources.list
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: customer_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: expand
+        in: query
+        required: false
+        description: Comma-separated associations to expand (e.g., payment_method).
+          Use dot notation for nested expand (max 4 levels).
+        schema:
+          type: string
+      - name: fields
+        in: query
+        required: false
+        description: Comma-separated list of fields to include (e.g., type,display_name).
+          id is always included.
+        schema:
+          type: string
+      - name: q
+        in: query
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: object
+          additionalProperties: true
+        description: Attribute filters, as `q[<attribute>_<predicate>]=value`. See
+          Filters above for the list.
+      x-mint:
+        content: |-
+          ## Filters
+
+          Filter with `q[<attribute>_<predicate>]=value`, for example `q[created_at_eq]=…`. Send a list as `q[<attribute>_in][]=a&q[<attribute>_in][]=b`. [How filters work](/api-reference/admin-api/querying#which-filters-an-endpoint-accepts).
+
+          | Attribute | Kind | Predicates |
+          |---|---|---|
+          | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+
+          **Sort by:** `created_at`, `id`, `updated_at`. Prefix a field with `-` to sort descending.
+      x-spree-filters:
+        table: PaymentSource
+        sortable:
+        - created_at
+        - id
+        - updated_at
+      responses:
+        '200':
+          description: payment sources found
+          content:
+            application/json:
+              example:
+                data:
+                - id: psrc_UkLWZg9DAJ
+                  gateway_payment_profile_id: src_1
+                  type: payment_source
+                  display_name: Payment Source
+                  metadata: {}
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 1
+                  pages: 1
+                  from: 1
+                  to: 1
+                  in: 1
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/PaymentSource"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
+  "/api/v3/admin/customers/{customer_id}/payment_sources/{id}":
+    get:
+      summary: Show a customer payment source
+      operationId: customers_payment_sources_get
+      tags:
+      - Customers
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Returns a saved payment source by ID.
+
+        **Required scope:** `read_customers` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const source = await client.customers.paymentSources.get('cus_UkLWZg9DAJ', 'psrc_UkLWZg9DAJ')
+      - lang: bash
+        label: Spree CLI
+        source: spree api get /customers/{customer_id}/payment_sources/{id}
+      x-spree-sdk-call: client.customers.paymentSources.get
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: customer_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: expand
+        in: query
+        required: false
+        description: Comma-separated associations to expand (e.g., payment_method).
+          Use dot notation for nested expand (max 4 levels).
+        schema:
+          type: string
+      - name: fields
+        in: query
+        required: false
+        description: Comma-separated list of fields to include (e.g., type,display_name).
+          id is always included.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: payment source found
+          content:
+            application/json:
+              example:
+                id: psrc_UkLWZg9DAJ
+                gateway_payment_profile_id: src_1
+                type: payment_source
+                display_name: Payment Source
+                metadata: {}
+                created_at: '2026-01-15T12:00:00.000Z'
+                updated_at: '2026-01-15T12:00:00.000Z'
+              schema:
+                "$ref": "#/components/schemas/PaymentSource"
+        '404':
+          description: another customer's payment source
+          content:
+            application/json:
+              example:
+                error:
+                  code: record_not_found
+                  message: Payment source not found
   "/api/v3/admin/customers/{customer_id}/store_credits":
     get:
       summary: List customer store credits
@@ -102463,6 +102674,13 @@ components:
       scopes:
         search: text
     PaymentMethodRule:
+      attributes:
+        created_at: datetime
+        id: id
+        updated_at: datetime
+      associations: {}
+      scopes: {}
+    PaymentSource:
       attributes:
         created_at: datetime
         id: id

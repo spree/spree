@@ -766,6 +766,17 @@
           "date": "تاريخ",
           "order": "طلب"
         },
+        "payment_methods": {
+          "default": "افتراضية",
+          "empty": "لا توجد طرق دفع محفوظة",
+          "expired": "منتهية",
+          "table": {
+            "expires": "تنتهي في",
+            "method": "طريقة الدفع",
+            "saved": "تاريخ الحفظ"
+          },
+          "title": "طرق الدفع المحفوظة"
+        },
         "store_credit": {
           "add_description": "قم بإصدار رصيد المتجر إلى حساب العميل هذا.",
           "delete_confirm_message": "هل تريد حذف رصيد المتجر هذا؟",

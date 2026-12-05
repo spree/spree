@@ -128,6 +128,8 @@ import type {
   PaymentMethodRuleSort,
   PaymentMethodSort,
   PaymentSort,
+  PaymentSourceFilters,
+  PaymentSourceSort,
   PolicyFilters,
   PolicySort,
   PriceFilters,
@@ -716,6 +718,7 @@ import type {
   PaymentMethod,
   PaymentMethodRule,
   PaymentMethodType,
+  PaymentSource,
   Permission,
   Policy,
   Price,
@@ -8478,6 +8481,47 @@ export class AdminClient {
        */
       delete: (customerId: string, id: string, options?: RequestOptions): Promise<void> =>
         this.request<void>('DELETE', `/customers/${customerId}/credit_cards/${id}`, options),
+    },
+
+    paymentSources: {
+      /**
+       * @example
+       * ```ts
+       * const { data: sources } = await client.customers.paymentSources.list('cus_UkLWZg9DAJ')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/customers/list-customer-payment-sources | API reference}
+       */
+      list: (
+        customerId: string,
+        params?: ListParams<PaymentSourceFilters, PaymentSourceSort>,
+        options?: RequestOptions,
+      ): Promise<PaginatedResponse<PaymentSource>> =>
+        this.request<PaginatedResponse<PaymentSource>>(
+          'GET',
+          `/customers/${customerId}/payment_sources`,
+          {
+            ...options,
+            params: params ? transformListParams(params) : undefined,
+          },
+        ),
+
+      /**
+       * @example
+       * ```ts
+       * const source = await client.customers.paymentSources.get('cus_UkLWZg9DAJ', 'psrc_UkLWZg9DAJ')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/customers/show-a-customer-payment-source | API reference}
+       */
+      get: (
+        customerId: string,
+        id: string,
+        params?: { expand?: string[] },
+        options?: RequestOptions,
+      ): Promise<PaymentSource> =>
+        this.request<PaymentSource>('GET', `/customers/${customerId}/payment_sources/${id}`, {
+          ...options,
+          params: getParams(params),
+        }),
     },
 
     /**

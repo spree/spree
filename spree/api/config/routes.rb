@@ -594,6 +594,7 @@ Spree::Core::Engine.add_routes do
         resources :customers, concerns: :custom_fieldable do
           resources :addresses, controller: 'customers/addresses'
           resources :credit_cards, controller: 'customers/credit_cards', only: [:index, :show, :destroy]
+          resources :payment_sources, controller: 'customers/payment_sources', only: [:index, :show]
           resources :store_credits, controller: 'customers/store_credits'
           resources :tax_identifiers, controller: 'customers/tax_identifiers' do
             post :validate, on: :member

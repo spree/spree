@@ -759,6 +759,17 @@
           "date": "日付",
           "order": "注文"
         },
+        "payment_methods": {
+          "default": "既定",
+          "empty": "保存済みの支払い方法はありません",
+          "expired": "期限切れ",
+          "table": {
+            "expires": "有効期限",
+            "method": "支払い方法",
+            "saved": "保存日"
+          },
+          "title": "保存済みの支払い方法"
+        },
         "store_credit": {
           "add_description": "この顧客のアカウントにストアクレジットを発行します。",
           "delete_confirm_message": "このストアクレジットを削除しますか？",

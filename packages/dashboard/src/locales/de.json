@@ -759,6 +759,17 @@
           "date": "Datum",
           "order": "Bestellung"
         },
+        "payment_methods": {
+          "default": "Standard",
+          "empty": "Keine gespeicherten Zahlungsmethoden",
+          "expired": "Abgelaufen",
+          "table": {
+            "expires": "Gültig bis",
+            "method": "Zahlungsmethode",
+            "saved": "Gespeichert"
+          },
+          "title": "Gespeicherte Zahlungsmethoden"
+        },
         "store_credit": {
           "add_description": "Stellen Sie diesem Kundenkonto Guthaben aus.",
           "delete_confirm_message": "Dieses Guthaben löschen?",

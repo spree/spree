@@ -759,6 +759,17 @@
           "date": "Date",
           "order": "Commande"
         },
+        "payment_methods": {
+          "default": "Par défaut",
+          "empty": "Aucun moyen de paiement enregistré",
+          "expired": "Expirée",
+          "table": {
+            "expires": "Expire",
+            "method": "Moyen de paiement",
+            "saved": "Enregistré"
+          },
+          "title": "Moyens de paiement enregistrés"
+        },
         "store_credit": {
           "add_description": "Émettez un avoir en boutique sur le compte de ce client.",
           "delete_confirm_message": "Supprimer cet avoir en boutique ?",

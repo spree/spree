@@ -759,6 +759,17 @@
           "date": "Date",
           "order": "Order"
         },
+        "payment_methods": {
+          "default": "Default",
+          "empty": "No saved payment methods",
+          "expired": "Expired",
+          "table": {
+            "expires": "Expires",
+            "method": "Payment method",
+            "saved": "Saved"
+          },
+          "title": "Saved payment methods"
+        },
         "store_credit": {
           "add_description": "Issue store credit to this customer's account.",
           "delete_confirm_message": "Delete this store credit?",

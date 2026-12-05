@@ -757,6 +757,17 @@
           "date": "日期",
           "order": "订单"
         },
+        "payment_methods": {
+          "default": "默认",
+          "empty": "没有已保存的付款方式",
+          "expired": "已过期",
+          "table": {
+            "expires": "到期",
+            "method": "付款方式",
+            "saved": "保存时间"
+          },
+          "title": "已保存的付款方式"
+        },
         "store_credit": {
           "add_description": "向此客户账户发放商店积分。",
           "delete_confirm_message": "删除此商店积分？",

@@ -769,6 +769,17 @@
           "date": "Data",
           "order": "Zamówienie"
         },
+        "payment_methods": {
+          "default": "Domyślna",
+          "empty": "Brak zapisanych metod płatności",
+          "expired": "Wygasła",
+          "table": {
+            "expires": "Ważna do",
+            "method": "Metoda płatności",
+            "saved": "Zapisano"
+          },
+          "title": "Zapisane metody płatności"
+        },
         "store_credit": {
           "add_description": "Przyznaj kredyt sklepowy na konto tego klienta.",
           "delete_confirm_message": "Usunąć ten kredyt sklepowy?",
