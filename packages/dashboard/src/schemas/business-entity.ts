@@ -16,6 +16,11 @@ const numberFormat = z
     error: () => i18n.t('admin.business_entities.errors.number_format_invalid'),
   })
 
+/** A tax number as the server stores it: no spaces, upper case. */
+export function taxNumberKey(kind: string, value: string): string {
+  return `${kind.trim()}:${value.replace(/\s+/g, '').toUpperCase()}`
+}
+
 // The registered address. Nobody is named on it, and the company line is the
 // entity's own legal name.
 const addressSchema = z.object({
@@ -44,15 +49,16 @@ export const businessEntityFormSchema = z.object({
   invoice_title: z.string().trim().max(60),
   invoice_footer: z.string().trim().max(1000),
   address: addressSchema.nullable(),
-  // An entity holds one registration of each kind.
+  // The server knows which kinds an entity may hold once per country (EU VAT)
+  // and which once only, so only the same number twice is refused here.
   tax_identifiers: z.array(taxIdentifierFormSchema).superRefine((rows, ctx) => {
-    rows.forEach((row, index) => {
-      const kind = row.kind.trim()
-      if (kind && rows.findIndex((other) => other.kind.trim() === kind) !== index) {
+    const keys = rows.map((row) => taxNumberKey(row.kind, row.value))
+    keys.forEach((key, index) => {
+      if (keys.indexOf(key) !== index) {
         ctx.addIssue({
           code: 'custom',
-          path: [index, 'kind'],
-          message: i18n.t('admin.business_entities.errors.tax_number_kind_taken'),
+          path: [index, 'value'],
+          message: i18n.t('admin.business_entities.errors.tax_number_taken'),
         })
       }
     })

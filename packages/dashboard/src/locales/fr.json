@@ -98,7 +98,7 @@
         "failed_to_delete": "Échec de la suppression de l'entité commerciale",
         "failed_to_update": "Échec de la mise à jour de l'entité commerciale",
         "number_format_invalid": "Un format de numérotation doit contenir {number}",
-        "tax_number_kind_taken": "Chaque type ne peut servir qu'une fois"
+        "tax_number_taken": "Ce numéro figure déjà dans la liste"
       },
       "messages": {
         "created": "Entité commerciale créée",
@@ -111,7 +111,8 @@
         "title": "Formats de numérotation"
       },
       "remove_tax_number": "Retirer le numéro fiscal",
-      "search_placeholder": "Rechercher par nom…"
+      "search_placeholder": "Rechercher par nom…",
+      "tax_number_country": "Pays d'immatriculation : {{country}}"
     },
     "business_entity_notice": {
       "text": "Les factures nécessitent d'abord les informations de votre entreprise.",
@@ -1399,7 +1400,7 @@
           "label": "Numéro d'immatriculation"
         },
         "tax_identifiers": {
-          "help": "Votre numéro de TVA ou d'autres numéros d'identification fiscale. Ajoutez-en un pour chaque immatriculation fiscale que vous détenez.",
+          "help": "Votre numéro de TVA ou d'autres numéros d'identification fiscale. Ajoutez-en un pour chaque immatriculation fiscale que vous détenez. Une société immatriculée à la TVA dans plusieurs pays de l'UE ajoute un numéro par pays, et chaque facture indique celui du pays d'où partent les marchandises.",
           "label": "Numéros fiscaux"
         }
       },

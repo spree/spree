@@ -9,6 +9,7 @@ import {
   ResourceTable,
   resourceSearchSchema,
   Subject,
+  useDisplayName,
   usePermissions,
 } from '@spree/dashboard-core'
 import {
@@ -40,7 +41,7 @@ import {
 } from '@spree/dashboard-ui'
 import { PencilIcon, PlusIcon, Trash2Icon } from '@spree/dashboard-ui/icons'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Controller, type UseFormReturn, useFieldArray, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod/v4'
@@ -55,6 +56,7 @@ import {
   type BusinessEntityFormValues,
   businessEntityFormSchema,
   businessEntityValuesToParams,
+  taxNumberKey,
 } from '../../../../schemas/business-entity'
 import { TAX_IDENTIFIER_DEFAULTS } from '../../../../schemas/company'
 import '../../../../tables/business-entities'
@@ -247,6 +249,18 @@ function EditBusinessEntitySheet({
     })
   }, [entity, form])
 
+  // The country each saved number was issued in, which the server reads from
+  // the number.
+  const taxNumberCountries = useMemo(
+    () =>
+      Object.fromEntries(
+        (entity?.tax_identifiers ?? []).flatMap(({ kind, value, country_code }) =>
+          country_code ? [[taxNumberKey(kind, value), country_code]] : [],
+        ),
+      ),
+    [entity],
+  )
+
   async function onSubmit(values: BusinessEntityFormValues) {
     try {
       await updateMutation.mutateAsync({
@@ -274,7 +288,11 @@ function EditBusinessEntitySheet({
         ) : (
           <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
             <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
-              <BusinessEntityFormFields form={form} isDefault={entity.default} />
+              <BusinessEntityFormFields
+                form={form}
+                isDefault={entity.default}
+                taxNumberCountries={taxNumberCountries}
+              />
             </div>
             <SheetFooter>
               <Button
@@ -308,16 +326,21 @@ const NUMBER_FORMAT_FIELDS = [
 function BusinessEntityFormFields({
   form,
   isDefault = false,
+  taxNumberCountries = {},
 }: {
   form: UseFormReturn<BusinessEntityFormValues>
   /** The saved entity is the store's default, which only another entity can take over. */
   isDefault?: boolean
+  /** Country codes of the saved tax numbers, by `taxNumberKey`. */
+  taxNumberCountries?: Record<string, string>
 }) {
   const { t } = useTranslation()
   const { errors } = form.formState
   const [editingAddress, setEditingAddress] = useState(false)
   const address = form.watch('address')
   const taxIdentifiers = useFieldArray({ control: form.control, name: 'tax_identifiers' })
+  const taxNumbers = form.watch('tax_identifiers')
+  const regionName = useDisplayName('region')
 
   return (
     <FieldGroup>
@@ -386,6 +409,8 @@ function BusinessEntityFormFields({
         </div>
         {taxIdentifiers.fields.map((row, index) => {
           const rowErrors = errors.tax_identifiers?.[index]
+          const { kind = '', value = '' } = taxNumbers[index] ?? {}
+          const country = taxNumberCountries[taxNumberKey(kind, value)]
           return (
             <div key={row.id} className="flex flex-col gap-1">
               <div className="flex items-start gap-2">
@@ -421,6 +446,13 @@ function BusinessEntityFormFields({
                   <Trash2Icon className="size-4" />
                 </Button>
               </div>
+              {country && (
+                <p className="text-muted-foreground text-xs">
+                  {t('admin.business_entities.tax_number_country', {
+                    country: regionName(country) ?? country,
+                  })}
+                </p>
+              )}
               <FieldError errors={[rowErrors?.kind, rowErrors?.value]} />
             </div>
           )

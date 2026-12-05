@@ -3866,7 +3866,7 @@ paths:
             application/json:
               example:
                 data:
-                - id: bent_gbHJdmfrXB
+                - id: bent_UkLWZg9DAJ
                   name: Acme Trading 1 GmbH
                   registration_number: HRB 123456
                   default: true
@@ -3901,7 +3901,7 @@ paths:
                     is_default_shipping: false
                     state_name: New York
                     owner:
-                      id: bent_gbHJdmfrXB
+                      id: bent_UkLWZg9DAJ
                       type: business_entity
                       name:
                     metadata: {}
@@ -3910,7 +3910,7 @@ paths:
                     latitude:
                     longitude:
                     customer_id:
-                - id: bent_EfhxLZ9ck8
+                - id: bent_gbHJdmfrXB
                   name: Northwind Trading GmbH
                   registration_number: HRB 123456
                   default: false
@@ -3945,7 +3945,7 @@ paths:
                     is_default_shipping: false
                     state_name: New York
                     owner:
-                      id: bent_EfhxLZ9ck8
+                      id: bent_gbHJdmfrXB
                       type: business_entity
                       name:
                     metadata: {}
@@ -4037,7 +4037,7 @@ paths:
           content:
             application/json:
               example:
-                id: bent_VqXmZF31wY
+                id: bent_EfhxLZ9ck8
                 name: Northwind France SAS
                 registration_number: 552 100 554 RCS Paris
                 default: false
@@ -4061,6 +4061,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   validatable: false
+                  country_code: FR
                   customer_id:
                   cart_id:
                   order_id:
@@ -4085,7 +4086,7 @@ paths:
                   is_default_shipping: false
                   state_name:
                   owner:
-                    id: bent_VqXmZF31wY
+                    id: bent_EfhxLZ9ck8
                     type: business_entity
                     name:
                   metadata: {}
@@ -4166,7 +4167,7 @@ paths:
           content:
             application/json:
               example:
-                id: bent_EfhxLZ9ck8
+                id: bent_gbHJdmfrXB
                 name: Northwind Trading GmbH
                 registration_number: HRB 123456
                 default: false
@@ -4201,7 +4202,7 @@ paths:
                   is_default_shipping: false
                   state_name: New York
                   owner:
-                    id: bent_EfhxLZ9ck8
+                    id: bent_gbHJdmfrXB
                     type: business_entity
                     name:
                   metadata: {}
@@ -4271,7 +4272,7 @@ paths:
           content:
             application/json:
               example:
-                id: bent_EfhxLZ9ck8
+                id: bent_gbHJdmfrXB
                 name: Northwind Trading GmbH
                 registration_number: HRB 123456
                 default: true
@@ -4295,6 +4296,21 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   validatable: false
+                  country_code: DE
+                  customer_id:
+                  cart_id:
+                  order_id:
+                - id: txi_gbHJdmfrXB
+                  kind: eu_vat
+                  value: PL5252344078
+                  validation_status:
+                  validation_evidence:
+                  source:
+                  validated_at:
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
+                  validatable: false
+                  country_code: PL
                   customer_id:
                   cart_id:
                   order_id:
@@ -4319,7 +4335,7 @@ paths:
                   is_default_shipping: false
                   state_name: New York
                   owner:
-                    id: bent_EfhxLZ9ck8
+                    id: bent_gbHJdmfrXB
                     type: business_entity
                     name:
                   metadata: {}
@@ -11261,7 +11277,7 @@ paths:
                   first_name:
                   last_name:
                   full_name: ''
-                  address1: 25 Lovely Street
+                  address1: 43 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -11473,7 +11489,7 @@ paths:
                 first_name:
                 last_name:
                 full_name: ''
-                address1: 27 Lovely Street
+                address1: 45 Lovely Street
                 address2: Northwest
                 postal_code: '10118'
                 city: New York
@@ -12451,6 +12467,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   validatable: false
+                  country_code: DE
                   customer_id:
                   cart_id:
                   order_id:
@@ -12528,6 +12545,7 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 validatable: false
+                country_code:
                 customer_id:
                 cart_id:
                 order_id:
@@ -15109,7 +15127,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 29 Lovely Street
+                  address1: 54 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -15318,7 +15336,7 @@ paths:
                 first_name: John
                 last_name: Doe
                 full_name: John Doe
-                address1: 31 Lovely Street
+                address1: 56 Lovely Street
                 address2: Northwest
                 postal_code: '10118'
                 city: Manhattan
@@ -15603,7 +15621,7 @@ paths:
           type: string
       responses:
         '200':
-          description: credit card found
+          description: credit card with its payment method
           content:
             application/json:
               example:
@@ -15890,7 +15908,7 @@ paths:
           type: string
       responses:
         '200':
-          description: payment source found
+          description: payment source with its payment method
           content:
             application/json:
               example:
@@ -16475,6 +16493,7 @@ paths:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   validatable: false
+                  country_code: DE
                   customer_id: cust_UkLWZg9DAJ
                   cart_id:
                   order_id:
@@ -16570,6 +16589,7 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 validatable: false
+                country_code: DE
                 customer_id: cust_UkLWZg9DAJ
                 cart_id:
                 order_id:
@@ -16653,6 +16673,7 @@ paths:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 validatable: true
+                country_code:
                 customer_id: cust_UkLWZg9DAJ
                 cart_id:
                 order_id:
@@ -18709,7 +18730,7 @@ paths:
                 data:
                 - id: dm_UkLWZg9DAJ
                   name: UPS Ground
-                  code: UPS_GROUND_12
+                  code: UPS_GROUND_17
                   estimated_transit_business_days_min:
                   estimated_transit_business_days_max:
                   digital: false
@@ -18913,7 +18934,7 @@ paths:
               example:
                 id: dm_UkLWZg9DAJ
                 name: UPS Express
-                code: UPS_GROUND_13
+                code: UPS_GROUND_18
                 estimated_transit_business_days_min: 1
                 estimated_transit_business_days_max: 2
                 digital: false
@@ -26394,12 +26415,13 @@ paths:
                   external_references: {}
                   source: uploaded
                   metadata: {}
+                  issuer_tax_identifiers:
                   sent_at:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   order_id: or_UkLWZg9DAJ
                   seller_payout_id:
-                  issuer_id: bent_gbHJdmfrXB
+                  issuer_id: bent_UkLWZg9DAJ
                   order_number: R1001
                   uploaded_by_id:
                   uploaded_by_type:
@@ -26495,12 +26517,13 @@ paths:
                 external_references: {}
                 source: uploaded
                 metadata: {}
+                issuer_tax_identifiers:
                 sent_at:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 order_id: or_UkLWZg9DAJ
                 seller_payout_id:
-                issuer_id: bent_gbHJdmfrXB
+                issuer_id: bent_UkLWZg9DAJ
                 order_number: R1001
                 uploaded_by_id:
                 uploaded_by_type:
@@ -26584,12 +26607,13 @@ paths:
                 source: uploaded
                 metadata:
                   ksef_status: accepted
+                issuer_tax_identifiers:
                 sent_at:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 order_id: or_UkLWZg9DAJ
                 seller_payout_id:
-                issuer_id: bent_gbHJdmfrXB
+                issuer_id: bent_UkLWZg9DAJ
                 order_number: R1001
                 uploaded_by_id:
                 uploaded_by_type:
@@ -26794,12 +26818,13 @@ paths:
                 external_references: {}
                 source: uploaded
                 metadata: {}
+                issuer_tax_identifiers:
                 sent_at:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 order_id: or_UkLWZg9DAJ
                 seller_payout_id:
-                issuer_id: bent_gbHJdmfrXB
+                issuer_id: bent_UkLWZg9DAJ
                 order_number: R1001
                 uploaded_by_id:
                 uploaded_by_type:
@@ -27095,7 +27120,7 @@ paths:
                   tax_total: '18.70'
                   original_invoice_id:
                   issuer_type: business_entity
-                  issuer_name: Acme Trading 19 GmbH
+                  issuer_name: Acme Trading 20 GmbH
                   file_filename: INV-2026-0003.pdf
                   file_byte_size: 24
                   file_content_type: application/pdf
@@ -27103,12 +27128,13 @@ paths:
                   external_references: {}
                   source: uploaded
                   metadata: {}
+                  issuer_tax_identifiers:
                   sent_at:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   order_id: or_UkLWZg9DAJ
                   seller_payout_id:
-                  issuer_id: bent_gbHJdmfrXB
+                  issuer_id: bent_UkLWZg9DAJ
                   order_number: R1001
                   uploaded_by_id:
                   uploaded_by_type:
@@ -27205,7 +27231,7 @@ paths:
                 tax_total: '0.00'
                 original_invoice_id:
                 issuer_type: business_entity
-                issuer_name: Acme Trading 21 GmbH
+                issuer_name: Acme Trading 22 GmbH
                 file_filename: FV-2026-11-42.pdf
                 file_byte_size: 15
                 file_content_type: application/pdf
@@ -27213,12 +27239,13 @@ paths:
                 external_references: {}
                 source: uploaded
                 metadata: {}
+                issuer_tax_identifiers:
                 sent_at:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 order_id: or_UkLWZg9DAJ
                 seller_payout_id:
-                issuer_id: bent_gbHJdmfrXB
+                issuer_id: bent_UkLWZg9DAJ
                 order_number: R1001
                 uploaded_by_id: adm_UkLWZg9DAJ
                 uploaded_by_type: admin_user
@@ -27325,20 +27352,21 @@ paths:
                 tax_total: '0.00'
                 original_invoice_id:
                 issuer_type: business_entity
-                issuer_name: Acme Trading 24 GmbH
+                issuer_name: Acme Trading 25 GmbH
                 file_filename: INV-2026-0001.pdf
-                file_byte_size: 19561
+                file_byte_size: 21166
                 file_content_type: application/pdf
                 download_url: "/api/v3/admin/invoices/invc_UkLWZg9DAJ/download"
                 external_references: {}
                 source: generated
                 metadata: {}
+                issuer_tax_identifiers: []
                 sent_at:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 order_id: or_UkLWZg9DAJ
                 seller_payout_id:
-                issuer_id: bent_gbHJdmfrXB
+                issuer_id: bent_UkLWZg9DAJ
                 order_number: R1001
                 uploaded_by_id: adm_UkLWZg9DAJ
                 uploaded_by_type: admin_user
@@ -27504,7 +27532,7 @@ paths:
                 data:
                 - id: invc_UkLWZg9DAJ
                   kind: invoice
-                  number: INV-2026-0005
+                  number: INV-2026-0006
                   currency: USD
                   issued_on: '2026-01-15'
                   supplied_on:
@@ -27513,7 +27541,7 @@ paths:
                   tax_total: '18.70'
                   original_invoice_id:
                   issuer_type: business_entity
-                  issuer_name: Acme Trading 26 GmbH
+                  issuer_name: Acme Trading 27 GmbH
                   file_filename: INV-2026-0006.pdf
                   file_byte_size: 24
                   file_content_type: application/pdf
@@ -27521,12 +27549,13 @@ paths:
                   external_references: {}
                   source: uploaded
                   metadata: {}
+                  issuer_tax_identifiers:
                   sent_at:
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   order_id:
                   seller_payout_id: vpo_UkLWZg9DAJ
-                  issuer_id: bent_gbHJdmfrXB
+                  issuer_id: bent_UkLWZg9DAJ
                   order_number:
                   uploaded_by_id:
                   uploaded_by_type:
@@ -27619,7 +27648,7 @@ paths:
                 tax_total:
                 original_invoice_id:
                 issuer_type: business_entity
-                issuer_name: Acme Trading 27 GmbH
+                issuer_name: Acme Trading 28 GmbH
                 file_filename: com.pdf
                 file_byte_size: 15
                 file_content_type: application/pdf
@@ -27627,12 +27656,13 @@ paths:
                 external_references: {}
                 source: uploaded
                 metadata: {}
+                issuer_tax_identifiers:
                 sent_at:
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 order_id:
                 seller_payout_id: vpo_UkLWZg9DAJ
-                issuer_id: bent_gbHJdmfrXB
+                issuer_id: bent_UkLWZg9DAJ
                 order_number:
                 uploaded_by_id: adm_UkLWZg9DAJ
                 uploaded_by_type: admin_user
@@ -29134,7 +29164,7 @@ paths:
               example:
                 data:
                 - kind: media
-                  name: Product 603397
+                  name: Product 663397
                   owner_type: product
                   owner_id: prod_UkLWZg9DAJ
                   field: attachment
@@ -30856,7 +30886,7 @@ paths:
               example:
                 data:
                 - id: opt_UkLWZg9DAJ
-                  name: foo-size-16
+                  name: foo-size-18
                   label: Size
                   position: 1
                   kind: dropdown
@@ -31056,7 +31086,7 @@ paths:
             application/json:
               example:
                 id: opt_UkLWZg9DAJ
-                name: foo-size-20
+                name: foo-size-22
                 label: Size
                 position: 1
                 kind: dropdown
@@ -31132,7 +31162,7 @@ paths:
             application/json:
               example:
                 id: opt_UkLWZg9DAJ
-                name: foo-size-22
+                name: foo-size-24
                 label: Updated Label
                 position: 1
                 kind: dropdown
@@ -35428,8 +35458,8 @@ paths:
                   preorder_ships_at:
                   quantity: 2
                   currency: USD
-                  name: Product 1119180
-                  slug: product-1119180
+                  name: Product 1179180
+                  slug: product-1179180
                   options_text: 'Size: S'
                   gift_card: false
                   price: '10.00'
@@ -35445,11 +35475,11 @@ paths:
                   option_values:
                   - id: optval_UkLWZg9DAJ
                     option_type_id: opt_UkLWZg9DAJ
-                    name: size-15
+                    name: size-17
                     label: S
                     position: 1
                     color_code:
-                    option_type_name: foo-size-25
+                    option_type_name: foo-size-27
                     option_type_label: Size
                     image_url:
                     metadata: {}
@@ -35555,8 +35585,8 @@ paths:
                 preorder_ships_at:
                 quantity: 3
                 currency: USD
-                name: Product 11399
-                slug: product-11399
+                name: Product 11999
+                slug: product-11999
                 options_text: 'Size: S'
                 gift_card: false
                 price: '19.99'
@@ -35572,11 +35602,11 @@ paths:
                 option_values:
                 - id: optval_gbHJdmfrXB
                   option_type_id: opt_gbHJdmfrXB
-                  name: size-17
+                  name: size-19
                   label: S
                   position: 1
                   color_code:
-                  option_type_name: foo-size-27
+                  option_type_name: foo-size-29
                   option_type_label: Size
                   image_url:
                   metadata: {}
@@ -35686,8 +35716,8 @@ paths:
                 preorder_ships_at:
                 quantity: 2
                 currency: USD
-                name: Product 1142714
-                slug: product-1142714
+                name: Product 1202714
+                slug: product-1202714
                 options_text: 'Size: S'
                 gift_card: false
                 price: '10.00'
@@ -35703,11 +35733,11 @@ paths:
                 option_values:
                 - id: optval_UkLWZg9DAJ
                   option_type_id: opt_UkLWZg9DAJ
-                  name: size-18
+                  name: size-20
                   label: S
                   position: 1
                   color_code:
-                  option_type_name: foo-size-28
+                  option_type_name: foo-size-30
                   option_type_label: Size
                   image_url:
                   metadata: {}
@@ -35798,8 +35828,8 @@ paths:
                 preorder_ships_at:
                 quantity: 5
                 currency: USD
-                name: Product 1159758
-                slug: product-1159758
+                name: Product 1219758
+                slug: product-1219758
                 options_text: 'Size: S'
                 gift_card: false
                 price: '19.99'
@@ -35815,11 +35845,11 @@ paths:
                 option_values:
                 - id: optval_UkLWZg9DAJ
                   option_type_id: opt_UkLWZg9DAJ
-                  name: size-19
+                  name: size-21
                   label: S
                   position: 1
                   color_code:
-                  option_type_name: foo-size-29
+                  option_type_name: foo-size-31
                   option_type_label: Size
                   image_url:
                   metadata: {}
@@ -36038,7 +36068,7 @@ paths:
                       id: variant_UkLWZg9DAJ
                       product_id: prod_UkLWZg9DAJ
                       gift_card: false
-                      sku: SKU-144
+                      sku: SKU-151
                       barcode:
                       options_text: ''
                       track_inventory: true
@@ -36093,7 +36123,7 @@ paths:
                       available_stock: 0
                       reserved_quantity: 0
                       total_on_hand: 0
-                      product_name: Product 1217583
+                      product_name: Product 1307583
                       delivery_profile_id: fp_UkLWZg9DAJ
                 meta:
                   page: 1
@@ -38819,7 +38849,7 @@ paths:
               example:
                 error:
                   code: processing_error
-                  message: Only 1 of Product 2352493 can be returned
+                  message: Only 1 of Product 2442493 can be returned
               schema:
                 "$ref": "#/components/schemas/ErrorResponse"
       requestBody:
@@ -40263,7 +40293,7 @@ paths:
               example:
                 data:
                 - id: pm_UkLWZg9DAJ
-                  name: Check 3
+                  name: Check 10
                   description:
                   type: check
                   session_required: false
@@ -40577,7 +40607,7 @@ paths:
             application/json:
               example:
                 id: pm_UkLWZg9DAJ
-                name: Check 7
+                name: Check 14
                 description:
                 type: check
                 session_required: false
@@ -42452,12 +42482,12 @@ paths:
               example:
                 data:
                 - id: prod_UkLWZg9DAJ
-                  name: Product 1463365
+                  name: Product 1553365
                   thumbnail_url:
                   price_list_variants:
                   - id: variant_UkLWZg9DAJ
                     label:
-                    sku: SKU-167
+                    sku: SKU-177
                     currency: USD
                     source: base
                     break_count: 1
@@ -45553,8 +45583,8 @@ paths:
               example:
                 data:
                 - id: prod_UkLWZg9DAJ
-                  name: Product 1706550
-                  slug: product-1706550
+                  name: Product 1766550
+                  slug: product-1766550
                   gift_card: false
                   meta_title:
                   meta_description:
@@ -45846,8 +45876,8 @@ paths:
             application/json:
               example:
                 id: prod_UkLWZg9DAJ
-                name: Product 1742061
-                slug: product-1742061
+                name: Product 1802061
+                slug: product-1802061
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -45964,7 +45994,7 @@ paths:
               example:
                 id: prod_UkLWZg9DAJ
                 name: Updated Name
-                slug: product-1765339
+                slug: product-1825339
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -46166,8 +46196,8 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: COPY OF Product 1802357
-                slug: copy-of-product-1802357
+                name: COPY OF Product 1862357
+                slug: copy-of-product-1862357
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -46898,8 +46928,8 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 1958682
-                slug: product-1958682
+                name: Product 2018682
+                slug: product-2018682
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -47032,8 +47062,8 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 1984387
-                slug: product-1984387
+                name: Product 2044387
+                slug: product-2044387
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -47157,8 +47187,8 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 2004119
-                slug: product-2004119
+                name: Product 2064119
+                slug: product-2064119
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -47290,8 +47320,8 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 2044768
-                slug: product-2044768
+                name: Product 2104768
+                slug: product-2104768
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -47415,8 +47445,8 @@ paths:
             application/json:
               example:
                 id: prod_gbHJdmfrXB
-                name: Product 2082527
-                slug: product-2082527
+                name: Product 2142527
+                slug: product-2142527
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -50191,15 +50221,15 @@ paths:
                   purchase_order_id: po_UkLWZg9DAJ
                   variant_id: variant_gbHJdmfrXB
                   product_id: prod_UkLWZg9DAJ
-                  variant_name: Product 2199018
-                  variant_sku: SKU-256
+                  variant_name: Product 2289018
+                  variant_sku: SKU-266
                   options_text: 'Size: S'
                   thumbnail_url:
                 supplier:
                   id: sup_UkLWZg9DAJ
                   name: Acme Wholesale
                   contact_name: Dana Okafor
-                  email: supplier7@example.com
+                  email: supplier8@example.com
                   phone: 555-0100
                   notes:
                   address1:
@@ -61538,8 +61568,8 @@ paths:
                   reserved_count: 0
                   incoming_count: 0
                   purchasable_count: 0
-                  variant_name: Product 2485410
-                  variant_sku: SKU-295
+                  variant_name: Product 2575410
+                  variant_sku: SKU-305
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   stock_location_name: Jong Schamberger
@@ -61558,8 +61588,8 @@ paths:
                   reserved_count: 0
                   incoming_count: 0
                   purchasable_count: 0
-                  variant_name: Product 2485410
-                  variant_sku: SKU-296
+                  variant_name: Product 2575410
+                  variant_sku: SKU-306
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   stock_location_name: Jong Schamberger
@@ -61578,8 +61608,8 @@ paths:
                   reserved_count: 2
                   incoming_count: 20
                   purchasable_count: 35
-                  variant_name: Product 2485410
-                  variant_sku: SKU-296
+                  variant_name: Product 2575410
+                  variant_sku: SKU-306
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   stock_location_name: Pilar Stokes
@@ -61772,8 +61802,8 @@ paths:
                 reserved_count: 0
                 incoming_count: 0
                 purchasable_count: 25
-                variant_name: Product 2519378
-                variant_sku: SKU-302
+                variant_name: Product 2609378
+                variant_sku: SKU-312
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 stock_location_name: Gilbert Marquardt
@@ -62691,8 +62721,8 @@ paths:
                   stock_location_id: sloc_UkLWZg9DAJ
                   stock_location_name: Mona Hegmann
                   variant_id: variant_gbHJdmfrXB
-                  variant_name: Product 2528513
-                  variant_sku: SKU-303
+                  variant_name: Product 2618513
+                  variant_sku: SKU-313
                   order_id:
                   fulfillment_id:
                   return_id:
@@ -62808,8 +62838,8 @@ paths:
                 stock_location_id: sloc_UkLWZg9DAJ
                 stock_location_name: Chrystal Sauer
                 variant_id: variant_gbHJdmfrXB
-                variant_name: Product 2542954
-                variant_sku: SKU-307
+                variant_name: Product 2632954
+                variant_sku: SKU-317
                 order_id:
                 fulfillment_id:
                 return_id:
@@ -63369,8 +63399,8 @@ paths:
                   stock_transfer_id: st_UkLWZg9DAJ
                   variant_id: variant_gbHJdmfrXB
                   product_id: prod_UkLWZg9DAJ
-                  variant_name: Product 2612176
-                  variant_sku: SKU-320
+                  variant_name: Product 2702176
+                  variant_sku: SKU-330
                   options_text: 'Size: S'
                   thumbnail_url:
                 source_location:
@@ -65068,7 +65098,7 @@ paths:
                 - id: sup_UkLWZg9DAJ
                   name: Acme Wholesale
                   contact_name: Dana Okafor
-                  email: supplier17@example.com
+                  email: supplier18@example.com
                   phone: 555-0100
                   notes:
                   address1: 1 Warehouse Way
@@ -65268,7 +65298,7 @@ paths:
                 id: sup_UkLWZg9DAJ
                 name: Acme Wholesale
                 contact_name: Dana Okafor
-                email: supplier21@example.com
+                email: supplier22@example.com
                 phone: 555-0100
                 notes:
                 address1: 1 Warehouse Way
@@ -65347,7 +65377,7 @@ paths:
                 id: sup_UkLWZg9DAJ
                 name: Acme Wholesale
                 contact_name: Sam Reyes
-                email: supplier23@example.com
+                email: supplier24@example.com
                 phone: 555-0100
                 notes:
                 address1: 1 Warehouse Way
@@ -65750,7 +65780,7 @@ paths:
                 - id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
                   gift_card: false
-                  sku: SKU-350
+                  sku: SKU-357
                   barcode:
                   options_text: ''
                   track_inventory: true
@@ -65805,12 +65835,12 @@ paths:
                   available_stock: 0
                   reserved_quantity: 0
                   total_on_hand: 0
-                  product_name: Product 2776804
+                  product_name: Product 2836804
                   delivery_profile_id: fp_UkLWZg9DAJ
                 - id: variant_gbHJdmfrXB
                   product_id: prod_UkLWZg9DAJ
                   gift_card: false
-                  sku: SKU-351
+                  sku: SKU-358
                   barcode:
                   options_text: 'Size: S'
                   track_inventory: true
@@ -65846,11 +65876,11 @@ paths:
                   option_values:
                   - id: optval_UkLWZg9DAJ
                     option_type_id: opt_UkLWZg9DAJ
-                    name: size-72
+                    name: size-74
                     label: S
                     position: 1
                     color_code:
-                    option_type_name: foo-size-82
+                    option_type_name: foo-size-84
                     option_type_label: Size
                     image_url:
                     metadata: {}
@@ -65877,7 +65907,7 @@ paths:
                   available_stock: 0
                   reserved_quantity: 0
                   total_on_hand: 0
-                  product_name: Product 2746804
+                  product_name: Product 2836804
                   delivery_profile_id: fp_UkLWZg9DAJ
                 meta:
                   page: 1
@@ -66038,7 +66068,7 @@ paths:
                 available_stock: 0
                 reserved_quantity: 0
                 total_on_hand: 0
-                product_name: Product 2751771
+                product_name: Product 2841771
                 delivery_profile_id: fp_UkLWZg9DAJ
               schema:
                 "$ref": "#/components/schemas/Variant"
@@ -66052,7 +66082,7 @@ paths:
                   message: SKU has already been taken
                   details:
                     sku:
-                    - value: SKU-352
+                    - value: SKU-362
                       code: taken
                       message: has already been taken
                       specific: false
@@ -66143,7 +66173,7 @@ paths:
                 id: variant_gbHJdmfrXB
                 product_id: prod_UkLWZg9DAJ
                 gift_card: false
-                sku: SKU-357
+                sku: SKU-364
                 barcode:
                 options_text: 'Size: S'
                 track_inventory: true
@@ -66179,11 +66209,11 @@ paths:
                 option_values:
                 - id: optval_UkLWZg9DAJ
                   option_type_id: opt_UkLWZg9DAJ
-                  name: size-75
+                  name: size-77
                   label: S
                   position: 1
                   color_code:
-                  option_type_name: foo-size-85
+                  option_type_name: foo-size-87
                   option_type_label: Size
                   image_url:
                   metadata: {}
@@ -66210,7 +66240,7 @@ paths:
                 available_stock: 0
                 reserved_quantity: 0
                 total_on_hand: 0
-                product_name: Product 2774025
+                product_name: Product 2864025
                 delivery_profile_id: fp_UkLWZg9DAJ
               schema:
                 "$ref": "#/components/schemas/Variant"
@@ -66324,11 +66354,11 @@ paths:
                 option_values:
                 - id: optval_UkLWZg9DAJ
                   option_type_id: opt_UkLWZg9DAJ
-                  name: size-77
+                  name: size-79
                   label: S
                   position: 1
                   color_code:
-                  option_type_name: foo-size-87
+                  option_type_name: foo-size-89
                   option_type_label: Size
                   image_url:
                   metadata: {}
@@ -66355,7 +66385,7 @@ paths:
                 available_stock: 0
                 reserved_quantity: 0
                 total_on_hand: 0
-                product_name: Product 2795672
+                product_name: Product 2885672
                 delivery_profile_id: fp_UkLWZg9DAJ
               schema:
                 "$ref": "#/components/schemas/Variant"
@@ -66653,7 +66683,7 @@ paths:
                 - id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
                   gift_card: false
-                  sku: SKU-364
+                  sku: SKU-371
                   barcode:
                   options_text: ''
                   track_inventory: true
@@ -66708,12 +66738,12 @@ paths:
                   available_stock: 0
                   reserved_quantity: 0
                   total_on_hand: 0
-                  product_name: Product 2843647
+                  product_name: Product 2903647
                   delivery_profile_id: fp_UkLWZg9DAJ
                 - id: variant_gbHJdmfrXB
                   product_id: prod_UkLWZg9DAJ
                   gift_card: false
-                  sku: SKU-365
+                  sku: SKU-372
                   barcode:
                   options_text: 'Size: S'
                   track_inventory: true
@@ -66749,11 +66779,11 @@ paths:
                   option_values:
                   - id: optval_UkLWZg9DAJ
                     option_type_id: opt_UkLWZg9DAJ
-                    name: size-79
+                    name: size-81
                     label: S
                     position: 1
                     color_code:
-                    option_type_name: foo-size-89
+                    option_type_name: foo-size-91
                     option_type_label: Size
                     image_url:
                     metadata: {}
@@ -66780,7 +66810,7 @@ paths:
                   available_stock: 0
                   reserved_quantity: 0
                   total_on_hand: 0
-                  product_name: Product 2813647
+                  product_name: Product 2903647
                   delivery_profile_id: fp_UkLWZg9DAJ
                 meta:
                   page: 1
@@ -69749,12 +69779,12 @@ paths:
                   replaced_by:
                 meta:
                   page: 1
-                  limit: 295
-                  count: 295
+                  limit: 296
+                  count: 296
                   pages: 1
                   from: 1
-                  to: 295
-                  in: 295
+                  to: 296
+                  in: 296
                   previous:
                   next:
               schema:
@@ -77889,6 +77919,11 @@ components:
         metadata:
           type: object
           nullable: true
+        issuer_tax_identifiers:
+          type: array
+          items:
+            type: object
+          nullable: true
         sent_at:
           type: string
           nullable: true
@@ -77948,6 +77983,7 @@ components:
       - external_references
       - source
       - metadata
+      - issuer_tax_identifiers
       - sent_at
       - created_at
       - updated_at
@@ -90268,6 +90304,250 @@ components:
           type: string
         validatable:
           type: boolean
+        country_code:
+          type: string
+          nullable: true
+          enum:
+          - AD
+          - AE
+          - AF
+          - AG
+          - AI
+          - AL
+          - AM
+          - AO
+          - AR
+          - AS
+          - AT
+          - AU
+          - AW
+          - AZ
+          - BA
+          - BB
+          - BD
+          - BE
+          - BF
+          - BG
+          - BH
+          - BI
+          - BJ
+          - BL
+          - BM
+          - BN
+          - BO
+          - BQ
+          - BR
+          - BS
+          - BT
+          - BW
+          - BY
+          - BZ
+          - CA
+          - CC
+          - CD
+          - CF
+          - CG
+          - CH
+          - CI
+          - CK
+          - CL
+          - CM
+          - CN
+          - CO
+          - CR
+          - CU
+          - CV
+          - CW
+          - CX
+          - CY
+          - CZ
+          - DE
+          - DJ
+          - DK
+          - DM
+          - DO
+          - DZ
+          - EC
+          - EE
+          - EG
+          - ER
+          - ES
+          - ET
+          - FI
+          - FJ
+          - FK
+          - FM
+          - FO
+          - FR
+          - GA
+          - GB
+          - GD
+          - GE
+          - GF
+          - GG
+          - GH
+          - GI
+          - GL
+          - GM
+          - GN
+          - GP
+          - GQ
+          - GR
+          - GT
+          - GU
+          - GW
+          - GY
+          - HK
+          - HN
+          - HR
+          - HT
+          - HU
+          - ID
+          - IE
+          - IL
+          - IM
+          - IN
+          - IQ
+          - IR
+          - IS
+          - IT
+          - JE
+          - JM
+          - JO
+          - JP
+          - KE
+          - KG
+          - KH
+          - KI
+          - KM
+          - KN
+          - KP
+          - KR
+          - KW
+          - KY
+          - KZ
+          - LA
+          - LB
+          - LC
+          - LI
+          - LK
+          - LR
+          - LS
+          - LT
+          - LU
+          - LV
+          - LY
+          - MA
+          - MC
+          - MD
+          - ME
+          - MF
+          - MG
+          - MH
+          - MK
+          - ML
+          - MM
+          - MN
+          - MO
+          - MP
+          - MQ
+          - MR
+          - MS
+          - MT
+          - MU
+          - MV
+          - MW
+          - MX
+          - MY
+          - MZ
+          - NA
+          - NC
+          - NE
+          - NF
+          - NG
+          - NI
+          - NL
+          - 'NO'
+          - NP
+          - NR
+          - NU
+          - NZ
+          - OM
+          - PA
+          - PE
+          - PF
+          - PG
+          - PH
+          - PK
+          - PL
+          - PM
+          - PN
+          - PR
+          - PS
+          - PT
+          - PW
+          - PY
+          - QA
+          - RE
+          - RO
+          - RS
+          - RU
+          - RW
+          - SA
+          - SB
+          - SC
+          - SD
+          - SE
+          - SG
+          - SH
+          - SI
+          - SJ
+          - SK
+          - SL
+          - SM
+          - SN
+          - SO
+          - SR
+          - SS
+          - ST
+          - SV
+          - SX
+          - SY
+          - SZ
+          - TC
+          - TD
+          - TG
+          - TH
+          - TJ
+          - TK
+          - TL
+          - TM
+          - TN
+          - TO
+          - TR
+          - TT
+          - TV
+          - TW
+          - TZ
+          - UA
+          - UG
+          - US
+          - UY
+          - UZ
+          - VA
+          - VC
+          - VE
+          - VG
+          - VI
+          - VN
+          - VU
+          - WF
+          - WS
+          - YE
+          - YT
+          - ZA
+          - ZM
+          - ZW
         customer_id:
           type: string
           nullable: true
@@ -90288,6 +90568,7 @@ components:
       - created_at
       - updated_at
       - validatable
+      - country_code
       - customer_id
       - cart_id
       - order_id
@@ -93858,7 +94139,9 @@ components:
           items:
             "$ref": "#/components/schemas/BusinessEntityTaxIdentifierParams"
           description: The entity's tax registrations. The list replaces the stored
-            one.
+            one. It holds one number per kind, except that a company registered for
+            VAT in several EU countries sends one `eu_vat` number per country. An
+            invoice prints the number of the country its goods ship from.
         metadata:
           type: object
           additionalProperties: true
@@ -93872,6 +94155,8 @@ components:
           example: eu_vat
         value:
           type: string
+          description: The number as issued, with its country prefix for an EU VAT
+            number.
           example: DE811907980
       required:
       - kind
@@ -93939,7 +94224,9 @@ components:
           items:
             "$ref": "#/components/schemas/BusinessEntityTaxIdentifierParams"
           description: The entity's tax registrations. The list replaces the stored
-            one.
+            one. It holds one number per kind, except that a company registered for
+            VAT in several EU countries sends one `eu_vat` number per country. An
+            invoice prints the number of the country its goods ship from.
         metadata:
           type: object
           additionalProperties: true

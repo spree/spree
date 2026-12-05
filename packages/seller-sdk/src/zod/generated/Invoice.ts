@@ -20,6 +20,7 @@ export const InvoiceSchema = z.object({
   download_url: z.string().nullable(),
   source: z.string(),
   metadata: z.record(z.string(), z.unknown()).nullable(),
+  issuer_tax_identifiers: z.array(z.object({ kind: z.string(), value: z.string() })).nullable(),
   sent_at: z.string().nullable(),
   created_at: z.string(),
   updated_at: z.string(),
