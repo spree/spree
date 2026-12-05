@@ -73,6 +73,7 @@ export function ReasonField({
       <CreatableReasonField
         kind={kind}
         reasons={reasons}
+        takenNames={(data?.data ?? []).map((reason) => reason.name)}
         value={value}
         onChange={onChange}
         label={label}
@@ -115,33 +116,44 @@ export function ReasonField({
 function CreatableReasonField({
   kind,
   reasons,
+  takenNames,
   value,
   onChange,
   label,
 }: {
   kind: ReasonKind
   reasons: ReasonOption[]
+  /** Every reason's name, inactive ones too: the store refuses a second reason by the same name. */
+  takenNames: string[]
   value: string
   onChange: (value: string) => void
   label?: string
 }) {
   const { t } = useTranslation()
   const [typed, setTyped] = useState('')
+  // Shown until the refreshed list brings the new reason in.
+  const [created, setCreated] = useState<ReasonOption | null>(null)
   const createReason = useCreateReason(kind)
 
   const name = typed.trim()
-  const known = reasons.some((reason) => reason.name.toLowerCase() === name.toLowerCase())
+  const known = takenNames.some((taken) => taken.toLowerCase() === name.toLowerCase())
   const items: ReasonOption[] =
     name && !known ? [...reasons, { id: '', name, isNew: true }] : reasons
-  const selected = reasons.find((reason) => reason.id === value) ?? null
+  const selected =
+    reasons.find((reason) => reason.id === value) ?? (created?.id === value ? created : null)
 
   async function choose(option: ReasonOption | null) {
     if (!option?.isNew) {
       onChange(option?.id ?? '')
       return
     }
-    const created = await createReason.mutateAsync({ name: option.name, active: true })
-    onChange(created.id)
+    try {
+      const reason = await createReason.mutateAsync({ name: option.name, active: true })
+      setCreated({ id: reason.id, name: reason.name })
+      onChange(reason.id)
+    } catch {
+      // The mutation already told staff why the reason was not added.
+    }
   }
 
   return (

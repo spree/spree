@@ -75,3 +75,14 @@ export function cardBrandLabel(brand: string | null | undefined): string | null 
   if (!brand?.trim()) return null
   return CARD_BRANDS[paymentKey(brand)] ?? brand.trim()
 }
+
+const WALLETS: Record<string, string> = {
+  applepay: 'Apple Pay',
+  googlepay: 'Google Pay',
+  samsungpay: 'Samsung Pay',
+}
+
+/** A wallet's name as its owner writes it; an unknown one reads as words. */
+export function walletLabel(wallet: string): string {
+  return WALLETS[paymentKey(wallet)] ?? wallet.replaceAll('_', ' ')
+}

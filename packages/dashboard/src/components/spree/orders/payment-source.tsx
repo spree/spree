@@ -61,7 +61,7 @@ export function PaymentSourceIcon({
     <PaymentIcon
       name={namedSource(payment)?.type}
       // No source at all is an offline method: a check, cash, a bank transfer.
-      fallback={payment.source ? <CreditCardIcon /> : <BanknoteIcon />}
+      fallback={payment.source_type ? <CreditCardIcon /> : <BanknoteIcon />}
       className={className}
     />
   )

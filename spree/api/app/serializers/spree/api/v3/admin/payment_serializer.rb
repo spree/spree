@@ -35,6 +35,13 @@ module Spree
           money_attributes :captured_amount
           typelize captured_amount: [:string, nullable: false]
 
+          typelize refundable_amount: [:string, comment: 'What can still be refunded: the amount less offsets and ' \
+                                                         'every refund that has not failed. Zero unless the payment is completed.']
+          attribute :refundable_amount do |payment|
+            left = payment.completed? ? [payment.credit_allowed, 0].max : 0
+            Spree::Money::Rounding.format(left, payment.currency)
+          end
+
           prefixed_id_attributes :order
 
           # Override inherited associations to use admin serializers

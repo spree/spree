@@ -22,6 +22,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  walletLabel,
 } from '@spree/dashboard-ui'
 import {
   CircleAlertIcon,
@@ -92,17 +93,6 @@ export function riskyCardChecks(
  * of `{ message }` under this key of the payment's metadata.
  */
 const GATEWAY_REFUSALS_KEY = 'gateway_processing_errors'
-
-const WALLETS: Record<string, string> = {
-  apple_pay: 'Apple Pay',
-  google_pay: 'Google Pay',
-  samsung_pay: 'Samsung Pay',
-}
-
-/** A wallet's name as its owner writes it; an unknown one reads as words. */
-function walletLabel(wallet: string) {
-  return WALLETS[wallet] ?? wallet.replaceAll('_', ' ')
-}
 
 /** Why the gateway refused the payment, oldest first. */
 export function gatewayRefusals(payment: Pick<Payment, 'metadata'>): string[] {
@@ -314,7 +304,7 @@ export function PaymentSheet({
                 </dd>
               </>
             )}
-            {card && (
+            {payment.source_type === 'credit_card' && (
               <>
                 <CheckRow
                   label={t('admin.orders.detail.payment_details.address_check')}

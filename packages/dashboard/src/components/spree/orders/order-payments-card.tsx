@@ -1,5 +1,5 @@
 import type { Order, Payment } from '@spree/admin-sdk'
-import { compareMoney, isPositiveMoney, subtractMoney, sumMoney } from '@spree/core'
+import { compareMoney, isPositiveMoney } from '@spree/core'
 import { adminClient, currencyParts, Money, toastMutationError } from '@spree/dashboard-core'
 import {
   Badge,
@@ -115,17 +115,10 @@ export function PaymentsCard({ order }: { order: Order }) {
   const canCapture = (payment: Payment) => !grouped && payment.can_capture
   const canVoid = (payment: Payment) => !grouped && payment.can_void
 
-  // What is left to give back on a completed payment: its amount less every
-  // refund that has not failed. On a split checkout this order may take back
-  // only its own share. The server checks again when the refund is sent.
+  // What is left to give back, as the server reckons it. On a split checkout
+  // this order may take back only its own share.
   function refundable(payment: Payment): string | null {
-    if (payment.status !== 'completed') return null
-    const refunded = sumMoney(
-      (payment.refunds ?? [])
-        .filter((refund) => refund.status !== 'failed')
-        .map((refund) => refund.amount),
-    )
-    let left = subtractMoney(payment.amount, refunded)
+    let left = payment.refundable_amount
     if (grouped) {
       const share = splits.find((split) => split.payment_id === payment.id)?.refundable_amount
       if (!share) return null
@@ -135,6 +128,8 @@ export function PaymentsCard({ order }: { order: Order }) {
   }
   const [refundOpen, setRefundOpen] = useState(false)
   const viewedRefundable = viewed ? refundable(viewed) : null
+  // Nothing left to refund closes the form, so it never reopens by itself later.
+  if (refundOpen && !viewedRefundable) setRefundOpen(false)
 
   async function capture(payment: Payment) {
     if (

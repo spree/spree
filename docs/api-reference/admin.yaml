@@ -41003,6 +41003,7 @@ paths:
                   can_void: true
                   can_capture: false
                   captured_amount: '0.00'
+                  refundable_amount: '110.00'
                   order_id: or_UkLWZg9DAJ
                 meta:
                   page: 1
@@ -41104,6 +41105,7 @@ paths:
                 can_void: true
                 can_capture: true
                 captured_amount: '0.00'
+                refundable_amount: '0.00'
                 order_id: or_gbHJdmfrXB
               schema:
                 "$ref": "#/components/schemas/Payment"
@@ -41222,6 +41224,7 @@ paths:
                 can_void: true
                 can_capture: false
                 captured_amount: '0.00'
+                refundable_amount: '110.00'
                 order_id: or_UkLWZg9DAJ
               schema:
                 "$ref": "#/components/schemas/Payment"
@@ -41320,6 +41323,7 @@ paths:
                 can_void: true
                 can_capture: false
                 captured_amount: '110.00'
+                refundable_amount: '110.00'
                 order_id: or_UkLWZg9DAJ
               schema:
                 "$ref": "#/components/schemas/Payment"
@@ -41433,6 +41437,7 @@ paths:
                 can_void: false
                 can_capture: false
                 captured_amount: '0.00'
+                refundable_amount: '0.00'
                 order_id: or_UkLWZg9DAJ
               schema:
                 "$ref": "#/components/schemas/Payment"
@@ -81633,6 +81638,10 @@ components:
             payment method.
         captured_amount:
           type: string
+        refundable_amount:
+          type: string
+          description: 'What can still be refunded: the amount less offsets and every
+            refund that has not failed. Zero unless the payment is completed.'
         order_id:
           type: string
           nullable: true
@@ -81673,6 +81682,7 @@ components:
       - can_void
       - can_capture
       - captured_amount
+      - refundable_amount
       - order_id
       x-typelizer: true
     PaymentSource:
