@@ -1596,7 +1596,14 @@
             "tax_rate": "Tasas de impuestos",
             "product_type": "Tipos de producto",
             "media": "Medios",
-            "store": "Tienda"
+            "store": "Tienda",
+            "line_item": "Artículos del pedido",
+            "return": "Devoluciones",
+            "exchange": "Cambios",
+            "claim": "Reclamos",
+            "fulfillment": "Cumplimientos",
+            "option_value": "Valores de opción",
+            "supplier": "Proveedores"
           },
           "read_only_help": "El propietario no se puede cambiar una vez que existen valores para este campo.",
           "api_only_group": "Solo a través de la API"
@@ -6199,18 +6206,7 @@
         "empty_title": "Todavía no hay campos personalizados",
         "errors": {
           "failed_to_save": "No se pudo guardar el campo personalizado",
-          "failed_to_load": "No se pudieron cargar los campos personalizados. Recarga la página para intentarlo de nuevo.",
-          "required": "Introduce un valor",
-          "too_short": "Usa al menos {{count}} caracteres",
-          "too_long": "Usa como máximo {{count}} caracteres",
-          "regex_mismatch": "No tiene el formato requerido",
-          "less_than_min": "Debe ser al menos {{min}}",
-          "greater_than_max": "Debe ser como máximo {{max}}",
-          "invalid_number": "Introduce un número",
-          "before_min": "Debe ser el {{min}} o posterior",
-          "after_max": "Debe ser el {{max}} o anterior",
-          "invalid_date_time": "Introduce una fecha y hora válidas",
-          "choice_not_offered": "{{value}} no es una de las opciones"
+          "failed_to_load": "No se pudieron cargar los campos personalizados. Recarga la página para intentarlo de nuevo."
         },
         "manage_in_settings": "Gestionar en configuración",
         "new_definition_description": "Definí un campo personalizado para guardar información tipada y estructurada en tus {{resource}}.",
@@ -6224,9 +6220,7 @@
         "customer_input_hint": "El cliente completa este campo en la tienda",
         "required_field_hint": "Obligatorio",
         "values_invalid": "Corrige estos campos personalizados antes de guardar: {{fields}}",
-        "definitions_check_failed": "No se pudieron comprobar los campos personalizados. Vuelve a guardar.",
-        "choose": "Elegir…",
-        "no_choices": "No hay opciones que coincidan"
+        "definitions_check_failed": "No se pudieron comprobar los campos personalizados. Vuelve a guardar."
       }
     },
     "table_descriptions": {

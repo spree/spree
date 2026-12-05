@@ -657,18 +657,7 @@
         "empty_title": "カスタムフィールドはまだありません",
         "errors": {
           "failed_to_save": "カスタムフィールドを保存できませんでした",
-          "failed_to_load": "カスタムフィールドを読み込めませんでした。ページを再読み込みしてお試しください。",
-          "required": "値を入力してください",
-          "too_short": "{{count}}文字以上で入力してください",
-          "too_long": "{{count}}文字以内で入力してください",
-          "regex_mismatch": "必要な形式と一致しません",
-          "less_than_min": "{{min}}以上である必要があります",
-          "greater_than_max": "{{max}}以下である必要があります",
-          "invalid_number": "数値を入力してください",
-          "before_min": "{{min}}以降である必要があります",
-          "after_max": "{{max}}以前である必要があります",
-          "invalid_date_time": "有効な日時を入力してください",
-          "choice_not_offered": "{{value}}は選択肢にありません"
+          "failed_to_load": "カスタムフィールドを読み込めませんでした。ページを再読み込みしてお試しください。"
         },
         "manage_in_settings": "設定で管理",
         "new_definition_description": "{{resource}}に型付きの構造化情報を保存するカスタムフィールドを定義します。",
@@ -682,9 +671,7 @@
         "customer_input_hint": "顧客がストアフロントで入力する項目です",
         "required_field_hint": "必須",
         "values_invalid": "保存する前に次のカスタムフィールドを修正してください: {{fields}}",
-        "definitions_check_failed": "カスタムフィールドを確認できませんでした。もう一度保存してください。",
-        "choose": "選択…",
-        "no_choices": "一致する選択肢がありません"
+        "definitions_check_failed": "カスタムフィールドを確認できませんでした。もう一度保存してください。"
       }
     },
     "custom_field_definitions": {
@@ -1637,7 +1624,14 @@
             "tax_rate": "税率",
             "product_type": "商品タイプ",
             "media": "メディア",
-            "store": "ストア"
+            "store": "ストア",
+            "line_item": "注文明細",
+            "return": "返品",
+            "exchange": "交換",
+            "claim": "クレーム",
+            "fulfillment": "フルフィルメント",
+            "option_value": "オプション値",
+            "supplier": "仕入れ先"
           },
           "read_only_help": "このフィールドに値が入った後は、持ち主を変更できません。",
           "api_only_group": "API からのみ"

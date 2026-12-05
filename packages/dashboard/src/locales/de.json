@@ -657,18 +657,7 @@
         "empty_title": "Noch keine benutzerdefinierten Felder",
         "errors": {
           "failed_to_save": "Benutzerdefiniertes Feld konnte nicht gespeichert werden",
-          "failed_to_load": "Benutzerdefinierte Felder konnten nicht geladen werden. Lade die Seite neu, um es erneut zu versuchen.",
-          "required": "Einen Wert eingeben",
-          "too_short": "Mindestens {{count}} Zeichen verwenden",
-          "too_long": "Höchstens {{count}} Zeichen verwenden",
-          "regex_mismatch": "Entspricht nicht dem erforderlichen Format",
-          "less_than_min": "Muss mindestens {{min}} sein",
-          "greater_than_max": "Darf höchstens {{max}} sein",
-          "invalid_number": "Gib eine Zahl ein",
-          "before_min": "Muss am oder nach dem {{min}} liegen",
-          "after_max": "Muss am oder vor dem {{max}} liegen",
-          "invalid_date_time": "Gib ein gültiges Datum mit Uhrzeit ein",
-          "choice_not_offered": "{{value}} ist keine der Optionen"
+          "failed_to_load": "Benutzerdefinierte Felder konnten nicht geladen werden. Lade die Seite neu, um es erneut zu versuchen."
         },
         "manage_in_settings": "In den Einstellungen verwalten",
         "new_definition_description": "Definieren Sie ein benutzerdefiniertes Feld, um typisierte, strukturierte Informationen zu Ihren {{resource}} zu speichern.",
@@ -682,9 +671,7 @@
         "customer_input_hint": "Der Kunde füllt dieses Feld im Shop aus",
         "required_field_hint": "Pflichtfeld",
         "values_invalid": "Diese benutzerdefinierten Felder vor dem Speichern korrigieren: {{fields}}",
-        "definitions_check_failed": "Die benutzerdefinierten Felder konnten nicht geprüft werden. Bitte erneut speichern.",
-        "choose": "Auswählen…",
-        "no_choices": "Keine passenden Optionen"
+        "definitions_check_failed": "Die benutzerdefinierten Felder konnten nicht geprüft werden. Bitte erneut speichern."
       }
     },
     "custom_field_definitions": {
@@ -1637,7 +1624,14 @@
             "tax_rate": "Steuersätze",
             "product_type": "Produkttypen",
             "media": "Medien",
-            "store": "Shop"
+            "store": "Shop",
+            "line_item": "Bestellpositionen",
+            "return": "Retouren",
+            "exchange": "Umtausch",
+            "claim": "Reklamationen",
+            "fulfillment": "Fulfillments",
+            "option_value": "Optionswerte",
+            "supplier": "Lieferanten"
           },
           "read_only_help": "Der Eigentümer kann nicht mehr geändert werden, sobald Werte für dieses Feld vorhanden sind.",
           "api_only_group": "Nur über die API"

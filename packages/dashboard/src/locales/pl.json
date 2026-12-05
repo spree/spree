@@ -667,18 +667,7 @@
         "empty_title": "Brak pól niestandardowych",
         "errors": {
           "failed_to_save": "Nie udało się zapisać pola niestandardowego",
-          "failed_to_load": "Nie udało się wczytać pól niestandardowych. Odśwież stronę, aby spróbować ponownie.",
-          "required": "Wpisz wartość",
-          "too_short": "Użyj co najmniej {{count}} znaków",
-          "too_long": "Użyj najwyżej {{count}} znaków",
-          "regex_mismatch": "Nie pasuje do wymaganego formatu",
-          "less_than_min": "Musi wynosić co najmniej {{min}}",
-          "greater_than_max": "Może wynosić najwyżej {{max}}",
-          "invalid_number": "Wpisz liczbę",
-          "before_min": "Musi przypadać {{min}} lub później",
-          "after_max": "Musi przypadać {{max}} lub wcześniej",
-          "invalid_date_time": "Wpisz poprawną datę i godzinę",
-          "choice_not_offered": "{{value}} nie jest jedną z opcji"
+          "failed_to_load": "Nie udało się wczytać pól niestandardowych. Odśwież stronę, aby spróbować ponownie."
         },
         "manage_in_settings": "Zarządzaj w ustawieniach",
         "new_definition_description": "Zdefiniuj pole niestandardowe, aby przechowywać typowane, ustrukturyzowane informacje dla: {{resource}}.",
@@ -692,9 +681,7 @@
         "customer_input_hint": "Klient wypełnia to pole w sklepie",
         "required_field_hint": "Wymagane",
         "values_invalid": "Popraw te pola niestandardowe przed zapisem: {{fields}}",
-        "definitions_check_failed": "Nie udało się sprawdzić pól niestandardowych. Spróbuj zapisać ponownie.",
-        "choose": "Wybierz…",
-        "no_choices": "Brak pasujących opcji"
+        "definitions_check_failed": "Nie udało się sprawdzić pól niestandardowych. Spróbuj zapisać ponownie."
       }
     },
     "custom_field_definitions": {
@@ -1655,7 +1642,14 @@
             "tax_rate": "Stawki podatku",
             "product_type": "Typy produktów",
             "media": "Multimedia",
-            "store": "Sklep"
+            "store": "Sklep",
+            "line_item": "Pozycje zamówienia",
+            "return": "Zwroty",
+            "exchange": "Wymiany",
+            "claim": "Reklamacje",
+            "fulfillment": "Realizacje",
+            "option_value": "Wartości opcji",
+            "supplier": "Dostawcy"
           },
           "read_only_help": "Właściciela nie można zmienić, gdy istnieją już wartości dla tego pola.",
           "api_only_group": "Tylko przez API"

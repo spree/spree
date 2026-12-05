@@ -283,7 +283,24 @@
         "placeholder": "Select a currency",
         "search_placeholder": "Search currencies…"
       },
+      "custom_field_input": {
+        "choose": "Choose…",
+        "no_choices": "No matching choices"
+      },
       "custom_fields": {
+        "errors": {
+          "after_max": "Must be on or before {{max}}",
+          "before_min": "Must be on or after {{min}}",
+          "choice_not_offered": "{{value}} is not one of the choices",
+          "greater_than_max": "Must be at most {{max}}",
+          "invalid_date_time": "Enter a valid date and time",
+          "invalid_number": "Enter a number",
+          "less_than_min": "Must be at least {{min}}",
+          "regex_mismatch": "Does not match the required format",
+          "required": "Enter a value",
+          "too_long": "Use at most {{count}} characters",
+          "too_short": "Use at least {{count}} characters"
+        },
         "json_placeholder": "{ \"example\": \"value\" }"
       },
       "date_range_picker": {

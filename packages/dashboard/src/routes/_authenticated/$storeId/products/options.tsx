@@ -70,7 +70,14 @@ import {
   useConfirm,
   useRowClickBridge,
 } from '@spree/dashboard-ui'
-import { ImageIcon, PlusIcon, Trash2Icon, UploadCloudIcon, XIcon } from '@spree/dashboard-ui/icons'
+import {
+  ImageIcon,
+  ListChecksIcon,
+  PlusIcon,
+  Trash2Icon,
+  UploadCloudIcon,
+  XIcon,
+} from '@spree/dashboard-ui/icons'
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { type CSSProperties, useEffect, useId, useRef, useState } from 'react'
@@ -103,6 +110,7 @@ import {
   DraftCustomFieldsCard,
   useCustomFieldsDraft,
 } from '../../../../components/spree/custom-fields/custom-fields-inline'
+import { useCustomFieldsSheet } from '../../../../components/spree/custom-fields/custom-fields-sheet'
 
 const optionTypesSearchSchema = resourceSearchSchema.extend({
   edit: z.string().optional(),
@@ -503,6 +511,9 @@ function OptionValuesFieldArray({
     keyName: '_key',
   })
   const kind = form.watch('kind') as OptionTypeFormValues['kind']
+  // A value's custom fields are a record of their own, edited beside the
+  // sheet rather than saved with it. Only a saved value has an id to hold them.
+  const customFieldsSheet = useCustomFieldsSheet('option_value')
   const showColor = kind === 'color_swatch'
   const showImage = kind === 'color_swatch' || kind === 'buttons'
 
@@ -578,6 +589,12 @@ function OptionValuesFieldArray({
                     index={index}
                     showColor={showColor}
                     showImage={showImage}
+                    onEditCustomFields={
+                      customFieldsSheet.available && field.id
+                        ? () =>
+                            customFieldsSheet.show(field.id as string, field.label || field.name)
+                        : undefined
+                    }
                     onRemove={() => valuesArray.remove(index)}
                   />
                 ))}
@@ -607,6 +624,7 @@ function OptionValuesFieldArray({
           </SortableContext>
         </DndContext>
       </div>
+      {customFieldsSheet.sheet}
     </div>
   )
 }
@@ -617,6 +635,7 @@ function SortableOptionValueRow({
   index,
   showColor,
   showImage,
+  onEditCustomFields,
   onRemove,
 }: {
   sortableId: string
@@ -625,6 +644,7 @@ function SortableOptionValueRow({
   index: number
   showColor: boolean
   showImage: boolean
+  onEditCustomFields?: () => void
   onRemove: () => void
 }) {
   const { t } = useTranslation()
@@ -701,7 +721,24 @@ function SortableOptionValueRow({
         </TableCell>
       )}
 
-      <TableCell className="w-10 text-right">
+      <TableCell className="w-10 whitespace-nowrap text-right">
+        {onEditCustomFields && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t('admin.components.custom_fields.section_title')}
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={onEditCustomFields}
+              >
+                <ListChecksIcon className="size-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{t('admin.components.custom_fields.section_title')}</TooltipContent>
+          </Tooltip>
+        )}
         <Button
           type="button"
           variant="destructive-ghost"

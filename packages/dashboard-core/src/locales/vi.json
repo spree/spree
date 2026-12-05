@@ -281,7 +281,24 @@
         "placeholder": "Chọn một loại tiền tệ",
         "search_placeholder": "Tìm kiếm tiền tệ…"
       },
+      "custom_field_input": {
+        "choose": "Chọn…",
+        "no_choices": "Không có lựa chọn phù hợp"
+      },
       "custom_fields": {
+        "errors": {
+          "after_max": "Phải vào hoặc trước {{max}}",
+          "before_min": "Phải vào hoặc sau {{min}}",
+          "choice_not_offered": "{{value}} không phải là một lựa chọn",
+          "greater_than_max": "Phải tối đa là {{max}}",
+          "invalid_date_time": "Nhập ngày giờ hợp lệ",
+          "invalid_number": "Nhập một số",
+          "less_than_min": "Phải ít nhất là {{min}}",
+          "regex_mismatch": "Không khớp với định dạng yêu cầu",
+          "required": "Nhập giá trị",
+          "too_long": "Dùng tối đa {{count}} ký tự",
+          "too_short": "Dùng ít nhất {{count}} ký tự"
+        },
         "json_placeholder": "{ \"ví dụ\": \"giá trị\" }"
       },
       "date_range_picker": {

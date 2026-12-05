@@ -187,9 +187,9 @@ module Spree
     #
     # @return [Hash, Array] for `includes`
     def self.display_includes
-      return { custom_field_definition: :choices } unless reading_translations?
+      definition = { custom_field_definition: Spree::CustomFieldDefinition.display_includes }
 
-      [:translations, { custom_field_definition: [:translations, { choices: :translations }] }]
+      reading_translations? ? [:translations, definition] : definition
     end
 
     # Deletes the values of a relation without loading them, translations

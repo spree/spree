@@ -5,6 +5,7 @@ import {
   login,
   openRowMenu,
   rowButton,
+  saveCustomFieldInRecordSheet,
   saveCustomFieldInSheet,
   withCustomFieldDefinition,
 } from './helpers'
@@ -123,6 +124,27 @@ test.describe('option types', () => {
       .click()
 
     await expect(rowButton(page, internalName)).toHaveCount(0, { timeout: 15_000 })
+  })
+
+  // A value's custom fields are a record of their own: they open beside the
+  // sheet and save on their own.
+  test('records a custom field on an option value', async ({ page }) => {
+    const creds = await login(page)
+    await withCustomFieldDefinition(page, creds, 'option_value', async (label) => {
+      const optionType = await adminRequest<{ id: string }>(page, creds, 'post', '/option_types', {
+        name: `e2e-value-field-${Date.now()}`,
+        label: 'E2E Value Field Option',
+        option_values: [{ name: 'oak', label: 'Oak' }],
+      })
+      await page.goto(`${OPTIONS_PATH(creds.store_id)}?edit=${optionType.id}`)
+
+      await saveCustomFieldInRecordSheet(
+        page,
+        () => page.getByRole('button', { name: /^custom fields$/i }).click({ timeout: 15_000 }),
+        label,
+        'FSC certified',
+      )
+    })
   })
 
   test('saves a custom field with the option type', async ({ page }) => {

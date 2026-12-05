@@ -657,18 +657,7 @@
         "empty_title": "No custom fields yet",
         "errors": {
           "failed_to_save": "Failed to save custom field",
-          "failed_to_load": "Custom fields could not be loaded. Reload the page to try again.",
-          "required": "Enter a value",
-          "too_short": "Use at least {{count}} characters",
-          "too_long": "Use at most {{count}} characters",
-          "regex_mismatch": "Does not match the required format",
-          "less_than_min": "Must be at least {{min}}",
-          "greater_than_max": "Must be at most {{max}}",
-          "invalid_number": "Enter a number",
-          "before_min": "Must be on or after {{min}}",
-          "after_max": "Must be on or before {{max}}",
-          "invalid_date_time": "Enter a valid date and time",
-          "choice_not_offered": "{{value}} is not one of the choices"
+          "failed_to_load": "Custom fields could not be loaded. Reload the page to try again."
         },
         "manage_in_settings": "Manage in settings",
         "new_definition_description": "Define a custom field to store typed, structured information on your {{resource}}.",
@@ -682,9 +671,7 @@
         "customer_input_hint": "The customer fills this in on the storefront",
         "required_field_hint": "Required",
         "values_invalid": "Fix these custom fields before saving: {{fields}}",
-        "definitions_check_failed": "Custom fields could not be checked. Try saving again.",
-        "choose": "Choose…",
-        "no_choices": "No matching choices"
+        "definitions_check_failed": "Custom fields could not be checked. Try saving again."
       }
     },
     "custom_field_definitions": {
@@ -1637,7 +1624,14 @@
             "tax_rate": "Tax rates",
             "product_type": "Product types",
             "media": "Media",
-            "store": "Store"
+            "store": "Store",
+            "line_item": "Line items",
+            "return": "Returns",
+            "exchange": "Exchanges",
+            "claim": "Claims",
+            "fulfillment": "Fulfillments",
+            "option_value": "Option values",
+            "supplier": "Suppliers"
           },
           "read_only_help": "The owner can't be changed once values exist for this field.",
           "api_only_group": "Through the API only"
