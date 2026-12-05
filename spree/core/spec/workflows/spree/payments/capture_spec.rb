@@ -25,6 +25,40 @@ RSpec.describe Spree::Payments::Capture do
   before { Spree.hooks.clear! }
   after { Spree.hooks.clear! }
 
+  # Staff added the payment with a saved card to an order already placed:
+  # nothing has sent it to the gateway yet.
+  describe 'capturing a payment the gateway has never seen' do
+    let(:gateway) { store.payment_methods.create!(type: 'Spree::Gateway::Bogus', active: true) }
+    let(:card) { create(:credit_card, payment_method: gateway, gateway_customer_profile_id: 'BGS-saved') }
+    let(:payment) do
+      create(:payment, order: order, payment_method: gateway, source: card, status: 'checkout', amount: 45.75,
+                       response_code: nil)
+    end
+
+    it 'charges it at the gateway first' do
+      result = described_class.call(payment: payment.reload)
+
+      expect(result).to be_success
+      expect(payment.reload).to be_completed
+      expect(payment.response_code).to start_with('BGS-')
+      expect(payment.capture_events.sum(:amount)).to eq(45.75)
+    end
+
+    it 'records a refused charge as failed, and lets it be retried' do
+      card.update_columns(gateway_customer_profile_id: 'declined')
+
+      # Reloaded, as a request loads it: a card's number is never stored.
+      result = described_class.call(payment: payment.reload)
+
+      expect(result).to be_failure
+      expect(payment.reload).to be_failed
+
+      card.update_columns(gateway_customer_profile_id: 'BGS-saved')
+      expect(described_class.call(payment: payment.reload)).to be_success
+      expect(payment.reload).to be_completed
+    end
+  end
+
   describe 'capturing' do
     it 'captures at the gateway, records the capture event and publishes' do
       expect(gateway).to receive(:capture).with(money('45.75'), '123', anything).and_return(success_response)
