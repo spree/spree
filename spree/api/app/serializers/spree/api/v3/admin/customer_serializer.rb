@@ -86,6 +86,23 @@ module Spree
                resource: proc { Spree.api.admin_store_credit_serializer },
                if: proc { expand?('store_credits') }
 
+          # Saved through this store's payment methods only, as the customer's
+          # credit_cards and payment_sources endpoints list them.
+          many :credit_cards,
+               resource: proc { Spree.api.admin_credit_card_serializer },
+               if: proc { expand?('credit_cards') },
+               source: proc { |params|
+                 credit_cards.where(payment_method_id: (params[:store] || Spree::Current.store).payment_methods.select(:id))
+               }
+
+          many :payment_sources,
+               resource: proc { Spree.api.admin_payment_source_serializer },
+               if: proc { expand?('payment_sources') },
+               source: proc { |params|
+                 Spree::PaymentSource.where(customer: self,
+                                            payment_method_id: (params[:store] || Spree::Current.store).payment_methods.select(:id))
+               }
+
           attribute :customer_group_ids do |user|
             user.customer_groups.map(&:prefixed_id)
           end

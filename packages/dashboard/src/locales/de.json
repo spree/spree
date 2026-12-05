@@ -672,6 +672,12 @@
         "required_field_hint": "Pflichtfeld",
         "values_invalid": "Diese benutzerdefinierten Felder vor dem Speichern korrigieren: {{fields}}",
         "definitions_check_failed": "Die benutzerdefinierten Felder konnten nicht geprüft werden. Bitte erneut speichern."
+      },
+      "reason_field": {
+        "placeholder": "Grund wählen oder eingeben",
+        "search_placeholder": "Suchen oder neuen Grund eingeben",
+        "empty": "Noch keine Gründe. Gib einen ein, um ihn hinzuzufügen.",
+        "create_option": "„{{name}}“ hinzufügen"
       }
     },
     "custom_field_definitions": {
@@ -752,6 +758,15 @@
         "orders_table": {
           "date": "Datum",
           "order": "Bestellung"
+        },
+        "payment_methods": {
+          "default": "Standard",
+          "empty": "Keine gespeicherten Zahlungsmethoden",
+          "expired": "Abgelaufen",
+          "expires": "Gültig bis {{date}}",
+          "remove_confirm": "{{name}} aus den gespeicherten Zahlungsmethoden dieses Kunden entfernen? Bereits damit getätigte Zahlungen bleiben erhalten.",
+          "removed": "Zahlungsmethode entfernt",
+          "title": "Gespeicherte Zahlungsmethoden"
         },
         "store_credit": {
           "add_description": "Stellen Sie diesem Kundenkonto Guthaben aus.",
@@ -3559,7 +3574,6 @@
         },
         "payments_table": {
           "method": "Methode",
-          "number": "Nummer",
           "state": "Status",
           "this_order": "Diese Bestellung",
           "shared_help": "Einmal bezahlt für einen Warenkorb mehrerer Verkäufer. Diese Bestellung hat einen Anteil daran.",
@@ -3569,7 +3583,10 @@
           "failed_card_checks": "Kartenprüfung fehlgeschlagen",
           "card_checks_unavailable": "Kartenprüfungen nicht verfügbar",
           "capture_requested": "Erfassung angefordert",
-          "void_requested": "Stornierung angefordert"
+          "void_requested": "Stornierung angefordert",
+          "card": "Karte",
+          "store_credit": "Guthaben",
+          "open": "Zahlung {{number}} öffnen"
         },
         "priced_by": "Preis von {{name}}",
         "purchase_order": {
@@ -3623,7 +3640,7 @@
         },
         "payment_details": {
           "title": "Zahlung {{number}}",
-          "description": "Was der Kartenaussteller gemeldet hat, und jede Erfassung des Betrags.",
+          "description": "Womit bezahlt wurde, was der Anbieter gemeldet hat und jede Abbuchung und Erstattung.",
           "transaction_id": "Transaktions-ID",
           "address_check": "Adressprüfung",
           "security_code_check": "Prüfung des Sicherheitscodes",
@@ -3644,7 +3661,14 @@
             "completed": "Abgeschlossen",
             "failed": "Fehlgeschlagen"
           },
-          "failure_reason": "Grund: {{reason}}"
+          "failure_reason": "Grund: {{reason}}",
+          "capture_amount": "{{amount}} einziehen",
+          "card_expires": "Gültig bis {{date}}",
+          "refused_by": "Abgelehnt von {{gateway}}",
+          "refused": "Vom Zahlungsanbieter abgelehnt",
+          "copy_transaction_id": "Transaktions-ID kopieren",
+          "created": "Erstellt",
+          "wallet": "Wallet"
         },
         "customer_edit": {
           "title": "Kunde bearbeiten",
@@ -3671,6 +3695,19 @@
             "expires": "Läuft ab",
             "recipient": "Empfänger"
           }
+        },
+        "refund_form": {
+          "open": "Erstatten",
+          "title": "Zahlung {{number}} erstatten",
+          "description": "Das Geld geht auf dem Weg zurück, auf dem die Kundschaft bezahlt hat. Das lässt sich nicht rückgängig machen.",
+          "amount_help": "Bis zu {{amount}} können erstattet werden.",
+          "amount_positive": "Gib einen Betrag größer als null ein.",
+          "amount_too_large": "Es können höchstens {{amount}} erstattet werden.",
+          "submit": "Erstatten",
+          "submit_amount": "{{amount}} erstatten",
+          "submitting": "Wird erstattet…",
+          "created": "Erstattung ausgeführt",
+          "failed": "Die Erstattung konnte nicht ausgeführt werden."
         }
       },
       "edit": {

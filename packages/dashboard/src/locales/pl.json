@@ -682,6 +682,12 @@
         "required_field_hint": "Wymagane",
         "values_invalid": "Popraw te pola niestandardowe przed zapisem: {{fields}}",
         "definitions_check_failed": "Nie udało się sprawdzić pól niestandardowych. Spróbuj zapisać ponownie."
+      },
+      "reason_field": {
+        "placeholder": "Wybierz lub wpisz powód",
+        "search_placeholder": "Szukaj lub wpisz nowy powód",
+        "empty": "Brak powodów. Wpisz powód, aby go dodać.",
+        "create_option": "Dodaj „{{name}}”"
       }
     },
     "custom_field_definitions": {
@@ -762,6 +768,15 @@
         "orders_table": {
           "date": "Data",
           "order": "Zamówienie"
+        },
+        "payment_methods": {
+          "default": "Domyślna",
+          "empty": "Brak zapisanych metod płatności",
+          "expired": "Wygasła",
+          "expires": "Ważna do {{date}}",
+          "remove_confirm": "Usunąć {{name}} z zapisanych metod płatności tego klienta? Płatności już nią dokonane zostaną zachowane.",
+          "removed": "Metoda płatności usunięta",
+          "title": "Zapisane metody płatności"
         },
         "store_credit": {
           "add_description": "Przyznaj kredyt sklepowy na konto tego klienta.",
@@ -3589,7 +3604,6 @@
         },
         "payments_table": {
           "method": "Metoda",
-          "number": "Numer",
           "state": "Stan",
           "this_order": "To zamówienie",
           "shared_help": "Zapłacone raz za koszyk obejmujący kilku sprzedawców. To zamówienie ma w nim udział.",
@@ -3599,7 +3613,10 @@
           "failed_card_checks": "Nieudana weryfikacja karty",
           "card_checks_unavailable": "Weryfikacja karty niedostępna",
           "capture_requested": "Zażądano pobrania",
-          "void_requested": "Zażądano anulowania"
+          "void_requested": "Zażądano anulowania",
+          "card": "Karta",
+          "store_credit": "Środki sklepowe",
+          "open": "Otwórz płatność {{number}}"
         },
         "priced_by": "Cena z {{name}}",
         "purchase_order": {
@@ -3653,7 +3670,7 @@
         },
         "payment_details": {
           "title": "Płatność {{number}}",
-          "description": "Co zgłosił wydawca karty oraz każde pobranie środków.",
+          "description": "Czym zapłacono, co zgłosił operator oraz każde pobranie i zwrot.",
           "transaction_id": "ID transakcji",
           "address_check": "Weryfikacja adresu",
           "security_code_check": "Weryfikacja kodu bezpieczeństwa",
@@ -3674,7 +3691,14 @@
             "completed": "Zakończono",
             "failed": "Nieudany"
           },
-          "failure_reason": "Powód: {{reason}}"
+          "failure_reason": "Powód: {{reason}}",
+          "capture_amount": "Pobierz {{amount}}",
+          "card_expires": "Ważna do {{date}}",
+          "refused_by": "Odrzucona przez {{gateway}}",
+          "refused": "Odrzucona przez operatora płatności",
+          "copy_transaction_id": "Kopiuj identyfikator transakcji",
+          "created": "Utworzono",
+          "wallet": "Portfel"
         },
         "customer_edit": {
           "title": "Edytuj klienta",
@@ -3701,6 +3725,19 @@
             "expires": "Wygasa",
             "recipient": "Odbiorca"
           }
+        },
+        "refund_form": {
+          "open": "Zwróć",
+          "title": "Zwrot płatności {{number}}",
+          "description": "Pieniądze wracają tą samą drogą, którą klient zapłacił. Tej operacji nie można cofnąć.",
+          "amount_help": "Można zwrócić do {{amount}}.",
+          "amount_positive": "Wpisz kwotę większą od zera.",
+          "amount_too_large": "Można zwrócić najwyżej {{amount}}.",
+          "submit": "Zwróć",
+          "submit_amount": "Zwróć {{amount}}",
+          "submitting": "Zwracanie…",
+          "created": "Zwrot wykonany",
+          "failed": "Nie udało się wykonać zwrotu."
         }
       },
       "edit": {

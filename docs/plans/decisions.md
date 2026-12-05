@@ -1,3 +1,15 @@
+## 2026-12-05: Staff remove a customer's saved payment source, and its provider hears
+
+**Context:** The admin dashboard now lists a customer's saved cards and other saved sources (a PayPal or Klarna account) and lets staff remove them. A saved card is soft deleted and, since 2026-12-02, its payment method is asked to remove it at the provider. A `Spree::PaymentSource` has no soft delete: destroying it would leave the payments already made with it without a source.
+
+**Decision:** `Spree::PaymentSourceConcern#remove_from_customer!` removes either kind: a card is soft deleted, any other source keeps its record and loses its customer. Either way the payments on orders not yet placed are invalidated or voided in the request, as the `before_destroy` callback already did, so a checkout cannot charge a removed source. Every removal and every destroy of a source holding a payment profile then enqueues `Spree::Payments::RemoveSavedCardJob` with the source's id and type, which asks the payment method to remove it at the provider through `remove_payment_source`.
+
+Rejected: destroying the source, which erases what past payments were paid with. Also rejected: a separate job for sources, which would duplicate the retry policy and the deleted payment method lookup. Also rejected: voiding in the job, which would leave a removed source chargeable until the job ran.
+
+**Consequences:** A provider gem's `remove_payment_source` may now receive a `Spree::PaymentSource`. A removal waits on one gateway call per payment it voids on an unplaced order. `spree_adyen` still acts only on cards, so a source stored at Adyen stays there until that gem opts in. Jobs queued before this change still run, because the type defaults to a card.
+
+**Plans amended:** none; this extends the 2026-12-02 entry below.
+
 ## 2026-12-04: Which record types take custom fields, and when the old names go
 
 **Context:** Part 8 of the custom fields roadmap makes the registry (`Spree.custom_fields.enabled_resources`) match what works. Twelve registered types had no Admin API route to write a field, so the definition picker offered them under "Through the API only" although only Ruby could write them. Six models included `Spree::HasCustomFields` without being registered. The roadmap also said the `Spree::Metafields` shell goes in 6.1 and the old readers of core's own custom fields stay "for one release", while the repository rule and the shell's shipped warning say three minor releases.

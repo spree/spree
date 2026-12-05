@@ -679,6 +679,12 @@
         "required_field_hint": "مطلوب",
         "values_invalid": "صحّح هذه الحقول المخصصة قبل الحفظ: {{fields}}",
         "definitions_check_failed": "تعذّر التحقق من الحقول المخصصة. حاول الحفظ مرة أخرى."
+      },
+      "reason_field": {
+        "placeholder": "اختر سببًا أو اكتبه",
+        "search_placeholder": "ابحث أو اكتب سببًا جديدًا",
+        "empty": "لا توجد أسباب بعد. اكتب سببًا لإضافته.",
+        "create_option": "إضافة \"{{name}}\""
       }
     },
     "custom_field_definitions": {
@@ -759,6 +765,15 @@
         "orders_table": {
           "date": "تاريخ",
           "order": "طلب"
+        },
+        "payment_methods": {
+          "default": "افتراضية",
+          "empty": "لا توجد طرق دفع محفوظة",
+          "expired": "منتهية",
+          "expires": "تنتهي في {{date}}",
+          "remove_confirm": "هل تريد إزالة {{name}} من طرق الدفع المحفوظة لهذا العميل؟ تبقى المدفوعات التي تمت بها محفوظة.",
+          "removed": "تمت إزالة طريقة الدفع",
+          "title": "طرق الدفع المحفوظة"
         },
         "store_credit": {
           "add_description": "قم بإصدار رصيد المتجر إلى حساب العميل هذا.",
@@ -3583,7 +3598,6 @@
         },
         "payments_table": {
           "method": "طريقة",
-          "number": "رقم",
           "state": "ولاية",
           "this_order": "هذا الطلب",
           "shared_help": "دُفعت مرة واحدة لسلة تضم عدة بائعين. هذا الطلب له حصة منها.",
@@ -3593,7 +3607,10 @@
           "failed_card_checks": "فشل التحقق من البطاقة",
           "card_checks_unavailable": "فحوصات البطاقة غير متاحة",
           "capture_requested": "تم طلب التحصيل",
-          "void_requested": "تم طلب الإلغاء"
+          "void_requested": "تم طلب الإلغاء",
+          "card": "بطاقة",
+          "store_credit": "رصيد المتجر",
+          "open": "فتح الدفعة {{number}}"
         },
         "priced_by": "التسعير من {{name}}",
         "purchase_order": {
@@ -3647,7 +3664,7 @@
         },
         "payment_details": {
           "title": "الدفعة {{number}}",
-          "description": "ما أبلغت عنه الجهة المصدرة للبطاقة، وكل عملية تحصيل للمبلغ.",
+          "description": "وسيلة الدفع، وما أبلغ به مزوّد الدفع، وكل عملية تحصيل واسترداد.",
           "transaction_id": "معرّف المعاملة",
           "address_check": "التحقق من العنوان",
           "security_code_check": "التحقق من رمز الأمان",
@@ -3668,7 +3685,14 @@
             "completed": "مكتمل",
             "failed": "فشل"
           },
-          "failure_reason": "السبب: {{reason}}"
+          "failure_reason": "السبب: {{reason}}",
+          "capture_amount": "تحصيل {{amount}}",
+          "card_expires": "تنتهي في {{date}}",
+          "refused_by": "رفضها {{gateway}}",
+          "refused": "رفضها مزوّد الدفع",
+          "copy_transaction_id": "نسخ معرّف المعاملة",
+          "created": "تاريخ الإنشاء",
+          "wallet": "المحفظة"
         },
         "customer_edit": {
           "title": "تعديل العميل",
@@ -3695,6 +3719,19 @@
             "expires": "تنتهي",
             "recipient": "المستلم"
           }
+        },
+        "refund_form": {
+          "open": "استرداد",
+          "title": "استرداد الدفعة {{number}}",
+          "description": "تُعاد الأموال بالطريقة التي دفع بها العميل. لا يمكن التراجع عن ذلك.",
+          "amount_help": "يمكن استرداد ما يصل إلى {{amount}}.",
+          "amount_positive": "أدخل مبلغًا أكبر من صفر.",
+          "amount_too_large": "لا يمكن استرداد أكثر من {{amount}}.",
+          "submit": "استرداد",
+          "submit_amount": "استرداد {{amount}}",
+          "submitting": "جارٍ الاسترداد…",
+          "created": "تم الاسترداد",
+          "failed": "تعذّر إجراء الاسترداد."
         }
       },
       "edit": {

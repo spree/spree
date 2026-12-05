@@ -15509,6 +15509,7 @@ paths:
                   name: Spree Commerce
                   default: false
                   gateway_payment_profile_id:
+                  wallet_type:
                   payment_method_id: pm_UkLWZg9DAJ
                   customer_id: cust_UkLWZg9DAJ
                   metadata: {}
@@ -15614,11 +15615,36 @@ paths:
                 name: Spree Commerce
                 default: false
                 gateway_payment_profile_id:
+                wallet_type:
                 payment_method_id: pm_UkLWZg9DAJ
                 customer_id: cust_UkLWZg9DAJ
                 metadata: {}
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
+                payment_method:
+                  id: pm_UkLWZg9DAJ
+                  name: Credit Card 29
+                  description:
+                  type: bogus
+                  session_required: true
+                  source_required: true
+                  public_preferences:
+                    dummy_key: PUBLICKEY123
+                  metadata: {}
+                  active: true
+                  capture_method:
+                  resolved_capture_method: checkout
+                  storefront_visible: true
+                  position: 1
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
+                  preferences:
+                    dummy_key: PUBLICKEY123
+                    dummy_secret_key:
+                    requested_mode: false
+                  logo_url:
+                  docs_url:
+                  third_party: true
               schema:
                 "$ref": "#/components/schemas/CreditCard"
     delete:
@@ -15673,6 +15699,299 @@ paths:
       responses:
         '204':
           description: credit card deleted
+  "/api/v3/admin/customers/{customer_id}/payment_sources":
+    get:
+      summary: List customer payment sources
+      operationId: customers_payment_sources_list
+      tags:
+      - Customers
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Returns the customer's saved ways to pay other than cards, such as a PayPal or Klarna account. Saved cards are listed by `GET /admin/customers/:id/credit_cards`.
+
+        **Required scope:** `read_customers` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const { data: sources } = await client.customers.paymentSources.list('cus_UkLWZg9DAJ')
+      - lang: bash
+        label: Spree CLI
+        source: spree api get /customers/{customer_id}/payment_sources
+      x-spree-sdk-call: client.customers.paymentSources.list
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: customer_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: expand
+        in: query
+        required: false
+        description: Comma-separated associations to expand (e.g., payment_method).
+          Use dot notation for nested expand (max 4 levels).
+        schema:
+          type: string
+      - name: fields
+        in: query
+        required: false
+        description: Comma-separated list of fields to include (e.g., type,display_name).
+          id is always included.
+        schema:
+          type: string
+      - name: q
+        in: query
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: object
+          additionalProperties: true
+        description: Attribute filters, as `q[<attribute>_<predicate>]=value`. See
+          Filters above for the list.
+      x-mint:
+        content: |-
+          ## Filters
+
+          Filter with `q[<attribute>_<predicate>]=value`, for example `q[created_at_eq]=…`. Send a list as `q[<attribute>_in][]=a&q[<attribute>_in][]=b`. [How filters work](/api-reference/admin-api/querying#which-filters-an-endpoint-accepts).
+
+          | Attribute | Kind | Predicates |
+          |---|---|---|
+          | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+
+          **Sort by:** `created_at`, `id`, `updated_at`. Prefix a field with `-` to sort descending.
+      x-spree-filters:
+        table: PaymentSource
+        sortable:
+        - created_at
+        - id
+        - updated_at
+      responses:
+        '200':
+          description: payment sources found
+          content:
+            application/json:
+              example:
+                data:
+                - id: psrc_UkLWZg9DAJ
+                  gateway_payment_profile_id: src_1
+                  type: payment_source
+                  display_name: Payment Source
+                  metadata: {}
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
+                  payment_method_id: pm_UkLWZg9DAJ
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 1
+                  pages: 1
+                  from: 1
+                  to: 1
+                  in: 1
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/PaymentSource"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
+  "/api/v3/admin/customers/{customer_id}/payment_sources/{id}":
+    get:
+      summary: Show a customer payment source
+      operationId: customers_payment_sources_get
+      tags:
+      - Customers
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Returns a saved payment source by ID.
+
+        **Required scope:** `read_customers` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const source = await client.customers.paymentSources.get('cus_UkLWZg9DAJ', 'psrc_UkLWZg9DAJ')
+      - lang: bash
+        label: Spree CLI
+        source: spree api get /customers/{customer_id}/payment_sources/{id}
+      x-spree-sdk-call: client.customers.paymentSources.get
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: customer_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: expand
+        in: query
+        required: false
+        description: Comma-separated associations to expand (e.g., payment_method).
+          Use dot notation for nested expand (max 4 levels).
+        schema:
+          type: string
+      - name: fields
+        in: query
+        required: false
+        description: Comma-separated list of fields to include (e.g., type,display_name).
+          id is always included.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: payment source found
+          content:
+            application/json:
+              example:
+                id: psrc_UkLWZg9DAJ
+                gateway_payment_profile_id: src_1
+                type: payment_source
+                display_name: Payment Source
+                metadata: {}
+                created_at: '2026-01-15T12:00:00.000Z'
+                updated_at: '2026-01-15T12:00:00.000Z'
+                payment_method_id: pm_UkLWZg9DAJ
+                payment_method:
+                  id: pm_UkLWZg9DAJ
+                  name: Check 5
+                  description:
+                  type: check
+                  session_required: false
+                  source_required: false
+                  public_preferences: {}
+                  metadata: {}
+                  active: true
+                  capture_method:
+                  resolved_capture_method: checkout
+                  storefront_visible: true
+                  position: 1
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
+                  preferences: {}
+                  logo_url:
+                  docs_url:
+                  third_party: false
+              schema:
+                "$ref": "#/components/schemas/PaymentSource"
+        '404':
+          description: another customer's payment source
+          content:
+            application/json:
+              example:
+                error:
+                  code: record_not_found
+                  message: Payment source not found
+    delete:
+      summary: Delete a customer payment source
+      operationId: customers_payment_sources_delete
+      tags:
+      - Customers
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Removes a saved payment source from the customer's saved payment methods. Payments already made with it keep it; payments on orders not yet placed are invalidated or voided.
+
+        **Required scope:** `write_customers` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          await client.customers.paymentSources.delete('cus_UkLWZg9DAJ', 'psrc_UkLWZg9DAJ')
+      - lang: bash
+        label: Spree CLI
+        source: spree api delete /customers/{customer_id}/payment_sources/{id}
+      x-spree-sdk-call: client.customers.paymentSources.delete
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: customer_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '204':
+          description: payment source removed
+        '404':
+          description: another customer's payment source
+          content:
+            application/json:
+              example:
+                error:
+                  code: record_not_found
+                  message: Payment source not found
   "/api/v3/admin/customers/{customer_id}/store_credits":
     get:
       summary: List customer store credits
@@ -40982,6 +41301,7 @@ paths:
                     name: Spree Commerce
                     default: false
                     gateway_payment_profile_id:
+                    wallet_type:
                     payment_method_id: pm_gbHJdmfrXB
                     customer_id:
                     metadata: {}
@@ -41000,6 +41320,7 @@ paths:
                   can_void: true
                   can_capture: false
                   captured_amount: '0.00'
+                  refundable_amount: '110.00'
                   order_id: or_UkLWZg9DAJ
                 meta:
                   page: 1
@@ -41101,6 +41422,7 @@ paths:
                 can_void: true
                 can_capture: true
                 captured_amount: '0.00'
+                refundable_amount: '0.00'
                 order_id: or_gbHJdmfrXB
               schema:
                 "$ref": "#/components/schemas/Payment"
@@ -41200,6 +41522,7 @@ paths:
                   name: Spree Commerce
                   default: false
                   gateway_payment_profile_id:
+                  wallet_type:
                   payment_method_id: pm_gbHJdmfrXB
                   customer_id:
                   metadata: {}
@@ -41218,6 +41541,7 @@ paths:
                 can_void: true
                 can_capture: false
                 captured_amount: '0.00'
+                refundable_amount: '110.00'
                 order_id: or_UkLWZg9DAJ
               schema:
                 "$ref": "#/components/schemas/Payment"
@@ -41297,6 +41621,7 @@ paths:
                   name: Spree Commerce
                   default: false
                   gateway_payment_profile_id:
+                  wallet_type:
                   payment_method_id: pm_gbHJdmfrXB
                   customer_id:
                   metadata: {}
@@ -41315,6 +41640,7 @@ paths:
                 can_void: true
                 can_capture: false
                 captured_amount: '110.00'
+                refundable_amount: '110.00'
                 order_id: or_UkLWZg9DAJ
               schema:
                 "$ref": "#/components/schemas/Payment"
@@ -41409,6 +41735,7 @@ paths:
                   name: Spree Commerce
                   default: false
                   gateway_payment_profile_id:
+                  wallet_type:
                   payment_method_id: pm_gbHJdmfrXB
                   customer_id:
                   metadata: {}
@@ -41427,6 +41754,7 @@ paths:
                 can_void: false
                 can_capture: false
                 captured_amount: '0.00'
+                refundable_amount: '0.00'
                 order_id: or_UkLWZg9DAJ
               schema:
                 "$ref": "#/components/schemas/Payment"
@@ -74161,6 +74489,11 @@ components:
         gateway_payment_profile_id:
           type: string
           nullable: true
+        wallet_type:
+          type: string
+          nullable: true
+          description: The wallet the card was paid through, such as `apple_pay` or
+            `google_pay`. Null for a card entered directly.
         payment_method_id:
           type: string
           nullable: true
@@ -74179,6 +74512,8 @@ components:
           type: string
         updated_at:
           type: string
+        payment_method:
+          "$ref": "#/components/schemas/PaymentMethod"
       required:
       - id
       - brand
@@ -74188,6 +74523,7 @@ components:
       - name
       - default
       - gateway_payment_profile_id
+      - wallet_type
       - payment_method_id
       - customer_id
       - metadata
@@ -74497,6 +74833,14 @@ components:
           type: array
           items:
             "$ref": "#/components/schemas/StoreCredit"
+        credit_cards:
+          type: array
+          items:
+            "$ref": "#/components/schemas/CreditCard"
+        payment_sources:
+          type: array
+          items:
+            "$ref": "#/components/schemas/PaymentSource"
         customer_group_ids:
           type: array
           items:
@@ -81621,6 +81965,10 @@ components:
             payment method.
         captured_amount:
           type: string
+        refundable_amount:
+          type: string
+          description: 'What can still be refunded: the amount less offsets and every
+            refund that has not failed. Zero unless the payment is completed.'
         order_id:
           type: string
           nullable: true
@@ -81661,6 +82009,7 @@ components:
       - can_void
       - can_capture
       - captured_amount
+      - refundable_amount
       - order_id
       x-typelizer: true
     PaymentSource:
@@ -81671,6 +82020,14 @@ components:
         gateway_payment_profile_id:
           type: string
           nullable: true
+        type:
+          type: string
+          description: 'What the customer paid with, as its payment provider names
+            it: for example `klarna`, `paypal` or `ideal`. `payment_source` when the
+            source has no kind of its own.'
+        display_name:
+          type: string
+          description: The name of that kind for people, such as `Klarna` or `iDEAL`.
         custom_fields:
           type: array
           items:
@@ -81681,12 +82038,21 @@ components:
           type: string
         updated_at:
           type: string
+        payment_method_id:
+          type: string
+          nullable: true
+          description: The payment method the source was saved with.
+        payment_method:
+          "$ref": "#/components/schemas/PaymentMethod"
       required:
       - id
       - gateway_payment_profile_id
+      - type
+      - display_name
       - metadata
       - created_at
       - updated_at
+      - payment_method_id
       x-typelizer: true
     PaymentSplit:
       type: object
@@ -102431,6 +102797,13 @@ components:
       scopes:
         search: text
     PaymentMethodRule:
+      attributes:
+        created_at: datetime
+        id: id
+        updated_at: datetime
+      associations: {}
+      scopes: {}
+    PaymentSource:
       attributes:
         created_at: datetime
         id: id

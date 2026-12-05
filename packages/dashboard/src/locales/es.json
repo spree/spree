@@ -3178,7 +3178,6 @@
         },
         "payments_table": {
           "method": "Método",
-          "number": "Número",
           "state": "Estado",
           "this_order": "Este pedido",
           "shared_help": "Pagado una vez por un carrito que abarca varios vendedores. Este pedido tiene una parte de él.",
@@ -3188,7 +3187,10 @@
           "failed_card_checks": "Verificaciones de tarjeta fallidas",
           "card_checks_unavailable": "Verificaciones de tarjeta no disponibles",
           "capture_requested": "Captura solicitada",
-          "void_requested": "Anulación solicitada"
+          "void_requested": "Anulación solicitada",
+          "card": "Tarjeta",
+          "store_credit": "Crédito de tienda",
+          "open": "Abrir el pago {{number}}"
         },
         "priced_by": "Precio según {{name}}",
         "purchase_order": {
@@ -3242,7 +3244,7 @@
         },
         "payment_details": {
           "title": "Pago {{number}}",
-          "description": "Lo que informó el emisor de la tarjeta y cada captura del importe.",
+          "description": "Con qué se pagó, qué informó el proveedor y cada captura y reembolso.",
           "transaction_id": "ID de transacción",
           "address_check": "Verificación de dirección",
           "security_code_check": "Verificación del código de seguridad",
@@ -3263,7 +3265,14 @@
             "completed": "Completado",
             "failed": "Fallido"
           },
-          "failure_reason": "Motivo: {{reason}}"
+          "failure_reason": "Motivo: {{reason}}",
+          "capture_amount": "Capturar {{amount}}",
+          "card_expires": "Caduca el {{date}}",
+          "refused_by": "Rechazado por {{gateway}}",
+          "refused": "Rechazado por el proveedor de pagos",
+          "copy_transaction_id": "Copiar el ID de la transacción",
+          "created": "Creado",
+          "wallet": "Monedero"
         },
         "customer_edit": {
           "title": "Editar cliente",
@@ -3290,6 +3299,19 @@
             "expires": "Caduca",
             "recipient": "Destinatario"
           }
+        },
+        "refund_form": {
+          "open": "Reembolsar",
+          "title": "Reembolsar el pago {{number}}",
+          "description": "El dinero vuelve por el mismo medio con el que pagó el cliente. No se puede deshacer.",
+          "amount_help": "Se pueden reembolsar hasta {{amount}}.",
+          "amount_positive": "Introduce un importe mayor que cero.",
+          "amount_too_large": "No se pueden reembolsar más de {{amount}}.",
+          "submit": "Reembolsar",
+          "submit_amount": "Reembolsar {{amount}}",
+          "submitting": "Reembolsando…",
+          "created": "Reembolso emitido",
+          "failed": "No se pudo emitir el reembolso."
         }
       },
       "edit": {
@@ -4439,6 +4461,15 @@
         "orders_table": {
           "date": "Fecha",
           "order": "Pedido"
+        },
+        "payment_methods": {
+          "default": "Predeterminado",
+          "empty": "No hay métodos de pago guardados",
+          "expired": "Caducada",
+          "expires": "Caduca el {{date}}",
+          "remove_confirm": "¿Quitar {{name}} de los métodos de pago guardados de este cliente? Los pagos ya realizados con él se conservan.",
+          "removed": "Método de pago eliminado",
+          "title": "Métodos de pago guardados"
         },
         "store_credit": {
           "add_description": "Emití crédito de tienda para la cuenta de este cliente.",
@@ -6221,6 +6252,12 @@
         "required_field_hint": "Obligatorio",
         "values_invalid": "Corrige estos campos personalizados antes de guardar: {{fields}}",
         "definitions_check_failed": "No se pudieron comprobar los campos personalizados. Vuelve a guardar."
+      },
+      "reason_field": {
+        "placeholder": "Elige o escribe un motivo",
+        "search_placeholder": "Busca o escribe un motivo nuevo",
+        "empty": "Aún no hay motivos. Escribe uno para añadirlo.",
+        "create_option": "Añadir «{{name}}»"
       }
     },
     "table_descriptions": {

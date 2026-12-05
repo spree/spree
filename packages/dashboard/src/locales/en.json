@@ -672,6 +672,12 @@
         "required_field_hint": "Required",
         "values_invalid": "Fix these custom fields before saving: {{fields}}",
         "definitions_check_failed": "Custom fields could not be checked. Try saving again."
+      },
+      "reason_field": {
+        "placeholder": "Choose or type a reason",
+        "search_placeholder": "Search or type a new reason",
+        "empty": "No reasons yet. Type one to add it.",
+        "create_option": "Add \"{{name}}\""
       }
     },
     "custom_field_definitions": {
@@ -752,6 +758,15 @@
         "orders_table": {
           "date": "Date",
           "order": "Order"
+        },
+        "payment_methods": {
+          "default": "Default",
+          "empty": "No saved payment methods",
+          "expired": "Expired",
+          "expires": "Expires {{date}}",
+          "remove_confirm": "Remove {{name}} from this customer's saved payment methods? Payments already made with it are kept.",
+          "removed": "Payment method removed",
+          "title": "Saved payment methods"
         },
         "store_credit": {
           "add_description": "Issue store credit to this customer's account.",
@@ -3559,7 +3574,6 @@
         },
         "payments_table": {
           "method": "Method",
-          "number": "Number",
           "state": "State",
           "this_order": "This order",
           "shared_help": "Paid once for a basket spanning several sellers. This order has a share of it.",
@@ -3569,7 +3583,10 @@
           "failed_card_checks": "Failed card checks",
           "card_checks_unavailable": "Card checks not available",
           "capture_requested": "Capture requested",
-          "void_requested": "Void requested"
+          "void_requested": "Void requested",
+          "card": "Card",
+          "store_credit": "Store credit",
+          "open": "Open payment {{number}}"
         },
         "priced_by": "Priced by {{name}}",
         "purchase_order": {
@@ -3623,7 +3640,7 @@
         },
         "payment_details": {
           "title": "Payment {{number}}",
-          "description": "What the card issuer reported, and each capture of the money.",
+          "description": "How it was paid, what the provider reported, and each capture and refund.",
           "transaction_id": "Transaction ID",
           "address_check": "Address check",
           "security_code_check": "Security code check",
@@ -3644,7 +3661,14 @@
             "completed": "Completed",
             "failed": "Failed"
           },
-          "failure_reason": "Reason: {{reason}}"
+          "failure_reason": "Reason: {{reason}}",
+          "capture_amount": "Capture {{amount}}",
+          "card_expires": "Expires {{date}}",
+          "refused_by": "Refused by {{gateway}}",
+          "refused": "Refused by the payment provider",
+          "copy_transaction_id": "Copy transaction ID",
+          "created": "Created",
+          "wallet": "Wallet"
         },
         "customer_edit": {
           "title": "Edit customer",
@@ -3671,6 +3695,19 @@
             "expires": "Expires",
             "recipient": "Recipient"
           }
+        },
+        "refund_form": {
+          "open": "Refund",
+          "title": "Refund payment {{number}}",
+          "description": "The money goes back the way the customer paid. This cannot be undone.",
+          "amount_help": "Up to {{amount}} can be refunded.",
+          "amount_positive": "Enter an amount greater than zero.",
+          "amount_too_large": "No more than {{amount}} can be refunded.",
+          "submit": "Refund",
+          "submit_amount": "Refund {{amount}}",
+          "submitting": "Refunding…",
+          "created": "Refund issued",
+          "failed": "The refund could not be issued."
         }
       },
       "edit": {
