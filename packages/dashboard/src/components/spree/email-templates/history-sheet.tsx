@@ -1,4 +1,5 @@
 import type { EmailTemplateRevision } from '@spree/admin-sdk'
+import { ActorLabel } from '@spree/dashboard-core'
 import {
   Button,
   Item,
@@ -11,7 +12,6 @@ import {
   Skeleton,
 } from '@spree/dashboard-ui'
 import { useTranslation } from 'react-i18next'
-import { ActorLabel } from '../actor-label'
 
 /** Published versions of a template, newest first, each one restorable into the draft. */
 export function EmailTemplateHistorySheet({

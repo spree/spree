@@ -4,10 +4,6 @@
       "delete_image": "画像を削除",
       "edit_media": "メディアを編集"
     },
-    "actors": {
-      "api_key": "API キー",
-      "unnamed": "名前なし"
-    },
     "allowed_origins": {
       "add_cta": "許可するオリジンを追加",
       "create_description": "このオリジンから読み込んだブラウザは管理 API を呼び出せます。CORS の許可リストと管理画面の Cookie セッションはどちらもこのリストに頼っているので、必要最小限にしてください。",
@@ -640,6 +636,20 @@
       }
     },
     "components": {
+      "activity_timeline": {
+        "title": "タイムライン",
+        "comment_placeholder": "コメントを残す…",
+        "post_comment": "投稿",
+        "comments_staff_only": "コメントはあなたと他のスタッフだけに表示されます。",
+        "comment_deleted": "コメントを削除しました",
+        "earlier_not_recorded": "タイムライン導入前の操作は表示されません。",
+        "show_details": "詳細を表示",
+        "load_failed": "タイムラインを読み込めませんでした。"
+      },
+      "actor_label": {
+        "api_key": "API キー",
+        "unnamed": "名前なし"
+      },
       "adjustment_action_editor": {
         "calculator_label": "計算方法",
         "loading_calculators": "計算方法を読み込み中…",
@@ -6707,18 +6717,10 @@
       "select_category": "区分を選ぶ"
     },
     "timeline": {
-      "title": "タイムライン",
-      "comment_placeholder": "コメントを残す…",
-      "post_comment": "投稿",
-      "comments_staff_only": "コメントはあなたと他のスタッフだけに表示されます。",
       "delete_comment": "コメントを削除",
       "delete_comment_confirm": "このコメントを削除しますか？",
       "edit_comment": "コメントを編集",
       "edited": "編集済み",
-      "comment_deleted": "コメントを削除しました",
-      "earlier_not_recorded": "タイムライン導入前の操作は表示されません。",
-      "show_details": "詳細を表示",
-      "load_failed": "タイムラインを読み込めませんでした。",
       "total_moved": "合計 {{previous}} → {{next}}",
       "transaction": "取引 {{id}}",
       "kinds": {

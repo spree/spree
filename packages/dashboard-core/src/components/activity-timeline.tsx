@@ -1,15 +1,5 @@
 import type { Activity } from '@spree/admin-sdk'
 import {
-  type ActivityKind,
-  Can,
-  findActivityKind,
-  formatStoreTime,
-  type Subject,
-  useActivityKinds,
-  useAuth,
-  useStore,
-} from '@spree/dashboard-core'
-import {
   Button,
   cn,
   Item,
@@ -32,12 +22,14 @@ import {
 import { ChevronDownIcon, HistoryIcon } from '@spree/dashboard-ui/icons'
 import { createContext, type FormEvent, type ReactNode, useContext, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  type ActivitySubjectType,
-  useActivities,
-  useCreateComment,
-} from '../../hooks/use-activities'
+import { type ActivitySubjectType, useActivities, useCreateComment } from '../hooks/use-activities'
+import { useAuth } from '../hooks/use-auth'
+import { type ActivityKind, findActivityKind, useActivityKinds } from '../lib/activity-registry'
+import { formatStoreTime } from '../lib/formatters'
+import type { Subject } from '../lib/permissions'
+import { useStore } from '../providers/store-provider'
 import { ActorAvatar, ActorLabel } from './actor-label'
+import { Can } from './can'
 
 interface ActivityTimelineContextValue {
   subjectType: ActivitySubjectType
@@ -65,13 +57,13 @@ export function useActivityTimeline(): ActivityTimelineContextValue {
  * `children` sit above the comment box for anyone who can update the record,
  * such as an order's change waiting to be applied.
  */
-export function ActivityTimeline({
-  subjectType,
-  subject,
-  permission,
-  startKind,
-  children,
-}: {
+export function ActivityTimeline(props: ActivityTimelineProps) {
+  // Keyed by the record: the page and a half-written comment are that
+  // record's, and a cached record swaps in without unmounting its page.
+  return <RecordTimeline key={`${props.subjectType}:${props.subject.id}`} {...props} />
+}
+
+interface ActivityTimelineProps {
   subjectType: ActivitySubjectType
   /** The record itself, handed to each entry's renderer. */
   subject: { id: string }
@@ -79,7 +71,15 @@ export function ActivityTimeline({
   /** The entry that opens the record's history; without it, older steps were not recorded. */
   startKind?: string
   children?: ReactNode
-}) {
+}
+
+function RecordTimeline({
+  subjectType,
+  subject,
+  permission,
+  startKind,
+  children,
+}: ActivityTimelineProps) {
   const { t } = useTranslation()
   const [page, setPage] = useState(1)
   const { timezone } = useStore()
@@ -95,7 +95,7 @@ export function ActivityTimeline({
         <SectionHeader>
           <SectionTitle>
             <HistoryIcon />
-            {t('admin.timeline.title')}
+            {t('admin.components.activity_timeline.title')}
           </SectionTitle>
         </SectionHeader>
         <Can I="update" a={permission}>
@@ -105,7 +105,9 @@ export function ActivityTimeline({
         {isLoading ? (
           <p className="text-muted-foreground text-base">{t('admin.common.loading')}</p>
         ) : isError ? (
-          <p className="text-destructive text-base">{t('admin.timeline.load_failed')}</p>
+          <p className="text-destructive text-base">
+            {t('admin.components.activity_timeline.load_failed')}
+          </p>
         ) : (
           <Timeline>
             {groupByDay(activities, timezone).map(([day, entries]) => (
@@ -123,7 +125,7 @@ export function ActivityTimeline({
             ))}
             {data && onLastPage && !startRecorded && (
               <p className="pl-10 text-muted-foreground text-sm">
-                {t('admin.timeline.earlier_not_recorded')}
+                {t('admin.components.activity_timeline.earlier_not_recorded')}
               </p>
             )}
           </Timeline>
@@ -183,9 +185,12 @@ function TimelineEntry({
       time={
         <Tooltip>
           <TooltipTrigger asChild>
-            <time dateTime={activity.created_at} className="cursor-default">
-              {formatStoreTime(activity.created_at, timezone, 'p')}
-            </time>
+            {/* Focusable, so the full time opens on focus as well as hover. */}
+            <button type="button" className="cursor-default rounded-sm">
+              <time dateTime={activity.created_at}>
+                {formatStoreTime(activity.created_at, timezone, 'p')}
+              </time>
+            </button>
           </TooltipTrigger>
           <TooltipContent>
             {formatStoreTime(activity.created_at, timezone, 'PPpp')} ({timezone})
@@ -206,7 +211,7 @@ function TimelineEntry({
             type="button"
             className="ml-1 inline-flex size-5 translate-y-1 items-center justify-center rounded text-muted-foreground hover:bg-muted"
             aria-expanded={open}
-            aria-label={t('admin.timeline.show_details')}
+            aria-label={t('admin.components.activity_timeline.show_details')}
             onClick={() => setOpen(!open)}
           >
             <ChevronDownIcon className={cn('size-4 transition-transform', open && 'rotate-180')} />
@@ -247,20 +252,20 @@ function CommentForm() {
           <Textarea
             value={body}
             onChange={(event) => setBody(event.target.value)}
-            placeholder={t('admin.timeline.comment_placeholder')}
-            aria-label={t('admin.timeline.comment_placeholder')}
+            placeholder={t('admin.components.activity_timeline.comment_placeholder')}
+            aria-label={t('admin.components.activity_timeline.comment_placeholder')}
             rows={1}
             className="min-h-8 resize-none border-0 bg-transparent px-1 py-1.5 shadow-none focus-visible:ring-0"
           />
         </ItemContent>
         <ItemFooter className="justify-end">
           <Button type="submit" size="sm" disabled={!body.trim() || comment.isPending}>
-            {t('admin.timeline.post_comment')}
+            {t('admin.components.activity_timeline.post_comment')}
           </Button>
         </ItemFooter>
       </Item>
       <p className="text-right text-muted-foreground text-sm">
-        {t('admin.timeline.comments_staff_only')}
+        {t('admin.components.activity_timeline.comments_staff_only')}
       </p>
     </div>
   )

@@ -4,10 +4,6 @@
       "delete_image": "Bild löschen",
       "edit_media": "Medien bearbeiten"
     },
-    "actors": {
-      "api_key": "API-Schlüssel",
-      "unnamed": "Ohne Namen"
-    },
     "allowed_origins": {
       "add_cta": "Erlaubten Ursprung hinzufügen",
       "create_description": "Browser, die von diesem Ursprung geladen werden, können die Admin-API aufrufen. Sowohl die CORS-Zulassungsliste als auch die Admin-Cookie-Sitzung stützen sich auf diese Liste – halten Sie sie restriktiv.",
@@ -640,6 +636,20 @@
       }
     },
     "components": {
+      "activity_timeline": {
+        "title": "Verlauf",
+        "comment_placeholder": "Kommentar hinterlassen…",
+        "post_comment": "Senden",
+        "comments_staff_only": "Nur du und andere Mitarbeitende sehen Kommentare.",
+        "comment_deleted": "Kommentar gelöscht",
+        "earlier_not_recorded": "Schritte vor Einführung des Verlaufs werden nicht angezeigt.",
+        "show_details": "Details anzeigen",
+        "load_failed": "Der Verlauf konnte nicht geladen werden."
+      },
+      "actor_label": {
+        "api_key": "API-Schlüssel",
+        "unnamed": "Ohne Namen"
+      },
       "adjustment_action_editor": {
         "calculator_label": "Kalkulator",
         "loading_calculators": "Kalkulatoren werden geladen…",
@@ -6708,18 +6718,10 @@
       "select_category": "Kategorie wählen"
     },
     "timeline": {
-      "title": "Verlauf",
-      "comment_placeholder": "Kommentar hinterlassen…",
-      "post_comment": "Senden",
-      "comments_staff_only": "Nur du und andere Mitarbeitende sehen Kommentare.",
       "delete_comment": "Kommentar löschen",
       "delete_comment_confirm": "Diesen Kommentar löschen?",
       "edit_comment": "Kommentar bearbeiten",
       "edited": "bearbeitet",
-      "comment_deleted": "Kommentar gelöscht",
-      "earlier_not_recorded": "Schritte vor Einführung des Verlaufs werden nicht angezeigt.",
-      "show_details": "Details anzeigen",
-      "load_failed": "Der Verlauf konnte nicht geladen werden.",
       "total_moved": "Summe {{previous}} → {{next}}",
       "transaction": "Transaktion {{id}}",
       "kinds": {

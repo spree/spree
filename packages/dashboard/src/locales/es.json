@@ -6292,6 +6292,20 @@
       }
     },
     "components": {
+      "activity_timeline": {
+        "title": "Historial",
+        "comment_placeholder": "Deja un comentario…",
+        "post_comment": "Publicar",
+        "comments_staff_only": "Solo tú y el resto del personal podéis ver los comentarios.",
+        "comment_deleted": "Comentario eliminado",
+        "earlier_not_recorded": "No se muestran los pasos anteriores a la incorporación del historial.",
+        "show_details": "Mostrar detalles",
+        "load_failed": "No se pudo cargar el historial."
+      },
+      "actor_label": {
+        "api_key": "Clave de API",
+        "unnamed": "Sin nombre"
+      },
       "adjustment_action_editor": {
         "calculator_label": "Calculadora",
         "loading_calculators": "Cargando calculadoras…",
@@ -6645,18 +6659,10 @@
       "select_category": "Seleccionar una categoría"
     },
     "timeline": {
-      "title": "Historial",
-      "comment_placeholder": "Deja un comentario…",
-      "post_comment": "Publicar",
-      "comments_staff_only": "Solo tú y el resto del personal podéis ver los comentarios.",
       "delete_comment": "Eliminar comentario",
       "delete_comment_confirm": "¿Eliminar este comentario?",
       "edit_comment": "Editar comentario",
       "edited": "editado",
-      "comment_deleted": "Comentario eliminado",
-      "earlier_not_recorded": "No se muestran los pasos anteriores a la incorporación del historial.",
-      "show_details": "Mostrar detalles",
-      "load_failed": "No se pudo cargar el historial.",
       "total_moved": "Total {{previous}} → {{next}}",
       "transaction": "Transacción {{id}}",
       "kinds": {
@@ -7003,10 +7009,6 @@
     "a11y": {
       "delete_image": "Eliminar imagen",
       "edit_media": "Editar medio"
-    },
-    "actors": {
-      "api_key": "Clave de API",
-      "unnamed": "Sin nombre"
     },
     "order_routing_rules": {
       "messages": {

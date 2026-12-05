@@ -4,10 +4,6 @@
       "delete_image": "Usuń obraz",
       "edit_media": "Edytuj multimedia"
     },
-    "actors": {
-      "api_key": "Klucz API",
-      "unnamed": "Bez nazwy"
-    },
     "allowed_origins": {
       "add_cta": "Dodaj dozwolone źródło",
       "create_description": "Przeglądarki wczytane z tego źródła mogą wywoływać API administratora. Lista dozwolonych źródeł CORS oraz sesja cookie administratora opierają się na tej liście — utrzymuj ją zwięzłą.",
@@ -650,6 +646,20 @@
       }
     },
     "components": {
+      "activity_timeline": {
+        "title": "Historia",
+        "comment_placeholder": "Dodaj komentarz…",
+        "post_comment": "Opublikuj",
+        "comments_staff_only": "Komentarze widzisz tylko ty i inni pracownicy.",
+        "comment_deleted": "Komentarz usunięty",
+        "earlier_not_recorded": "Kroki sprzed dodania historii nie są wyświetlane.",
+        "show_details": "Pokaż szczegóły",
+        "load_failed": "Nie udało się wczytać historii."
+      },
+      "actor_label": {
+        "api_key": "Klucz API",
+        "unnamed": "Bez nazwy"
+      },
       "adjustment_action_editor": {
         "calculator_label": "Kalkulator",
         "loading_calculators": "Ładowanie kalkulatorów…",
@@ -6776,18 +6786,10 @@
       "select_category": "Wybierz kategorię"
     },
     "timeline": {
-      "title": "Historia",
-      "comment_placeholder": "Dodaj komentarz…",
-      "post_comment": "Opublikuj",
-      "comments_staff_only": "Komentarze widzisz tylko ty i inni pracownicy.",
       "delete_comment": "Usuń komentarz",
       "delete_comment_confirm": "Usunąć ten komentarz?",
       "edit_comment": "Edytuj komentarz",
       "edited": "edytowano",
-      "comment_deleted": "Komentarz usunięty",
-      "earlier_not_recorded": "Kroki sprzed dodania historii nie są wyświetlane.",
-      "show_details": "Pokaż szczegóły",
-      "load_failed": "Nie udało się wczytać historii.",
       "total_moved": "Suma {{previous}} → {{next}}",
       "transaction": "Transakcja {{id}}",
       "kinds": {

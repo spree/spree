@@ -27,6 +27,8 @@ export * from './api-client'
 // Admin SDK client (Vite-aware singleton; reads VITE_SPREE_API_URL at build)
 // ---------------------------------------------------------------------------
 export { adminClient } from './client'
+export * from './components/activity-timeline'
+export * from './components/actor-label'
 export * from './components/address-form-dialog'
 export * from './components/app-shell'
 export * from './components/app-sidebar'
@@ -86,6 +88,7 @@ export * from './components/top-bar-breadcrumbs'
 // ---------------------------------------------------------------------------
 // Infra hooks
 // ---------------------------------------------------------------------------
+export * from './hooks/use-activities'
 export * from './hooks/use-auth'
 export * from './hooks/use-auto-collapse-sidebar'
 export * from './hooks/use-command-palette'

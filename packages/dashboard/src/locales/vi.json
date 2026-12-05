@@ -4,10 +4,6 @@
       "delete_image": "Xóa hình ảnh",
       "edit_media": "Chỉnh sửa phương tiện"
     },
-    "actors": {
-      "api_key": "Khóa API",
-      "unnamed": "Chưa đặt tên"
-    },
     "allowed_origins": {
       "add_cta": "Thêm nguồn gốc được phép",
       "create_description": "Các trình duyệt được tải từ nguồn này có thể gọi API quản trị. Danh sách cho phép CORS và phiên cookie của quản trị viên đều dựa vào danh sách này — hãy giữ chặt chẽ.",
@@ -640,6 +636,20 @@
       }
     },
     "components": {
+      "activity_timeline": {
+        "title": "Dòng thời gian",
+        "comment_placeholder": "Để lại bình luận…",
+        "post_comment": "Đăng",
+        "comments_staff_only": "Chỉ bạn và nhân viên khác thấy bình luận.",
+        "comment_deleted": "Đã xóa bình luận",
+        "earlier_not_recorded": "Các bước trước khi có dòng thời gian không được hiển thị.",
+        "show_details": "Hiện chi tiết",
+        "load_failed": "Không thể tải dòng thời gian."
+      },
+      "actor_label": {
+        "api_key": "Khóa API",
+        "unnamed": "Chưa đặt tên"
+      },
       "adjustment_action_editor": {
         "calculator_label": "Máy tính",
         "loading_calculators": "Đang tải máy tính…",
@@ -6674,18 +6684,10 @@
       "select_category": "Chọn một danh mục"
     },
     "timeline": {
-      "title": "Dòng thời gian",
-      "comment_placeholder": "Để lại bình luận…",
-      "post_comment": "Đăng",
-      "comments_staff_only": "Chỉ bạn và nhân viên khác thấy bình luận.",
       "delete_comment": "Xóa bình luận",
       "delete_comment_confirm": "Xóa bình luận này?",
       "edit_comment": "Sửa bình luận",
       "edited": "đã chỉnh sửa",
-      "comment_deleted": "Đã xóa bình luận",
-      "earlier_not_recorded": "Các bước trước khi có dòng thời gian không được hiển thị.",
-      "show_details": "Hiện chi tiết",
-      "load_failed": "Không thể tải dòng thời gian.",
       "total_moved": "Tổng {{previous}} → {{next}}",
       "transaction": "Giao dịch {{id}}",
       "kinds": {

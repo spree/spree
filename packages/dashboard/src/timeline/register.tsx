@@ -2,15 +2,19 @@ import type { Order, OrderChange, OrderChangeAction } from '@spree/admin-sdk'
 import {
   type ActivityKind,
   type ActivityProps,
+  ActorAvatar,
+  ActorLabel,
   activityRegistry,
   Can,
   formatAmount,
+  useActivityTimeline,
   useAuth,
+  useDeleteComment,
   useMoneyLocale,
+  useUpdateComment,
 } from '@spree/dashboard-core'
 import {
   Button,
-  CardBrandIcon,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -21,18 +25,21 @@ import {
   ItemContent,
   ItemMedia,
   ItemTitle,
+  PaymentIcon,
   RelativeTime,
   Textarea,
   useConfirm,
 } from '@spree/dashboard-ui'
-import { EllipsisVerticalIcon, PencilIcon, Trash2Icon } from '@spree/dashboard-ui/icons'
+import {
+  CreditCardIcon,
+  EllipsisVerticalIcon,
+  PencilIcon,
+  Trash2Icon,
+} from '@spree/dashboard-ui/icons'
 import { Link } from '@tanstack/react-router'
 import type { TFunction } from 'i18next'
 import { type FormEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useActivityTimeline } from '../components/spree/activity-timeline'
-import { ActorAvatar, ActorLabel } from '../components/spree/actor-label'
-import { useDeleteComment, useUpdateComment } from '../hooks/use-activities'
 import { variantLabel } from '../lib/variant-label'
 
 /**
@@ -73,7 +80,7 @@ function KindSummary({ activity, subject: order }: ActivityProps<Order>) {
         <>
           {' · '}
           <span className="inline-flex items-center gap-1.5 align-bottom">
-            <CardBrandIcon brand={brand} />
+            <PaymentIcon name={brand} fallback={<CreditCardIcon />} className="h-4" />
             •••• {last4}
           </span>
         </>
