@@ -224,6 +224,6 @@ export function useOrderAdjustmentLinesMutation<TParams>(
   const buildKey = useResourceKeyBuilder()
   return useMutation({
     mutationFn,
-    onSuccess:() => queryClient.invalidateQueries({ queryKey: buildKey('orders', orderId) }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: buildKey('orders', orderId) }),
   })
 }
