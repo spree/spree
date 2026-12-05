@@ -57,7 +57,7 @@ RSpec.describe 'Cart Payment Sessions API', type: :request, swagger_doc: 'api-re
         end
       end
 
-      response '403', "a customer's cart, with the cart token alone" do
+      response '401', "a customer's cart, with the cart token alone" do
         let(:'x-spree-api-key') { api_key.token }
         let(:'x-spree-token') { order.token }
         let(:body) { { payment_method_id: payment_method.prefixed_id } }
@@ -128,6 +128,16 @@ RSpec.describe 'Cart Payment Sessions API', type: :request, swagger_doc: 'api-re
         end
       end
 
+      response '401', "a customer's cart, with the cart token alone" do
+        let(:'x-spree-api-key') { api_key.token }
+        let(:'x-spree-token') { order.token }
+        let(:id) { payment_session.to_param }
+
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        run_test!
+      end
+
       response '404', 'payment session not found' do
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
@@ -161,6 +171,17 @@ RSpec.describe 'Cart Payment Sessions API', type: :request, swagger_doc: 'api-re
         run_test! do |response|
           expect(JSON.parse(response.body)['id']).to eq(payment_session.prefixed_id)
         end
+      end
+
+      response '401', "a customer's cart, with the cart token alone" do
+        let(:'x-spree-api-key') { api_key.token }
+        let(:'x-spree-token') { order.token }
+        let(:id) { payment_session.to_param }
+        let(:body) { { amount: '50.00' } }
+
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        run_test!
       end
 
       response '200', 'payment session updated' do
@@ -217,6 +238,17 @@ RSpec.describe 'Cart Payment Sessions API', type: :request, swagger_doc: 'api-re
         run_test! do |response|
           expect(JSON.parse(response.body)['status']).to eq('completed')
         end
+      end
+
+      response '401', "a customer's cart, with the cart token alone" do
+        let(:'x-spree-api-key') { api_key.token }
+        let(:'x-spree-token') { order.token }
+        let(:id) { payment_session.to_param }
+        let(:body) { { session_result: 'success' } }
+
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        run_test!
       end
 
       response '200', 'payment session completed' do

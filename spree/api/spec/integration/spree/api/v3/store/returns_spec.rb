@@ -100,4 +100,94 @@ RSpec.describe 'Order Returns API', type: :request, swagger_doc: 'api-reference/
       end
     end
   end
+
+  path '/api/v3/store/orders/{order_id}/returns/{id}' do
+    parameter name: :order_id, in: :path, type: :string, required: true, description: 'Order prefixed ID'
+    parameter name: :id, in: :path, type: :string, required: true, description: 'Return prefixed ID'
+
+    get 'Get a return' do
+      tags 'Orders'
+      produces 'application/json'
+      security [{ api_key: [], bearer_auth: [] }, { api_key: [], order_token: [] }]
+      description "One return opened on one of the customer's orders. Accessible via JWT or the order token header for guests."
+
+      parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      parameter name: 'Authorization', in: :header, type: :string, required: false,
+                description: 'Bearer token for authenticated customers'
+      parameter name: 'x-spree-token', in: :header, type: :string, required: false,
+                description: 'Order token for guest access'
+
+      response '200', 'return found (guest via order token)' do
+        let(:order) { create(:shipped_order, store: store, customer: nil, email: 'guest@example.com') }
+        let(:'x-spree-api-key') { api_key.token }
+        let(:'x-spree-token') { order.token }
+        let(:order_id) { order.prefixed_id }
+        let(:id) { return_record.prefixed_id }
+
+        schema '$ref' => '#/components/schemas/Return'
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['id']).to eq(return_record.prefixed_id)
+        end
+      end
+
+      response '200', 'return found' do
+        let(:'x-spree-api-key') { api_key.token }
+        let(:Authorization) { "Bearer #{jwt_token}" }
+        let(:order_id) { order.prefixed_id }
+        let(:id) { return_record.prefixed_id }
+
+        schema '$ref' => '#/components/schemas/Return'
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['id']).to eq(return_record.prefixed_id)
+        end
+      end
+    end
+  end
+
+  path '/api/v3/store/orders/{order_id}/returns/{id}/label' do
+    parameter name: :order_id, in: :path, type: :string, required: true, description: 'Order prefixed ID'
+    parameter name: :id, in: :path, type: :string, required: true, description: 'Return prefixed ID'
+
+    get 'Download a return label' do
+      tags 'Orders'
+      produces 'application/pdf'
+      security [{ api_key: [], bearer_auth: [] }, { api_key: [], order_token: [] }]
+      description "Streams the return's shipping label to whoever owns the order. Returns 404 when the return has no label yet."
+
+      parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      parameter name: 'Authorization', in: :header, type: :string, required: false,
+                description: 'Bearer token for authenticated customers'
+      parameter name: 'x-spree-token', in: :header, type: :string, required: false,
+                description: 'Order token for guest access'
+
+      response '200', 'the label (guest via order token)' do
+        let(:order) { create(:shipped_order, store: store, customer: nil, email: 'guest@example.com') }
+        let(:'x-spree-api-key') { api_key.token }
+        let(:'x-spree-token') { order.token }
+        let(:order_id) { order.prefixed_id }
+        let(:id) { return_record.prefixed_id }
+
+        before { create(:shipping_label, :with_file, owner: return_record, store: store) }
+
+        schema type: :string, format: :binary
+
+        run_test! { |response| expect(response.body).to include('%PDF') }
+      end
+
+      response '200', 'the label' do
+        let(:'x-spree-api-key') { api_key.token }
+        let(:Authorization) { "Bearer #{jwt_token}" }
+        let(:order_id) { order.prefixed_id }
+        let(:id) { return_record.prefixed_id }
+
+        before { create(:shipping_label, :with_file, owner: return_record, store: store) }
+
+        schema type: :string, format: :binary
+
+        run_test! { |response| expect(response.body).to include('%PDF') }
+      end
+    end
+  end
 end

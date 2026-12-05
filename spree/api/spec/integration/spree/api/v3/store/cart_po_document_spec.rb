@@ -72,5 +72,76 @@ RSpec.describe 'Cart Purchase Order Document API', type: :request, swagger_doc: 
         end
       end
     end
+
+    get 'Download the purchase order document' do
+      tags 'Carts'
+      produces 'application/octet-stream'
+      security [{ api_key: [], bearer_auth: [] }, { api_key: [], order_token: [] }]
+      description 'Streams the purchase order document attached to the cart. Returns 404 when the cart has none.'
+
+      parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      parameter name: 'Authorization', in: :header, type: :string, required: false,
+                description: 'Bearer token for authenticated customers'
+      parameter name: 'x-spree-token', in: :header, type: :string, required: false,
+                description: 'Cart token for guest access'
+
+      response '200', 'the file (guest via cart token)' do
+        let(:cart) { create(:cart_with_line_items, store: store, customer: nil) }
+        let(:'x-spree-api-key') { api_key.token }
+        let(:'x-spree-token') { cart.token }
+        let(:cart_id) { cart.prefixed_id }
+
+        before { cart.po_document.attach(io: StringIO.new('%PDF-1.4 purchase order'), filename: 'po.pdf', content_type: 'application/pdf') }
+
+        schema type: :string, format: :binary
+
+        run_test! { |response| expect(response.body).to start_with('%PDF') }
+      end
+
+      response '200', 'the file' do
+        let(:'x-spree-api-key') { api_key.token }
+        let(:Authorization) { "Bearer #{jwt_token}" }
+        let(:cart_id) { cart.prefixed_id }
+
+        before { cart.po_document.attach(io: StringIO.new('%PDF-1.4 purchase order'), filename: 'po.pdf', content_type: 'application/pdf') }
+
+        schema type: :string, format: :binary
+
+        run_test! { |response| expect(response.body).to start_with('%PDF') }
+      end
+    end
+
+    delete 'Remove the purchase order document' do
+      tags 'Carts'
+      security [{ api_key: [], bearer_auth: [] }, { api_key: [], order_token: [] }]
+      description 'Detaches the purchase order document from the cart. Returns 404 when the cart has none.'
+
+      parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      parameter name: 'Authorization', in: :header, type: :string, required: false,
+                description: 'Bearer token for authenticated customers'
+      parameter name: 'x-spree-token', in: :header, type: :string, required: false,
+                description: 'Cart token for guest access'
+
+      response '204', 'document removed (guest via cart token)' do
+        let(:cart) { create(:cart_with_line_items, store: store, customer: nil) }
+        let(:'x-spree-api-key') { api_key.token }
+        let(:'x-spree-token') { cart.token }
+        let(:cart_id) { cart.prefixed_id }
+
+        before { cart.po_document.attach(io: StringIO.new('%PDF-1.4 purchase order'), filename: 'po.pdf', content_type: 'application/pdf') }
+
+        run_test! { expect(cart.reload.po_document).not_to be_attached }
+      end
+
+      response '204', 'document removed' do
+        let(:'x-spree-api-key') { api_key.token }
+        let(:Authorization) { "Bearer #{jwt_token}" }
+        let(:cart_id) { cart.prefixed_id }
+
+        before { cart.po_document.attach(io: StringIO.new('%PDF-1.4 purchase order'), filename: 'po.pdf', content_type: 'application/pdf') }
+
+        run_test! { expect(cart.reload.po_document).not_to be_attached }
+      end
+    end
   end
 end
