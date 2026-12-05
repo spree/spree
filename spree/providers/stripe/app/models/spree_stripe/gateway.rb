@@ -288,10 +288,16 @@ module SpreeStripe
     end
 
     def create_profile(payment)
-      gateway_customer = fetch_or_create_customer(order: payment.order)
-      return if payment.source.blank? || gateway_customer.blank?
+      # A saved card's payment method is attached to the Stripe customer it was
+      # saved under, or to none, and charging it under any other is refused.
+      source = payment.source
+      return if source.blank?
+      return if source.gateway_customer_profile_id.present? || source.gateway_payment_profile_id.present?
 
-      payment.source.update(gateway_customer_profile_id: gateway_customer.profile_id)
+      gateway_customer = fetch_or_create_customer(order: payment.order)
+      return if gateway_customer.blank?
+
+      source.update(gateway_customer_profile_id: gateway_customer.profile_id)
     end
 
     def api_options
@@ -324,17 +330,22 @@ module SpreeStripe
 
       protect_from_error do
         # eg. payment created via admin
+        if payment.response_code.blank? && (refusal = saved_card_refusal(payment, payment_source))
+          return failure(refusal)
+        end
+
         payment = ensure_payment_intent_exists_for_payment(payment, money, payment_source)
         return failure('Payment is missing a payment intent') if payment.response_code.blank?
 
         stripe_payment_intent = retrieve_payment_intent(payment.response_code)
+        # already confirmed via the session flow
+        return success(stripe_payment_intent.id, stripe_payment_intent) if payment_intent_accepted?(stripe_payment_intent)
 
-        response = if payment_intent_accepted?(stripe_payment_intent)
-                     # already confirmed via the session flow
-                     stripe_payment_intent
-                   else
-                     confirm_payment_intent(stripe_payment_intent.id, **off_session_confirmation(payment, payment_source))
-                   end
+        # A declined charge keeps its intent, so a retry is checked here too.
+        refusal = saved_card_refusal(payment, payment_source)
+        return failure(refusal) if refusal
+
+        response = confirm_payment_intent(stripe_payment_intent.id, **off_session_confirmation(payment, payment_source))
 
         success(response.id, response)
       end
@@ -402,6 +413,20 @@ module SpreeStripe
       yield
     rescue Stripe::StripeError => e
       raise Spree::Core::GatewayError, e.message
+    end
+
+    # A saved card charged with no checkout session, as from the admin, is
+    # checked again when it is charged, not only when the payment was added:
+    # the order's customer can change, and the customer can remove the card,
+    # in between. A session payment was chosen by the shopper, so it is not.
+    def saved_card_refusal(payment, payment_source)
+      source = payment_source || payment.source
+      return if payment.payment_session.present?
+      return if source&.gateway_payment_profile_id.blank?
+      return if source.gateway_customer_profile_id.present? && !source.try(:deleted?) &&
+                source.customer_id.present? && source.customer_id == payment.owner&.customer_id
+
+      I18n.t('spree.stripe.payment_errors.saved_payment_method_required')
     end
 
     # A saved card has no checkout session. Confirming it is the charge, and a
