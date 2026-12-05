@@ -8,10 +8,11 @@ wholesale_group = store.customer_groups.find_or_create_by!(name: Spree::Seeds::C
 
 buyer = Spree.customer_class.find_by(email: 'wholesale@example.com')
 if buyer.nil?
+  demo_password = Spree::SampleData::Loader.demo_password
   buyer = Spree.customer_class.new(
     email: 'wholesale@example.com',
-    password: 'spree123',
-    password_confirmation: 'spree123',
+    password: demo_password,
+    password_confirmation: demo_password,
     first_name: 'Wanda',
     last_name: 'Wholesale'
   )

@@ -167,6 +167,21 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
     expect(statuses).to all(be_present)
   end
 
+  describe '.demo_password' do
+    it 'is the well-known password in development and test' do
+      expect(described_class.demo_password).to eq('spree123')
+    end
+
+    it 'is different and unguessable every time on a deployed store' do
+      allow(Rails).to receive(:env).and_return(ActiveSupport::EnvironmentInquirer.new('production'))
+
+      passwords = Array.new(2) { described_class.demo_password }
+
+      expect(passwords.uniq.size).to eq(2)
+      expect(passwords).to all(match(/\A\w{32}\z/))
+    end
+  end
+
   describe 'wholesale demo data' do
     let(:store) { @store }
     let(:wholesale) { store.channels.find_by(code: 'wholesale') }
@@ -195,6 +210,7 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
 
       expect(buyer).to be_present
       expect(group.customers).to include(buyer)
+      expect(buyer.valid_password?('spree123')).to be(true)
     end
 
     it 'creates an active wholesale price list keyed to the group with a case-pack minimum' do

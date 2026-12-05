@@ -50,7 +50,9 @@ bin/rails spree:load_sample_data
 
 </CodeGroup>
 
-The demo buyer signs in as `wholesale@example.com` / `spree123`. The sample data also creates a *Wholesale Assortment* catalog assigned to Acme Industrial. It is created switched off, so activate it when you want to see a restricted range.
+In development the demo buyer signs in as `wholesale@example.com` / `spree123`. Anywhere else, including a project that still runs the prebuilt image, the buyer gets a random password, because sample data can also be loaded into a live store. To sign in there, choose **Forgot password** on the storefront's sign-in page and open the reset email — locally it arrives in Mailpit.
+
+The sample data also creates a *Wholesale Assortment* catalog assigned to Acme Industrial. It is created switched off, so activate it when you want to see a restricted range.
 
 ## Decide who your buyers are
 
