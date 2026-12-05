@@ -118,13 +118,14 @@ module Spree
 
     # Replaces the entity's registrations with the given ones. A number that
     # stays keeps its row, and a corrected one takes over the row of its kind
-    # and country.
+    # and country. A row an earlier call removed stays removed, and a number
+    # this call brings back gets a new one.
     #
     # @param values [Array<Hash>, nil] each with `kind` and `value`
     # @return [void]
     def tax_identifiers_attributes=(values)
       wanted = Array(values).map { |row| Spree::TaxIdentifier.new(row.to_h.with_indifferent_access.slice(:kind, :value)) }
-      unclaimed = tax_identifiers.to_a
+      unclaimed = tax_identifiers.reject(&:marked_for_destruction?)
       unchanged = wanted.map do |row|
         unclaimed.delete(unclaimed.find { |existing| existing.kind == row.kind && existing.value == row.value })
       end

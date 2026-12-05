@@ -88,10 +88,27 @@ RSpec.describe Spree::BusinessEntity, type: :model do
       expect(entity.reload.tax_identifiers.count).to eq(2)
     end
 
+    it 'refuses a number changed on its own to the country of another, wherever it sits in the list' do
+      german = Spree::TaxIdentifier.find(entity.tax_identifiers.min_by(&:id).id)
+
+      expect(german.update(value: 'PL1234563218')).to be(false)
+      expect(german.errors.full_messages.join).to include('is a second EU VAT number for Poland')
+    end
+
     it 'still holds one number of a kind that names no country' do
       numbers = [{ kind: 'gb_vat', value: 'GB123456789' }, { kind: 'gb_vat', value: 'GB987654321' }]
+      entity = build(:business_entity, store: store, tax_identifiers_attributes: numbers)
 
-      expect(build(:business_entity, store: store, tax_identifiers_attributes: numbers)).not_to be_valid
+      expect(entity).not_to be_valid
+      expect(entity.errors.full_messages.join).to include('is a second UK VAT number')
+    end
+
+    it 'keeps the numbers of the last list assigned before a save' do
+      entity.tax_identifiers_attributes = []
+      entity.tax_identifiers_attributes = [{ kind: 'eu_vat', value: 'DE811907980' }]
+      entity.save!
+
+      expect(entity.reload.tax_identifiers.pluck(:value)).to eq(['DE811907980'])
     end
 
     it 'keeps the row of a number that stays, and of one corrected within its country' do

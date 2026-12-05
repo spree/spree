@@ -186,11 +186,13 @@ module Spree
       end
 
       # A credit note carries the numbers of the document it corrects,
-      # whatever the issuer holds by now. An upload, or a document from before
-      # Spree kept them, says nothing, so the issuer's own are read.
+      # whatever the issuer holds by now. A document that printed none (a
+      # receipt may), an upload, or one from before Spree kept them gives
+      # nothing to repeat, so the issuer's own are read: a credit note from
+      # an EU company always needs its number.
       def issuer_tax_ids
         corrected = original&.issuer_tax_identifiers if kind == 'credit_note'
-        rows = corrected || printed_registrations.map { |identifier| { kind: identifier.kind, value: identifier.value } }
+        rows = corrected.presence || printed_registrations.map { |identifier| { kind: identifier.kind, value: identifier.value } }
 
         rows.map { |row| Document::TaxId.new(row.to_h.symbolize_keys.slice(:kind, :value)) }
       end

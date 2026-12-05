@@ -23,8 +23,6 @@ module Spree
                    uploaded_by_type: [:string, nullable: true, enum: Spree::Actor::BUILT_IN_KINDS, enum_type_name: 'ActorKind'],
                    metadata: 'Record<string, unknown> | null'
 
-          # The issuer tax numbers a generated document printed. Null for an
-          # upload, whose file is all Spree knows of it.
           attributes :source, :metadata, :issuer_tax_identifiers,
                      sent_at: :iso8601, created_at: :iso8601, updated_at: :iso8601
 
