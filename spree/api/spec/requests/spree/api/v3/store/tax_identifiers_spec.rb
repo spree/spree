@@ -70,6 +70,29 @@ RSpec.describe 'Store tax identifiers', type: :request do
       expect(JSON.parse(response.body)['value']).to eq(profile_vat_number)
     end
 
+    # The inherited registration is the account's, and the cart token proves
+    # possession of the cart only.
+    it 'keeps the customer registration from a caller holding only the cart token' do
+      create(:tax_identifier, owner: user, kind: 'eu_vat', value: profile_vat_number)
+
+      get "/api/v3/store/carts/#{cart.prefixed_id}/tax_identifier",
+          headers: api_key_headers.merge('x-spree-token' => cart.token), as: :json
+
+      expect(response).to have_http_status(:forbidden)
+      expect(response.body).not_to include(profile_vat_number)
+    end
+
+    it 'reads the cart override with only the cart token' do
+      create(:tax_identifier, owner: user, kind: 'eu_vat', value: profile_vat_number)
+      create(:tax_identifier, owner: cart, kind: 'eu_vat', value: override_vat_number)
+
+      get "/api/v3/store/carts/#{cart.prefixed_id}/tax_identifier",
+          headers: api_key_headers.merge('x-spree-token' => cart.token), as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body['value']).to eq(override_vat_number)
+    end
+
     it 'prefers the cart override over the customer registration' do
       create(:tax_identifier, owner: user, kind: 'eu_vat', value: profile_vat_number)
       create(:tax_identifier, owner: cart, kind: 'eu_vat', value: override_vat_number)

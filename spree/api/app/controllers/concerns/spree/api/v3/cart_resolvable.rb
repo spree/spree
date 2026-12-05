@@ -40,6 +40,15 @@ module Spree
           @cart
         end
 
+        # Demands the customer a cart belongs to, for an action that reaches
+        # past the cart into their account. A guest's cart has no account
+        # behind it, so its token stays enough.
+        def authorize_cart_owner!
+          return if @cart.customer.nil?
+
+          authorize_storefront_read!(@cart, token: nil)
+        end
+
         def resolve_cart(include_completed:)
           cart_id = params[:cart_id] || params[:id]
           scope = current_store.carts
