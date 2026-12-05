@@ -191,7 +191,7 @@ module Spree
       # nothing to repeat, so the issuer's own are read: a credit note from
       # an EU company always needs its number.
       def issuer_tax_ids
-        corrected = original&.issuer_tax_identifiers if kind == 'credit_note'
+        corrected = kind == 'credit_note' ? original&.issuer_tax_identifiers : nil
         rows = corrected.presence || printed_registrations.map { |identifier| { kind: identifier.kind, value: identifier.value } }
 
         rows.map { |row| Document::TaxId.new(row.to_h.symbolize_keys.slice(:kind, :value)) }
