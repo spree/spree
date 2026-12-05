@@ -78,7 +78,31 @@ RSpec.describe 'Store tax identifiers', type: :request do
       get "/api/v3/store/carts/#{cart.prefixed_id}/tax_identifier",
           headers: api_key_headers.merge('x-spree-token' => cart.token), as: :json
 
+      expect(response).to have_http_status(:unauthorized)
+      expect(response.body).not_to include(profile_vat_number)
+    end
+
+    it 'keeps the customer registration from another signed-in customer holding the cart token' do
+      create(:tax_identifier, owner: user, kind: 'eu_vat', value: profile_vat_number)
+      other_jwt = Spree::Api::V3::TestingSupport.generate_jwt(create(:user))
+
+      get "/api/v3/store/carts/#{cart.prefixed_id}/tax_identifier",
+          headers: api_key_headers.merge('Authorization' => "Bearer #{other_jwt}", 'x-spree-token' => cart.token), as: :json
+
       expect(response).to have_http_status(:forbidden)
+      expect(response.body).not_to include(profile_vat_number)
+    end
+
+    # The cart keeps its customer and company columns when the customer goes.
+    it 'does not fall back to the cart token once the customer is deleted' do
+      company = create(:company, store: store)
+      create(:tax_identifier, owner: company, kind: 'eu_vat', value: profile_vat_number)
+      cart.update_columns(company_id: company.id, customer_id: Spree.customer_class.maximum(:id) + 1)
+
+      get "/api/v3/store/carts/#{cart.prefixed_id}/tax_identifier",
+          headers: api_key_headers.merge('x-spree-token' => cart.token), as: :json
+
+      expect(response).to have_http_status(:unauthorized)
       expect(response.body).not_to include(profile_vat_number)
     end
 

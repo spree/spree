@@ -38,7 +38,7 @@ module Spree
             def show
               # Without an override the answer is read from the customer's
               # profile or their company, which the cart token does not open.
-              authorize_cart_owner! if @cart.tax_identifier.nil?
+              return if @cart.tax_identifier.nil? && !authorize_cart_owner!
 
               resolved = @cart.resolved_tax_identifier
               return head :not_found if resolved.nil?

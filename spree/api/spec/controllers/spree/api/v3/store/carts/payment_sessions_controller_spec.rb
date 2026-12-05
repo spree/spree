@@ -101,28 +101,37 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
           post :create, params: { cart_id: order.prefixed_id, payment_method_id: payment_method.prefixed_id }
         end.not_to change(Spree::PaymentSession, :count)
 
-        expect(response).to have_http_status(:forbidden)
+        expect(response).to have_http_status(:unauthorized)
       end
 
       it 'refuses to read a session' do
         get :show, params: { cart_id: order.prefixed_id, id: payment_session.prefixed_id }
 
-        expect(response).to have_http_status(:forbidden)
+        expect(response).to have_http_status(:unauthorized)
         expect(response.body).not_to include('secret_123')
       end
 
       it 'refuses to update a session' do
         patch :update, params: { cart_id: order.prefixed_id, id: payment_session.prefixed_id, amount: '50.00' }
 
-        expect(response).to have_http_status(:forbidden)
+        expect(response).to have_http_status(:unauthorized)
       end
 
       it 'refuses to complete a session' do
         patch :complete, params: { cart_id: order.prefixed_id, id: payment_session.prefixed_id, session_result: 'success' }
 
-        expect(response).to have_http_status(:forbidden)
+        expect(response).to have_http_status(:unauthorized)
         expect(payment_session.reload.status).to eq('pending')
       end
+    end
+
+    it "refuses another signed-in customer holding the cart's token" do
+      request.headers['Authorization'] = "Bearer #{Spree::Api::V3::TestingSupport.generate_jwt(create(:user))}"
+      request.headers['x-spree-token'] = order.token
+
+      post :create, params: { cart_id: order.prefixed_id, payment_method_id: payment_method.prefixed_id }
+
+      expect(response).to have_http_status(:forbidden)
     end
 
     context 'error handling' do
