@@ -101,7 +101,7 @@ docker compose up -d
 ```
 
 <Warning>
-  `SECRET_KEY_BASE` signs admin and customer API tokens, secret API keys and file URLs, so anyone who knows it controls the store. Never copy one from an example. Spree refuses to start outside development with an example value or one shorter than 30 characters. Keep `.env` out of version control and back the encryption keys up in a secret manager.
+  `SECRET_KEY_BASE` signs admin and customer API tokens, secret API keys and file URLs, so anyone who knows it controls the store. Never copy one from an example. Keep `.env` out of version control and back the encryption keys up in a secret manager.
 </Warning>
 
 The database is created and migrated on first boot. The app is available at [http://localhost:3000](http://localhost:3000).
