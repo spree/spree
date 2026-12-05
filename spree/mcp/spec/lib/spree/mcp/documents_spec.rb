@@ -101,6 +101,7 @@ RSpec.describe Spree::Mcp::Documents do
       expect(read('spree+invoice://')).to be_nil
       expect(read("spree+invoice://#{order.prefixed_id}/#{invoice_with(pdf).prefixed_id}")).to be_nil
       expect(read("spree+invoice://#{invoice_with(pdf).prefixed_id}/download")).to be_nil
+      expect(read("spree+invoice://#{invoice_with(pdf).prefixed_id}.json")).to be_nil
     end
   end
 
@@ -140,6 +141,17 @@ RSpec.describe Spree::Mcp::Documents do
 
       expect(contents.first).to eq(uri: contents.first[:uri], mimeType: 'text/csv', text: "sku,quantity\nA-1,12\n")
       expect(contents.first[:text].encoding).to eq(Encoding::UTF_8)
+    end
+
+    # A browser on a machine with Excel declares a `.csv` as a workbook, and
+    # the declared type is the one stored.
+    it 'returns a CSV that was declared as an Excel file as text' do
+      document = document_with("sku,quantity\nA-1,12\n", filename: 'lines.csv', content_type: 'application/vnd.ms-excel')
+      expect(document.file.content_type).to eq('application/vnd.ms-excel')
+
+      contents = read(document_uri(document))
+
+      expect(contents.first).to include(mimeType: 'text/csv', text: "sku,quantity\nA-1,12\n")
     end
 
     # JSON carries only UTF-8, so a CSV saved from a spreadsheet in a legacy

@@ -40,11 +40,11 @@ module Spree
       # than most clients will take; invoices and scans sit far below this.
       MAX_BLOB_BYTES = 5.megabytes
 
-      # Returned as text, which lands in the model's context as it is, so it
-      # is held to the cap exports are. Every other type an order document
-      # accepts (PDF, images, Word, Excel, OpenDocument) is a blob under its
-      # own type, for the client to open the way it opens that type.
-      TEXT_TYPES = %w[text/csv].freeze
+      # A CSV is returned as text, which lands in the model's context as it
+      # is, so it is held to the cap exports are. Every other type an order
+      # document accepts (PDF, images, Word, Excel, OpenDocument) is a blob
+      # under its own type, for the client to open the way it opens that type.
+      CSV_TYPE = 'text/csv'.freeze
 
       DASHBOARD = 'Download it from the dashboard instead.'.freeze
 
@@ -81,6 +81,9 @@ module Spree
 
           *parents, id = rest.split('/', -1)
           return unless parents.size == segments(entry).size - 1
+          # `invc_1.json` would read the record and then miss the download
+          # route, which reads as a file lost from storage.
+          return unless [*parents, id].all? { |segment| Spree::PrefixedId.prefixed_id?(segment) }
 
           ids = { id: id, parent_id: parents.first }
           path = entry.path_for(:show, **ids)
@@ -94,10 +97,10 @@ module Spree
           size = file['file_byte_size'].to_i
           return unless size.positive?
 
-          text = TEXT_TYPES.include?(file['file_content_type'])
-          return [too_large(uri, file)] if size > (text ? Exports::MAX_INLINE_BYTES : MAX_BLOB_BYTES)
+          csv = csv?(file)
+          return [too_large(uri, file)] if size > (csv ? Exports::MAX_INLINE_BYTES : MAX_BLOB_BYTES)
 
-          [contents(uri, file, dispatch(context, entry.path_for(:download, **ids)), as_text: text)]
+          [contents(uri, file, dispatch(context, entry.path_for(:download, **ids)), csv: csv)]
         end
 
         private
@@ -116,7 +119,14 @@ module Spree
           Spree::AgentTools::ApiDispatch.new(context).call(method: :get, path: path)
         end
 
-        def contents(uri, file, download, as_text:)
+        # By name as well as by type: a browser on a machine with Excel
+        # declares a `.csv` as a workbook, and the declared type is the one
+        # stored.
+        def csv?(file)
+          file['file_content_type'] == CSV_TYPE || File.extname(file['file_filename'].to_s).casecmp?('.csv')
+        end
+
+        def contents(uri, file, download, csv:)
           bytes = download.content.to_s
           # The record was readable a moment ago, so a download that fails
           # now is storage, not permission. One that broke part way still
@@ -126,13 +136,12 @@ module Spree
             return notice(uri, "#{file['file_filename']} could not be read from storage. #{DASHBOARD}")
           end
 
-          type = file['file_content_type'].presence || 'application/octet-stream'
-          text = bytes.dup.force_encoding(Encoding::UTF_8) if as_text
+          text = bytes.dup.force_encoding(Encoding::UTF_8) if csv
           # A CSV in another encoding is still the file; it goes as bytes
           # rather than as text JSON cannot carry.
-          return { uri: uri, mimeType: type, text: text } if text&.valid_encoding?
+          return { uri: uri, mimeType: CSV_TYPE, text: text } if text&.valid_encoding?
 
-          { uri: uri, mimeType: type, blob: Base64.strict_encode64(bytes) }
+          { uri: uri, mimeType: file['file_content_type'].presence || 'application/octet-stream', blob: Base64.strict_encode64(bytes) }
         end
 
         def too_large(uri, file)
