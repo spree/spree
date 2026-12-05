@@ -74,7 +74,14 @@ module Spree
         # the cart (and fences the cart, see Spree::Cart#payment_session_settled?),
         # and a retry or redelivery resumes at completion. Carts::Complete
         # takes its own lock and replays an order a concurrent delivery placed.
-        step :complete_owner unless order.reload.completed?
+        #
+        # Money Spree does not keep goes back instead, after the lock since
+        # that is gateway I/O; a retry or redelivery returns nothing twice.
+        if payment_session.own_payment&.unapplied?
+          step :return_unapplied_payment
+        else
+          step :complete_owner unless order.reload.completed?
+        end
       rescue Spree::Workflow::FailureSignal
         raise
       rescue StandardError => error
@@ -107,6 +114,12 @@ module Spree
       def complete_owner
         completable = order.is_a?(Spree::Order) ? (order.cart || order) : order
         Spree.carts_complete_workflow.call(cart: completable)
+      end
+
+      def return_unapplied_payment
+        # No reason given: a job retrying a blocked cart's failed return lands here too.
+        result = Spree.payment_session_return_payment_workflow.call(payment_session: payment_session)
+        failure(payment_session, result.error.to_s) if result.failure?
       end
 
       def fail_session

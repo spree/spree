@@ -86,7 +86,7 @@ The Next.js storefront renders Adyen's Drop-in and needs no Adyen keys of its ow
 - **Return URLs.** A payment method that redirects the shopper (a bank, a 3D Secure check) returns them to the URL the storefront sends, which must be on one of your store's allowed origins. A native app returns through a universal or app link on an allowed origin, never a custom URL scheme.
 - **Apple Pay.** Apple Pay needs Adyen's domain association file at `/.well-known/apple-developer-merchantid-domain-association` on every storefront domain. Download it from Adyen and host it in your storefront, then register the domains with Adyen as its Apple Pay guide describes.
 - **Google Pay.** Register your storefront domains in the Google Pay & Wallet Console.
-- **Paying a session.** A session opens unpayable. When the shopper presses Pay, Drop-in asks Spree to make it payable at the amount Spree holds, and only then pays it. A method that skips that step fails instead of slipping past Spree.
+- **Paying a session.** A session opens unpayable. When the shopper presses Pay, Drop-in asks Spree to make it payable at the amount Spree holds, and only then pays it. Spree refuses while the cart could not be placed once paid, for example with no email or an item out of stock, and Drop-in shows why. A method that skips that step fails instead of slipping past Spree.
 
 If you build your own storefront, follow the same flow with the Store API's payment sessions: create a session with a `return_url`, mount Drop-in with the `session_data`, `client_key` and `environment` from its `external_data`, update the session with `external_data.submit` in Drop-in's `beforeSubmit` and resolve with the `session_data` it returns, then complete it with Drop-in's `sessionResult` or the redirect's `redirectResult`.
 
@@ -104,8 +104,8 @@ When a shopper or staff remove a saved card in Spree, Spree deletes it at Adyen 
 - **A failure can come later.** Adyen can report a capture or refund as failed after accepting it, sometimes days later. Spree then marks it failed, with Adyen's reason. A failed capture comes off what the order has paid; a failed refund comes off what it has refunded, so the order counts that money as paid again.
 - **Methods Adyen captures at once** read as paid even when the store captures on dispatch.
 - **Capture on dispatch takes the first parcel only.** Adyen cancels what a partial capture leaves, so later parcels of the same order find nothing left to capture. Take payment for multi-parcel orders at checkout, or capture them in full.
-- **A session canceled after the shopper pressed Pay** stays payable at Adyen until it expires, an hour after it opened. If the shopper pays it, for example by retrying a card in a tab left open, the order shows more paid than owed; refund the difference.
-- **A pending payment Adyen later refuses** stays pending in Spree. You see the refusal in Adyen.
+- **Payments Spree can't use go back.** Adyen can't cancel a session once the shopper has pressed Pay: it stays payable until it expires, an hour after it opened, and the cart can still change while a payment is in progress. So Adyen can take a payment Spree can't use, such as a second payment from a tab left open after the order was paid, or one that no longer covers a cart changed in another tab. Spree records it, refunds it in full (or cancels it while it is only authorised) with the refund reason **Payment Not Applied**, and stops counting it, so the shopper can pay again. If Adyen refuses that refund, Spree reports an error for you to settle in the Customer Area.
+- **A pending payment Adyen later refuses** fails in Spree, with Adyen's reason.
 - **Actions in Adyen's Customer Area** (captures, cancels, refunds made there) are not synced to Spree.
 
 ## Testing

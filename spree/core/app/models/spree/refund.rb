@@ -154,8 +154,9 @@ module Spree
       # A shared payment cannot say which of its orders is being put right, so
       # the caller has to — and nothing can fill it in afterwards. Left blank,
       # the gateway would be credited while no child's totals or share moved.
+      # One Spree is returning paid for none of them, so it names none.
       if order_id.blank?
-        errors.add(:order, :blank) if payment.grouped?
+        errors.add(:order, :blank) if payment.grouped? && !payment.unapplied?
         return
       end
 
