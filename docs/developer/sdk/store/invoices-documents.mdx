@@ -119,7 +119,7 @@ Download the file on your server instead, and pass it on to the browser. The buy
         },
       )
       if (!upstream.ok || !upstream.body) {
-        return new NextResponse(null, { status: upstream.status || 502 })
+        return new NextResponse(null, { status: upstream.ok ? 502 : upstream.status })
       }
 
       return new NextResponse(upstream.body, {
@@ -154,7 +154,7 @@ A buyer who received a receipt, or nothing yet, can ask for an invoice and give 
 
 - `company_name` - The company to invoice.
 - `tax_id` - Its VAT or tax number.
-- `billing_address` - Where the invoice is addressed, when that is not the order's billing address.
+- `billing_address` - Where the invoice is addressed, when that is not the order's billing address. When you send one, it must be a complete address, including `first_name` and `last_name`.
 
 <Tabs>
   <Tab title="Store SDK">
@@ -165,6 +165,8 @@ A buyer who received a receipt, or nothing yet, can ask for an invoice and give 
         company_name: 'Acme GmbH',
         tax_id: 'DE123456789',
         billing_address: {
+          first_name: 'Anna',
+          last_name: 'Schmidt',
           company: 'Acme GmbH',
           address1: 'Friedrichstraße 12',
           city: 'Berlin',
@@ -202,34 +204,79 @@ Anything else is refused with `422` and a message that says why, such as "The ti
 
 The API does not say in advance whether the window is open. Decide what to show from the two lists, and show the refusal message if the request fails:
 
-```typescript
-const [{ data: invoices }, { data: requests }] = await Promise.all([
-  client.orders.invoices.list('or_xxx', {}, options),
-  client.orders.invoiceRequests.list('or_xxx', options),
-])
+<Tabs>
+  <Tab title="Store SDK">
+    ```typescript
+    const options = { token: jwtToken }
 
-const hasInvoice = invoices.some((invoice) => invoice.kind === 'invoice')
-const openRequest = requests.find((request) => request.status === 'open')
+    const [{ data: invoices }, { data: requests }] = await Promise.all([
+      client.orders.invoices.list('or_xxx', {}, options),
+      client.orders.invoiceRequests.list('or_xxx', options),
+    ])
 
-// openRequest: say the invoice is on its way
-// neither: offer the request form
-```
+    const hasInvoice = invoices.some((invoice) => invoice.kind === 'invoice')
+    const openRequest = requests.find((request) => request.status === 'open')
+
+    // hasInvoice: nothing to ask for
+    // openRequest: say the invoice is on its way
+    // neither: offer the request form
+    ```
+  </Tab>
+  <Tab title="cURL">
+    ```bash
+    curl 'https://your-store.com/api/v3/store/orders/or_xxx/invoice_requests' \
+      -H 'X-Spree-API-Key: pk_xxx' \
+      -H 'Authorization: Bearer <jwt>'
+    ```
+  </Tab>
+</Tabs>
 
 ## Uploading a document
 
 A buyer can add their own paperwork to the order, such as a purchase order. It takes two calls: `upload` stores the file privately and answers with a `signed_id`, and `create` attaches it to the order under a name.
 
-```typescript
-const upload = await client.orders.documents.upload('or_xxx', file, {}, { token: jwtToken })
+<Tabs>
+  <Tab title="Store SDK">
+    ```typescript
+    const upload = await client.orders.documents.upload('or_xxx', file, {}, { token: jwtToken })
 
-const document = await client.orders.documents.create(
-  'or_xxx',
-  { label: 'Purchase order 4471', file_signed_id: upload.signed_id },
-  { token: jwtToken },
-)
-```
+    const document = await client.orders.documents.create(
+      'or_xxx',
+      { label: 'Purchase order 4471', file_signed_id: upload.signed_id },
+      { token: jwtToken },
+    )
+    ```
+  </Tab>
+  <Tab title="cURL">
+    ```bash
+    # 1. Describe the file. The answer holds a signed_id and an upload target.
+    curl -X POST 'https://your-store.com/api/v3/store/orders/or_xxx/documents/upload' \
+      -H 'X-Spree-API-Key: pk_xxx' \
+      -H 'Authorization: Bearer <jwt>' \
+      -H 'Content-Type: application/json' \
+      -d '{
+            "filename": "purchase-order-4471.pdf",
+            "content_type": "application/pdf",
+            "byte_size": 48210,
+            "checksum": "BASE64_MD5"
+          }'
 
-`file` is a `Blob` or `File`. Pass `{ filename, contentType }` as the third argument of `upload` when the file does not carry its own. Without the SDK, follow [Prepare a document upload](/api-reference/store-api/orders/prepare-a-document-upload) and then [Add a document to the order](/api-reference/store-api/orders/add-a-document-to-the-order).
+    # 2. Send the bytes to upload.url, with exactly the headers in upload.headers.
+    curl -X PUT '<upload.url>' \
+      -H 'Content-Type: application/pdf' \
+      --data-binary @purchase-order-4471.pdf
+
+    # 3. Attach the file to the order.
+    curl -X POST 'https://your-store.com/api/v3/store/orders/or_xxx/documents' \
+      -H 'X-Spree-API-Key: pk_xxx' \
+      -H 'Authorization: Bearer <jwt>' \
+      -H 'Content-Type: application/json' \
+      -d '{"label":"Purchase order 4471","file_signed_id":"<signed_id>"}'
+    ```
+  </Tab>
+</Tabs>
+
+`file` is a `Blob` or `File`. Pass `{ filename, contentType }` as the third argument of `upload` when the file does not carry its own. The API reference has every field of both calls: [Prepare a document upload](/api-reference/store-api/orders/prepare-a-document-upload) and [Add a document to the order](/api-reference/store-api/orders/add-a-document-to-the-order).
 
 The limits:
 

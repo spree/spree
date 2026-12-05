@@ -304,7 +304,7 @@ A private buyer can ask for an invoice on their order, adding a company name and
 const invoiceRequest = await client.orders.invoiceRequests.create(
   'or_xxx',
   { company_name: 'Acme GmbH', tax_id: 'DE123456789' },
-  { token: '<order token>' },
+  { spreeToken: '<order token>' }, // or { token: '<jwt>' } for a signed-in customer
 )
 ```
 
