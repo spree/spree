@@ -66,6 +66,14 @@ export function PaymentRefundDialog({
   })
   const { errors, isSubmitting } = form.formState
   const mutation = useRefundPayment(orderId, orderGroupId)
+  // The dialog stays open until the gateway answers: closing it mid-request
+  // and reopening it would offer the same refund again. Read from the request,
+  // not the form, because reseeding the form clears its submitting flag.
+  const sending = mutation.isPending
+  function changeOpen(next: boolean) {
+    if (!next && sending) return
+    onOpenChange(next)
+  }
 
   // Start from what is left to refund each time the dialog opens, and only
   // then: an order refreshing while it is open must not overwrite the amount.
@@ -103,7 +111,7 @@ export function PaymentRefundDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={changeOpen}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>
@@ -153,11 +161,16 @@ export function PaymentRefundDialog({
             </FieldGroup>
           </DialogBody>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={sending}
+              onClick={() => changeOpen(false)}
+            >
               {t('admin.actions.cancel')}
             </Button>
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting
+            <Button type="submit" disabled={isSubmitting || sending}>
+              {isSubmitting || sending
                 ? t('admin.orders.detail.refund_form.submitting')
                 : isPositiveMoney(typedAmount)
                   ? t('admin.orders.detail.refund_form.submit_amount', {
