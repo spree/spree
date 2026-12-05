@@ -1,6 +1,7 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
 import { CustomFieldSchema } from './CustomField';
+import { PaymentMethodSchema } from './PaymentMethod';
 
 export const CreditCardSchema = z.object({
   id: z.string(),
@@ -18,6 +19,7 @@ export const CreditCardSchema = z.object({
   metadata: z.record(z.string(), z.unknown()),
   created_at: z.string(),
   updated_at: z.string(),
+  payment_method: PaymentMethodSchema.optional(),
 });
 
 export type CreditCard = z.infer<typeof CreditCardSchema>;

@@ -75,7 +75,18 @@ RSpec.describe 'Admin Customer Payment Sources API', type: :request, swagger_doc
         let(:'x-spree-api-key') { secret_api_key.plaintext_token }
 
         run_test! do |response|
-          expect(JSON.parse(response.body)['id']).to eq(payment_source.prefixed_id)
+          data = JSON.parse(response.body)
+          expect(data['id']).to eq(payment_source.prefixed_id)
+          expect(data['payment_method_id']).to eq(payment_method.prefixed_id)
+        end
+      end
+
+      response '200', 'payment source with its payment method' do
+        let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+        let(:expand) { 'payment_method' }
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['payment_method']).to include('id' => payment_method.prefixed_id, 'name' => payment_method.name)
         end
       end
 

@@ -46,6 +46,8 @@ test.describe('customer payment methods', () => {
     await expect(visa).toContainText('Default')
     await expect(visa).toContainText('Apple Pay')
     await expect(visa).not.toContainText('Expired')
+    // Which payment method it was saved with.
+    await expect(visa).toContainText(FIXTURE_BOGUS_GATEWAY)
 
     await expect(rows.filter({ hasText: 'Mastercard •••• 4444' })).toContainText('Expired')
     await expect(rows.filter({ hasText: 'Payment Source' })).toBeVisible()

@@ -15621,6 +15621,30 @@ paths:
                 metadata: {}
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
+                payment_method:
+                  id: pm_UkLWZg9DAJ
+                  name: Credit Card 29
+                  description:
+                  type: bogus
+                  session_required: true
+                  source_required: true
+                  public_preferences:
+                    dummy_key: PUBLICKEY123
+                  metadata: {}
+                  active: true
+                  capture_method:
+                  resolved_capture_method: checkout
+                  storefront_visible: true
+                  position: 1
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
+                  preferences:
+                    dummy_key: PUBLICKEY123
+                    dummy_secret_key:
+                    requested_mode: false
+                  logo_url:
+                  docs_url:
+                  third_party: true
               schema:
                 "$ref": "#/components/schemas/CreditCard"
     delete:
@@ -15777,6 +15801,7 @@ paths:
                   metadata: {}
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
+                  payment_method_id: pm_UkLWZg9DAJ
                 meta:
                   page: 1
                   limit: 25
@@ -15876,6 +15901,27 @@ paths:
                 metadata: {}
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
+                payment_method_id: pm_UkLWZg9DAJ
+                payment_method:
+                  id: pm_UkLWZg9DAJ
+                  name: Check 5
+                  description:
+                  type: check
+                  session_required: false
+                  source_required: false
+                  public_preferences: {}
+                  metadata: {}
+                  active: true
+                  capture_method:
+                  resolved_capture_method: checkout
+                  storefront_visible: true
+                  position: 1
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
+                  preferences: {}
+                  logo_url:
+                  docs_url:
+                  third_party: false
               schema:
                 "$ref": "#/components/schemas/PaymentSource"
         '404':
@@ -74406,6 +74452,8 @@ components:
           type: string
         updated_at:
           type: string
+        payment_method:
+          "$ref": "#/components/schemas/PaymentMethod"
       required:
       - id
       - brand
@@ -81922,6 +81970,12 @@ components:
           type: string
         updated_at:
           type: string
+        payment_method_id:
+          type: string
+          nullable: true
+          description: The payment method the source was saved with.
+        payment_method:
+          "$ref": "#/components/schemas/PaymentMethod"
       required:
       - id
       - gateway_payment_profile_id
@@ -81930,6 +81984,7 @@ components:
       - metadata
       - created_at
       - updated_at
+      - payment_method_id
       x-typelizer: true
     PaymentSplit:
       type: object

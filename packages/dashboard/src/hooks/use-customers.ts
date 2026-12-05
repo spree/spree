@@ -175,14 +175,16 @@ export function useDeleteCustomerAddress(customerId: string) {
 export function useCustomerCreditCards(customerId: string, limit = 50) {
   return useQuery({
     queryKey: useResourceKey('customers', customerId, 'credit-cards', `${limit}`),
-    queryFn: () => adminClient.customers.creditCards.list(customerId, { limit }),
+    queryFn: () =>
+      adminClient.customers.creditCards.list(customerId, { limit, expand: ['payment_method'] }),
   })
 }
 
 export function useCustomerPaymentSources(customerId: string, limit = 50) {
   return useQuery({
     queryKey: useResourceKey('customers', customerId, 'payment-sources', `${limit}`),
-    queryFn: () => adminClient.customers.paymentSources.list(customerId, { limit }),
+    queryFn: () =>
+      adminClient.customers.paymentSources.list(customerId, { limit, expand: ['payment_method'] }),
   })
 }
 

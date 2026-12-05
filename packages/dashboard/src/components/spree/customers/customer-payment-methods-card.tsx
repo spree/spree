@@ -1,4 +1,4 @@
-import type { CreditCard, Customer, PaymentSource } from '@spree/admin-sdk'
+import type { CreditCard, Customer, PaymentMethod, PaymentSource } from '@spree/admin-sdk'
 import {
   Badge,
   Card,
@@ -9,6 +9,7 @@ import {
   EmptyMedia,
   EmptyTitle,
   Item,
+  ItemActions,
   ItemContent,
   ItemDescription,
   ItemMedia,
@@ -23,6 +24,7 @@ import { CreditCardIcon } from '@spree/dashboard-ui/icons'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useCustomerCreditCards, useCustomerPaymentSources } from '../../../hooks/use-customers'
+import { PaymentMethodLogo } from '../payments/payment-method-logo'
 
 /** A card is good through the last day of its expiry month. */
 export function cardExpired(card: Pick<CreditCard, 'month' | 'year'>, now = new Date()) {
@@ -82,10 +84,13 @@ export function CustomerPaymentMethodsCard({ customer }: { customer: Customer })
 function SavedRow({
   icon,
   title,
+  method,
   children,
 }: {
   icon: ReactNode
   title: ReactNode
+  /** The payment method it was saved with; absent once that method is deleted. */
+  method?: PaymentMethod | null
   children?: ReactNode
 }) {
   return (
@@ -100,6 +105,12 @@ function SavedRow({
             </ItemDescription>
           )}
         </ItemContent>
+        {method && (
+          <ItemActions className="shrink-0 gap-2 text-muted-foreground text-sm">
+            <PaymentMethodLogo method={method} className="size-6" />
+            {method.name}
+          </ItemActions>
+        )}
       </Item>
     </li>
   )
@@ -112,6 +123,7 @@ function SavedCard({ card }: { card: CreditCard }) {
 
   return (
     <SavedRow
+      method={card.payment_method}
       icon={
         <PaymentIcon name={card.brand} fallback={<CreditCardIcon />} className="h-10 rounded-lg" />
       }
@@ -146,6 +158,7 @@ function SavedCard({ card }: { card: CreditCard }) {
 function SavedSource({ source }: { source: PaymentSource }) {
   return (
     <SavedRow
+      method={source.payment_method}
       icon={
         <PaymentIcon name={source.type} fallback={<CreditCardIcon />} className="h-10 rounded-lg" />
       }
