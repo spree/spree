@@ -53,6 +53,8 @@ export function OrderHeader({ order }: { order: Order }) {
     successMessage: false,
     errorMessage: t('admin.orders.detail.errors.complete_failed'),
     showValidationErrors: true,
+    // Completing charges the payments, and one the gateway refused is recorded as failed.
+    refreshOnError: true,
     onSuccess: (result) => {
       if (!isOrderGroup(result)) {
         toastManager.add({ type: 'success', title: t('admin.orders.detail.messages.completed') })
@@ -96,6 +98,7 @@ export function OrderHeader({ order }: { order: Order }) {
     invalidate: [orderQueryKey(orderId)],
     successMessage: t('admin.orders.detail.messages.captured'),
     showValidationErrors: true,
+    refreshOnError: true,
   })
   const resendMutation = useResourceMutation({
     mutationFn: () => adminClient.orders.resendConfirmation(orderId, {}),
