@@ -52,11 +52,11 @@ bin/rails spree:load_sample_data
 
 In development the demo buyer signs in as `wholesale@example.com` / `spree123`. Anywhere else, including a project that still runs the prebuilt image, the buyer gets a random password, because sample data can also be loaded into a live store. To sign in there, choose **Forgot password** on the storefront's sign-in page and open the reset email. Where the email goes depends on the setup:
 
-- **A project running locally with Docker.** Spree sends the email and Mailpit captures it. Read it at `http://localhost:8025`.
+- **A project running locally with Docker.** Spree sends the email and Mailpit captures it. Read it at `http://localhost:8025`, or on the `MAILPIT_UI_PORT` from the project's `.env` when that is a different port.
 - **A local storefront that [sends customer emails itself](/developer/deployment/emails#sending-from-the-storefront-instead).** The storefront saves the email under `.next/emails/` and prints the file path in its terminal.
-- **A deployed store.** Nobody can read mail for `wholesale@example.com`. In the admin dashboard, open the buyer under **Customers** and change the email to your own, then request the reset.
+- **A deployed store.** Nobody can read mail for `wholesale@example.com`. In the admin dashboard, open the buyer under **Customers** and change the email to your own, then request the reset. The store needs [email delivery](/developer/deployment/emails) set up to send it.
 
-A store that loaded the sample data with Spree 6.0 or earlier still has this buyer with the password `spree123`. On a store other people can reach, delete the buyer or reset the password as described above.
+A store that loaded the sample data with Spree 6.0 or earlier may still have this buyer with the password `spree123`. On a store other people can reach, delete the buyer or reset the password as described above.
 
 The sample data also creates a *Wholesale Assortment* catalog assigned to Acme Industrial. It is created switched off, so activate it when you want to see a restricted range.
 
