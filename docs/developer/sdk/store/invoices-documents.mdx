@@ -198,7 +198,7 @@ Spree accepts a request only when all of these hold:
 - The order is placed and has not been canceled.
 - The order has no invoice yet. A receipt does not count, so a buyer with a receipt can still ask.
 - The order has no open request already.
-- The store's request window is still open. The window is a number of days counted from when the buyer made their latest completed payment, not from a later capture, or from when they placed the order if no payment was recorded. It is 90 days unless the merchant changed it, and a merchant who sets it to 0 turns requests off.
+- The store's request window is still open. The window is a number of days counted from when the order's latest completed payment was created, which can be earlier than the day it was captured. An order with no completed payment counts from when it was placed. It is 90 days unless the merchant changed it, and a merchant who sets it to 0 turns requests off.
 
 Anything else is refused with `422` and a message that says why, such as "The time to request an invoice for this order has passed." The SDK throws it as a `SpreeError`.
 
