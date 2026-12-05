@@ -64,6 +64,19 @@ RSpec.describe Spree::Payments::Capture do
       expect(order.payments.pending.last.initiator).to eq('merchant')
     end
 
+    it 'keeps the capture when the method can no longer charge the remainder unattended' do
+      payment.update_columns(initiator: 'merchant')
+      allow(gateway).to receive_messages(capture: success_response, unattended_payments_supported?: false)
+      expect(gateway).not_to receive(:authorize)
+
+      described_class.call(payment: payment, amount: BigDecimal('10'))
+
+      expect(payment.reload).to be_completed
+      expect(payment.amount).to eq(10.00)
+      expect(payment.capture_events.sum(:amount)).to eq(10.00)
+      expect(order.payments.pending.last).to have_attributes(amount: 35.75, initiator: 'merchant')
+    end
+
     it 'records no failure kind when a capture fails' do
       allow(gateway).to receive(:capture).and_return(failed_response)
 
