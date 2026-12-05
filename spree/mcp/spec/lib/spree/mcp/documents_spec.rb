@@ -154,6 +154,13 @@ RSpec.describe Spree::Mcp::Documents do
       expect(contents.first).to include(mimeType: 'text/csv', text: "sku,quantity\nA-1,12\n")
     end
 
+    it 'returns a PDF as a blob whatever its filename says' do
+      contents = read(document_uri(document_with(pdf, filename: 'scan.csv', content_type: 'application/pdf')))
+
+      expect(contents.first[:mimeType]).to eq('application/pdf')
+      expect(Base64.strict_decode64(contents.first[:blob])).to eq(pdf)
+    end
+
     # JSON carries only UTF-8, so a CSV saved from a spreadsheet in a legacy
     # encoding still arrives, as the bytes it is.
     it 'returns a CSV that is not UTF-8 as a blob' do

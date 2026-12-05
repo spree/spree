@@ -45,6 +45,7 @@ module Spree
       # document accepts (PDF, images, Word, Excel, OpenDocument) is a blob
       # under its own type, for the client to open the way it opens that type.
       CSV_TYPE = 'text/csv'.freeze
+      EXCEL_TYPE = 'application/vnd.ms-excel'.freeze
 
       DASHBOARD = 'Download it from the dashboard instead.'.freeze
 
@@ -119,11 +120,13 @@ module Spree
           Spree::AgentTools::ApiDispatch.new(context).call(method: :get, path: path)
         end
 
-        # By name as well as by type: a browser on a machine with Excel
-        # declares a `.csv` as a workbook, and the declared type is the one
-        # stored.
+        # A browser on a machine with Excel declares a `.csv` as a workbook,
+        # and the declared type is the one stored, so that one type is told
+        # apart by the file's name. No other type is: a PDF named `scan.csv`
+        # is a PDF.
         def csv?(file)
-          file['file_content_type'] == CSV_TYPE || File.extname(file['file_filename'].to_s).casecmp?('.csv')
+          type = file['file_content_type']
+          type == CSV_TYPE || (type == EXCEL_TYPE && File.extname(file['file_filename'].to_s).casecmp?('.csv'))
         end
 
         def contents(uri, file, download, csv:)

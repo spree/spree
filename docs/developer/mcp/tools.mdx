@@ -276,17 +276,17 @@ Beyond tools, the server offers MCP **resources** — files a client can fetch r
 | --- | --- |
 | `spree+export://<id>` | A finished export, as CSV. Reading one costs the same permission as reading the records in it, and an export of gift cards or coupon codes is never readable here. |
 | `spree+invoice://<id>` | The file of an invoice, receipt or credit note, as a PDF. Needs `read_orders`; a commission invoice on a seller payout also needs `read_payouts`. |
-| `spree+order-document://<order id>/<id>` | The file of a document attached to an order. A CSV comes back as text; a PDF, an image, a Word file or a spreadsheet comes back as the file itself. Needs `read_orders`. |
+| `spree+order-document://<order id>/<id>` | The file of a document attached to an order. A CSV comes back as text, or as the file itself when it is not UTF-8. A PDF, an image, a Word file or a spreadsheet comes back as the file itself. Needs `read_orders`. |
 
-Exports are listed, so a client can show them in a picker. Invoice and order-document files are not, because a store has thousands: the server offers them as resource templates, and an assistant finds the record with `search_resources` and then reads the file by its id. The record already carries the number, dates and totals, so the file is only needed for what is printed on it.
+Exports are listed, so a client can show them in a picker. Invoice and order-document files are not, because a store has thousands: the server offers them as resource templates, and an assistant finds the record with `search_resources` and then reads the file by its id. An invoice's record already carries its number, dates and totals, so its file is only needed for what else is printed on it. An order document's record carries only its label, so its contents are in the file.
 
-A file larger than 5 MB (200 KB for a CSV, which goes straight into the conversation) is not sent. The assistant is told its name and size, and that it can be downloaded from the dashboard.
+A file larger than 5 MB (200 KB for a CSV sent as text, which goes straight into the conversation) is not sent. The assistant is told its name and size, and that it can be downloaded from the dashboard.
 
 <Note>
-  Whether an assistant can open one of these files depends on the client, and at the end of 2026 most cannot. Claude Code can: asked for an invoice, it reads the resource by its address, saves the file and opens it, so it sees the pages of a PDF. A client that only lets a person attach a resource from a list, as claude.ai and VS Code do, or that does not read resources at all, as ChatGPT does not, never reaches an invoice or order-document file. There the assistant works from the record.
+  Whether an assistant can open one of these files depends on the client, and at the end of 2026 most cannot. Claude Code can: asked for an invoice, it reads the resource by its address, saves the file and opens it, so it sees the pages of a PDF. In a client where a person attaches resources, an unlisted file is reachable only when the client supports resource templates: VS Code asks for the ids, and claude.ai shows listed resources only. What the model then sees of a PDF is up to that client. A client that does not read resources at all, as ChatGPT does not, never reaches an invoice or order-document file. There the assistant works from the record.
 </Note>
 
-A product's media, an order's purchase order and an import's own file are things an assistant *puts* there rather than reads back, so they are uploads rather than files it can fetch. A shipping label is not a resource either: an assistant reads the label record through `get_resource`.
+A product's media, an order's purchase order and an import's own file are things an assistant *puts* there rather than reads back, so they are uploads rather than files it can fetch. A shipping label is not a resource either: an assistant sees it on its fulfillment's record, through `get_resource`.
 
 ## What no tool will do
 
