@@ -1,12 +1,13 @@
 module Spree
   # Registry of extra validator classes run against a model on top of its own
-  # validations. Addresses are the one model that ships with it, because
-  # address rules are regional and business-specific — phone formats, VAT
-  # numbers, address verification — and a host needs to add and remove them
-  # without reopening the model.
+  # validations. Addresses ship with it, because address rules are regional
+  # and business-specific — phone formats, VAT numbers, address verification —
+  # and a host needs to add and remove them without reopening the model.
+  # External references do too, so the system an id belongs to can check it.
   #
   #   Spree.validators.addresses.register(MyStore::PostBoxValidator)
   #   Spree.validators.addresses.unregister(Spree::Addresses::PhoneValidator)
+  #   Spree.validators.external_references.register(MyErp::CustomerNumberValidator)
   #
   # Register from `config.to_prepare` (not an initializer) when the validator
   # is your own class: the set holds classes, so a reloadable constant
@@ -69,6 +70,12 @@ module Spree
 
     def addresses=(entries)
       self[:addresses] = entries
+    end
+
+    # Run on every {Spree::ExternalReference}, so a validator names the
+    # system and resource type it checks and leaves the rest alone.
+    def external_references
+      self[:external_references]
     end
   end
 end

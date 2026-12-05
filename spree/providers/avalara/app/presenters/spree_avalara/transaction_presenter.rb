@@ -32,7 +32,7 @@ module SpreeAvalara
     def call
       payload = {
         type: type,
-        companyCode: integration.preferred_company_code,
+        companyCode: SpreeAvalara.company_code(owner, integration),
         date: document_date,
         commit: commit,
         currencyCode: owner.currency,

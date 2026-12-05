@@ -94,6 +94,7 @@
       "edit_sheet_title": "事業体を編集",
       "empty": "事業体はまだありません",
       "errors": {
+        "avalara_company_code_taken": "{{name}} がすでにこの会社コードを使っています",
         "failed_to_create": "事業体を作成できませんでした",
         "failed_to_delete": "事業体を削除できませんでした",
         "failed_to_update": "事業体を更新できませんでした",
@@ -1358,6 +1359,10 @@
       "business_entity": {
         "address": {
           "label": "住所"
+        },
+        "avalara_company_code": {
+          "help": "Avalaraアカウントでのこの会社のコードです。この事業体を使うマーケットの売上は、このコードでAvalaraに報告されます。空欄の場合は、Avalara連携に設定した会社コードを使います。",
+          "label": "Avalaraの会社コード"
         },
         "consumer_document": {
           "help": "書類を自動で発行するとき、会社名や税番号のない顧客に渡すもの。法人顧客には常に請求書を発行します。",

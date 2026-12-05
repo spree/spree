@@ -96,6 +96,7 @@
       "edit_sheet_title": "Edytuj podmiot gospodarczy",
       "empty": "Brak podmiotów gospodarczych",
       "errors": {
+        "avalara_company_code_taken": "{{name}} już używa tego kodu firmy",
         "failed_to_create": "Nie udało się utworzyć podmiotu gospodarczego",
         "failed_to_delete": "Nie udało się usunąć podmiotu gospodarczego",
         "failed_to_update": "Nie udało się zaktualizować podmiotu gospodarczego",
@@ -1376,6 +1377,10 @@
       "business_entity": {
         "address": {
           "label": "Adres"
+        },
+        "avalara_company_code": {
+          "help": "Kod tej firmy na Twoim koncie Avalara. Sprzedaż na rynkach, które używają tego podmiotu gospodarczego, jest zgłaszana do Avalara pod tym kodem. Zostaw puste, aby użyć kodu firmy ustawionego w integracji Avalara.",
+          "label": "Kod firmy w Avalara"
         },
         "consumer_document": {
           "help": "Co otrzymują klienci bez firmy i numeru podatkowego, gdy dokumenty są wystawiane automatycznie. Klienci firmowi zawsze otrzymują fakturę.",

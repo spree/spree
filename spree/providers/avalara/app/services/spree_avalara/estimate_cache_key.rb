@@ -41,7 +41,9 @@ module SpreeAvalara
 
     def fingerprint
       {
-        integration: [integration.id, integration.updated_at.to_i, integration.preferred_company_code],
+        # The company as sent: a code added to a business entity changes it
+        # without touching the integration or the market.
+        integration: [integration.id, integration.updated_at.to_i, SpreeAvalara.company_code(owner, integration)],
         tax_address: tax_address,
         market: owner.market&.id,
         # Avalara applies the certificates it holds for this code, so a guest

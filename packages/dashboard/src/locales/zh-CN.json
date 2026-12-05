@@ -94,6 +94,7 @@
       "edit_sheet_title": "编辑商业实体",
       "empty": "暂无商业实体",
       "errors": {
+        "avalara_company_code_taken": "{{name}} 已在使用此公司代码",
         "failed_to_create": "创建商业实体失败",
         "failed_to_delete": "删除商业实体失败",
         "failed_to_update": "更新商业实体失败",
@@ -1353,6 +1354,10 @@
       "business_entity": {
         "address": {
           "label": "地址"
+        },
+        "avalara_company_code": {
+          "help": "此公司在您的 Avalara 账户中的代码。使用此商业实体的市场的销售会以该代码向 Avalara 申报。留空则使用 Avalara 集成中设置的公司代码。",
+          "label": "Avalara 公司代码"
         },
         "consumer_document": {
           "help": "自动开具单据时，没有公司或税号的客户收到的单据。企业客户始终收到发票。",

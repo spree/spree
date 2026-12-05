@@ -47,7 +47,9 @@ RSpec.describe 'Admin Business Entities API', type: :request, swagger_doc: 'api-
       security [api_key: [], bearer_auth: []]
       description <<~DESC
         Adds a company the store sells as. Number formats take the tokens `{year}`, `{month}` and `{number}`;
-        the tokens a format uses decide when its numbering restarts.
+        the tokens a format uses decide when its numbering restarts. `external_references` holds the id a tax or
+        accounting system knows the company by: under `avalara`, the company code of its Avalara account, which
+        the Avalara tax provider reports the company's sales under.
       DESC
       admin_scope :write, :settings
       admin_sdk_example 'business-entities/create'
@@ -63,7 +65,8 @@ RSpec.describe 'Admin Business Entities API', type: :request, swagger_doc: 'api-
             invoice_number_format: 'FA-{year}-{month}-{number}', consumer_document: 'invoice',
             invoice_title: 'Facture', invoice_footer: 'IBAN FR76 3000 6000 0112 3456 7890 189',
             address: { address1: '12 rue de la Paix', city: 'Paris', postal_code: '75002', country_code: 'FR' },
-            tax_identifiers: [{ kind: 'eu_vat', value: 'FR40303265045' }]
+            tax_identifiers: [{ kind: 'eu_vat', value: 'FR40303265045' }],
+            external_references: { avalara: 'NORTHWINDFR' }
           }
         end
 
@@ -73,7 +76,7 @@ RSpec.describe 'Admin Business Entities API', type: :request, swagger_doc: 'api-
           data = JSON.parse(response.body)
           expect(data).to include(
             'name' => 'Northwind France SAS', 'default' => false, 'invoice_number_format' => 'FA-{year}-{month}-{number}',
-            'consumer_document' => 'invoice', 'invoice_title' => 'Facture'
+            'consumer_document' => 'invoice', 'invoice_title' => 'Facture', 'external_references' => { 'avalara' => 'NORTHWINDFR' }
           )
           expect(data['tax_identifiers']).to contain_exactly(include('kind' => 'eu_vat', 'value' => 'FR40303265045'))
           expect(data['address']).to include('city' => 'Paris', 'country_code' => 'FR')

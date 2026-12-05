@@ -1,3 +1,17 @@
+## 2026-12-05: A tax provider's company is an External Reference on the business entity
+
+**Context:** Invoices (`6.1-invoices-and-receipts.md`) gave a store one or more business entities, and each market chooses the one it sells as. The Avalara provider still sent one company code, a preference on its integration, for every sale. A store selling from an EU company and a US company reported both under one Avalara company, which holds one company's registrations and filings. Agreed with the author on 2026-12-04 and built as V-3773.
+
+**Decision:** `Spree::BusinessEntity` includes `Spree::HasExternalReferences`. A tax service's id for the company is recorded under the system named after the provider (`avalara`), read and written as `external_references` on the Admin API's business entities and entered in the dashboard's business entity form. At calculation time the provider resolves the sale's business entity as `Spree::Invoice.issuer_for` does and sends that entity's code, falling back to the integration's own. A filed sale keeps its company: commit stamps it in `order.metadata` (`avalara_company_code`), and void, credits and replacements read it back. An order whose seller remits their own tax has no business entity and keeps the integration's code. Ship-from stays the stock location. A setup issue names the markets taxed by the provider whose entity has no code, once the store has more than one entity.
+
+Core gains one seam for it: `Spree.validators.external_references`, a set of validators run on every `Spree::ExternalReference`, so the system an id belongs to can check it. The Avalara gem registers one that refuses a company code the account does not hold. The Admin API writes a business entity and its references in one transaction, so a refused reference saves nothing.
+
+Rejected: a company code column or preference on the business entity, which puts one provider's state on a core model. Also rejected: a per-market setting on the integration, since the company belongs to the legal entity and not to the market. Also rejected: resolving the company again when a sale is voided or credited, which files the credit in other books once a code changes.
+
+**Consequences:** One code names one business entity, because External References are unique per system and record type. A store with one company changes nothing. Any provider that files per company follows the same convention and needs no contract change. A create on `/admin/business_entities` that names a code another entity holds updates that entity, as every External References create does; the dashboard refuses such a code before sending it.
+
+**Plans amended:** `6.0-avalara-provider-gem.md` (Key Decisions, Design Details, Constraints), `6.0-tax-provider.md` (header note). `6.1-invoices-and-receipts.md` is unchanged: its Decision 12 stands, and the entity only gains External References.
+
 ## 2026-12-05: Staff remove a customer's saved payment source, and its provider hears
 
 **Context:** The admin dashboard now lists a customer's saved cards and other saved sources (a PayPal or Klarna account) and lets staff remove them. A saved card is soft deleted and, since 2026-12-02, its payment method is asked to remove it at the provider. A `Spree::PaymentSource` has no soft delete: destroying it would leave the payments already made with it without a source.

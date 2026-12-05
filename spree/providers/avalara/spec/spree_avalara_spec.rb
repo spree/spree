@@ -12,6 +12,85 @@ RSpec.describe SpreeAvalara do
     expect(I18n.t('spree.integrations.avalara.description')).to include('Avalara AvaTax')
   end
 
+  describe '.company_code' do
+    let(:store) { create(:store) }
+    let(:integration) { build(:avalara_integration, store: store, preferred_company_code: 'DEFAULT') }
+    let!(:default_entity) { create(:business_entity, store: store) }
+    let(:eu_entity) { create(:business_entity, store: store).tap { |entity| entity.set_external_id('avalara', 'EU-GMBH') } }
+    let(:eu_market) { create(:market, :eu, store: store, business_entity: eu_entity) }
+    let(:cart) { create(:cart, store: store, market: eu_market, currency: 'EUR') }
+    let(:order) { create(:order, store: store, market: eu_market, currency: 'EUR') }
+
+    it "is the code of the market's business entity" do
+      expect(described_class.company_code(cart, integration)).to eq('EU-GMBH')
+      expect(described_class.company_code(order, integration)).to eq('EU-GMBH')
+    end
+
+    it "is the default entity's code for a market that names no entity" do
+      default_entity.set_external_id('avalara', 'US-INC')
+      eu_market.update!(business_entity: nil)
+
+      expect(described_class.company_code(cart, integration)).to eq('US-INC')
+    end
+
+    # A store with one company sets the code on the integration and nowhere else.
+    it "falls back to the integration's code when the entity records none" do
+      eu_entity.set_external_id('avalara', nil)
+
+      expect(described_class.company_code(cart, integration)).to eq('DEFAULT')
+    end
+
+    it "is the integration's code for a store with no business entity" do
+      bare = create(:store)
+
+      expect(described_class.company_code(create(:cart, store: bare), integration)).to eq('DEFAULT')
+    end
+
+    describe 'a seller sale' do
+      let(:seller) { create(:seller, store: store) }
+
+      # No business entity makes this sale: the seller is its issuer.
+      it "is the integration's code when the seller remits their own tax" do
+        order.update_column(:seller_id, seller.id)
+        create(:line_item, cart: cart, order: nil).update_column(:seller_id, seller.id)
+
+        expect(described_class.company_code(order, integration)).to eq('DEFAULT')
+        expect(described_class.company_code(cart.reload, integration)).to eq('DEFAULT')
+      end
+
+      it "is the business entity's code when the marketplace remits the seller's tax" do
+        seller.update!(tax_remittance: 'platform')
+        order.update_column(:seller_id, seller.id)
+
+        expect(described_class.company_code(order, integration)).to eq('EU-GMBH')
+      end
+
+      # One quote names one company, and part of this cart is the entity's own sale.
+      it "is the business entity's code for a cart that mixes the seller's lines with the store's own" do
+        create(:line_item, cart: cart, order: nil).update_column(:seller_id, seller.id)
+        create(:line_item, cart: cart, order: nil)
+
+        expect(described_class.company_code(cart.reload, integration)).to eq('EU-GMBH')
+      end
+    end
+
+    describe 'a filed sale' do
+      it 'stays with the company it was filed under' do
+        order.update_column(:metadata, { 'avalara_company_code' => 'EU-OLD', 'avalara_transaction_id' => '5' })
+
+        expect(described_class.company_code(order, integration)).to eq('EU-OLD')
+      end
+
+      # Filed before orders recorded their company, when every sale went to
+      # the integration's.
+      it "is the integration's code for a sale filed without one" do
+        order.update_column(:metadata, { 'avalara_transaction_id' => '5' })
+
+        expect(described_class.company_code(order, integration)).to eq('DEFAULT')
+      end
+    end
+  end
+
   describe 'timeouts' do
     around do |example|
       original = ENV.to_hash

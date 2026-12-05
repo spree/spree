@@ -69,9 +69,18 @@ module Spree
     validates :external_id,
               uniqueness: { scope: [:store_id, :system, :resource_type, *spree_base_uniqueness_scope] },
               allow_blank: true
+    validate :registered_validators
 
     self.whitelisted_ransackable_attributes = %w[system external_id resource_type]
 
     scope :for_system, ->(system) { where(system: normalize_system(system)) }
+
+    private
+
+    # What the system itself has to say about an id, such as a tax service
+    # checking that the company code exists in the merchant's account.
+    def registered_validators
+      Spree.validators.external_references.each { |validator| validates_with validator }
+    end
   end
 end

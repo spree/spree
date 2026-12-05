@@ -138,6 +138,36 @@ Register your own classes from `config.to_prepare` rather than an initializer â€
 the registry holds classes, and a reloadable constant registered once at boot
 goes stale on the next reload.
 
+### The external reference validator registry
+
+[External references](/developer/core-concepts/external-references) carry the
+same kind of registry, so the system a key belongs to can check it before it is
+recorded. A validator runs for every reference, so it starts by naming the
+system and the record type it checks:
+
+```ruby
+# server/app/validators/my_erp/customer_number_validator.rb
+module MyErp
+  class CustomerNumberValidator < ActiveModel::Validator
+    def validate(reference)
+      return unless reference.system == 'erp' && reference.resource_type == 'Spree::Company'
+      return if MyErp.customer_exists?(reference.external_id)
+
+      reference.errors.add(:base, "Customer #{reference.external_id} was not found in the ERP")
+    end
+  end
+end
+```
+
+```ruby
+# server/config/initializers/spree.rb
+Rails.application.config.to_prepare do
+  Spree.validators.external_references.register(MyErp::CustomerNumberValidator)
+end
+```
+
+The Admin API answers a refused key with `422` and the validator's message.
+
 ## Checkout requirements
 
 Rules about what a cart needs *before it can be completed* â€” a phone number

@@ -128,5 +128,15 @@ RSpec.describe SpreeAvalara::EstimateCacheKey do
 
       expect(key).not_to eq(before_change)
     end
+
+    # Neither the integration nor the market is touched when a merchant adds
+    # the code of the company a market sells as.
+    it "the business entity's company code" do
+      entity = create(:business_entity, store: @default_store)
+      before_change = key
+      entity.set_external_id('avalara', 'SPARK-US')
+
+      expect(key).not_to eq(before_change)
+    end
   end
 end

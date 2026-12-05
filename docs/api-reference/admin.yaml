@@ -3866,7 +3866,8 @@ paths:
             application/json:
               example:
                 data:
-                - id: bent_gbHJdmfrXB
+                - id: bent_UkLWZg9DAJ
+                  external_references: {}
                   name: Acme Trading 1 GmbH
                   registration_number: HRB 123456
                   default: true
@@ -3910,7 +3911,8 @@ paths:
                     latitude:
                     longitude:
                     customer_id:
-                - id: bent_EfhxLZ9ck8
+                - id: bent_gbHJdmfrXB
+                  external_references: {}
                   name: Northwind Trading GmbH
                   registration_number: HRB 123456
                   default: false
@@ -3986,7 +3988,9 @@ paths:
         bearer_auth: []
       description: |-
         Adds a company the store sells as. Number formats take the tokens `{year}`, `{month}` and `{number}`;
-        the tokens a format uses decide when its numbering restarts.
+        the tokens a format uses decide when its numbering restarts. `external_references` holds the id a tax or
+        accounting system knows the company by: under `avalara`, the company code of its Avalara account, which
+        the Avalara tax provider reports the company's sales under.
 
 
         **Required scope:** `write_settings` (for API-key authentication).
@@ -4013,12 +4017,13 @@ paths:
               country_code: 'FR',
             },
             tax_identifiers: [{ kind: 'eu_vat', value: 'FR40303265045' }],
+            external_references: { avalara: 'NORTHWINDFR' },
           })
       - lang: bash
         label: Spree CLI
         source: spree api post /business_entities -d '{"name":"Northwind France SAS","registration_number":"552
           100 554 RCS Paris","invoice_number_format":"FA-{year}-{number}","consumer_document":"receipt","address":{"address1":"12
-          rue de la Paix","city":"Paris","postal_code":"75002","country_code":"FR"},"tax_identifiers":[{"kind":"eu_vat","value":"FR40303265045"}]}'
+          rue de la Paix","city":"Paris","postal_code":"75002","country_code":"FR"},"tax_identifiers":[{"kind":"eu_vat","value":"FR40303265045"}],"external_references":{"avalara":"NORTHWINDFR"}}'
       x-spree-sdk-call: client.businessEntities.create
       parameters:
       - name: x-spree-api-key
@@ -4037,7 +4042,9 @@ paths:
           content:
             application/json:
               example:
-                id: bent_VqXmZF31wY
+                id: bent_EfhxLZ9ck8
+                external_references:
+                  avalara: NORTHWINDFR
                 name: Northwind France SAS
                 registration_number: 552 100 554 RCS Paris
                 default: false
@@ -4166,7 +4173,8 @@ paths:
           content:
             application/json:
               example:
-                id: bent_EfhxLZ9ck8
+                id: bent_gbHJdmfrXB
+                external_references: {}
                 name: Northwind Trading GmbH
                 registration_number: HRB 123456
                 default: false
@@ -4271,7 +4279,8 @@ paths:
           content:
             application/json:
               example:
-                id: bent_EfhxLZ9ck8
+                id: bent_gbHJdmfrXB
+                external_references: {}
                 name: Northwind Trading GmbH
                 registration_number: HRB 123456
                 default: true
@@ -70787,6 +70796,8 @@ components:
       properties:
         id:
           type: string
+        external_references:
+          type: object
         name:
           type: string
         registration_number:
@@ -70827,6 +70838,7 @@ components:
           "$ref": "#/components/schemas/Address"
       required:
       - id
+      - external_references
       - name
       - registration_number
       - default
@@ -93798,6 +93810,13 @@ components:
     BusinessEntityCreateParams:
       type: object
       properties:
+        external_references:
+          type: object
+          additionalProperties: true
+          description: 'Identities the record has in external systems, keyed by system:
+            the same `{ system: external_id }` map the Admin API renders, so what
+            you read can be sent straight back. Systems you do not name keep the reference
+            they have. A list of `{ system, external_id }` entries is accepted too.'
         name:
           type: string
           description: The legal name printed on invoices.
@@ -93879,6 +93898,13 @@ components:
     BusinessEntityUpdateParams:
       type: object
       properties:
+        external_references:
+          type: object
+          additionalProperties: true
+          description: 'Identities the record has in external systems, keyed by system:
+            the same `{ system: external_id }` map the Admin API renders, so what
+            you read can be sent straight back. Systems you do not name keep the reference
+            they have. A list of `{ system, external_id }` entries is accepted too.'
         name:
           type: string
           description: The legal name printed on invoices.

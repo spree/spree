@@ -34,6 +34,7 @@ RSpec.describe SpreeAvalara::TaxProvider do
     allow(SpreeAvalara::Integration).to receive(:active_for).with(@default_store).and_return(integration)
     allow(integration).to receive(:client).and_return(client)
     allow(client).to receive(:create_transaction).and_return(response)
+    allow(client).to receive(:company_exists?).and_return(true)
     allow(client).to receive(:duplicate_document_error?) { |error| predicates.duplicate_document_error?(error) }
     allow(client).to receive(:already_voided_error?) { |error| predicates.already_voided_error?(error) }
   end
@@ -376,6 +377,46 @@ RSpec.describe SpreeAvalara::TaxProvider do
       expect(order.reload.metadata['avalara_transaction_id']).to eq('987654')
     end
 
+    describe 'the company the sale is filed under' do
+      let!(:entity) { create(:business_entity, store: @default_store).tap { |record| record.set_external_id('avalara', 'US-INC') } }
+
+      let(:filed_companies) { [] }
+
+      before do
+        allow(client).to receive(:create_or_adjust_transaction) do |args|
+          filed_companies << args[:createTransactionModel][:companyCode]
+          { 'id' => 987_654 }
+        end
+      end
+
+      it "is the business entity's, and is kept on the order" do
+        provider.commit(order)
+
+        expect(filed_companies).to eq(['US-INC'])
+        expect(order.reload.metadata).to include('avalara_company_code' => 'US-INC', 'avalara_transaction_id' => '987654')
+      end
+
+      # A replay adjusts the document it filed, wherever the settings point by then.
+      it 'stays the same when the sale is filed again after the code changed' do
+        provider.commit(order)
+        entity.set_external_id('avalara', 'US-RENAMED')
+
+        provider.commit(order.reload)
+
+        expect(filed_companies).to eq(%w[US-INC US-INC])
+      end
+
+      # The first attempt filed the document and died before stamping the order.
+      it 'is kept on the order when the document turns out to be filed already' do
+        refusal = SpreeAvalara::RequestError.new('Document already exists.', status: 400, details: { 'code' => 'DocumentAlreadyExists' })
+        allow(client).to receive(:create_or_adjust_transaction).and_raise(refusal)
+
+        provider.commit(order)
+
+        expect(order.reload.metadata).to include('avalara_company_code' => 'US-INC')
+      end
+    end
+
     # Completion is replayable, so filing the same code twice is the success it
     # describes rather than an error to surface.
     # A replay cannot learn the document id — the refusal carries none — so what
@@ -455,7 +496,18 @@ RSpec.describe SpreeAvalara::TaxProvider do
     it 'reverses the document by its order number' do
       provider.void(order)
 
-      expect(client).to have_received(:void_transaction).with(order.number)
+      expect(client).to have_received(:void_transaction).with(order.number, company_code: integration.preferred_company_code)
+    end
+
+    # Avalara looks a document up inside one company: asked in another, it
+    # answers that there is none, which reads as nothing left to void.
+    it 'reverses the document in the company it was filed under' do
+      create(:business_entity, store: @default_store).set_external_id('avalara', 'US-NEW')
+      order.update_column(:metadata, { 'avalara_company_code' => 'US-OLD' })
+
+      provider.void(order)
+
+      expect(client).to have_received(:void_transaction).with(order.number, company_code: 'US-OLD')
     end
 
     # Nothing was filed through an integration that is not connected.
@@ -744,6 +796,73 @@ RSpec.describe SpreeAvalara::TaxProvider do
       location(name: 'Nowhere').update_columns(country_code: 'ZZ', state_code: nil)
 
       expect(described_class.setup_issues(store).sole[:label]).to start_with('Nowhere has no full address')
+    end
+
+    describe 'company codes' do
+      let!(:us_entity) { create(:business_entity, store: store, name: 'Northwind Inc') }
+      let!(:us_market) { create(:market, store: store, name: 'Americas', tax_provider: described_class.name) }
+
+      before do
+        location(name: 'Main warehouse')
+        # Nothing is connected for this store, so its codes are recorded unchecked.
+        allow(SpreeAvalara::Integration).to receive(:active_for).with(store).and_return(nil)
+      end
+
+      def eu_market(**attributes)
+        create(:market, :eu, store: store, name: 'Europe', tax_provider: described_class.name, **attributes)
+      end
+
+      # Everything is reported under the integration's code, as it always was.
+      it 'finds nothing while the store sells as one company' do
+        eu_market
+
+        expect(described_class.setup_issues(store)).to eq([])
+      end
+
+      it 'names the markets whose business entity has no code once the store sells as several' do
+        eu_entity = create(:business_entity, store: store, name: 'Northwind GmbH')
+        eu_market(business_entity: eu_entity)
+        us_entity.set_external_id('avalara', 'NORTHWINDUS')
+
+        issue = described_class.setup_issues(store).sole
+        expect(issue[:key]).to eq('company_code_missing')
+        expect(issue[:label]).to eq('Europe sells as a business entity with no Avalara company code')
+        expect(issue[:description]).to include('Settings → Business entities')
+        expect(issue[:highlights]).to eq(['Europe'])
+      end
+
+      it "reads a market that names no entity as the default entity's" do
+        create(:business_entity, store: store, name: 'Northwind GmbH').set_external_id('avalara', 'NORTHWINDDE')
+        eu_market
+
+        expect(described_class.setup_issues(store).sole[:label]).
+          to eq('Americas and Europe sell as business entities with no Avalara company code')
+      end
+
+      it 'finds nothing once every entity has its code' do
+        eu_entity = create(:business_entity, store: store, name: 'Northwind GmbH')
+        eu_market(business_entity: eu_entity)
+        us_entity.set_external_id('avalara', 'NORTHWINDUS')
+        eu_entity.set_external_id('avalara', 'NORTHWINDDE')
+
+        expect(described_class.setup_issues(store)).to eq([])
+      end
+
+      # Its tax never reaches Avalara, so its company needs no code there.
+      it 'leaves out a market taxed by another engine' do
+        eu_entity = create(:business_entity, store: store, name: 'Northwind GmbH')
+        eu_market(business_entity: eu_entity, tax_provider: 'Spree::TaxProvider::Internal')
+        us_entity.set_external_id('avalara', 'NORTHWINDUS')
+
+        expect(described_class.setup_issues(store)).to eq([])
+      end
+
+      it 'reports it beside an incomplete ship-from address' do
+        location(name: 'No street', address1: '')
+        create(:business_entity, store: store, name: 'Northwind GmbH')
+
+        expect(described_class.setup_issues(store).pluck(:key)).to eq(%w[origin_address_incomplete company_code_missing])
+      end
     end
   end
 end

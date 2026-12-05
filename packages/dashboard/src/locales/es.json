@@ -1316,6 +1316,10 @@
         "address": {
           "label": "Dirección"
         },
+        "avalara_company_code": {
+          "help": "El código de esta empresa en tu cuenta de Avalara. Las ventas de los mercados que usan esta entidad comercial se declaran a Avalara con él. Déjalo vacío para usar el código de empresa de la integración de Avalara.",
+          "label": "Código de empresa de Avalara"
+        },
         "consumer_document": {
           "help": "Lo que reciben los clientes sin empresa ni número fiscal cuando los documentos se emiten automáticamente. Los clientes empresariales siempre reciben una factura.",
           "label": "Documento para consumidores",
@@ -5739,6 +5743,7 @@
       "edit_sheet_title": "Editar entidad comercial",
       "empty": "Todavía no hay entidades comerciales",
       "errors": {
+        "avalara_company_code_taken": "{{name}} ya usa este código de empresa",
         "failed_to_create": "No se pudo crear la entidad comercial",
         "failed_to_delete": "No se pudo eliminar la entidad comercial",
         "failed_to_update": "No se pudo actualizar la entidad comercial",

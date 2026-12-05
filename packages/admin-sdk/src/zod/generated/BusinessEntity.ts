@@ -5,6 +5,7 @@ import { TaxIdentifierSchema } from './TaxIdentifier';
 
 export const BusinessEntitySchema = z.object({
   id: z.string(),
+  external_references: z.record(z.string(), z.string()),
   name: z.string(),
   registration_number: z.string().nullable(),
   default: z.boolean(),

@@ -38,29 +38,63 @@ module SpreeAvalara
       Integration.active_for(store).present?
     end
 
+    # @see Spree::TaxProvider::Base.setup_issues
+    def self.setup_issues(store)
+      [origin_issue(store), company_code_issue(store)].compact
+    end
+
     # A location orders ship from without a full address reaches Avalara as an
     # incomplete ship-from, and the shopper is told "The address value was
     # incomplete", which only the merchant can fix.
-    #
-    # @see Spree::TaxProvider::Base.setup_issues
-    def self.setup_issues(store)
+    def self.origin_issue(store)
       origins = possible_origins(store)
       # Avalara refuses a document with no origin, which a cart has before
       # delivery is chosen when the store owns no location to fall back to.
-      return [origin_missing_issue] if origins.empty?
+      return origin_missing_issue if origins.empty?
 
       incomplete = origins.reject { |location| complete_origin?(location) }
-      return [] if incomplete.empty?
+      return if incomplete.empty?
 
       scope = 'spree.integrations.avalara.setup_issues.origin_address_incomplete'
       names = incomplete.map(&:name)
-      [{
+      {
         key: 'origin_address_incomplete',
         label: I18n.t("#{scope}.label", count: names.size, locations: names.to_sentence),
         description: I18n.t("#{scope}.description"),
         highlights: names
-      }]
+      }
     end
+    private_class_method :origin_issue
+
+    # A store that sells as one company reports every sale under the
+    # integration's company code. Once it sells as several, a market taxed
+    # here whose business entity records no code of its own is still reported
+    # under that one, which may be another company's books.
+    def self.company_code_issue(store)
+      entity_ids = store.business_entities.ids
+      return if entity_ids.size < 2
+
+      with_code = Spree::ExternalReference.for_system(SpreeAvalara::PROVIDER_ID).
+                  where(resource_type: Spree::BusinessEntity.polymorphic_name, resource_id: entity_ids).pluck(:resource_id)
+      default_id = store.default_business_entity&.id
+      names = store.markets.select { |market| taxed_here?(market) && with_code.exclude?(market.business_entity_id || default_id) }.
+              map(&:name).sort
+      return if names.empty?
+
+      scope = 'spree.integrations.avalara.setup_issues.company_code_missing'
+      {
+        key: 'company_code_missing',
+        label: I18n.t("#{scope}.label", count: names.size, markets: names.to_sentence),
+        description: I18n.t("#{scope}.description"),
+        highlights: names
+      }
+    end
+    private_class_method :company_code_issue
+
+    def self.taxed_here?(market)
+      (market.tax_provider.presence || Spree.default_tax_provider.to_s) == name
+    end
+    private_class_method :taxed_here?
 
     def self.origin_missing_issue
       scope = 'spree.integrations.avalara.setup_issues.origin_missing'
@@ -201,6 +235,7 @@ module SpreeAvalara
       integration = filing_integration(order)
       return if integration.nil?
 
+      company_code = SpreeAvalara.company_code(order, integration)
       body = integration.client.create_or_adjust_transaction(
         createTransactionModel: TransactionPresenter.new(
           owner: order, integration: integration, items: order.taxable_items,
@@ -214,9 +249,12 @@ module SpreeAvalara
         ).call
       )
 
-      stamp_document_id(order, body['id'])
+      stamp_document(order, company_code, body['id'])
     rescue SpreeAvalara::RequestError => error
       raise tax_failure(error) unless integration.client.duplicate_document_error?(error)
+
+      # Filed by an earlier attempt that never got to stamp the order.
+      stamp_document(order, company_code)
     end
 
     # Reverses the filed document when the order is cancelled.
@@ -231,7 +269,7 @@ module SpreeAvalara
       integration = filing_integration(order, report_missing: false)
       return if integration.nil?
 
-      integration.client.void_transaction(order.number)
+      integration.client.void_transaction(order.number, company_code: SpreeAvalara.company_code(order, integration))
     rescue SpreeAvalara::RequestError => error
       raise tax_failure(error) unless integration.client.already_voided_error?(error)
     end
@@ -374,13 +412,16 @@ module SpreeAvalara
       nil
     end
 
-    # Informational: void and refund key on the document code, which is the
-    # order number. update_column because completion may replay and there is
-    # nothing here to validate.
-    def stamp_document_id(order, document_id)
-      return if document_id.blank?
+    # The company is what a void, a credit and a replacement are later filed
+    # under, even after the business entity's code or the market's entity
+    # changes. The document id is informational: those key on the document
+    # code, which is the order number. update_column because completion may
+    # replay and there is nothing here to validate.
+    def stamp_document(order, company_code, document_id = nil)
+      stamp = { SpreeAvalara::COMPANY_CODE_KEY => company_code, SpreeAvalara::TRANSACTION_ID_KEY => document_id&.to_s }.compact_blank
+      return if stamp.empty?
 
-      order.metadata = (order.metadata || {}).merge('avalara_transaction_id' => document_id.to_s)
+      order.metadata = (order.metadata || {}).merge(stamp)
       order.update_column(:metadata, order.metadata)
     end
 

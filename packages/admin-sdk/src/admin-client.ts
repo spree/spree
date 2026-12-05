@@ -10507,6 +10507,7 @@ export class AdminClient {
      *     country_code: 'FR',
      *   },
      *   tax_identifiers: [{ kind: 'eu_vat', value: 'FR40303265045' }],
+     *   external_references: { avalara: 'NORTHWINDFR' },
      * })
      * ```
      * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/business-entities/create-a-business-entity | API reference}
