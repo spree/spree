@@ -20,11 +20,14 @@ module Spree
       # a failed query must not abort the step's own transaction.
       ApplicationRecord.transaction(requires_new: true) do
         # One entry, or several: a placement also records what checkout
-        # settled, and a split checkout's payment shows on each order.
-        Array.wrap(kind.builder.call(event)).compact.each do |attributes|
-          # A draft order, say, has no timeline to show it on yet.
-          next unless attributes[:subject].try(:records_activity?)
+        # settled, and a split checkout's payment shows on each order. A draft
+        # order, say, has no timeline to show it on yet.
+        entries = Array.wrap(kind.builder.call(event)).compact.select { |attributes| attributes[:subject].try(:records_activity?) }
+        next if entries.empty?
 
+        # Read once: outside the request that acted, naming the actor is a query.
+        actor = event.actor
+        entries.each do |attributes|
           entry_kind = attributes[:kind] || event.name
           Spree::Activity.create!(
             subject: attributes[:subject],
@@ -32,7 +35,7 @@ module Spree
             details: attributes[:details].presence,
             kind: entry_kind,
             category: attributes[:category] || Spree.activity_kinds[entry_kind]&.category || kind.category,
-            actor: event.actor,
+            actor: actor,
             created_at: event.created_at
           )
         end

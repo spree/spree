@@ -16,6 +16,12 @@ module Spree
 
     COMMENT = 'comment'.freeze
 
+    # What identifies a payment or a refund, as opposed to its amount, which
+    # the order shows anyone who can read it.
+    PAYMENT_DETAILS = %w[payment_id payment_method brand last4].freeze
+    REFUND_DETAILS = %w[refund_id reason].freeze
+    REFUND_KINDS = %w[payment.refunded refund.requested refund.failed].freeze
+
     # How long after posting a comment its author may still edit it.
     class_attribute :comment_edit_window, default: 5.minutes
 
@@ -48,6 +54,23 @@ module Spree
     # @return [String, nil]
     def subject_prefixed_id
       association(:subject).klass&.prefixed_id_for(subject_id)
+    end
+
+    # The details a caller sees: without what identifies a payment or a refund
+    # when they may not read those records. A refund entry's `transaction_id`
+    # is the refund's own reference; on any other entry it is the payment's.
+    #
+    # @param payment_records [Boolean] whether the caller may read payments
+    # @param refund_records [Boolean] whether the caller may read refunds
+    # @return [Hash, nil]
+    def details_for(payment_records:, refund_records:)
+      return details if details.blank?
+
+      hidden = []
+      hidden += PAYMENT_DETAILS unless payment_records
+      hidden += REFUND_DETAILS unless refund_records
+      hidden << 'transaction_id' unless REFUND_KINDS.include?(kind) ? refund_records : payment_records
+      details.except(*hidden)
     end
 
     # When its author can no longer edit this comment; nil for any other entry.

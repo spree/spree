@@ -18,7 +18,7 @@ export const ActivitySchema = z.object({
   actor_id: z.string().nullable(),
   actor_type: z.string().nullable(),
   actor: ActorSchema.nullable().optional(),
-  order_change: OrderChangeSchema.optional(),
+  order_change: OrderChangeSchema.nullable().optional(),
 });
 
 export type Activity = z.infer<typeof ActivitySchema>;

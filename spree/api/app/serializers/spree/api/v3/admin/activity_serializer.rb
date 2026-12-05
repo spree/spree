@@ -12,21 +12,15 @@ module Spree
                    edited_at: [:string, nullable: true, comment: 'When a comment was last edited.'],
                    editable_until: [:string, nullable: true, comment: 'Until when its author can edit a comment.'],
                    order_change_id: [:string, nullable: true],
+                   # Expanded, it is null on an entry no order change made.
+                   order_change: ['OrderChange', optional: true, nullable: true],
                    actor_id: [:string, nullable: true],
                    actor_type: [:string, nullable: true, enum: Spree::Actor::BUILT_IN_KINDS, enum_type_name: 'ActorKind']
-
-          # What identifies a payment or a refund, as opposed to its amount,
-          # which the order shows anyone who can read it.
-          PAYMENT_DETAILS = %w[payment_id payment_method brand last4 transaction_id].freeze
-          REFUND_DETAILS = %w[refund_id reason transaction_id].freeze
 
           attributes :kind, :category, :body, created_at: :iso8601, edited_at: :iso8601, editable_until: :iso8601
 
           attribute :details do |activity|
-            hidden = []
-            hidden += PAYMENT_DETAILS unless params[:payment_records]
-            hidden += REFUND_DETAILS unless params[:refund_records]
-            activity.details&.except(*hidden)
+            activity.details_for(payment_records: params[:payment_records], refund_records: params[:refund_records])
           end
 
           attribute :subject_type do |activity|

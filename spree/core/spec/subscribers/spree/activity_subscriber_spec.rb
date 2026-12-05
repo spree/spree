@@ -41,6 +41,14 @@ RSpec.describe Spree::ActivitySubscriber, events: true do
     expect(order.activities.find_by(kind: 'payment.completed').details).to include('payment_id' => payment.prefixed_id)
   end
 
+  it 'records once a payment captured after placement and before the order is announced' do
+    payment = create(:payment, order: order, cart: nil, amount: order.total, status: 'completed')
+    publish(payment, 'payment.completed')
+    publish(order, 'order.placed')
+
+    expect(order.activities.reload.map(&:kind)).to contain_exactly('payment.completed', 'order.placed')
+  end
+
   it 'records a split checkout’s payment on each order, for that order’s share' do
     group = create(:order_group, store: store)
     other = create(:completed_order_with_totals, store: store)

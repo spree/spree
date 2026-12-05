@@ -41,6 +41,28 @@ RSpec.describe Spree::Api::V3::Admin::Customers::ActivitiesController, type: :co
 
         expect(response).to have_http_status(:ok)
       end
+
+      it 'leaves out store credit and gift card entries, which have their own permissions' do
+        create(:activity, subject: customer, kind: 'store_credit.created', category: 'store_credit', body: nil)
+        create(:activity, subject: customer, kind: 'gift_card.created', category: 'gift_cards', body: nil)
+
+        get :index, params: { customer_id: customer.prefixed_id }, as: :json
+
+        expect(json_response['data'].pluck('kind')).to eq(%w[comment user.created])
+      end
+
+      context 'and store credits' do
+        let(:custom_permissions) { %w[read_customers read_store_credits] }
+
+        it 'lists the store credit entries but not the gift card ones' do
+          create(:activity, subject: customer, kind: 'store_credit.created', category: 'store_credit', body: nil)
+          create(:activity, subject: customer, kind: 'gift_card.created', category: 'gift_cards', body: nil)
+
+          get :index, params: { customer_id: customer.prefixed_id }, as: :json
+
+          expect(json_response['data'].pluck('kind')).to contain_exactly('comment', 'user.created', 'store_credit.created')
+        end
+      end
     end
 
     it_behaves_like 'a list without N+1 queries' do

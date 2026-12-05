@@ -16,7 +16,9 @@ RSpec.describe 'Admin Customer Activities API', type: :request, swagger_doc: 'ap
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
       description 'Lists the customer’s timeline, newest first: when they were created, the orders they placed or canceled, ' \
-                  'store credit issued to them, and the comments staff left on them. Emails sent to them are not recorded.'
+                  'store credit issued to them, and the comments staff left on them. Emails sent to them are not recorded. ' \
+                  'Store credit entries need `read_store_credits` and gift card entries `read_gift_cards`; without them ' \
+                  'those entries are left out.'
       admin_scope :read, :customers
 
       admin_sdk_example 'customer-activities/list'

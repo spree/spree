@@ -14999,7 +14999,7 @@ paths:
       - api_key: []
         bearer_auth: []
       description: |-
-        Lists the customer’s timeline, newest first: when they were created, the orders they placed or canceled, store credit issued to them, and the comments staff left on them. Emails sent to them are not recorded.
+        Lists the customer’s timeline, newest first: when they were created, the orders they placed or canceled, store credit issued to them, and the comments staff left on them. Emails sent to them are not recorded. Store credit entries need `read_store_credits` and gift card entries `read_gift_cards`; without them those entries are left out.
 
         **Required scope:** `read_customers` (for API-key authentication).
       x-codeSamples:
@@ -70986,7 +70986,12 @@ components:
             enum:
             -
         order_change:
-          "$ref": "#/components/schemas/OrderChange"
+          anyOf:
+          - "$ref": "#/components/schemas/OrderChange"
+          - type: object
+            nullable: true
+            enum:
+            -
       required:
       - id
       - kind
