@@ -97,5 +97,42 @@ RSpec.describe 'Admin Customer Payment Sources API', type: :request, swagger_doc
         run_test!
       end
     end
+
+    delete 'Delete a customer payment source' do
+      tags 'Customers'
+      security [api_key: [], bearer_auth: []]
+      description "Removes a saved payment source from the customer's saved payment methods. " \
+                  'Payments already made with it keep it; payments on orders not yet placed are invalidated or voided.'
+      admin_scope :write, :customers
+
+      admin_sdk_example 'customer-payment-sources/delete'
+
+      parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      parameter name: :Authorization, in: :header, type: :string, required: true
+      parameter name: :customer_id, in: :path, type: :string, required: true
+      parameter name: :id, in: :path, type: :string, required: true
+
+      response '204', 'payment source removed' do
+        let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+        let!(:placed_payment) do
+          create(:payment, source: payment_source, payment_method: payment_method, status: 'completed',
+                           order: create(:completed_order_with_totals, store: store))
+        end
+
+        run_test! do
+          payment_source.reload
+          expect(payment_source.customer).to be_nil
+          expect(placed_payment.reload.source).to eq(payment_source)
+          expect(placed_payment.status).to eq('completed')
+        end
+      end
+
+      response '404', "another customer's payment source" do
+        let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+        let(:id) { create(:payment_source, payment_method: payment_method, gateway_payment_profile_id: 'src_2').prefixed_id }
+
+        run_test!
+      end
+    end
   end
 end

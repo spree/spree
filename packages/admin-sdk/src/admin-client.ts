@@ -8522,6 +8522,16 @@ export class AdminClient {
           ...options,
           params: getParams(params),
         }),
+
+      /**
+       * @example
+       * ```ts
+       * await client.customers.paymentSources.delete('cus_UkLWZg9DAJ', 'psrc_UkLWZg9DAJ')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/customers/delete-a-customer-payment-source | API reference}
+       */
+      delete: (customerId: string, id: string, options?: RequestOptions): Promise<void> =>
+        this.request<void>('DELETE', `/customers/${customerId}/payment_sources/${id}`, options),
     },
 
     /**

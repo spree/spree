@@ -4467,6 +4467,8 @@
           "empty": "No hay métodos de pago guardados",
           "expired": "Caducada",
           "expires": "Caduca el {{date}}",
+          "remove_confirm": "¿Quitar {{name}} de los métodos de pago guardados de este cliente? Los pagos ya realizados con él se conservan.",
+          "removed": "Método de pago eliminado",
           "title": "Métodos de pago guardados"
         },
         "store_credit": {

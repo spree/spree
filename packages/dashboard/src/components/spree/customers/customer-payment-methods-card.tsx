@@ -1,4 +1,5 @@
 import type { CreditCard, Customer, PaymentMethod, PaymentSource } from '@spree/admin-sdk'
+import { Subject, usePermissions } from '@spree/dashboard-core'
 import {
   Badge,
   Card,
@@ -15,15 +16,22 @@ import {
   ItemMedia,
   ItemTitle,
   PaymentIcon,
+  RowActions,
   Section,
   SectionHeader,
   SectionTitle,
+  useConfirm,
   walletLabel,
 } from '@spree/dashboard-ui'
 import { CreditCardIcon } from '@spree/dashboard-ui/icons'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useCustomerCreditCards, useCustomerPaymentSources } from '../../../hooks/use-customers'
+import {
+  useCustomerCreditCards,
+  useCustomerPaymentSources,
+  useDeleteCustomerCreditCard,
+  useDeleteCustomerPaymentSource,
+} from '../../../hooks/use-customers'
 import { PaymentMethodLogo } from '../payments/payment-method-logo'
 
 /** A card is good through the last day of its expiry month. */
@@ -36,6 +44,24 @@ export function CustomerPaymentMethodsCard({ customer }: { customer: Customer })
   const { t } = useTranslation()
   const cards = useCustomerCreditCards(customer.id)
   const sources = useCustomerPaymentSources(customer.id)
+  const { permissions } = usePermissions()
+  const confirm = useConfirm()
+  const deleteCard = useDeleteCustomerCreditCard(customer.id)
+  const deleteSource = useDeleteCustomerPaymentSource(customer.id)
+  const canRemove = permissions.can('update', Subject.Customer)
+
+  // Removing one is immediate, so it names what goes.
+  async function remove(name: string, run: () => void) {
+    if (
+      await confirm({
+        message: t('admin.customers.detail.payment_methods.remove_confirm', { name }),
+        variant: 'destructive',
+        confirmLabel: t('admin.actions.remove'),
+      })
+    ) {
+      run()
+    }
+  }
 
   const savedCards = cards.data?.data ?? []
   const savedSources = sources.data?.data ?? []
@@ -69,10 +95,24 @@ export function CustomerPaymentMethodsCard({ customer }: { customer: Customer })
         ) : (
           <ul className="mx-4 divide-y">
             {savedCards.map((card) => (
-              <SavedCard key={card.id} card={card} />
+              <SavedCard
+                key={card.id}
+                card={card}
+                onRemove={
+                  canRemove ? (name) => remove(name, () => deleteCard.mutate(card.id)) : undefined
+                }
+              />
             ))}
             {savedSources.map((source) => (
-              <SavedSource key={source.id} source={source} />
+              <SavedSource
+                key={source.id}
+                source={source}
+                onRemove={
+                  canRemove
+                    ? (name) => remove(name, () => deleteSource.mutate(source.id))
+                    : undefined
+                }
+              />
             ))}
           </ul>
         )}
@@ -85,14 +125,17 @@ function SavedRow({
   icon,
   title,
   method,
+  onRemove,
   children,
 }: {
   icon: ReactNode
   title: ReactNode
+  onRemove?: () => void
   /** The payment method it was saved with; absent once that method is deleted. */
   method?: PaymentMethod | null
   children?: ReactNode
 }) {
+  const { t } = useTranslation()
   return (
     <li data-testid="customer-payment-method-row">
       <Item className="flex-nowrap gap-3 rounded-none border-0 px-0 py-4">
@@ -105,10 +148,26 @@ function SavedRow({
             </ItemDescription>
           )}
         </ItemContent>
-        {method && (
-          <ItemActions className="shrink-0 gap-2 text-muted-foreground text-sm">
-            <PaymentMethodLogo method={method} className="size-6" />
-            {method.name}
+        {(method || onRemove) && (
+          <ItemActions className="shrink-0 gap-3">
+            {method && (
+              <span className="flex items-center gap-2 text-muted-foreground text-sm">
+                <PaymentMethodLogo method={method} className="size-6" />
+                {method.name}
+              </span>
+            )}
+            {onRemove && (
+              <RowActions
+                actions={[
+                  {
+                    key: 'delete',
+                    label: t('admin.actions.remove'),
+                    destructive: true,
+                    onSelect: onRemove,
+                  },
+                ]}
+              />
+            )}
           </ItemActions>
         )}
       </Item>
@@ -116,20 +175,22 @@ function SavedRow({
   )
 }
 
-function SavedCard({ card }: { card: CreditCard }) {
+function SavedCard({ card, onRemove }: { card: CreditCard; onRemove?: (name: string) => void }) {
   const { t } = useTranslation()
   const brand = cardBrandLabel(card.brand) ?? t('admin.orders.detail.payments_table.card')
+  const label = card.last4 ? `${brand} •••• ${card.last4}` : brand
   const expiry = `${String(card.month).padStart(2, '0')}/${card.year}`
 
   return (
     <SavedRow
       method={card.payment_method}
+      onRemove={onRemove && (() => onRemove(label))}
       icon={
         <PaymentIcon name={card.brand} fallback={<CreditCardIcon />} className="h-10 rounded-lg" />
       }
       title={
         <>
-          <span>{card.last4 ? `${brand} •••• ${card.last4}` : brand}</span>
+          <span>{label}</span>
           {card.default && (
             <Badge variant="secondary">{t('admin.customers.detail.payment_methods.default')}</Badge>
           )}
@@ -155,10 +216,17 @@ function SavedCard({ card }: { card: CreditCard }) {
   )
 }
 
-function SavedSource({ source }: { source: PaymentSource }) {
+function SavedSource({
+  source,
+  onRemove,
+}: {
+  source: PaymentSource
+  onRemove?: (name: string) => void
+}) {
   return (
     <SavedRow
       method={source.payment_method}
+      onRemove={onRemove && (() => onRemove(source.display_name))}
       icon={
         <PaymentIcon name={source.type} fallback={<CreditCardIcon />} className="h-10 rounded-lg" />
       }

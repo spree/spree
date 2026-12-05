@@ -762,6 +762,8 @@
           "empty": "没有已保存的付款方式",
           "expired": "已过期",
           "expires": "{{date}} 到期",
+          "remove_confirm": "要从该客户已保存的付款方式中移除 {{name}} 吗？已用它完成的付款会保留。",
+          "removed": "付款方式已移除",
           "title": "已保存的付款方式"
         },
         "store_credit": {

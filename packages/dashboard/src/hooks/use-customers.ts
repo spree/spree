@@ -188,6 +188,22 @@ export function useCustomerPaymentSources(customerId: string, limit = 50) {
   })
 }
 
+export function useDeleteCustomerCreditCard(customerId: string) {
+  return useResourceMutation({
+    mutationFn: (id: string) => adminClient.customers.creditCards.delete(customerId, id),
+    invalidate: [['customers', customerId]],
+    successMessage: i18n.t('admin.customers.detail.payment_methods.removed'),
+  })
+}
+
+export function useDeleteCustomerPaymentSource(customerId: string) {
+  return useResourceMutation({
+    mutationFn: (id: string) => adminClient.customers.paymentSources.delete(customerId, id),
+    invalidate: [['customers', customerId]],
+    successMessage: i18n.t('admin.customers.detail.payment_methods.removed'),
+  })
+}
+
 // ---------------------------------------------------------------------------
 // Bulk operations — index page bulk-action bar consumes these via its `run`
 // hook. No success toast because BulkActionBar renders its own with the count.

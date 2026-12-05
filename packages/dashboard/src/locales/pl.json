@@ -774,6 +774,8 @@
           "empty": "Brak zapisanych metod płatności",
           "expired": "Wygasła",
           "expires": "Ważna do {{date}}",
+          "remove_confirm": "Usunąć {{name}} z zapisanych metod płatności tego klienta? Płatności już nią dokonane zostaną zachowane.",
+          "removed": "Metoda płatności usunięta",
           "title": "Zapisane metody płatności"
         },
         "store_credit": {

@@ -764,6 +764,8 @@
           "empty": "Aucun moyen de paiement enregistré",
           "expired": "Expirée",
           "expires": "Expire le {{date}}",
+          "remove_confirm": "Retirer {{name}} des moyens de paiement enregistrés de ce client ? Les paiements déjà effectués avec ce moyen sont conservés.",
+          "removed": "Moyen de paiement retiré",
           "title": "Moyens de paiement enregistrés"
         },
         "store_credit": {

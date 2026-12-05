@@ -53,6 +53,38 @@ test.describe('customer payment methods', () => {
     await expect(rows.filter({ hasText: 'Payment Source' })).toBeVisible()
   })
 
+  test('removes a saved card and a saved source after confirming', async ({ page }) => {
+    const { customer_id } = seedCustomer()
+    const creds = await login(page)
+    await page.goto(`/${creds.comma_store_id}/customers/${customer_id}`)
+
+    const section = page
+      .locator('[data-slot="section"]')
+      .filter({ has: page.getByRole('heading', { name: /saved payment methods/i }) })
+    const rows = section.getByTestId('customer-payment-method-row')
+    await expect(rows).toHaveCount(3, { timeout: 15_000 })
+
+    const remove = async (text: string) => {
+      await rows
+        .filter({ hasText: text })
+        .getByRole('button', { name: /actions/i })
+        .click()
+      await page.getByRole('menuitem', { name: 'Remove' }).click()
+      const dialog = page.getByRole('dialog')
+      await expect(dialog).toContainText(text)
+      await dialog.getByRole('button', { name: 'Remove' }).click()
+    }
+
+    await remove('Mastercard •••• 4444')
+    await expect(rows).toHaveCount(2)
+    await remove('Payment Source')
+    await expect(rows).toHaveCount(1)
+
+    await page.reload()
+    await expect(rows).toHaveCount(1, { timeout: 15_000 })
+    await expect(rows).toContainText('Visa •••• 4242')
+  })
+
   test('says so when the customer has saved nothing', async ({ page }) => {
     const creds = await login(page)
     await page.goto(`/${creds.store_id}/customers`)

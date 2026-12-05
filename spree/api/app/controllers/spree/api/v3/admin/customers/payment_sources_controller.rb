@@ -4,8 +4,15 @@ module Spree
       module Admin
         module Customers
           # A customer's saved ways to pay other than cards (a PayPal or Klarna
-          # account, say). Read-only: removing one is the gateway's business.
+          # account, say).
           class PaymentSourcesController < BaseController
+            # Takes the source off the customer's saved payment methods rather
+            # than deleting it, so past payments keep what they were paid with.
+            def destroy
+              @resource.remove_from_customer!
+              head :no_content
+            end
+
             protected
 
             def scope

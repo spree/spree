@@ -764,6 +764,8 @@
           "empty": "No saved payment methods",
           "expired": "Expired",
           "expires": "Expires {{date}}",
+          "remove_confirm": "Remove {{name}} from this customer's saved payment methods? Payments already made with it are kept.",
+          "removed": "Payment method removed",
           "title": "Saved payment methods"
         },
         "store_credit": {

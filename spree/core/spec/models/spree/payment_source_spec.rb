@@ -42,4 +42,21 @@ RSpec.describe Spree::PaymentSource, type: :model do
       end
     end
   end
+
+  describe '#remove_from_customer!' do
+    let(:cart) { create(:order_with_totals, store: store) }
+    let!(:cart_payment) { create(:payment, order: cart, source: payment_source, payment_method: payment_method, status: 'checkout', amount: 0) }
+    let!(:placed_payment) do
+      create(:payment, order: create(:completed_order_with_totals, store: store), source: payment_source,
+                       payment_method: payment_method, status: 'completed')
+    end
+
+    it 'leaves the source on placed payments and invalidates those of an unplaced order' do
+      payment_source.remove_from_customer!
+
+      expect(payment_source.reload.customer).to be_nil
+      expect(placed_payment.reload).to have_attributes(source: payment_source, status: 'completed')
+      expect(cart_payment.reload.status).to eq('invalid')
+    end
+  end
 end

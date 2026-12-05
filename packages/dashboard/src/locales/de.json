@@ -764,6 +764,8 @@
           "empty": "Keine gespeicherten Zahlungsmethoden",
           "expired": "Abgelaufen",
           "expires": "Gültig bis {{date}}",
+          "remove_confirm": "{{name}} aus den gespeicherten Zahlungsmethoden dieses Kunden entfernen? Bereits damit getätigte Zahlungen bleiben erhalten.",
+          "removed": "Zahlungsmethode entfernt",
           "title": "Gespeicherte Zahlungsmethoden"
         },
         "store_credit": {

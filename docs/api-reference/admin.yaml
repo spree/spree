@@ -15932,6 +15932,66 @@ paths:
                 error:
                   code: record_not_found
                   message: Payment source not found
+    delete:
+      summary: Delete a customer payment source
+      operationId: customers_payment_sources_delete
+      tags:
+      - Customers
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Removes a saved payment source from the customer's saved payment methods. Payments already made with it keep it; payments on orders not yet placed are invalidated or voided.
+
+        **Required scope:** `write_customers` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          await client.customers.paymentSources.delete('cus_UkLWZg9DAJ', 'psrc_UkLWZg9DAJ')
+      - lang: bash
+        label: Spree CLI
+        source: spree api delete /customers/{customer_id}/payment_sources/{id}
+      x-spree-sdk-call: client.customers.paymentSources.delete
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: customer_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '204':
+          description: payment source removed
+        '404':
+          description: another customer's payment source
+          content:
+            application/json:
+              example:
+                error:
+                  code: record_not_found
+                  message: Payment source not found
   "/api/v3/admin/customers/{customer_id}/store_credits":
     get:
       summary: List customer store credits

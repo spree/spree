@@ -26,6 +26,17 @@ module Spree
     #
     delegate :profile_id, to: :gateway_customer, prefix: true, allow_nil: true
 
+    # Takes the source off its customer's saved payment methods. The record
+    # stays, so the payments made with it still say what they were paid with;
+    # payments on orders not yet placed are invalidated or voided first, as a
+    # deleted source's would be.
+    def remove_from_customer!
+      transaction do
+        cleanup_payments_on_incomplete_orders
+        update!(customer: nil)
+      end
+    end
+
     # Returns the gateway customer for the user.
     # @return [Spree::GatewayCustomer]
     def gateway_customer

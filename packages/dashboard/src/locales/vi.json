@@ -764,6 +764,8 @@
           "empty": "Chưa có phương thức thanh toán nào được lưu",
           "expired": "Đã hết hạn",
           "expires": "Hết hạn {{date}}",
+          "remove_confirm": "Xóa {{name}} khỏi các phương thức thanh toán đã lưu của khách hàng này? Các khoản thanh toán đã thực hiện bằng phương thức này vẫn được giữ lại.",
+          "removed": "Đã xóa phương thức thanh toán",
           "title": "Phương thức thanh toán đã lưu"
         },
         "store_credit": {
