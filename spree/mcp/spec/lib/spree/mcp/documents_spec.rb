@@ -155,6 +155,9 @@ RSpec.describe Spree::Mcp::Documents do
     end
 
     it 'returns a PDF as a blob whatever its filename says' do
+      # Below the file's size, so treating it as a CSV would refuse it.
+      stub_const('Spree::Mcp::Exports::MAX_INLINE_BYTES', 1)
+
       contents = read(document_uri(document_with(pdf, filename: 'scan.csv', content_type: 'application/pdf')))
 
       expect(contents.first[:mimeType]).to eq('application/pdf')

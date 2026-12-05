@@ -280,7 +280,7 @@ Beyond tools, the server offers MCP **resources** — files a client can fetch r
 
 Exports are listed, so a client can show them in a picker. Invoice and order-document files are not, because a store has thousands: the server offers them as resource templates, and an assistant finds the record with `search_resources` and then reads the file by its id. An invoice's record already carries its number, dates and totals, so its file is only needed for what else is printed on it. An order document's record carries only its label, so its contents are in the file.
 
-A file larger than 5 MB (200 KB for a CSV sent as text, which goes straight into the conversation) is not sent. The assistant is told its name and size, and that it can be downloaded from the dashboard.
+A file larger than 5 MB is not sent. For a CSV the limit is 200 KB in either encoding, because a CSV is meant to go straight into the conversation. The assistant is told its name and size, and that it can be downloaded from the dashboard.
 
 <Note>
   Whether an assistant can open one of these files depends on the client, and at the end of 2026 most cannot. Claude Code can: asked for an invoice, it reads the resource by its address, saves the file and opens it, so it sees the pages of a PDF. In a client where a person attaches resources, an unlisted file is reachable only when the client supports resource templates: VS Code asks for the ids, and claude.ai shows listed resources only. What the model then sees of a PDF is up to that client. A client that does not read resources at all, as ChatGPT does not, never reaches an invoice or order-document file. There the assistant works from the record.
