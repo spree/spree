@@ -57,9 +57,14 @@ export function useOrderMutation<TParams>(
 ) {
   const queryClient = useQueryClient()
   const buildKey = useResourceKeyBuilder()
+  const refresh = () => queryClient.invalidateQueries({ queryKey: buildKey('orders', orderId) })
   return useMutation({
     mutationFn,
-    onSettled: () => queryClient.invalidateQueries({ queryKey: buildKey('orders', orderId) }),
+    onSuccess: refresh,
+    // Not awaited, so the caller's error handling doesn't wait for the refetch.
+    onError: () => {
+      void refresh()
+    },
   })
 }
 

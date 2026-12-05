@@ -330,7 +330,8 @@ module SpreeStripe
 
       protect_from_error do
         # eg. payment created via admin
-        if payment.response_code.blank? && (refusal = saved_card_refusal(payment, payment_source))
+        retry_of_intent = payment.response_code.present?
+        if !retry_of_intent && (refusal = saved_card_refusal(payment, payment_source))
           return failure(refusal)
         end
 
@@ -342,8 +343,9 @@ module SpreeStripe
         return success(stripe_payment_intent.id, stripe_payment_intent) if payment_intent_accepted?(stripe_payment_intent)
 
         # A declined charge keeps its intent, so a retry is checked here too.
-        refusal = saved_card_refusal(payment, payment_source)
-        return failure(refusal) if refusal
+        if retry_of_intent && (refusal = saved_card_refusal(payment, payment_source))
+          return failure(refusal)
+        end
 
         response = confirm_payment_intent(stripe_payment_intent.id, **off_session_confirmation(payment, payment_source))
 
