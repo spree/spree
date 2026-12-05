@@ -9,6 +9,8 @@ description: Guide to upgrading a Spree 6.0 application to Spree 6.1
 
 ## How to upgrade
 
+If your `Gemfile` pins the Spree gems to 6.0 (for example `~> 6.0.0`), change the constraint to `~> 6.1.0` first. Otherwise the update stays on 6.0.
+
 <Tabs>
   <Tab title="Spree CLI">
     ```bash
@@ -218,3 +220,23 @@ The upgrade does not change a buyer that already exists. A store that loaded the
 The customer CSV template already offered one `custom_field.<namespace>.<key>` column per customer custom field, but the import ignored them. It now writes them. A column that matches no definition is skipped. An empty cell leaves the customer's value alone, like every other empty cell of a customer row. A value that breaks the field's rules fails that row, and the row creates or changes nothing.
 
 The purchase order and product translation templates no longer list `custom_field.*` columns. Those imports never wrote them. An import type of your own offers the columns once its row processor declares `self.writes_custom_fields = true` and calls `assign_custom_fields(record)`.
+
+### Product search uses PostgreSQL full-text search
+
+On PostgreSQL, storefront product search now uses [full-text search](/developer/core-concepts/search-filtering#postgresql-full-text-search) by default. Nothing needs to be reindexed: the migration adds the indexes it uses.
+
+What shoppers see:
+
+- Words match in any order, and in other forms: "shirts blue" finds "Blue Shirt".
+- Product descriptions are searched, so a query can return more products than before.
+- Without a `sort`, results come back by relevance instead of in no particular order.
+- For a search, the filters endpoint returns a new `relevance` sort option, listed first, and returns it as `default_sort` instead of `manual`. A storefront that shows its own labels for sort options needs one for `relevance`.
+- With the `pg_trgm` extension enabled, a search that finds nothing falls back to the closest product names.
+
+Everything the previous search matched is still returned. Admin product search, MySQL and SQLite installations, and applications that set `Spree.search_provider` themselves (for example to Meilisearch) are not affected.
+
+To keep the previous behavior:
+
+```ruby config/initializers/spree.rb
+Spree.search_provider = 'Spree::SearchProvider::Database'
+```
