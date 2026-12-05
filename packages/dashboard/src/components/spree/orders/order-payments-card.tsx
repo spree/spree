@@ -139,7 +139,7 @@ export function PaymentsCard({ order }: { order: Order }) {
         confirmLabel: t('admin.pages.orders.detail.actions.capture'),
       })
     ) {
-      captureMutation.mutate(payment.id)
+      captureMutation.mutate(payment.id, { onError: toastMutationError })
     }
   }
 
@@ -151,7 +151,7 @@ export function PaymentsCard({ order }: { order: Order }) {
         confirmLabel: t('admin.pages.orders.detail.actions.void'),
       })
     ) {
-      voidMutation.mutate(payment.id)
+      voidMutation.mutate(payment.id, { onError: toastMutationError })
     }
   }
 

@@ -54,6 +54,11 @@ interface UseResourceMutationOptions<TData, TError, TVariables>
   showValidationErrors?: boolean
   /** Forwarded onSuccess callback. Runs after invalidation + toast. */
   onSuccess?: UseMutationOptions<TData, TError, TVariables>['onSuccess']
+  /**
+   * Invalidate `invalidate` after a failure too, for actions whose refusal
+   * still changes the record: a declined charge leaves the payment failed.
+   */
+  refreshOnError?: boolean
   /** Forwarded onError callback. Runs after error toast. */
   onError?: UseMutationOptions<TData, TError, TVariables>['onError']
 }
@@ -84,31 +89,34 @@ export function useResourceMutation<TData = unknown, TError = Error, TVariables 
     successMessage = i18n.t('admin.messages.saved'),
     errorMessage = i18n.t('admin.errors.generic'),
     showValidationErrors = false,
+    refreshOnError = false,
     onSuccess,
     onError,
     ...rest
   } = options
 
+  function invalidateQueries() {
+    for (const key of invalidate ?? []) {
+      queryClient.invalidateQueries({
+        queryKey: withStoreScope(key, tenantId),
+        predicate: doNotInvalidate?.length
+          ? (query) => !query.queryKey.some((part) => doNotInvalidate.includes(part as string))
+          : undefined,
+      })
+    }
+  }
+
   return useMutation<TData, TError, TVariables>({
     ...rest,
     onSuccess: (data, variables, onMutateResult, ctx) => {
-      if (invalidate) {
-        for (const key of invalidate) {
-          const scoped = withStoreScope(key, tenantId)
-          queryClient.invalidateQueries({
-            queryKey: scoped,
-            predicate: doNotInvalidate?.length
-              ? (query) => !query.queryKey.some((part) => doNotInvalidate.includes(part as string))
-              : undefined,
-          })
-        }
-      }
+      invalidateQueries()
       if (successMessage !== false) {
         toastManager.add({ type: 'success', title: successMessage })
       }
       return onSuccess?.(data, variables, onMutateResult, ctx)
     },
     onError: (error, variables, onMutateResult, ctx) => {
+      if (refreshOnError) invalidateQueries()
       if (errorMessage !== false && showValidationErrors && isValidationError(error)) {
         toastManager.add({ type: 'error', title: fieldMessages(error) ?? errorMessage })
       } else if (errorMessage !== false && !isValidationError(error)) {
