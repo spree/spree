@@ -14,7 +14,7 @@ module SpreeAvalara
       Spree.integrations << 'SpreeAvalara::Integration' unless Spree.integrations.include?('SpreeAvalara::Integration')
       Spree.tax_providers << SpreeAvalara::TaxProvider unless Spree.tax_providers.include?(SpreeAvalara::TaxProvider)
       Spree.hooks.register('carts.complete.validate', 'SpreeAvalara::ValidateCheckoutAddress')
-      Spree.hooks.register('carts.complete.validate', 'SpreeAvalara::DiscardCartFilingStamp')
+      Spree.cart_copiers << SpreeAvalara::DiscardCartFilingStamp unless Spree.cart_copiers.include?(SpreeAvalara::DiscardCartFilingStamp)
       Spree.validators.external_references.register('SpreeAvalara::CompanyCodeValidator')
     end
   end
