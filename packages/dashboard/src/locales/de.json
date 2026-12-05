@@ -763,11 +763,7 @@
           "default": "Standard",
           "empty": "Keine gespeicherten Zahlungsmethoden",
           "expired": "Abgelaufen",
-          "table": {
-            "expires": "Gültig bis",
-            "method": "Zahlungsmethode",
-            "saved": "Gespeichert"
-          },
+          "expires": "Gültig bis {{date}}",
           "title": "Gespeicherte Zahlungsmethoden"
         },
         "store_credit": {

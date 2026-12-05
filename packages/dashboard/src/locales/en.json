@@ -763,11 +763,7 @@
           "default": "Default",
           "empty": "No saved payment methods",
           "expired": "Expired",
-          "table": {
-            "expires": "Expires",
-            "method": "Payment method",
-            "saved": "Saved"
-          },
+          "expires": "Expires {{date}}",
           "title": "Saved payment methods"
         },
         "store_credit": {

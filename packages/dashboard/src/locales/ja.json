@@ -763,11 +763,7 @@
           "default": "既定",
           "empty": "保存済みの支払い方法はありません",
           "expired": "期限切れ",
-          "table": {
-            "expires": "有効期限",
-            "method": "支払い方法",
-            "saved": "保存日"
-          },
+          "expires": "有効期限 {{date}}",
           "title": "保存済みの支払い方法"
         },
         "store_credit": {

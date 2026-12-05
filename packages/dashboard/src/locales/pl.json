@@ -773,11 +773,7 @@
           "default": "Domyślna",
           "empty": "Brak zapisanych metod płatności",
           "expired": "Wygasła",
-          "table": {
-            "expires": "Ważna do",
-            "method": "Metoda płatności",
-            "saved": "Zapisano"
-          },
+          "expires": "Ważna do {{date}}",
           "title": "Zapisane metody płatności"
         },
         "store_credit": {

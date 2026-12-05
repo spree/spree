@@ -4466,11 +4466,7 @@
           "default": "Predeterminado",
           "empty": "No hay métodos de pago guardados",
           "expired": "Caducada",
-          "table": {
-            "expires": "Caduca",
-            "method": "Método de pago",
-            "saved": "Guardado"
-          },
+          "expires": "Caduca el {{date}}",
           "title": "Métodos de pago guardados"
         },
         "store_credit": {

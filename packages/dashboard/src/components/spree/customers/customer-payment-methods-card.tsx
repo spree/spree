@@ -8,24 +8,21 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
+  Item,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
   PaymentIcon,
-  RelativeTime,
   Section,
   SectionHeader,
   SectionTitle,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
   walletLabel,
 } from '@spree/dashboard-ui'
 import { CreditCardIcon } from '@spree/dashboard-ui/icons'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useCustomerCreditCards, useCustomerPaymentSources } from '../../../hooks/use-customers'
-
-type Saved = { kind: 'card'; record: CreditCard } | { kind: 'source'; record: PaymentSource }
 
 /** A card is good through the last day of its expiry month. */
 export function cardExpired(card: Pick<CreditCard, 'month' | 'year'>, now = new Date()) {
@@ -38,10 +35,8 @@ export function CustomerPaymentMethodsCard({ customer }: { customer: Customer })
   const cards = useCustomerCreditCards(customer.id)
   const sources = useCustomerPaymentSources(customer.id)
 
-  const saved: Saved[] = [
-    ...(cards.data?.data ?? []).map((record) => ({ kind: 'card' as const, record })),
-    ...(sources.data?.data ?? []).map((record) => ({ kind: 'source' as const, record })),
-  ]
+  const savedCards = cards.data?.data ?? []
+  const savedSources = sources.data?.data ?? []
   const count = (cards.data?.meta.count ?? 0) + (sources.data?.meta.count ?? 0)
 
   return (
@@ -54,7 +49,7 @@ export function CustomerPaymentMethodsCard({ customer }: { customer: Customer })
         </SectionTitle>
       </SectionHeader>
       <Card>
-        {saved.length === 0 ? (
+        {savedCards.length + savedSources.length === 0 ? (
           <CardContent>
             <Empty className="p-4">
               <EmptyHeader>
@@ -70,90 +65,91 @@ export function CustomerPaymentMethodsCard({ customer }: { customer: Customer })
             </Empty>
           </CardContent>
         ) : (
-          <CardContent className="p-0">
-            <Table roundedTop>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('admin.customers.detail.payment_methods.table.method')}</TableHead>
-                  <TableHead>{t('admin.customers.detail.payment_methods.table.expires')}</TableHead>
-                  <TableHead>{t('admin.customers.detail.payment_methods.table.saved')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {saved.map((item) => (
-                  <TableRow key={item.record.id} data-testid="customer-payment-method-row">
-                    {item.kind === 'card' ? (
-                      <CardCells card={item.record} />
-                    ) : (
-                      <SourceCells source={item.record} />
-                    )}
-                    <TableCell className="text-muted-foreground">
-                      <RelativeTime iso={item.record.created_at} />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
+          <ul className="mx-4 divide-y">
+            {savedCards.map((card) => (
+              <SavedCard key={card.id} card={card} />
+            ))}
+            {savedSources.map((source) => (
+              <SavedSource key={source.id} source={source} />
+            ))}
+          </ul>
         )}
       </Card>
     </Section>
   )
 }
 
-function CardCells({ card }: { card: CreditCard }) {
+function SavedRow({
+  icon,
+  title,
+  children,
+}: {
+  icon: ReactNode
+  title: ReactNode
+  children?: ReactNode
+}) {
+  return (
+    <li data-testid="customer-payment-method-row">
+      <Item className="flex-nowrap gap-3 rounded-none border-0 px-0 py-4">
+        <ItemMedia>{icon}</ItemMedia>
+        <ItemContent className="min-w-0">
+          <ItemTitle className="flex-wrap">{title}</ItemTitle>
+          {children && (
+            <ItemDescription className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              {children}
+            </ItemDescription>
+          )}
+        </ItemContent>
+      </Item>
+    </li>
+  )
+}
+
+function SavedCard({ card }: { card: CreditCard }) {
   const { t } = useTranslation()
   const brand = cardBrandLabel(card.brand) ?? t('admin.orders.detail.payments_table.card')
-  const expired = cardExpired(card)
+  const expiry = `${String(card.month).padStart(2, '0')}/${card.year}`
 
   return (
-    <>
-      <TableCell>
-        <div className="flex items-center gap-3">
-          <PaymentIcon name={card.brand} fallback={<CreditCardIcon />} className="h-6" />
-          <div className="flex min-w-0 flex-col">
-            <span className="flex items-center gap-2 font-medium">
-              {card.last4 ? `${brand} •••• ${card.last4}` : brand}
-              {card.default && (
-                <Badge variant="secondary">
-                  {t('admin.customers.detail.payment_methods.default')}
-                </Badge>
-              )}
-            </span>
-            {(card.name || card.wallet_type) && (
-              <span className="truncate text-muted-foreground text-sm">
-                {[card.name, card.wallet_type && walletLabel(card.wallet_type)]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </span>
-            )}
-          </div>
-        </div>
-      </TableCell>
-      <TableCell className="tabular-nums">
-        <span className="flex items-center gap-2">
-          {`${String(card.month).padStart(2, '0')}/${card.year}`}
-          {expired && (
+    <SavedRow
+      icon={
+        <PaymentIcon name={card.brand} fallback={<CreditCardIcon />} className="h-10 rounded-lg" />
+      }
+      title={
+        <>
+          <span>{card.last4 ? `${brand} •••• ${card.last4}` : brand}</span>
+          {card.default && (
+            <Badge variant="secondary">{t('admin.customers.detail.payment_methods.default')}</Badge>
+          )}
+          {cardExpired(card) && (
             <Badge variant="destructive">
               {t('admin.customers.detail.payment_methods.expired')}
             </Badge>
           )}
+        </>
+      }
+    >
+      {card.name && <span>{card.name}</span>}
+      {card.wallet_type && (
+        <span className="flex items-center gap-1.5">
+          <PaymentIcon name={card.wallet_type} className="h-4" />
+          {walletLabel(card.wallet_type)}
         </span>
-      </TableCell>
-    </>
+      )}
+      <span className="tabular-nums">
+        {t('admin.customers.detail.payment_methods.expires', { date: expiry })}
+      </span>
+    </SavedRow>
   )
 }
 
-function SourceCells({ source }: { source: PaymentSource }) {
+function SavedSource({ source }: { source: PaymentSource }) {
   return (
-    <>
-      <TableCell>
-        <div className="flex items-center gap-3">
-          <PaymentIcon name={source.type} fallback={<CreditCardIcon />} className="h-6" />
-          <span className="font-medium">{source.display_name}</span>
-        </div>
-      </TableCell>
-      <TableCell className="text-muted-foreground">—</TableCell>
-    </>
+    <SavedRow
+      icon={
+        <PaymentIcon name={source.type} fallback={<CreditCardIcon />} className="h-10 rounded-lg" />
+      }
+      title={source.display_name}
+    />
   )
 }

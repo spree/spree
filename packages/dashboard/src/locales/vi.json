@@ -763,11 +763,7 @@
           "default": "Mặc định",
           "empty": "Chưa có phương thức thanh toán nào được lưu",
           "expired": "Đã hết hạn",
-          "table": {
-            "expires": "Hết hạn",
-            "method": "Phương thức thanh toán",
-            "saved": "Đã lưu"
-          },
+          "expires": "Hết hạn {{date}}",
           "title": "Phương thức thanh toán đã lưu"
         },
         "store_credit": {

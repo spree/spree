@@ -763,11 +763,7 @@
           "default": "Par défaut",
           "empty": "Aucun moyen de paiement enregistré",
           "expired": "Expirée",
-          "table": {
-            "expires": "Expire",
-            "method": "Moyen de paiement",
-            "saved": "Enregistré"
-          },
+          "expires": "Expire le {{date}}",
           "title": "Moyens de paiement enregistrés"
         },
         "store_credit": {

@@ -761,11 +761,7 @@
           "default": "默认",
           "empty": "没有已保存的付款方式",
           "expired": "已过期",
-          "table": {
-            "expires": "到期",
-            "method": "付款方式",
-            "saved": "保存时间"
-          },
+          "expires": "{{date}} 到期",
           "title": "已保存的付款方式"
         },
         "store_credit": {
