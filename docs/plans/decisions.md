@@ -2,11 +2,11 @@
 
 **Context:** The admin dashboard now lists a customer's saved cards and other saved sources (a PayPal or Klarna account) and lets staff remove them. A saved card is soft deleted and, since 2026-12-02, its payment method is asked to remove it at the provider. A `Spree::PaymentSource` has no soft delete: destroying it would leave the payments already made with it without a source.
 
-**Decision:** Removing a saved source takes it off its customer (`Spree::PaymentSource#remove_from_customer!`) instead of destroying it. Payments on orders not yet placed are invalidated or voided first, as for a destroyed source. `Spree::Payments::RemoveSavedCardJob` takes an optional source type, so the same job asks the payment method to remove the source at the provider through `remove_payment_source`.
+**Decision:** `Spree::PaymentSourceConcern#remove_from_customer!` removes either kind: a card is soft deleted, any other source keeps its record and loses its customer. Every removal and every destroy enqueues `Spree::Payments::RemoveSavedCardJob` with the source's id and type. The job, not the web request, invalidates or voids the payments on orders not yet placed (formerly a `before_destroy` callback), then asks the payment method to remove the source at the provider through `remove_payment_source` when it holds a payment profile.
 
-Rejected: destroying the source, which erases what past payments were paid with. Also rejected: a separate job for sources, which would duplicate the retry policy and the deleted payment method lookup.
+Rejected: destroying the source, which erases what past payments were paid with. Also rejected: a separate job for sources, which would duplicate the retry policy and the deleted payment method lookup. Also rejected: voiding in the request, which holds a removal up on a gateway call per payment.
 
-**Consequences:** A provider gem's `remove_payment_source` may now receive a `Spree::PaymentSource`. `spree_adyen` still acts only on cards, so a source stored at Adyen stays there until that gem opts in. Jobs queued before this change still run, because the type defaults to a card.
+**Consequences:** A provider gem's `remove_payment_source` may now receive a `Spree::PaymentSource`. Payments on unplaced orders stay valid for the moment between the removal and the job; a checkout that completes in that moment still charges the source. `spree_adyen` still acts only on cards, so a source stored at Adyen stays there until that gem opts in. Jobs queued before this change still run, because the type defaults to a card.
 
 **Plans amended:** none; this extends the 2026-12-02 entry below.
 

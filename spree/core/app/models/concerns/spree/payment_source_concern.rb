@@ -3,7 +3,21 @@ module Spree
     extend ActiveSupport::Concern
 
     included do
-      before_destroy :cleanup_payments_on_incomplete_orders
+      after_destroy_commit :remove_from_payment_provider
+    end
+
+    # Takes the source off its customer's saved payment methods. A card is soft
+    # deleted; any other source is kept and loses its customer, so the payments
+    # made with it still say what they were paid with. Either way the payments
+    # on unplaced orders are invalidated or voided, and the payment method is
+    # asked to remove it at the provider, in the background.
+    def remove_from_customer!
+      if self.class.paranoid?
+        destroy!
+      else
+        update!(customer: nil)
+        remove_from_payment_provider
+      end
     end
 
     # Available actions for the payment source.
@@ -42,19 +56,8 @@ module Spree
 
     private
 
-    # Cleans up payments on incomplete orders before the source is destroyed.
-    # Invalidates checkout-state payments and voids non-checkout payments.
-    # Skips payments whose payment_method was already nullified (e.g. when
-    # the payment method itself is being destroyed).
-    def cleanup_payments_on_incomplete_orders
-      incomplete_payments = Spree::Payment.valid
-                                          .where(source: self)
-                                          .where.not(payment_method_id: nil)
-                                          .joins(:order)
-                                          .merge(Spree::Order.incomplete)
-
-      incomplete_payments.checkout.each(&:invalidate!)
-      incomplete_payments.where.not(status: :checkout).each(&:void!)
+    def remove_from_payment_provider
+      Spree::Payments::RemoveSavedCardJob.perform_later(id, self.class.base_class.name)
     end
   end
 end

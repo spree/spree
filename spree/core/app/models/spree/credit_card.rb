@@ -25,9 +25,6 @@ module Spree
 
     after_save :ensure_one_default
 
-    # The provider may keep the card as well and go on offering it.
-    after_destroy_commit :remove_from_payment_provider, if: :has_payment_profile?
-
     # As of rails 4.2 string columns always return strings, we can override it on model level.
     attribute :month, ActiveRecord::Type::Integer.new
     attribute :year,  ActiveRecord::Type::Integer.new
@@ -210,10 +207,6 @@ module Spree
         CreditCard.where(default: true, customer_id: customer_id).where.not(id: id).
           update_all(default: false)
       end
-    end
-
-    def remove_from_payment_provider
-      Spree::Payments::RemoveSavedCardJob.perform_later(id)
     end
   end
 end
