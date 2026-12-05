@@ -54,9 +54,21 @@ module Spree
         A finished export is an MCP resource, not a tool result: after
         create_export, read its contents from resources rather than reporting
         a download path — the path is for the merchant, the resource is for
-        you. Exports are the only files you can read. An invoice, an order
-        document or a shipping label is read through its record with
-        get_resource; its file is for the merchant to download.
+        you.
+
+        The file of an invoice or an order document is a resource too, read
+        by address: spree+invoice://<invoice id> and
+        spree+order-document://<order id>/<document id>. Find the record with
+        search_resources first, and read the file only when the question
+        needs what is printed on it — the record already carries the number,
+        dates and totals. A PDF, an image or an office file arrives as the
+        file itself, and whether you can open it depends on your client:
+        report only what you were shown, and say so when you could not read
+        it. A file too large to send is answered with its size instead.
+
+        Those are the only files you can read. A shipping label and a buyer's
+        purchase order are read through their record with get_resource; their
+        files are for the merchant to download.
       TEXT
 
       class << self
@@ -69,6 +81,7 @@ module Spree
             version: Spree.version,
             instructions: INSTRUCTIONS,
             tools: tools_for(context),
+            resource_templates: SOURCES.flat_map { |source| source.templates(context) },
             server_context: { store_id: context.store.id }
           )
 
@@ -80,7 +93,8 @@ module Spree
           server
         end
 
-        # The files a client may fetch: finished exports.
+        # The files a client may fetch: finished exports, and the files of
+        # invoices and order documents.
         #
         # A tool result has to fit the model's context; a file does not, so
         # `create_export` hands back an id rather than a file. Resources are
@@ -94,13 +108,14 @@ module Spree
         #
         # The protocol allows one handler of each kind, so the sources are
         # composed here: each owns which of its records the caller may see,
-        # and each answers only for its own URI scheme.
+        # and each answers only for its own URI scheme. A source lists what
+        # is few enough to list (exports) and offers a template for what is
+        # not (documents).
         #
-        # Exports are the only files a client fetches. A product's media, an
-        # order's purchase order and an import's own file are things an agent
-        # puts there, not things it reads back — and they are already visible
-        # on the records that carry them.
-        SOURCES = [Exports].freeze
+        # A product's media, an order's purchase order and an import's own
+        # file are things an agent puts there, not things it reads back — and
+        # they are already visible on the records that carry them.
+        SOURCES = [Exports, Documents].freeze
 
         def register_resources(server, context)
           server.resources_list_handler { SOURCES.flat_map { |source| source.list(context) } }

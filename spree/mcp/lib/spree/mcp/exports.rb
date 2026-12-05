@@ -42,6 +42,13 @@ module Spree
             map { |export| descriptor(export) }
         end
 
+        # Every readable export is listed, so there is nothing to template.
+        #
+        # @return [Array]
+        def templates(_context)
+          []
+        end
+
         # @param context [Spree::AgentTools::Context]
         # @param uri [String]
         # @return [Array<Hash>, nil] contents, or nil when there is no such
