@@ -53,6 +53,38 @@ RSpec.describe Spree::Payments::Capture do
       expect(remainder.amount).to eq(35.75)
     end
 
+    it 'charges the remainder of a merchant-initiated payment as merchant-initiated' do
+      payment.update_columns(initiator: 'merchant')
+      allow(gateway).to receive(:capture).and_return(success_response)
+      remainder_authorized = Spree::PaymentResponse.new(true, nil, {}, authorization: '456')
+      expect(gateway).to receive(:authorize).with(anything, anything, hash_including(initiator: :merchant)).and_return(remainder_authorized)
+
+      described_class.call(payment: payment, amount: BigDecimal('10'))
+
+      expect(order.payments.pending.last.initiator).to eq('merchant')
+    end
+
+    it 'keeps the capture when the method can no longer charge the remainder unattended' do
+      payment.update_columns(initiator: 'merchant')
+      allow(gateway).to receive_messages(capture: success_response, unattended_payments_supported?: false)
+      expect(gateway).not_to receive(:authorize)
+
+      described_class.call(payment: payment, amount: BigDecimal('10'))
+
+      expect(payment.reload).to be_completed
+      expect(payment.amount).to eq(10.00)
+      expect(payment.capture_events.sum(:amount)).to eq(10.00)
+      expect(order.payments.pending.last).to have_attributes(amount: 35.75, initiator: 'merchant')
+    end
+
+    it 'records no failure kind when a capture fails' do
+      allow(gateway).to receive(:capture).and_return(failed_response)
+
+      described_class.call(payment: payment)
+
+      expect(payment.reload.failure_kind).to be_nil
+    end
+
     it "rounds a computed capture to the currency's decimals before recording it" do
       expect(gateway).to receive(:capture).with(money('10.04'), '123', anything).and_return(success_response)
       allow(gateway).to receive(:authorize).and_return(Spree::PaymentResponse.new(true, nil, {}, authorization: '456'))

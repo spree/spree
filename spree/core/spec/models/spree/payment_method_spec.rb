@@ -259,6 +259,12 @@ describe Spree::PaymentMethod, type: :model do
     end
   end
 
+  describe '#unattended_payments_supported?' do
+    it 'is false unless a gateway declares it' do
+      expect(Spree::PaymentMethod::Check.new.unattended_payments_supported?).to be(false)
+    end
+  end
+
   describe '#available_for_order?' do
     subject { payment_method.available_for_order?(order) }
 

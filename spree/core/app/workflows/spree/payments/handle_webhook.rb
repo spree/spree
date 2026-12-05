@@ -127,6 +127,7 @@ module Spree
           next false unless payment.status.in?(REFUSABLE_STATUSES)
 
           payment.skip_source_requirement = true if payment.source.blank?
+          payment.failure_kind = Spree::PaymentResponse.normalize_failure_kind(metadata.to_h['failure_kind']).to_s
           payment.failure!
           payment.add_gateway_processing_error(metadata.to_h['reason']) if metadata.to_h['reason'].present?
           true

@@ -35,7 +35,8 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
       expect(gateway).to receive(:create_payment_intent).with(
         order.display_total.cents, order,
         payment_method_id: nil,
-        customer_profile_id: 'cus_test_123'
+        customer_profile_id: 'cus_test_123',
+        save_for_unattended_payments: false
       ).and_return(pi_response)
       subject
     end
@@ -84,6 +85,28 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
       end
     end
 
+    context 'when the source will be charged with no buyer present' do
+      subject { gateway.create_payment_session(order: order, save_for_unattended_payments: true) }
+
+      it 'asks Stripe to save whatever the buyer pays with for off-session charges' do
+        allow(gateway).to receive(:create_payment_intent).and_call_original
+        expect(Stripe::PaymentIntent).to receive(:create).
+          with(hash_including(setup_future_usage: 'off_session'), anything).
+          and_return(Stripe::StripeObject.construct_from(id: 'pi_unattended', client_secret: 'pi_secret'))
+
+        expect(subject).to be_persisted
+      end
+
+      it 'refuses a guest, who has no Stripe customer to keep the card on' do
+        order.update_columns(customer_id: nil)
+
+        expect { subject }.to raise_error(
+          Spree::Core::GatewayError, I18n.t('spree.stripe.payment_session_errors.customer_required_for_unattended_payments')
+        )
+        expect(gateway).not_to have_received(:create_payment_intent)
+      end
+    end
+
     context 'with a custom amount' do
       subject { gateway.create_payment_session(order: order, amount: 50.0) }
 
@@ -91,7 +114,8 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
         expect(gateway).to receive(:create_payment_intent).with(
           5000, order,
           payment_method_id: nil,
-          customer_profile_id: 'cus_test_123'
+          customer_profile_id: 'cus_test_123',
+          save_for_unattended_payments: false
         ).and_return(pi_response)
         session = subject
         expect(session.amount).to eq(50.0)
@@ -105,7 +129,8 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
         expect(gateway).to receive(:create_payment_intent).with(
           anything, order,
           payment_method_id: 'pm_card_visa',
-          customer_profile_id: 'cus_test_123'
+          customer_profile_id: 'cus_test_123',
+          save_for_unattended_payments: false
         ).and_return(pi_response)
         subject
       end
