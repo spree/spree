@@ -717,6 +717,7 @@ require 'spree/migrations'
 require 'spree/upgrade'
 require 'spree/recurring_jobs'
 require 'spree/validators'
+require 'spree/core/secret_key_base_check'
 require 'spree/core/engine'
 
 require 'spree/i18n'
