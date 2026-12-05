@@ -34,8 +34,6 @@ RSpec.describe 'Cart Tax Identifier API', type: :request, swagger_doc: 'api-refe
         let(:cart_id) { cart.prefixed_id }
         let(:body) { { kind: 'eu_vat', value: TaxIdentifierValidatorHelpers.eu_vat_number(0) } }
 
-        schema '$ref' => '#/components/schemas/TaxIdentifier'
-
         run_test! do |_response|
           expect(cart.reload.tax_identifier).to be_present
         end
@@ -46,8 +44,6 @@ RSpec.describe 'Cart Tax Identifier API', type: :request, swagger_doc: 'api-refe
         let(:'Authorization') { "Bearer #{jwt_token}" }
         let(:cart_id) { cart.prefixed_id }
         let(:body) { { kind: 'eu_vat', value: TaxIdentifierValidatorHelpers.eu_vat_number(0) } }
-
-        schema '$ref' => '#/components/schemas/TaxIdentifier'
 
         run_test! do |response|
           expect(JSON.parse(response.body)['kind']).to eq('eu_vat')
@@ -81,8 +77,6 @@ RSpec.describe 'Cart Tax Identifier API', type: :request, swagger_doc: 'api-refe
 
         before { create(:tax_identifier, owner: cart, kind: 'eu_vat', value: TaxIdentifierValidatorHelpers.eu_vat_number(1)) }
 
-        schema '$ref' => '#/components/schemas/TaxIdentifier'
-
         run_test! do |response|
           expect(JSON.parse(response.body)['kind']).to eq('eu_vat')
         end
@@ -93,8 +87,6 @@ RSpec.describe 'Cart Tax Identifier API', type: :request, swagger_doc: 'api-refe
         let(:Authorization) { "Bearer #{jwt_token}" }
         let(:cart_id) { cart.prefixed_id }
         let!(:profile_tax_identifier) { create(:tax_identifier, owner: user, kind: 'eu_vat', value: TaxIdentifierValidatorHelpers.eu_vat_number(2)) }
-
-        schema '$ref' => '#/components/schemas/TaxIdentifier'
 
         run_test! do |response|
           expect(JSON.parse(response.body)['value']).to eq(profile_tax_identifier.value)

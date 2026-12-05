@@ -152,9 +152,10 @@ RSpec.describe 'Order Returns API', type: :request, swagger_doc: 'api-reference/
 
     get 'Download a return label' do
       tags 'Orders'
-      produces 'application/pdf'
+      produces 'application/pdf', 'image/png', 'text/plain', 'application/octet-stream'
       security [{ api_key: [], bearer_auth: [] }, { api_key: [], order_token: [] }]
-      description "Streams the return's shipping label to whoever owns the order. Returns 404 when the return has no label yet."
+      description "Streams the return's shipping label to whoever owns the order, in the format it was bought in (PDF, PNG or ZPL). " \
+                  'Returns 404 when the return has no label yet.'
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
       parameter name: 'Authorization', in: :header, type: :string, required: false,

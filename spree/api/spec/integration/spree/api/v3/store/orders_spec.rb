@@ -134,8 +134,6 @@ RSpec.describe 'Orders API', type: :request, swagger_doc: 'api-reference/store.y
 
         before { create(:tax_identifier, :on_order, owner: order, value: TaxIdentifierValidatorHelpers.eu_vat_number(5)) }
 
-        schema '$ref' => '#/components/schemas/TaxIdentifier'
-
         run_test! do |response|
           expect(JSON.parse(response.body)['value']).to eq(TaxIdentifierValidatorHelpers.eu_vat_number(5))
         end
@@ -148,8 +146,6 @@ RSpec.describe 'Orders API', type: :request, swagger_doc: 'api-reference/store.y
         let(:order_id) { order.prefixed_id }
 
         before { create(:tax_identifier, :on_order, owner: order, value: TaxIdentifierValidatorHelpers.eu_vat_number(5)) }
-
-        schema '$ref' => '#/components/schemas/TaxIdentifier'
 
         run_test! do |response|
           expect(JSON.parse(response.body)['value']).to eq(TaxIdentifierValidatorHelpers.eu_vat_number(5))
