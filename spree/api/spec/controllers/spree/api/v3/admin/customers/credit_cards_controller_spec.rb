@@ -12,6 +12,39 @@ RSpec.describe Spree::Api::V3::Admin::Customers::CreditCardsController, type: :c
   before { request.headers.merge!(headers) }
 
   describe 'GET #index' do
+    it 'expands the payment method for a caller who can read it' do
+      get :index, params: { customer_id: customer.prefixed_id, expand: 'payment_method' }, as: :json
+
+      expect(json_response['data'].first['payment_method']).to include('id' => payment_method.prefixed_id)
+    end
+
+    # The payment method is settings; a key for customers alone reads the card
+    # and its payment_method_id, not the method's record.
+    context 'with a key that reads customers only' do
+      let(:customers_key) { create(:api_key, :secret, store: store, scopes: ['read_customers']) }
+      let(:headers) { { 'x-spree-api-key' => customers_key.plaintext_token } }
+
+      it 'drops the payment method expansion' do
+        get :index, params: { customer_id: customer.prefixed_id, expand: 'payment_method' }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        card = json_response['data'].first
+        expect(card['payment_method_id']).to eq(payment_method.prefixed_id)
+        expect(card).not_to have_key('payment_method')
+      end
+    end
+
+    context 'with a key that reads customers and payments' do
+      let(:payments_key) { create(:api_key, :secret, store: store, scopes: %w[read_customers read_payments]) }
+      let(:headers) { { 'x-spree-api-key' => payments_key.plaintext_token } }
+
+      it 'expands the payment method' do
+        get :index, params: { customer_id: customer.prefixed_id, expand: 'payment_method' }, as: :json
+
+        expect(json_response['data'].first['payment_method']).to include('id' => payment_method.prefixed_id)
+      end
+    end
+
     it 'returns the customer credit cards' do
       get :index, params: { customer_id: customer.prefixed_id }, as: :json
 
