@@ -73,6 +73,20 @@ module Spree
         expect(customer.can_be_deleted?).to be(false)
         expect { customer.destroy }.to raise_error(Spree::Core::DestroyWithOrdersError, /subscriptions/)
       end
+
+      it 'is refused once a cycle has billed, and allowed while none has' do
+        subscription = create(:subscription, store: store)
+        cycle = create(:subscription_cycle, subscription: subscription)
+
+        cycle.update!(order: create(:order, store: store))
+        expect(subscription.destroy).to be(false)
+        expect(subscription.errors[:base].first).to include('billed a renewal')
+        expect(cycle.reload).to be_present
+
+        cycle.update!(order: nil)
+        expect(subscription.reload.destroy).to be_truthy
+        expect(Spree::SubscriptionCycle.exists?(cycle.id)).to be(false)
+      end
     end
   end
 end

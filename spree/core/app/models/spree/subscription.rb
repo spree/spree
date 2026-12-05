@@ -32,6 +32,10 @@ module Spree
     belongs_to :delivery_method, -> { with_deleted }, class_name: 'Spree::DeliveryMethod', optional: true, inverse_of: false
     belongs_to :origin_order, class_name: 'Spree::Order', optional: true, inverse_of: :originated_subscriptions
 
+    # A billed cycle is billing history: it records which renewal produced
+    # which order. A store cascade is the only way to remove one.
+    before_destroy :ensure_no_billed_cycles, prepend: true
+
     has_many :items, class_name: 'Spree::SubscriptionItem', inverse_of: :subscription, dependent: :destroy
     has_many :cycles, -> { order(:sequence) }, class_name: 'Spree::SubscriptionCycle',
                                                inverse_of: :subscription, dependent: :delete_all
@@ -46,6 +50,14 @@ module Spree
     validate :addresses_are_snapshots, if: -> { will_save_change_to_ship_address_id? || will_save_change_to_bill_address_id? }
 
     private
+
+    def ensure_no_billed_cycles
+      return if destroyed_by_association.present?
+      return unless cycles.where.not(order_id: nil).exists?
+
+      errors.add(:base, :cannot_destroy_with_billed_cycles)
+      throw :abort
+    end
 
     # Item prices are locked in the currency they were set in; changing it
     # is a repricing, never a silent relabel.
