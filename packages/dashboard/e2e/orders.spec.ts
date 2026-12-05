@@ -8,6 +8,7 @@ import {
   createPlacedOrder,
   deleteSeededRecords,
   type E2ELoginSession,
+  FIXTURE_BOGUS_CAPTURE_ID,
   FIXTURE_BOGUS_GATEWAY,
   FIXTURE_BOGUS_ORDER_EMAIL,
   FIXTURE_BOGUS_TRANSACTION_ID,
@@ -1238,6 +1239,7 @@ test.describe('order payments', () => {
     await expect(dialog.getByText(FIXTURE_BOGUS_TRANSACTION_ID)).toBeVisible()
     await expect(dialog.getByText('Did not pass')).toHaveCount(2)
     await expect(dialog.getByText('CVV does not match')).toBeVisible()
+    await expect(dialog.getByTestId('payment-capture-row')).toContainText(FIXTURE_BOGUS_CAPTURE_ID)
     await expect(dialog.getByRole('row').filter({ hasText: '€10.00' })).toBeVisible()
   })
 

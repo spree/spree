@@ -148,6 +148,20 @@ export function RiskyCardChecksBadge({ payment }: { payment: Payment }) {
 }
 
 /** Where a capture or refund stands with the provider: requested until it answers. */
+function TransactionIdCell({ id }: { id: string | null }) {
+  const { t } = useTranslation()
+  if (!id) return <span className="text-muted-foreground">—</span>
+  return (
+    <span className="flex min-w-0 items-center gap-1">
+      <span className="truncate font-mono text-xs">{id}</span>
+      <CopyToClipboardButton
+        value={id}
+        aria-label={t('admin.orders.detail.payment_details.copy_transaction_id')}
+      />
+    </span>
+  )
+}
+
 function SettlementStatusBadge({ status }: { status: string }) {
   const { t } = useTranslation()
   const labels: Record<string, string> = {
@@ -336,6 +350,9 @@ export function PaymentSheet({
                     <TableRow>
                       <TableHead>{t('admin.orders.detail.payment_details.date')}</TableHead>
                       <TableHead>{t('admin.orders.detail.payments_table.state')}</TableHead>
+                      <TableHead>
+                        {t('admin.orders.detail.payment_details.transaction_id')}
+                      </TableHead>
                       <TableHead className="text-right">{t('admin.fields.amount.label')}</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -347,6 +364,9 @@ export function PaymentSheet({
                         </TableCell>
                         <TableCell>
                           <SettlementStatusBadge status={capture.status} />
+                        </TableCell>
+                        <TableCell className="max-w-40">
+                          <TransactionIdCell id={capture.transaction_id} />
                         </TableCell>
                         <TableCell className="text-right tabular-nums">
                           <Money amount={capture.amount} currency={currency} />
@@ -382,6 +402,9 @@ export function PaymentSheet({
                     <TableRow>
                       <TableHead>{t('admin.orders.detail.payment_details.date')}</TableHead>
                       <TableHead>{t('admin.orders.detail.payments_table.state')}</TableHead>
+                      <TableHead>
+                        {t('admin.orders.detail.payment_details.transaction_id')}
+                      </TableHead>
                       <TableHead className="text-right">{t('admin.fields.amount.label')}</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -402,6 +425,9 @@ export function PaymentSheet({
                               </span>
                             )}
                           </div>
+                        </TableCell>
+                        <TableCell className="max-w-40">
+                          <TransactionIdCell id={refund.transaction_id} />
                         </TableCell>
                         <TableCell className="text-right tabular-nums">
                           <Money amount={refund.amount} currency={currency} />
