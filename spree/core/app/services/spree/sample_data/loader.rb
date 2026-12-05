@@ -4,16 +4,6 @@ module Spree
       prepend Spree::ServiceModule::Base
       include Spree::SampleData::Helper
 
-      # The password given to demo accounts. Sample data is also loaded into
-      # live stores (the setup screen offers it), so the well-known password
-      # exists in development and test only. Anywhere else the account gets a
-      # password nobody knows, and is claimed through a password reset.
-      #
-      # @return [String]
-      def self.demo_password
-        Rails.env.local? ? 'spree123' : SecureRandom.base58(32)
-      end
-
       # Loads the demo data into one store. The sample files and the imports
       # they run read `Spree::Current.store`, so it is set for the whole run
       # and restored afterwards.
