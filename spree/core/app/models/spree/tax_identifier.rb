@@ -51,7 +51,9 @@ module Spree
     # Owners that may hold several numbers of one kind, one per country: a
     # company the store sells as is often registered for VAT wherever it
     # keeps stock (docs/plans/6.1-invoices-and-receipts.md, Decision 20).
-    # A buyer's number decides tax, so buyers keep one per kind.
+    # A buyer's number decides tax, so buyers keep one per kind. The unique
+    # index that backs one per kind leaves these owners out by name, so a new
+    # entry here needs a migration.
     PER_COUNTRY_OWNER_TYPES = %w[Spree::BusinessEntity].freeze
 
     # Whoever holds this registration. Polymorphic rather than one nullable FK
