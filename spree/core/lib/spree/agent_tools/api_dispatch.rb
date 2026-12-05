@@ -63,6 +63,13 @@ module Spree
       # request's business, not the operation's.
       FORWARDED_HEADERS = %w[HTTP_AUTHORIZATION HTTP_X_SPREE_API_KEY HTTP_HOST].freeze
 
+      # Repeated only when the caller's context carries them, which the admin
+      # endpoint's does not. The channel narrows a Store API answer to what
+      # that storefront shows. The client address puts the dispatched call in
+      # the caller's own rate limit bucket: without one, every dispatched call
+      # shares a single bucket, whoever made it.
+      OPTIONAL_HEADERS = %w[HTTP_X_SPREE_CHANNEL REMOTE_ADDR].freeze
+
       # @param context [Spree::AgentTools::Context]
       def initialize(context)
         @context = context
@@ -175,7 +182,7 @@ module Spree
       # an internal header that skips authentication: that would rebuild the
       # second security boundary this class exists to remove.
       def forwarded
-        @context.request_headers.slice(*FORWARDED_HEADERS)
+        @context.request_headers.slice(*FORWARDED_HEADERS, *OPTIONAL_HEADERS)
       end
 
       def read(rack_body)
