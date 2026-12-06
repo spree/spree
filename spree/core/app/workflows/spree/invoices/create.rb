@@ -6,8 +6,8 @@ module Spree
     # `source: 'generated'`, so both fulfil the order's open invoice request the
     # same way.
 
-    # An upload states its file, kind and number; the dates and totals it
-    # leaves out are the order's.
+    # An upload states its file, kind and number. An issue date it leaves out
+    # is today; a supply date and totals it leaves out are the order's.
     class Create < Spree::Workflow
       hooks :validate, :after_create
 

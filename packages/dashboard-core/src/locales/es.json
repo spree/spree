@@ -2356,6 +2356,7 @@
       "credit_note_description": "Una nota de crédito devuelve dinero sobre la factura del pedido. No se puede editar una vez creada.",
       "more_details": "Más detalles",
       "more_details_help": "La fecha de emisión es hoy y la fecha de entrega es el día en que se realizó el pedido. Los totales de una factura o un recibo se toman del pedido. Cámbialos aquí, por ejemplo para una factura emitida un día anterior o que cubre parte de un pedido.",
+      "more_details_help_no_order": "La fecha de emisión es hoy. Cámbiala aquí, por ejemplo para una factura emitida un día anterior.",
       "no_invoices": "Aún no hay facturas.",
       "no_documents": "No hay otros documentos.",
       "request_open": "El cliente ha solicitado una factura",

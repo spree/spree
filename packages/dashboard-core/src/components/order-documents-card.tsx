@@ -749,7 +749,7 @@ export function InvoiceUploadSheet({
 
   async function handleSubmit(values: InvoiceFormValues) {
     const { kind, number, file_signed_id, original_invoice_id, ...details } = values
-    // A blank detail is left out, so the server fills it from the order.
+    // A blank detail is left out, so the server fills it in.
     const filled = Object.fromEntries(
       Object.entries(details).filter((entry): entry is [string, string] => entry[1] !== null),
     )
@@ -930,11 +930,13 @@ export function InvoiceUploadSheet({
                 {/* Not clipped: a date picker opens its calendar beneath itself. */}
                 <CollapsibleContent className="overflow-visible">
                   <FieldGroup className="pt-4">
-                    {!totalRequired && (
-                      <p className="text-muted-foreground text-base">
-                        {t('admin.order_documents.more_details_help')}
-                      </p>
-                    )}
+                    <p className="text-muted-foreground text-base">
+                      {t(
+                        totalRequired
+                          ? 'admin.order_documents.more_details_help_no_order'
+                          : 'admin.order_documents.more_details_help',
+                      )}
+                    </p>
 
                     <Field>
                       <FieldLabel htmlFor="invoice-issued-on">

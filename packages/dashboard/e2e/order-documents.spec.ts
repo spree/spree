@@ -401,6 +401,14 @@ test.describe('commission invoices', () => {
     })
     await expect(card).toBeVisible({ timeout: 15_000 })
 
+    // No order dates a commission invoice, so the form says an upload is dated today.
+    await card.getByRole('button', { name: /upload invoice/i }).click()
+    const sheet = page.getByRole('dialog')
+    await sheet.getByRole('button', { name: /more details/i }).click()
+    await expect(sheet.getByText(/the issue date is today/i)).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(sheet).toBeHidden()
+
     const number = `COM/${Date.now()}`
     await uploadInvoice(page, { number, total: '12.30', card })
     await expect(card.getByRole('button', { name: number })).toBeVisible({ timeout: 15_000 })

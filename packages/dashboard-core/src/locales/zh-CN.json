@@ -2353,6 +2353,7 @@
       "credit_note_description": "红字发票用于冲减订单发票的金额。生成后无法编辑。",
       "more_details": "更多详情",
       "more_details_help": "开票日期为今天，供货日期为下单当天。发票或收据的金额取自订单。如需更改，例如发票是之前开具的，或只为订单的一部分开票，请在此处填写。",
+      "more_details_help_no_order": "开票日期为今天。如需更改，例如发票是之前开具的，请在此处填写。",
       "no_invoices": "暂无发票。",
       "no_documents": "没有其他文件。",
       "request_open": "客户已申请开具发票",

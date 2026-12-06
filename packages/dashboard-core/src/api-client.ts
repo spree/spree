@@ -107,9 +107,9 @@ export type PanelPageParams = {
 }
 
 /**
- * Only the file, its kind and its number are needed: the server takes the
- * dates and totals from the order. A credit note and a commission invoice
- * still state their total.
+ * Only the file, its kind and its number are needed: the server dates the
+ * invoice today and takes the supply date and totals from the order. A credit
+ * note and a commission invoice still state their total.
  */
 export interface PanelInvoiceCreateParams {
   kind: InvoiceKind
