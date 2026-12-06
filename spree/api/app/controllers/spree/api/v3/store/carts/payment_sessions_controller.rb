@@ -92,8 +92,14 @@ module Spree
             # double-submitted confirm) records the capture exactly once, and a
             # replay on a completed session is an idempotent success.
             def complete
+              @payment_session.reload
+              # Only a session the gateway has not been asked about yet: one
+              # already completed answers with its result, and one in flight
+              # may already hold the buyer's money.
+              return render_company_unavailable if @payment_session.pending? && @cart.company_standing_lost?
+
               result = Spree.payment_session_complete_workflow.call(
-                payment_session: @payment_session.reload,
+                payment_session: @payment_session,
                 params: complete_params
               )
 

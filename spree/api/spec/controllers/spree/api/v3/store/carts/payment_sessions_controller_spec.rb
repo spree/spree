@@ -263,6 +263,22 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
   end
 
   describe 'PATCH #complete' do
+    # A session opened before the membership ended must not take the money
+    # for a cart checkout will refuse.
+    it 'refuses a pending session once the buyer has left the company the cart names' do
+      company = create(:company, store: store)
+      membership = create(:company_membership, company: company, customer: user)
+      order.update!(company: company)
+      membership.destroy!
+      expect(Spree.payment_session_complete_workflow).not_to receive(:call)
+
+      patch :complete, params: { cart_id: order.prefixed_id, id: payment_session.to_param }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['code']).to eq('company_unavailable')
+      expect(payment_session.reload).to be_pending
+    end
+
     it 'completes the payment session' do
       patch :complete, params: { cart_id: order.prefixed_id, id: payment_session.to_param, session_result: 'success' }
 
