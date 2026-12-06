@@ -297,13 +297,10 @@ module SpreeAdyen
       payment = payment_from_options(gateway_options)
       return failure(I18n.t('spree.adyen.errors.session_required')) if payment.nil?
       # Adyen already holds the authorisation.
-      return success(payment.response_code) if payment.payment_session.present? || charged_without_session?(payment)
+      return success(payment.response_code) if payment.payment_session.present?
+      return charged_answer(payment, capture: capture) if charged_without_session?(payment)
 
       charge_saved_card(payment, money, source, capture: capture)
-    end
-
-    def charged_without_session?(payment)
-      payment.response_code.present? && payment.response_code == payment.metadata['adyen_psp_reference']
     end
 
     # Preferences are serialized, so the methods on the same account are matched in Ruby.
@@ -420,7 +417,10 @@ module SpreeAdyen
       key = "spree-#{payment.prefixed_id}-#{action}-#{attempt + refusals}"
       reference = [payment.owner&.number, key].compact.join('-')
       adyen_call(action.to_sym, money_moving: true) { |client| yield(client, { 'Idempotency-Key' => key }, reference) }
-    rescue Spree::Core::AmbiguousGatewayError
+    # A rejected credential or a missing role turns the request away before
+    # Adyen acts on it, so it says nothing of an earlier attempt with this key
+    # and is not counted either.
+    rescue Spree::Core::AmbiguousGatewayError, CredentialRejected, RoleMissing
       raise
     rescue Spree::Core::GatewayError
       count_refusal(payment, action)

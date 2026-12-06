@@ -22,6 +22,19 @@ module SpreeAdyen
 
       private
 
+      def charged_without_session?(payment)
+        payment.response_code.present? && payment.response_code == payment.metadata['adyen_psp_reference']
+      end
+
+      # Adyen already holds the authorisation, so no call is made. A purchase
+      # of money Adyen only holds is refused: core would record it as captured.
+      def charged_answer(payment, capture:)
+        held = payment.metadata[CHARGE_SENT].to_h['capture'] == false
+        return failure(I18n.t('spree.adyen.errors.capture_required')) if capture && held
+
+        success(payment.response_code)
+      end
+
       # With +capture+ Adyen takes the money at once; without, it holds it for a
       # capture request. The answer is authorized by the payment's PSP reference.
       def charge_saved_card(payment, money, source, capture:)
@@ -29,7 +42,10 @@ module SpreeAdyen
         return failure(I18n.t('spree.adyen.errors.session_required')) unless card.is_a?(Spree::CreditCard)
         return failure(I18n.t('spree.adyen.errors.saved_card_required')) unless chargeable?(payment, card)
 
-        attempt = { 'attempt' => payment.metadata.dig('adyen_refusals', CHARGE_ACTION).to_i, 'capture' => capture }
+        unanswered = unanswered_charge_on_order(payment)
+        return failure(I18n.t('spree.adyen.errors.charge_unanswered', number: unanswered.number)) if unanswered
+
+        attempt = { 'attempt' => charge_refusals(payment), 'capture' => capture }
         return failure(I18n.t('spree.adyen.errors.charge_capture_changed')) if sent_with_other_capture?(payment, attempt)
 
         payment.update_columns(metadata: payment.metadata.merge(CHARGE_SENT => attempt))
@@ -60,6 +76,22 @@ module SpreeAdyen
       def sent_with_other_capture?(payment, attempt)
         sent = payment.metadata[CHARGE_SENT].to_h
         sent['attempt'] == attempt['attempt'] && sent['capture'] != attempt['capture']
+      end
+
+      # Another failed payment of the order whose last attempt Adyen neither
+      # authorised nor refused. A new payment has a new key, so charging it
+      # could take the money a second time; retrying the first one cannot.
+      def unanswered_charge_on_order(payment)
+        return if payment.order_id.nil?
+
+        payments.where(order_id: payment.order_id, status: 'failed').where.not(id: payment.id).find do |other|
+          sent = other.metadata[CHARGE_SENT].to_h
+          sent['attempt'] == charge_refusals(other) && other.metadata['adyen_psp_reference'].blank?
+        end
+      end
+
+      def charge_refusals(payment)
+        payment.metadata.dig('adyen_refusals', CHARGE_ACTION).to_i
       end
 
       # Only a refusal is counted, so the next attempt gets a new idempotency
