@@ -73,6 +73,19 @@ RSpec.describe Spree::Payments::Process do
       expect(payment.capture_events).to be_empty
     end
 
+    it "does not write a capture the provider's webhook already wrote while the purchase was being answered" do
+      requested = Spree::PaymentResponse.new(true, nil, {}, authorization: '123', requested: true, reference: 'CAP123')
+      allow(gateway).to receive(:purchase) do
+        payment.capture_events.create!(amount: payment.amount, status: 'requested', transaction_id: 'CAP123')
+        requested
+      end
+
+      expect(described_class.call(payment: payment, action: :purchase)).to be_success
+
+      expect(payment.capture_events.sole).to have_attributes(status: 'requested', transaction_id: 'CAP123')
+      expect(payment.reload).to be_processing
+    end
+
     it 'lets the caller force a verb over the capture timing' do
       allow(gateway).to receive(:capture_at_checkout?).and_return(true)
       expect(gateway).to receive(:authorize).and_return(success_response)
