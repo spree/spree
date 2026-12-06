@@ -406,6 +406,8 @@ test.describe('commission invoices', () => {
     const sheet = page.getByRole('dialog')
     await sheet.getByRole('button', { name: /more details/i }).click()
     await expect(sheet.getByText(/the issue date is today/i)).toBeVisible()
+    // Not the order form's help: a payout has no order to take totals from.
+    await expect(sheet.getByText(/come from the order/i)).toHaveCount(0)
     await page.keyboard.press('Escape')
     await expect(sheet).toBeHidden()
 
