@@ -5,6 +5,10 @@ RSpec.describe SpreeStripe::Gateway do
   let(:gateway) { create(:stripe_gateway, store: store) }
   let(:amount) { 100 }
 
+  it 'says it can charge a saved card with no shopper present' do
+    expect(gateway.unattended_payments_supported?).to be(true)
+  end
+
   describe '#can_void?' do
     it 'is false for a completed payment, which Stripe cannot cancel' do
       expect(gateway.can_void?(build_stubbed(:payment, status: 'completed'))).to be false

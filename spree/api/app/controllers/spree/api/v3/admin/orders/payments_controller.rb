@@ -12,7 +12,9 @@ module Spree
                              description: 'Defaults to what the order still owes after the payments already recorded on it ' \
                                           '(failed, invalid and void payments are not counted).'
               body.attribute :source_id, :id,
-                description: "A saved payment source of the order's customer (a credit card), for an off-session charge. Used only by payment methods that require a source."
+                             description: "A saved payment source of the order's customer (a credit card), charged with no " \
+                                          'buyer present. Used only by payment methods that require a source, and refused ' \
+                                          'for one that cannot charge it unattended (`unattended_payments_supported` is false).'
             end
 
             request_params 'PaymentCaptureParams', action: :capture do |body|
@@ -48,6 +50,11 @@ module Spree
                 @resource = @parent.payments.build(amount: amount, payment_method: payment_method)
 
                 if params[:source_id].present? && payment_method.source_required?
+                  unless payment_method.unattended_payments_supported?
+                    @resource.errors.add(:base, I18n.t('spree.payment_method_cannot_charge_saved_source'))
+                    next render_validation_error(@resource.errors)
+                  end
+
                   @resource.source = find_source!(payment_method, params[:source_id])
                 end
 

@@ -444,7 +444,11 @@ function AddPaymentDialog({
     enabled: open,
     staleTime: 60_000,
   })
-  const paymentMethods = methodsData?.data ?? []
+  // A method that needs a source is offered only when it can charge a saved
+  // one with no buyer present; the rest take payment at checkout.
+  const paymentMethods = (methodsData?.data ?? []).filter(
+    (m) => m.type === 'store_credit' || !m.source_required || m.unattended_payments_supported,
+  )
   const selectedMethod = paymentMethods.find((m) => m.id === paymentMethodId)
   const isStoreCredit = selectedMethod?.type === 'store_credit'
   const sourceRequired = (selectedMethod?.source_required ?? false) && !isStoreCredit

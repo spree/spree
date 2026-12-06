@@ -115,6 +115,10 @@ module Spree
       true
     end
 
+    def unattended_payments_supported?
+      true
+    end
+
     def payment_source_class
       CreditCard
     end

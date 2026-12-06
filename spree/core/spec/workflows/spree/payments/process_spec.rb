@@ -39,6 +39,53 @@ RSpec.describe Spree::Payments::Process do
       expect(payment.capture_events.sum(:amount)).to eq(45.75)
     end
 
+    it "records a purchase's capture under the provider's reference when it gives one" do
+      referenced = Spree::PaymentResponse.new(true, nil, {}, authorization: '123', reference: 'PSP123')
+      allow(gateway).to receive(:purchase).and_return(referenced)
+
+      described_class.call(payment: payment, action: :purchase)
+
+      expect(payment.capture_events.sole).to have_attributes(status: 'completed', transaction_id: 'PSP123')
+    end
+
+    it 'leaves a purchase the provider answers by webhook waiting, as a capture request does' do
+      requested = Spree::PaymentResponse.new(true, nil, {}, authorization: '123', requested: true, reference: 'CAP123')
+      allow(gateway).to receive(:purchase).and_return(requested)
+      expect(payment).to receive(:publish_event).with('payment.capture_requested')
+
+      expect(described_class.call(payment: payment, action: :purchase)).to be_success
+
+      expect(payment.reload).to be_requested
+      expect(payment.capture_events.sole).to have_attributes(status: 'requested', transaction_id: 'CAP123')
+    end
+
+    it "does not reopen a payment the provider's webhook settled before the purchase was answered" do
+      requested = Spree::PaymentResponse.new(true, nil, {}, authorization: '123', requested: true, reference: 'CAP123')
+      allow(gateway).to receive(:purchase) do
+        Spree::Payment.where(id: payment.id).update_all(status: 'completed')
+        requested
+      end
+      expect(payment).not_to receive(:publish_event).with('payment.capture_requested')
+
+      expect(described_class.call(payment: payment, action: :purchase)).to be_success
+
+      expect(payment.reload).to be_completed
+      expect(payment.capture_events).to be_empty
+    end
+
+    it "does not write a capture the provider's webhook already wrote while the purchase was being answered" do
+      requested = Spree::PaymentResponse.new(true, nil, {}, authorization: '123', requested: true, reference: 'CAP123')
+      allow(gateway).to receive(:purchase) do
+        payment.capture_events.create!(amount: payment.amount, status: 'requested', transaction_id: 'CAP123')
+        requested
+      end
+
+      expect(described_class.call(payment: payment, action: :purchase)).to be_success
+
+      expect(payment.capture_events.sole).to have_attributes(status: 'requested', transaction_id: 'CAP123')
+      expect(payment.reload).to be_processing
+    end
+
     it 'lets the caller force a verb over the capture timing' do
       allow(gateway).to receive(:capture_at_checkout?).and_return(true)
       expect(gateway).to receive(:authorize).and_return(success_response)
