@@ -1292,7 +1292,8 @@
                           "developer/sdk/store/payments",
                           "developer/sdk/store/markets",
                           "developer/sdk/store/account",
-                          "developer/sdk/store/wishlists"
+                          "developer/sdk/store/wishlists",
+                          "developer/sdk/store/invoices-documents"
                         ]
                       },
                       {
@@ -1700,6 +1701,7 @@
                       "user/sellers/seller-panel",
                       "user/sellers/products",
                       "user/sellers/orders",
+                      "user/sellers/invoices",
                       "user/sellers/commission-rates",
                       "user/sellers/transfers",
                       "user/sellers/payouts"
@@ -2886,7 +2888,8 @@
                   "developer/sdk/store/payments",
                   "developer/sdk/store/markets",
                   "developer/sdk/store/account",
-                  "developer/sdk/store/wishlists"
+                  "developer/sdk/store/wishlists",
+                  "developer/sdk/store/invoices-documents"
                 ]
               }
             ]
@@ -3234,6 +3237,7 @@
               "user/sellers/seller-panel",
               "user/sellers/products",
               "user/sellers/orders",
+              "user/sellers/invoices",
               "user/sellers/commission-rates",
               "user/sellers/transfers",
               "user/sellers/payouts"
