@@ -114,7 +114,7 @@ A company registered for VAT in several EU countries, for example because it kee
   </Tab>
 </Tabs>
 
-A generated document prints the number of each country its goods ship from, which is the country of the stock location of each fulfillment that is not digital. When the entity has no number for that country, or the order ships nothing, the document prints the number for the country of the entity's address, and failing that the first number added. Numbers of other kinds print on every document. The choice changes only the document, never the tax on the order.
+A generated document prints the number of each country its goods ship from, which is the country of the stock location of each fulfillment that is not digital. When the entity has no number for that country, or the order ships nothing, the document prints the number for the country of the entity's address, and failing that the first number added. Numbers of other kinds print on every document. The choice changes only the document, never the tax on the order. A stock location's `country_code` cannot change once goods have shipped from it, so a document generated later still reads the country they left from.
 
 An invoice keeps the issuer numbers it printed in `issuer_tax_identifiers`, a list of `{ kind, value }` that is `null` for an uploaded invoice. A credit note prints and keeps the numbers of the document it corrects, even if the entity's numbers have changed since. The CSV export has them in the **Issuer Tax Numbers** column.
 
