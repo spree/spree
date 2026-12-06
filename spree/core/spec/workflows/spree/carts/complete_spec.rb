@@ -397,19 +397,20 @@ module Spree
         expect(described_class.call(cart: ready_cart).value.company).to be_nil
       end
 
-      # A cart keeps the node it named after the membership is gone, and
-      # completion must not stamp the order with a company the buyer can no
-      # longer act for, nor freeze that company's registration onto it.
-      it 'places a consumer order for a buyer removed from the company the cart names' do
+      # A cart keeps the node it named after the membership is gone. Neither
+      # that company nor the buyer's remaining one is what the sale was for,
+      # so the buyer has to choose again.
+      it 'refuses a buyer removed from the company the cart names' do
         membership = create(:company_membership, company: company, customer: customer)
+        create(:company_membership, company: create(:company, store: store), customer: customer)
         ready_cart.update!(company: company)
-        create(:tax_identifier, owner: company)
         membership.destroy!
 
-        order = described_class.call(cart: ready_cart.reload).value
+        result = nil
+        expect { result = described_class.call(cart: ready_cart.reload) }.not_to change(Spree::Order, :count)
 
-        expect(order.company).to be_nil
-        expect(order.tax_identifier).to be_nil
+        expect(result.error.value[:code]).to eq('validation_failed')
+        expect(result.error.value[:errors].pluck(:code)).to include('company_unavailable')
       end
 
       # A line keeps the figure it was added at, so the company catalog's
@@ -425,7 +426,6 @@ module Spree
           price_list = create(:price_list, store: store, status: 'active')
           create(:price, variant: line_item.variant, currency: ready_cart.currency, amount: list_price - 1, price_list: price_list)
           create(:catalog_assignment, catalog: create(:catalog, store: store, price_list: price_list), assignable: company)
-          ready_cart.update!(company: company)
           line_item.update_columns(price: list_price - 1, price_list_id: price_list.id)
         end
 
@@ -443,6 +443,35 @@ module Spree
 
           expect(result).to be_success
           expect(result.value.line_items.find_by(variant_id: line_item.variant_id).price).to eq(list_price - 1)
+        end
+
+        # The buyer was charged at the price they saw, so nothing reprices it.
+        it 'keeps the price a settled payment session was paid at' do
+          create(:bogus_payment_session, cart: ready_cart, amount: ready_cart.total).update_column(:status, 'completed')
+          membership.destroy!
+
+          result = described_class.call(cart: ready_cart.reload)
+
+          expect(result).to be_success
+          expect(result.value.line_items.find_by(variant_id: line_item.variant_id).price).to eq(list_price - 1)
+        end
+
+        # The quote is taken outside the lock, so it may be for lines another
+        # request has since changed.
+        it 'refuses a quote for lines changed while it was asked' do
+          membership.destroy!
+          allow(Spree::Carts::PriceItems).to receive(:new).and_wrap_original do |build|
+            build.call.tap do |service|
+              allow(service).to receive(:call).and_wrap_original do |quote, **args|
+                quote.call(**args).tap { line_item.update_columns(quantity: line_item.quantity + 1) }
+              end
+            end
+          end
+
+          result = described_class.call(cart: ready_cart.reload)
+
+          expect(result.error.value[:code]).to eq('cart_changed')
+          expect(line_item.reload.price).to eq(list_price - 1)
         end
       end
     end

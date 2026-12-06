@@ -56,17 +56,22 @@ module Spree
       # and nothing clears the column when it ends, so a cart asks again
       # rather than trusting it — otherwise a removed member keeps the
       # company's prices, tax registration and payment terms through a cart
-      # they named it on. A cart whose node no longer stands is a consumer
-      # sale until the buyer names another: falling back to their remaining
-      # membership would invoice one business for a purchase prepared for
-      # another. An order's authority is staff or a completed cart, so it
-      # keeps what it was given.
+      # they named it on. A cart whose node no longer stands resolves to no
+      # company, and checkout refuses it until the buyer names another or
+      # clears it: falling back to their remaining membership would invoice
+      # one business for a purchase prepared for another. An order's authority
+      # is staff or a completed cart, so it keeps what it was given.
       #
       # @return [Spree::Company, nil]
       def named_company
         return company if company.nil? || !is_a?(Spree::Cart)
 
         company if customer&.standing_for?(company)
+      end
+
+      # @return [Boolean] whether this cart names a node its buyer can no longer act for
+      def company_standing_lost?
+        is_a?(Spree::Cart) && company_id.present? && named_company.nil?
       end
 
       # The tax anchor for this sale: the resolved node's nearest

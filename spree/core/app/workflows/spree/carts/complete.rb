@@ -171,19 +171,23 @@ module Spree
           sort_by { |row| row.map(&:to_s) }
       end
 
-      # In-lock recalculation — the totals about to be charged are computed
-      # here, not trusted from earlier requests.
-      # Only external pricing is re-confirmed: Spree's own catalog is read
-      # inside the lock by the recalculation anyway, so asking twice would buy
-      # nothing.
+      # Line prices are asked again before the in-lock recalculation computes
+      # the totals about to be charged, rather than trusted from earlier
+      # requests; {#lines_to_confirm} says which lines.
+      #
+      # A cart a gateway already took money for keeps the prices it was paid
+      # at, for the reason the delivery quote does. One naming a company its
+      # buyer has left is refused by validation, which says why.
       def confirm_prices
         return if cart.store.nil?
         return if cart.is_a?(Spree::Order) && cart.completed?
+        return if cart.payment_session_settled? || cart.company_standing_lost?
 
         line_items = lines_to_confirm
         return if line_items.empty?
 
         @confirmed_company_id = cart.resolved_company&.id
+        @confirmed_lines = line_inputs
         result = Spree::Carts::PriceItems.new.call(cart: cart, line_items: line_items)
         failure(cart, code: 'provider_unavailable', message: result.error.to_s) if result.failure?
 
@@ -205,14 +209,22 @@ module Spree
       def recalculate_in_lock
         if @confirmed_prices.present?
           # The prices were confirmed outside the lock. If the buyer's company
-          # changed since, they answer for a sale this no longer is.
-          return failure(cart, code: 'cart_changed', current_total: cart.total) if cart.resolved_company&.id != @confirmed_company_id
+          # or the lines changed since, they answer for a sale this no longer is.
+          if cart.resolved_company&.id != @confirmed_company_id || line_inputs != @confirmed_lines
+            return failure(cart, code: 'cart_changed', current_total: cart.total)
+          end
 
           Spree::Carts::PriceItems.apply(@confirmed_prices)
         end
         cart.recalculate_totals!
       rescue Spree::Tax::ProviderError => error
         tax_failure(error)
+      end
+
+      # Read from the table, not the cart's loaded lines, so a change another
+      # request made shows.
+      def line_inputs
+        Spree::LineItem.where(cart_id: cart.id).order(:id).pluck(:id, :variant_id, :quantity)
       end
 
       def tax_failure(error)
