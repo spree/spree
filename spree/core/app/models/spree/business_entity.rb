@@ -9,6 +9,9 @@ module Spree
   class BusinessEntity < Spree.base_class
     include Spree::SingleStoreResource
     include Spree::Metadata
+    # The id a tax or accounting system knows the company by, such as the
+    # company code of its Avalara account.
+    include Spree::HasExternalReferences
 
     has_prefix_id :bent
 

@@ -238,7 +238,7 @@ RSpec.describe SpreeAvalara::Client do
 
       entry = entries.sole
       expect(entry).to include(operation: 'void_transaction', status: 200, error: nil,
-                               request: { code: 'DocVoided', transaction_code: 'R1001' },
+                               request: { code: 'DocVoided', transaction_code: 'R1001', company_code: 'DEFAULT' },
                                response: { 'status' => 'Cancelled' })
       expect(entry[:duration_ms]).to be_a(Integer)
       expect(entry.to_json).not_to include('2000000000')
@@ -319,6 +319,13 @@ RSpec.describe SpreeAvalara::Client do
       expect(client.void_transaction('R1001')).to include('status' => 'Cancelled')
       expect(WebMock).to have_requested(:post, %r{/companies/DEFAULT/transactions/R1001/void}).
         with(body: { code: 'DocVoided' }.to_json)
+    end
+
+    it 'files the void against the company the document was filed under' do
+      stub_request(:post, %r{/api/v2/companies/EU-GMBH/transactions/R1001/void}).
+        to_return(status: 200, headers: { 'Content-Type' => 'application/json' }, body: { status: 'Cancelled' }.to_json)
+
+      expect(client.void_transaction('R1001', company_code: 'EU-GMBH')).to include('status' => 'Cancelled')
     end
   end
 

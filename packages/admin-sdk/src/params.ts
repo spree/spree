@@ -60,6 +60,12 @@ export interface TaxProviderNotice {
   description?: string
   /** Parts of `label` to show in bold, such as the locations a setup issue names. */
   highlights?: string[]
+  /**
+   * False for a setup issue the engine still calculates tax with, such as a
+   * business entity with no Avalara company code. Absent when it stops the
+   * engine calculating.
+   */
+  blocking?: boolean
 }
 
 /** One tax engine a market can calculate through, from `taxProviders.list()`. */

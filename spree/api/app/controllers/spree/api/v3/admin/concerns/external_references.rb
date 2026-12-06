@@ -34,12 +34,25 @@ module Spree
             # record in this store.
             class ConflictingReference < StandardError; end
 
+            # Raised when the system an external id belongs to refuses it,
+            # through a validator on Spree.validators.external_references. No
+            # other record is in the way, so it is not a conflict.
+            class InvalidReference < StandardError; end
+
             included do
               before_action :update_instead_when_external_id_known, only: :create
 
               rescue_from ConflictingReference do |error|
                 render_error(
                   code: 'conflicting_external_reference',
+                  message: error.message,
+                  status: :unprocessable_content
+                )
+              end
+
+              rescue_from InvalidReference do |error|
+                render_error(
+                  code: 'invalid_external_reference',
                   message: error.message,
                   status: :unprocessable_content
                 )
@@ -155,11 +168,14 @@ module Spree
               # the serializer's read fetches the fresh rows.
               resource.assign_external_references(external_reference_params)
             rescue ActiveRecord::RecordInvalid => e
+              message = e.record.errors.full_messages.to_sentence
+              # A registered validator speaks for the reference as a whole.
+              raise Spree::Api::V3::Admin::Concerns::ExternalReferences::InvalidReference, message if e.record.errors.attribute_names == [:base]
+
               # The key already names a different record in this store. The
               # resource itself is written by now, so this reports what could
               # not be recorded rather than pretending the write failed.
-              raise Spree::Api::V3::Admin::Concerns::ExternalReferences::ConflictingReference,
-                    e.record.errors.full_messages.to_sentence
+              raise Spree::Api::V3::Admin::Concerns::ExternalReferences::ConflictingReference, message
             end
           end
         end

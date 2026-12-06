@@ -36,7 +36,7 @@ In the Spree admin, go to **Settings → Integrations** and find the **Avalara A
 Click **Connect** and fill in the form:
 
 - **Account number** and **License key** — your AvaTax credentials, from your Avalara account.
-- **Company code** — the company in your Avalara account that orders are filed against.
+- **Company code** — the company in your Avalara account that orders are filed against. A store that sells as several companies sets one for each of them as well: see [Several companies](#several-companies).
 - **Endpoint** — **Sandbox** for testing (the default) or **Production** for your live store. It must match the account the credentials belong to.
 
 You find the account number, license key and company code in the Avalara admin console: [admin.avalara.com](https://admin.avalara.com) for a production account, [sandbox.admin.avalara.com](https://sandbox.admin.avalara.com) for a sandbox one. The console is also where you manage your companies, nexus, exemption certificates and reports.
@@ -65,6 +65,39 @@ These settings are on the same form.
 Each [<u>market</u>](/user/settings/markets) chooses who calculates its tax. Set a market's **Tax engine** to **Avalara AvaTax** and every sale in it is taxed by Avalara. Markets you leave alone keep using Spree's own tax rates, so you can move one region at a time.
 
 Avalara taxes a sale from where it ships to where it goes, so **your stock locations need full addresses**: street, city, state or region and postal code. Set them at **Settings → Stock locations**. If one is incomplete, the market's **Tax engine** field warns you and names it when you choose Avalara AvaTax; until it is fixed, checkout is refused for orders shipped from it. An order shipped from several locations is taxed and reported per location.
+
+## Several companies
+
+A store can sell as more than one company, for example one in the EU and one in the US. Each is a [<u>business entity</u>](/user/settings/business-entities), and each market chooses the one it sells as. Avalara keeps a company's tax registrations and filings under its own company code, so each sale has to be reported under the company that made it.
+
+Enter each company's code at **Settings → Business entities**, in the entity's **Avalara company code** field. Spree checks the code against your Avalara account when you save. From then on:
+
+- A sale is reported under the code of its market's business entity, or of the default entity when the market names none.
+- An entity with no code uses the **Company code** of the integration. A store with one company can leave the entities alone.
+- A cancellation, a credit and an exchange's replacement go to the company the order was first reported under, even after a code or a market's entity changes. Orders placed before you entered a code stay with the integration's **Company code**.
+- On a marketplace, an order whose seller remits their own tax is not a sale by one of your companies. It is reported under the integration's **Company code**.
+
+Once the store has more than one business entity, the market's **Tax engine** field warns you about each market taxed by Avalara whose business entity has no code yet. Its sales would otherwise be reported under the integration's company.
+
+Developers set the same code through the Admin API, as the `avalara` key of a business entity's `external_references`:
+
+<Tabs>
+  <Tab title="SDK">
+    ```typescript
+    await client.businessEntities.update('bent_86Rf07xd4z', {
+      external_references: { avalara: 'NORTHWINDFR' },
+    })
+    ```
+  </Tab>
+  <Tab title="cURL">
+    ```bash
+    curl -X PATCH 'https://your-store.com/api/v3/admin/business_entities/bent_86Rf07xd4z' \
+      -H 'X-Spree-API-Key: sk_xxx' \
+      -H 'Content-Type: application/json' \
+      -d '{ "external_references": { "avalara": "NORTHWINDFR" } }'
+    ```
+  </Tab>
+</Tabs>
 
 ## Tax codes
 
@@ -123,7 +156,7 @@ See [<u>Companies</u>](/user/customers/companies) and [<u>Taxes</u>](/user/setti
 | Money goes back on a return or claim | A return invoice crediting the lines and the tax the customer was refunded | The order number and the return or claim number, such as `R123456789-RET1001` |
 | An exchange is fulfilled | A return invoice for what came back, and a sales invoice for the replacement | The order and exchange numbers, with `-REPLACEMENT` on the sale |
 
-Each document carries the customer code, the ship-from, ship-to and bill-to addresses, the location it ships from as the reporting location (from the location's admin name), and the order's purchase order number when it has one. A credit is dated the day the money went back but taxed as of the original sale, and carries exactly the tax the customer was refunded.
+Each document is filed under the Avalara company of the business entity that made the sale (see [Several companies](#several-companies)). It carries the customer code, the ship-from, ship-to and bill-to addresses, the location it ships from as the reporting location (from the location's admin name), and the order's purchase order number when it has one. A credit is dated the day the money went back but taxed as of the original sale, and carries exactly the tax the customer was refunded.
 
 With **Don't record** chosen, none of these documents is sent.
 

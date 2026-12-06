@@ -94,6 +94,7 @@
       "edit_sheet_title": "Unternehmenseinheit bearbeiten",
       "empty": "Noch keine Unternehmenseinheiten",
       "errors": {
+        "avalara_company_code_taken": "{{name}} verwendet diesen Unternehmenscode bereits",
         "failed_to_create": "Unternehmenseinheit konnte nicht erstellt werden",
         "failed_to_delete": "Unternehmenseinheit konnte nicht gelöscht werden",
         "failed_to_update": "Unternehmenseinheit konnte nicht aktualisiert werden",
@@ -1358,6 +1359,10 @@
       "business_entity": {
         "address": {
           "label": "Adresse"
+        },
+        "avalara_company_code": {
+          "help": "Der Code dieses Unternehmens in Ihrem Avalara-Konto. Verkäufe in Märkten, die diese Unternehmenseinheit verwenden, werden darunter an Avalara gemeldet. Leer lassen, um den Unternehmenscode der Avalara-Integration zu verwenden.",
+          "label": "Avalara-Unternehmenscode"
         },
         "consumer_document": {
           "help": "Was Kunden ohne Firma oder Steuernummer erhalten, wenn Belege automatisch ausgestellt werden. Geschäftskunden erhalten immer eine Rechnung.",
@@ -6605,6 +6610,7 @@
     "tax_providers": {
       "limitations_title": "{{name}} deckt Folgendes nicht ab",
       "setup_issues_title": "{{name}} kann erst Steuern berechnen, wenn dies behoben ist",
+      "setup_warnings_title": "Einrichtung von {{name}} prüfen",
       "unavailable_option": "{{name}} (nicht eingerichtet)",
       "use_default": "Standardberechnung verwenden",
       "use_default_named": "Standard ({{name}})",

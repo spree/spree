@@ -94,6 +94,7 @@
       "edit_sheet_title": "Modifier l'entité commerciale",
       "empty": "Aucune entité commerciale pour le moment",
       "errors": {
+        "avalara_company_code_taken": "{{name}} utilise déjà ce code d'entreprise",
         "failed_to_create": "Échec de la création de l'entité commerciale",
         "failed_to_delete": "Échec de la suppression de l'entité commerciale",
         "failed_to_update": "Échec de la mise à jour de l'entité commerciale",
@@ -1358,6 +1359,10 @@
       "business_entity": {
         "address": {
           "label": "Adresse"
+        },
+        "avalara_company_code": {
+          "help": "Le code de cette entreprise dans votre compte Avalara. Les ventes des marchés qui utilisent cette entité commerciale sont déclarées à Avalara sous ce code. Laissez vide pour utiliser le code d'entreprise de l'intégration Avalara.",
+          "label": "Code d'entreprise Avalara"
         },
         "consumer_document": {
           "help": "Ce que reçoivent les clients sans entreprise ni numéro fiscal lorsque les documents sont émis automatiquement. Les clients professionnels reçoivent toujours une facture.",
@@ -6607,6 +6612,7 @@
     "tax_providers": {
       "limitations_title": "{{name}} ne prend pas en charge",
       "setup_issues_title": "{{name}} ne peut pas calculer les taxes tant que ce n'est pas corrigé",
+      "setup_warnings_title": "Vérifiez la configuration de {{name}}",
       "unavailable_option": "{{name}} (non configuré)",
       "use_default": "Utiliser le moteur par défaut",
       "use_default_named": "Par défaut ({{name}})",

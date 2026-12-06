@@ -94,6 +94,7 @@
       "edit_sheet_title": "Chỉnh sửa pháp nhân kinh doanh",
       "empty": "Chưa có pháp nhân kinh doanh",
       "errors": {
+        "avalara_company_code_taken": "{{name}} đã dùng mã công ty này",
         "failed_to_create": "Không tạo được pháp nhân kinh doanh",
         "failed_to_delete": "Không thể xóa pháp nhân kinh doanh",
         "failed_to_update": "Cập nhật pháp nhân kinh doanh không thành công",
@@ -1358,6 +1359,10 @@
       "business_entity": {
         "address": {
           "label": "Địa chỉ"
+        },
+        "avalara_company_code": {
+          "help": "Mã của công ty này trong tài khoản Avalara của bạn. Doanh số ở các thị trường dùng pháp nhân kinh doanh này được báo cáo cho Avalara theo mã này. Để trống để dùng mã công ty đã đặt trong tích hợp Avalara.",
+          "label": "Mã công ty Avalara"
         },
         "consumer_document": {
           "help": "Khách hàng không có công ty hoặc mã số thuế nhận được gì khi chứng từ được phát hành tự động. Khách hàng doanh nghiệp luôn nhận hóa đơn.",
@@ -6571,6 +6576,7 @@
     "tax_providers": {
       "limitations_title": "{{name}} không xử lý được",
       "setup_issues_title": "{{name}} không thể tính thuế cho đến khi khắc phục điều này",
+      "setup_warnings_title": "Kiểm tra thiết lập của {{name}}",
       "unavailable_option": "{{name}} (không được định cấu hình)",
       "use_default": "Sử dụng công cụ mặc định",
       "use_default_named": "Mặc định ({{name}})",

@@ -18,6 +18,7 @@ const businessEntity = await client.businessEntities.create({
     country_code: 'FR',
   },
   tax_identifiers: [{ kind: 'eu_vat', value: 'FR40303265045' }],
+  external_references: { avalara: 'NORTHWINDFR' },
 })
 
 // endregion:example

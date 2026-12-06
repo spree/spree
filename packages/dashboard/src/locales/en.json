@@ -94,6 +94,7 @@
       "edit_sheet_title": "Edit business entity",
       "empty": "No business entities yet",
       "errors": {
+        "avalara_company_code_taken": "{{name}} already uses this company code",
         "failed_to_create": "Failed to create business entity",
         "failed_to_delete": "Failed to delete business entity",
         "failed_to_update": "Failed to update business entity",
@@ -1358,6 +1359,10 @@
       "business_entity": {
         "address": {
           "label": "Address"
+        },
+        "avalara_company_code": {
+          "help": "The code of this company in your Avalara account. Sales in markets that use this business entity are reported to Avalara under it. Leave blank to use the company code set on the Avalara integration.",
+          "label": "Avalara company code"
         },
         "consumer_document": {
           "help": "What customers without a company or tax number get when documents are issued automatically. Business customers always get an invoice.",
@@ -6605,6 +6610,7 @@
     "tax_providers": {
       "limitations_title": "{{name}} does not handle",
       "setup_issues_title": "{{name}} cannot calculate tax until this is fixed",
+      "setup_warnings_title": "Check the setup of {{name}}",
       "unavailable_option": "{{name}} (not configured)",
       "use_default": "Use the default engine",
       "use_default_named": "Default ({{name}})",
