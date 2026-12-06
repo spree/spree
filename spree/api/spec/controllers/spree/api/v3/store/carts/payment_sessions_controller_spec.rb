@@ -87,6 +87,53 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
       end
     end
 
+    # A session on a customer's cart is opened against their gateway profile,
+    # and what comes back can unlock their saved payment methods. The cart
+    # token proves possession of the cart, not of the account.
+    context "with only the cart token on a customer's cart" do
+      before do
+        request.headers['Authorization'] = nil
+        request.headers['x-spree-token'] = order.token
+      end
+
+      it 'refuses to create a session' do
+        expect do
+          post :create, params: { cart_id: order.prefixed_id, payment_method_id: payment_method.prefixed_id }
+        end.not_to change(Spree::PaymentSession, :count)
+
+        expect(response).to have_http_status(:unauthorized)
+      end
+
+      it 'refuses to read a session' do
+        get :show, params: { cart_id: order.prefixed_id, id: payment_session.prefixed_id }
+
+        expect(response).to have_http_status(:unauthorized)
+        expect(response.body).not_to include('secret_123')
+      end
+
+      it 'refuses to update a session' do
+        patch :update, params: { cart_id: order.prefixed_id, id: payment_session.prefixed_id, amount: '50.00' }
+
+        expect(response).to have_http_status(:unauthorized)
+      end
+
+      it 'refuses to complete a session' do
+        patch :complete, params: { cart_id: order.prefixed_id, id: payment_session.prefixed_id, session_result: 'success' }
+
+        expect(response).to have_http_status(:unauthorized)
+        expect(payment_session.reload.status).to eq('pending')
+      end
+    end
+
+    it "refuses another signed-in customer holding the cart's token" do
+      request.headers['Authorization'] = "Bearer #{Spree::Api::V3::TestingSupport.generate_jwt(create(:user))}"
+      request.headers['x-spree-token'] = order.token
+
+      post :create, params: { cart_id: order.prefixed_id, payment_method_id: payment_method.prefixed_id }
+
+      expect(response).to have_http_status(:forbidden)
+    end
+
     context 'error handling' do
       it 'returns not found for non-existent payment method' do
         post :create, params: { cart_id: order.prefixed_id, payment_method_id: 'pm_invalid' }

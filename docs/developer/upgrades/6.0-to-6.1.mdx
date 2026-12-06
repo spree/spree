@@ -218,3 +218,14 @@ The upgrade does not change a buyer that already exists. A store that loaded the
 The customer CSV template already offered one `custom_field.<namespace>.<key>` column per customer custom field, but the import ignored them. It now writes them. A column that matches no definition is skipped. An empty cell leaves the customer's value alone, like every other empty cell of a customer row. A value that breaks the field's rules fails that row, and the row creates or changes nothing.
 
 The purchase order and product translation templates no longer list `custom_field.*` columns. Those imports never wrote them. An import type of your own offers the columns once its row processor declares `self.writes_custom_fields = true` and calls `assign_custom_fields(record)`.
+
+### Payment sessions on a customer's cart need the customer signed in
+
+In Spree 6.0 the cart token (`X-Spree-Token`) alone was enough for the calls below. In 6.1, on a cart that belongs to a customer, they also need that customer's JWT in the `Authorization` header:
+
+- Creating, reading, updating and completing a payment session (`/store/carts/:cart_id/payment_sessions`). The session is opened against the customer's profile at the payment provider, and its data can unlock their saved payment methods.
+- Reading the cart's tax registration (`GET /store/carts/:cart_id/tax_identifier`) when the cart has no registration of its own. The answer then comes from the customer's profile or their company.
+
+With the cart token alone these calls now answer `401` with the code `authentication_required`. A guest's cart is unchanged: its token is still enough.
+
+The cart token proves that the caller holds the cart, not that they are the customer. Check any storefront or app that signs customers in, and send the customer's JWT on these calls: `token` with the SDK, or the `Authorization` header. The cart token may still be sent along with it, but it is not needed once the JWT is there. A customer JWT lasts one hour by default, so [refresh it](/api-reference/store-api/authentication) before the payment step. The Spree Next.js storefront already sends both on its payment calls.

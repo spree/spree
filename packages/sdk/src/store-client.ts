@@ -1376,6 +1376,9 @@ export class StoreClient {
           params: params ? transformListParams({ ...params }) : undefined,
         }),
 
+      /**
+       * @see {@link https://spreecommerce.org/docs/api-reference/store-api/orders/get-a-return | API reference}
+       */
       get: (
         orderId: string,
         id: string,
@@ -1584,6 +1587,9 @@ export class StoreClient {
           params: params ? transformListParams({ ...params }) : undefined,
         }),
 
+      /**
+       * @see {@link https://spreecommerce.org/docs/api-reference/store-api/orders/get-a-claim | API reference}
+       */
       get: (
         orderId: string,
         id: string,

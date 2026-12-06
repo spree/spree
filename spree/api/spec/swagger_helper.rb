@@ -107,7 +107,7 @@ RSpec.configure do |config|
             type: :apiKey,
             name: 'x-spree-token',
             in: :header,
-            description: "A guest's cart or order token, in place of a JWT"
+            description: 'A cart or order token. It proves the caller holds that cart or order.'
           }
         },
         schemas: Spree::Api::OpenAPI::SchemaHelper.all_schemas

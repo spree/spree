@@ -11,7 +11,7 @@ RSpec.describe 'Orders API', type: :request, swagger_doc: 'api-reference/store.y
     get 'Get an order' do
       tags 'Orders'
       produces 'application/json'
-      security [api_key: [], bearer_auth: []]
+      security [{ api_key: [], bearer_auth: [] }, { api_key: [], order_token: [] }]
       description <<~DESCRIPTION
         Returns a completed purchase. Accessible via JWT (authenticated users) or order token header (guests).
 
@@ -104,6 +104,52 @@ RSpec.describe 'Orders API', type: :request, swagger_doc: 'api-reference/store.y
         schema '$ref' => '#/components/schemas/ErrorResponse'
 
         run_test!
+      end
+    end
+  end
+
+  path '/api/v3/store/orders/{order_id}/tax_identifier' do
+    parameter name: :order_id, in: :path, type: :string, required: true, description: 'Order prefixed ID'
+
+    get "Get the order's tax identifier" do
+      tags 'Orders'
+      produces 'application/json'
+      security [{ api_key: [], bearer_auth: [] }, { api_key: [], order_token: [] }]
+      description <<~DESC
+        The tax registration the order was taxed against, as it stood when the order was placed. Read-only.
+        Accessible via JWT or the order token header for guests. Returns 404 when the order has none.
+      DESC
+
+      parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      parameter name: 'Authorization', in: :header, type: :string, required: false,
+                description: 'Bearer token for authenticated customers'
+      parameter name: 'x-spree-token', in: :header, type: :string, required: false,
+                description: 'Order token for guest access'
+
+      response '200', 'tax identifier found (guest via order token)' do
+        let(:order) { create(:completed_order_with_totals, store: store, customer: nil, email: 'guest@example.com') }
+        let(:'x-spree-api-key') { api_key.token }
+        let(:'x-spree-token') { order.token }
+        let(:order_id) { order.prefixed_id }
+
+        before { create(:tax_identifier, :on_order, owner: order, value: TaxIdentifierValidatorHelpers.eu_vat_number(5)) }
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['value']).to eq(TaxIdentifierValidatorHelpers.eu_vat_number(5))
+        end
+      end
+
+      response '200', 'tax identifier found' do
+        let(:order) { create(:completed_order_with_totals, store: store, customer: user) }
+        let(:'x-spree-api-key') { api_key.token }
+        let(:Authorization) { "Bearer #{jwt_token}" }
+        let(:order_id) { order.prefixed_id }
+
+        before { create(:tax_identifier, :on_order, owner: order, value: TaxIdentifierValidatorHelpers.eu_vat_number(5)) }
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['value']).to eq(TaxIdentifierValidatorHelpers.eu_vat_number(5))
+        end
       end
     end
   end
