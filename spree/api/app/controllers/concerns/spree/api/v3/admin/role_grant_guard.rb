@@ -7,10 +7,10 @@ module Spree
         # role permission edits (roles#create/#update), and API-key minting.
         #
         # The common rule: a caller may only grant — or take away — authority
-        # they effectively hold, compared as expanded catalog keys. A JWT staffer's grant is the
-        # union of their store-scoped roles' keys; a secret key's grant is its
-        # scopes. Admin-role holders are unbounded; the literal `admin` role is
-        # additionally grantable only by admins.
+        # they effectively hold, compared as expanded catalog keys. A JWT
+        # staffer's grant is the union of their store-scoped roles' keys; a
+        # secret key's grant is its scopes. Admin-role holders are unbounded;
+        # the literal `admin` role is additionally grantable only by admins.
         module RoleGrantGuard
           extend ActiveSupport::Concern
 
