@@ -196,8 +196,11 @@ Payment methods indicate whether they use the modern session-based flow via the 
 | `setup_session_supported?` | Returns `true` if this payment method supports saving payment methods for future use (Payment Setup Sessions). | `false` |
 | `payment_session_class` | Returns the STI subclass of `Spree::PaymentSession` for this gateway (e.g., `Spree::PaymentSessions::Stripe`). | `nil` |
 | `payment_setup_session_class` | Returns the STI subclass of `Spree::PaymentSetupSession` for this gateway. | `nil` |
+| `unattended_payments_supported?` | Returns `true` if `authorize` and `purchase` can charge a saved payment source with no buyer present, as staff do when they add a payment with a customer's saved card. | `false` |
 
 Gateways like Stripe and Adyen set `session_required?` to `true`; offline methods leave it `false`. Neither path is deprecated. The Store API serializer includes this as the `session_required` field so your frontend knows which flow to use.
+
+Stripe and Adyen also set `unattended_payments_supported?` to `true`. The Admin API reports it as `unattended_payments_supported` on a payment method. A payment method that needs a payment source and leaves it `false` is not offered in the admin's **Add payment** dialog, and the Admin API refuses a `source_id` for it.
 
 ### Direct payment methods (manual and offline)
 

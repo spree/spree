@@ -317,6 +317,15 @@ module Spree
       true
     end
 
+    # Whether +authorize+ and +purchase+ can charge a saved source with no
+    # buyer present, as staff do from the admin. A method that needs a source
+    # and answers false is not offered a saved one.
+    #
+    # @return [Boolean]
+    def unattended_payments_supported?
+      false
+    end
+
     def session_required?
       false
     end

@@ -5,6 +5,10 @@ RSpec.describe SpreeStripe::Gateway do
   let(:gateway) { create(:stripe_gateway, store: store) }
   let(:amount) { 100 }
 
+  it 'says it can charge a saved card with no shopper present' do
+    expect(gateway.unattended_payments_supported?).to be(true)
+  end
+
   describe '#can_void?' do
     it 'is false for a completed payment, which Stripe cannot cancel' do
       expect(gateway.can_void?(build_stubbed(:payment, status: 'completed'))).to be false
@@ -874,8 +878,8 @@ RSpec.describe SpreeStripe::Gateway do
       it 'charges the card off-session, then captures it' do
         authorized_intent = Stripe::StripeObject.construct_from(id: new_intent_id, status: 'requires_capture',
                                                                 capture_method: 'manual')
-        allow(gateway).to receive(:retrieve_payment_intent).with(new_intent_id)
-                                                           .and_return(unconfirmed_intent, authorized_intent)
+        allow(gateway).to receive(:retrieve_payment_intent).with(new_intent_id).
+          and_return(unconfirmed_intent, authorized_intent)
         allow(gateway).to receive(:confirm_payment_intent).with(
           new_intent_id, payment_method_id: payment_method_id, off_session: true
         ).and_return(authorized_intent)

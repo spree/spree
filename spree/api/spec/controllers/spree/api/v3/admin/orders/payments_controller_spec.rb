@@ -240,6 +240,25 @@ RSpec.describe Spree::Api::V3::Admin::Orders::PaymentsController, type: :control
           expect(response).to have_http_status(:not_found)
         end
       end
+
+      context 'when the payment method cannot charge a saved source with no buyer present' do
+        before { allow_any_instance_of(Spree::Gateway::Bogus).to receive(:unattended_payments_supported?).and_return(false) }
+
+        it 'refuses the saved card and adds no payment' do
+          post :create, params: {
+            order_id: order.prefixed_id,
+            payment_method_id: credit_card_method.prefixed_id,
+            source_id: saved_card.prefixed_id,
+            amount: order.total
+          }, as: :json
+
+          expect(response).to have_http_status(:unprocessable_content)
+          expect(json_response['error']['message']).to eq(
+            'This payment method cannot charge a saved card. The customer pays with it at checkout.'
+          )
+          expect(order.reload.payments.count).to eq(0)
+        end
+      end
     end
 
     context 'when amount is missing' do

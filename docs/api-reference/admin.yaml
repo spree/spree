@@ -15638,6 +15638,7 @@ paths:
                   position: 1
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
+                  unattended_payments_supported: true
                   preferences:
                     dummy_key: PUBLICKEY123
                     dummy_secret_key:
@@ -15918,6 +15919,7 @@ paths:
                   position: 1
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
+                  unattended_payments_supported: false
                   preferences: {}
                   logo_url:
                   docs_url:
@@ -40277,6 +40279,7 @@ paths:
                   position: 1
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
+                  unattended_payments_supported: false
                   preferences: {}
                   logo_url:
                   docs_url:
@@ -40374,6 +40377,7 @@ paths:
                 position: 2
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
+                unattended_payments_supported: false
                 preferences: {}
                 logo_url:
                 docs_url:
@@ -40591,6 +40595,7 @@ paths:
                 position: 1
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
+                unattended_payments_supported: false
                 preferences: {}
                 logo_url:
                 docs_url:
@@ -40666,6 +40671,7 @@ paths:
                 position: 2
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
+                unattended_payments_supported: false
                 preferences: {}
                 logo_url:
                 docs_url:
@@ -81786,6 +81792,10 @@ components:
           type: string
         updated_at:
           type: string
+        unattended_payments_supported:
+          type: boolean
+          description: Whether the method can charge a saved payment source with no
+            buyer present, as `source_id` on an order payment asks it to.
         preferences:
           "$ref": "#/components/schemas/PaymentMethodPreferences"
         logo_url:
@@ -81816,6 +81826,7 @@ components:
       - position
       - created_at
       - updated_at
+      - unattended_payments_supported
       - preferences
       - logo_url
       - docs_url
@@ -98161,8 +98172,9 @@ components:
         source_id:
           type: string
           description: A saved payment source of the order's customer (a credit card),
-            for an off-session charge. Used only by payment methods that require a
-            source.
+            charged with no buyer present. Used only by payment methods that require
+            a source, and refused for one that cannot charge it unattended (`unattended_payments_supported`
+            is false).
       required:
       - payment_method_id
     PaymentMethodCreateParams:

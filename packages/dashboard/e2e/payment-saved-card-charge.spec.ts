@@ -9,6 +9,10 @@ const railsEnv = {
   DATABASE_URL: `sqlite3:${resolve(API_GEM_DIR, 'spec/dummy/db/spree_test_e2e.sqlite3')}`,
 }
 
+// A method that needs a source and cannot charge a saved one with no buyer
+// present, as a provider that takes payment only at checkout.
+const CHECKOUT_ONLY_METHOD = 'E2E Checkout Only'
+
 // A placed, unpaid order whose customer has a card saved at checkout. The
 // card comes from a checkout, which the Admin API cannot stand in for, so it
 // is written directly.
@@ -19,6 +23,7 @@ function seedUnpaidOrder() {
       `
       store = Spree::Store.find_by!(code: 'e2e-nl')
       bogus = store.payment_methods.find_by!(name: '${FIXTURE_BOGUS_GATEWAY}')
+      store.payment_methods.where(type: 'Spree::Gateway::CustomPaymentSourceMethod').first_or_create!(name: '${CHECKOUT_ONLY_METHOD}', active: true, storefront_visible: false)
       customer = Spree.customer_class.create!(email: 'e2e-unpaid-${stamp}@example.com', password: 'spree123', password_confirmation: 'spree123')
       Spree::CreditCard.create!(customer: customer, payment_method: bogus, imported: true, cc_type: 'visa', last_digits: '4242', month: 12, year: Date.current.year + 2, name: 'Ada Lovelace', gateway_customer_profile_id: 'BGS-E2E-U-${stamp}')
       order = Spree::Order.create!(store: store, currency: 'EUR', email: customer.email, customer: customer, status: 'placed', completed_at: Time.current, total: 20)
@@ -30,11 +35,29 @@ function seedUnpaidOrder() {
 }
 
 test.describe('charging a saved card on a placed order', () => {
-  // Seeding boots Rails once per test.
-  test.describe.configure({ timeout: 90_000 })
+  // Seeding boots Rails, so the tests share one order and run in order.
+  test.describe.configure({ mode: 'serial', timeout: 90_000 })
+
+  let orderId: string
+  test.beforeAll(() => {
+    orderId = seedUnpaidOrder().order_id
+  })
+
+  test('offers only the methods that can charge a saved card', async ({ page }) => {
+    const creds = await login(page)
+    await page.goto(`/${creds.comma_store_id}/orders/${orderId}`)
+
+    const payments = page
+      .locator('[data-slot="section"]')
+      .filter({ has: page.getByRole('heading', { name: /^payments/i }) })
+    await payments.getByRole('button', { name: /^add$/i }).click({ timeout: 15_000 })
+    await page.getByRole('dialog').locator('#pay-method').click()
+
+    await expect(page.getByRole('option', { name: FIXTURE_BOGUS_GATEWAY })).toBeVisible()
+    await expect(page.getByRole('option', { name: CHECKOUT_ONLY_METHOD })).toHaveCount(0)
+  })
 
   test('adds a payment with the saved card and captures it at once', async ({ page }) => {
-    const { order_id: orderId } = seedUnpaidOrder()
     const creds = await login(page)
     await page.goto(`/${creds.comma_store_id}/orders/${orderId}`)
 

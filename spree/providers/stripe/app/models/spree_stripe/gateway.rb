@@ -77,6 +77,10 @@ module SpreeStripe
       true
     end
 
+    def unattended_payments_supported?
+      true
+    end
+
     # Whether this save changed the registration preferences and nothing else,
     # meaning it was registration storing its own result — which would
     # otherwise re-trigger it and enqueue a duplicate job. Read from the
