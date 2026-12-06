@@ -7,6 +7,23 @@ Spree::Core::Engine.add_routes do
         # and security headers rather than reimplementing them.
         post 'mcp', to: 'mcp#create'
       end
+
+      namespace :store do
+        # The shopper's server, inside the Store API for the same reason.
+        post 'mcp', to: 'mcp#create'
+
+        # The same server for a client that can be given only a URL, such as
+        # a chat app's custom connector: the publishable key is the last path
+        # segment. Any segment reaches the controller, so a malformed one is
+        # refused with a reason rather than a 404.
+        post 'mcp/:publishable_key', to: 'mcp#create', format: false, constraints: { publishable_key: %r{[^/]+} }
+
+        # The transport lets a client open a server-to-client stream with GET
+        # and end a session with DELETE. This server offers neither, which the
+        # transport says is answered with 405.
+        match 'mcp(/:publishable_key)', via: %i[get delete], format: false, constraints: { publishable_key: %r{[^/]+} },
+                                        to: proc { [405, { 'allow' => 'POST' }, []] }
+      end
     end
   end
 end

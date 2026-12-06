@@ -47,6 +47,15 @@ RSpec.describe Spree::Mcp::Server do
         expect(names).to include('search_resources', 'get_resource', 'describe_resource')
       end
 
+      # The storefront's tools live in their own registry, served by the
+      # store endpoint; a back-office credential is never offered them.
+      it 'offers no storefront tool' do
+        storefront = Spree.store_agent_tools.map(&:tool_name)
+
+        expect(storefront).to be_present
+        expect(names & storefront).to be_empty
+      end
+
       it 'offers no tool that changes store data' do
         expect(names).not_to include('create_resource', 'update_resource', 'delete_resource')
       end
