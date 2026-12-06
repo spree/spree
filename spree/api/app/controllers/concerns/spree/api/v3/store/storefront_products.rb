@@ -20,7 +20,7 @@ module Spree
             Spree.products_for_context_service.call(
               store: current_store,
               channel: current_channel,
-              market: Spree::Current.market,
+              market: current_market,
               customer: current_user,
               base: base.available(Time.current, Spree::Current.currency, include_preorderable: true)
             ).value

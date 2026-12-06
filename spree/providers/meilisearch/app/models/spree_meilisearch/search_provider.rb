@@ -3,13 +3,14 @@ module SpreeMeilisearch
   # index — one index per store, holding the documents
   # SpreeMeilisearch::ProductPresenter builds. Results are always intersected
   # with the caller's ActiveRecord scope, so a stale index can never widen
-  # what a customer is allowed to see, and counts keep to that scope too
-  # (+scoped_product_ids+).
+  # what a customer is allowed to see. Totals and facet counts come from the
+  # index alone, so everything that decides what a buyer sees is a condition
+  # on it — their catalogs included (+catalog_condition+).
   class SearchProvider < Spree::SearchProvider::Base
     PREFIXED_ID_PATTERN = /\A[a-z]+_[A-Za-z0-9]+\z/
     ALLOWED_STATUSES = %w[active draft archived paused].freeze
     BUILT_IN_FILTERABLE_ATTRIBUTES = %w[
-      product_id status in_stock preorder store_ids channel_ids market_availability market_ids locale currency
+      product_id status in_stock preorder store_ids channel_ids catalog_ids market_availability market_ids locale currency
       available_on discontinue_on price category_ids collection_ids grouping_id tags option_value_ids
       option_value_combination_ids in_stock_option_value_ids in_stock_option_value_combination_ids
     ].freeze
@@ -32,10 +33,7 @@ module SpreeMeilisearch
 
       filters = normalize_filters(filters)
       sort, filters = resolve_manual_sort(sort, filters)
-      product_ids = scoped_product_ids(scope)
-      return empty_result(scope, page, limit) if product_ids == []
-
-      ms_result, = execute_search(query: query, filters: filters, sort: sort, page: page, limit: limit, product_ids: product_ids)
+      ms_result, = execute_search(query: query, filters: filters, sort: sort, page: page, limit: limit)
       return empty_result(scope, page, limit) unless ms_result
 
       # Hits have composite prefixed_id (prod_abc_en_USD), extract product_id (prod_abc)
@@ -66,11 +64,7 @@ module SpreeMeilisearch
       collection = filters.is_a?(Hash) ? (filters['_collection'] || filters[:_collection]) : nil
       default_sort = collection ? to_api_sort(collection.sort_order) : 'manual'
 
-      product_ids = scoped_product_ids(scope)
-      unless product_ids == []
-        ms_result, facet_distribution = execute_search(query: query, filters: filters, sort: nil, page: 1, limit: 0, return_facets: true,
-                                                       product_ids: product_ids)
-      end
+      ms_result, facet_distribution = execute_search(query: query, filters: filters, sort: nil, page: 1, limit: 0, return_facets: true)
 
       unless ms_result
         return Spree::SearchProvider::FiltersResult.new(
@@ -216,41 +210,9 @@ module SpreeMeilisearch
       [sort, filters]
     end
 
-    # The index holds every product the system conditions admit, and nothing
-    # in it says which buyer's catalogs a product belongs to. A caller whose
-    # scope hides some of those products — a buyer narrowed to curated
-    # catalogs, a filters request for one category — gets the query narrowed
-    # to the scope's own products, so totals, facet counts, price bounds and
-    # pages describe only what the caller may see.
-    #
-    # A scope built the way the Store API builds an unrestricted buyer's
-    # listing narrows nothing, and is recognised by its SQL without a query;
-    # nil means the index needs no narrowing. Every other scope sends its ids,
-    # even one that covers the whole listing today: the database cannot vouch
-    # for an index whose documents have not caught up with it yet.
-    def scoped_product_ids(scope)
-      scope = scope.except(:includes, :preload, :eager_load, :select, :order, :limit, :offset)
-      return if scope.to_sql == indexed_products.to_sql
-
-      scope.distinct.pluck(:id).map { |id| Spree::Product.prefixed_id_for(id) }
-    end
-
-    # What +system_filter_conditions+ describe, as the database sees it:
-    # the storefront's products before any buyer's catalogs narrow them.
-    def indexed_products
-      Spree::Product.for_store(store).
-        available(Time.current, currency, include_preorderable: true).
-        available_in_market(Spree::Current.market)
-    end
-
-    def product_ids_condition(product_ids)
-      "product_id IN [#{product_ids.map { |id| "'#{sanitize_prefixed_id(id)}'" }.join(', ')}]"
-    end
-
     # Execute a Meilisearch query. Returns [ms_result, facet_distribution].
     # facet_distribution is empty when return_facets is false. Returns nil on API error.
-    # product_ids, when given, keeps every count to those products.
-    def execute_search(query:, filters:, sort:, page:, limit:, return_facets: false, product_ids: nil)
+    def execute_search(query:, filters:, sort:, page:, limit:, return_facets: false)
       filters = filters.to_unsafe_h if filters.respond_to?(:to_unsafe_h)
       filters = (filters || {}).stringify_keys
 
@@ -262,7 +224,6 @@ module SpreeMeilisearch
       @inexact_option_value_ids = option_exact?(grouped_options) ? nil : Array(option_value_ids)
 
       base_conditions = build_filters(filters)
-      base_conditions << product_ids_condition(product_ids) if product_ids
       option_conditions = build_grouped_option_conditions(grouped_options)
       all_conditions = base_conditions + option_conditions
 
@@ -425,7 +386,7 @@ module SpreeMeilisearch
     # +build_facet_response+, so requesting them would be wasted work; of the
     # option fields only the one this request reads is asked for.
     def facet_attributes
-      BUILT_IN_FILTERABLE_ATTRIBUTES.grep_v(/option_value/) + [option_value_field]
+      BUILT_IN_FILTERABLE_ATTRIBUTES.grep_v(/option_value|catalog_ids/) + [option_value_field]
     end
 
     # Collapses the per-grouping membership docs to one row per product on
@@ -458,7 +419,18 @@ module SpreeMeilisearch
     # Combines system scoping (always applied) with user-facing filters.
     def build_filters(filters)
       conditions = system_filter_conditions
+      conditions.concat(page_conditions(filters))
       conditions.concat(user_filter_conditions(filters))
+      conditions
+    end
+
+    # The category or collection page the filters endpoint describes, which it
+    # hands over as records. Anything else under those keys came from a client.
+    def page_conditions(filters)
+      category, collection = filters.values_at('_category', '_collection')
+      conditions = []
+      conditions << "category_ids = '#{category.prefixed_id}'" if category.is_a?(Spree::Category)
+      conditions << "collection_ids = '#{collection.prefixed_id}'" if collection.is_a?(Spree::Collection)
       conditions
     end
 
@@ -470,6 +442,8 @@ module SpreeMeilisearch
       conditions << "store_ids = '#{store.id}'"
       conditions << "channel_ids = '#{Spree::Current.channel.id}'" if Spree::Current.channel
       conditions << market_availability_condition(Spree::Current.market) if Spree::Current.market
+      catalogs = narrowing_catalogs
+      conditions << catalog_condition(catalogs) if catalogs.any?
       conditions << "status = 'active'"
       conditions << "locale = '#{locale.to_s.gsub(/[^a-zA-Z_-]/, '')}'"
       conditions << "currency = '#{currency.to_s.gsub(/[^A-Z]/, '')}'"
@@ -494,6 +468,14 @@ module SpreeMeilisearch
       "(market_availability NOT EXISTS OR market_availability = 'all' OR " \
         "(market_availability = 'all_except' AND NOT market_ids = '#{market_id}') OR " \
         "(market_availability = 'only' AND market_ids = '#{market_id}'))"
+    end
+
+    # Mirrors Spree::Products::ForContext: a buyer narrowed to curated catalogs
+    # matches only the documents that list one of them. A document indexed
+    # before the attribute existed lists none, so such a buyer finds nothing
+    # until a reindex, rather than the whole store.
+    def catalog_condition(catalogs)
+      "catalog_ids IN [#{catalogs.map { |catalog| "'#{catalog.prefixed_id}'" }.join(', ')}]"
     end
 
     # User-facing filters — override to add custom filter pre/post processing.

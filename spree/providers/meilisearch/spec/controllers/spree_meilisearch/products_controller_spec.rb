@@ -167,13 +167,11 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
         })
       end
 
-      # The listing's scope is recognised as the unrestricted one, so the
-      # index answers on its own and no product ids are sent.
-      it 'leaves a buyer no catalog narrows to the index alone' do
+      it 'leaves the catalogs out for a buyer no catalog narrows' do
         get :index
 
         expect(mock_index).to have_received(:search).with(anything, satisfy { |params|
-          params[:filter].none? { |condition| condition.start_with?('product_id IN') }
+          params[:filter].none? { |condition| condition.start_with?('catalog_ids') }
         })
       end
 
@@ -189,7 +187,7 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
 
         expect(response).to have_http_status(:ok)
         expect(mock_index).to have_received(:search).
-          with(anything, hash_including(filter: include("product_id IN ['#{product.prefixed_id}']")))
+          with(anything, hash_including(filter: include("catalog_ids IN ['#{catalog.prefixed_id}']")))
         expect(json_response['meta']['count']).to eq(1)
       end
     end

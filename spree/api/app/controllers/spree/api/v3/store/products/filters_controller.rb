@@ -12,7 +12,7 @@ module Spree
                 result = search_provider.filters(
                   scope: filters_scope,
                   query: search_query,
-                  filters: (search_filters || {}).merge('_category' => category, '_collection' => collection)
+                  filters: provider_filters
                 )
 
                 serialize_resource(result)
@@ -41,7 +41,7 @@ module Spree
                 current_store.id,
                 # Both decide which products are listed, which a matching count and timestamp cannot tell apart.
                 current_channel&.id,
-                Spree::Current.market&.id,
+                current_market&.id,
                 current_currency,
                 current_locale,
                 (hide_prices? ? 'prices_hidden' : nil),
@@ -86,6 +86,15 @@ module Spree
               scope = category.present? ? scope.in_category(category) : scope.none if params[:category_id].present?
               scope = collection.present? ? scope.in_collection(collection) : scope.none if params[:collection_id].present?
               scope
+            end
+
+            # A provider that counts in its own index reads the page from here,
+            # not from the scope, so an unresolved one has to filter to nothing too.
+            def provider_filters
+              filters = (search_filters || {}).merge('_category' => category, '_collection' => collection)
+              filters['in_category'] = Spree::Category.prefixed_id_for(0) if params[:category_id].present? && category.nil?
+              filters['in_collection'] = Spree::Collection.prefixed_id_for(0) if params[:collection_id].present? && collection.nil?
+              filters
             end
 
             def category

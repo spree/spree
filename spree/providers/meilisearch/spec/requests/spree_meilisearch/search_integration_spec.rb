@@ -368,12 +368,13 @@ RSpec.describe 'Meilisearch Integration', type: :controller, if: ENV['MEILISEARC
     end
   end
 
-  # The index does not record catalog membership, so a buyer narrowed to a
-  # catalog must get every count from the products it holds — the same
-  # numbers the database provider gives for the same scope.
+  # Every document lists the catalogs its product is in, so a buyer narrowed
+  # to a catalog gets every count from the index alone — the same numbers the
+  # database provider gives for the same buyer.
   describe 'a buyer narrowed to a catalog' do
     let(:company) { create(:company, store: store) }
     let(:catalog) { create(:catalog, store: store) }
+    let(:buyer_provider) { SpreeMeilisearch::SearchProvider.new(store).tap { |provider| provider.customer = user } }
     let(:buyer_scope) do
       Spree::Products::ForContext.call(
         store: store, channel: store.default_channel, customer: user,
@@ -386,6 +387,9 @@ RSpec.describe 'Meilisearch Integration', type: :controller, if: ENV['MEILISEARC
       catalog.add_products([cheap_red_shirt.id, blue_shoes.id])
       create(:company_membership, company: company, customer: user)
       request.headers['Authorization'] = "Bearer #{jwt_token}"
+
+      provider.reindex(store.products)
+      wait_for_meilisearch_indexing!
     end
 
     it 'lists, counts and pages only the catalog products' do
@@ -405,7 +409,7 @@ RSpec.describe 'Meilisearch Integration', type: :controller, if: ENV['MEILISEARC
 
     it 'reports the totals and price range the database provider reports' do
       [{}, { 'in_category' => clothing_category.prefixed_id }, { 'price_gte' => '20' }].each do |filters|
-        meilisearch = provider.filters(scope: buyer_scope, filters: filters)
+        meilisearch = buyer_provider.filters(scope: buyer_scope, filters: filters)
         database = Spree::SearchProvider::Database.new(store).filters(scope: buyer_scope, filters: filters)
 
         expect(meilisearch.total_count).to eq(database.total_count), "total for #{filters}"
@@ -413,28 +417,41 @@ RSpec.describe 'Meilisearch Integration', type: :controller, if: ENV['MEILISEARC
       end
     end
 
+    it 'reports a category page as the database provider does' do
+      filters = { '_category' => clothing_category }
+      meilisearch = buyer_provider.filters(scope: buyer_scope.in_category(clothing_category), filters: filters)
+      database = Spree::SearchProvider::Database.new(store).filters(scope: buyer_scope.in_category(clothing_category), filters: filters)
+
+      expect(meilisearch.total_count).to eq(1)
+      expect(meilisearch.total_count).to eq(database.total_count)
+      expect(price_range(meilisearch)).to eq(price_range(database))
+    end
+
     it 'counts only catalog products in each category' do
-      facet = provider.filters(scope: buyer_scope).filters.find { |filter| filter[:type] == 'category' }
+      facet = buyer_provider.filters(scope: buyer_scope).filters.find { |filter| filter[:type] == 'category' }
       counts = facet[:options].to_h { |option| [option[:id], option[:count]] }
 
       expect(counts).to include(clothing_category.prefixed_id => 1, shoes_category.prefixed_id => 1)
     end
 
-    # The index can lag the database: a product archived without a reindex
-    # keeps its document. A catalog holding every product the storefront
-    # still shows must not count that document.
-    it 'leaves out a stale document when the catalog covers the whole storefront' do
-      catalog.add_products([expensive_blue_shirt.id])
-      blue_shoes.update_columns(status: 'archived')
+    it 'stops counting a product once its document has left the catalog' do
+      catalog.remove_products([blue_shoes.id])
+      provider.reindex(store.products.where(id: blue_shoes.id))
+      wait_for_meilisearch_indexing!
 
-      result = provider.filters(scope: buyer_scope)
-      categories = result.filters.find { |filter| filter[:type] == 'category' }
-      category_counts = categories ? categories[:options].to_h { |option| [option[:id], option[:count]] } : {}
+      get :index
 
-      expect(result.total_count).to eq(2)
-      expect(price_range(result)).to eq(['19.99'.to_d, '89.99'.to_d])
-      expect(category_counts).to include(clothing_category.prefixed_id => 2)
-      expect(category_counts).not_to have_key(shoes_category.prefixed_id)
+      expect(json_response['data'].pluck('name')).to eq(['Red Cotton Shirt'])
+      expect(json_response['meta']['count']).to eq(1)
+    end
+
+    # A catalog with no products only prices, so its buyer sees the whole range.
+    it 'counts the whole range for a buyer whose catalog only prices' do
+      catalog.remove_products([cheap_red_shirt.id, blue_shoes.id])
+
+      get :index
+
+      expect(json_response['meta']['count']).to eq(3)
     end
 
     def price_range(result)

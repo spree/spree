@@ -66,6 +66,87 @@ describe Spree::Catalog, type: :model do
     end
   end
 
+  # A search index lists the catalogs each product is in, and the bulk writes
+  # skip the callbacks that would refresh a product's document.
+  describe 'the search index' do
+    include ActiveJob::TestHelper
+
+    let(:catalog) { create(:catalog, store: store) }
+    let!(:product) { create(:product, store: store) }
+    let(:indexing_provider_class) do
+      Class.new(Spree::SearchProvider::Base) do
+        def self.indexing_required?
+          true
+        end
+
+        def self.name
+          'CatalogSpec::IndexingProvider'
+        end
+      end
+    end
+
+    def index_job_for(product)
+      have_enqueued_job(Spree::SearchProvider::IndexJob).with('Spree::Product', product.id.to_s, store.id.to_s)
+    end
+
+    context 'with a provider that indexes' do
+      before do
+        stub_const('CatalogSpec::IndexingProvider', indexing_provider_class)
+        allow(Spree).to receive(:search_provider).and_return('CatalogSpec::IndexingProvider')
+      end
+
+      it 'reindexes the products it adds, and only those' do
+        already_in = create(:product, store: store)
+        catalog.add_products([already_in.id])
+
+        expect { catalog.add_products([already_in.id, product.id]) }.
+          to index_job_for(product).and(have_enqueued_job(Spree::SearchProvider::IndexJob).once)
+      end
+
+      it 'reindexes the products it removes' do
+        catalog.add_products([product.id])
+
+        expect { catalog.remove_products([product.id]) }.to index_job_for(product)
+      end
+
+      it 'reindexes a product added or removed one row at a time' do
+        membership = nil
+
+        expect { membership = create(:catalog_product, catalog: catalog, product: product) }.to index_job_for(product)
+        expect { membership.destroy! }.to index_job_for(product)
+      end
+
+      it 'leaves the products alone when the whole catalog goes' do
+        catalog.add_products([product.id])
+
+        expect { catalog.destroy! }.not_to have_enqueued_job(Spree::SearchProvider::IndexJob)
+      end
+    end
+
+    it 'enqueues nothing for a provider that keeps no index' do
+      expect { catalog.add_products([product.id]) }.not_to have_enqueued_job(Spree::SearchProvider::IndexJob)
+    end
+  end
+
+  describe '.narrowing' do
+    let(:curated) { create(:catalog, store: store).tap { |catalog| catalog.add_products([create(:product, store: store).id]) } }
+
+    it 'keeps every catalog when each holds products' do
+      other = create(:catalog, store: store).tap { |catalog| catalog.add_products([create(:product, store: store).id]) }
+
+      expect(described_class.narrowing([curated, other])).to contain_exactly(curated, other)
+    end
+
+    # A catalog with no products only prices, so it hides nothing.
+    it 'narrows to nothing when one of them only prices' do
+      expect(described_class.narrowing([curated, create(:catalog, store: store)])).to eq([])
+    end
+
+    it 'narrows to nothing for a buyer with no catalogs' do
+      expect(described_class.narrowing([])).to eq([])
+    end
+  end
+
   describe '.for_company' do
     let(:root) { create(:company, store: store) }
     let(:division) { create(:company, store: store, kind: 'division', parent: root) }

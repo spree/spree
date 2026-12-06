@@ -10,31 +10,22 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
   let!(:product_1) { create(:product, name: 'Blue Shirt') }
   let!(:product_2) { create(:product, name: 'Red Pants') }
 
-  # What the Store API hands a provider: the storefront's products, narrowed
-  # to the catalogs that apply to the buyer.
-  def storefront_scope(customer: nil)
-    Spree::Products::ForContext.call(
-      store: store, channel: store.default_channel, customer: customer,
-      base: store.products.available(Time.current, store.default_market.currency, include_preorderable: true)
-    ).value
-  end
+  let(:company) { create(:company, store: store) }
+  let(:catalog) { create(:catalog, store: store) }
 
   # A company buyer whose catalog holds product_1 alone, unless told otherwise.
   def catalog_buyer(products = [product_1])
-    company = create(:company, store: store)
-    catalog = create(:catalog, store: store)
     create(:catalog_assignment, catalog: catalog, assignable: company)
     catalog.add_products(products.map(&:id))
     create(:user).tap { |buyer| create(:company_membership, company: company, customer: buyer) }
   end
 
-  def narrowed_to?(params, products)
-    condition = params[:filter].find { |filter| filter.start_with?('product_id IN') }
-    condition.present? && condition.scan(/'([^']+)'/).flatten.sort == products.map(&:prefixed_id).sort
+  def provider_for(customer, **options)
+    described_class.new(store, **options).tap { |provider| provider.customer = customer }
   end
 
-  def narrowed?(params)
-    params[:filter].any? { |condition| condition.start_with?('product_id IN') }
+  def catalog_conditions(params)
+    params[:filter].grep(/\Acatalog_ids/)
   end
 
   before do
@@ -145,36 +136,78 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
       end
     end
 
-    # Nothing in the index says which catalogs hold a product, so the count
-    # and pages come from the scope's own products.
+    # Totals and pages come from the index, so the buyer's catalogs have to be
+    # a condition on it: every document lists the catalogs its product is in.
     context 'for a buyer narrowed to a catalog' do
-      it 'keeps the query, its total and its pages to the products the catalog holds' do
-        expect(mock_index).to receive(:search).with('', satisfy { |params| narrowed_to?(params, [product_1]) }).
+      it 'asks only for the documents that list the catalog' do
+        buyer = catalog_buyer
+        expect(mock_index).to receive(:search).
+          with('', satisfy { |params| catalog_conditions(params) == ["catalog_ids IN ['#{catalog.prefixed_id}']"] }).
           and_return(ms_response.merge('hits' => [{ 'product_id' => product_1.prefixed_id }], 'totalHits' => 1))
 
-        result = provider.search_and_filter(scope: storefront_scope(customer: catalog_buyer), limit: 1)
+        result = provider_for(buyer).search_and_filter(scope: store.products, limit: 1)
 
         expect(result.products).to eq([product_1])
         expect(result.total_count).to eq(1)
         expect(result.pagy.pages).to eq(1)
       end
 
-      it 'answers nothing without asking the index when the catalog holds nothing visible' do
+      it 'sends the catalogs, never the products they hold' do
+        buyer = catalog_buyer([product_1, product_2])
+        expect(mock_index).to receive(:search).
+          with('', satisfy { |params| params[:filter].none? { |condition| condition.include?('prod_') } }).
+          and_return(ms_response)
+
+        provider_for(buyer).search_and_filter(scope: store.products)
+      end
+
+      it 'names every catalog when several narrow the buyer' do
         buyer = catalog_buyer
-        product_1.update!(status: 'draft')
+        other = create(:catalog, store: store)
+        create(:catalog_assignment, catalog: other, assignable: company)
+        other.add_products([product_2.id])
 
-        expect(mock_index).not_to receive(:search)
+        expect(mock_index).to receive(:search).with('', satisfy { |params|
+          catalog_conditions(params).first.scan(/'([^']+)'/).flatten.sort == [catalog.prefixed_id, other.prefixed_id].sort
+        }).and_return(ms_response)
 
-        result = provider.search_and_filter(scope: storefront_scope(customer: buyer))
-        expect(result.products).to be_empty
-        expect(result.total_count).to eq(0)
+        provider_for(buyer).search_and_filter(scope: store.products)
       end
     end
 
-    it 'leaves the query to the index for a buyer no catalog narrows' do
-      expect(mock_index).to receive(:search).with('', satisfy { |params| !narrowed?(params) }).and_return(ms_response)
+    it 'narrows a guest to the default catalog of the channel' do
+      catalog.add_products([product_1.id])
+      Spree::Current.channel.update!(default_catalog: catalog)
 
-      provider.search_and_filter(scope: storefront_scope)
+      expect(mock_index).to receive(:search).
+        with('', satisfy { |params| catalog_conditions(params) == ["catalog_ids IN ['#{catalog.prefixed_id}']"] }).
+        and_return(ms_response)
+
+      provider.search_and_filter(scope: store.products)
+    end
+
+    # A catalog with no products only prices: it hides nothing, so a buyer
+    # holding one sees the whole range.
+    it 'leaves the catalogs out for a buyer whose catalog only prices' do
+      buyer = catalog_buyer([])
+
+      expect(mock_index).to receive(:search).with('', satisfy { |params| catalog_conditions(params).empty? }).and_return(ms_response)
+
+      provider_for(buyer).search_and_filter(scope: store.products)
+    end
+
+    it 'leaves the catalogs out for a buyer no catalog narrows' do
+      expect(mock_index).to receive(:search).with('', satisfy { |params| catalog_conditions(params).empty? }).and_return(ms_response)
+
+      provider.search_and_filter(scope: store.products)
+    end
+
+    it 'leaves the catalogs out for the back office' do
+      buyer = catalog_buyer
+
+      expect(mock_index).to receive(:search).with('', satisfy { |params| catalog_conditions(params).empty? }).and_return(ms_response)
+
+      provider_for(buyer, audience: nil).search_and_filter(scope: store.products)
     end
 
     context 'with no results' do
@@ -514,12 +547,13 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
     # A catalog buyer must not learn how many products outside their catalog
     # match a filter, nor what those products cost.
     context 'for a buyer narrowed to a catalog' do
-      it 'counts, facets and prices only the products the catalog holds' do
-        expect(mock_index).to receive(:search).
-          with('', satisfy { |params| narrowed_to?(params, [product_1]) && params[:filter].include?('price >= 10') }).
-          and_return(ms_response)
+      it 'counts, facets and prices only the documents that list the catalog' do
+        buyer = catalog_buyer
+        expect(mock_index).to receive(:search).with('', satisfy { |params|
+          params[:filter].include?("catalog_ids IN ['#{catalog.prefixed_id}']") && params[:filter].include?('price >= 10')
+        }).and_return(ms_response)
 
-        provider.filters(scope: storefront_scope(customer: catalog_buyer), filters: { 'price_gte' => '10' })
+        provider_for(buyer).filters(scope: store.products, filters: { 'price_gte' => '10' })
       end
 
       it 'narrows every query of a disjunctive option facet' do
@@ -531,66 +565,52 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
           'results' => Array.new(3) { { 'hits' => [], 'totalHits' => 0, 'facetDistribution' => {} } }
         )
 
-        provider.filters(scope: storefront_scope(customer: catalog_buyer),
-                         filters: { 'with_option_value_ids' => [red.prefixed_id, small.prefixed_id] })
+        provider_for(catalog_buyer).filters(scope: store.products,
+                                            filters: { 'with_option_value_ids' => [red.prefixed_id, small.prefixed_id] })
 
         expect(mock_client).to have_received(:multi_search).with(satisfy { |queries|
-          queries.size == 3 && queries.all? { |query| narrowed_to?(query, [product_1]) }
+          queries.size == 3 && queries.all? { |query| query[:filter].include?("catalog_ids IN ['#{catalog.prefixed_id}']") }
         })
       end
 
-      it 'reports nothing without asking the index when the catalog holds nothing visible' do
-        buyer = catalog_buyer
-        product_1.update!(status: 'draft')
+      it 'does not ask for a facet of the catalogs' do
+        expect(mock_index).to receive(:search).with('', satisfy { |params| params[:facets].exclude?('catalog_ids') }).and_return(ms_response)
 
-        expect(mock_index).not_to receive(:search)
-
-        result = provider.filters(scope: storefront_scope(customer: buyer))
-        expect(result.total_count).to eq(0)
-        expect(result.filters).to be_empty
-      end
-
-      # The index can still hold a document for a product the database has
-      # since hidden, so nothing visible means nothing counted.
-      it 'reports nothing when the storefront shows nothing at all' do
-        buyer = catalog_buyer
-        Spree::Product.where(id: [product_1.id, product_2.id]).update_all(status: 'draft')
-
-        expect(mock_index).not_to receive(:search)
-
-        expect(provider.filters(scope: storefront_scope(customer: buyer)).total_count).to eq(0)
-      end
-
-      it 'still narrows when the catalog holds every product the storefront shows' do
-        buyer = catalog_buyer([product_1, product_2])
-
-        expect(mock_index).to receive(:search).
-          with('', satisfy { |params| narrowed_to?(params, [product_1, product_2]) }).
-          and_return(ms_response)
-
-        provider.filters(scope: storefront_scope(customer: buyer))
+        provider_for(catalog_buyer).filters(scope: store.products)
       end
     end
 
-    it 'narrows to a category the scope keeps to, as the filters endpoint does for a category page' do
-      category = create(:category)
-      product_2.categories << category
-
-      expect(mock_index).to receive(:search).with('', satisfy { |params| narrowed_to?(params, [product_2]) }).and_return(ms_response)
-
-      provider.filters(scope: storefront_scope.in_category(category))
-    end
-
-    it 'leaves the query to the index for a buyer no catalog narrows' do
-      expect(mock_index).to receive(:search).with('', satisfy { |params| !narrowed?(params) }).and_return(ms_response)
-
-      provider.filters(scope: storefront_scope)
-    end
-
-    it 'narrows to any scope other than the unrestricted listing' do
-      expect(mock_index).to receive(:search).with('', satisfy { |params| narrowed_to?(params, [product_1, product_2]) }).and_return(ms_response)
+    it 'leaves the catalogs out for a buyer no catalog narrows' do
+      expect(mock_index).to receive(:search).with('', satisfy { |params| catalog_conditions(params).empty? }).and_return(ms_response)
 
       provider.filters(scope: store.products)
+    end
+
+    # The filters endpoint names its page with a record, and the index has to
+    # count that page rather than the whole store.
+    it 'counts a category page' do
+      category = create(:category)
+
+      expect(mock_index).to receive(:search).
+        with('', satisfy { |params| params[:filter].include?("category_ids = '#{category.prefixed_id}'") }).and_return(ms_response)
+
+      provider.filters(scope: store.products, filters: { '_category' => category })
+    end
+
+    it 'counts a collection page' do
+      collection = create(:collection, store: store)
+
+      expect(mock_index).to receive(:search).
+        with('', satisfy { |params| params[:filter].include?("collection_ids = '#{collection.prefixed_id}'") }).and_return(ms_response)
+
+      provider.filters(scope: store.products, filters: { '_collection' => collection })
+    end
+
+    it 'ignores a page that is not a record' do
+      expect(mock_index).to receive(:search).
+        with('', satisfy { |params| params[:filter].none? { |condition| condition.include?('category_ids') } }).and_return(ms_response)
+
+      provider.filters(scope: store.products, filters: { '_category' => 'ctg_anything' })
     end
 
     context 'with option type facets' do

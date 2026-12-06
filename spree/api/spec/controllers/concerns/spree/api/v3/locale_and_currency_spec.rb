@@ -119,6 +119,19 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
         )
       end
 
+      it 'serves the market of the requested country' do
+        request.headers['x-spree-country'] = 'DE'
+        get :index
+
+        expect(controller.send(:current_market)).to eq(eu_market)
+      end
+
+      it "serves the store's default market when no country is requested" do
+        get :index
+
+        expect(controller.send(:current_market)).to eq(store.default_market)
+      end
+
       it 'uses market default locale when no explicit locale is provided' do
         request.headers['x-spree-country'] = 'DE'
         get :index

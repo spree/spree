@@ -144,7 +144,7 @@ GET /api/v3/store/products?q[search]=shirt&q[price_gte]=20&sort=price
 ```
 
 1. Controller builds the AR scope of products this buyer may see: the store's available products, narrowed to the buyer's [catalogs](/developer/core-concepts/catalogs)
-2. Meilisearch provider adds base filters: `locale='en' AND currency='USD' AND status='active' AND store_ids='{id}' AND not_discontinued`
+2. Meilisearch provider adds base filters: `locale='en' AND currency='USD' AND status='active' AND store_ids='{id}' AND not_discontinued`, plus the buyer's catalogs when they narrow what the buyer sees
 3. Provider sends **one Meilisearch API call**: search + user filters + facets + sort + pagination
 4. Provider intersects Meilisearch product IDs with AR scope (safety net)
 5. Returns products + facets with adjusted counts + pagination
@@ -153,9 +153,15 @@ The base filters ensure Meilisearch only returns products visible in the current
 
 ### Catalogs
 
-Catalog membership is not stored in the index, so adding products to a catalog or removing them needs no reindex. When a buyer's catalogs curate what they see — a B2B company's catalog, a customer group's, or the channel's default catalog — the provider limits each Meilisearch query to the products in that assortment. Totals, facet counts, price ranges and pagination then describe only what the buyer may see. The same applies to the filters endpoint for a single category or collection page.
+Every document lists the [catalogs](/developer/core-concepts/catalogs) its product is in, as `catalog_ids`. When a buyer's catalogs curate what they see — a B2B company's catalog, a customer group's, or the channel's default catalog — the provider adds one filter naming those catalogs to each Meilisearch query. Totals, facet counts, price ranges and pagination then describe only what the buyer may see, whatever the size of the assortment. Buyers whose catalogs hide nothing, and stores without catalogs, get no extra filter.
 
-Each such query carries the assortment's product IDs, which suits assortments of up to tens of thousands of products. Buyers whose catalogs hide nothing, and stores without catalogs, send no IDs and keep the single plain query.
+Adding products to a catalog or removing them reindexes those products in the background, so counts follow once the index jobs have run. Activating or deactivating a catalog, and assigning it to a company or customer group, need no reindex.
+
+<Warning>
+Documents indexed before Spree 6.1 list no catalogs. Until you [reindex](#reindex-all-products), a buyer narrowed to curated catalogs finds no products on a store that uses Meilisearch.
+</Warning>
+
+The filters endpoint for a single category or collection page filters on that page's `category_ids` or `collection_ids` in the same way.
 
 ### Index Name
 
@@ -212,6 +218,7 @@ The Meilisearch provider automatically configures these filterable attributes:
 - `status` — product status (always filtered to `active` for Store API)
 - `in_stock` — whether any variant is in stock or backorderable
 - `store_ids` — which stores the product belongs to
+- `catalog_ids` — prefixed IDs of the catalogs the product is in (filtered per request for a buyer narrowed to catalogs)
 - `locale` — document locale (filtered per request)
 - `currency` — document currency (filtered per request)
 - `discontinue_on` — Unix timestamp for discontinuation filtering
