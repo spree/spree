@@ -281,16 +281,18 @@ These commands run inside the project's containers against the running stack. Th
 
 ### `spree generate`
 
-Run a generator inside the container. Bare generator names are auto-prefixed with `spree:` — `model` runs `spree:model`, `api_resource` runs `spree:api_resource` — so you get the Spree conventions (`Spree::` namespace, `spree_`-prefixed table, prefixed IDs, `null: false`, no FK constraints) by default. Rails built-ins (`migration`, `scaffold`, `mailer`, `job`, …) and any name containing `:` are forwarded as-is.
+Run a generator inside the container. Bare generator names are auto-prefixed with `spree:` — `model` runs `spree:model`, `api_resource` runs `spree:api_resource` — so you get the Spree conventions (`Spree::` namespace, `spree_`-prefixed table, prefixed IDs, `null: false`, no FK constraints) by default. `migration` runs `spree:migration` on Spree 6.1 and later. Other Rails built-ins (`scaffold`, `mailer`, `job`, …) and any name containing `:` are forwarded as-is.
 
 ```bash
 spree generate model SizeGuide name:string slug:string:uniq                         # runs spree:model
 spree generate api_resource SizeGuide name:string slug:string:uniq                  # runs spree:api_resource — model + v3 Store/Admin API
 spree generate subscriber OmsOrderSync order.placed                                 # runs spree:subscriber — event subscriber + registration
-spree generate migration AddPositionToSpreeSizeGuides position:integer              # Rails built-in, forwarded as-is
+spree generate migration AddSizeGuideToSpreeProducts size_guide:belongs_to          # runs spree:migration — Rails' migration with Spree references
 ```
 
 A model's prefixed IDs start with the lowercase letters of its name, without underscores or digits (`SizeGuide` → `sizeguide_…`). Pass `--id-prefix=sg` for a shorter one; a prefix is lowercase letters only. Boolean columns default to `false`; set another default in braces, as `active:boolean{true}`.
+
+`spree:migration` writes a reference with an index and no database foreign key, as the other Spree generators do, so it never points at a table without the `spree_` prefix. A reference added to an existing table allows null, because the rows already there have no value for it; write `size_guide:belongs_to!` to require one.
 
 `spree:api_resource` scaffolds the full v3 surface: model, migration, Store + Admin controllers and serializers, factory, controller specs, routes, and the `read_<resources>` / `write_<resources>` permissions that let staff roles and secret API keys reach the Admin API.
 

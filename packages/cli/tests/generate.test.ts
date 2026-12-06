@@ -3,7 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { Command } from 'commander'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { appPathPrefix, registerGenerateCommand } from '../src/commands/generate'
+import { appPathPrefix, generatorFor, registerGenerateCommand } from '../src/commands/generate'
 import {
   type DockerComposeStreamOptions,
   dockerComposeExecOrRun,
@@ -414,5 +414,49 @@ describe('appPathPrefix', () => {
   it('climbs out of a folder inside the app', () => {
     fs.mkdirSync(path.join(root, 'server', 'app'), { recursive: true })
     expect(appPathPrefix(root, path.join(root, 'server', 'app'))).toBe('../')
+  })
+})
+
+describe('generatorFor', () => {
+  let root: string
+
+  beforeEach(() => {
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'spree-generator-for-'))
+  })
+
+  afterEach(() => {
+    fs.rmSync(root, { recursive: true, force: true })
+  })
+
+  const lock = (dir: string, version: string) => {
+    fs.mkdirSync(dir, { recursive: true })
+    fs.writeFileSync(path.join(dir, 'Gemfile.lock'), `GEM\n  specs:\n    spree_core (${version})\n`)
+  }
+
+  it('prefixes Spree generators and forwards Rails built-ins and namespaced names', () => {
+    expect(generatorFor('model', root)).toBe('spree:model')
+    expect(generatorFor('controller', root)).toBe('controller')
+    expect(generatorFor('spree_stripe:install', root)).toBe('spree_stripe:install')
+  })
+
+  it.each([
+    ['6.1.0.dev', 'spree:migration'],
+    ['6.1.0', 'spree:migration'],
+    ['6.2.3', 'spree:migration'],
+    ['6.0.9', 'migration'],
+  ])('runs the migration generator Spree %s ships', (version, generator) => {
+    lock(path.join(root, 'server'), version)
+
+    expect(generatorFor('migration', root)).toBe(generator)
+  })
+
+  it('reads the lockfile of a bare spree-starter clone', () => {
+    lock(root, '6.1.0')
+
+    expect(generatorFor('migration', root)).toBe('spree:migration')
+  })
+
+  it("falls back to Rails's migration generator when the Spree version cannot be read", () => {
+    expect(generatorFor('migration', root)).toBe('migration')
   })
 })

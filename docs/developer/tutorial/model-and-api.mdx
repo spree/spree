@@ -165,13 +165,17 @@ A size guide on its own is a list. Adding a `size_guide_id` to products is what 
 spree generate migration AddSizeGuideToSpreeProducts size_guide:belongs_to
 ```
 
-The generated migration points its foreign key at a table called `size_guides`, which does not exist: Spree's tables carry the `spree_` prefix. Change the line to match the convention the Spree generators follow, with an index and no database foreign key:
+The migration adds a `size_guide_id` column with an index. It allows null, so existing products need no size guide, and like the other Spree generators it adds no database foreign key:
 
 ```ruby server/db/migrate/XXXXXXXXXXXXXX_add_size_guide_to_spree_products.rb
 add_reference :spree_products, :size_guide, foreign_key: false
 ```
 
-Then apply it:
+<Note>
+  On Spree 6.0, the command runs Rails' own migration generator, which writes `null: false, foreign_key: true`. That foreign key points at a table called `size_guides`, which does not exist, and the migration fails. Change the line to the one above before you apply it.
+</Note>
+
+Apply it:
 
 ```bash
 spree migrate

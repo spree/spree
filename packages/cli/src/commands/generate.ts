@@ -6,13 +6,14 @@ import { runGeneratorCommand } from '../backend.js'
 import { detectProject, findApiDir } from '../context.js'
 import { dockerComposeExecOrRun, dockerComposeStream } from '../docker.js'
 import { ejectFirst } from '../lib/eject-first.js'
+import { lockedSpreeVersion } from '../lib/extensions.js'
 import { formatGeneratorSummary, GeneratorOutput, shellQuote } from '../lib/generator-output.js'
+import { isOlderVersion, npmVersionOf } from '../lib/release-line.js'
 
-// Forwarded as-is so `spree generate migration AddX` hits Rails's own
-// generator instead of the non-existent `spree:migration`. `model` is
-// intentionally absent — Spree provides `spree:model`.
+// Forwarded as-is so `spree generate controller` hits Rails's own generator.
+// `model` and `migration` are absent — Spree provides `spree:model` and
+// `spree:migration` (see `generatorFor` for the latter).
 const RAILS_BUILTIN_GENERATORS = new Set([
-  'migration',
   'controller',
   'scaffold',
   'scaffold_controller',
@@ -46,8 +47,7 @@ export function registerGenerateCommand(program: Command): void {
     .passThroughOptions(true)
     .action(async (name: string, args: string[], flags: { yes?: boolean; verbose?: boolean }) => {
       const ctx = detectProject()
-      const generator =
-        name.includes(':') || RAILS_BUILTIN_GENERATORS.has(name) ? name : `spree:${name}`
+      const generator = generatorFor(name, ctx.projectDir)
 
       // A generator's help writes nothing, so it needs no eject. Options after
       // the generator name belong to the generator, so `--yes` only counts
@@ -68,6 +68,29 @@ export function registerGenerateCommand(program: Command): void {
         await generateWithSummary(generator, command, ctx.projectDir)
       }
     })
+}
+
+// The first Spree release with `spree:migration`.
+const SPREE_MIGRATION_SINCE = '6.1.0-dev'
+
+/**
+ * The generator `spree generate <name>` runs. A project on a Spree release
+ * without `spree:migration`, or whose version cannot be read, gets Rails's
+ * own `migration`.
+ */
+export function generatorFor(name: string, projectDir: string): string {
+  if (name.includes(':') || RAILS_BUILTIN_GENERATORS.has(name)) return name
+  if (name !== 'migration') return `spree:${name}`
+
+  const apiPath = path.join(projectDir, findApiDir(projectDir))
+  const lockfile = path.join(fs.existsSync(apiPath) ? apiPath : projectDir, 'Gemfile.lock')
+  const gemVersion = fs.existsSync(lockfile)
+    ? lockedSpreeVersion(fs.readFileSync(lockfile, 'utf-8'))
+    : undefined
+  const version = gemVersion && npmVersionOf(gemVersion)
+  return version && !isOlderVersion(version, SPREE_MIGRATION_SINCE)
+    ? 'spree:migration'
+    : 'migration'
 }
 
 /**
