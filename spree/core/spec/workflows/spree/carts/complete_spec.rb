@@ -456,6 +456,23 @@ module Spree
           expect(result.value.line_items.find_by(variant_id: line_item.variant_id).price).to eq(list_price - 1)
         end
 
+        # A change landing after the quote's lines were read, but before
+        # anything else looked at the table, is still for different lines.
+        it 'refuses a quote for lines changed after they were read' do
+          membership.destroy!
+          cart = ready_cart.reload
+          changed = false
+          allow(cart).to receive(:resolved_company).and_wrap_original do |resolve|
+            line_item.update_columns(quantity: line_item.quantity + 1) unless changed
+            changed = true
+            resolve.call
+          end
+
+          result = described_class.call(cart: cart)
+
+          expect(result.error.value[:code]).to eq('cart_changed')
+        end
+
         # The quote is taken outside the lock, so it may be for lines another
         # request has since changed.
         it 'refuses a quote for lines changed while it was asked' do

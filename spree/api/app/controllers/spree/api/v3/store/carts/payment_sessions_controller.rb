@@ -37,6 +37,7 @@ module Spree
                 # Rules apply here too, so a method they exclude cannot be
                 # reached by naming its id.
                 return render_payment_method_unavailable unless payment_method.eligible_for_order?(@cart)
+                return render_company_unavailable if @cart.company_standing_lost?
 
                 @payment_session = payment_method.create_payment_session(
                   order: @cart,
@@ -64,6 +65,7 @@ module Spree
                 # The cart may have changed since the session was created, and
                 # a new amount must still be one the rules allow.
                 return render_payment_method_unavailable unless @payment_session.payment_method.eligible_for_order?(@cart)
+                return render_company_unavailable if @cart.company_standing_lost?
 
                 @payment_session.payment_method.update_payment_session(
                   payment_session: @payment_session,
@@ -127,6 +129,16 @@ module Spree
 
             def serialize_resource(resource)
               serializer_class.new(resource, params: serializer_params).to_h
+            end
+
+            # Checkout refuses a cart naming a company its buyer has left, and
+            # money taken for one would be stranded on it.
+            def render_company_unavailable
+              render_error(
+                code: 'company_unavailable',
+                message: I18n.t('spree.checkout_requirements.company_unavailable'),
+                status: :unprocessable_content
+              )
             end
 
             def render_payment_method_unavailable

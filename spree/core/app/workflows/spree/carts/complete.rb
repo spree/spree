@@ -183,11 +183,14 @@ module Spree
         return if cart.is_a?(Spree::Order) && cart.completed?
         return if cart.payment_session_settled? || cart.company_standing_lost?
 
-        line_items = lines_to_confirm
+        lines = cart.line_items.to_a
+        line_items = lines_to_confirm(lines)
         return if line_items.empty?
 
         @confirmed_company_id = cart.resolved_company&.id
-        @confirmed_lines = line_inputs
+        # Taken from the lines the quote reads, so a change made after they
+        # were loaded shows as a difference inside the lock.
+        @confirmed_lines = lines.map { |line_item| [line_item.id, line_item.variant_id, line_item.quantity] }.sort
         result = Spree::Carts::PriceItems.new.call(cart: cart, line_items: line_items)
         failure(cart, code: 'provider_unavailable', message: result.error.to_s) if result.failure?
 
@@ -199,8 +202,7 @@ module Spree
       # while the buyer qualifies for it, and a line keeps the figure it was
       # added at — so a buyer removed from a company would otherwise check out
       # at the company's catalog prices.
-      def lines_to_confirm
-        line_items = cart.line_items.to_a
+      def lines_to_confirm(line_items)
         return line_items unless cart.store.internal_pricing?
 
         line_items.select { |line_item| line_item.price_list_id.present? }

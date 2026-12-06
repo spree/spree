@@ -50,7 +50,7 @@ function bootstrapCart(stamp: number, named: boolean) {
       membership.destroy!
       create(:company_membership, company: create(:company, store: store), customer: customer) if ${named}
       key = create(:api_key, :publishable, store: store)
-      puts({store: store.prefixed_id, cart: cart.prefixed_id, key: key.plaintext_token,
+      puts({store: store.prefixed_id, cart: cart.prefixed_id, key: key.plaintext_token, method: method.prefixed_id,
             jwt: Spree::Api::V3::TestingSupport.generate_jwt(customer)}.to_json)
     `,
       railsEnv,
@@ -92,6 +92,17 @@ test('an order placed after the buyer left the company is charged the list price
 test('a cart naming a company the buyer has left is refused at checkout', async ({ request }) => {
   test.setTimeout(120_000)
   const fixture = bootstrapCart(Date.now(), true)
+  const rails = `http://localhost:${process.env.E2E_RAILS_PORT || '3010'}`
+  const session = await request.post(
+    `${rails}/api/v3/store/carts/${fixture.cart}/payment_sessions`,
+    {
+      headers: { 'X-Spree-API-Key': fixture.key, Authorization: `Bearer ${fixture.jwt}` },
+      data: { payment_method_id: fixture.method },
+    },
+  )
+  expect(session.status()).toBe(422)
+  expect(await session.text()).toContain('company_unavailable')
+
   const completed = await completeCart(request, fixture)
 
   expect(completed.status()).toBe(422)

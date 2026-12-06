@@ -57,6 +57,21 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
       expect(json_response['error']['code']).to eq('payment_method_unavailable')
     end
 
+    # Checkout would refuse the cart, and the money would be stranded on it.
+    it 'refuses a cart naming a company its buyer has left' do
+      company = create(:company, store: store)
+      membership = create(:company_membership, company: company, customer: user)
+      order.update!(company: company)
+      membership.destroy!
+
+      expect do
+        post :create, params: { cart_id: order.prefixed_id, payment_method_id: payment_method.prefixed_id }
+      end.not_to change(Spree::PaymentSession, :count)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['code']).to eq('company_unavailable')
+    end
+
     it 'passes external_data to the gateway' do
       post :create, params: {
         cart_id: order.prefixed_id,
@@ -220,6 +235,19 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(json_response['error']['code']).to eq('payment_method_unavailable')
+      expect(payment_session.reload.amount).to eq(order.total)
+    end
+
+    it 'refuses the update once the buyer has left the company the cart names' do
+      company = create(:company, store: store)
+      membership = create(:company_membership, company: company, customer: user)
+      order.update!(company: company)
+      membership.destroy!
+
+      patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: 50.00 }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['code']).to eq('company_unavailable')
       expect(payment_session.reload.amount).to eq(order.total)
     end
 
