@@ -403,6 +403,37 @@ RSpec.describe Spree::Payments::HandleWebhook do
       end
     end
 
+    # The session was opened while the buyer still acted for the company the
+    # cart names; staff removed them before the gateway's money arrived.
+    # Placing the order would keep the company's terms, so the settlement is
+    # kept on the fenced cart and the failure reaches staff.
+    context 'when the buyer leaves the company the cart names before the payment settles' do
+      let(:customer) { create(:customer) }
+      let(:company) { create(:company, store: store) }
+      let!(:membership) { create(:company_membership, company: company, customer: customer) }
+      let(:cart) { create(:cart_ready_for_delivery, store: store, customer: customer) }
+      let(:cart_session) do
+        create(:bogus_payment_session, cart: cart, payment_method: payment_method, amount: cart.total)
+      end
+
+      before do
+        cart.update!(company: company)
+        cart_session
+        membership.destroy!
+      end
+
+      it 'keeps the payment on the cart and fails with the company requirement' do
+        result = subject.call(payment_method: payment_method, action: :captured, payment_session: cart_session)
+
+        expect(result).to be_failure
+        expect(result.error.code).to eq('validation_failed')
+        expect(result.error.value[:errors].pluck(:code)).to include('company_unavailable')
+        expect(cart.reload.completed_at).to be_nil
+        expect(cart.payments.completed.count).to eq(1)
+        expect(cart).to be_payment_session_settled
+      end
+    end
+
     context 'when the session was completed without a payment' do
       before do
         payment_session.update_column(:status, 'completed')
