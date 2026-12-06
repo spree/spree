@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
-import { escapeRegex, login } from './helpers'
+import { addTeammate, adminRequest, escapeRegex, login, TEAMMATE_PASSWORD } from './helpers'
 
 const ROLES_PATH = (storeId: string) => `/${storeId}/settings/roles`
 
@@ -162,6 +162,70 @@ test.describe('roles', () => {
       timeout: 15_000,
     })
     await expect(sheet(page).locator('#role-name')).toHaveValue(new RegExp(name, 'i'))
+  })
+
+  // Emptying a role takes its keys away from everyone who holds it, so a
+  // teammate who manages staff may only remove the keys they hold themselves.
+  // Clear moves those and leaves the rest of the role as it was.
+  test('clear keeps the keys a teammate cannot grant', async ({ page, browser }) => {
+    const session = await login(page)
+    const stamp = Date.now()
+    const financeName = `e2e-finance-${stamp}`
+    const email = `e2e-staff-manager-${stamp}@example.com`
+
+    await adminRequest(page, session, 'post', '/roles', {
+      name: financeName,
+      permissions: ['write_payments', 'write_refunds', 'read_orders'],
+    })
+    const staffManager = await adminRequest<{ id: string }>(page, session, 'post', '/roles', {
+      name: `e2e-staff-manager-${stamp}`,
+      permissions: ['write_staff', 'read_orders'],
+    })
+    await addTeammate(page, session, email, staffManager.id)
+
+    const context = await browser.newContext({ baseURL: new URL(page.url()).origin })
+    try {
+      const teammate = await context.newPage()
+      await login(teammate, { email, password: TEAMMATE_PASSWORD })
+      await gotoRoles(teammate, session.store_id)
+
+      const financeRow = new RegExp(escapeRegex(financeName), 'i')
+      await teammate.getByRole('cell', { name: financeRow }).click()
+      await expect(sheet(teammate).locator('#role-name')).toHaveValue(financeName, {
+        timeout: 15_000,
+      })
+
+      await sheet(teammate)
+        .getByRole('button', { name: /^clear$/i })
+        .click()
+      await expect(
+        sheet(teammate).getByRole('checkbox', { name: /^view orders$/i }),
+      ).not.toBeChecked()
+      await expect(
+        sheet(teammate).getByRole('checkbox', { name: /^manage payments$/i }),
+      ).toBeChecked()
+      await expect(
+        sheet(teammate).getByRole('checkbox', { name: /^manage refunds$/i }),
+      ).toBeChecked()
+
+      await sheet(teammate)
+        .getByRole('button', { name: /^save$/i })
+        .click()
+      await expect(teammate.getByText(/role updated/i)).toBeVisible({ timeout: 15_000 })
+
+      await teammate.getByRole('cell', { name: financeRow }).click()
+      await expect(sheet(teammate).locator('#role-name')).toHaveValue(financeName, {
+        timeout: 15_000,
+      })
+      await expect(
+        sheet(teammate).getByRole('checkbox', { name: /^manage payments$/i }),
+      ).toBeChecked()
+      await expect(
+        sheet(teammate).getByRole('checkbox', { name: /^view orders$/i }),
+      ).not.toBeChecked()
+    } finally {
+      await context.close()
+    }
   })
 
   test('blocks deleting a role while staff hold it, allows after unassign', async ({ page }) => {

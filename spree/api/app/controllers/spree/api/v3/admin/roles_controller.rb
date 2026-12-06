@@ -19,10 +19,11 @@ module Spree
               example: 'order_manager',
               description: 'Unique role name, the machine identifier shown capitalized in the dashboard.'
             body.attribute :description, :string, nullable: true, example: 'Handles daily orders'
-            # A caller may only grant permissions they hold themselves.
+            # A caller may only grant or remove permissions they hold themselves.
             body.attribute :permissions, :array, of: :string,
-              example: %w[write_orders read_customers],
-              description: 'Permission keys (`read_orders`, `write_products`, ...) from the permissions endpoint. You can only grant keys you hold yourself.'
+                                                 example: %w[write_orders read_customers],
+                                                 description: 'Permission keys (`read_orders`, `write_products`, ...) from the permissions ' \
+                                                              'endpoint. You can only grant or remove keys you hold yourself.'
           end
 
           # POST /api/v3/admin/roles
@@ -35,8 +36,11 @@ module Spree
           end
 
           # PATCH /api/v3/admin/roles/:id
+          # The keys the edit adds are bounded like a grant and the keys it
+          # drops like a removal — otherwise a caller who could not take a
+          # role away from its holders could empty it under them instead.
           def update
-            return if params.key?(:permissions) && reject_unauthorized_permission_grant!(requested_permissions)
+            return if params.key?(:permissions) && reject_unauthorized_permission_change!(@resource, requested_permissions)
 
             super
           end

@@ -6,8 +6,8 @@ module Spree
         # authority: role grants (admin_users#update, invitations#create),
         # role permission edits (roles#create/#update), and API-key minting.
         #
-        # The common rule: a caller may only grant authority they effectively
-        # hold, compared as expanded catalog keys. A JWT staffer's grant is the
+        # The common rule: a caller may only grant — or take away — authority
+        # they effectively hold, compared as expanded catalog keys. A JWT staffer's grant is the
         # union of their store-scoped roles' keys; a secret key's grant is its
         # scopes. Admin-role holders are unbounded; the literal `admin` role is
         # additionally grantable only by admins.
@@ -65,7 +65,7 @@ module Spree
           end
 
           # Rejects granting permission keys beyond the caller's own — used by
-          # roles#create/#update on the requested `permissions` array.
+          # roles#create on the requested `permissions` array.
           #
           # @param keys [Array<String>]
           # @return [Boolean] true if the request was rejected
@@ -75,6 +75,33 @@ module Spree
 
             deny_role_grant!(
               "You cannot grant permissions beyond your own: #{excess.join(', ')}",
+              details: { excess_permissions: excess }
+            )
+          end
+
+          # Rejects changing a role's keys beyond the caller's own — used by
+          # roles#update. Only the keys that change are bounded, in both
+          # directions: adding one is a grant, and taking one away strips it
+          # from everyone who holds the role, which is bounded like removing
+          # the role from each of them (see {#reject_unauthorized_role_removal!}).
+          # Keys the role already carries and keeps are not the caller's to
+          # answer for.
+          #
+          # @param role [Spree::Role]
+          # @param keys [Array<String>] the permissions the role is being set to
+          # @return [Boolean] true if the request was rejected
+          def reject_unauthorized_permission_change!(role, keys)
+            return false if caller_holds_admin_role?
+
+            # Compared expanded, so narrowing `write_x` to `read_x` counts as
+            # taking `write_x` away.
+            current = Spree.permissions.expand_keys(role.permissions)
+            requested = Spree.permissions.expand_keys(keys)
+            excess = ((requested - current) | (current - requested)) - caller_permission_keys
+            return false if excess.empty?
+
+            deny_role_grant!(
+              "You cannot grant or remove permissions beyond your own: #{excess.join(', ')}",
               details: { excess_permissions: excess }
             )
           end
