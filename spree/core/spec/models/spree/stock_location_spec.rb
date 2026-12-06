@@ -157,6 +157,25 @@ module Spree
       end
     end
 
+    describe 'its country, which invoices read as where the goods shipped from' do
+      let(:location) { create(:stock_location, country_code: 'DE', state_code: nil) }
+      let(:fulfillment) { create(:fulfillment, stock_location: location) }
+
+      it 'changes freely until goods have shipped from the location' do
+        fulfillment
+
+        expect(location.update(country_code: 'PL')).to be(true)
+      end
+
+      it 'stays once goods have shipped, while the rest of the location is still edited' do
+        fulfillment.update_columns(fulfilled_at: Time.current)
+
+        expect(location.update(country_code: 'PL')).to be(false)
+        expect(location.errors.full_messages.join).to include('cannot change once goods have shipped from this location')
+        expect(location.reload.update(name: 'Berlin warehouse', country_code: 'de')).to be(true)
+      end
+    end
+
     it 'finds a count_on_hand for a variant' do
       expect(subject.count_on_hand(variant)).to eq 10
     end

@@ -668,6 +668,7 @@ en:
       invalid_system_key: can only contain lowercase letters, digits and underscores
       invalid_uri: must be a valid URL
       locked_after_first_number: cannot change once numbering has started
+      locked_once_shipped: cannot change once goods have shipped from this location. Add a new location for the new country instead.
       not_a_number: is not a number
       not_found: not found
       not_locked: was not locked
