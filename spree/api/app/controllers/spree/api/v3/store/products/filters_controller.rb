@@ -39,6 +39,9 @@ module Spree
               parts = [
                 'spree/api/v3/store/filters',
                 current_store.id,
+                # Both decide which products are listed, which a matching count and timestamp cannot tell apart.
+                current_channel&.id,
+                Spree::Current.market&.id,
                 current_currency,
                 current_locale,
                 (hide_prices? ? 'prices_hidden' : nil),
