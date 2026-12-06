@@ -616,6 +616,8 @@ Spree::PaymentResponse.new(true, 'Capture requested', {}, requested: true, autho
 - A capture writes a capture event in status `requested`, with the provider's
   reference for the capture (`reference:`) as its `transaction_id`, and leaves
   the payment `requested`.
+- A `purchase` answered this way is recorded the same way: the provider
+  accepted the capture and has not confirmed it yet.
 - A void, or the cancel of an uncaptured payment, leaves the payment
   `requested`. `Payment#requested_action` answers `capture` or `void`.
 - A refund stays `requested`, with the provider's refund reference as its

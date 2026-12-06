@@ -48,6 +48,17 @@ RSpec.describe Spree::Payments::Process do
       expect(payment.capture_events.sole).to have_attributes(status: 'completed', transaction_id: 'PSP123')
     end
 
+    it 'leaves a purchase the provider answers by webhook waiting, as a capture request does' do
+      requested = Spree::PaymentResponse.new(true, nil, {}, authorization: '123', requested: true, reference: 'CAP123')
+      allow(gateway).to receive(:purchase).and_return(requested)
+      expect(payment).to receive(:publish_event).with('payment.capture_requested')
+
+      expect(described_class.call(payment: payment, action: :purchase)).to be_success
+
+      expect(payment.reload).to be_requested
+      expect(payment.capture_events.sole).to have_attributes(status: 'requested', transaction_id: 'CAP123')
+    end
+
     it 'lets the caller force a verb over the capture timing' do
       allow(gateway).to receive(:capture_at_checkout?).and_return(true)
       expect(gateway).to receive(:authorize).and_return(success_response)

@@ -540,8 +540,21 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
       expect(result).to be_success
       expect(charge).to have_been_requested.once
       expect(capture).to have_been_requested.once
-      expect(staff_payment.reload).to be_completed
-      expect(staff_payment.capture_events.sole).to have_attributes(status: 'completed', transaction_id: 'CAPTURE00000009')
+      expect(staff_payment.reload).to be_requested
+      expect(staff_payment.capture_events.sole).to have_attributes(status: 'requested', transaction_id: 'CAPTURE00000009')
+    end
+
+    it 'does not fail a held payment whose capture request for a purchase got no answer' do
+      allow_any_instance_of(described_class).to receive(:wait_before_retry)
+      stub_request(:post, payments_url).to_return(authorised)
+      stub_request(:post, "#{payments_url}/PSPCHARGE0000001/captures").to_timeout
+      Spree.payment_process_workflow.call(payment: staff_payment.reload, action: :authorize)
+
+      result = Spree.payment_process_workflow.call(payment: staff_payment.reload, action: :purchase)
+
+      expect(result.error.value.to_s).to start_with('Adyen did not answer')
+      expect(staff_payment.reload).to be_processing
+      expect(staff_payment.capture_events).to be_empty
     end
 
     it 'keeps the key when a retry is turned away for its credential, which says nothing of the first attempt' do

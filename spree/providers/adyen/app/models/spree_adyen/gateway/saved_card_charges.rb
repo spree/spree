@@ -27,16 +27,14 @@ module SpreeAdyen
       end
 
       # Adyen already holds the authorisation, so the card is not charged
-      # again. A purchase of money Adyen only holds asks for its capture, since
-      # core records a purchase as captured; a failure Adyen reports later
-      # finds the capture by its reference.
+      # again. A purchase of money Adyen only holds is a capture request,
+      # answered and raised as #capture does: the payment waits for Adyen's
+      # webhook, and one whose request got no answer is not failed.
       def charged_answer(payment, money, purchase:)
         held = payment.metadata[CHARGE_SENT].to_h['capture'] == false
         return success(payment.response_code) unless purchase && held
 
-        success(payment.response_code, reference: capture(money, payment.response_code).reference)
-      rescue Spree::Core::GatewayError => e
-        failure(e.message)
+        capture(money, payment.response_code)
       end
 
       # With +capture+ Adyen takes the money at once; without, it holds it for a

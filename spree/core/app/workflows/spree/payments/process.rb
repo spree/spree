@@ -106,6 +106,8 @@ module Spree
           end
         end
 
+        return record_requested_capture(response) if verb == :purchase && response.success? && response.requested?
+
         payment.handle_response(response, verb == :purchase ? :complete : :pend)
         # Only reached when handle_response accepted the response — a
         # purchase moved the funds, so the capture is recorded, under the
@@ -114,6 +116,17 @@ module Spree
         payment.capture_events.create!(amount: payment.amount, status: 'completed', transaction_id: response.reference) if verb == :purchase
       rescue Spree::Core::GatewayError => error
         failure(payment, error.message)
+      end
+
+      # The provider accepted a purchase's capture and answers by webhook, so
+      # the payment waits for it as it does after a capture request.
+      def record_requested_capture(response)
+        with_order_lock do
+          payment.handle_response(response, :keep)
+          payment.capture_events.create!(amount: payment.amount, status: 'requested', transaction_id: response.reference)
+          payment.update!(status: 'requested')
+        end
+        payment.publish_event('payment.capture_requested')
       end
     end
   end
