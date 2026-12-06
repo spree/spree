@@ -121,6 +121,12 @@ Rule types now state what they read about a product (`reads :prices`), and a wri
 
 `q[in_collection]` accepts only collections published on the request's channel; any other collection filters to nothing. Ransack conditions on the `collections` association (`q[collections_id_eq]` and similar) are no longer accepted by the Store API, because they could reach unpublished collections. Use `q[in_collection]` instead.
 
+### Meilisearch documents list a product's catalogs
+
+Stores that use the Meilisearch provider: every search document now lists the catalogs its product is in, and a buyer narrowed to curated catalogs is searched through that list, so totals, facet counts and price ranges leave out what their catalogs hide. Documents indexed by 6.0 list no catalogs, and such a buyer finds no products until the index is rebuilt. Run `spree task search:reindex` once after upgrading (`bin/rails spree:search:reindex` without the CLI). Stores on the default Database provider, and stores without catalogs, need do nothing.
+
+A custom search provider that counts in its own index should filter on the buyer's catalogs too. The Store API assigns the buyer to `provider.customer`, and `narrowing_catalogs` returns the catalogs to filter on. See [Custom search provider](/developer/how-to/custom-search-provider).
+
 ### Old collection and category permalinks keep working
 
 A request for a renamed collection or category by its old permalink now returns the record instead of a 404. Compare the returned `permalink` with the requested one to redirect.

@@ -48,6 +48,15 @@ module Spree
           end || Spree::Current.currency
         end
 
+        # Returns the market this request is served in.
+        #
+        # Priority: x-spree-country header > params[:country] > the store's default market
+        #
+        # @return [Spree::Market, nil]
+        def current_market
+          @current_market ||= Spree::Current.market
+        end
+
         # Returns the default locale, delegating to +Spree::Current.locale+
         # which falls back through market -> store.
         #
