@@ -2,12 +2,14 @@ module SpreeAdyen
   # Adyen gateway built on the payment session API: Adyen's Sessions flow with
   # Drop-in. A session payment's response code is always its Adyen session id,
   # the key core links a session to its payment by; the PSP reference Adyen
-  # needs for a capture, cancel or refund lives in the payment's metadata.
+  # needs for a capture, cancel or refund lives in the payment's metadata. A
+  # saved card charged with no session has the PSP reference as both.
   class Gateway < ::Spree::Gateway
     self.accepts_money_amounts = true
 
     include SpreeAdyen::Gateway::PaymentSessions
     include SpreeAdyen::Gateway::PaymentSetupSessions
+    include SpreeAdyen::Gateway::SavedCardCharges
     include SpreeAdyen::Gateway::Webhooks
 
     # Typed by the operator.
@@ -98,24 +100,22 @@ module SpreeAdyen
       preferred_test_mode ? 'test' : 'live'
     end
 
-    # Called by core when a session-created payment moves on. Adyen already
-    # holds the authorisation, so this makes no call. A payment with no
-    # session, as one staff add with a saved card, is refused: answered, not
-    # raised, so core records it as failed.
+    # Called by core when a payment moves on. Adyen already holds a session
+    # payment's authorisation, so that makes no call. A payment with no
+    # session, as one staff add with a saved card, is charged with the card
+    # Adyen stores, held for a capture request.
     #
-    # @return [Spree::PaymentResponse] authorized by the session id
-    def authorize(_money, _source, gateway_options = {})
-      payment = payment_from_options(gateway_options)
-      if payment&.payment_session.nil?
-        return Spree::PaymentResponse.new(false, I18n.t('spree.adyen.errors.session_required'))
-      end
-
-      success(payment.response_code)
+    # @return [Spree::PaymentResponse] authorized by the session id, or by the
+    #   PSP reference of a payment with no session
+    def authorize(money, source, gateway_options = {})
+      charge(money, source, gateway_options, capture: false)
     end
 
+    # As #authorize, but Adyen takes the money of a payment with no session at once.
+    #
     # @see #authorize
     def purchase(money, source, gateway_options = {})
-      authorize(money, source, gateway_options)
+      charge(money, source, gateway_options, capture: true)
     end
 
     # Requests a capture of the payment's PSP reference. Adyen answers by
@@ -290,6 +290,19 @@ module SpreeAdyen
 
     private
 
+    def charge(money, source, gateway_options, capture:)
+      payment = payment_from_options(gateway_options)
+      return failure(I18n.t('spree.adyen.errors.session_required')) if payment.nil?
+      # Adyen already holds the authorisation.
+      return success(payment.response_code) if payment.payment_session.present? || charged_without_session?(payment)
+
+      charge_saved_card(payment, money, source, capture: capture)
+    end
+
+    def charged_without_session?(payment)
+      payment.response_code.present? && payment.response_code == payment.metadata['adyen_psp_reference']
+    end
+
     # Preferences are serialized, so the methods on the same account are matched in Ruby.
     def token_still_saved?(source)
       same_account = SpreeAdyen::Gateway.all.select do |gateway|
@@ -406,15 +419,23 @@ module SpreeAdyen
     rescue Spree::Core::AmbiguousGatewayError
       raise
     rescue Spree::Core::GatewayError
-      counted = (payment.metadata['adyen_refusals'] || {}).merge(action => refusals + 1)
-      payment.update_columns(metadata: payment.metadata.merge('adyen_refusals' => counted))
+      count_refusal(payment, action)
       raise
+    end
+
+    def count_refusal(payment, action)
+      counted = (payment.metadata['adyen_refusals'] || {}).merge(action => payment.metadata.dig('adyen_refusals', action).to_i + 1)
+      payment.update_columns(metadata: payment.metadata.merge('adyen_refusals' => counted))
     end
 
     def success(authorization, requested: false, reference: nil)
       Spree::PaymentResponse.new(true, 'Adyen accepted the request', {},
                                  authorization: authorization, requested: requested, reference: reference,
                                  test: preferred_test_mode)
+    end
+
+    def failure(message)
+      Spree::PaymentResponse.new(false, message)
     end
   end
 end

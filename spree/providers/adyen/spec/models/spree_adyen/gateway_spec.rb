@@ -355,9 +355,10 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
     end
   end
 
-  # Staff can add a payment with a saved card from the admin, which no
-  # checkout session ever backed.
+  # Staff add a payment with a saved card from the admin, which no checkout
+  # session ever backed. Adyen's answers are written from its documentation.
   describe 'a payment staff add with a saved card' do
+    let(:payments_url) { "#{AdyenHelpers::CHECKOUT_URL}/payments" }
     let(:order) { create(:order_with_line_items, store: store, customer: create(:customer)) }
     let(:card) do
       create(:credit_card, payment_method: gateway, customer: order.customer,
@@ -367,25 +368,233 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
       create(:payment, payment_method: gateway, order: order, source: card, amount: order.total,
                        status: 'checkout', response_code: nil)
     end
+    let(:amount) { { 'value' => SpreeAdyen::Amounts.to_adyen(order.total, order.currency), 'currency' => order.currency } }
+    let(:charge_key) { "spree-#{staff_payment.prefixed_id}-authorise-0" }
+
+    def authorised(psp_reference = 'PSPCHARGE0000001')
+      adyen_json({ 'resultCode' => 'Authorised', 'pspReference' => psp_reference, 'amount' => amount,
+                   'merchantReference' => "#{order.number}-#{charge_key}", 'paymentMethod' => { 'type' => 'scheme', 'brand' => 'visa' } })
+    end
+
+    def refused(reason: 'Not enough balance', code: '12')
+      adyen_json({ 'resultCode' => 'Refused', 'pspReference' => 'PSPREFUSED000001', 'refusalReason' => reason, 'refusalReasonCode' => code })
+    end
 
     it 'is added without asking Adyen to save the card again' do
       expect { staff_payment.create_payment_profile }.not_to raise_error
     end
 
-    it 'is refused when charged, since Adyen takes payments through a session' do
-      result = Spree.payment_process_workflow.call(payment: staff_payment.reload)
+    it 'says it can charge a saved card with no shopper present' do
+      expect(gateway.unattended_payments_supported?).to be(true)
+    end
+
+    it 'charges the stored card as an unscheduled card-on-file payment, held for capture' do
+      stub = stub_request(:post, payments_url).
+             with(body: hash_including(
+               'merchantAccount' => gateway.preferred_merchant_account,
+               'amount' => amount,
+               'reference' => "#{order.number}-#{charge_key}",
+               'paymentMethod' => { 'type' => 'scheme', 'storedPaymentMethodId' => 'STORED1' },
+               'shopperReference' => 'shopper_1',
+               'shopperInteraction' => 'ContAuth',
+               'recurringProcessingModel' => 'UnscheduledCardOnFile',
+               'authenticationData' => { 'attemptAuthentication' => 'never' },
+               'additionalData' => { 'manualCapture' => 'true' },
+               'returnUrl' => store.formatted_url_or_custom_domain
+             ), headers: { 'Idempotency-Key' => charge_key }).
+             to_return(authorised)
+
+      result = Spree.payment_process_workflow.call(payment: staff_payment.reload, action: :authorize)
+
+      expect(stub).to have_been_requested.once
+      expect(result).to be_success
+      expect(staff_payment.reload).to be_pending
+      expect(staff_payment.response_code).to eq('PSPCHARGE0000001')
+      expect(staff_payment.metadata).to include('adyen_psp_reference' => 'PSPCHARGE0000001', 'adyen_variant' => 'visa')
+    end
+
+    it 'takes the money at once for a purchase, whatever capture delay the account has' do
+      stub = stub_request(:post, payments_url).
+             with { |request| JSON.parse(request.body).then { |body| body['captureDelayHours'].zero? && !body.key?('additionalData') } }.
+             to_return(authorised)
+
+      result = Spree.payment_process_workflow.call(payment: staff_payment.reload, action: :purchase)
+
+      expect(stub).to have_been_requested.once
+      expect(result).to be_success
+      expect(staff_payment.reload).to be_completed
+      # Under the PSP reference, so a late CAPTURE_FAILED finds the capture.
+      expect(staff_payment.capture_events.sole).to have_attributes(status: 'completed', transaction_id: 'PSPCHARGE0000001')
+    end
+
+    it 'is charged, then asked to be captured, when captured on an order already placed' do
+      stub_request(:post, payments_url).to_return(authorised)
+      capture = stub_request(:post, "#{payments_url}/PSPCHARGE0000001/captures").
+                to_return(adyen_json({ 'pspReference' => 'CAPTURE00000009', 'status' => 'received' }, status: 201))
+
+      result = Spree.payment_capture_workflow.call(payment: staff_payment.reload)
+
+      expect(capture).to have_been_requested.once
+      expect(result).to be_success
+      expect(staff_payment.reload).to be_requested
+      expect(staff_payment.capture_events.sole).to have_attributes(status: 'requested', transaction_id: 'CAPTURE00000009')
+    end
+
+    it 'fails with the reason Adyen gives for a refusal, and the next attempt gets a new key' do
+      stub_request(:post, payments_url).with(headers: { 'Idempotency-Key' => charge_key }).to_return(refused)
+      retried = stub_request(:post, payments_url).
+                with(headers: { 'Idempotency-Key' => "spree-#{staff_payment.prefixed_id}-authorise-1" }).to_return(authorised)
+
+      result = Spree.payment_process_workflow.call(payment: staff_payment.reload, action: :authorize)
 
       expect(result).to be_failure
-      expect(result.error.value.to_s).to eq('Adyen payments are taken through a payment session.')
+      expect(result.error.value.to_s).to eq('Adyen refused the payment: Not enough balance (12)')
+      expect(staff_payment.reload).to be_failed
+      expect(staff_payment.response_code).to be_nil
+
+      expect(Spree.payment_process_workflow.call(payment: staff_payment.reload, action: :authorize)).to be_success
+      expect(retried).to have_been_requested.once
+    end
+
+    it 'fails with a message for staff when the bank wants the shopper to confirm' do
+      stub_request(:post, payments_url).to_return(refused(reason: 'Authentication required', code: '38'))
+
+      result = Spree.payment_process_workflow.call(payment: staff_payment.reload, action: :authorize)
+
+      expect(result.error.value.to_s).to eq('The bank needs the shopper to confirm this payment. Ask them to pay through the checkout.')
       expect(staff_payment.reload).to be_failed
     end
 
-    it 'is refused the same way when captured on an order already placed' do
-      result = Spree.payment_capture_workflow.call(payment: staff_payment.reload)
+    it 'fails the same way when Adyen answers with an action for the shopper' do
+      stub_request(:post, payments_url).
+        to_return(adyen_json({ 'resultCode' => 'RedirectShopper', 'action' => { 'type' => 'redirect', 'url' => 'https://example.com/3ds' } }))
 
-      expect(result).to be_failure
-      expect(result.error.value.to_s).to eq('Adyen payments are taken through a payment session.')
+      result = Spree.payment_process_workflow.call(payment: staff_payment.reload, action: :authorize)
+
+      expect(result.error.value.to_s).to eq('The bank needs the shopper to confirm this payment. Ask them to pay through the checkout.')
+      expect(staff_payment.reload.metadata.dig('adyen_refusals', 'authorise')).to eq(1)
+    end
+
+    it 'fails and keeps the key when Adyen has only received the payment, so a retry cannot charge twice' do
+      stub = stub_request(:post, payments_url).with(headers: { 'Idempotency-Key' => charge_key }).
+             to_return(adyen_json({ 'resultCode' => 'Received', 'pspReference' => 'PSPRECEIVED00001' }))
+
+      2.times do
+        result = Spree.payment_process_workflow.call(payment: staff_payment.reload, action: :authorize)
+
+        expect(result.error.value.to_s).to eq(
+          'Adyen received this payment but has not confirmed it (Received). Check it in your Adyen Customer Area before charging again.'
+        )
+        expect(staff_payment.reload).to be_failed
+      end
+      expect(stub).to have_been_requested.twice
+      expect(staff_payment.metadata).not_to have_key('adyen_refusals')
+    end
+
+    it 'fails and keeps the key when Adyen does not answer' do
+      allow_any_instance_of(described_class).to receive(:wait_before_retry)
+      stub = stub_request(:post, payments_url).with(headers: { 'Idempotency-Key' => charge_key }).to_timeout
+
+      result = Spree.payment_process_workflow.call(payment: staff_payment.reload, action: :authorize)
+
+      expect(result.error.value.to_s).to start_with('Adyen did not answer')
       expect(staff_payment.reload).to be_failed
+      expect(stub).to have_been_requested.times(3)
+      expect(staff_payment.metadata).not_to have_key('adyen_refusals')
+    end
+
+    it 'does not record an authorisation for another amount, which a retried key can return' do
+      other = amount.merge('value' => amount['value'] + 100)
+      stub_request(:post, payments_url).
+        to_return(adyen_json({ 'resultCode' => 'Authorised', 'pspReference' => 'PSPCHARGE0000001', 'amount' => other }))
+
+      result = Spree.payment_process_workflow.call(payment: staff_payment.reload, action: :authorize)
+
+      expect(result.error.value.to_s).to match(/\AAdyen authorised .+ for a payment of .+, so it was not recorded/)
+      expect(staff_payment.reload).to be_failed
+      expect(staff_payment.metadata).not_to have_key('adyen_psp_reference')
+    end
+
+    it 'passes on what Adyen says about a card it no longer stores' do
+      stub_request(:post, payments_url).
+        to_return(adyen_json({ 'status' => 422, 'errorCode' => '803', 'message' => 'PaymentDetail not found', 'errorType' => 'validation' },
+                             status: 422))
+
+      result = Spree.payment_process_workflow.call(payment: staff_payment.reload, action: :authorize)
+
+      expect(result.error.value.to_s).to eq('Adyen refused the request: PaymentDetail not found (803)')
+      expect(staff_payment.reload).to be_failed
+    end
+
+    describe 'a card that is no longer right for the order' do
+      after { expect(a_request(:post, payments_url)).not_to have_been_made }
+
+      def refusal
+        Spree.payment_process_workflow.call(payment: staff_payment.reload, action: :authorize).error.value.to_s
+      end
+
+      it 'is refused when Adyen never stored it' do
+        card.update_columns(gateway_payment_profile_id: nil)
+
+        expect(refusal).to eq("Adyen can only charge a card saved to the order customer's account.")
+        expect(staff_payment.reload).to be_failed
+      end
+
+      it 'is refused without a shopper reference' do
+        card.update_columns(gateway_customer_profile_id: nil)
+
+        expect(refusal).to eq("Adyen can only charge a card saved to the order customer's account.")
+      end
+
+      it 'is refused once the order belongs to another customer' do
+        staff_payment
+        order.update_columns(customer_id: create(:customer).id)
+
+        expect(refusal).to eq("Adyen can only charge a card saved to the order customer's account.")
+      end
+
+      it 'is refused once the customer removed it' do
+        staff_payment
+        card.update_columns(deleted_at: Time.current)
+
+        expect(refusal).to eq("Adyen can only charge a card saved to the order customer's account.")
+      end
+
+      it 'is refused on a retry too' do
+        staff_payment.update_columns(status: 'failed')
+        order.update_columns(customer_id: create(:customer).id)
+
+        expect(refusal).to eq("Adyen can only charge a card saved to the order customer's account.")
+      end
+    end
+
+    it 'authorizes again what a partial capture leaves, which Adyen cancels' do
+      stub_request(:post, payments_url).with(headers: { 'Idempotency-Key' => charge_key }).to_return(authorised)
+      stub_request(:post, "#{payments_url}/PSPCHARGE0000001/captures").
+        to_return(adyen_json({ 'pspReference' => 'CAPTURE00000009', 'status' => 'received' }, status: 201))
+      remainder_charge = stub_request(:post, payments_url).
+                         with { |request| request.headers['Idempotency-Key'] != charge_key }.
+                         to_return(adyen_json({ 'resultCode' => 'Authorised', 'pspReference' => 'PSPCHARGE0000002' }))
+      Spree.payment_capture_workflow.call(payment: staff_payment.reload, amount: BigDecimal('10'))
+
+      Spree.payments_handle_modification_webhook_workflow.call(
+        payment_method: gateway, action: :capture_succeeded, record: staff_payment.capture_events.sole
+      )
+
+      expect(remainder_charge).to have_been_requested.once
+      remainder = order.payments.where.not(id: staff_payment.id).sole
+      expect(remainder).to have_attributes(status: 'pending', response_code: 'PSPCHARGE0000002', amount: order.total - 10)
+    end
+
+    it 'makes no second charge for a payment Adyen already authorised' do
+      staff_payment.update_columns(response_code: 'PSPCHARGE0000001', metadata: { 'adyen_psp_reference' => 'PSPCHARGE0000001' })
+
+      response = gateway.authorize(Spree::Money.new(order.total, currency: order.currency), card,
+                                   payment_prefixed_id: staff_payment.prefixed_id)
+
+      expect(response).to be_success
+      expect(response.authorization).to eq('PSPCHARGE0000001')
+      expect(a_request(:post, payments_url)).not_to have_been_made
     end
   end
 

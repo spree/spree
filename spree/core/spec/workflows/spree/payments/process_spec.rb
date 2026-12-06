@@ -39,6 +39,15 @@ RSpec.describe Spree::Payments::Process do
       expect(payment.capture_events.sum(:amount)).to eq(45.75)
     end
 
+    it "records a purchase's capture under the provider's reference when it gives one" do
+      referenced = Spree::PaymentResponse.new(true, nil, {}, authorization: '123', reference: 'PSP123')
+      allow(gateway).to receive(:purchase).and_return(referenced)
+
+      described_class.call(payment: payment, action: :purchase)
+
+      expect(payment.capture_events.sole).to have_attributes(status: 'completed', transaction_id: 'PSP123')
+    end
+
     it 'lets the caller force a verb over the capture timing' do
       allow(gateway).to receive(:capture_at_checkout?).and_return(true)
       expect(gateway).to receive(:authorize).and_return(success_response)
