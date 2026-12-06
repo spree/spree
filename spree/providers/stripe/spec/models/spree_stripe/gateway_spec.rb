@@ -878,8 +878,8 @@ RSpec.describe SpreeStripe::Gateway do
       it 'charges the card off-session, then captures it' do
         authorized_intent = Stripe::StripeObject.construct_from(id: new_intent_id, status: 'requires_capture',
                                                                 capture_method: 'manual')
-        allow(gateway).to receive(:retrieve_payment_intent).with(new_intent_id).
-          and_return(unconfirmed_intent, authorized_intent)
+        allow(gateway).to receive(:retrieve_payment_intent).with(new_intent_id)
+                                                           .and_return(unconfirmed_intent, authorized_intent)
         allow(gateway).to receive(:confirm_payment_intent).with(
           new_intent_id, payment_method_id: payment_method_id, off_session: true
         ).and_return(authorized_intent)

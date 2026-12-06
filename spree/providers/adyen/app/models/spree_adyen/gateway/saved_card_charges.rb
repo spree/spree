@@ -8,6 +8,8 @@ module SpreeAdyen
       extend ActiveSupport::Concern
 
       CHARGE_ACTION = 'authorise'.freeze
+      # On the payment: the attempt last sent to Adyen and its capture setting.
+      CHARGE_SENT = 'adyen_charge_sent'.freeze
       REFUSED_CODES = %w[Refused Error Cancelled].freeze
       # Answers asking the shopper to act, which nobody is there to do.
       SHOPPER_ACTION_CODES = %w[RedirectShopper IdentifyShopper ChallengeShopper PresentToShopper].freeze
@@ -20,13 +22,17 @@ module SpreeAdyen
 
       private
 
-      # @param capture [Boolean] whether Adyen takes the money at once or holds it for a capture request
-      # @return [Spree::PaymentResponse] authorized by the payment's PSP reference
+      # With +capture+ Adyen takes the money at once; without, it holds it for a
+      # capture request. The answer is authorized by the payment's PSP reference.
       def charge_saved_card(payment, money, source, capture:)
         card = source || payment.source
         return failure(I18n.t('spree.adyen.errors.session_required')) unless card.is_a?(Spree::CreditCard)
         return failure(I18n.t('spree.adyen.errors.saved_card_required')) unless chargeable?(payment, card)
 
+        attempt = { 'attempt' => payment.metadata.dig('adyen_refusals', CHARGE_ACTION).to_i, 'capture' => capture }
+        return failure(I18n.t('spree.adyen.errors.charge_capture_changed')) if sent_with_other_capture?(payment, attempt)
+
+        payment.update_columns(metadata: payment.metadata.merge(CHARGE_SENT => attempt))
         body = SpreeAdyen::SavedCardPaymentPresenter.new(
           payment_method: self, card: card, amount: adyen_amount(money), capture: capture
         ).to_h
@@ -46,6 +52,14 @@ module SpreeAdyen
       def chargeable?(payment, card)
         card.gateway_payment_profile_id.present? && card.gateway_customer_profile_id.present? &&
           !card.deleted? && card.customer_id.present? && card.customer_id == payment.owner&.customer_id
+      end
+
+      # A retry of an attempt Adyen never answered repeats its key and gets
+      # Adyen's first answer, which says nothing of the capture it was sent
+      # with: core would record a held payment as captured, or the reverse.
+      def sent_with_other_capture?(payment, attempt)
+        sent = payment.metadata[CHARGE_SENT].to_h
+        sent['attempt'] == attempt['attempt'] && sent['capture'] != attempt['capture']
       end
 
       # Only a refusal is counted, so the next attempt gets a new idempotency

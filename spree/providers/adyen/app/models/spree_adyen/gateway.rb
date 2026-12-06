@@ -256,6 +256,9 @@ module SpreeAdyen
     # Adyen holds no stored payment method by that id for the shopper.
     class StoredPaymentMethodMissing < Spree::Core::GatewayError; end
     STORED_PAYMENT_METHOD_MISSING = '803'.freeze
+    # Adyen is still working on an earlier request with the same idempotency
+    # key: the outcome is unknown, so it is not a refusal.
+    REQUEST_IN_PROGRESS = '704'.freeze
 
     # Calls Adyen through the library, retrying a timeout or a 5xx with the same
     # idempotency key. Logs status lines only: bodies carry names, emails and
@@ -367,6 +370,7 @@ module SpreeAdyen
       text = I18n.t('spree.adyen.errors.refused', message: [message, code && "(#{code})"].compact.join(' '))
 
       return StoredPaymentMethodMissing.new(text) if code == STORED_PAYMENT_METHOD_MISSING
+      return Spree::Core::AmbiguousGatewayError.new(text) if code == REQUEST_IN_PROGRESS
 
       case error
       when Adyen::AuthenticationError then CredentialRejected.new(text)

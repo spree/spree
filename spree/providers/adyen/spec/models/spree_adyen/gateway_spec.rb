@@ -503,6 +503,32 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
       expect(staff_payment.metadata).not_to have_key('adyen_refusals')
     end
 
+    it 'fails and keeps the key when Adyen is still working on an earlier request with it' do
+      stub_request(:post, payments_url).with(headers: { 'Idempotency-Key' => charge_key }).
+        to_return(adyen_json({ 'status' => 422, 'errorCode' => '704', 'message' => 'request already processed or in progress',
+                               'errorType' => 'validation' }, status: 422))
+
+      result = Spree.payment_process_workflow.call(payment: staff_payment.reload, action: :authorize)
+
+      expect(result.error.value.to_s).to eq('Adyen refused the request: request already processed or in progress (704)')
+      expect(staff_payment.reload).to be_failed
+      expect(staff_payment.metadata).not_to have_key('adyen_refusals')
+    end
+
+    it 'refuses a retry that asks for another capture setting while the first attempt is unanswered' do
+      allow_any_instance_of(described_class).to receive(:wait_before_retry)
+      stub = stub_request(:post, payments_url).with(headers: { 'Idempotency-Key' => charge_key }).to_timeout.times(3).then.to_return(authorised)
+      Spree.payment_process_workflow.call(payment: staff_payment.reload, action: :purchase)
+
+      result = Spree.payment_process_workflow.call(payment: staff_payment.reload, action: :authorize)
+
+      expect(result.error.value.to_s).to start_with('This payment was already sent to Adyen with another capture setting')
+      expect(stub).to have_been_requested.times(3)
+
+      expect(Spree.payment_process_workflow.call(payment: staff_payment.reload, action: :purchase)).to be_success
+      expect(staff_payment.reload).to be_completed
+    end
+
     it 'does not record an authorisation for another amount, which a retried key can return' do
       other = amount.merge('value' => amount['value'] + 100)
       stub_request(:post, payments_url).
