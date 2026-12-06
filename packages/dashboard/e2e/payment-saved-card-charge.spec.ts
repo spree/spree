@@ -1,0 +1,60 @@
+import { resolve } from 'node:path'
+import { expect, test } from '@playwright/test'
+import { FIXTURE_BOGUS_GATEWAY, login } from './helpers'
+import { API_GEM_DIR, runRailsBootstrap } from './rails'
+
+const railsEnv = {
+  ...process.env,
+  RAILS_ENV: 'test',
+  DATABASE_URL: `sqlite3:${resolve(API_GEM_DIR, 'spec/dummy/db/spree_test_e2e.sqlite3')}`,
+}
+
+// A placed, unpaid order whose customer has a card saved at checkout. The
+// card comes from a checkout, which the Admin API cannot stand in for, so it
+// is written directly.
+function seedUnpaidOrder() {
+  const stamp = Date.now()
+  return JSON.parse(
+    runRailsBootstrap(
+      `
+      store = Spree::Store.find_by!(code: 'e2e-nl')
+      bogus = store.payment_methods.find_by!(name: '${FIXTURE_BOGUS_GATEWAY}')
+      customer = Spree.customer_class.create!(email: 'e2e-unpaid-${stamp}@example.com', password: 'spree123', password_confirmation: 'spree123')
+      Spree::CreditCard.create!(customer: customer, payment_method: bogus, imported: true, cc_type: 'visa', last_digits: '4242', month: 12, year: Date.current.year + 2, name: 'Ada Lovelace', gateway_customer_profile_id: 'BGS-E2E-U-${stamp}')
+      order = Spree::Order.create!(store: store, currency: 'EUR', email: customer.email, customer: customer, status: 'placed', completed_at: Time.current, total: 20)
+      puts({ order_id: order.prefixed_id }.to_json)
+    `,
+      railsEnv,
+    ),
+  ) as { order_id: string }
+}
+
+test.describe('charging a saved card on a placed order', () => {
+  // Seeding boots Rails once per test.
+  test.describe.configure({ timeout: 90_000 })
+
+  test('adds a payment with the saved card and captures it at once', async ({ page }) => {
+    const { order_id: orderId } = seedUnpaidOrder()
+    const creds = await login(page)
+    await page.goto(`/${creds.comma_store_id}/orders/${orderId}`)
+
+    const payments = page
+      .locator('[data-slot="section"]')
+      .filter({ has: page.getByRole('heading', { name: /^payments/i }) })
+    await payments.getByRole('button', { name: /^add$/i }).click({ timeout: 15_000 })
+
+    const dialog = page.getByRole('dialog')
+    await dialog.locator('#pay-method').click()
+    await page.getByRole('option', { name: FIXTURE_BOGUS_GATEWAY }).click()
+    await dialog.locator('#pay-source').click()
+    await page.getByRole('option', { name: /4242/ }).click()
+    await dialog.getByRole('switch').click()
+    await dialog.getByRole('button', { name: /^add$/i }).click()
+    await expect(dialog).toBeHidden({ timeout: 15_000 })
+
+    // The card is charged: the fixture gateway answers a capture by asking
+    // for it, and confirms it later.
+    const row = payments.getByTestId('payment-item').filter({ hasText: FIXTURE_BOGUS_GATEWAY })
+    await expect(row.getByText(/^capture requested$/i)).toBeVisible({ timeout: 15_000 })
+  })
+})
