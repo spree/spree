@@ -54,6 +54,7 @@ module Spree
     validate :default_stays_set, on: :update
 
     before_validation :become_first_default, on: :create
+    before_save :hold_one_tax_number_per_country, if: :persisted?
     before_destroy :ensure_not_default, prepend: true
     after_save :unset_other_defaults, if: -> { default? && saved_change_to_default? }
 
@@ -143,6 +144,25 @@ module Spree
     def eu_based?
       code = address&.country_code
       code.present? && ISO3166::Country[code]&.in_eu?.present?
+    end
+
+    # Two saves of one entity each validate their own copy of its numbers, so
+    # both could add a number for the same country. The numbers are checked
+    # once more against what is stored, with the entity's row locked until
+    # this save commits.
+    def hold_one_tax_number_per_country
+      written, kept = tax_identifiers.partition do |identifier|
+        identifier.new_record? || identifier.marked_for_destruction? || identifier.changed_for_autosave?
+      end
+      return if written.empty?
+
+      self.class.unscoped.where(id: id).lock.pick(:id)
+      stored = Spree::TaxIdentifier.where(owner: self).where.not(id: written.filter_map(&:id)).lock.to_a
+      numbers = written.reject(&:marked_for_destruction?) + stored
+      return if stored.map(&:id).sort == kept.map(&:id).sort && numbers.uniq { |number| [number.kind, number.country_code] }.size == numbers.size
+
+      errors.add(:tax_identifiers, :changed_meanwhile)
+      throw :abort
     end
 
     # A store's first company is its default: every market then has one.

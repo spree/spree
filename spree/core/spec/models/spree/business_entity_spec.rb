@@ -103,6 +103,18 @@ RSpec.describe Spree::BusinessEntity, type: :model do
       expect(entity.errors.full_messages.join).to include('is a second UK VAT number')
     end
 
+    it 'refuses a save that would add a second number for a country another save added meanwhile' do
+      entity.update!(tax_identifiers_attributes: [{ kind: 'eu_vat', value: 'PL5252344078' }])
+      stale = described_class.find(entity.id)
+      stale.tax_identifiers.load
+      entity.update!(tax_identifiers_attributes: [{ kind: 'eu_vat', value: 'PL5252344078' }, { kind: 'eu_vat', value: 'DE811907980' }])
+
+      numbers = [{ kind: 'eu_vat', value: 'PL5252344078' }, { kind: 'eu_vat', value: 'DE100000008' }]
+      expect(stale.update(tax_identifiers_attributes: numbers)).to be(false)
+      expect(stale.errors.full_messages.join).to include('changed by someone else')
+      expect(entity.reload.tax_identifiers.pluck(:value)).to contain_exactly('PL5252344078', 'DE811907980')
+    end
+
     it 'keeps the numbers of the last list assigned before a save' do
       entity.tax_identifiers_attributes = []
       entity.tax_identifiers_attributes = [{ kind: 'eu_vat', value: 'DE811907980' }]
