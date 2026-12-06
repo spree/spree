@@ -79,6 +79,44 @@
       },
       "warning_treat_like_password": "请像对待密码一样对待此密钥。将其存储在密钥管理器中——我们无法再次显示它。"
     },
+    "business_entities": {
+      "add_cta": "添加商业实体",
+      "add_tax_number": "添加税号",
+      "address_description": "您的注册地址，将按此显示在发票上。",
+      "create_description": "添加一家您用来销售的公司。其信息会印在它开具的发票上。",
+      "create_label": "创建商业实体",
+      "delete_confirm": {
+        "message": "{{name}} 将被移除。其市场将改用默认商业实体。",
+        "title": "删除商业实体？"
+      },
+      "edit_address": "编辑地址",
+      "edit_description": "印在这家公司的发票、收据和红字发票上的法定信息。",
+      "edit_sheet_title": "编辑商业实体",
+      "empty": "暂无商业实体",
+      "errors": {
+        "failed_to_create": "创建商业实体失败",
+        "failed_to_delete": "删除商业实体失败",
+        "failed_to_update": "更新商业实体失败",
+        "number_format_invalid": "编号格式必须包含 {number}",
+        "tax_number_kind_taken": "每种类型只能使用一次"
+      },
+      "messages": {
+        "created": "商业实体已创建",
+        "deleted": "商业实体已删除",
+        "updated": "商业实体已更新"
+      },
+      "no_address": "暂无地址",
+      "number_formats": {
+        "help": "发票、收据和红字发票的编号方式。{number} 是计数器，每种格式都必须包含。{year} 和 {month} 会加入开票日期，日期变化时编号重新开始。",
+        "title": "编号格式"
+      },
+      "remove_tax_number": "移除税号",
+      "search_placeholder": "按名称搜索…"
+    },
+    "business_entity_notice": {
+      "text": "开具发票前需要先填写公司信息。",
+      "link": "在商业实体中添加"
+    },
     "catalogs": {
       "actions": {
         "activate": "启用",
@@ -617,18 +655,7 @@
         "empty_title": "尚无自定义字段",
         "errors": {
           "failed_to_save": "保存自定义字段失败",
-          "failed_to_load": "无法加载自定义字段。请刷新页面重试。",
-          "required": "请输入值",
-          "too_short": "至少使用 {{count}} 个字符",
-          "too_long": "最多使用 {{count}} 个字符",
-          "regex_mismatch": "不符合要求的格式",
-          "less_than_min": "必须至少为 {{min}}",
-          "greater_than_max": "必须最多为 {{max}}",
-          "invalid_number": "请输入数字",
-          "before_min": "必须在 {{min}} 当天或之后",
-          "after_max": "必须在 {{max}} 当天或之前",
-          "invalid_date_time": "请输入有效的日期和时间",
-          "choice_not_offered": "{{value}} 不是可选项之一"
+          "failed_to_load": "无法加载自定义字段。请刷新页面重试。"
         },
         "manage_in_settings": "在设置中管理",
         "new_definition_description": "定义自定义字段，以在您的{{resource}}上存储有类型的结构化信息。",
@@ -642,9 +669,13 @@
         "customer_input_hint": "由顾客在店面填写",
         "required_field_hint": "必填",
         "values_invalid": "保存前请修正以下自定义字段：{{fields}}",
-        "definitions_check_failed": "无法检查自定义字段。请重新保存。",
-        "choose": "选择…",
-        "no_choices": "没有匹配的选项"
+        "definitions_check_failed": "无法检查自定义字段。请重新保存。"
+      },
+      "reason_field": {
+        "placeholder": "选择或输入原因",
+        "search_placeholder": "搜索或输入新原因",
+        "empty": "还没有原因。输入一个即可添加。",
+        "create_option": "添加“{{name}}”"
       }
     },
     "custom_field_definitions": {
@@ -725,6 +756,15 @@
         "orders_table": {
           "date": "日期",
           "order": "订单"
+        },
+        "payment_methods": {
+          "default": "默认",
+          "empty": "没有已保存的付款方式",
+          "expired": "已过期",
+          "expires": "{{date}} 到期",
+          "remove_confirm": "要从该客户已保存的付款方式中移除 {{name}} 吗？已用它完成的付款会保留。",
+          "removed": "付款方式已移除",
+          "title": "已保存的付款方式"
         },
         "store_credit": {
           "add_description": "向此客户账户发放商店积分。",
@@ -1310,6 +1350,54 @@
           "label": "权限范围"
         }
       },
+      "business_entity": {
+        "address": {
+          "label": "地址"
+        },
+        "consumer_document": {
+          "help": "自动开具单据时，没有公司或税号的客户收到的单据。企业客户始终收到发票。",
+          "label": "消费者单据",
+          "options": {
+            "invoice": "发票",
+            "none": "无（税控系统或不开具）",
+            "receipt": "收据"
+          }
+        },
+        "credit_note_number_format": {
+          "label": "红字发票"
+        },
+        "default": {
+          "help": "未选择商业实体的市场会使用此实体。开启后，它将取代当前的默认实体。",
+          "help_locked": "未选择商业实体的市场会使用此实体。要更改默认实体，请打开另一个商业实体并开启“默认”。",
+          "label": "默认"
+        },
+        "invoice_footer": {
+          "help": "打印在每张发票、收据和贷项通知单底部：银行信息、付款条件或公司注册信息。",
+          "label": "页脚"
+        },
+        "invoice_number_format": {
+          "label": "发票"
+        },
+        "invoice_title": {
+          "help": "发票顶部显示的名称。留空则显示“Invoice”。部分国家要求使用“VAT invoice”或“Tax invoice”。",
+          "label": "发票标题",
+          "placeholder": "增值税发票"
+        },
+        "name": {
+          "help": "贵公司的注册名称，须与发票上显示的完全一致。",
+          "label": "法定名称"
+        },
+        "receipt_number_format": {
+          "label": "收据"
+        },
+        "registration_number": {
+          "label": "注册号"
+        },
+        "tax_identifiers": {
+          "help": "您的增值税号或其他税务登记号。每项税务登记添加一个。",
+          "label": "税号"
+        }
+      },
       "catalog": {
         "description": {
           "help": "内部备注 — 顾客永远不会看到。",
@@ -1546,7 +1634,14 @@
             "tax_rate": "税率",
             "product_type": "商品类型",
             "media": "媒体",
-            "store": "店铺"
+            "store": "店铺",
+            "line_item": "订单明细",
+            "return": "退货",
+            "exchange": "换货",
+            "claim": "索赔",
+            "fulfillment": "履约单",
+            "option_value": "选项值",
+            "supplier": "供应商"
           },
           "read_only_help": "一旦此字段存在值，所属对象便无法更改。",
           "api_only_group": "仅通过 API"
@@ -1750,6 +1845,12 @@
         "label": "签发机构"
       },
       "market": {
+        "business_entity_id": {
+          "help": "在此市场销售的公司，会显示在该市场的发票上。",
+          "label": "商业实体",
+          "use_default": "默认商业实体",
+          "use_default_named": "默认（{{name}}）"
+        },
         "country_codes": {
           "help": "选择此市场涵盖的国家/地区。每个国家/地区在每个商店中最多只能属于一个市场。",
           "label": "国家/地区"
@@ -2527,6 +2628,19 @@
           "label": "元描述",
           "help": "搜索引擎在标题下方显示的简短摘要。"
         },
+        "auto_issue_invoices": {
+          "help": "在订单付款和退款时开具收据、发票和红字发票。如果由您自己的软件开具发票，请保持关闭。",
+          "label": "自动开具发票"
+        },
+        "send_invoice_email": {
+          "help": "添加发票后向客户发送 PDF。如果开票软件已发送发票，请关闭。",
+          "label": "向客户发送新发票"
+        },
+        "invoice_request_window_days": {
+          "help": "客户付款后可申请发票的天数。0 表示关闭申请。",
+          "label": "发票申请",
+          "suffix": "天"
+        },
         "meta_keywords": {
           "label": "Meta 关键词",
           "help": "供搜索引擎使用的关键词，用逗号分隔。"
@@ -3005,6 +3119,7 @@
       },
       "create_description": "将多个国家/地区归入一个定价区域，使用其专属货币和区域设置。",
       "create_label": "创建市场",
+      "default_named": "默认（{{name}}）",
       "delete_confirm": {
         "message": "{{name}} 将被移除。此前在该市场中下达的订单将保持不变。",
         "title": "删除市场？"
@@ -3114,7 +3229,8 @@
       "suppliers": "供应商",
       "loyalty": "会员权益",
       "store_credits": "店铺信用",
-      "commission_rates": "佣金费率"
+      "commission_rates": "佣金费率",
+      "invoices": "发票"
     },
     "option_types": {
       "columns": {
@@ -3153,7 +3269,8 @@
         "payment": "付款",
         "po_number": "采购订单号",
         "sku": "SKU",
-        "tags": "标签"
+        "tags": "标签",
+        "missing_invoice": "缺少发票"
       },
       "detail": {
         "add_line_item": {
@@ -3448,7 +3565,6 @@
         },
         "payments_table": {
           "method": "方式",
-          "number": "编号",
           "state": "状态",
           "this_order": "本订单",
           "shared_help": "该购物车横跨多个卖家，只支付了一次。本订单占其中一部分。",
@@ -3458,7 +3574,10 @@
           "failed_card_checks": "银行卡验证未通过",
           "card_checks_unavailable": "银行卡校验不可用",
           "capture_requested": "已请求扣款",
-          "void_requested": "已请求作废"
+          "void_requested": "已请求作废",
+          "card": "银行卡",
+          "store_credit": "商店余额",
+          "open": "打开付款 {{number}}"
         },
         "priced_by": "定价来自 {{name}}",
         "purchase_order": {
@@ -3512,7 +3631,7 @@
         },
         "payment_details": {
           "title": "付款 {{number}}",
-          "description": "发卡机构的验证结果，以及每一笔资金扣款。",
+          "description": "付款方式、支付服务商的反馈，以及每次扣款和退款。",
           "transaction_id": "交易 ID",
           "address_check": "地址验证",
           "security_code_check": "安全码验证",
@@ -3533,7 +3652,14 @@
             "completed": "已完成",
             "failed": "失败"
           },
-          "failure_reason": "原因：{{reason}}"
+          "failure_reason": "原因：{{reason}}",
+          "capture_amount": "扣款 {{amount}}",
+          "card_expires": "有效期至 {{date}}",
+          "refused_by": "被 {{gateway}} 拒绝",
+          "refused": "被支付服务商拒绝",
+          "copy_transaction_id": "复制交易 ID",
+          "created": "创建时间",
+          "wallet": "钱包"
         },
         "customer_edit": {
           "title": "编辑客户",
@@ -3560,6 +3686,19 @@
             "expires": "到期",
             "recipient": "收件人"
           }
+        },
+        "refund_form": {
+          "open": "退款",
+          "title": "退款支付 {{number}}",
+          "description": "款项将按客户的付款方式退回。此操作无法撤销。",
+          "amount_help": "最多可退款 {{amount}}。",
+          "amount_positive": "请输入大于零的金额。",
+          "amount_too_large": "最多只能退款 {{amount}}。",
+          "submit": "退款",
+          "submit_amount": "退款 {{amount}}",
+          "submitting": "正在退款…",
+          "created": "已退款",
+          "failed": "无法完成退款。"
         }
       },
       "edit": {
@@ -3671,6 +3810,10 @@
       "table": {
         "empty": "未找到订单",
         "search_placeholder": "按订单号、采购订单号或客户搜索…"
+      },
+      "filters": {
+        "missing_invoice": "缺少发票",
+        "has_invoice": "已有发票"
       }
     },
     "pages": {
@@ -3780,6 +3923,11 @@
             "no_location": "您还没有自己的库存地点 — 请在设置中创建一个以添加地址。",
             "saved": "已保存发货地址",
             "title": "添加您的发货地址"
+          },
+          "setup_business_entity": {
+            "title": "添加公司信息",
+            "description": "贵公司的法定名称、地址和税号，将打印在每张发票和收据上。添加之前，Spree 不会开具任何单据。",
+            "cta": "添加公司信息"
           },
           "setup_payment_method": {
             "cta": "设置支付方式",
@@ -4493,7 +4641,8 @@
           "downloads_help": "下载链接的有效期以及可使用的次数。单个文件可覆盖这些数值。",
           "default_package_description": "常用的发货纸箱。承运商费率提供方会将其重量加到每个包裹上,并使用其尺寸计算体积重量。",
           "tab_default_package": "默认包裹",
-          "tab_gift_cards": "礼品卡"
+          "tab_gift_cards": "礼品卡",
+          "tab_invoices": "发票"
         },
         "tax_categories": {
           "add_sheet_title": "添加税收类别",
@@ -4588,12 +4737,14 @@
             "import": "导入",
             "import_row": "导入行",
             "invitation": "邀请",
+            "invoice": "发票",
             "line_item": "订单项",
             "maintenance_task_run": "维护任务运行",
             "media": "媒体",
             "newsletter_subscriber": "邮件订阅者",
             "order": "订单",
             "order_change": "订单变更",
+            "order_document": "订单文件",
             "order_group": "订单组",
             "payment": "支付",
             "payment_session": "支付会话",
@@ -4840,6 +4991,7 @@
         "resource_types": {
           "category": "分类",
           "collection": "系列",
+          "custom_field_definition": "自定义字段",
           "option_type": "选项类型",
           "product": "商品"
         },
@@ -5880,7 +6032,8 @@
         "end": "结束休假模式",
         "off": "已关闭。卖家正常接单。"
       },
-      "on_holiday_notice": "该卖家处于休假状态。商品仍然可见，但无法购买。"
+      "on_holiday_notice": "该卖家处于休假状态。商品仍然可见，但无法购买。",
+      "missing_invoices": "缺少发票的订单"
     },
     "settings": {
       "webhooks": {
@@ -5898,6 +6051,7 @@
       "descriptions": {
         "allowed_origins": "允许调用店铺 API 的域名",
         "api_keys": "授权应用与集成的密钥",
+        "business_entities": "您用来销售的公司，会显示在发票上",
         "channels": "销售渠道以及商品的展示位置",
         "commission_rates": "平台向卖家收取的费用",
         "custom_field_definitions": "商品、订单和客户的额外字段",
@@ -5939,6 +6093,7 @@
       "items": {
         "allowed_origins": "允许的来源",
         "api_keys": "API 密钥",
+        "business_entities": "商业实体",
         "channels": "销售渠道",
         "commission_rates": "佣金费率",
         "custom_field_definitions": "自定义字段",
@@ -6313,6 +6468,7 @@
       "suppliers": "你的供应商通讯簿",
       "stock_levels": "各地点的库存情况：现有、已分配给订单、结账中暂扣、可售以及在途。",
       "allowed_origins": "允许从浏览器调用您店铺 API 的网址。",
+      "business_entities": "您用来销售的公司。每家公司都有印在其发票上的法定信息和编号格式。",
       "channels": "您的销售渠道——每个店面、应用或门户，各有自己的目录和默认设置。",
       "commission_rates": "平台在每笔销售中收取的费用，按列表顺序应用。",
       "custom_field_definitions": "附加到商品、订单、客户及其他记录上的额外字段。",
@@ -6333,7 +6489,8 @@
       "webhook_endpoints": "店铺发生事件时通知您其他系统的地址。",
       "returns": "退回的商品，从申请到退款。",
       "exchanges": "换成其他尺码、颜色或商品的购买。",
-      "claims": "出问题的配送——损坏、缺失或错发的商品——以及各自的处理结果。"
+      "claims": "出问题的配送——损坏、缺失或错发的商品——以及各自的处理结果。",
+      "invoices": "商店中所有订单和卖家结算的发票、收据和红字发票。"
     },
     "tax_categories": {
       "add_cta": "添加税务类别",
@@ -6578,7 +6735,11 @@
         "title": "现在结算此卖家？",
         "message": "将 {{name}} 应得的款项按币种汇总为一笔打款。此操作不会转账——转账完成后请将打款标记为已支付。"
       },
-      "settle_failed": "无法结算此卖家。"
+      "settle_failed": "无法结算此卖家。",
+      "invoices": {
+        "title": "佣金发票",
+        "empty": "此结算暂无佣金发票。"
+      }
     },
     "inventory_lines": {
       "add_label": "添加商品",
@@ -7212,6 +7373,16 @@
       "open_discussion": "在 GitHub 上发起讨论",
       "copied_to_paste": "内容太长无法放入链接，已复制。请粘贴到 GitHub。",
       "copy_failed": "内容太长无法放入链接，且复制失败。请缩短消息，或在 设置 → 系统信息 中复制报告。"
+    },
+    "invoices": {
+      "search_placeholder": "按编号搜索",
+      "empty": "暂无发票。请在各订单或结算中上传。",
+      "number": "编号",
+      "kind": "类型",
+      "issuer": "开票方",
+      "total": "总额",
+      "issued_on": "开票日期",
+      "sent_at": "已发送"
     }
   }
 }

@@ -33,7 +33,7 @@ meilisearch
 
 ```bash Docker
 docker run -d --name meilisearch \
-  -p 7700:7700 \
+  -p 127.0.0.1:7700:7700 \
   -v $(pwd)/meili_data:/meili_data \
   getmeili/meilisearch:latest
 ```
@@ -48,7 +48,7 @@ docker run -d --name meilisearch \
 Use Meilisearch 1.15 or later. Filters on `date` and `date_time` custom fields compare text ranges, which older servers refuse.
 
 <Info>
-For local development, Meilisearch runs without authentication by default — no API key is needed. For production, set a master key (minimum 16 bytes) via `MEILI_MASTER_KEY` when starting Meilisearch. Use this master key as your `MEILISEARCH_API_KEY`.
+For local development, Meilisearch runs without authentication by default — no API key is needed. The Docker command above publishes Meilisearch to your own machine only: without a master key anyone who can reach port 7700 can read and change the index. For production, set a master key (minimum 16 bytes) via `MEILI_MASTER_KEY` when starting Meilisearch. Use this master key as your `MEILISEARCH_API_KEY`.
 </Info>
 
 ### 2. Install the extension

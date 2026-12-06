@@ -82,6 +82,14 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
         expect(doc['cf_custom_label']).to eq('wool')
         expect(doc).not_to have_key('cf_internal_margin')
       end
+
+      # Filters and sorting compare one value, whatever language a shopper browses in.
+      it 'indexes the default-language value in the document of every language' do
+        store.default_market.update!(supported_locales: 'de,en')
+        product.custom_fields.find_by(custom_field_definition: visible).upsert_translations('de' => { 'value' => 'Wolle' })
+
+        expect(presenter.call.to_h { |doc| [doc[:locale], doc['cf_custom_label']] }).to eq('de' => 'wool', 'en' => 'wool')
+      end
     end
 
     context 'with categories' do

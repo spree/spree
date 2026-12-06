@@ -23,7 +23,7 @@ module Spree
         catalog.register_scope(:orders, group: :orders, audiences: %i[store seller], resources: -> {
           [Spree::Order, Spree::OrderGroup, Spree::LineItem, Spree::TaxLine, Spree::Discount, Spree::Fee,
            Spree::Return, Spree::Exchange, Spree::Claim, Spree::OrderChange, Spree::TaxIdentifier,
-           Spree::CustomField, Spree::DigitalLink]
+           Spree::CustomField, Spree::DigitalLink, Spree::Invoice, Spree::InvoiceRequest, Spree::OrderDocument]
         })
         catalog.register_scope(:payments, group: :orders, resources: -> { [Spree::Payment, Spree::PaymentSplit] })
         catalog.register_scope(:fulfillments, group: :orders, audiences: %i[store seller], resources: -> {
@@ -108,7 +108,7 @@ module Spree
         })
 
         catalog.register_scope(:customers, group: :customers, resources: -> {
-          [Spree.customer_class, Spree::Address, Spree::CreditCard, Spree::CustomerGroup,
+          [Spree.customer_class, Spree::Address, Spree::CreditCard, Spree::PaymentSource, Spree::CustomerGroup,
            Spree::Company, Spree::CompanyMembership,
            Spree::CompanyInvitation,
            Spree::TaxIdentifier, Spree::TaxExemptionCertificate,
@@ -166,10 +166,10 @@ module Spree
           [Spree::Store, Spree::PaymentMethod, Spree::PaymentMethodRule, Spree::Gateway,
            Spree::DeliveryZone, Spree::DeliveryZoneMember,
            Spree::StockLocation, Spree::DeliveryProfile,
-           Spree::Market, Spree::TaxCategory, Spree::TaxRate,
+           Spree::Market, Spree::BusinessEntity, Spree::TaxCategory, Spree::TaxRate,
            Spree::RefundReason, Spree::ReturnReason, Spree::ClaimReason,
            Spree::OrderCancellationReason, Spree::TaxExemptionReason, Spree::Channel,
-           Spree::OrderRoutingRule, Spree::CustomFieldDefinition, Spree::Policy]
+           Spree::OrderRoutingRule, Spree::CustomFieldDefinition, Spree::CustomFieldChoice, Spree::Policy]
         })
 
         # How goods actually get shipped and what that costs. Its own scope

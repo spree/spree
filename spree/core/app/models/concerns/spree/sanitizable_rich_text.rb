@@ -67,8 +67,9 @@ module Spree
       # class or a model that serializes the value some other way.
       #
       # @param attributes [Array<Symbol>] rich text attribute names
+      # @param callback_options [Hash] `if:` / `unless:` for a class only some of whose rows hold rich text
       # @return [void]
-      def sanitizes_rich_text(*attributes)
+      def sanitizes_rich_text(*attributes, **callback_options)
         attributes = attributes.map(&:to_s)
 
         if respond_to?(:spree_rich_text_attributes)
@@ -77,7 +78,7 @@ module Spree
           self.spree_rich_text_attributes = (spree_rich_text_attributes | attributes).freeze
         end
 
-        before_save do
+        before_save(**callback_options) do
           attributes.each do |attribute|
             next unless will_save_change_to_attribute?(attribute)
 

@@ -21,12 +21,52 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldDefinitionsController, type: :c
       expect(keys).to include('fabric', order_definition.key)
     end
 
+    # A plain update writes the default-language text, so that is what is read.
+    it 'reads labels and choice labels in the default language, whatever language is asked for' do
+      configure_supported_locales(store, %w[en de])
+      zone = create(:custom_field_definition, :choice_field)
+      zone.upsert_translations('de' => { 'label' => 'Lagerzone' })
+      zone.choices.first.upsert_translations('de' => { 'label' => 'Zone Nord' })
+      request.headers['x-spree-locale'] = 'de'
+
+      get :index, params: { q: { key_eq: 'zone' } }, as: :json
+
+      definition = json_response['data'].sole
+      expect(definition['label']).to eq('Zone')
+      expect(definition['validations']['choices'].pluck('label')).to eq(['Zone A', 'Zone B', 'Zone C'])
+    end
+
     it 'filters by resource_type shorthand via Ransack' do
       get :index, params: { q: { resource_type_eq: 'product' } }, as: :json
 
       expect(response).to have_http_status(:ok)
       types = json_response['data'].map { |d| d['resource_type'] }.uniq
       expect(types).to eq(['product'])
+    end
+
+    # Payments left the registry in 6.1. A store upgraded from 6.0 may still
+    # hold definitions for them, which keep working until 6.6.
+    context 'with a definition for a type that is no longer registered' do
+      let!(:payment_definition) { create(:custom_field_definition, resource_type: 'Spree::Payment', key: 'bank_reference') }
+
+      it 'finds it by the name it is read under' do
+        get :index, params: { q: { resource_type_eq: 'payment' } }, as: :json
+
+        expect(json_response['data'].map { |d| [d['key'], d['resource_type']] }).to eq([%w[bank_reference payment]])
+      end
+
+      it 'edits it' do
+        patch :update, params: { id: payment_definition.prefixed_id, label: 'Bank reference' }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(payment_definition.reload.label).to eq('Bank reference')
+      end
+
+      it 'does not offer the type for a new definition' do
+        get :resource_types, as: :json
+
+        expect(json_response['data'].pluck('resource_type')).not_to include('payment')
+      end
     end
 
     it 'filters by field_type shorthand via Ransack' do
@@ -146,6 +186,14 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldDefinitionsController, type: :c
         post :create, params: create_params.merge(resource_type: 'sasquatch'), as: :json
 
         expect(response).to have_http_status(:unprocessable_content)
+      end
+
+      it 'still creates one for a type that left the registry, with a deprecation warning' do
+        expect(Spree::Deprecation).to receive(:warn).with(/Custom fields on Spree::Payment are deprecated.*Spree 6.6/)
+
+        post :create, params: create_params.merge(resource_type: 'payment'), as: :json
+
+        expect(response).to have_http_status(:created)
       end
     end
 

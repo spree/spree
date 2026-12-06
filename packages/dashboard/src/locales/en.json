@@ -79,6 +79,44 @@
       },
       "warning_treat_like_password": "Treat this key like a password. Store it in your secrets manager — we can't show it again."
     },
+    "business_entities": {
+      "add_cta": "Add business entity",
+      "add_tax_number": "Add tax number",
+      "address_description": "Your registered address, as it should appear on invoices.",
+      "create_description": "Add a company you sell as. Its details are printed on the invoices it issues.",
+      "create_label": "Create business entity",
+      "delete_confirm": {
+        "message": "{{name}} will be removed. Its markets go back to the default business entity.",
+        "title": "Delete business entity?"
+      },
+      "edit_address": "Edit address",
+      "edit_description": "The legal details printed on this company's invoices, receipts and credit notes.",
+      "edit_sheet_title": "Edit business entity",
+      "empty": "No business entities yet",
+      "errors": {
+        "failed_to_create": "Failed to create business entity",
+        "failed_to_delete": "Failed to delete business entity",
+        "failed_to_update": "Failed to update business entity",
+        "number_format_invalid": "A number format needs {number}",
+        "tax_number_kind_taken": "Each kind can be used once"
+      },
+      "messages": {
+        "created": "Business entity created",
+        "deleted": "Business entity deleted",
+        "updated": "Business entity updated"
+      },
+      "no_address": "No address yet",
+      "number_formats": {
+        "help": "How invoices, receipts and credit notes are numbered. {number} is the counter, and every format needs it. {year} and {month} add the issue date, and the numbering starts again when they change.",
+        "title": "Number formats"
+      },
+      "remove_tax_number": "Remove tax number",
+      "search_placeholder": "Search by name…"
+    },
+    "business_entity_notice": {
+      "text": "Invoices need your company's details first.",
+      "link": "Add them in Business entities"
+    },
     "catalogs": {
       "actions": {
         "activate": "Activate",
@@ -619,18 +657,7 @@
         "empty_title": "No custom fields yet",
         "errors": {
           "failed_to_save": "Failed to save custom field",
-          "failed_to_load": "Custom fields could not be loaded. Reload the page to try again.",
-          "required": "Enter a value",
-          "too_short": "Use at least {{count}} characters",
-          "too_long": "Use at most {{count}} characters",
-          "regex_mismatch": "Does not match the required format",
-          "less_than_min": "Must be at least {{min}}",
-          "greater_than_max": "Must be at most {{max}}",
-          "invalid_number": "Enter a number",
-          "before_min": "Must be on or after {{min}}",
-          "after_max": "Must be on or before {{max}}",
-          "invalid_date_time": "Enter a valid date and time",
-          "choice_not_offered": "{{value}} is not one of the choices"
+          "failed_to_load": "Custom fields could not be loaded. Reload the page to try again."
         },
         "manage_in_settings": "Manage in settings",
         "new_definition_description": "Define a custom field to store typed, structured information on your {{resource}}.",
@@ -644,9 +671,13 @@
         "customer_input_hint": "The customer fills this in on the storefront",
         "required_field_hint": "Required",
         "values_invalid": "Fix these custom fields before saving: {{fields}}",
-        "definitions_check_failed": "Custom fields could not be checked. Try saving again.",
-        "choose": "Choose…",
-        "no_choices": "No matching choices"
+        "definitions_check_failed": "Custom fields could not be checked. Try saving again."
+      },
+      "reason_field": {
+        "placeholder": "Choose or type a reason",
+        "search_placeholder": "Search or type a new reason",
+        "empty": "No reasons yet. Type one to add it.",
+        "create_option": "Add \"{{name}}\""
       }
     },
     "custom_field_definitions": {
@@ -727,6 +758,15 @@
         "orders_table": {
           "date": "Date",
           "order": "Order"
+        },
+        "payment_methods": {
+          "default": "Default",
+          "empty": "No saved payment methods",
+          "expired": "Expired",
+          "expires": "Expires {{date}}",
+          "remove_confirm": "Remove {{name}} from this customer's saved payment methods? Payments already made with it are kept.",
+          "removed": "Payment method removed",
+          "title": "Saved payment methods"
         },
         "store_credit": {
           "add_description": "Issue store credit to this customer's account.",
@@ -1315,6 +1355,54 @@
           "label": "Scopes"
         }
       },
+      "business_entity": {
+        "address": {
+          "label": "Address"
+        },
+        "consumer_document": {
+          "help": "What customers without a company or tax number get when documents are issued automatically. Business customers always get an invoice.",
+          "label": "Document for consumers",
+          "options": {
+            "invoice": "Invoice",
+            "none": "None (a fiscal system or nothing)",
+            "receipt": "Receipt"
+          }
+        },
+        "credit_note_number_format": {
+          "label": "Credit notes"
+        },
+        "default": {
+          "help": "Markets with no business entity chosen use this one. Turning it on replaces the current default.",
+          "help_locked": "Markets with no business entity chosen use this one. To change the default, open another business entity and turn on Default.",
+          "label": "Default"
+        },
+        "invoice_footer": {
+          "help": "Printed at the bottom of every invoice, receipt and credit note: bank details, payment terms, or the registry that holds your company.",
+          "label": "Footer"
+        },
+        "invoice_number_format": {
+          "label": "Invoices"
+        },
+        "invoice_title": {
+          "help": "What invoices are called at the top. Leave blank for \"Invoice\". Some countries expect \"VAT invoice\" or \"Tax invoice\".",
+          "label": "Invoice title",
+          "placeholder": "VAT invoice"
+        },
+        "name": {
+          "help": "Your company's registered name, exactly as it should appear on invoices.",
+          "label": "Legal name"
+        },
+        "receipt_number_format": {
+          "label": "Receipts"
+        },
+        "registration_number": {
+          "label": "Registration number"
+        },
+        "tax_identifiers": {
+          "help": "Your VAT or other tax registration numbers. Add one for each tax registration you hold.",
+          "label": "Tax numbers"
+        }
+      },
       "catalog": {
         "description": {
           "help": "Internal note — never shown to shoppers.",
@@ -1551,7 +1639,14 @@
             "tax_rate": "Tax rates",
             "product_type": "Product types",
             "media": "Media",
-            "store": "Store"
+            "store": "Store",
+            "line_item": "Line items",
+            "return": "Returns",
+            "exchange": "Exchanges",
+            "claim": "Claims",
+            "fulfillment": "Fulfillments",
+            "option_value": "Option values",
+            "supplier": "Suppliers"
           },
           "read_only_help": "The owner can't be changed once values exist for this field.",
           "api_only_group": "Through the API only"
@@ -1755,6 +1850,12 @@
         "label": "Issuing authority"
       },
       "market": {
+        "business_entity_id": {
+          "help": "The company that sells in this market, shown on its invoices.",
+          "label": "Business entity",
+          "use_default": "Default business entity",
+          "use_default_named": "Default ({{name}})"
+        },
         "country_codes": {
           "help": "Pick the countries this market covers. Each country can belong to at most one market per store.",
           "label": "Countries"
@@ -2532,6 +2633,19 @@
           "label": "Meta description",
           "help": "A short summary search engines show under the title."
         },
+        "auto_issue_invoices": {
+          "help": "Issues receipts, invoices and credit notes as orders are paid and refunded. Leave it off if your own software issues invoices.",
+          "label": "Issue invoices automatically"
+        },
+        "send_invoice_email": {
+          "help": "Sends the customer the PDF when an invoice is added. Turn it off if your invoicing software already emails invoices.",
+          "label": "Email new invoices to customers"
+        },
+        "invoice_request_window_days": {
+          "help": "How many days after paying a customer can ask for an invoice. 0 turns requests off.",
+          "label": "Invoice requests",
+          "suffix": "days"
+        },
         "meta_keywords": {
           "label": "Meta keywords",
           "help": "Comma-separated keywords for search engines."
@@ -3010,6 +3124,7 @@
       },
       "create_description": "Group countries into a single pricing region with its own currency and locales.",
       "create_label": "Create market",
+      "default_named": "Default ({{name}})",
       "delete_confirm": {
         "message": "{{name}} will be removed. Orders previously placed in this market remain intact.",
         "title": "Delete market?"
@@ -3122,7 +3237,8 @@
       "suppliers": "Suppliers",
       "loyalty": "Loyalty",
       "store_credits": "Store Credits",
-      "commission_rates": "Commission rates"
+      "commission_rates": "Commission rates",
+      "invoices": "Invoices"
     },
     "option_types": {
       "columns": {
@@ -3161,7 +3277,8 @@
         "payment": "Payment",
         "po_number": "PO number",
         "sku": "SKU",
-        "tags": "Tags"
+        "tags": "Tags",
+        "missing_invoice": "Missing invoice"
       },
       "detail": {
         "add_line_item": {
@@ -3457,7 +3574,6 @@
         },
         "payments_table": {
           "method": "Method",
-          "number": "Number",
           "state": "State",
           "this_order": "This order",
           "shared_help": "Paid once for a basket spanning several sellers. This order has a share of it.",
@@ -3467,7 +3583,10 @@
           "failed_card_checks": "Failed card checks",
           "card_checks_unavailable": "Card checks not available",
           "capture_requested": "Capture requested",
-          "void_requested": "Void requested"
+          "void_requested": "Void requested",
+          "card": "Card",
+          "store_credit": "Store credit",
+          "open": "Open payment {{number}}"
         },
         "priced_by": "Priced by {{name}}",
         "purchase_order": {
@@ -3521,7 +3640,7 @@
         },
         "payment_details": {
           "title": "Payment {{number}}",
-          "description": "What the card issuer reported, and each capture of the money.",
+          "description": "How it was paid, what the provider reported, and each capture and refund.",
           "transaction_id": "Transaction ID",
           "address_check": "Address check",
           "security_code_check": "Security code check",
@@ -3542,7 +3661,14 @@
             "completed": "Completed",
             "failed": "Failed"
           },
-          "failure_reason": "Reason: {{reason}}"
+          "failure_reason": "Reason: {{reason}}",
+          "capture_amount": "Capture {{amount}}",
+          "card_expires": "Expires {{date}}",
+          "refused_by": "Refused by {{gateway}}",
+          "refused": "Refused by the payment provider",
+          "copy_transaction_id": "Copy transaction ID",
+          "created": "Created",
+          "wallet": "Wallet"
         },
         "customer_edit": {
           "title": "Edit customer",
@@ -3569,6 +3695,19 @@
             "expires": "Expires",
             "recipient": "Recipient"
           }
+        },
+        "refund_form": {
+          "open": "Refund",
+          "title": "Refund payment {{number}}",
+          "description": "The money goes back the way the customer paid. This cannot be undone.",
+          "amount_help": "Up to {{amount}} can be refunded.",
+          "amount_positive": "Enter an amount greater than zero.",
+          "amount_too_large": "No more than {{amount}} can be refunded.",
+          "submit": "Refund",
+          "submit_amount": "Refund {{amount}}",
+          "submitting": "Refunding…",
+          "created": "Refund issued",
+          "failed": "The refund could not be issued."
         }
       },
       "edit": {
@@ -3680,6 +3819,10 @@
       "table": {
         "empty": "No orders found",
         "search_placeholder": "Search by number, PO, customer…"
+      },
+      "filters": {
+        "missing_invoice": "Missing an invoice",
+        "has_invoice": "Has an invoice"
       }
     },
     "pages": {
@@ -3789,6 +3932,11 @@
             "no_location": "You have no stock location of your own yet — create one in Settings to add an address.",
             "saved": "Shipping address saved",
             "title": "Add your shipping address"
+          },
+          "setup_business_entity": {
+            "title": "Add your company details",
+            "description": "Your company's legal name, address and tax number, printed on every invoice and receipt. Spree issues none until you add them.",
+            "cta": "Add company details"
           },
           "setup_payment_method": {
             "cta": "Set up payment methods",
@@ -4505,7 +4653,8 @@
           "downloads_help": "How long a download link works and how many times it can be used. Individual files can override these numbers.",
           "default_package_description": "The box you usually ship in. Carrier rate providers add its weight to every package and use its dimensions for dimensional-weight pricing.",
           "tab_default_package": "Default package",
-          "tab_gift_cards": "Gift cards"
+          "tab_gift_cards": "Gift cards",
+          "tab_invoices": "Invoices"
         },
         "tax_categories": {
           "add_sheet_title": "Add tax category",
@@ -4600,12 +4749,14 @@
             "import": "Import",
             "import_row": "Import row",
             "invitation": "Invitation",
+            "invoice": "Invoice",
             "line_item": "Line item",
             "maintenance_task_run": "Maintenance task run",
             "media": "Media",
             "newsletter_subscriber": "Newsletter subscriber",
             "order": "Order",
             "order_change": "Order change",
+            "order_document": "Order document",
             "order_group": "Order group",
             "payment": "Payment",
             "payment_session": "Payment session",
@@ -4852,6 +5003,7 @@
         "resource_types": {
           "category": "Categories",
           "collection": "Collections",
+          "custom_field_definition": "Custom fields",
           "option_type": "Option types",
           "product": "Products"
         },
@@ -5893,7 +6045,8 @@
         "end": "End holiday mode",
         "off": "Off. The seller is taking orders as usual."
       },
-      "on_holiday_notice": "This seller is away. Their catalog stays visible but nothing can be bought from them."
+      "on_holiday_notice": "This seller is away. Their catalog stays visible but nothing can be bought from them.",
+      "missing_invoices": "Orders missing an invoice"
     },
     "settings": {
       "webhooks": {
@@ -5911,6 +6064,7 @@
       "descriptions": {
         "allowed_origins": "Domains permitted to call your storefront API",
         "api_keys": "Keys that authorize apps and integrations",
+        "business_entities": "The companies you sell as, shown on your invoices",
         "channels": "Sales channels and where your products are offered",
         "commission_rates": "What your marketplace charges sellers",
         "custom_field_definitions": "Extra fields on products, orders and customers",
@@ -5952,6 +6106,7 @@
       "items": {
         "allowed_origins": "Allowed origins",
         "api_keys": "API keys",
+        "business_entities": "Business entities",
         "channels": "Sales channels",
         "commission_rates": "Commission rates",
         "custom_field_definitions": "Custom fields",
@@ -6327,6 +6482,7 @@
       "suppliers": "Your supplier address book",
       "stock_levels": "What you have at each location: on hand, allocated to orders, held by checkouts, available to sell, and on its way.",
       "allowed_origins": "The web addresses allowed to call your store's API from a browser.",
+      "business_entities": "The companies you sell as. Each holds the legal details and the number formats printed on its invoices.",
       "channels": "Where you sell — each storefront, app or portal, with its own catalog and defaults.",
       "commission_rates": "What the marketplace charges on each sale, applied in list order.",
       "custom_field_definitions": "Extra fields you attach to products, orders, customers and other records.",
@@ -6347,7 +6503,8 @@
       "webhook_endpoints": "Where your other systems are notified when something happens in the store.",
       "returns": "Goods coming back, from request to refund.",
       "exchanges": "Purchases swapped for a different size, colour or product.",
-      "claims": "Deliveries that went wrong — damaged, missing or wrong items — and how each was resolved."
+      "claims": "Deliveries that went wrong — damaged, missing or wrong items — and how each was resolved.",
+      "invoices": "Every invoice, receipt and credit note in the store, across orders and seller payouts."
     },
     "tax_categories": {
       "add_cta": "Add tax category",
@@ -6593,7 +6750,11 @@
         "title": "Settle this seller now?",
         "message": "Sweeps everything {{name}} is owed into a payout per currency. It does not send the money — mark the payout paid once the transfer goes out."
       },
-      "settle_failed": "Could not settle this seller."
+      "settle_failed": "Could not settle this seller.",
+      "invoices": {
+        "title": "Commission invoices",
+        "empty": "No commission invoices for this payout yet."
+      }
     },
     "inventory_lines": {
       "add_label": "Add a product",
@@ -7227,6 +7388,16 @@
       "open_discussion": "Open discussion on GitHub",
       "copied_to_paste": "Too long for a link, so it was copied. Paste it on GitHub.",
       "copy_failed": "Too long for a link, and copying it failed. Shorten the message, or copy the report from Settings → System info."
+    },
+    "invoices": {
+      "search_placeholder": "Search by number",
+      "empty": "No invoices yet. Upload them from each order or seller payout.",
+      "number": "Number",
+      "kind": "Type",
+      "issuer": "Issued by",
+      "total": "Total",
+      "issued_on": "Issue date",
+      "sent_at": "Sent"
     }
   }
 }

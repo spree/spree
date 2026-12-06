@@ -77,7 +77,7 @@ Events: `order.created`, `order.updated`, `order.deleted`, `order.placed`, `orde
 
 The `metadata` of `order.placed` and `order.canceled` contains a `notify_customer` boolean. It is `false` when whoever placed or canceled the order asked for the customer not to be emailed.
 
-Order payloads include nested `items`, `fulfillments`, `payments`, `discounts`, `fees`, `billing_address`, `shipping_address`, `gift_card`, and `market`, plus `custom_fields`: the order's storefront-visible [custom fields](/developer/core-concepts/metafields#in-emails-and-webhooks), such as what the shopper filled in at checkout. Each of the `items` carries its own `custom_fields` too, such as an engraving the shopper wrote for that item. Admin-only fields are never included.
+Order payloads include nested `items`, `fulfillments`, `payments`, `discounts`, `fees`, `billing_address`, `shipping_address`, `gift_card`, and `market`, plus `custom_fields`: the order's storefront-visible [custom fields](/developer/core-concepts/custom-fields#in-emails-and-webhooks), such as what the shopper filled in at checkout. Each of the `items` carries its own `custom_fields` too, such as an engraving the shopper wrote for that item. Admin-only fields are never included.
 
 ```json
 {
@@ -674,6 +674,49 @@ The returned items are not included. Fetch the return from the API with `expand=
   "received_at": "2025-01-20T10:00:00Z",
   "refunded_at": null,
   "canceled_at": null
+}
+```
+
+## Invoice Events
+
+Events: `invoice.created`, `invoice.updated`, `invoice.deleted`, `invoice.sent`
+
+`invoice.created` fires for every invoice, receipt or credit note added to an order or seller payout, whether it was uploaded or generated. `invoice.sent` fires when it was emailed to its recipient. `invoice.deleted` fires only for an upload removed before it was sent.
+
+```json
+{
+  "id": "inv_8mXz3wPq",
+  "kind": "invoice",
+  "number": "FV/2026/11/42",
+  "currency": "EUR",
+  "issued_on": "2026-11-01",
+  "supplied_on": null,
+  "total": "123.00",
+  "net_total": "100.00",
+  "tax_total": "23.00",
+  "original_invoice_id": null,
+  "issuer_type": "seller",
+  "issuer_name": "Acme GmbH",
+  "file_filename": "FV-2026-11-42.pdf",
+  "file_byte_size": 48210,
+  "download_url": "/api/v3/store/orders/or_m3Rp9wXz/invoices/inv_8mXz3wPq/download"
+}
+```
+
+## Invoice Request Events
+
+Events: `order.invoice_requested`
+
+A buyer asked for an invoice on their order. Whoever issues the order's invoices issues one and uploads it to the order, which fulfils the request.
+
+```json
+{
+  "id": "ireq_4xLq8nRt",
+  "status": "open",
+  "company_name": "Acme GmbH",
+  "tax_id": "DE123456789",
+  "order_id": "or_m3Rp9wXz",
+  "invoice_id": null
 }
 ```
 

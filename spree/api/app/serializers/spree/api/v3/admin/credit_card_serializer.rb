@@ -12,6 +12,10 @@ module Spree
           attributes :metadata,
                      created_at: :iso8601, updated_at: :iso8601
 
+          one :payment_method,
+              resource: proc { Spree.api.admin_payment_method_serializer },
+              if: proc { expand?('payment_method') }
+
           expandable_custom_fields admin: true
         end
       end

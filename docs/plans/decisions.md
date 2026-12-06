@@ -1,3 +1,59 @@
+## 2026-12-05: Staff remove a customer's saved payment source, and its provider hears
+
+**Context:** The admin dashboard now lists a customer's saved cards and other saved sources (a PayPal or Klarna account) and lets staff remove them. A saved card is soft deleted and, since 2026-12-02, its payment method is asked to remove it at the provider. A `Spree::PaymentSource` has no soft delete: destroying it would leave the payments already made with it without a source.
+
+**Decision:** `Spree::PaymentSourceConcern#remove_from_customer!` removes either kind: a card is soft deleted, any other source keeps its record and loses its customer. Either way the payments on orders not yet placed are invalidated or voided in the request, as the `before_destroy` callback already did, so a checkout cannot charge a removed source. Every removal and every destroy of a source holding a payment profile then enqueues `Spree::Payments::RemoveSavedCardJob` with the source's id and type, which asks the payment method to remove it at the provider through `remove_payment_source`.
+
+Rejected: destroying the source, which erases what past payments were paid with. Also rejected: a separate job for sources, which would duplicate the retry policy and the deleted payment method lookup. Also rejected: voiding in the job, which would leave a removed source chargeable until the job ran.
+
+**Consequences:** A provider gem's `remove_payment_source` may now receive a `Spree::PaymentSource`. A removal waits on one gateway call per payment it voids on an unplaced order. `spree_adyen` still acts only on cards, so a source stored at Adyen stays there until that gem opts in. Jobs queued before this change still run, because the type defaults to a card.
+
+**Plans amended:** none; this extends the 2026-12-02 entry below.
+
+## 2026-12-04: Which record types take custom fields, and when the old names go
+
+**Context:** Part 8 of the custom fields roadmap makes the registry (`Spree.custom_fields.enabled_resources`) match what works. Twelve registered types had no Admin API route to write a field, so the definition picker offered them under "Through the API only" although only Ruby could write them. Six models included `Spree::HasCustomFields` without being registered. The roadmap also said the `Spree::Metafields` shell goes in 6.1 and the old readers of core's own custom fields stay "for one release", while the repository rule and the shell's shipped warning say three minor releases.
+
+**Decision:** A type is registered only when the Admin API can write its fields, the dashboard edits them and `expand=custom_fields` returns them. Return, Exchange, Claim, Fulfillment and OptionValue get a `custom_fieldable` route and an editor; Supplier is registered with both. Address, CreditCard, NewsletterSubscriber, Payment, PaymentSource, Refund and StockLevel leave the registry. Channel, Catalog, TaxExemptionCertificate, PaymentSession and PaymentSetupSession lose the include. A type that leaves is no longer offered, but keeps working until 6.6: a definition for it is still accepted with a deprecation warning, its model keeps the concern and its existing `expand=custom_fields`, and a host application can register it back in an initializer to keep it for good. The media column is `text` rather than the string first planned, so an address of any length moves. `Spree::Metafields` stays until 6.3. The fallback readers of `gateway.processing_errors` (payments) and `external.url` (media) are deprecated in 6.1 and removed in 6.4.
+
+**Why:** Payments, refunds, cards and payment sources are written by providers, so anything on them is integration data, which belongs in `metadata`. Newsletter subscribers have no back-office screen, an address's values would not follow its copy onto an order, and nobody has asked for stock level fields. Staff do work on returns, exchanges, claims and fulfillments, and Part 7 already translates an option value's fields. Removing the shell in 6.1 would break a date already published.
+
+**Consequences:** The definition picker's "Through the API only" group is empty unless a host application registers a type of its own. A store that holds definitions for a type that left keeps using them until 6.6, or for good once it registers the type back. Custom field data on a payment or a media file is no longer written by core: gateway errors are in payment `metadata`, and a media file's source address is the `external_url` column.
+
+**Plans amended:** `6.0-6.1-custom-fields-roadmap.md` (Key Decisions: Cleanup; Part 8), `5.4-6.0-custom-fields-rename.md` is unchanged (its bridges already say 6.3 in code).
+
+## 2026-12-04: Subscriptions are Spree's own, built on orders, saved payment sources and price lists
+
+**Context:** Merchants selling refills, boxes and memberships ask for subscriptions, and Spree has none. Projects build their own, usually on one provider's billing product. Two implementations were studied: a weekly meal-box store on Spree 5.3 and an open source subscription plugin for another commerce platform.
+
+**Decision:** Subscriptions ship in core in 6.2 (`6.2-subscriptions.md`). Spree owns the recurring cycle: no gateway subscription product is used, and a gateway qualifies by answering `Spree::PaymentMethod#unattended_payments_supported?`. A renewal is a normal draft order completed by `Orders::Complete` with a payment on the subscription's saved source. Every billing period is a `Spree::SubscriptionCycle` row; failed charges are failed payments on the renewal order, with no attempt tables. One subscription holds many items and renews as one order. Item prices are locked at signup. The order is built at charge time, or `lead_days` earlier as an editable draft when the plan says so. The merchant sets the subscriber price on the plan, stored as a price list the plan owns. A renewal of digital goods extends the existing digital link, which gains stored `expires_at` and `revoked_at`.
+
+Rejected: an optional gem (it needs seams in line items, checkout, order completion and digital links first); one subscription per line (three products would mean three charges and shipments); catalog price at renewal (a price edit would silently change what subscribers pay); a discount column on the plan (a second pricing mechanism); pay-by-link as a way to run a subscription on a method that cannot charge unattended.
+
+**Consequences:** PayPal cannot be used for subscriptions until it vaults. Adyen needs merchant-initiated charges. `Spree::PriceList` gets a third kind of owner beside standalone and catalog. A digital link's expiry becomes a stored column instead of `created_at` plus days. No free trials, prepaid plans or "amount off" pricing in the first release.
+
+**Plans amended:** `6.0-digital-assets.md` (link expiry and revocation).
+
+## 2026-12-04: A store's business entity is entered by the merchant, never created for it
+
+**Context:** Spree 6.1 created each store's default business entity on first use, named after the store, with no address or tax number. Invoices are gapless and cannot be deleted, so a document issued from that entity before the merchant filled it in stayed non-compliant for good.
+
+**Decision:** No store gets a business entity automatically. Adding one is a Getting Started task (`setup_business_entity`), and the first one becomes the default. `Spree::Invoices::Generate` refuses until the issuing entity has an address, and for an invoice or credit note from an EU company, a tax number.
+
+**Consequences:** After upgrading to 6.1 a store issues nothing until the merchant adds the company. Code reading `store.default_business_entity` or `Spree::Invoice.issuer_for` must handle `nil`. Seeds, sample data and test setups create the entity they need.
+
+**Plans amended:** `6.1-invoices-and-receipts.md` (Decision 19, Migration Path).
+
+## 2026-12-03: Invoice VAT in the national currency waits for stored exchange rates
+
+**Context:** Article 230 of the VAT Directive lets an invoice use any currency, but its VAT must also be stated in the issuer's national currency, at the rate of Article 91(2): the latest ECB rate, or the national market's, when the tax became chargeable. Spree 6.1 generates invoices, and a business entity may invoice in a currency other than its country's. `6.1-exchange-rates.md` says rates never touch an order (Decision 8) and has no stored rates yet.
+
+**Decision:** Generation does not convert yet. Once Phase 1 of the exchange-rates plan stores historical rates with an on-or-before lookup, the business entity gains a reporting currency, and Generate states the tax per rate in it, storing the rate, its date and its source on the invoice. This is the one exception to the exchange-rates plan's Decision 8: it adds a second currency to an issued document and never changes what is charged.
+
+**Consequences:** Until then, an entity invoicing in another currency prints no converted VAT, and its accountant converts by hand.
+
+**Plans amended:** `6.1-invoices-and-receipts.md` (Open Questions, Decision 18), `6.1-exchange-rates.md` (Open Question 1).
+
 ## 2026-12-03: Meilisearch counts keep to the caller's scope
 
 **Context:** The Store API hands a search provider the products a buyer may see, narrowed to their curated catalogs, and the filters endpoint narrows it further to a category or collection page. The Meilisearch provider intersected the returned records with that scope, but took totals, facet counts, price bounds and pages from the index alone. The index records store, channel, market, status, locale, currency and dates, not catalog membership. So a buyer narrowed to a curated catalog could read how many products matched a filter, and their price range, including products their catalog hides (information exposure, found in review on spree/spree#15422).
@@ -43,6 +99,18 @@ Rejected: failing the payment on `:failed`, because Stripe and PayPal send `:fai
 Rejected: a separate `gtin` column, which would sit beside `barcode` holding the same number. Also rejected: validating `barcode` on write, since merchants keep other codes there.
 
 **Consequences:** Merchants who fill in barcodes get correct per-variant GTINs with no setup. A product with several variants no longer shares one GTIN across them; each variant needs its own barcode or `gtin` field. An invalid number is left out rather than sent. Other feeds and storefront structured data can apply the same order with `Spree::Gtin`. Brand and MPN still come from product custom fields.
+
+## 2026-12-03: Custom field translations follow the batch contract, and choices become records
+
+**Context:** Part 7 of the custom fields roadmap translates a definition's label, each choice's label and text values through the resource translations contract. That contract gives every translatable record a fixed list of fields, each holding a string. A choice field's choices were entries in the definition's `validations` JSON, so they had no row to translate. Values are written by shoppers under whatever locale their storefront sends, and filters, sorting, search documents and the cart-to-order copy all read the value column directly.
+
+**Decision:** A choice is a `Spree::CustomFieldChoice` row (`spree_custom_field_choices`), translated as a child of its definition like an option value under an option type. The API keeps reading and writing `validations.choices` as an ordered list of `{ value, label }`, identified by `value`. `Spree::CustomFieldDefinition`, `Spree::CustomFieldChoice` and `Spree::CustomField` (text types only) join `Spree.translatable_resources`. A value's translations are read and edited as child rows of its record's own translations matrix, storefront-visible fields only. The row's own column always holds the default-language text: a plain write sets it whatever locale the request carries, and only `POST /api/v3/admin/translations/batch` writes a translation. Search, `cf_` filters and sorting compare the default-language value.
+
+Rejected: a translatable field per choice on the definition (`choices.<value>` over a JSON column), which gives the matrix field keys that differ per record. Also rejected: a translations route and editor per custom field, which splits translating one product over several dialogs. Also rejected: indexing translated values per language in Meilisearch only, which makes the two search providers disagree.
+
+**Consequences:** One more table pair than the roadmap named, and an upgrade step that moves existing choices out of `validations`. Renaming a choice's `value` drops its translations. A value on a record without a translations matrix (a variant, a delivery method) can be translated through the API but has no read route and no dashboard editor. A shopper browsing in another language cannot find a product by the translated text of a custom field. A request that sends `x-spree-locale` with a plain label or value write changes the default-language text, unlike products, where it writes that locale's translation. The Admin API therefore returns custom field labels, choices and values in the default language whatever locale it is asked in, so that reading a record and writing it back cannot replace the original wording with a translation.
+
+**Plans amended:** `6.0-6.1-custom-fields-roadmap.md` (Key Decisions: Storage, Translations; Parts 4, 7 and 8), `5.5-6.0-resource-translations-api.md` (Phase 3), `5.4-metafield-translations.md` (amendment note).
 
 ## 2026-12-02: Payment methods hear when a saved card is removed
 
@@ -269,6 +337,24 @@ Cards are issued on `order.placed` as well as `order.paid`, whichever finds the 
 **Consequences:** No new model or table beyond `spree_payment_method_rules`. Nothing may assume one payment method per provider per store; a gem needing a per-store singleton states it as a validation with a reason (Stripe Connect is the one known case). `6.0-integrations-admin.md`'s one-integration-per-(store, type) rule stands — this decision is about payment methods only. Seller onboarding per platform account, a backend enforcement toggle and a dashboard overlap warning stay deferred with their unblockers named in the plan.
 
 **Plan:** `6.1-payment-method-rules.md` (renamed from `6.0-payment-method-rules.md`; links updated in seven plans). **Plans amended:** `6.0-integrations-admin.md` (multi-account note).
+
+## 2026-12-02: Invoice generation moves to open source, with business entities
+
+**Context:** Reviewing the invoice upload form on spree/spree#15080 showed it asked merchants to retype numbers, dates and totals that Spree already holds. Everything an EU invoice must show (VAT Directive Art. 226) is on the order except the store's legal identity, a gapless number and the PDF. The 2026-11-01 entry below had left all three to Enterprise.
+
+**Decision:** `6.1-invoices-and-receipts.md` now generates invoices, receipts and credit notes in open source for orders the store itself invoices. `Spree::BusinessEntity` is the store's legal identity (legal name, registration number, address, tax identifiers); a store has one or more and each market points at one, as in Shopify. `Spree::InvoiceSequence` is a gapless counter per entity, kind and period, advanced inside the transaction that saves the invoice. PDFs are rendered in Ruby with the `receipts` gem (pure Ruby, no dependencies) behind `Spree::Dependencies.invoice_renderer`. Issuing is manual or automatic on `order.paid`. Enterprise keeps structured e-invoicing, issuing on sellers' behalf, commission invoices and document design.
+
+**Consequences:** Supersedes the Enterprise split of 2026-11-01 and the "no PDF stack in core" half of 2026-08-30. An invoice's issuer is a business entity or a seller, never the store. Never draw invoice numbers from `spree_number_sequences`. Rendering in Node was rejected for 6.1 (gem installs have no Node); the renderer seam is where it would go in Spree 7. Payment accounts per entity stay parked (2026-07-23). An uploaded invoice needs only its file, kind and number; the rest defaults from the order.
+
+## 2026-11-01: The invoice record is open source; invoice generation is Enterprise
+
+**Context:** Two European marketplace prospects asked for automatic PDF invoices per seller, with the seller's business details and VAT. On 2026-08-30 `6.1-b2b-order-documents.md` kept invoices out of open source entirely ("no invoice vocabulary in OSS, no PDF stack in core"). An earlier version of today's plan moved all of invoicing, generation included, into open source; it was revised the same day.
+
+**Decision:** `6.1-invoices-and-receipts.md` adds `Spree::Invoice` (invoice, receipt, credit note) to core as the one record for every invoice, uploaded or generated, issued by whoever sold the goods (the store or a seller). Open source covers uploads (admin, seller panel, Admin and Seller APIs), private storage, delivery to buyers (Documents card, Store API, invoice email), consumer invoice requests with `order.invoice_requested`, and a calculated missing-invoice view for operators. Generation (gapless series, EN 16931 snapshot, PDF rendering, automatic issuing, credit notes, commission invoices, e-invoicing formats) is Enterprise, in `ee/docs/plans/invoice-generation.md`, writing the same records with `source: generated`. This is Saleor's split.
+
+**Consequences:** Supersedes the "no invoice vocabulary in OSS" half of 2026-08-30; "no PDF stack in core" still holds. Invoices are never `OrderDocument` rows; the order page shows both in one Documents card sharing a private-file concern. Invoices are never edited (uploads deletable only until sent) and survive anonymization. Order numbers are never invoice numbers. Open source gives up free generation, which Magento and Sylius offer.
+
+**Plans amended:** `6.1-b2b-order-documents.md` (superseded in part: summary note, dashboard card, constraint), `6.0-6.1-b2b-payment-terms.md` (constraint clarified).
 
 ## 2026-10-06: Custom fields stay a merchant-facing feature, not a data modelling system
 

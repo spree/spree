@@ -104,6 +104,40 @@ RSpec.describe Spree::Api::V3::Admin::CustomersController, type: :controller do
       end
     end
 
+    describe 'saved payment methods' do
+      let(:payment_method) { create(:credit_card_payment_method, store: store) }
+      let!(:card) { create(:credit_card, customer: customer, payment_method: payment_method) }
+      let!(:source) { create(:payment_source, customer: customer, payment_method: payment_method, gateway_payment_profile_id: 'src_1') }
+
+      before do
+        other_store_method = create(:credit_card_payment_method, store: create(:store))
+        create(:credit_card, customer: customer, payment_method: other_store_method)
+        create(:payment_source, customer: customer, payment_method: other_store_method, gateway_payment_profile_id: 'src_2')
+      end
+
+      it "expands the customer's cards and sources saved in this store, with their payment method" do
+        get :show, params: { id: customer.prefixed_id,
+                             expand: 'credit_cards,credit_cards.payment_method,payment_sources,payment_sources.payment_method' }, as: :json
+
+        expect(json_response['credit_cards'].pluck('id')).to eq([card.prefixed_id])
+        expect(json_response['payment_sources'].pluck('id')).to eq([source.prefixed_id])
+        expect(json_response['credit_cards'].first['payment_method']).to include('name' => payment_method.name)
+      end
+
+      context 'with a key that reads customers only' do
+        let(:customers_key) { create(:api_key, :secret, store: store, scopes: ['read_customers']) }
+        let(:headers) { { 'x-spree-api-key' => customers_key.plaintext_token } }
+
+        it 'expands the cards but not their payment method' do
+          get :show, params: { id: customer.prefixed_id, expand: 'credit_cards,credit_cards.payment_method' }, as: :json
+
+          card_json = json_response['credit_cards'].first
+          expect(card_json['payment_method_id']).to eq(payment_method.prefixed_id)
+          expect(card_json).not_to have_key('payment_method')
+        end
+      end
+    end
+
     it 'expands orders for a caller who can read them' do
       create(:completed_order_with_totals, store: store, customer: customer)
 

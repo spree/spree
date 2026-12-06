@@ -19,6 +19,11 @@ export type ApiKeyFields = Filter.RangeFilters<'created_at' | 'updated_at'>
   & Filter.IdFilters<'id'>
   & Filter.TextFilters<'name'>
 
+export type BusinessEntityFields = Filter.RangeFilters<'created_at' | 'updated_at'>
+  & Filter.BooleanFilters<'default'>
+  & Filter.IdFilters<'id'>
+  & Filter.TextFilters<'name' | 'registration_number'>
+
 export type CatalogFields = Filter.BooleanFilters<'active'>
   & Filter.RangeFilters<'created_at' | 'updated_at'>
   & Filter.IdFilters<'id'>
@@ -214,6 +219,17 @@ export type IntegrationLogFields = Filter.RangeFilters<'created_at'>
 export type InvitationFields = Filter.RangeFilters<'created_at' | 'updated_at'>
   & Filter.IdFilters<'id'>
 
+export type InvoiceFields = Filter.RangeFilters<'created_at' | 'issued_on' | 'sent_at' | 'supplied_on' | 'total' | 'updated_at'>
+  & Filter.IdFilters<'id' | 'issuer_id' | 'issuer_type' | 'order_id' | 'seller_payout_id'>
+  & Filter.TextFilters<'number'>
+  & Filter.CodeFilters<'currency', Filter.CurrencyCode>
+  & Filter.EnumFilters<'kind', 'invoice' | 'receipt' | 'credit_note'>
+  & Filter.EnumFilters<'source', 'uploaded' | 'generated'>
+
+export type InvoiceRequestFields = Filter.RangeFilters<'created_at' | 'updated_at'>
+  & Filter.IdFilters<'id'>
+  & Filter.EnumFilters<'status', 'open' | 'fulfilled'>
+
 export type LineItemFields = Filter.RangeFilters<'additional_tax_total' | 'adjustment_total' | 'cost_price' | 'created_at' | 'discount_total' | 'included_tax_total' | 'non_taxable_adjustment_total' | 'pre_tax_amount' | 'price' | 'taxable_adjustment_total' | 'updated_at'>
   & Filter.IdFilters<'id' | 'order_id' | 'tax_category_id' | 'variant_id'>
   & Filter.RangeFilters<'quantity', number>
@@ -264,6 +280,11 @@ export type OrderChangeFields = Filter.RangeFilters<'confirmed_at' | 'created_at
   & Filter.IdFilters<'id'>
   & Filter.EnumFilters<'status', 'pending' | 'requested' | 'confirmed' | 'canceled' | 'declined'>
 
+export type OrderDocumentFields = Filter.RangeFilters<'created_at' | 'updated_at'>
+  & Filter.BooleanFilters<'customer_visible'>
+  & Filter.IdFilters<'id'>
+  & Filter.TextFilters<'label'>
+
 export type OrderGroupFields = Filter.RangeFilters<'created_at' | 'updated_at'>
   & Filter.TextFilters<'email' | 'number'>
   & Filter.IdFilters<'id'>
@@ -293,6 +314,9 @@ export type PaymentMethodFields = Filter.BooleanFilters<'active' | 'storefront_v
   & Filter.RangeFilters<'position', number>
 
 export type PaymentMethodRuleFields = Filter.RangeFilters<'created_at' | 'updated_at'>
+  & Filter.IdFilters<'id'>
+
+export type PaymentSourceFields = Filter.RangeFilters<'created_at' | 'updated_at'>
   & Filter.IdFilters<'id'>
 
 export type PolicyFields = Filter.RangeFilters<'created_at' | 'updated_at'>
@@ -593,6 +617,26 @@ export type ApiKeyFilters = ApiKeyFields
   & ApiKeyFilterExtensions
 
 export type ApiKeySort = Filter.SortKey<'created_at' | 'id' | 'name' | 'updated_at' | (keyof ApiKeySortExtensions & string)>
+
+/**
+ * Filters your app adds to BusinessEntity lists. Generate them with `spree filters types`,
+ * or declare them by hand in a file that has an `export`:
+ *
+ *     export {}
+ *     declare module '@spree/admin-sdk' {
+ *       interface BusinessEntityFilterExtensions { erp_id_eq?: string }
+ *     }
+ */
+export interface BusinessEntityFilterExtensions {}
+
+/** Sort fields your app adds to BusinessEntity lists, as keys: `{ erp_id: true }`. */
+export interface BusinessEntitySortExtensions {}
+
+export type BusinessEntityFilters = BusinessEntityFields
+  & Filter.OrFilters
+  & BusinessEntityFilterExtensions
+
+export type BusinessEntitySort = Filter.SortKey<'created_at' | 'default' | 'id' | 'name' | 'registration_number' | 'updated_at' | (keyof BusinessEntitySortExtensions & string)>
 
 /**
  * Filters your app adds to Catalog lists. Generate them with `spree filters types`,
@@ -1502,6 +1546,48 @@ export type InvitationFilters = InvitationFields
 export type InvitationSort = Filter.SortKey<'created_at' | 'id' | 'updated_at' | (keyof InvitationSortExtensions & string)>
 
 /**
+ * Filters your app adds to Invoice lists. Generate them with `spree filters types`,
+ * or declare them by hand in a file that has an `export`:
+ *
+ *     export {}
+ *     declare module '@spree/admin-sdk' {
+ *       interface InvoiceFilterExtensions { erp_id_eq?: string }
+ *     }
+ */
+export interface InvoiceFilterExtensions {}
+
+/** Sort fields your app adds to Invoice lists, as keys: `{ erp_id: true }`. */
+export interface InvoiceSortExtensions {}
+
+export type InvoiceFilters = InvoiceFields
+  & Filter.Prefixed<'order_', OrderFields & Filter.Prefixed<'bill_address_', AddressFields> & Filter.Prefixed<'channel_', ChannelFields> & Filter.Prefixed<'customer_', CustomerFields> & Filter.Prefixed<'fulfillments_', FulfillmentFields> & Filter.Prefixed<'line_items_', LineItemFields> & Filter.Prefixed<'order_group_', OrderGroupFields> & Filter.Prefixed<'promotions_', PromotionFields> & Filter.Prefixed<'seller_', SellerFields> & Filter.Prefixed<'ship_address_', AddressFields> & Filter.Prefixed<'shipments_', FulfillmentFields> & Filter.Prefixed<'store_', StoreFields> & Filter.Prefixed<'tags_', TagFields>>
+  & Filter.Prefixed<'seller_payout_', SellerPayoutFields & Filter.Prefixed<'seller_', SellerFields>>
+  & Filter.OrFilters
+  & InvoiceFilterExtensions
+
+export type InvoiceSort = Filter.SortKey<'created_at' | 'currency' | 'id' | 'issued_on' | 'issuer_id' | 'issuer_type' | 'kind' | 'number' | 'order_id' | 'seller_payout_id' | 'sent_at' | 'source' | 'supplied_on' | 'total' | 'updated_at' | (keyof InvoiceSortExtensions & string)>
+
+/**
+ * Filters your app adds to InvoiceRequest lists. Generate them with `spree filters types`,
+ * or declare them by hand in a file that has an `export`:
+ *
+ *     export {}
+ *     declare module '@spree/admin-sdk' {
+ *       interface InvoiceRequestFilterExtensions { erp_id_eq?: string }
+ *     }
+ */
+export interface InvoiceRequestFilterExtensions {}
+
+/** Sort fields your app adds to InvoiceRequest lists, as keys: `{ erp_id: true }`. */
+export interface InvoiceRequestSortExtensions {}
+
+export type InvoiceRequestFilters = InvoiceRequestFields
+  & Filter.OrFilters
+  & InvoiceRequestFilterExtensions
+
+export type InvoiceRequestSort = Filter.SortKey<'created_at' | 'id' | 'status' | 'updated_at' | (keyof InvoiceRequestSortExtensions & string)>
+
+/**
  * Filters your app adds to LineItem lists. Generate them with `spree filters types`,
  * or declare them by hand in a file that has an `export`:
  *
@@ -1626,6 +1712,7 @@ export type OrderFilters = OrderFields
   & {
     complete?: boolean
     incomplete?: boolean
+    missing_invoice?: boolean
     partially_refunded?: boolean
     refunded?: boolean
     search?: string
@@ -1674,6 +1761,26 @@ export type OrderChangeFilters = OrderChangeFields
   & OrderChangeFilterExtensions
 
 export type OrderChangeSort = Filter.SortKey<'confirmed_at' | 'created_at' | 'id' | 'status' | 'updated_at' | (keyof OrderChangeSortExtensions & string)>
+
+/**
+ * Filters your app adds to OrderDocument lists. Generate them with `spree filters types`,
+ * or declare them by hand in a file that has an `export`:
+ *
+ *     export {}
+ *     declare module '@spree/admin-sdk' {
+ *       interface OrderDocumentFilterExtensions { erp_id_eq?: string }
+ *     }
+ */
+export interface OrderDocumentFilterExtensions {}
+
+/** Sort fields your app adds to OrderDocument lists, as keys: `{ erp_id: true }`. */
+export interface OrderDocumentSortExtensions {}
+
+export type OrderDocumentFilters = OrderDocumentFields
+  & Filter.OrFilters
+  & OrderDocumentFilterExtensions
+
+export type OrderDocumentSort = Filter.SortKey<'created_at' | 'customer_visible' | 'id' | 'label' | 'updated_at' | (keyof OrderDocumentSortExtensions & string)>
 
 /**
  * Filters your app adds to OrderGroup lists. Generate them with `spree filters types`,
@@ -1805,6 +1912,26 @@ export type PaymentMethodRuleFilters = PaymentMethodRuleFields
   & PaymentMethodRuleFilterExtensions
 
 export type PaymentMethodRuleSort = Filter.SortKey<'created_at' | 'id' | 'updated_at' | (keyof PaymentMethodRuleSortExtensions & string)>
+
+/**
+ * Filters your app adds to PaymentSource lists. Generate them with `spree filters types`,
+ * or declare them by hand in a file that has an `export`:
+ *
+ *     export {}
+ *     declare module '@spree/admin-sdk' {
+ *       interface PaymentSourceFilterExtensions { erp_id_eq?: string }
+ *     }
+ */
+export interface PaymentSourceFilterExtensions {}
+
+/** Sort fields your app adds to PaymentSource lists, as keys: `{ erp_id: true }`. */
+export interface PaymentSourceSortExtensions {}
+
+export type PaymentSourceFilters = PaymentSourceFields
+  & Filter.OrFilters
+  & PaymentSourceFilterExtensions
+
+export type PaymentSourceSort = Filter.SortKey<'created_at' | 'id' | 'updated_at' | (keyof PaymentSourceSortExtensions & string)>
 
 /**
  * Filters your app adds to Policy lists. Generate them with `spree filters types`,

@@ -189,6 +189,17 @@ RSpec.describe Spree::Import, :job, type: :model do
       end
     end
 
+    # A purchase order takes custom fields, but its import writes none.
+    context 'when the row processor writes no custom fields' do
+      let(:import) { build(:purchase_orders_import, store: store, user: user) }
+
+      it 'offers no custom field columns' do
+        create(:custom_field_definition, resource_type: 'Spree::PurchaseOrder', store: store)
+
+        expect(import.schema_fields.pluck(:name).grep(/\Acustom_field\./)).to be_empty
+      end
+    end
+
     context 'when model does not support custom_fields' do
       before do
         import.type = 'Spree::Imports::Products'

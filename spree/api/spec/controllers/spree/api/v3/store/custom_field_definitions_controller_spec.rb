@@ -40,6 +40,26 @@ RSpec.describe Spree::Api::V3::Store::CustomFieldDefinitionsController, type: :c
       expect(field['validations']['choices'].first).to eq('value' => 'a', 'label' => 'Zone A')
     end
 
+    context 'in another language' do
+      before do
+        configure_supported_locales(store, %w[en de fr])
+        gender.upsert_translations('de' => { 'label' => 'Geschlecht' })
+        gender.choices.first.upsert_translations('de' => { 'label' => 'Zone Nord' })
+        request.headers['x-spree-locale'] = 'de'
+      end
+
+      it_behaves_like 'a list without N+1 queries'
+
+      it 'reads labels and choice labels in it, falling back to the default language' do
+        subject
+
+        fields = json_response['data'].index_by { |definition| definition['full_key'] }
+        expect(fields['profile.gender']['label']).to eq('Geschlecht')
+        expect(fields['profile.gender']['validations']['choices'].pluck('label')).to eq(['Zone Nord', 'Zone B', 'Zone C'])
+        expect(fields['checkout.delivery_date']['label']).to eq('Delivery date')
+      end
+    end
+
     it "never lists a field shoppers only read, an admin-only one, or another store's" do
       create(:custom_field_definition, :for_order, store: store, key: 'read_only')
       create(:custom_field_definition, :for_order, :admin_only, store: store, key: 'internal')

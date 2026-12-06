@@ -81,6 +81,44 @@
       },
       "warning_treat_like_password": "Traktuj ten klucz jak hasło. Przechowuj go w menedżerze sekretów — nie będziemy mogli ponownie go wyświetlić."
     },
+    "business_entities": {
+      "add_cta": "Dodaj podmiot gospodarczy",
+      "add_tax_number": "Dodaj numer podatkowy",
+      "address_description": "Adres siedziby firmy, tak jak ma być widoczny na fakturach.",
+      "create_description": "Dodaj firmę, jako którą sprzedajesz. Jej dane są drukowane na fakturach, które wystawia.",
+      "create_label": "Utwórz podmiot gospodarczy",
+      "delete_confirm": {
+        "message": "{{name}} zostanie usunięty. Jego rynki wrócą do domyślnego podmiotu gospodarczego.",
+        "title": "Usunąć podmiot gospodarczy?"
+      },
+      "edit_address": "Edytuj adres",
+      "edit_description": "Dane prawne drukowane na fakturach, paragonach i fakturach korygujących tej firmy.",
+      "edit_sheet_title": "Edytuj podmiot gospodarczy",
+      "empty": "Brak podmiotów gospodarczych",
+      "errors": {
+        "failed_to_create": "Nie udało się utworzyć podmiotu gospodarczego",
+        "failed_to_delete": "Nie udało się usunąć podmiotu gospodarczego",
+        "failed_to_update": "Nie udało się zaktualizować podmiotu gospodarczego",
+        "number_format_invalid": "Format numeracji musi zawierać {number}",
+        "tax_number_kind_taken": "Każdego rodzaju można użyć raz"
+      },
+      "messages": {
+        "created": "Podmiot gospodarczy utworzony",
+        "deleted": "Podmiot gospodarczy usunięty",
+        "updated": "Podmiot gospodarczy zaktualizowany"
+      },
+      "no_address": "Brak adresu",
+      "number_formats": {
+        "help": "Jak numerowane są faktury, paragony i faktury korygujące. {number} to licznik i każdy format musi go zawierać. {year} i {month} dodają datę wystawienia, a numeracja zaczyna się od nowa, gdy się zmieniają.",
+        "title": "Formaty numeracji"
+      },
+      "remove_tax_number": "Usuń numer podatkowy",
+      "search_placeholder": "Szukaj według nazwy…"
+    },
+    "business_entity_notice": {
+      "text": "Do wystawiania faktur potrzebne są najpierw dane Twojej firmy.",
+      "link": "Dodaj je w: Podmioty gospodarcze"
+    },
     "catalogs": {
       "actions": {
         "activate": "Aktywuj",
@@ -629,18 +667,7 @@
         "empty_title": "Brak pól niestandardowych",
         "errors": {
           "failed_to_save": "Nie udało się zapisać pola niestandardowego",
-          "failed_to_load": "Nie udało się wczytać pól niestandardowych. Odśwież stronę, aby spróbować ponownie.",
-          "required": "Wpisz wartość",
-          "too_short": "Użyj co najmniej {{count}} znaków",
-          "too_long": "Użyj najwyżej {{count}} znaków",
-          "regex_mismatch": "Nie pasuje do wymaganego formatu",
-          "less_than_min": "Musi wynosić co najmniej {{min}}",
-          "greater_than_max": "Może wynosić najwyżej {{max}}",
-          "invalid_number": "Wpisz liczbę",
-          "before_min": "Musi przypadać {{min}} lub później",
-          "after_max": "Musi przypadać {{max}} lub wcześniej",
-          "invalid_date_time": "Wpisz poprawną datę i godzinę",
-          "choice_not_offered": "{{value}} nie jest jedną z opcji"
+          "failed_to_load": "Nie udało się wczytać pól niestandardowych. Odśwież stronę, aby spróbować ponownie."
         },
         "manage_in_settings": "Zarządzaj w ustawieniach",
         "new_definition_description": "Zdefiniuj pole niestandardowe, aby przechowywać typowane, ustrukturyzowane informacje dla: {{resource}}.",
@@ -654,9 +681,13 @@
         "customer_input_hint": "Klient wypełnia to pole w sklepie",
         "required_field_hint": "Wymagane",
         "values_invalid": "Popraw te pola niestandardowe przed zapisem: {{fields}}",
-        "definitions_check_failed": "Nie udało się sprawdzić pól niestandardowych. Spróbuj zapisać ponownie.",
-        "choose": "Wybierz…",
-        "no_choices": "Brak pasujących opcji"
+        "definitions_check_failed": "Nie udało się sprawdzić pól niestandardowych. Spróbuj zapisać ponownie."
+      },
+      "reason_field": {
+        "placeholder": "Wybierz lub wpisz powód",
+        "search_placeholder": "Szukaj lub wpisz nowy powód",
+        "empty": "Brak powodów. Wpisz powód, aby go dodać.",
+        "create_option": "Dodaj „{{name}}”"
       }
     },
     "custom_field_definitions": {
@@ -737,6 +768,15 @@
         "orders_table": {
           "date": "Data",
           "order": "Zamówienie"
+        },
+        "payment_methods": {
+          "default": "Domyślna",
+          "empty": "Brak zapisanych metod płatności",
+          "expired": "Wygasła",
+          "expires": "Ważna do {{date}}",
+          "remove_confirm": "Usunąć {{name}} z zapisanych metod płatności tego klienta? Płatności już nią dokonane zostaną zachowane.",
+          "removed": "Metoda płatności usunięta",
+          "title": "Zapisane metody płatności"
         },
         "store_credit": {
           "add_description": "Przyznaj kredyt sklepowy na konto tego klienta.",
@@ -1333,6 +1373,54 @@
           "label": "Zakresy"
         }
       },
+      "business_entity": {
+        "address": {
+          "label": "Adres"
+        },
+        "consumer_document": {
+          "help": "Co otrzymują klienci bez firmy i numeru podatkowego, gdy dokumenty są wystawiane automatycznie. Klienci firmowi zawsze otrzymują fakturę.",
+          "label": "Dokument dla konsumentów",
+          "options": {
+            "invoice": "Faktura",
+            "none": "Brak (kasa fiskalna lub nic)",
+            "receipt": "Paragon"
+          }
+        },
+        "credit_note_number_format": {
+          "label": "Faktury korygujące"
+        },
+        "default": {
+          "help": "Rynki bez wybranego podmiotu gospodarczego używają tego. Włączenie zastępuje obecny podmiot domyślny.",
+          "help_locked": "Rynki bez wybranego podmiotu gospodarczego używają tego. Aby zmienić podmiot domyślny, otwórz inny podmiot gospodarczy i włącz opcję Domyślny.",
+          "label": "Domyślny"
+        },
+        "invoice_footer": {
+          "help": "Drukowana na dole każdej faktury, paragonu i faktury korygującej: dane bankowe, warunki płatności lub rejestr, w którym jest wpisana firma.",
+          "label": "Stopka"
+        },
+        "invoice_number_format": {
+          "label": "Faktury"
+        },
+        "invoice_title": {
+          "help": "Nazwa w nagłówku faktury. Zostaw puste, aby użyć „Faktura”. Niektóre kraje oczekują „Faktura VAT” lub „Tax invoice”.",
+          "label": "Tytuł faktury",
+          "placeholder": "Faktura VAT"
+        },
+        "name": {
+          "help": "Zarejestrowana nazwa firmy, dokładnie tak, jak ma być widoczna na fakturach.",
+          "label": "Pełna nazwa firmy"
+        },
+        "receipt_number_format": {
+          "label": "Paragony"
+        },
+        "registration_number": {
+          "label": "Numer rejestrowy"
+        },
+        "tax_identifiers": {
+          "help": "Twój NIP lub inne numery rejestracji podatkowej. Dodaj jeden dla każdej rejestracji podatkowej, którą masz.",
+          "label": "Numery podatkowe"
+        }
+      },
       "catalog": {
         "description": {
           "help": "Notatka wewnętrzna — nigdy nie widoczna dla klientów.",
@@ -1569,7 +1657,14 @@
             "tax_rate": "Stawki podatku",
             "product_type": "Typy produktów",
             "media": "Multimedia",
-            "store": "Sklep"
+            "store": "Sklep",
+            "line_item": "Pozycje zamówienia",
+            "return": "Zwroty",
+            "exchange": "Wymiany",
+            "claim": "Reklamacje",
+            "fulfillment": "Realizacje",
+            "option_value": "Wartości opcji",
+            "supplier": "Dostawcy"
           },
           "read_only_help": "Właściciela nie można zmienić, gdy istnieją już wartości dla tego pola.",
           "api_only_group": "Tylko przez API"
@@ -1773,6 +1868,12 @@
         "label": "Organ wydający"
       },
       "market": {
+        "business_entity_id": {
+          "help": "Firma, która sprzedaje na tym rynku i jest widoczna na jego fakturach.",
+          "label": "Podmiot gospodarczy",
+          "use_default": "Domyślny podmiot gospodarczy",
+          "use_default_named": "Domyślny ({{name}})"
+        },
         "country_codes": {
           "help": "Wybierz kraje obejmowane przez ten rynek. Każdy kraj może należeć do co najwyżej jednego rynku w obrębie sklepu.",
           "label": "Kraje"
@@ -2550,6 +2651,19 @@
           "label": "Opis meta",
           "help": "Krótkie podsumowanie, które wyszukiwarki pokazują pod tytułem."
         },
+        "auto_issue_invoices": {
+          "help": "Wystawia paragony, faktury i faktury korygujące, gdy zamówienia są opłacane i zwracane. Zostaw wyłączone, jeśli faktury wystawia Twój własny program.",
+          "label": "Wystawiaj faktury automatycznie"
+        },
+        "send_invoice_email": {
+          "help": "Wysyła klientowi PDF po dodaniu faktury. Wyłącz, jeśli program do fakturowania sam wysyła faktury.",
+          "label": "Wysyłaj nowe faktury klientom"
+        },
+        "invoice_request_window_days": {
+          "help": "Ile dni po zapłacie klient może poprosić o fakturę. 0 wyłącza prośby.",
+          "label": "Prośby o fakturę",
+          "suffix": "dni"
+        },
         "meta_keywords": {
           "label": "Słowa kluczowe meta",
           "help": "Słowa kluczowe dla wyszukiwarek, oddzielone przecinkami."
@@ -3028,6 +3142,7 @@
       },
       "create_description": "Pogrupuj kraje w jeden region cenowy z własną walutą i ustawieniami regionalnymi.",
       "create_label": "Utwórz rynek",
+      "default_named": "Domyślny ({{name}})",
       "delete_confirm": {
         "message": "{{name}} zostanie usunięty. Zamówienia złożone wcześniej na tym rynku pozostaną nienaruszone.",
         "title": "Usunąć rynek?"
@@ -3146,7 +3261,8 @@
       "suppliers": "Dostawcy",
       "loyalty": "Lojalność",
       "store_credits": "Środki w sklepie",
-      "commission_rates": "Stawki prowizji"
+      "commission_rates": "Stawki prowizji",
+      "invoices": "Faktury"
     },
     "option_types": {
       "columns": {
@@ -3187,7 +3303,8 @@
         "payment": "Płatność",
         "po_number": "Numer zamówienia",
         "sku": "SKU",
-        "tags": "Tagi"
+        "tags": "Tagi",
+        "missing_invoice": "Brak faktury"
       },
       "detail": {
         "add_line_item": {
@@ -3487,7 +3604,6 @@
         },
         "payments_table": {
           "method": "Metoda",
-          "number": "Numer",
           "state": "Stan",
           "this_order": "To zamówienie",
           "shared_help": "Zapłacone raz za koszyk obejmujący kilku sprzedawców. To zamówienie ma w nim udział.",
@@ -3497,7 +3613,10 @@
           "failed_card_checks": "Nieudana weryfikacja karty",
           "card_checks_unavailable": "Weryfikacja karty niedostępna",
           "capture_requested": "Zażądano pobrania",
-          "void_requested": "Zażądano anulowania"
+          "void_requested": "Zażądano anulowania",
+          "card": "Karta",
+          "store_credit": "Środki sklepowe",
+          "open": "Otwórz płatność {{number}}"
         },
         "priced_by": "Cena z {{name}}",
         "purchase_order": {
@@ -3551,7 +3670,7 @@
         },
         "payment_details": {
           "title": "Płatność {{number}}",
-          "description": "Co zgłosił wydawca karty oraz każde pobranie środków.",
+          "description": "Czym zapłacono, co zgłosił operator oraz każde pobranie i zwrot.",
           "transaction_id": "ID transakcji",
           "address_check": "Weryfikacja adresu",
           "security_code_check": "Weryfikacja kodu bezpieczeństwa",
@@ -3572,7 +3691,14 @@
             "completed": "Zakończono",
             "failed": "Nieudany"
           },
-          "failure_reason": "Powód: {{reason}}"
+          "failure_reason": "Powód: {{reason}}",
+          "capture_amount": "Pobierz {{amount}}",
+          "card_expires": "Ważna do {{date}}",
+          "refused_by": "Odrzucona przez {{gateway}}",
+          "refused": "Odrzucona przez operatora płatności",
+          "copy_transaction_id": "Kopiuj identyfikator transakcji",
+          "created": "Utworzono",
+          "wallet": "Portfel"
         },
         "customer_edit": {
           "title": "Edytuj klienta",
@@ -3599,6 +3725,19 @@
             "expires": "Wygasa",
             "recipient": "Odbiorca"
           }
+        },
+        "refund_form": {
+          "open": "Zwróć",
+          "title": "Zwrot płatności {{number}}",
+          "description": "Pieniądze wracają tą samą drogą, którą klient zapłacił. Tej operacji nie można cofnąć.",
+          "amount_help": "Można zwrócić do {{amount}}.",
+          "amount_positive": "Wpisz kwotę większą od zera.",
+          "amount_too_large": "Można zwrócić najwyżej {{amount}}.",
+          "submit": "Zwróć",
+          "submit_amount": "Zwróć {{amount}}",
+          "submitting": "Zwracanie…",
+          "created": "Zwrot wykonany",
+          "failed": "Nie udało się wykonać zwrotu."
         }
       },
       "edit": {
@@ -3716,6 +3855,10 @@
       "table": {
         "empty": "Nie znaleziono zamówień",
         "search_placeholder": "Szukaj po numerze, numerze zamówienia lub kliencie…"
+      },
+      "filters": {
+        "missing_invoice": "Bez faktury",
+        "has_invoice": "Z fakturą"
       }
     },
     "pages": {
@@ -3825,6 +3968,11 @@
             "no_location": "Nie masz jeszcze własnej lokalizacji magazynowej — utwórz ją w ustawieniach, aby dodać adres.",
             "saved": "Adres wysyłki zapisany",
             "title": "Dodaj adres wysyłki"
+          },
+          "setup_business_entity": {
+            "title": "Dodaj dane firmy",
+            "description": "Nazwa prawna, adres i numer podatkowy Twojej firmy, drukowane na każdej fakturze i paragonie. Spree nie wystawi żadnego dokumentu, dopóki ich nie dodasz.",
+            "cta": "Dodaj dane firmy"
           },
           "setup_payment_method": {
             "cta": "Skonfiguruj płatności",
@@ -4555,7 +4703,8 @@
           "downloads_help": "Jak długo działa link do pobrania i ile razy można go użyć. Poszczególne pliki mogą nadpisać te wartości.",
           "default_package_description": "Karton, w którym zwykle wysyłasz. Dostawcy stawek przewoźników dodają jego wagę do każdej paczki i używają wymiarów do wyceny wagi wymiarowej.",
           "tab_default_package": "Domyślna paczka",
-          "tab_gift_cards": "Karty podarunkowe"
+          "tab_gift_cards": "Karty podarunkowe",
+          "tab_invoices": "Faktury"
         },
         "tax_categories": {
           "add_sheet_title": "Dodaj kategorię podatkową",
@@ -4650,12 +4799,14 @@
             "import": "Import",
             "import_row": "Wiersz importu",
             "invitation": "Zaproszenie",
+            "invoice": "Faktura",
             "line_item": "Pozycja zamówienia",
             "maintenance_task_run": "Uruchomienie zadania konserwacyjnego",
             "media": "Multimedia",
             "newsletter_subscriber": "Subskrybent newslettera",
             "order": "Zamówienie",
             "order_change": "Zmiana zamówienia",
+            "order_document": "Dokument zamówienia",
             "order_group": "Grupa zamówień",
             "payment": "Płatność",
             "payment_session": "Sesja płatności",
@@ -4908,6 +5059,7 @@
         "resource_types": {
           "category": "Kategorie",
           "collection": "Kolekcje",
+          "custom_field_definition": "Pola niestandardowe",
           "option_type": "Typy opcji",
           "product": "Produkty"
         },
@@ -5959,7 +6111,8 @@
         "end": "Zakończ tryb urlopowy",
         "off": "Wyłączony. Sprzedawca przyjmuje zamówienia jak zwykle."
       },
-      "on_holiday_notice": "Ten sprzedawca jest nieobecny. Jego katalog pozostaje widoczny, ale nic nie da się kupić."
+      "on_holiday_notice": "Ten sprzedawca jest nieobecny. Jego katalog pozostaje widoczny, ale nic nie da się kupić.",
+      "missing_invoices": "Zamówienia bez faktury"
     },
     "settings": {
       "webhooks": {
@@ -5977,6 +6130,7 @@
       "descriptions": {
         "allowed_origins": "Domeny uprawnione do wywoływania API sklepu",
         "api_keys": "Klucze autoryzujące aplikacje i integracje",
+        "business_entities": "Firmy, jako które sprzedajesz, widoczne na Twoich fakturach",
         "channels": "Kanały sprzedaży i miejsca oferowania produktów",
         "commission_rates": "Opłaty pobierane od sprzedawców",
         "custom_field_definitions": "Dodatkowe pola produktów, zamówień i klientów",
@@ -6018,6 +6172,7 @@
       "items": {
         "allowed_origins": "Dozwolone źródła",
         "api_keys": "Klucze API",
+        "business_entities": "Podmioty gospodarcze",
         "channels": "Kanały sprzedaży",
         "commission_rates": "Stawki prowizji",
         "custom_field_definitions": "Pola niestandardowe",
@@ -6395,6 +6550,7 @@
       "suppliers": "Twoja książka adresowa dostawców",
       "stock_levels": "Co masz w każdej lokalizacji: na stanie, przydzielone do zamówień, wstrzymane przez koszyki, dostępne do sprzedaży i w drodze.",
       "allowed_origins": "Adresy internetowe, które mogą wywoływać API Twojego sklepu z przeglądarki.",
+      "business_entities": "Firmy, jako które sprzedajesz. Każda ma dane prawne i formaty numeracji drukowane na jej fakturach.",
       "channels": "Gdzie sprzedajesz — każdy sklep internetowy, aplikacja lub portal z własnym katalogiem i ustawieniami domyślnymi.",
       "commission_rates": "Ile marketplace pobiera od każdej sprzedaży, stosowane w kolejności listy.",
       "custom_field_definitions": "Dodatkowe pola dołączane do produktów, zamówień, klientów i innych rekordów.",
@@ -6415,7 +6571,8 @@
       "webhook_endpoints": "Gdzie Twoje inne systemy są powiadamiane, gdy coś dzieje się w sklepie.",
       "returns": "Towary wracające do sklepu, od zgłoszenia do zwrotu pieniędzy.",
       "exchanges": "Zakupy wymieniane na inny rozmiar, kolor lub produkt.",
-      "claims": "Nieudane dostawy — uszkodzone, brakujące lub błędne produkty — i sposób ich rozwiązania."
+      "claims": "Nieudane dostawy — uszkodzone, brakujące lub błędne produkty — i sposób ich rozwiązania.",
+      "invoices": "Wszystkie faktury, paragony i faktury korygujące w sklepie, z zamówień i wypłat dla sprzedawców."
     },
     "tax_categories": {
       "add_cta": "Dodaj kategorię podatkową",
@@ -6663,7 +6820,11 @@
         "title": "Rozliczyć tego sprzedawcę teraz?",
         "message": "Zbiera wszystko, co należy się {{name}}, w jedną wypłatę na walutę. Nie wysyła pieniędzy — oznacz wypłatę jako zapłaconą po wykonaniu przelewu."
       },
-      "settle_failed": "Nie udało się rozliczyć tego sprzedawcy."
+      "settle_failed": "Nie udało się rozliczyć tego sprzedawcy.",
+      "invoices": {
+        "title": "Faktury prowizyjne",
+        "empty": "Brak faktur prowizyjnych dla tej wypłaty."
+      }
     },
     "inventory_lines": {
       "add_label": "Dodaj produkt",
@@ -7297,6 +7458,16 @@
       "open_discussion": "Otwórz dyskusję na GitHubie",
       "copied_to_paste": "Za długie na link, więc zostało skopiowane. Wklej to na GitHubie.",
       "copy_failed": "Za długie na link, a kopiowanie się nie powiodło. Skróć wiadomość albo skopiuj raport z Ustawienia → Informacje o systemie."
+    },
+    "invoices": {
+      "search_placeholder": "Szukaj po numerze",
+      "empty": "Brak faktur. Prześlij je z poziomu zamówienia lub wypłaty.",
+      "number": "Numer",
+      "kind": "Rodzaj",
+      "issuer": "Wystawca",
+      "total": "Kwota",
+      "issued_on": "Data wystawienia",
+      "sent_at": "Wysłano"
     }
   }
 }

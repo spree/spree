@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { CustomFieldSchema } from './CustomField';
 import { PurchaseOrderItemSchema } from './PurchaseOrderItem';
 import { StockLocationSchema } from './StockLocation';
 import { StockReceiptSchema } from './StockReceipt';
@@ -34,6 +35,7 @@ export const PurchaseOrderSchema = z.object({
   stock_receipts: z.array(StockReceiptSchema).optional(),
   supplier: SupplierSchema.optional(),
   destination_location: StockLocationSchema.optional(),
+  custom_fields: z.array(CustomFieldSchema).optional(),
 });
 
 export type PurchaseOrder = z.infer<typeof PurchaseOrderSchema>;

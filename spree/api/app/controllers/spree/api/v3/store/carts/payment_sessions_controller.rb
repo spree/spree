@@ -143,8 +143,13 @@ module Spree
             # checkout before the customer returns) — only the idempotent
             # confirm replay resolves completed carts. Creating or updating a
             # session on a finished checkout stays a 404.
+            #
+            # A session on a customer's cart is opened against that customer's
+            # profile at the gateway, and its provider data can unlock their
+            # saved payment methods, so every action here needs the owner.
             def find_cart!
               super(include_completed: action_name == 'complete')
+              authorize_cart_owner!
             end
           end
         end

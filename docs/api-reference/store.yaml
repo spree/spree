@@ -571,7 +571,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 396 Lovely Street
+                  address1: 571 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -596,7 +596,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 397 Lovely Street
+                  address1: 572 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -621,7 +621,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 398 Lovely Street
+                  address1: 573 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -696,6 +696,8 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
+      - api_key: []
+        order_token: []
       description: |
         Prepares an upload for the buyer's signed purchase order document. Send the
         file's metadata, then `PUT` the bytes to `upload.url` with exactly
@@ -744,6 +746,77 @@ paths:
             schema:
               "$ref": "#/components/schemas/CreatePoDocumentParams"
         required: true
+    get:
+      summary: Download the purchase order document
+      operationId: carts_po_document_get
+      tags:
+      - Carts
+      security:
+      - api_key: []
+        bearer_auth: []
+      - api_key: []
+        order_token: []
+      description: Streams the purchase order document attached to the cart. Returns
+        404 when the cart has none.
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: false
+        description: Bearer token for authenticated customers
+        schema:
+          type: string
+      - name: x-spree-token
+        in: header
+        required: false
+        description: Cart token for guest access
+        schema:
+          type: string
+      responses:
+        '200':
+          description: the file
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+    delete:
+      summary: Remove the purchase order document
+      operationId: carts_po_document_delete
+      tags:
+      - Carts
+      security:
+      - api_key: []
+        bearer_auth: []
+      - api_key: []
+        order_token: []
+      description: Detaches the purchase order document from the cart. Returns 404
+        when the cart has none.
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: false
+        description: Bearer token for authenticated customers
+        schema:
+          type: string
+      - name: x-spree-token
+        in: header
+        required: false
+        description: Cart token for guest access
+        schema:
+          type: string
+      responses:
+        '204':
+          description: document removed
   "/api/v3/store/carts/{cart_id}/tax_identifier":
     parameters:
     - name: cart_id
@@ -760,6 +833,8 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
+      - api_key: []
+        order_token: []
       description: |
         Sets the tax registration this cart is taxed against, overriding the one on the
         customer's profile — for a buyer paying through a different company than the one
@@ -798,6 +873,94 @@ paths:
             schema:
               "$ref": "#/components/schemas/TaxIdentifierParams"
         required: true
+    get:
+      summary: Get the cart tax identifier
+      operationId: carts_tax_identifier_get
+      tags:
+      - Carts
+      security:
+      - api_key: []
+        bearer_auth: []
+      - api_key: []
+        order_token: []
+      description: |
+        The tax registration this cart is taxed against: the one set on the cart, otherwise the one on the
+        customer's profile or their company. A registration set on the cart is readable with the cart token.
+        One inherited from the customer or their company needs that customer's JWT. Returns 404 when no
+        registration applies.
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: false
+        description: Bearer token for authenticated customers
+        schema:
+          type: string
+      - name: x-spree-token
+        in: header
+        required: false
+        description: Cart token for guest access
+        schema:
+          type: string
+      responses:
+        '200':
+          description: tax identifier inherited from the customer
+          content:
+            application/json:
+              example:
+                id: txi_UkLWZg9DAJ
+                kind: eu_vat
+                value: DE100000024
+              schema:
+                "$ref": "#/components/schemas/TaxIdentifier"
+        '401':
+          description: inherited from the customer, with the cart token alone
+          content:
+            application/json:
+              example:
+                error:
+                  code: authentication_required
+                  message: Authentication required
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
+    delete:
+      summary: Remove the cart tax identifier
+      operationId: carts_tax_identifier_delete
+      tags:
+      - Carts
+      security:
+      - api_key: []
+        bearer_auth: []
+      - api_key: []
+        order_token: []
+      description: |
+        Removes the tax registration set on the cart, so the cart is taxed against the customer's own again.
+        The cart's totals are recalculated. Returns 404 when the cart has no registration of its own.
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: false
+        description: Bearer token for authenticated customers
+        schema:
+          type: string
+      - name: x-spree-token
+        in: header
+        required: false
+        description: Cart token for guest access
+        schema:
+          type: string
+      responses:
+        '204':
+          description: tax identifier removed
   "/api/v3/store/carts":
     get:
       summary: List active carts
@@ -989,8 +1152,8 @@ paths:
                     preorder_ships_at:
                     quantity: 1
                     currency: USD
-                    name: Product 369715
-                    slug: product-369715
+                    name: Product 443715
+                    slug: product-443715
                     options_text: ''
                     gift_card: false
                     price: '10.00'
@@ -1112,8 +1275,8 @@ paths:
                     preorder_ships_at:
                     quantity: 1
                     currency: USD
-                    name: Product 3702171
-                    slug: product-3702171
+                    name: Product 4442171
+                    slug: product-4442171
                     options_text: ''
                     gift_card: false
                     price: '10.00'
@@ -1349,6 +1512,8 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
+      - api_key: []
+        order_token: []
       description: |
         Returns a shopping cart by prefixed ID.
         Authorize via x-spree-token header (guest) or JWT Bearer token (authenticated user).
@@ -1429,7 +1594,7 @@ paths:
                 total_quantity: 0
                 warnings:
                 - code: line_item_removed
-                  message: Product 374307 was removed because it was sold out
+                  message: Product 448307 was removed because it was sold out
                   line_item_id: li_UkLWZg9DAJ
                   variant_id: variant_UkLWZg9DAJ
                 coupon_code:
@@ -1534,8 +1699,12 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
-      description: Updates cart info (email, addresses, customer note). When addresses
-        change, the order state is reverted to address to ensure shipments are recalculated.
+      - api_key: []
+        order_token: []
+      description: |
+        Updates cart info (email, addresses, customer note). When addresses change, the order state is reverted to address to ensure shipments are recalculated.
+        Authorize via x-spree-token header (guest) or JWT Bearer token (authenticated user). On a cart that belongs to a customer,
+        writing an address needs that customer's JWT: the address is saved to their address book.
       x-codeSamples:
       - lang: javascript
         label: Spree SDK
@@ -1677,8 +1846,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 3753263
-                  slug: product-3753263
+                  name: Product 4503263
+                  slug: product-4503263
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -1737,7 +1906,10 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
-      description: Deletes/abandons the cart.
+      - api_key: []
+        order_token: []
+      description: Deletes/abandons the cart. Authorize via x-spree-token header (guest)
+        or JWT Bearer token (authenticated user).
       x-codeSamples:
       - lang: javascript
         label: Spree SDK
@@ -1787,6 +1959,7 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
+        order_token: []
       description: |
         Associates a guest cart with the currently authenticated user.
         Requires JWT authentication and possession of the cart's token
@@ -1908,8 +2081,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 3778992
-                  slug: product-3778992
+                  name: Product 4538992
+                  slug: product-4538992
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -1941,7 +2114,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 418 Lovely Street
+                  address1: 603 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -1967,7 +2140,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 417 Lovely Street
+                  address1: 602 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -2033,8 +2206,11 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
+      - api_key: []
+        order_token: []
       description: Completes the cart and finalizes the purchase. Returns an Order
-        (not Cart).
+        (not Cart). Authorize via x-spree-token header (guest) or JWT Bearer token
+        (authenticated user).
       x-codeSamples:
       - lang: javascript
         label: Spree SDK
@@ -2142,10 +2318,11 @@ paths:
                     name: Spree Commerce
                     default: false
                     gateway_payment_profile_id:
+                    wallet_type:
                     payment_method_id: pm_gbHJdmfrXB
                   payment_method:
                     id: pm_UkLWZg9DAJ
-                    name: Check 15
+                    name: Check 23
                     description:
                     type: check
                     session_required: false
@@ -2163,8 +2340,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 3804794
-                  slug: product-3804794
+                  name: Product 4574794
+                  slug: product-4574794
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -2221,8 +2398,8 @@ paths:
                   deliveries: []
                   delivery_method:
                     id: dm_UkLWZg9DAJ
-                    name: UPS Ground 193
-                    code: UPS_GROUND_211
+                    name: UPS Ground 258
+                    code: UPS_GROUND_276
                     estimated_transit_business_days_min:
                     estimated_transit_business_days_max:
                     digital: false
@@ -2246,7 +2423,7 @@ paths:
                   delivery_rates:
                   - id: dr_gbHJdmfrXB
                     delivery_method_id: dm_UkLWZg9DAJ
-                    name: UPS Ground 193
+                    name: UPS Ground 258
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -2265,8 +2442,8 @@ paths:
                     display_tax_total: "$0.00"
                     delivery_method:
                       id: dm_UkLWZg9DAJ
-                      name: UPS Ground 193
-                      code: UPS_GROUND_211
+                      name: UPS Ground 258
+                      code: UPS_GROUND_276
                       estimated_transit_business_days_min:
                       estimated_transit_business_days_max:
                       digital: false
@@ -2278,7 +2455,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 424 Lovely Street
+                  address1: 611 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -2301,7 +2478,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 423 Lovely Street
+                  address1: 610 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -2369,6 +2546,8 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
+      - api_key: []
+        order_token: []
       description: |
         Applies a promotion discount code to the cart. The code is matched case-insensitively.
 
@@ -2501,8 +2680,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4132614
-                  slug: product-4132614
+                  name: Product 4972614
+                  slug: product-4972614
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -2572,6 +2751,8 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
+      - api_key: []
+        order_token: []
       description: Removes a previously applied discount code from the cart. The ID
         is the discount code string itself.
       x-codeSamples:
@@ -2700,8 +2881,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4143461
-                  slug: product-4143461
+                  name: Product 4993461
+                  slug: product-4993461
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -2765,6 +2946,8 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
+      - api_key: []
+        order_token: []
       description: Selects a delivery rate for a specific fulfillment and auto-advances
         checkout.
       x-codeSamples:
@@ -2893,8 +3076,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4168182
-                  slug: product-4168182
+                  name: Product 5028182
+                  slug: product-5028182
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -2950,8 +3133,8 @@ paths:
                   deliveries: []
                   delivery_method:
                     id: dm_UkLWZg9DAJ
-                    name: UPS Ground 214
-                    code: UPS_GROUND_233
+                    name: UPS Ground 285
+                    code: UPS_GROUND_304
                     estimated_transit_business_days_min:
                     estimated_transit_business_days_max:
                     digital: false
@@ -2975,7 +3158,7 @@ paths:
                   delivery_rates:
                   - id: dr_gbHJdmfrXB
                     delivery_method_id: dm_UkLWZg9DAJ
-                    name: UPS Ground 214
+                    name: UPS Ground 285
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -2994,8 +3177,8 @@ paths:
                     display_tax_total: "$0.00"
                     delivery_method:
                       id: dm_UkLWZg9DAJ
-                      name: UPS Ground 214
-                      code: UPS_GROUND_233
+                      name: UPS Ground 285
+                      code: UPS_GROUND_304
                       estimated_transit_business_days_min:
                       estimated_transit_business_days_max:
                       digital: false
@@ -3008,7 +3191,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 543 Lovely Street
+                  address1: 747 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -3067,6 +3250,8 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
+      - api_key: []
+        order_token: []
       description: |
         Applies a gift card to the cart. Gift cards are treated as a payment method, not a discount —
         the cart `total` remains unchanged while `amount_due` is reduced.
@@ -3220,8 +3405,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4185702
-                  slug: product-4185702
+                  name: Product 5055702
+                  slug: product-5055702
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -3316,6 +3501,8 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
+      - api_key: []
+        order_token: []
       description: Removes a previously applied gift card from the cart.
       x-codeSamples:
       - lang: javascript
@@ -3469,8 +3656,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4229569
-                  slug: product-4229569
+                  name: Product 5109569
+                  slug: product-5109569
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -3524,6 +3711,8 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
+      - api_key: []
+        order_token: []
       description: Adds a variant to the cart. Creates a new line item or increases
         quantity if variant already in cart.
       x-codeSamples:
@@ -3606,10 +3795,10 @@ paths:
                 total_quantity: 2
                 warnings:
                 - code: delivery_unavailable
-                  message: Product 42763 cannot be delivered to the selected address
+                  message: Product 51763 cannot be delivered to the selected address
                   line_item_id: li_UkLWZg9DAJ
                 - code: delivery_unavailable
-                  message: Product 428298 cannot be delivered to the selected address
+                  message: Product 518298 cannot be delivered to the selected address
                   line_item_id: li_gbHJdmfrXB
                 coupon_code:
                 item_total: '29.99'
@@ -3668,8 +3857,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 42763
-                  slug: product-42763
+                  name: Product 51763
+                  slug: product-51763
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -3701,8 +3890,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 428298
-                  slug: product-428298
+                  name: Product 518298
+                  slug: product-518298
                   options_text: ''
                   gift_card: false
                   price: '19.99'
@@ -3785,6 +3974,8 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
+      - api_key: []
+        order_token: []
       description: Updates the quantity of a line item in the cart
       x-codeSamples:
       - lang: javascript
@@ -3923,8 +4114,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4349165
-                  slug: product-4349165
+                  name: Product 5259165
+                  slug: product-5259165
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -3983,6 +4174,8 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
+      - api_key: []
+        order_token: []
       description: Removes a line item from the cart
       x-codeSamples:
       - lang: javascript
@@ -4135,9 +4328,11 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
-      description: Creates a new payment session for the cart. Delegates to the payment
-        gateway to initialize a provider-specific session (e.g. Stripe PaymentIntent,
-        Adyen session, PayPal order).
+      - api_key: []
+        order_token: []
+      description: |
+        Creates a new payment session for the cart. Delegates to the payment gateway to initialize a provider-specific session
+        (e.g. Stripe PaymentIntent, Adyen session, PayPal order). A guest's cart is authorized by its token. A cart that belongs to a customer needs that customer's JWT, because the session is opened against their profile at the payment provider.
       x-codeSamples:
       - lang: javascript
         label: Spree SDK
@@ -4209,7 +4404,7 @@ paths:
                 cart_id: cart_UkLWZg9DAJ
                 payment_method:
                   id: pm_UkLWZg9DAJ
-                  name: Credit Card 235
+                  name: Credit Card 323
                   description:
                   type: bogus
                   session_required: true
@@ -4218,6 +4413,16 @@ paths:
                     dummy_key: PUBLICKEY123
               schema:
                 "$ref": "#/components/schemas/PaymentSession"
+        '401':
+          description: a customer's cart, with the cart token alone
+          content:
+            application/json:
+              example:
+                error:
+                  code: authentication_required
+                  message: Authentication required
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
       requestBody:
         content:
           application/json:
@@ -4263,8 +4468,12 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
+      - api_key: []
+        order_token: []
       description: Returns a single payment session with its current status and provider
-        data.
+        data. A guest's cart is authorized by its token. A cart that belongs to a
+        customer needs that customer's JWT, because the session is opened against
+        their profile at the payment provider.
       x-codeSamples:
       - lang: javascript
         label: Spree SDK
@@ -4300,7 +4509,7 @@ paths:
                 cart_id: cart_UkLWZg9DAJ
                 payment_method:
                   id: pm_UkLWZg9DAJ
-                  name: Credit Card 236
+                  name: Credit Card 325
                   description:
                   type: bogus
                   session_required: true
@@ -4309,6 +4518,16 @@ paths:
                     dummy_key: PUBLICKEY123
               schema:
                 "$ref": "#/components/schemas/PaymentSession"
+        '401':
+          description: a customer's cart, with the cart token alone
+          content:
+            application/json:
+              example:
+                error:
+                  code: authentication_required
+                  message: Authentication required
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
         '404':
           description: payment session not found
           content:
@@ -4327,8 +4546,12 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
+      - api_key: []
+        order_token: []
       description: Updates a payment session. Delegates to the payment gateway to
-        sync changes with the provider.
+        sync changes with the provider. A guest's cart is authorized by its token.
+        A cart that belongs to a customer needs that customer's JWT, because the session
+        is opened against their profile at the payment provider.
       x-codeSamples:
       - lang: javascript
         label: Spree SDK
@@ -4372,7 +4595,7 @@ paths:
                 cart_id: cart_UkLWZg9DAJ
                 payment_method:
                   id: pm_UkLWZg9DAJ
-                  name: Credit Card 238
+                  name: Credit Card 330
                   description:
                   type: bogus
                   session_required: true
@@ -4381,6 +4604,16 @@ paths:
                     dummy_key: PUBLICKEY123
               schema:
                 "$ref": "#/components/schemas/PaymentSession"
+        '401':
+          description: a customer's cart, with the cart token alone
+          content:
+            application/json:
+              example:
+                error:
+                  code: authentication_required
+                  message: Authentication required
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
       requestBody:
         content:
           application/json:
@@ -4426,8 +4659,11 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
-      description: Completes a payment session by confirming the payment with the
-        provider. This triggers payment capture/authorization and order completion.
+      - api_key: []
+        order_token: []
+      description: |
+        Completes a payment session by confirming the payment with the provider. This triggers payment capture/authorization
+        and order completion. A guest's cart is authorized by its token. A cart that belongs to a customer needs that customer's JWT, because the session is opened against their profile at the payment provider.
       x-codeSamples:
       - lang: javascript
         label: Spree SDK
@@ -4477,7 +4713,7 @@ paths:
                 cart_id: cart_UkLWZg9DAJ
                 payment_method:
                   id: pm_UkLWZg9DAJ
-                  name: Credit Card 239
+                  name: Credit Card 333
                   description:
                   type: bogus
                   session_required: true
@@ -4486,6 +4722,16 @@ paths:
                     dummy_key: PUBLICKEY123
               schema:
                 "$ref": "#/components/schemas/PaymentSession"
+        '401':
+          description: a customer's cart, with the cart token alone
+          content:
+            application/json:
+              example:
+                error:
+                  code: authentication_required
+                  message: Authentication required
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
         '404':
           description: payment session not found
           content:
@@ -4511,6 +4757,8 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
+      - api_key: []
+        order_token: []
       description: Creates a payment for a non-session payment method (e.g. Check,
         Cash on Delivery, Bank Transfer). For payment methods that require a session
         (e.g. Stripe, PayPal), use the payment sessions endpoint instead.
@@ -4576,7 +4824,7 @@ paths:
                 source:
                 payment_method:
                   id: pm_UkLWZg9DAJ
-                  name: Check 16
+                  name: Check 25
                   description:
                   type: check
                   session_required: false
@@ -4610,7 +4858,8 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
-      description: Applies store credit to the cart during checkout.
+      description: 'Applies store credit to the cart during checkout. Signed-in customers
+        only: the cart token is not accepted.'
       x-codeSamples:
       - lang: javascript
         label: Spree SDK
@@ -4641,11 +4890,6 @@ paths:
         in: path
         required: true
         description: Cart prefixed ID (e.g., cart_abc123)
-        schema:
-          type: string
-      - name: x-spree-token
-        in: header
-        required: false
         schema:
           type: string
       - name: Idempotency-Key
@@ -4757,8 +5001,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4999789
-                  slug: product-4999789
+                  name: Product 6329789
+                  slug: product-6329789
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -4827,7 +5071,8 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
-      description: Removes store credit from the cart.
+      description: 'Removes store credit from the cart. Signed-in customers only:
+        the cart token is not accepted.'
       x-codeSamples:
       - lang: javascript
         label: Spree SDK
@@ -4858,11 +5103,6 @@ paths:
         in: path
         required: true
         description: Cart prefixed ID
-        schema:
-          type: string
-      - name: x-spree-token
-        in: header
-        required: false
         schema:
           type: string
       responses:
@@ -4946,8 +5186,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 501179
-                  slug: product-501179
+                  name: Product 634179
+                  slug: product-634179
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -5606,7 +5846,7 @@ paths:
                   first_name:
                   last_name:
                   full_name: ''
-                  address1: 453 Lovely Street
+                  address1: 654 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -5754,7 +5994,7 @@ paths:
                 first_name:
                 last_name:
                 full_name: ''
-                address1: 459 Lovely Street
+                address1: 660 Lovely Street
                 address2: Northwest
                 postal_code: '10118'
                 city: New York
@@ -5885,6 +6125,12 @@ paths:
         schema:
           type: boolean
         description: Set to `true` to apply `incomplete`.
+      - name: q[missing_invoice]
+        in: query
+        required: false
+        schema:
+          type: boolean
+        description: Set to `true` to apply `missing_invoice`.
       - name: q[partially_refunded]
         in: query
         required: false
@@ -6027,8 +6273,8 @@ paths:
                     preorder_ships_at:
                     quantity: 1
                     currency: USD
-                    name: Product 3995649
-                    slug: product-3995649
+                    name: Product 4815649
+                    slug: product-4815649
                     options_text: ''
                     gift_card: false
                     price: '10.00'
@@ -6093,8 +6339,8 @@ paths:
                       delivered_at:
                     delivery_method:
                       id: dm_UkLWZg9DAJ
-                      name: UPS Ground 197
-                      code: UPS_GROUND_215
+                      name: UPS Ground 267
+                      code: UPS_GROUND_285
                       estimated_transit_business_days_min:
                       estimated_transit_business_days_max:
                       digital: false
@@ -6118,7 +6364,7 @@ paths:
                     delivery_rates:
                     - id: dr_gbHJdmfrXB
                       delivery_method_id: dm_UkLWZg9DAJ
-                      name: UPS Ground 197
+                      name: UPS Ground 267
                       selected: true
                       cost: '10.00'
                       total: '10.00'
@@ -6137,8 +6383,8 @@ paths:
                       display_tax_total: "$0.00"
                       delivery_method:
                         id: dm_UkLWZg9DAJ
-                        name: UPS Ground 197
-                        code: UPS_GROUND_215
+                        name: UPS Ground 267
+                        code: UPS_GROUND_285
                         estimated_transit_business_days_min:
                         estimated_transit_business_days_max:
                         digital: false
@@ -6150,7 +6396,7 @@ paths:
                     first_name: John
                     last_name: Doe
                     full_name: John Doe
-                    address1: 467 Lovely Street
+                    address1: 668 Lovely Street
                     address2: Northwest
                     postal_code: '10118'
                     city: New York
@@ -6173,7 +6419,7 @@ paths:
                     first_name: John
                     last_name: Doe
                     full_name: John Doe
-                    address1: 468 Lovely Street
+                    address1: 669 Lovely Street
                     address2: Northwest
                     postal_code: '10118'
                     city: New York
@@ -6587,7 +6833,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 369 Lovely Street
+                  address1: 544 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -6612,7 +6858,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 370 Lovely Street
+                  address1: 545 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -6637,7 +6883,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 371 Lovely Street
+                  address1: 546 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -6855,7 +7101,7 @@ paths:
                 first_name: John
                 last_name: Doe
                 full_name: John Doe
-                address1: 383 Lovely Street
+                address1: 558 Lovely Street
                 address2: Northwest
                 postal_code: '10118'
                 city: New York
@@ -6943,7 +7189,7 @@ paths:
                 first_name: John
                 last_name: Doe
                 full_name: John Doe
-                address1: 389 Lovely Street
+                address1: 564 Lovely Street
                 address2: Northwest
                 postal_code: '10118'
                 city: Los Angeles
@@ -7128,6 +7374,7 @@ paths:
                   name: Spree Commerce
                   default: false
                   gateway_payment_profile_id:
+                  wallet_type:
                   payment_method_id: pm_UkLWZg9DAJ
                 meta:
                   page: 1
@@ -7220,6 +7467,7 @@ paths:
                 name: Spree Commerce
                 default: false
                 gateway_payment_profile_id:
+                wallet_type:
                 payment_method_id: pm_UkLWZg9DAJ
               schema:
                 "$ref": "#/components/schemas/CreditCard"
@@ -7339,6 +7587,12 @@ paths:
         schema:
           type: boolean
         description: Set to `true` to apply `incomplete`.
+      - name: q[missing_invoice]
+        in: query
+        required: false
+        schema:
+          type: boolean
+        description: Set to `true` to apply `missing_invoice`.
       - name: q[partially_refunded]
         in: query
         required: false
@@ -7515,8 +7769,8 @@ paths:
                     preorder_ships_at:
                     quantity: 1
                     currency: USD
-                    name: Product 4005270
-                    slug: product-4005270
+                    name: Product 4825270
+                    slug: product-4825270
                     options_text: ''
                     gift_card: false
                     price: '10.00'
@@ -7582,8 +7836,8 @@ paths:
                       delivered_at:
                     delivery_method:
                       id: dm_UkLWZg9DAJ
-                      name: UPS Ground 206
-                      code: UPS_GROUND_224
+                      name: UPS Ground 276
+                      code: UPS_GROUND_294
                       estimated_transit_business_days_min:
                       estimated_transit_business_days_max:
                       digital: false
@@ -7607,7 +7861,7 @@ paths:
                     delivery_rates:
                     - id: dr_gbHJdmfrXB
                       delivery_method_id: dm_UkLWZg9DAJ
-                      name: UPS Ground 206
+                      name: UPS Ground 276
                       selected: true
                       cost: '10.00'
                       total: '10.00'
@@ -7626,8 +7880,8 @@ paths:
                       display_tax_total: "$0.00"
                       delivery_method:
                         id: dm_UkLWZg9DAJ
-                        name: UPS Ground 206
-                        code: UPS_GROUND_224
+                        name: UPS Ground 276
+                        code: UPS_GROUND_294
                         estimated_transit_business_days_min:
                         estimated_transit_business_days_max:
                         digital: false
@@ -7639,7 +7893,7 @@ paths:
                     first_name: John
                     last_name: Doe
                     full_name: John Doe
-                    address1: 483 Lovely Street
+                    address1: 684 Lovely Street
                     address2: Northwest
                     postal_code: '10118'
                     city: New York
@@ -7662,7 +7916,7 @@ paths:
                     first_name: John
                     last_name: Doe
                     full_name: John Doe
-                    address1: 484 Lovely Street
+                    address1: 685 Lovely Street
                     address2: Northwest
                     postal_code: '10118'
                     city: New York
@@ -7850,8 +8104,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 4025633
-                  slug: product-4025633
+                  name: Product 4845633
+                  slug: product-4845633
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -7917,8 +8171,8 @@ paths:
                     delivered_at:
                   delivery_method:
                     id: dm_UkLWZg9DAJ
-                    name: UPS Ground 208
-                    code: UPS_GROUND_226
+                    name: UPS Ground 278
+                    code: UPS_GROUND_296
                     estimated_transit_business_days_min:
                     estimated_transit_business_days_max:
                     digital: false
@@ -7942,7 +8196,7 @@ paths:
                   delivery_rates:
                   - id: dr_gbHJdmfrXB
                     delivery_method_id: dm_UkLWZg9DAJ
-                    name: UPS Ground 208
+                    name: UPS Ground 278
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -7961,8 +8215,8 @@ paths:
                     display_tax_total: "$0.00"
                     delivery_method:
                       id: dm_UkLWZg9DAJ
-                      name: UPS Ground 208
-                      code: UPS_GROUND_226
+                      name: UPS Ground 278
+                      code: UPS_GROUND_296
                       estimated_transit_business_days_min:
                       estimated_transit_business_days_max:
                       digital: false
@@ -7974,7 +8228,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 489 Lovely Street
+                  address1: 690 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -7997,7 +8251,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 490 Lovely Street
+                  address1: 691 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8201,7 +8455,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 495 Lovely Street
+                  address1: 696 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8226,7 +8480,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 496 Lovely Street
+                  address1: 697 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8252,7 +8506,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 496 Lovely Street
+                  address1: 697 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8278,7 +8532,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 495 Lovely Street
+                  address1: 696 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8376,7 +8630,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 497 Lovely Street
+                  address1: 698 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8401,7 +8655,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 498 Lovely Street
+                  address1: 699 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8427,7 +8681,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 498 Lovely Street
+                  address1: 699 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -8453,7 +8707,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 497 Lovely Street
+                  address1: 698 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -9166,7 +9420,7 @@ paths:
                 customer_id: cust_UkLWZg9DAJ
                 payment_method:
                   id: pm_UkLWZg9DAJ
-                  name: Credit Card 241
+                  name: Credit Card 335
                   description:
                   type: bogus
                   session_required: true
@@ -9262,7 +9516,7 @@ paths:
                 customer_id: cust_UkLWZg9DAJ
                 payment_method:
                   id: pm_UkLWZg9DAJ
-                  name: Credit Card 244
+                  name: Credit Card 338
                   description:
                   type: bogus
                   session_required: true
@@ -9347,7 +9601,7 @@ paths:
                 customer_id: cust_UkLWZg9DAJ
                 payment_method:
                   id: pm_UkLWZg9DAJ
-                  name: Credit Card 246
+                  name: Credit Card 340
                   description:
                   type: bogus
                   session_required: true
@@ -9717,9 +9971,13 @@ paths:
       - Delivery
       security:
       - api_key: []
-      description: Pickup-enabled stock locations for a pickup delivery method. Pass
-        cart_id to keep only locations that can fulfill the whole cart from local
-        stock.
+      - api_key: []
+        bearer_auth: []
+      - api_key: []
+        order_token: []
+      description: |
+        Pickup-enabled stock locations for a pickup delivery method. Pass cart_id to keep only locations that can fulfill the whole cart from local stock.
+        Naming a cart needs access to it: the JWT of the customer it belongs to, or the cart's token in the x-spree-token header.
       x-codeSamples:
       - lang: javascript
         label: Spree SDK
@@ -9751,6 +10009,18 @@ paths:
         in: query
         required: false
         description: Cart prefixed ID for availability filtering
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: false
+        description: Bearer token for authenticated customers, when cart_id is sent
+        schema:
+          type: string
+      - name: x-spree-token
+        in: header
+        required: false
+        description: Cart token for guest access, when cart_id is sent
         schema:
           type: string
       responses:
@@ -10898,6 +11168,8 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
+      - api_key: []
+        order_token: []
       description: The damage or missing-item claims opened on one of the customer's
         orders, newest first. Accessible via JWT or the order token header for guests.
       parameters:
@@ -11006,6 +11278,8 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
+      - api_key: []
+        order_token: []
       description: Reports a damaged, missing or wrong item on one of the customer's
         orders. Approving, denying and resolving it are the merchant's. Accessible
         via JWT or the order token header for guests.
@@ -11053,6 +11327,784 @@ paths:
             schema:
               "$ref": "#/components/schemas/CreateClaimParams"
         required: true
+  "/api/v3/store/orders/{order_id}/claims/{id}":
+    parameters:
+    - name: order_id
+      in: path
+      required: true
+      description: Order prefixed ID
+      schema:
+        type: string
+    - name: id
+      in: path
+      required: true
+      description: Claim prefixed ID
+      schema:
+        type: string
+    get:
+      summary: Get a claim
+      operationId: orders_claims_get
+      tags:
+      - Orders
+      security:
+      - api_key: []
+        bearer_auth: []
+      - api_key: []
+        order_token: []
+      description: One claim opened on one of the customer's orders. Accessible via
+        JWT or the order token header for guests.
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: false
+        description: Bearer token for authenticated customers
+        schema:
+          type: string
+      - name: x-spree-token
+        in: header
+        required: false
+        description: Order token for guest access
+        schema:
+          type: string
+      responses:
+        '200':
+          description: claim found
+          content:
+            application/json:
+              example:
+                id: claim_UkLWZg9DAJ
+                number: CLM1001
+                status: open
+                resolution:
+                order_id: or_UkLWZg9DAJ
+                reason_id:
+                refund_total: '10.00'
+                display_refund_total: "$10.00"
+                approved_at:
+                resolved_at:
+                denied_at:
+                canceled_at:
+              schema:
+                "$ref": "#/components/schemas/Claim"
+  "/api/v3/store/orders/{order_id}/invoices":
+    parameters:
+    - name: order_id
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      summary: List the order's invoices
+      operationId: orders_invoices_list
+      tags:
+      - Orders
+      security:
+      - api_key: []
+        bearer_auth: []
+      - api_key: []
+        order_token: []
+      description: The invoices, receipts and credit notes on one of the customer's
+        orders. Accessible via JWT or the order token header for guests.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          const { data: invoices } = await client.orders.invoices.list(
+            'or_abc123',
+            {},
+            {
+              token: '<token>',
+            },
+          )
+      x-spree-sdk-call: client.orders.invoices.list
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: false
+        schema:
+          type: string
+      - name: x-spree-token
+        in: header
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        description: Page number
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        required: false
+        description: Number of records per page
+        schema:
+          type: integer
+      - name: q
+        in: query
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: object
+          additionalProperties: true
+        description: Attribute filters, as `q[<attribute>_<predicate>]=value`. See
+          Filters above for the list.
+      x-mint:
+        content: |-
+          ## Filters
+
+          Filter with `q[<attribute>_<predicate>]=value`, for example `q[number_cont]=…`. Send a list as `q[<attribute>_in][]=a&q[<attribute>_in][]=b`. [How filters work](/api-reference/store-api/querying#which-filters-an-endpoint-accepts).
+
+          | Attribute | Kind | Predicates |
+          |---|---|---|
+          | `currency` | One of the `CurrencyCode` codes | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `issued_on` | Date | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `issuer_type` | Type | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `kind` | One of `invoice`, `receipt`, `credit_note` | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `number` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
+          | `order_id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `supplied_on` | Date | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `total` | Amount | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+
+          **Sort by:** `currency`, `id`, `issued_on`, `issuer_type`, `kind`, `number`, `order_id`, `supplied_on`, `total`, `updated_at`. Prefix a field with `-` to sort descending.
+      x-spree-filters:
+        table: Invoice
+        sortable:
+        - currency
+        - id
+        - issued_on
+        - issuer_type
+        - kind
+        - number
+        - order_id
+        - supplied_on
+        - total
+        - updated_at
+      responses:
+        '200':
+          description: invoices listed
+          content:
+            application/json:
+              example:
+                data:
+                - id: invc_UkLWZg9DAJ
+                  kind: invoice
+                  number: INV-2026-0043
+                  currency: USD
+                  issued_on: '2026-01-15'
+                  supplied_on:
+                  total: '100.00'
+                  net_total: '81.30'
+                  tax_total: '18.70'
+                  original_invoice_id:
+                  issuer_type: business_entity
+                  issuer_name: Acme Trading 41 GmbH
+                  file_filename: INV-2026-0043.pdf
+                  file_byte_size: 24
+                  file_content_type: application/pdf
+                  download_url: "/api/v3/store/orders/or_UkLWZg9DAJ/invoices/invc_UkLWZg9DAJ/download"
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 1
+                  pages: 1
+                  from: 1
+                  to: 1
+                  in: 1
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/Invoice"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
+        '404':
+          description: somebody else's order
+          content:
+            application/json:
+              example:
+                error:
+                  code: order_not_found
+                  message: Order not found
+  "/api/v3/store/orders/{order_id}/invoices/{id}/download":
+    parameters:
+    - name: order_id
+      in: path
+      required: true
+      schema:
+        type: string
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      summary: Download an invoice
+      operationId: orders_invoices_download
+      tags:
+      - Orders
+      security:
+      - api_key: []
+        bearer_auth: []
+      - api_key: []
+        order_token: []
+      description: Streams the PDF to whoever owns the order.
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: false
+        schema:
+          type: string
+      - name: x-spree-token
+        in: header
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: the PDF
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+  "/api/v3/store/orders/{order_id}/invoice_requests":
+    parameters:
+    - name: order_id
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      summary: List the order's invoice requests
+      operationId: orders_invoice_requests_list
+      tags:
+      - Orders
+      security:
+      - api_key: []
+        bearer_auth: []
+      - api_key: []
+        order_token: []
+      description: The invoice requests made on the order, each `open` until an invoice
+        answers it.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          const { data: invoiceRequests } = await client.orders.invoiceRequests.list('or_abc123', {
+            token: '<token>',
+          })
+      x-spree-sdk-call: client.orders.invoiceRequests.list
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: false
+        schema:
+          type: string
+      - name: x-spree-token
+        in: header
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        description: Page number
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        required: false
+        description: Number of records per page
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: invoice requests found
+          content:
+            application/json:
+              example:
+                data:
+                - id: ireq_UkLWZg9DAJ
+                  status: open
+                  company_name: Acme GmbH
+                  tax_id: DE123456789
+                  order_id: or_UkLWZg9DAJ
+                  invoice_id:
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 1
+                  pages: 1
+                  from: 1
+                  to: 1
+                  in: 1
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/InvoiceRequest"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
+    post:
+      summary: Request an invoice
+      operationId: orders_invoice_requests_create
+      tags:
+      - Orders
+      security:
+      - api_key: []
+        bearer_auth: []
+      - api_key: []
+        order_token: []
+      description: |
+        Asks for an invoice on an order bought as a private buyer, within the store's request window and while the
+        order has no invoice. Whoever issues the order's invoices is told through the `order.invoice_requested`
+        event. Accessible via JWT or the order token header for guests.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          const invoiceRequest = await client.orders.invoiceRequests.create(
+            'or_abc123',
+            { company_name: 'Acme GmbH', tax_id: 'DE123456789' },
+            { token: '<token>' },
+          )
+      x-spree-sdk-call: client.orders.invoiceRequests.create
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: false
+        schema:
+          type: string
+      - name: x-spree-token
+        in: header
+        required: false
+        schema:
+          type: string
+      responses:
+        '201':
+          description: request recorded
+          content:
+            application/json:
+              example:
+                id: ireq_UkLWZg9DAJ
+                status: open
+                company_name: Acme GmbH
+                tax_id: DE123456789
+                order_id: or_gbHJdmfrXB
+                invoice_id:
+              schema:
+                "$ref": "#/components/schemas/InvoiceRequest"
+        '422':
+          description: the order already has an invoice
+          content:
+            application/json:
+              example:
+                error:
+                  code: processing_error
+                  message: This order already has an invoice.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/CreateInvoiceRequestParams"
+        required: true
+  "/api/v3/store/orders/{order_id}/documents":
+    parameters:
+    - name: order_id
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      summary: List the order's documents
+      operationId: orders_documents_list
+      tags:
+      - Orders
+      security:
+      - api_key: []
+        bearer_auth: []
+      - api_key: []
+        order_token: []
+      description: Documents the merchant made visible on the order, and those the
+        customer added.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          const { data: documents } = await client.orders.documents.list(
+            'or_abc123',
+            {},
+            {
+              token: '<token>',
+            },
+          )
+      x-spree-sdk-call: client.orders.documents.list
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: false
+        schema:
+          type: string
+      - name: x-spree-token
+        in: header
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        description: Page number
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        required: false
+        description: Number of records per page
+        schema:
+          type: integer
+      - name: q
+        in: query
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: object
+          additionalProperties: true
+        description: Attribute filters, as `q[<attribute>_<predicate>]=value`. See
+          Filters above for the list.
+      x-mint:
+        content: |-
+          ## Filters
+
+          Filter with `q[<attribute>_<predicate>]=value`, for example `q[label_cont]=…`. Send a list as `q[<attribute>_in][]=a&q[<attribute>_in][]=b`. [How filters work](/api-reference/store-api/querying#which-filters-an-endpoint-accepts).
+
+          | Attribute | Kind | Predicates |
+          |---|---|---|
+          | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `customer_visible` | True or false | `eq` `not_eq` `in` `not_in` `true` `false` `null` |
+          | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `label` | Text | `eq` `not_eq` `in` `not_in` `cont` `i_cont` `not_cont` `start` `end` `null` `not_null` `present` `blank` |
+          | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+
+          **Sort by:** `created_at`, `customer_visible`, `id`, `label`, `updated_at`. Prefix a field with `-` to sort descending.
+      x-spree-filters:
+        table: OrderDocument
+        sortable:
+        - created_at
+        - customer_visible
+        - id
+        - label
+        - updated_at
+      responses:
+        '200':
+          description: visible documents only
+          content:
+            application/json:
+              example:
+                data:
+                - id: odoc_UkLWZg9DAJ
+                  label: Signed purchase order
+                  uploaded_by_customer: false
+                  file_filename: po.pdf
+                  file_byte_size: 20
+                  file_content_type: application/pdf
+                  download_url: "/api/v3/store/orders/or_UkLWZg9DAJ/documents/odoc_UkLWZg9DAJ/download"
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 1
+                  pages: 1
+                  from: 1
+                  to: 1
+                  in: 1
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/OrderDocument"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
+    post:
+      summary: Add a document to the order
+      operationId: orders_documents_create
+      tags:
+      - Orders
+      security:
+      - api_key: []
+        bearer_auth: []
+      - api_key: []
+        order_token: []
+      description: The customer's own paperwork — a purchase order, a tax form. Always
+        visible to them, flagged as theirs for the merchant.
+      x-codeSamples:
+      - lang: javascript
+        label: Spree SDK
+        source: |-
+          import { createClient } from '@spree/sdk'
+
+          const client = createClient({
+            baseUrl: 'https://your-store.com',
+            publishableKey: '<api-key>',
+          })
+
+          declare const file: Blob
+
+          const upload = await client.orders.documents.upload('or_abc123', file, {}, { token: '<token>' })
+          const document = await client.orders.documents.create(
+            'or_abc123',
+            { label: 'Purchase order 4471', file_signed_id: upload.signed_id },
+            { token: '<token>' },
+          )
+      x-spree-sdk-call: client.orders.documents.upload
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: false
+        schema:
+          type: string
+      - name: x-spree-token
+        in: header
+        required: false
+        schema:
+          type: string
+      responses:
+        '201':
+          description: document added
+          content:
+            application/json:
+              example:
+                id: odoc_UkLWZg9DAJ
+                label: Purchase order 4471
+                uploaded_by_customer: true
+                file_filename: po.pdf
+                file_byte_size: 15
+                file_content_type: application/pdf
+                download_url: "/api/v3/store/orders/or_UkLWZg9DAJ/documents/odoc_UkLWZg9DAJ/download"
+              schema:
+                "$ref": "#/components/schemas/OrderDocument"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/CreateOrderDocumentParams"
+        required: true
+  "/api/v3/store/orders/{order_id}/documents/{id}/download":
+    parameters:
+    - name: order_id
+      in: path
+      required: true
+      schema:
+        type: string
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      summary: Download an order document
+      operationId: orders_documents_download
+      tags:
+      - Orders
+      security:
+      - api_key: []
+        bearer_auth: []
+      - api_key: []
+        order_token: []
+      description: Streams a document visible to the customer, or one they added,
+        to whoever owns the order. This is the document's `download_url`.
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: false
+        schema:
+          type: string
+      - name: x-spree-token
+        in: header
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: the file
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: a document the customer cannot see
+          content:
+            application/json:
+              example:
+                error:
+                  code: record_not_found
+                  message: Order document not found
+  "/api/v3/store/orders/{order_id}/documents/upload":
+    parameters:
+    - name: order_id
+      in: path
+      required: true
+      schema:
+        type: string
+    post:
+      summary: Prepare a document upload
+      operationId: orders_documents_upload
+      tags:
+      - Orders
+      security:
+      - api_key: []
+        bearer_auth: []
+      - api_key: []
+        order_token: []
+      description: |
+        Prepares a private upload for a document the customer adds to their order. Send the file's metadata,
+        `PUT` the bytes to `upload.url` with exactly `upload.headers`, then create the document with the
+        returned `signed_id`. Returns 422 when the declared size or type is not accepted.
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: false
+        schema:
+          type: string
+      - name: x-spree-token
+        in: header
+        required: false
+        schema:
+          type: string
+      responses:
+        '201':
+          description: upload target created
+          content:
+            application/json:
+              example:
+                signed_id: eyJfcmFpbHMiOnsiZGF0YSI6MiwiZXhwIjoiMjAyNi0wMS0xNlQxMjowMDowMC4wMDBaIiwicHVyIjoiYmxvYl9pZCJ9fQ==--b646517ef623c8efb4cf2b5d845c71b4ada5e323
+                filename: po.pdf
+                content_type: application/pdf
+                byte_size: 48210
+                visibility: private
+                expires_at: '2026-01-16T12:00:00.000Z'
+                upload:
+                  method: PUT
+                  url: http://www.example.com/rails/active_storage/disk/eyJfcmFpbHMiOnsiZGF0YSI6eyJrZXkiOiIxZnBpbmdkNzNkejV1MHp0dDBwdWoxdjVjZnBtIiwiY29udGVudF90eXBlIjoiYXBwbGljYXRpb24vcGRmIiwiY29udGVudF9sZW5ndGgiOjQ4MjEwLCJjaGVja3N1bSI6IjloSXNseHJyQTBkcjhCWWpzSjNmMUE9PSIsInNlcnZpY2VfbmFtZSI6InRlc3QifSwiZXhwIjoiMjAyNi0wMS0xNVQxMjowNTowMC4wMDBaIiwicHVyIjoiYmxvYl90b2tlbiJ9fQ==--b1240be07d5b954ddb50d9da4098c367fcf22fdd
+                  headers:
+                    Content-Type: application/pdf
+              schema:
+                "$ref": "#/components/schemas/FileUpload"
+        '422':
+          description: a file type documents do not accept
+          content:
+            application/json:
+              example:
+                error:
+                  code: validation_error
+                  message: Content type is not included in the list
+                  details:
+                    content_type:
+                    - is not included in the list
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/CreateOrderDocumentUploadParams"
+        required: true
   "/api/v3/store/orders/{id}":
     get:
       summary: Get an order
@@ -11062,6 +12114,8 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
+      - api_key: []
+        order_token: []
       description: |
         Returns a completed purchase. Accessible via JWT (authenticated users) or order token header (guests).
 
@@ -11203,8 +12257,8 @@ paths:
                   preorder_ships_at:
                   quantity: 1
                   currency: USD
-                  name: Product 438496
-                  slug: product-438496
+                  name: Product 553496
+                  slug: product-553496
                   options_text: ''
                   gift_card: false
                   price: '10.00'
@@ -11270,8 +12324,8 @@ paths:
                     delivered_at:
                   delivery_method:
                     id: dm_UkLWZg9DAJ
-                    name: UPS Ground 228
-                    code: UPS_GROUND_247
+                    name: UPS Ground 322
+                    code: UPS_GROUND_341
                     estimated_transit_business_days_min:
                     estimated_transit_business_days_max:
                     digital: false
@@ -11295,7 +12349,7 @@ paths:
                   delivery_rates:
                   - id: dr_gbHJdmfrXB
                     delivery_method_id: dm_UkLWZg9DAJ
-                    name: UPS Ground 228
+                    name: UPS Ground 322
                     selected: true
                     cost: '10.00'
                     total: '10.00'
@@ -11314,8 +12368,8 @@ paths:
                     display_tax_total: "$0.00"
                     delivery_method:
                       id: dm_UkLWZg9DAJ
-                      name: UPS Ground 228
-                      code: UPS_GROUND_247
+                      name: UPS Ground 322
+                      code: UPS_GROUND_341
                       estimated_transit_business_days_min:
                       estimated_transit_business_days_max:
                       digital: false
@@ -11327,7 +12381,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 601 Lovely Street
+                  address1: 897 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -11350,7 +12404,7 @@ paths:
                   first_name: John
                   last_name: Doe
                   full_name: John Doe
-                  address1: 602 Lovely Street
+                  address1: 898 Lovely Street
                   address2: Northwest
                   postal_code: '10118'
                   city: New York
@@ -11393,6 +12447,56 @@ paths:
                   message: Order not found
               schema:
                 "$ref": "#/components/schemas/ErrorResponse"
+  "/api/v3/store/orders/{order_id}/tax_identifier":
+    parameters:
+    - name: order_id
+      in: path
+      required: true
+      description: Order prefixed ID
+      schema:
+        type: string
+    get:
+      summary: Get the order's tax identifier
+      operationId: orders_tax_identifier_get
+      tags:
+      - Orders
+      security:
+      - api_key: []
+        bearer_auth: []
+      - api_key: []
+        order_token: []
+      description: |
+        The tax registration the order was taxed against, as it stood when the order was placed. Read-only.
+        Accessible via JWT or the order token header for guests. Returns 404 when the order has none.
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: false
+        description: Bearer token for authenticated customers
+        schema:
+          type: string
+      - name: x-spree-token
+        in: header
+        required: false
+        description: Order token for guest access
+        schema:
+          type: string
+      responses:
+        '200':
+          description: tax identifier found
+          content:
+            application/json:
+              example:
+                id: txi_UkLWZg9DAJ
+                kind: eu_vat
+                value: DE100000057
+              schema:
+                "$ref": "#/components/schemas/TaxIdentifier"
   "/api/v3/store/orders/{order_id}/returns":
     parameters:
     - name: order_id
@@ -11409,6 +12513,8 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
+      - api_key: []
+        order_token: []
       description: The returns opened on one of the customer's orders, newest first.
         Accessible via JWT or the order token header for guests.
       parameters:
@@ -11518,6 +12624,8 @@ paths:
       security:
       - api_key: []
         bearer_auth: []
+      - api_key: []
+        order_token: []
       description: Opens a return for shipped units of one of the customer's orders.
         Approving, receiving and refunding it are the merchant's. Accessible via JWT
         or the order token header for guests.
@@ -11566,6 +12674,136 @@ paths:
             schema:
               "$ref": "#/components/schemas/CreateReturnParams"
         required: true
+  "/api/v3/store/orders/{order_id}/returns/{id}":
+    parameters:
+    - name: order_id
+      in: path
+      required: true
+      description: Order prefixed ID
+      schema:
+        type: string
+    - name: id
+      in: path
+      required: true
+      description: Return prefixed ID
+      schema:
+        type: string
+    get:
+      summary: Get a return
+      operationId: orders_returns_get
+      tags:
+      - Orders
+      security:
+      - api_key: []
+        bearer_auth: []
+      - api_key: []
+        order_token: []
+      description: One return opened on one of the customer's orders. Accessible via
+        JWT or the order token header for guests.
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: false
+        description: Bearer token for authenticated customers
+        schema:
+          type: string
+      - name: x-spree-token
+        in: header
+        required: false
+        description: Order token for guest access
+        schema:
+          type: string
+      responses:
+        '200':
+          description: return found
+          content:
+            application/json:
+              example:
+                id: ret_UkLWZg9DAJ
+                number: RET1001
+                status: requested
+                order_id: or_UkLWZg9DAJ
+                reason_id:
+                refund_total: '10.00'
+                display_refund_total: "$10.00"
+                refund_tax_total: '0.00'
+                display_refund_tax_total: "$0.00"
+                approved_at:
+                received_at:
+                refunded_at:
+                canceled_at:
+              schema:
+                "$ref": "#/components/schemas/Return"
+  "/api/v3/store/orders/{order_id}/returns/{id}/label":
+    parameters:
+    - name: order_id
+      in: path
+      required: true
+      description: Order prefixed ID
+      schema:
+        type: string
+    - name: id
+      in: path
+      required: true
+      description: Return prefixed ID
+      schema:
+        type: string
+    get:
+      summary: Download a return label
+      operationId: orders_returns_label
+      tags:
+      - Orders
+      security:
+      - api_key: []
+        bearer_auth: []
+      - api_key: []
+        order_token: []
+      description: Streams the return's shipping label to whoever owns the order,
+        in the format it was bought in (PDF, PNG or ZPL). Returns 404 when the return
+        has no label yet.
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: false
+        description: Bearer token for authenticated customers
+        schema:
+          type: string
+      - name: x-spree-token
+        in: header
+        required: false
+        description: Order token for guest access
+        schema:
+          type: string
+      responses:
+        '200':
+          description: the label
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+            text/plain:
+              schema:
+                type: string
+                format: binary
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
   "/api/v3/store/policies":
     get:
       summary: List store policies
@@ -12470,8 +13708,8 @@ paths:
               example:
                 data:
                 - id: prod_UkLWZg9DAJ
-                  name: Product 3986979
-                  slug: product-3986979
+                  name: Product 4806979
+                  slug: product-4806979
                   gift_card: false
                   meta_title:
                   meta_description:
@@ -12767,8 +14005,8 @@ paths:
               example:
                 data:
                 - id: prod_UkLWZg9DAJ
-                  name: Product 4489085
-                  slug: product-4489085
+                  name: Product 5749085
+                  slug: product-5749085
                   gift_card: false
                   meta_title:
                   meta_description:
@@ -12800,8 +14038,8 @@ paths:
                   original_price:
                   seller_id:
                 - id: prod_gbHJdmfrXB
-                  name: Product 4498209
-                  slug: product-4498209
+                  name: Product 5758209
+                  slug: product-5758209
                   gift_card: false
                   meta_title:
                   meta_description:
@@ -12933,8 +14171,8 @@ paths:
             application/json:
               example:
                 id: prod_UkLWZg9DAJ
-                name: Product 4766885
-                slug: product-4766885
+                name: Product 6026885
+                slug: product-6026885
                 gift_card: false
                 meta_title:
                 meta_description:
@@ -14009,7 +15247,7 @@ paths:
                   id: variant_gbHJdmfrXB
                   product_id: prod_gbHJdmfrXB
                   gift_card: false
-                  sku: SKU-611
+                  sku: SKU-745
                   barcode:
                   options_text: ''
                   track_inventory: true
@@ -14098,7 +15336,7 @@ paths:
                   id: variant_UkLWZg9DAJ
                   product_id: prod_UkLWZg9DAJ
                   gift_card: false
-                  sku: SKU-612
+                  sku: SKU-746
                   barcode:
                   options_text: ''
                   track_inventory: true
@@ -14248,6 +15486,12 @@ components:
       scheme: bearer
       bearerFormat: JWT
       description: JWT token for authenticated customers
+    order_token:
+      type: apiKey
+      name: x-spree-token
+      in: header
+      description: A cart or order token. It proves the caller holds that cart or
+        order.
   schemas:
     PaginationMeta:
       type: object
@@ -14401,6 +15645,7 @@ components:
             - customer
             - company
             - seller
+            - business_entity
           - type: string
           description: The values listed are the built-in ones; extensions may add
             more.
@@ -16324,6 +17569,11 @@ components:
         gateway_payment_profile_id:
           type: string
           nullable: true
+        wallet_type:
+          type: string
+          nullable: true
+          description: The wallet the card was paid through, such as `apple_pay` or
+            `google_pay`. Null for a card entered directly.
         payment_method_id:
           type: string
           nullable: true
@@ -16342,6 +17592,7 @@ components:
       - name
       - default
       - gateway_payment_profile_id
+      - wallet_type
       - payment_method_id
       x-typelizer: true
     Currency:
@@ -17605,6 +18856,10 @@ components:
           type: array
           items:
             "$ref": "#/components/schemas/ExchangeLineItem"
+        custom_fields:
+          type: array
+          items:
+            "$ref": "#/components/schemas/CustomField"
       required:
       - id
       - number
@@ -18882,6 +20137,288 @@ components:
       - role_id
       - expires_at
       - accepted_at
+      x-typelizer: true
+    InvoiceRequest:
+      type: object
+      properties:
+        id:
+          type: string
+        status:
+          anyOf:
+          - type: string
+            enum:
+            - open
+            - fulfilled
+          - type: string
+          description: The values listed are the built-in ones; extensions may add
+            more.
+        company_name:
+          type: string
+          nullable: true
+        tax_id:
+          type: string
+          nullable: true
+        order_id:
+          type: string
+        invoice_id:
+          type: string
+          nullable: true
+      required:
+      - id
+      - status
+      - company_name
+      - tax_id
+      - order_id
+      - invoice_id
+      x-typelizer: true
+    Invoice:
+      type: object
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+          enum:
+          - invoice
+          - receipt
+          - credit_note
+        number:
+          type: string
+        currency:
+          type: string
+          enum:
+          - AED
+          - AFN
+          - ALL
+          - AMD
+          - ANG
+          - AOA
+          - ARS
+          - AUD
+          - AWG
+          - AZN
+          - BAM
+          - BBD
+          - BDT
+          - BGN
+          - BHD
+          - BIF
+          - BMD
+          - BND
+          - BOB
+          - BRL
+          - BSD
+          - BTN
+          - BWP
+          - BYN
+          - BYR
+          - BZD
+          - CAD
+          - CDF
+          - CHF
+          - CLF
+          - CLP
+          - CNY
+          - COP
+          - CRC
+          - CUC
+          - CUP
+          - CVE
+          - CZK
+          - DJF
+          - DKK
+          - DOP
+          - DZD
+          - EEK
+          - EGP
+          - ERN
+          - ETB
+          - EUR
+          - FJD
+          - FKP
+          - GBP
+          - GEL
+          - GHS
+          - GIP
+          - GMD
+          - GNF
+          - GTQ
+          - GYD
+          - HKD
+          - HNL
+          - HRK
+          - HTG
+          - HUF
+          - IDR
+          - ILS
+          - INR
+          - IQD
+          - IRR
+          - ISK
+          - JMD
+          - JOD
+          - JPY
+          - KES
+          - KGS
+          - KHR
+          - KMF
+          - KPW
+          - KRW
+          - KWD
+          - KYD
+          - KZT
+          - LAK
+          - LBP
+          - LKR
+          - LRD
+          - LSL
+          - LTL
+          - LVL
+          - LYD
+          - MAD
+          - MDL
+          - MGA
+          - MKD
+          - MMK
+          - MNT
+          - MOP
+          - MRO
+          - MRU
+          - MTL
+          - MUR
+          - MVR
+          - MWK
+          - MXN
+          - MYR
+          - MZN
+          - NAD
+          - NGN
+          - NIO
+          - NOK
+          - NPR
+          - NZD
+          - OMR
+          - PAB
+          - PEN
+          - PGK
+          - PHP
+          - PKR
+          - PLN
+          - PYG
+          - QAR
+          - RON
+          - RSD
+          - RUB
+          - RWF
+          - SAR
+          - SBD
+          - SCR
+          - SDG
+          - SEK
+          - SGD
+          - SHP
+          - SKK
+          - SLE
+          - SLL
+          - SOS
+          - SRD
+          - SSP
+          - STD
+          - STN
+          - SVC
+          - SYP
+          - SZL
+          - THB
+          - TJS
+          - TMM
+          - TMT
+          - TND
+          - TOP
+          - TRY
+          - TTD
+          - TWD
+          - TZS
+          - UAH
+          - UGX
+          - USD
+          - UYI
+          - UYU
+          - UYW
+          - UZS
+          - VED
+          - VEF
+          - VES
+          - VND
+          - VUV
+          - WST
+          - XAF
+          - XCD
+          - XCG
+          - XOF
+          - XPF
+          - YER
+          - ZAR
+          - ZMK
+          - ZMW
+          - ZWD
+          - ZWG
+          - ZWL
+          - ZWN
+          - ZWR
+        issued_on:
+          type: string
+        supplied_on:
+          type: string
+          nullable: true
+        total:
+          type: string
+          nullable: true
+        net_total:
+          type: string
+          nullable: true
+        tax_total:
+          type: string
+          nullable: true
+        original_invoice_id:
+          type: string
+          nullable: true
+        issuer_type:
+          type: string
+          enum:
+          - business_entity
+          - seller
+        issuer_name:
+          type: string
+          nullable: true
+        file_filename:
+          type: string
+          nullable: true
+        file_byte_size:
+          type: number
+          nullable: true
+        file_content_type:
+          type: string
+          nullable: true
+        download_url:
+          type: string
+          nullable: true
+      required:
+      - id
+      - kind
+      - number
+      - currency
+      - issued_on
+      - supplied_on
+      - total
+      - net_total
+      - tax_total
+      - original_invoice_id
+      - issuer_type
+      - issuer_name
+      - file_filename
+      - file_byte_size
+      - file_content_type
+      - download_url
       x-typelizer: true
     LineItem:
       type: object
@@ -20651,6 +22188,36 @@ components:
       - new_total
       - balance_delta
       x-typelizer: true
+    OrderDocument:
+      type: object
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        uploaded_by_customer:
+          type: boolean
+        file_filename:
+          type: string
+          nullable: true
+        file_byte_size:
+          type: number
+          nullable: true
+        file_content_type:
+          type: string
+          nullable: true
+        download_url:
+          type: string
+          nullable: true
+      required:
+      - id
+      - label
+      - uploaded_by_customer
+      - file_filename
+      - file_byte_size
+      - file_content_type
+      - download_url
+      x-typelizer: true
     OrderGroup:
       type: object
       properties:
@@ -22172,6 +23739,14 @@ components:
         gateway_payment_profile_id:
           type: string
           nullable: true
+        type:
+          type: string
+          description: 'What the customer paid with, as its payment provider names
+            it: for example `klarna`, `paypal` or `ideal`. `payment_source` when the
+            source has no kind of its own.'
+        display_name:
+          type: string
+          description: The name of that kind for people, such as `Klarna` or `iDEAL`.
         custom_fields:
           type: array
           items:
@@ -22179,6 +23754,8 @@ components:
       required:
       - id
       - gateway_payment_profile_id
+      - type
+      - display_name
       x-typelizer: true
     Policy:
       type: object
@@ -24393,6 +25970,10 @@ components:
         logo_url:
           type: string
           nullable: true
+        custom_fields:
+          type: array
+          items:
+            "$ref": "#/components/schemas/CustomField"
       required:
       - id
       - name
@@ -25789,6 +27370,65 @@ components:
           description: The storefront page the confirmation link opens, with the token
             appended. Ignored unless it matches one of the store's allowed origins.
           example: https://myshop.com/account/data-requests/confirm
+    CreateInvoiceRequestParams:
+      type: object
+      properties:
+        company_name:
+          type: string
+          example: Acme GmbH
+          nullable: true
+        tax_id:
+          type: string
+          description: The VAT or tax number to print on the invoice.
+          example: DE123456789
+          nullable: true
+        billing_address:
+          type: object
+          properties:
+            first_name:
+              type: string
+            last_name:
+              type: string
+            company:
+              type: string
+            address1:
+              type: string
+            address2:
+              type: string
+            city:
+              type: string
+            postal_code:
+              type: string
+            phone:
+              type: string
+            country_code:
+              allOf:
+              - "$ref": "#/components/schemas/CountryCode"
+              description: ISO 3166-1 alpha-2 country code, such as `US` or `DE`.
+              example: US
+            state_code:
+              type: string
+              description: ISO 3166-2 subdivision code without the country prefix,
+                such as `CA` or `NY`.
+              example: NY
+            state_name:
+              type: string
+              description: The state name, for countries without predefined states.
+            quick_checkout:
+              type: boolean
+              description: Relaxes validation (name, phone, postal code, street),
+                for express checkouts that share a partial address.
+            country_iso:
+              type: string
+              description: 'Deprecated: Use `country_code`. Removed in 6.5.'
+              deprecated: true
+            state_abbr:
+              type: string
+              description: 'Deprecated: Use `state_code`. Removed in 6.5.'
+              deprecated: true
+          description: Where the invoice is addressed, when not the order's billing
+            address.
+          nullable: true
     CreateNewsletterSubscriberParams:
       type: object
       properties:
@@ -25805,6 +27445,38 @@ components:
           example: https://your-store.com/newsletter/confirm
       required:
       - email
+    CreateOrderDocumentParams:
+      type: object
+      properties:
+        label:
+          type: string
+          example: Purchase order 4471
+        file_signed_id:
+          type: string
+          description: A `signed_id` from `orders.documents.upload()`. PDF, JPEG,
+            PNG, HEIC or WebP image, Word (.doc, .docx), Excel (.xls, .xlsx), OpenDocument
+            spreadsheet (.ods) or CSV.
+      required:
+      - label
+      - file_signed_id
+    CreateOrderDocumentUploadParams:
+      type: object
+      properties:
+        filename:
+          type: string
+        content_type:
+          type: string
+        byte_size:
+          type: integer
+        checksum:
+          type: string
+          description: Base64-encoded MD5 digest of the file; the storage service
+            checks the bytes against it.
+      required:
+      - filename
+      - content_type
+      - byte_size
+      - checksum
     CreatePaymentParams:
       type: object
       properties:
@@ -26488,6 +28160,25 @@ components:
         partially_redeemed: boolean
         redeemed: boolean
         search: text
+    Invoice:
+      attributes:
+        currency:
+          code: CurrencyCode
+        id: id
+        issued_on: date
+        issuer_type: type
+        kind:
+          enum:
+          - invoice
+          - receipt
+          - credit_note
+        number: text
+        order_id: id
+        supplied_on: date
+        total: decimal
+        updated_at: datetime
+      associations: {}
+      scopes: {}
     Order:
       attributes:
         channel_id: id
@@ -26568,8 +28259,18 @@ components:
       scopes:
         complete: boolean
         incomplete: boolean
+        missing_invoice: boolean
         partially_refunded: boolean
         refunded: boolean
+    OrderDocument:
+      attributes:
+        created_at: datetime
+        customer_visible: boolean
+        id: id
+        label: text
+        updated_at: datetime
+      associations: {}
+      scopes: {}
     Policy:
       attributes:
         created_at: datetime

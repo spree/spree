@@ -102,6 +102,12 @@ RSpec.configure do |config|
             scheme: :bearer,
             bearerFormat: 'JWT',
             description: 'JWT token for authenticated customers'
+          },
+          order_token: {
+            type: :apiKey,
+            name: 'x-spree-token',
+            in: :header,
+            description: 'A cart or order token. It proves the caller holds that cart or order.'
           }
         },
         schemas: Spree::Api::OpenAPI::SchemaHelper.all_schemas

@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { CustomFieldSchema } from './CustomField';
 import { SetupTaskSchema } from './SetupTask';
 
 export const StoreSchema = z.object({
@@ -13,6 +14,7 @@ export const StoreSchema = z.object({
   instagram: z.string().nullable(),
   customer_support_email: z.string().nullable(),
   logo_url: z.string().nullable(),
+  custom_fields: z.array(CustomFieldSchema).optional(),
   metadata: z.record(z.string(), z.unknown()),
   code: z.string(),
   default_currency: z.string(),
@@ -70,6 +72,9 @@ export const StoreSchema = z.object({
   email_text_color: z.string().nullable(),
   email_heading_color: z.string().nullable(),
   email_font: z.string().nullable(),
+  invoice_request_window_days: z.number(),
+  send_invoice_email: z.boolean(),
+  auto_issue_invoices: z.boolean(),
   order_number_sequence_started: z.boolean(),
   default_minimum_payout_amount: z.string().nullable(),
   default_commission_tax_rate: z.string().nullable(),

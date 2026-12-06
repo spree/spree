@@ -79,6 +79,44 @@
       },
       "warning_treat_like_password": "Traitez cette clé comme un mot de passe. Conservez-la dans votre gestionnaire de secrets — nous ne pourrons pas vous la montrer à nouveau."
     },
+    "business_entities": {
+      "add_cta": "Ajouter une entité commerciale",
+      "add_tax_number": "Ajouter un numéro fiscal",
+      "address_description": "Votre adresse de siège, telle qu'elle doit figurer sur les factures.",
+      "create_description": "Ajoutez une société sous laquelle vous vendez. Ses informations sont imprimées sur les factures qu'elle émet.",
+      "create_label": "Créer une entité commerciale",
+      "delete_confirm": {
+        "message": "{{name}} sera supprimée. Ses marchés reviennent à l'entité commerciale par défaut.",
+        "title": "Supprimer l'entité commerciale ?"
+      },
+      "edit_address": "Modifier l'adresse",
+      "edit_description": "Les mentions légales imprimées sur les factures, reçus et avoirs de cette société.",
+      "edit_sheet_title": "Modifier l'entité commerciale",
+      "empty": "Aucune entité commerciale pour le moment",
+      "errors": {
+        "failed_to_create": "Échec de la création de l'entité commerciale",
+        "failed_to_delete": "Échec de la suppression de l'entité commerciale",
+        "failed_to_update": "Échec de la mise à jour de l'entité commerciale",
+        "number_format_invalid": "Un format de numérotation doit contenir {number}",
+        "tax_number_kind_taken": "Chaque type ne peut servir qu'une fois"
+      },
+      "messages": {
+        "created": "Entité commerciale créée",
+        "deleted": "Entité commerciale supprimée",
+        "updated": "Entité commerciale mise à jour"
+      },
+      "no_address": "Pas encore d'adresse",
+      "number_formats": {
+        "help": "Comment les factures, reçus et avoirs sont numérotés. {number} est le compteur, et chaque format doit le contenir. {year} et {month} ajoutent la date d'émission, et la numérotation recommence quand ils changent.",
+        "title": "Formats de numérotation"
+      },
+      "remove_tax_number": "Retirer le numéro fiscal",
+      "search_placeholder": "Rechercher par nom…"
+    },
+    "business_entity_notice": {
+      "text": "Les factures nécessitent d'abord les informations de votre entreprise.",
+      "link": "Les ajouter dans Entités commerciales"
+    },
     "catalogs": {
       "actions": {
         "activate": "Activer",
@@ -619,18 +657,7 @@
         "empty_title": "Aucun champ personnalisé pour le moment",
         "errors": {
           "failed_to_save": "Impossible d’enregistrer le champ personnalisé",
-          "failed_to_load": "Impossible de charger les champs personnalisés. Rechargez la page pour réessayer.",
-          "required": "Saisissez une valeur",
-          "too_short": "Utilisez au moins {{count}} caractères",
-          "too_long": "Utilisez au plus {{count}} caractères",
-          "regex_mismatch": "Ne respecte pas le format requis",
-          "less_than_min": "Doit être au moins {{min}}",
-          "greater_than_max": "Doit être au plus {{max}}",
-          "invalid_number": "Saisissez un nombre",
-          "before_min": "Doit être le {{min}} ou après",
-          "after_max": "Doit être le {{max}} ou avant",
-          "invalid_date_time": "Saisissez une date et une heure valides",
-          "choice_not_offered": "{{value}} ne fait pas partie des choix"
+          "failed_to_load": "Impossible de charger les champs personnalisés. Rechargez la page pour réessayer."
         },
         "manage_in_settings": "Gérer dans les paramètres",
         "new_definition_description": "Définissez un champ personnalisé pour stocker des informations typées et structurées sur vos {{resource}}.",
@@ -644,9 +671,13 @@
         "customer_input_hint": "Le client remplit ce champ sur la boutique",
         "required_field_hint": "Obligatoire",
         "values_invalid": "Corrigez ces champs personnalisés avant d'enregistrer : {{fields}}",
-        "definitions_check_failed": "Impossible de vérifier les champs personnalisés. Réessayez d’enregistrer.",
-        "choose": "Choisir…",
-        "no_choices": "Aucun choix correspondant"
+        "definitions_check_failed": "Impossible de vérifier les champs personnalisés. Réessayez d’enregistrer."
+      },
+      "reason_field": {
+        "placeholder": "Choisissez ou saisissez un motif",
+        "search_placeholder": "Recherchez ou saisissez un nouveau motif",
+        "empty": "Aucun motif pour le moment. Saisissez-en un pour l’ajouter.",
+        "create_option": "Ajouter « {{name}} »"
       }
     },
     "custom_field_definitions": {
@@ -727,6 +758,15 @@
         "orders_table": {
           "date": "Date",
           "order": "Commande"
+        },
+        "payment_methods": {
+          "default": "Par défaut",
+          "empty": "Aucun moyen de paiement enregistré",
+          "expired": "Expirée",
+          "expires": "Expire le {{date}}",
+          "remove_confirm": "Retirer {{name}} des moyens de paiement enregistrés de ce client ? Les paiements déjà effectués avec ce moyen sont conservés.",
+          "removed": "Moyen de paiement retiré",
+          "title": "Moyens de paiement enregistrés"
         },
         "store_credit": {
           "add_description": "Émettez un avoir en boutique sur le compte de ce client.",
@@ -1315,6 +1355,54 @@
           "label": "Portées"
         }
       },
+      "business_entity": {
+        "address": {
+          "label": "Adresse"
+        },
+        "consumer_document": {
+          "help": "Ce que reçoivent les clients sans entreprise ni numéro fiscal lorsque les documents sont émis automatiquement. Les clients professionnels reçoivent toujours une facture.",
+          "label": "Document pour les particuliers",
+          "options": {
+            "invoice": "Facture",
+            "none": "Aucun (système de caisse ou rien)",
+            "receipt": "Reçu"
+          }
+        },
+        "credit_note_number_format": {
+          "label": "Avoirs"
+        },
+        "default": {
+          "help": "Les marchés sans entité commerciale choisie utilisent celle-ci. L'activer remplace l'entité par défaut actuelle.",
+          "help_locked": "Les marchés sans entité commerciale choisie utilisent celle-ci. Pour changer l'entité par défaut, ouvrez-en une autre et activez Par défaut.",
+          "label": "Par défaut"
+        },
+        "invoice_footer": {
+          "help": "Imprimé en bas de chaque facture, reçu et avoir : coordonnées bancaires, conditions de paiement ou registre où votre société est immatriculée.",
+          "label": "Pied de page"
+        },
+        "invoice_number_format": {
+          "label": "Factures"
+        },
+        "invoice_title": {
+          "help": "Le titre en haut des factures. Laissez vide pour « Facture ». Certains pays attendent « Facture TVA » ou « Tax invoice ».",
+          "label": "Titre de la facture",
+          "placeholder": "Facture"
+        },
+        "name": {
+          "help": "Le nom enregistré de votre société, tel qu'il doit figurer sur les factures.",
+          "label": "Raison sociale"
+        },
+        "receipt_number_format": {
+          "label": "Reçus"
+        },
+        "registration_number": {
+          "label": "Numéro d'immatriculation"
+        },
+        "tax_identifiers": {
+          "help": "Votre numéro de TVA ou d'autres numéros d'identification fiscale. Ajoutez-en un pour chaque immatriculation fiscale que vous détenez.",
+          "label": "Numéros fiscaux"
+        }
+      },
       "catalog": {
         "description": {
           "help": "Note interne — jamais montrée aux clients.",
@@ -1551,7 +1639,14 @@
             "tax_rate": "Taux de taxe",
             "product_type": "Types de produit",
             "media": "Médias",
-            "store": "Boutique"
+            "store": "Boutique",
+            "line_item": "Articles de commande",
+            "return": "Retours",
+            "exchange": "Échanges",
+            "claim": "Réclamations",
+            "fulfillment": "Traitements",
+            "option_value": "Valeurs d'option",
+            "supplier": "Fournisseurs"
           },
           "read_only_help": "Le propriétaire ne peut pas être modifié une fois que des valeurs existent pour ce champ.",
           "api_only_group": "Uniquement via l'API"
@@ -1755,6 +1850,12 @@
         "label": "Autorité émettrice"
       },
       "market": {
+        "business_entity_id": {
+          "help": "La société qui vend sur ce marché et qui figure sur ses factures.",
+          "label": "Entité commerciale",
+          "use_default": "Entité commerciale par défaut",
+          "use_default_named": "Par défaut ({{name}})"
+        },
         "country_codes": {
           "help": "Choisissez les pays couverts par ce marché. Chaque pays ne peut appartenir qu'à un seul marché par boutique.",
           "label": "Pays"
@@ -2532,6 +2633,19 @@
           "label": "Méta-description",
           "help": "Un court résumé que les moteurs de recherche affichent sous le titre."
         },
+        "auto_issue_invoices": {
+          "help": "Émet des reçus, des factures et des avoirs à mesure que les commandes sont payées et remboursées. Laissez désactivé si votre propre logiciel émet les factures.",
+          "label": "Émettre les factures automatiquement"
+        },
+        "send_invoice_email": {
+          "help": "Envoie le PDF au client lorsqu'une facture est ajoutée. Désactivez-le si votre logiciel de facturation envoie déjà les factures.",
+          "label": "Envoyer les nouvelles factures aux clients"
+        },
+        "invoice_request_window_days": {
+          "help": "Pendant combien de jours après le paiement un client peut demander une facture. 0 désactive les demandes.",
+          "label": "Demandes de facture",
+          "suffix": "jours"
+        },
         "meta_keywords": {
           "label": "Mots-clés meta",
           "help": "Mots-clés séparés par des virgules pour les moteurs de recherche."
@@ -3010,6 +3124,7 @@
       },
       "create_description": "Regroupez des pays dans une seule région tarifaire avec sa propre devise et ses propres langues.",
       "create_label": "Créer un marché",
+      "default_named": "Par défaut ({{name}})",
       "delete_confirm": {
         "message": "{{name}} sera supprimé. Les commandes précédemment passées sur ce marché restent intactes.",
         "title": "Supprimer le marché ?"
@@ -3123,7 +3238,8 @@
       "suppliers": "Fournisseurs",
       "loyalty": "Fidélité",
       "store_credits": "Avoirs",
-      "commission_rates": "Taux de commission"
+      "commission_rates": "Taux de commission",
+      "invoices": "Factures"
     },
     "option_types": {
       "columns": {
@@ -3162,7 +3278,8 @@
         "payment": "Paiement",
         "po_number": "N° de bon de commande",
         "sku": "SKU",
-        "tags": "Étiquettes"
+        "tags": "Étiquettes",
+        "missing_invoice": "Facture manquante"
       },
       "detail": {
         "add_line_item": {
@@ -3458,7 +3575,6 @@
         },
         "payments_table": {
           "method": "Méthode",
-          "number": "Numéro",
           "state": "État",
           "this_order": "Cette commande",
           "shared_help": "Payé en une fois pour un panier réparti entre plusieurs vendeurs. Cette commande en détient une part.",
@@ -3468,7 +3584,10 @@
           "failed_card_checks": "Vérifications de carte échouées",
           "card_checks_unavailable": "Vérifications de carte non disponibles",
           "capture_requested": "Capture demandée",
-          "void_requested": "Annulation demandée"
+          "void_requested": "Annulation demandée",
+          "card": "Carte",
+          "store_credit": "Crédit boutique",
+          "open": "Ouvrir le paiement {{number}}"
         },
         "priced_by": "Tarifé par {{name}}",
         "purchase_order": {
@@ -3522,7 +3641,7 @@
         },
         "payment_details": {
           "title": "Paiement {{number}}",
-          "description": "Ce que l'émetteur de la carte a signalé, et chaque capture du montant.",
+          "description": "Le moyen de paiement, ce que le prestataire a signalé, et chaque capture et remboursement.",
           "transaction_id": "ID de transaction",
           "address_check": "Vérification de l'adresse",
           "security_code_check": "Vérification du code de sécurité",
@@ -3543,7 +3662,14 @@
             "completed": "Terminé",
             "failed": "Échoué"
           },
-          "failure_reason": "Motif : {{reason}}"
+          "failure_reason": "Motif : {{reason}}",
+          "capture_amount": "Capturer {{amount}}",
+          "card_expires": "Expire le {{date}}",
+          "refused_by": "Refusé par {{gateway}}",
+          "refused": "Refusé par le prestataire de paiement",
+          "copy_transaction_id": "Copier l'identifiant de transaction",
+          "created": "Créé",
+          "wallet": "Portefeuille"
         },
         "customer_edit": {
           "title": "Modifier le client",
@@ -3570,6 +3696,19 @@
             "expires": "Expire",
             "recipient": "Destinataire"
           }
+        },
+        "refund_form": {
+          "open": "Rembourser",
+          "title": "Rembourser le paiement {{number}}",
+          "description": "L'argent est rendu par le moyen de paiement utilisé par le client. Cette action est irréversible.",
+          "amount_help": "Jusqu'à {{amount}} peuvent être remboursés.",
+          "amount_positive": "Saisissez un montant supérieur à zéro.",
+          "amount_too_large": "Pas plus de {{amount}} ne peuvent être remboursés.",
+          "submit": "Rembourser",
+          "submit_amount": "Rembourser {{amount}}",
+          "submitting": "Remboursement…",
+          "created": "Remboursement effectué",
+          "failed": "Le remboursement n'a pas pu être effectué."
         }
       },
       "edit": {
@@ -3681,6 +3820,10 @@
       "table": {
         "empty": "Aucune commande trouvée",
         "search_placeholder": "Rechercher par numéro, bon de commande ou client…"
+      },
+      "filters": {
+        "missing_invoice": "Sans facture",
+        "has_invoice": "Avec facture"
       }
     },
     "pages": {
@@ -3790,6 +3933,11 @@
             "no_location": "Vous n'avez pas encore de lieu de stock — créez-en un dans les paramètres pour ajouter une adresse.",
             "saved": "Adresse d’expédition enregistrée",
             "title": "Ajouter votre adresse d'expédition"
+          },
+          "setup_business_entity": {
+            "title": "Ajoutez les informations de votre entreprise",
+            "description": "La raison sociale, l'adresse et le numéro fiscal de votre entreprise, imprimés sur chaque facture et reçu. Spree n'en émet aucun tant que vous ne les avez pas ajoutés.",
+            "cta": "Ajouter les informations"
           },
           "setup_payment_method": {
             "cta": "Configurer les paiements",
@@ -4507,7 +4655,8 @@
           "downloads_help": "Durée de validité d'un lien de téléchargement et nombre d'utilisations possibles. Chaque fichier peut remplacer ces valeurs.",
           "default_package_description": "Le carton habituel d'expédition. Les transporteurs ajoutent son poids à chaque colis et utilisent ses dimensions pour le poids volumétrique.",
           "tab_default_package": "Colis par défaut",
-          "tab_gift_cards": "Cartes cadeaux"
+          "tab_gift_cards": "Cartes cadeaux",
+          "tab_invoices": "Factures"
         },
         "tax_categories": {
           "add_sheet_title": "Ajouter une catégorie de taxe",
@@ -4602,12 +4751,14 @@
             "import": "Import",
             "import_row": "Ligne d'import",
             "invitation": "Invitation",
+            "invoice": "Facture",
             "line_item": "Ligne d'article",
             "maintenance_task_run": "Exécution de tâche de maintenance",
             "media": "Médias",
             "newsletter_subscriber": "Abonné à la newsletter",
             "order": "Commande",
             "order_change": "Modification de commande",
+            "order_document": "Document de commande",
             "order_group": "Groupe de commandes",
             "payment": "Paiement",
             "payment_session": "Session de paiement",
@@ -4854,6 +5005,7 @@
         "resource_types": {
           "category": "Catégories",
           "collection": "Collections",
+          "custom_field_definition": "Champs personnalisés",
           "option_type": "Types d'options",
           "product": "Produits"
         },
@@ -5895,7 +6047,8 @@
         "end": "Terminer le mode vacances",
         "off": "Désactivé. Le vendeur accepte les commandes normalement."
       },
-      "on_holiday_notice": "Ce vendeur est absent. Son catalogue reste visible mais rien ne peut être acheté."
+      "on_holiday_notice": "Ce vendeur est absent. Son catalogue reste visible mais rien ne peut être acheté.",
+      "missing_invoices": "Commandes sans facture"
     },
     "settings": {
       "webhooks": {
@@ -5913,6 +6066,7 @@
       "descriptions": {
         "allowed_origins": "Domaines autorisés à appeler votre API boutique",
         "api_keys": "Clés qui autorisent les applications et intégrations",
+        "business_entities": "Les sociétés sous lesquelles vous vendez, telles qu'elles figurent sur vos factures",
         "channels": "Canaux de vente et lieux où vos produits sont proposés",
         "commission_rates": "Ce que votre place de marché facture aux vendeurs",
         "custom_field_definitions": "Champs supplémentaires sur les produits, commandes et clients",
@@ -5954,6 +6108,7 @@
       "items": {
         "allowed_origins": "Origines autorisées",
         "api_keys": "Clés API",
+        "business_entities": "Entités commerciales",
         "channels": "Canaux de vente",
         "commission_rates": "Taux de commission",
         "custom_field_definitions": "Champs personnalisés",
@@ -6329,6 +6484,7 @@
       "suppliers": "Votre carnet d'adresses fournisseurs",
       "stock_levels": "Ce que vous avez à chaque emplacement : en stock, alloué à des commandes, retenu par des paiements en cours, disponible à la vente et en route.",
       "allowed_origins": "Les adresses web autorisées à appeler l'API de votre boutique depuis un navigateur.",
+      "business_entities": "Les sociétés sous lesquelles vous vendez. Chacune contient les mentions légales et les formats de numérotation de ses factures.",
       "channels": "Où vous vendez — chaque vitrine, application ou portail, avec son propre catalogue et ses valeurs par défaut.",
       "commission_rates": "Ce que la place de marché prélève sur chaque vente, appliqué dans l'ordre de la liste.",
       "custom_field_definitions": "Champs supplémentaires que vous attachez aux produits, commandes, clients et autres enregistrements.",
@@ -6349,7 +6505,8 @@
       "webhook_endpoints": "Où vos autres systèmes sont notifiés quand quelque chose se produit dans la boutique.",
       "returns": "Marchandises qui reviennent, de la demande au remboursement.",
       "exchanges": "Achats échangés contre une autre taille, une autre couleur ou un autre produit.",
-      "claims": "Livraisons qui ont mal tourné — articles endommagés, manquants ou erronés — et comment chacune a été résolue."
+      "claims": "Livraisons qui ont mal tourné — articles endommagés, manquants ou erronés — et comment chacune a été résolue.",
+      "invoices": "Toutes les factures, reçus et avoirs de la boutique, pour les commandes et les versements aux vendeurs."
     },
     "tax_categories": {
       "add_cta": "Ajouter une catégorie de taxe",
@@ -6595,7 +6752,11 @@
         "title": "Régler ce vendeur maintenant ?",
         "message": "Regroupe tout ce qui est dû à {{name}} en un versement par devise. Aucun argent n'est envoyé — marquez le versement comme payé une fois le virement effectué."
       },
-      "settle_failed": "Impossible de régler ce vendeur."
+      "settle_failed": "Impossible de régler ce vendeur.",
+      "invoices": {
+        "title": "Factures de commission",
+        "empty": "Aucune facture de commission pour ce versement."
+      }
     },
     "inventory_lines": {
       "add_label": "Ajouter un produit",
@@ -7229,6 +7390,16 @@
       "open_discussion": "Ouvrir une discussion sur GitHub",
       "copied_to_paste": "Trop long pour un lien, le texte a donc été copié. Collez-le sur GitHub.",
       "copy_failed": "Trop long pour un lien, et la copie a échoué. Raccourcissez le message ou copiez le rapport depuis Paramètres → Informations système."
+    },
+    "invoices": {
+      "search_placeholder": "Rechercher par numéro",
+      "empty": "Aucune facture pour le moment. Téléversez-les depuis chaque commande ou versement.",
+      "number": "Numéro",
+      "kind": "Type",
+      "issuer": "Émise par",
+      "total": "Total",
+      "issued_on": "Date d'émission",
+      "sent_at": "Envoyée"
     }
   }
 }

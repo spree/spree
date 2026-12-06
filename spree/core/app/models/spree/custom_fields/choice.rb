@@ -44,8 +44,8 @@ module Spree
 
       # The chosen labels; a value whose choice was since removed reads as stored.
       def display_value
-        labels = (custom_field_definition&.choices || []).to_h { |choice| [choice['value'], choice['label'].presence || choice['value']] }
-        chosen_values.map { |chosen| labels.fetch(chosen, chosen) }.join(', ')
+        offered = (custom_field_definition&.choices || []).index_by(&:value)
+        chosen_values.map { |chosen| offered[chosen]&.label.presence || chosen }.join(', ')
       end
 
       # @return [Array<String>]

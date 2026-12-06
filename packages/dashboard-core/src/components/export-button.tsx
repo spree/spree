@@ -14,6 +14,7 @@ import {
   FieldTitle,
   RadioGroup,
   RadioGroupItem,
+  StableLabel,
 } from '@spree/dashboard-ui'
 import { DownloadIcon, FilterIcon, GlobeIcon } from '@spree/dashboard-ui/icons'
 import type { TFunction } from 'i18next'
@@ -56,6 +57,9 @@ export function ExportRecordButton({ type, searchParams, label, size }: ExportRe
   const { t } = useTranslation()
   const exportMutation = useExport()
 
+  const idle = label ?? t('admin.actions.export')
+  const exporting = t('admin.actions.exporting')
+
   return (
     <Button
       type="button"
@@ -72,9 +76,9 @@ export function ExportRecordButton({ type, searchParams, label, size }: ExportRe
       disabled={exportMutation.isPending}
     >
       <DownloadIcon className="size-4" />
-      {exportMutation.isPending
-        ? t('admin.actions.exporting')
-        : (label ?? t('admin.actions.export'))}
+      <StableLabel reserve={[exporting, idle]}>
+        {exportMutation.isPending ? exporting : idle}
+      </StableLabel>
     </Button>
   )
 }

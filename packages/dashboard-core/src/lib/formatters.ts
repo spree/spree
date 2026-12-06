@@ -41,9 +41,36 @@ export function formatStoreDate(iso: string, timezone: string) {
   return formatInTimeZone(parseISO(iso), timezone, 'PP')
 }
 
+const NAME_SUFFIXES = new Set(['jr', 'sr', 'ii', 'iii', 'iv', 'phd', 'md'])
+
+const graphemes =
+  typeof Intl.Segmenter === 'function'
+    ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+    : null
+
+// The first grapheme, not the first UTF-16 unit: `'🦊 Fox'.charAt(0)` is half
+// a surrogate pair and renders as a broken glyph. Browsers without
+// `Intl.Segmenter` (Firefox before 125) get the first code point.
+function firstGrapheme(word: string): string {
+  if (!graphemes) return Array.from(word)[0] ?? ''
+  const [first] = graphemes.segment(word)
+  return first?.segment ?? ''
+}
+
+/**
+ * Up to two initials, from the first and last word, skipping suffixes such as
+ * "III" after the second word (so a store called "Acme MD" keeps its "M").
+ */
 export function getInitials(fullName: string | null | undefined, fallback: string): string {
-  const parts = (fullName ?? '').trim().split(/\s+/).filter(Boolean)
-  if (parts.length === 0) return fallback.charAt(0)
-  if (parts.length === 1) return parts[0].charAt(0)
-  return parts[0].charAt(0) + parts[parts.length - 1].charAt(0)
+  const parts = (fullName ?? '')
+    .trim()
+    .split(/\s+/)
+    .filter(
+      (part, index) =>
+        part && (index < 2 || !NAME_SUFFIXES.has(part.toLowerCase().replaceAll('.', ''))),
+    )
+  if (parts.length === 0) return firstGrapheme(fallback.trim()).toUpperCase()
+  const first = firstGrapheme(parts[0])
+  if (parts.length === 1) return first.toUpperCase()
+  return (first + firstGrapheme(parts[parts.length - 1])).toUpperCase()
 }

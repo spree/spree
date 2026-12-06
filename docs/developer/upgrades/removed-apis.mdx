@@ -141,3 +141,30 @@ See the [upgrade guide](https://spreecommerce.org/docs/developer/upgrades/5.6-to
 | `Spree::Api::V1` | API v1 is gone. Use the Store API (/api/v3/store) or the Admin API (/api/v3/admin). |
 | `Spree::Api::V2` | API v2 is gone. Use the Store API (/api/v3/store) or the Admin API (/api/v3/admin). |
 
+## Removed in Spree 6.1
+
+See the [upgrade guide](https://spreecommerce.org/docs/developer/upgrades/6.0-to-6.1) for the reasons behind each change.
+
+| Removed | Use instead |
+| --- | --- |
+| `Spree::Catalog#custom_fields` | This model takes no custom fields: no definition could be created for it. Keep integration data in metadata, or include Spree::HasCustomFields in the model and register it in Spree.custom_fields.enabled_resources. |
+| `Spree::Catalog#set_custom_field` | This model takes no custom fields: no definition could be created for it. Keep integration data in metadata, or include Spree::HasCustomFields in the model and register it in Spree.custom_fields.enabled_resources. |
+| `Spree::Catalog#get_custom_field` | This model takes no custom fields: no definition could be created for it. Keep integration data in metadata, or include Spree::HasCustomFields in the model and register it in Spree.custom_fields.enabled_resources. |
+| `Spree::Catalog#has_custom_field?` | This model takes no custom fields: no definition could be created for it. Keep integration data in metadata, or include Spree::HasCustomFields in the model and register it in Spree.custom_fields.enabled_resources. |
+| `Spree::Channel#custom_fields` | This model takes no custom fields: no definition could be created for it. Keep integration data in metadata, or include Spree::HasCustomFields in the model and register it in Spree.custom_fields.enabled_resources. |
+| `Spree::Channel#set_custom_field` | This model takes no custom fields: no definition could be created for it. Keep integration data in metadata, or include Spree::HasCustomFields in the model and register it in Spree.custom_fields.enabled_resources. |
+| `Spree::Channel#get_custom_field` | This model takes no custom fields: no definition could be created for it. Keep integration data in metadata, or include Spree::HasCustomFields in the model and register it in Spree.custom_fields.enabled_resources. |
+| `Spree::Channel#has_custom_field?` | This model takes no custom fields: no definition could be created for it. Keep integration data in metadata, or include Spree::HasCustomFields in the model and register it in Spree.custom_fields.enabled_resources. |
+| `Spree::PaymentSession#custom_fields` | This model takes no custom fields: no definition could be created for it. Keep integration data in metadata, or include Spree::HasCustomFields in the model and register it in Spree.custom_fields.enabled_resources. |
+| `Spree::PaymentSession#set_custom_field` | This model takes no custom fields: no definition could be created for it. Keep integration data in metadata, or include Spree::HasCustomFields in the model and register it in Spree.custom_fields.enabled_resources. |
+| `Spree::PaymentSession#get_custom_field` | This model takes no custom fields: no definition could be created for it. Keep integration data in metadata, or include Spree::HasCustomFields in the model and register it in Spree.custom_fields.enabled_resources. |
+| `Spree::PaymentSession#has_custom_field?` | This model takes no custom fields: no definition could be created for it. Keep integration data in metadata, or include Spree::HasCustomFields in the model and register it in Spree.custom_fields.enabled_resources. |
+| `Spree::PaymentSetupSession#custom_fields` | This model takes no custom fields: no definition could be created for it. Keep integration data in metadata, or include Spree::HasCustomFields in the model and register it in Spree.custom_fields.enabled_resources. |
+| `Spree::PaymentSetupSession#set_custom_field` | This model takes no custom fields: no definition could be created for it. Keep integration data in metadata, or include Spree::HasCustomFields in the model and register it in Spree.custom_fields.enabled_resources. |
+| `Spree::PaymentSetupSession#get_custom_field` | This model takes no custom fields: no definition could be created for it. Keep integration data in metadata, or include Spree::HasCustomFields in the model and register it in Spree.custom_fields.enabled_resources. |
+| `Spree::PaymentSetupSession#has_custom_field?` | This model takes no custom fields: no definition could be created for it. Keep integration data in metadata, or include Spree::HasCustomFields in the model and register it in Spree.custom_fields.enabled_resources. |
+| `Spree::TaxExemptionCertificate#custom_fields` | This model takes no custom fields: no definition could be created for it. Keep integration data in metadata, or include Spree::HasCustomFields in the model and register it in Spree.custom_fields.enabled_resources. |
+| `Spree::TaxExemptionCertificate#set_custom_field` | This model takes no custom fields: no definition could be created for it. Keep integration data in metadata, or include Spree::HasCustomFields in the model and register it in Spree.custom_fields.enabled_resources. |
+| `Spree::TaxExemptionCertificate#get_custom_field` | This model takes no custom fields: no definition could be created for it. Keep integration data in metadata, or include Spree::HasCustomFields in the model and register it in Spree.custom_fields.enabled_resources. |
+| `Spree::TaxExemptionCertificate#has_custom_field?` | This model takes no custom fields: no definition could be created for it. Keep integration data in metadata, or include Spree::HasCustomFields in the model and register it in Spree.custom_fields.enabled_resources. |
+

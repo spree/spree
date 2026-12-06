@@ -66,6 +66,30 @@ Geo headers are set by the hosting edge — `x-vercel-ip-country` on Vercel, `cf
 
 In the storefront these defaults come from `NEXT_PUBLIC_DEFAULT_COUNTRY` and `NEXT_PUBLIC_DEFAULT_LOCALE` (see [Environment Variables](/developer/storefront/nextjs/environment-variables)). The `matcher` in `proxy.ts` additionally excludes API routes, Next.js internals, and any path with a file extension, so the middleware only runs on page navigations.
 
+## Languages
+
+Interface text (buttons, labels, checkout copy) comes from message bundles in `messages/`. The storefront ships `de`, `en`, `es`, `fr` and `pl`. Product and category content comes from Spree translations through the Store API, but a page renders only in a language the storefront has a bundle for.
+
+Enabling a locale on a [Market](/developer/core-concepts/markets) does not add a bundle. If a Market's locales have no bundle (for example a Japan Market set to `ja`), its routes can't render, and visitors are sent to the default `/{country}/{locale}` route.
+
+To add a language:
+
+1. Copy `messages/en.json` to `messages/<locale>.json` (for example `messages/ja.json`) and translate the values. Keep the keys.
+2. Register the bundle in `src/i18n/locales.ts`:
+
+```ts src/i18n/locales.ts
+const MESSAGE_LOADERS = {
+  de: () => import("../../messages/de.json"),
+  en: () => import("../../messages/en.json"),
+  // ...
+  ja: () => import("../../messages/ja.json"),
+} as const;
+```
+
+This one registry drives the message loader, the middleware's list of allowed locales and the hreflang links. Nothing else needs to change.
+
+3. Enable the locale on the Market in the admin, then redeploy the storefront.
+
 ## Switching regions
 
 The `CountrySwitcher` component (in `src/components/layout/`) lets a visitor change region manually. Selecting a new region navigates to the matching URL prefix; the middleware then updates the `spree_country` / `spree_locale` cookies so the choice persists across future visits.

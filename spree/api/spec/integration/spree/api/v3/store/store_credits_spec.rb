@@ -15,14 +15,13 @@ RSpec.describe 'Cart Store Credits API', type: :request, swagger_doc: 'api-refer
       consumes 'application/json'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
-      description 'Applies store credit to the cart during checkout.'
+      description 'Applies store credit to the cart during checkout. Signed-in customers only: the cart token is not accepted.'
 
       sdk_example 'carts/store-credits-apply'
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
       parameter name: 'Authorization', in: :header, type: :string, required: true
       parameter name: :cart_id, in: :path, type: :string, required: true, description: 'Cart prefixed ID (e.g., cart_abc123)'
-      parameter name: 'x-spree-token', in: :header, type: :string, required: false
       parameter name: 'Idempotency-Key', in: :header, type: :string, required: false,
                 description: 'Unique key for request idempotency.'
       request_body_for
@@ -59,14 +58,13 @@ RSpec.describe 'Cart Store Credits API', type: :request, swagger_doc: 'api-refer
       tags 'Carts'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
-      description 'Removes store credit from the cart.'
+      description 'Removes store credit from the cart. Signed-in customers only: the cart token is not accepted.'
 
       sdk_example 'carts/store-credits-remove'
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
       parameter name: 'Authorization', in: :header, type: :string, required: true
       parameter name: :cart_id, in: :path, type: :string, required: true, description: 'Cart prefixed ID'
-      parameter name: 'x-spree-token', in: :header, type: :string, required: false
 
       response '200', 'store credit removed' do
         let(:'x-spree-api-key') { api_key.token }

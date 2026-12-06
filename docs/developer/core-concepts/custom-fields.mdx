@@ -60,7 +60,7 @@ Because the definition carries the type and the label, the dashboard can build a
 
 A `date_time` written without an offset is read in the store's time zone. Dates are parsed as ISO 8601 only, never by locale.
 
-A `choice` field stores the choice's `value`, not its label, so relabelling a choice changes no data. For product attributes that shoppers browse or filter by, such as material or color, use [option types](/developer/core-concepts/products) instead: they carry translations, ordering and storefront filters.
+A `choice` field stores the choice's `value`, not its label, so relabelling a choice changes no data, and each label can be [translated](#translations). For product attributes that shoppers browse or filter by, such as material or color, use [option types](/developer/core-concepts/products) instead: they carry swatches, ordering and storefront filters.
 
 A definition's `field_type` and `resource_type` are fixed once it is created. An update that sends a different one is refused with `422`; create a new definition and move the values instead.
 
@@ -235,8 +235,9 @@ Each value arrives with its own label and type, so you can render a spec table s
 The same `expand` works on every Store API record that can carry custom fields:
 
 - **Catalog:** products, variants, option types and values, media, categories, collections and [sellers](/developer/core-concepts/sellers)
-- **Checkout:** carts, line items, delivery methods, payment methods, fulfillments and payments
-- **A customer's own records:** their account, addresses, orders, saved cards and payment sources, gift cards, store credits, returns, claims, companies and newsletter subscription
+- **Checkout:** carts, line items, delivery methods, payment methods and fulfillments
+- **A customer's own records:** their account, orders, gift cards, store credits, returns, exchanges, claims and companies
+- **The store itself.** On a storefront that requires a sign-in, the store's custom fields are returned only to a signed-in customer.
 
 On a marketplace, for example, merchants can manage seller merchandising from the dashboard — a `merchandising.navigation_position` number that picks featured sellers and orders them:
 
@@ -445,6 +446,77 @@ curl -X POST 'https://api.mystore.com/api/v3/store/carts/cart_xxx/items' \
 
 Completing checkout copies each line's values to the order, where staff see them under the line and can correct them, and sellers see them read-only on their order.
 
+## Translations
+
+A store that sells in several languages can translate what shoppers read of a custom field:
+
+| What | Translated |
+|---|---|
+| A definition's `label` | Yes |
+| Each choice's `label` of a `choice` field | Yes |
+| `short_text`, `long_text` and `rich_text` values | Yes |
+| `number`, `boolean`, `json`, `date`, `date_time` and `choice` values | No. A choice value is the choice's `value`; its label is what gets translated |
+
+**Reading.** The Store API returns labels, text values and choice labels in the request's locale, and the default-language text where there is no translation. Nothing else about the request changes:
+
+<CodeGroup>
+
+```typescript Store SDK
+const product = await client.products.get('spree-tote', { expand: ['custom_fields'] }, { locale: 'de' })
+
+product.custom_fields?.forEach((field) => {
+  field.label         // "Pflegehinweise"
+  field.value         // "Maschinenwäsche bei 30 Grad"
+  field.display_value // a choice field's translated label
+})
+```
+
+```bash cURL
+curl 'https://api.mystore.com/api/v3/store/products/spree-tote?expand=custom_fields' \
+  -H 'X-Spree-API-Key: pk_xxx' \
+  -H 'X-Spree-Locale: de'
+```
+
+</CodeGroup>
+
+**Writing.** Translations are written through the [translations batch endpoint](/developer/core-concepts/translations#writing-translations), like every other translatable resource. A definition is `custom_field_definition`, a choice is `custom_field_choice` and a value is `custom_field`:
+
+<CodeGroup>
+
+```typescript Admin SDK
+// A definition's label, and each choice under `children`
+const definition = await adminClient.customFieldDefinitions.translations.get('cfdef_xxx')
+
+// A product's own text plus, under `children`, the text custom fields shoppers see on it
+const product = await adminClient.products.translations.get('prod_xxx')
+const care = product.children?.find((child) => child.resource_type === 'custom_field')
+
+await adminClient.translations.batch([
+  { resource_type: 'custom_field_definition', resource_id: 'cfdef_xxx', values: { de: { label: 'Pflegehinweise' } } },
+  { resource_type: 'custom_field_choice', resource_id: definition.children![0].resource_id, values: { de: { label: 'Baumwolle' } } },
+  { resource_type: 'custom_field', resource_id: care!.resource_id, values: { de: { value: 'Maschinenwäsche bei 30 Grad' } } },
+])
+```
+
+```bash cURL
+curl -X POST 'https://api.mystore.com/api/v3/admin/translations/batch' \
+  -H 'X-Spree-API-Key: sk_xxx' \
+  -H 'Content-Type: application/json' \
+  -d '{ "translations": [ { "resource_type": "custom_field", "resource_id": "cf_xxx", "values": { "de": { "value": "Maschinenwäsche bei 30 Grad" } } } ] }'
+```
+
+</CodeGroup>
+
+A few rules to know:
+
+- **A plain write is always the default-language text.** Creating or updating a definition, a choice or a value sets the default-language text, whatever locale the request carries. So what a shopper types at a French checkout is stored once, and staff read it as typed.
+- **The Admin API reads what it writes.** A definition's `label`, its `validations.choices` and a value's `label`, `value` and `display_value` come back in the default language on the Admin API, whatever locale the request carries, so reading a record and sending it back never replaces your original wording with a translation. Read translations from the translations endpoints.
+- **A value's translations are read with its record.** Products, categories, collections, option types and the store list their storefront-visible text fields under `children` of their own translations. Admin-only fields are left out.
+- **Writing a value's translation needs the permission of its record:** `write_products` for a product's value, `write_settings` for the store's. Labels and choices need `write_settings`.
+- **A translation follows the field's rules.** A `max` or `regex` rule is checked on a translation as on the value itself.
+- **A choice is recognized by its `value`.** Relabelling a choice keeps its translations; renaming its `value` is removing one choice and adding another, so its translations go with it.
+- A translation of any other type of value is refused with `422`.
+
 ## In emails and webhooks
 
 An order's storefront-visible custom fields, and those of each of its items, reach everyone who handles the order outside the dashboard:
@@ -453,6 +525,8 @@ An order's storefront-visible custom fields, and those of each of its items, rea
 - **Webhooks.** Order events (`order.*`) and customer events (`user.created`, `user.updated`, `customer.password_reset`) carry the record's storefront-visible fields in `data.custom_fields`, in the same shape as the Store API's `expand=custom_fields`. Each item in `data.items` carries its own in `custom_fields`. `order_group.completed` carries them on each of its `orders` and their items. `user.deleted` and `customer.anonymized` carry an empty list, since the customer's values are erased with the account.
 
 Admin-only fields (`storefront_visible: false`) appear in neither, not even in the emails sent to staff. Emails get forwarded and pasted into support tickets, so anything internal stays in the dashboard.
+
+Both read [translations](#translations): an email prints labels, text values and choice labels in the order's language, and a webhook payload carries them in the language of the request that caused the event. Either falls back to the default-language text. Integrations should match a field by its `key`, which never changes with the language.
 
 Changing only a custom field's value does not send a webhook of its own. The new value arrives with the next event of the order or customer.
 
@@ -464,6 +538,8 @@ A custom field can take part in product listings — but only if you ask, becaus
 |---|---|---|
 | `searchable` | The value is matched by product text search | `short_text`, `long_text`, `number`, `date`, `date_time`, `choice` |
 | `sortable` | Listings can be ordered by it | `short_text`, `number`, `date`, `date_time`, and `choice` fields that allow one value |
+
+Search, sorting and filters compare the default-language value, in every language a shopper browses in. A [translation](#translations) changes what is shown, not what matches.
 
 Setting either flag also makes the field **filterable**. Filter and sort with the field's `cf_` key, on both APIs:
 
@@ -478,9 +554,9 @@ GET /api/v3/admin/products?q[cf_properties_weight_gteq]=3.5
 | `short_text`, `long_text` | `i_cont`, `cont`, `eq`, `not_eq`, `start`, `end`, `present`, `blank` |
 | `number` | `eq`, `gt`, `gteq`, `lt`, `lteq`, `present`, `blank` |
 | `date`, `date_time` | `eq`, `gt`, `gteq`, `lt`, `lteq`, `present`, `blank` |
-| `choice` | `eq`, `not_eq`, `in`, `present`, `blank` |
+| `choice` | `eq`, `not_eq`, `in`, `not_in`, `present`, `blank` |
 
-A `choice` field that allows several values matches when any of its values does.
+A `choice` field that allows several values matches when any of its values does. So `not_eq` and `not_in` leave a product out when any of its values is listed: a product holding `zone_a` and `zone_b` is left out by `not_in` with `zone_a` alone. `not_in` matches only products that have a value for the field.
 
 Use `i_cont` for case-insensitive matching. A comparison that doesn't suit the field's type is ignored rather than rejected, so a stale filter in a saved view can't break a page.
 
@@ -492,19 +568,23 @@ In the dashboard, fields with these flags become available in the product table'
 
 ## What can carry custom fields
 
-Most things you'd want to annotate: products, variants, orders, line items, customers, categories, payments, fulfillments, gift cards and store credits, among others. **Settings → Custom Fields** lists every type your installation supports; types no dashboard screen edits appear under **Through the API only**, for integrations to fill in.
+Most things a merchant would want to annotate: products, variants, option types and their values, categories, collections, media, orders, line items, fulfillments, returns, exchanges, claims, customers, companies, sellers, suppliers, purchase orders, stock transfers, promotions, gift cards, store credits, payment methods, delivery methods, tax rates, product types and the store itself. **Settings → Custom Fields** lists every type your installation supports.
+
+Every type on that list can be written through the Admin API, edited in the dashboard and read back with `expand=custom_fields`. Records that a payment provider or another integration writes, such as payments and refunds, are not on it: keep that data in [metadata](/developer/customization/metadata).
 
 Merchants fill values in from the record's own screen in the dashboard:
 
 | Where | Records | How values save |
 |---|---|---|
 | Detail page | Products, categories, collections, promotions, store settings | With the page's Save button |
-| Detail page | Orders, customers, companies, sellers, stock transfers, purchase orders | With the card's own Edit and Save |
+| Detail page | Orders, customers, companies, sellers, suppliers, stock transfers, purchase orders | With the card's own Edit and Save |
 | Edit sheet | Option types, product types, tax rates, payment methods, delivery methods, gift cards, media | With the sheet's Save button |
 | Product page sheet | Variants, product media | With the sheet's Done (Cancel discards) |
 | Detail sheet | Store credits | With the card's own Edit and Save |
+| **Custom fields** in the record's menu | An order's fulfillments, returns, exchanges and claims; an option type's values | With the card's own Edit and Save |
+| Line item dialog | An order's line items | With the dialog's Save button |
 
-Sheets show the card only once the store defines a field for that type, so a store that uses none sees no empty sections. Staff who can view a record but not edit it don't see its custom fields: reading them needs edit access.
+Sheets and menus show custom fields only once the store defines a field for that type, so a store that uses none sees no empty sections. Staff who can view a record but not edit it don't see its custom fields: reading them needs edit access.
 
 Each record type in the table above has the same nested endpoint. The Admin SDK reaches any of them through one accessor, named by the record's type:
 
@@ -521,6 +601,25 @@ spree api get /stock_transfers/st_xxx/custom_fields
 ```
 
 </CodeGroup>
+
+### Registering a type of your own
+
+A model of your application takes custom fields once it includes the concern and is registered. Its type then appears in **Settings → Custom Fields** under **Through the API only**, because no dashboard screen edits it until you add one:
+
+```ruby server/app/models/my_app/showroom.rb
+class MyApp::Showroom < Spree.base_class
+  include Spree::SingleStoreResource
+  include Spree::HasCustomFields
+end
+```
+
+```ruby server/config/initializers/spree.rb
+Rails.application.config.after_initialize do
+  Rails.application.config.spree.custom_fields.enabled_resources << MyApp::Showroom
+end
+```
+
+To let the Admin API write its fields, mount the nested `custom_fields` resource on its routes with the `custom_fieldable` concern, as Spree's own routes do.
 
 ## Definitions belong to a store
 
@@ -550,4 +649,5 @@ Put it simply: **custom fields are for people, metadata is for machines.** If a 
 - [External References](/developer/core-concepts/external-references) — keys from your ERP, PIM or CRM
 - [Products](/developer/core-concepts/products) — the most common place for custom fields
 - [Search & Filtering](/developer/core-concepts/search-filtering) — how filters and search work
+- [Translations](/developer/core-concepts/translations) — locales, fallbacks and the batch endpoint
 - [Admin SDK](/developer/sdk/admin/resources) — managing definitions and values in TypeScript

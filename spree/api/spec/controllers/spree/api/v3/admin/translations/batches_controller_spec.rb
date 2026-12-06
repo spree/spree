@@ -69,6 +69,130 @@ RSpec.describe Spree::Api::V3::Admin::Translations::BatchesController, type: :co
       expect(response).to have_http_status(:unprocessable_content)
     end
 
+    context 'with custom fields' do
+      let(:definition) { create(:custom_field_definition, :choice_field, store: store) }
+      let(:care) { create(:custom_field_definition, :long_text_field, store: store, key: 'care', label: 'Care instructions') }
+      let(:care_value) { product.set_custom_field(care, 'Machine wash') }
+
+      it 'translates a label, a choice and a value in one request' do
+        post :create, params: {
+          translations: [
+            { resource_type: 'custom_field_definition', resource_id: definition.prefixed_id, values: { de: { label: 'Lagerzone' } } },
+            { resource_type: 'custom_field_choice', resource_id: definition.choices.first.prefixed_id, values: { de: { label: 'Zone Nord' } } },
+            { resource_type: 'custom_field', resource_id: care_value.prefixed_id, values: { de: { value: 'Maschinenwäsche' } } }
+          ]
+        }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response['data'].pluck('resource_type')).to eq(%w[custom_field_definition custom_field_choice custom_field])
+        expect(json_response['data'].last['translations']['de']).to include('value' => 'Maschinenwäsche')
+
+        Mobility.with_locale(:de) do
+          expect(definition.reload.label).to eq('Lagerzone')
+          expect(definition.choices.first.label).to eq('Zone Nord')
+          expect(care_value.reload.value).to eq('Maschinenwäsche')
+        end
+        expect(care_value.reload.value).to eq('Machine wash')
+      end
+
+      it 'refuses a value that is not text, naming the entry' do
+        number = product.set_custom_field(create(:custom_field_definition, :number_field, store: store), '5')
+
+        post :create, params: {
+          translations: [{ resource_type: 'custom_field', resource_id: number.prefixed_id, values: { de: { value: '6' } } }]
+        }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['details']['translations']['0'].sole).to include('Priority cannot be translated')
+      end
+
+      it 'refuses a translation that breaks the rules of its field' do
+        care.update!(validations: { max: 12 })
+
+        post :create, params: {
+          translations: [
+            { resource_type: 'custom_field', resource_id: care_value.prefixed_id, values: { de: { value: 'Maschinenwäsche bei 30 Grad' } } }
+          ]
+        }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['message']).to include('too long')
+      end
+
+      it "refuses another store's value" do
+        other_store = create(:store)
+        foreign = create(:product, store: other_store).set_custom_field(create(:custom_field_definition, store: other_store), 'x')
+
+        post :create, params: {
+          translations: [{ resource_type: 'custom_field', resource_id: foreign.prefixed_id, values: { de: { value: 'y' } } }]
+        }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(foreign.reload.translations).to be_empty
+      end
+
+      # The editor of a category saves its name and its text fields together.
+      context 'as staff who may write categories and nothing else' do
+        let(:staffer) do
+          create(:admin_user, :without_admin_role).tap do |user|
+            create(:role_user, user: user, role: create(:role, name: 'merchandiser', permissions: %w[write_categories], resource: store))
+          end
+        end
+        let(:headers) do
+          { 'Authorization' => "Bearer #{Spree::Api::V3::TestingSupport.generate_jwt(staffer, audience: Spree::Api::V3::JwtAuthentication::JWT_AUDIENCE_ADMIN)}" }
+        end
+        let(:category) { create(:category, store: store, name: 'Clothing') }
+        let(:blurb) { create(:custom_field_definition, store: store, resource_type: 'Spree::Category', key: 'blurb') }
+
+        it "translates a category's value with its name, and is denied a product's" do
+          category_value = category.set_custom_field(blurb, 'Everyday wear')
+
+          post :create, params: {
+            translations: [
+              { resource_type: 'category', resource_id: category.prefixed_id, values: { de: { name: 'Kleidung' } } },
+              { resource_type: 'custom_field', resource_id: category_value.prefixed_id, values: { de: { value: 'Für jeden Tag' } } }
+            ]
+          }, as: :json
+          expect(response).to have_http_status(:ok)
+
+          post :create, params: {
+            translations: [{ resource_type: 'custom_field', resource_id: care_value.prefixed_id, values: { de: { value: 'X' } } }]
+          }, as: :json
+          expect(response).to have_http_status(:forbidden)
+        end
+      end
+
+      # A value has no permission of its own: it is written with its record's.
+      context 'with a key that grants write_products only' do
+        let(:api_key) { create(:api_key, :secret, store: store, scopes: %w[write_products]) }
+        let(:headers) { { 'x-spree-api-key' => api_key.plaintext_token } }
+
+        it "translates a product's value" do
+          post :create, params: {
+            translations: [{ resource_type: 'custom_field', resource_id: care_value.prefixed_id, values: { de: { value: 'Maschinenwäsche' } } }]
+          }, as: :json
+
+          expect(response).to have_http_status(:ok)
+        end
+
+        it "is denied a settings record's value, a label and a choice, naming the permission" do
+          note = create(:custom_field_definition, store: store, resource_type: 'Spree::TaxRate', key: 'note')
+          tax_note = create(:tax_rate).set_custom_field(note, 'Hi')
+
+          records = { 'custom_field' => tax_note, 'custom_field_definition' => definition, 'custom_field_choice' => definition.choices.first }
+          records.each do |type, record|
+            field = type == 'custom_field' ? 'value' : 'label'
+            post :create, params: {
+              translations: [{ resource_type: type, resource_id: record.prefixed_id, values: { de: { field => 'X' } } }]
+            }, as: :json
+
+            expect(response).to have_http_status(:forbidden)
+            expect(json_response.dig('error', 'details', 'required_scopes')).to eq(%w[write_settings])
+          end
+        end
+      end
+    end
+
     it 'rejects an empty batch' do
       post :create, params: { translations: [] }, as: :json
       expect(response).to have_http_status(:unprocessable_content)

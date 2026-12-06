@@ -15,13 +15,13 @@ module Spree
 
         attribute :required, &:required?
         attribute :min do |definition|
-          definition.validation_rules['min']
+          definition.stored_validation_rules['min']
         end
         attribute :max do |definition|
-          definition.validation_rules['max']
+          definition.stored_validation_rules['max']
         end
         attribute :regex do |definition|
-          definition.validation_rules['regex']
+          definition.stored_validation_rules['regex']
         end
         attribute :multiple, &:multiple_choices?
 

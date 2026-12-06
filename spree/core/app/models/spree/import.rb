@@ -541,8 +541,11 @@ module Spree
       errors.add(:attachment, :content_type) unless attachment.content_type.in?(%w[text/csv])
     end
 
+    # Offered only where the row processor writes them, so a template never
+    # holds columns the import would drop.
     def model_class_supports_custom_fields?
       return false unless model_class.present?
+      return false unless row_processor_class.try(:writes_custom_fields)
 
       model_class.included_modules.include?(Spree::HasCustomFields)
     end
