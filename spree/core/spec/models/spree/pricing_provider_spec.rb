@@ -139,6 +139,21 @@ RSpec.describe 'Pricing providers' do
       expect(external_provider_class.calls).to eq(2)
     end
 
+    # A buyer removed from a company is asked again, not answered with the
+    # company's price.
+    it 'does not serve a consumer the price cached for their company' do
+      external_provider_class.ttl = 5.minutes
+      company = create(:company, store: store)
+      for_company = Spree::Pricing::Context.new(variant: variant, currency: 'USD', store: store, company: company)
+
+      with_memory_cache do
+        variant.price_for(for_company)
+        variant.price_for(context)
+      end
+
+      expect(external_provider_class.calls).to eq(2)
+    end
+
     describe 'when the provider is unreachable' do
       before { external_provider_class.fail_with = Timeout::Error }
 

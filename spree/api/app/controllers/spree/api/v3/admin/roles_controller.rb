@@ -39,10 +39,17 @@ module Spree
           # The keys the edit adds are bounded like a grant and the keys it
           # drops like a removal — otherwise a caller who could not take a
           # role away from its holders could empty it under them instead.
+          #
+          # Checked and saved under one row lock, so the keys the check
+          # compares against are the keys the save replaces. Otherwise an
+          # admin's edit landing in between would let the stale comparison
+          # write a removed key back.
           def update
-            return if params.key?(:permissions) && reject_unauthorized_permission_change!(@resource, requested_permissions)
+            return super unless params.key?(:permissions)
 
-            super
+            @resource.with_lock do
+              super unless reject_unauthorized_permission_change!(@resource, requested_permissions)
+            end
           end
 
           protected

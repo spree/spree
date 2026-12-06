@@ -182,9 +182,10 @@ RSpec.describe Spree::Api::V3::Admin::RolesController, type: :controller do
       end
 
       it 'forbids narrowing a write key it does not hold down to read' do
-        patch :update, params: { id: finance.prefixed_id, permissions: %w[read_orders] }, as: :json
+        patch :update, params: { id: finance.prefixed_id, permissions: %w[read_payments write_refunds read_orders] }, as: :json
 
         expect(response).to have_http_status(:forbidden)
+        expect(json_response.dig('error', 'details', 'excess_permissions')).to eq(%w[write_payments])
         expect(finance.reload.permissions).to include('write_payments')
       end
 

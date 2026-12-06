@@ -411,6 +411,40 @@ module Spree
         expect(order.company).to be_nil
         expect(order.tax_identifier).to be_nil
       end
+
+      # A line keeps the figure it was added at, so the company catalog's
+      # price would otherwise survive the membership into the placed order.
+      context 'with a line the company catalog priced' do
+        let!(:membership) { create(:company_membership, company: company, customer: customer) }
+        let(:line_item) { ready_cart.line_items.first }
+        let!(:list_price) { line_item.price }
+
+        before do
+          # The cart's payment covers its total at the list price.
+          line_item.variant.prices.find_by!(currency: ready_cart.currency, price_list_id: nil).update!(amount: list_price)
+          price_list = create(:price_list, store: store, status: 'active')
+          create(:price, variant: line_item.variant, currency: ready_cart.currency, amount: list_price - 1, price_list: price_list)
+          create(:catalog_assignment, catalog: create(:catalog, store: store, price_list: price_list), assignable: company)
+          ready_cart.update!(company: company)
+          line_item.update_columns(price: list_price - 1, price_list_id: price_list.id)
+        end
+
+        it 'charges the list price once the buyer is removed from the company' do
+          membership.destroy!
+
+          result = described_class.call(cart: ready_cart.reload)
+
+          expect(result).to be_success
+          expect(result.value.line_items.find_by(variant_id: line_item.variant_id).price).to eq(list_price)
+        end
+
+        it 'keeps the catalog price while the buyer still belongs to it' do
+          result = described_class.call(cart: ready_cart.reload)
+
+          expect(result).to be_success
+          expect(result.value.line_items.find_by(variant_id: line_item.variant_id).price).to eq(list_price - 1)
+        end
+      end
     end
 
     describe 'tax identifier snapshot' do

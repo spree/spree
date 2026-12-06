@@ -177,17 +177,39 @@ module Spree
       # inside the lock by the recalculation anyway, so asking twice would buy
       # nothing.
       def confirm_prices
-        return if cart.store.nil? || cart.store.internal_pricing?
+        return if cart.store.nil?
         return if cart.is_a?(Spree::Order) && cart.completed?
 
-        result = Spree::Carts::PriceItems.new.call(cart: cart)
+        line_items = lines_to_confirm
+        return if line_items.empty?
+
+        @confirmed_company_id = cart.resolved_company&.id
+        result = Spree::Carts::PriceItems.new.call(cart: cart, line_items: line_items)
         failure(cart, code: 'provider_unavailable', message: result.error.to_s) if result.failure?
 
         @confirmed_prices = result.value
       end
 
+      # An external engine is asked about every line. The store's own catalog
+      # is asked about the lines a price list priced: a list applies only
+      # while the buyer qualifies for it, and a line keeps the figure it was
+      # added at — so a buyer removed from a company would otherwise check out
+      # at the company's catalog prices.
+      def lines_to_confirm
+        line_items = cart.line_items.to_a
+        return line_items unless cart.store.internal_pricing?
+
+        line_items.select { |line_item| line_item.price_list_id.present? }
+      end
+
       def recalculate_in_lock
-        Spree::Carts::PriceItems.apply(@confirmed_prices) if @confirmed_prices.present?
+        if @confirmed_prices.present?
+          # The prices were confirmed outside the lock. If the buyer's company
+          # changed since, they answer for a sale this no longer is.
+          return failure(cart, code: 'cart_changed', current_total: cart.total) if cart.resolved_company&.id != @confirmed_company_id
+
+          Spree::Carts::PriceItems.apply(@confirmed_prices)
+        end
         cart.recalculate_totals!
       rescue Spree::Tax::ProviderError => error
         tax_failure(error)
