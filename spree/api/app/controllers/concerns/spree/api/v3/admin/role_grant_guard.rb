@@ -146,7 +146,9 @@ module Spree
           # The caller's effective grant as expanded catalog keys. A JWT
           # staffer contributes their store-scoped roles' keys; a secret-key
           # principal contributes its scopes (aliases expand against the
-          # catalog).
+          # catalog). An OAuth token narrows its owner's keys to the scopes
+          # they approved it for, so an agent connected for staff management
+          # cannot hand out the rest of its owner's authority.
           #
           # @return [Array<String>]
           def caller_permission_keys
@@ -154,7 +156,9 @@ module Spree
               if scope_limited_principal?
                 Spree.permissions.expand_keys(current_api_key.scopes)
               else
-                Spree.permissions.expand_keys(caller_roles.flat_map(&:permissions))
+                held = owner_permission_keys
+                granted = delegated_permission_keys
+                granted.nil? ? held : held & granted
               end
           end
 
@@ -181,11 +185,29 @@ module Spree
             Spree::RoleUser.where(role: admin_roles).where.not(user: user).none?
           end
 
+          # An admin acting through an OAuth token is unbounded only when the
+          # token was approved for everything.
           def caller_holds_admin_role?
             return current_api_key.has_scope?('write_all') if scope_limited_principal?
+            return false unless owner_holds_admin_role?
 
+            granted = delegated_permission_keys
+            granted.nil? || (all_staff_keys - granted).empty?
+          end
+
+          def owner_holds_admin_role?
             caller_roles.any?(&:admin?) ||
               try_spree_current_user.try(:spree_admin?, current_store)
+          end
+
+          def owner_permission_keys
+            return all_staff_keys if owner_holds_admin_role?
+
+            Spree.permissions.expand_keys(caller_roles.flat_map(&:permissions))
+          end
+
+          def all_staff_keys
+            Spree.permissions.expand_keys(%w[write_all])
           end
 
           def deny_role_grant!(message, details: nil)
