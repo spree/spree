@@ -26,13 +26,17 @@ module SpreeAdyen
         payment.response_code.present? && payment.response_code == payment.metadata['adyen_psp_reference']
       end
 
-      # Adyen already holds the authorisation, so no call is made. A purchase
-      # of money Adyen only holds is refused: core would record it as captured.
-      def charged_answer(payment, capture:)
+      # Adyen already holds the authorisation, so the card is not charged
+      # again. A purchase of money Adyen only holds asks for its capture, since
+      # core records a purchase as captured; a failure Adyen reports later
+      # finds the capture by its reference.
+      def charged_answer(payment, money, purchase:)
         held = payment.metadata[CHARGE_SENT].to_h['capture'] == false
-        return failure(I18n.t('spree.adyen.errors.capture_required')) if capture && held
+        return success(payment.response_code) unless purchase && held
 
-        success(payment.response_code)
+        success(payment.response_code, reference: capture(money, payment.response_code).reference)
+      rescue Spree::Core::GatewayError => e
+        failure(e.message)
       end
 
       # With +capture+ Adyen takes the money at once; without, it holds it for a
@@ -42,7 +46,8 @@ module SpreeAdyen
         return failure(I18n.t('spree.adyen.errors.session_required')) unless card.is_a?(Spree::CreditCard)
         return failure(I18n.t('spree.adyen.errors.saved_card_required')) unless chargeable?(payment, card)
 
-        unanswered = unanswered_charge_on_order(payment)
+        # A retry repeats its own key, so only a new attempt is held back.
+        unanswered = unanswered_charge_on_order(payment) unless unanswered_charge?(payment)
         return failure(I18n.t('spree.adyen.errors.charge_unanswered', number: unanswered.number)) if unanswered
 
         attempt = { 'attempt' => charge_refusals(payment), 'capture' => capture }
@@ -84,10 +89,12 @@ module SpreeAdyen
       def unanswered_charge_on_order(payment)
         return if payment.order_id.nil?
 
-        payments.where(order_id: payment.order_id, status: 'failed').where.not(id: payment.id).find do |other|
-          sent = other.metadata[CHARGE_SENT].to_h
-          sent['attempt'] == charge_refusals(other) && other.metadata['adyen_psp_reference'].blank?
-        end
+        payments.where(order_id: payment.order_id, status: 'failed').where.not(id: payment.id).find { |other| unanswered_charge?(other) }
+      end
+
+      def unanswered_charge?(payment)
+        sent = payment.metadata[CHARGE_SENT].to_h
+        sent['attempt'] == charge_refusals(payment) && payment.metadata['adyen_psp_reference'].blank?
       end
 
       def charge_refusals(payment)

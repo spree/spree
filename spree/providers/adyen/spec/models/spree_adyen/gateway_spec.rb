@@ -529,15 +529,19 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
       expect(staff_payment.reload).to be_completed
     end
 
-    it 'does not answer a purchase for money Adyen only holds, which core would record as captured' do
-      stub = stub_request(:post, payments_url).to_return(authorised)
+    it 'asks Adyen to capture money it only holds when that payment is purchased, and charges nothing again' do
+      charge = stub_request(:post, payments_url).to_return(authorised)
+      capture = stub_request(:post, "#{payments_url}/PSPCHARGE0000001/captures").
+                to_return(adyen_json({ 'pspReference' => 'CAPTURE00000009', 'status' => 'received' }, status: 201))
       Spree.payment_process_workflow.call(payment: staff_payment.reload, action: :authorize)
 
       result = Spree.payment_process_workflow.call(payment: staff_payment.reload, action: :purchase)
 
-      expect(result.error.value.to_s).to eq('Adyen holds the money for this payment and has not taken it. Capture the payment instead.')
-      expect(staff_payment.capture_events).to be_empty
-      expect(stub).to have_been_requested.once
+      expect(result).to be_success
+      expect(charge).to have_been_requested.once
+      expect(capture).to have_been_requested.once
+      expect(staff_payment.reload).to be_completed
+      expect(staff_payment.capture_events.sole).to have_attributes(status: 'completed', transaction_id: 'CAPTURE00000009')
     end
 
     it 'keeps the key when a retry is turned away for its credential, which says nothing of the first attempt' do
@@ -568,6 +572,15 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
         expect(result.error.value.to_s).to start_with("Payment #{staff_payment.number} on this order was sent to Adyen")
         expect(second_payment.reload).to be_failed
         expect(a_request(:post, payments_url)).to have_been_made.times(3)
+      end
+
+      it 'does not hold back a retry of a payment that is itself unanswered' do
+        second_payment.update_columns(status: 'failed', metadata: { 'adyen_charge_sent' => { 'attempt' => 0, 'capture' => false } })
+
+        result = Spree.payment_process_workflow.call(payment: staff_payment.reload, action: :authorize)
+
+        expect(result.error.value.to_s).to eq('Adyen refused the payment: Not enough balance (12)')
+        expect(a_request(:post, payments_url)).to have_been_made.times(4)
       end
 
       it 'is charged once Adyen has answered the first one' do

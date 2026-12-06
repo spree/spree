@@ -298,7 +298,7 @@ module SpreeAdyen
       return failure(I18n.t('spree.adyen.errors.session_required')) if payment.nil?
       # Adyen already holds the authorisation.
       return success(payment.response_code) if payment.payment_session.present?
-      return charged_answer(payment, capture: capture) if charged_without_session?(payment)
+      return charged_answer(payment, money, purchase: capture) if charged_without_session?(payment)
 
       charge_saved_card(payment, money, source, capture: capture)
     end
