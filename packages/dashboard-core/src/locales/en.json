@@ -2355,7 +2355,7 @@
       "credit_note_title": "Generate credit note",
       "credit_note_description": "A credit note gives money back on the order's invoice. It cannot be edited once it exists.",
       "more_details": "More details",
-      "more_details_help": "The issue date and totals come from the order. Change them here, for example for an invoice that covers part of an order.",
+      "more_details_help": "The issue date is today, and the supply date is the day the order was placed. The totals of an invoice or receipt come from the order. Change them here, for example for an invoice issued on an earlier day or one that covers part of an order.",
       "no_invoices": "No invoices yet.",
       "no_documents": "No other documents.",
       "request_open": "The customer asked for an invoice",

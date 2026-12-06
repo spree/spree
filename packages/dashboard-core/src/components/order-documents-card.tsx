@@ -710,7 +710,8 @@ const INVOICE_DEFAULTS: InvoiceFormInput = {
  * commission invoices.
  *
  * It asks for the file, the kind and the number. The dates and totals sit
- * under "More details", because the server takes them from the order.
+ * under "More details", because the server fills them in: today as the issue
+ * date, and the supply date and totals from the order.
  */
 export function InvoiceUploadSheet({
   currency,

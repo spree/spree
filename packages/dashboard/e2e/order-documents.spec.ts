@@ -135,6 +135,8 @@ test.describe('order documents', () => {
     await sheet.getByRole('button', { name: /more details/i }).click()
     await expect(sheet.locator('#invoice-total')).toBeVisible()
     await expect(sheet.locator('#invoice-issued-on')).toBeVisible()
+    // An upload is dated today unless the date is changed here.
+    await expect(sheet.getByText(/the issue date is today/i)).toBeVisible()
     await sheet.getByRole('button', { name: /more details/i }).click()
     await expect(sheet.locator('#invoice-total')).toBeHidden()
 

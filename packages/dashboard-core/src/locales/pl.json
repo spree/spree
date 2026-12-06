@@ -2386,7 +2386,7 @@
       "credit_note_title": "Wygeneruj fakturę korygującą",
       "credit_note_description": "Faktura korygująca zwraca kwotę z faktury do zamówienia. Po utworzeniu nie można jej edytować.",
       "more_details": "Więcej szczegółów",
-      "more_details_help": "Data wystawienia i kwoty pochodzą z zamówienia. Zmień je tutaj, na przykład dla faktury obejmującej część zamówienia.",
+      "more_details_help": "Data wystawienia to dzisiejsza data, a data dostawy to dzień złożenia zamówienia. Kwoty faktury lub paragonu pochodzą z zamówienia. Zmień je tutaj, na przykład dla faktury wystawionej wcześniej lub obejmującej część zamówienia.",
       "no_invoices": "Brak faktur.",
       "no_documents": "Brak innych dokumentów.",
       "request_open": "Klient poprosił o fakturę",
