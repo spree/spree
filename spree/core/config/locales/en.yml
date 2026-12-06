@@ -249,6 +249,7 @@ en:
         already_linked: is already linked to this product
         blank: can't be blank
         business_entity_default_required: A store always has a default business entity. Make another one the default first.
+        changed_meanwhile: were changed by someone else while you were editing. Reload and try again.
         invoice_cannot_be_deleted: An invoice can be deleted only while it is an upload that has not been sent
         invoice_immutable: cannot be changed once the invoice exists
         invoice_issuer_mismatch: must be the order's seller, or the store's business entity when the store invoices the sale
@@ -479,7 +480,9 @@ en:
             owner:
               must_be_legal_entity: must be the legal entity, not a division
             value:
+              country_taken: is a second %{kind} number for %{country}, and a business entity holds one per country
               invalid: does not look like a valid %{kind} registration
+              kind_taken: is a second %{kind} number, and a business entity holds one
         spree/user:
           attributes:
             bill_address_id:
@@ -666,12 +669,14 @@ en:
       invalid_system_key: can only contain lowercase letters, digits and underscores
       invalid_uri: must be a valid URL
       locked_after_first_number: cannot change once numbering has started
+      locked_once_shipped: cannot change once goods have shipped from this location. Add a new location for the new country instead.
       not_a_number: is not a number
       not_found: not found
       not_locked: was not locked
       not_saved:
         one: '1 error prohibited this %{resource} from being saved:'
         other: "%{count} errors prohibited this %{resource} from being saved:"
+      origin_locked_once_shipped: cannot change once the goods have shipped
       relative_uri: must be an absolute URL
       secured_uri: must start with https, because authorization codes are delivered to it
       seeded_report_read_only: is a built-in report and cannot be changed — save a copy instead

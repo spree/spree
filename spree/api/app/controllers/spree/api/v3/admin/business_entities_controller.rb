@@ -41,9 +41,14 @@ module Spree
             end
             body.attribute :tax_identifiers, :array,
                            as: 'BusinessEntityTaxIdentifierParams',
-                           description: "The entity's tax registrations. The list replaces the stored one." do |identifier|
+                           description: "The entity's tax registrations. The list replaces the stored one. " \
+                                        'It holds one number per kind, except that a company registered for VAT in several ' \
+                                        'EU countries sends one `eu_vat` number per country. An invoice prints the number ' \
+                                        'of the country its goods ship from.' do |identifier|
               identifier.attribute :kind, :string, required: true, example: 'eu_vat'
-              identifier.attribute :value, :string, required: true, example: 'DE811907980'
+              identifier.attribute :value, :string,
+                                   required: true, example: 'DE811907980',
+                                   description: 'The number as issued, with its country prefix for an EU VAT number.'
             end
             body.attribute :metadata, :hash
           end

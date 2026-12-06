@@ -12,6 +12,7 @@ export const TaxIdentifierSchema = z.object({
   created_at: z.string(),
   updated_at: z.string(),
   validatable: z.boolean(),
+  country_code: z.string().nullable(),
   customer_id: z.string().nullable(),
   cart_id: z.string().nullable(),
   order_id: z.string().nullable(),

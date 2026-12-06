@@ -20,6 +20,18 @@ RSpec.describe Spree::Invoices::Generate do
     expect(invoice.net_total + invoice.tax_total).to eq(invoice.total)
   end
 
+  it 'keeps the issuer tax numbers the document printed, and repeats them on its credit note' do
+    entity.update!(tax_identifiers_attributes: [{ kind: 'eu_vat', value: 'DE811907980' }, { kind: 'eu_vat', value: 'PL5252344078' }])
+    order.fulfillments.first.stock_location.update_columns(country_code: 'PL')
+    invoice = generate(kind: 'invoice').value
+    expect(invoice.issuer_tax_identifiers).to eq([{ 'kind' => 'eu_vat', 'value' => 'PL5252344078' }])
+
+    entity.update!(tax_identifiers_attributes: [{ kind: 'eu_vat', value: 'DE811907980' }])
+    credit_note = generate(kind: 'credit_note', amount: 1.to_d).value
+
+    expect(credit_note.issuer_tax_identifiers).to eq(invoice.issuer_tax_identifiers)
+  end
+
   it 'issues an invoice for a buyer with a tax number' do
     create(:tax_identifier, owner: order)
     order.reload

@@ -100,7 +100,7 @@
         "failed_to_delete": "Nie udało się usunąć podmiotu gospodarczego",
         "failed_to_update": "Nie udało się zaktualizować podmiotu gospodarczego",
         "number_format_invalid": "Format numeracji musi zawierać {number}",
-        "tax_number_kind_taken": "Każdego rodzaju można użyć raz"
+        "tax_number_taken": "Ten numer jest już na liście"
       },
       "messages": {
         "created": "Podmiot gospodarczy utworzony",
@@ -113,7 +113,8 @@
         "title": "Formaty numeracji"
       },
       "remove_tax_number": "Usuń numer podatkowy",
-      "search_placeholder": "Szukaj według nazwy…"
+      "search_placeholder": "Szukaj według nazwy…",
+      "tax_number_country": "Kraj rejestracji: {{country}}"
     },
     "business_entity_notice": {
       "text": "Do wystawiania faktur potrzebne są najpierw dane Twojej firmy.",
@@ -1417,7 +1418,7 @@
           "label": "Numer rejestrowy"
         },
         "tax_identifiers": {
-          "help": "Twój NIP lub inne numery rejestracji podatkowej. Dodaj jeden dla każdej rejestracji podatkowej, którą masz.",
+          "help": "Twój NIP lub inne numery rejestracji podatkowej. Dodaj jeden dla każdej rejestracji podatkowej, którą masz. Firma zarejestrowana do VAT w kilku krajach UE dodaje po jednym numerze na kraj, a każda faktura pokazuje numer kraju, z którego wysyłany jest towar.",
           "label": "Numery podatkowe"
         }
       },
