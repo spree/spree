@@ -46,9 +46,27 @@ module Spree
         # resolving again — otherwise adding a buyer to a company months later
         # would reach back and exempt an order that legitimately charged tax.
         return company if is_a?(Spree::Order) && completed?
-        return company if company_id.present?
+        return named_company if company_id.present?
 
         sole_standing_company
+      end
+
+      # The node the client named on this sale, for as long as the buyer may
+      # still act for it. Standing is validated when a cart's node is written
+      # and nothing clears the column when it ends, so a cart asks again
+      # rather than trusting it — otherwise a removed member keeps the
+      # company's prices, tax registration and payment terms through a cart
+      # they named it on. A cart whose node no longer stands is a consumer
+      # sale until the buyer names another: falling back to their remaining
+      # membership would invoice one business for a purchase prepared for
+      # another. An order's authority is staff or a completed cart, so it
+      # keeps what it was given.
+      #
+      # @return [Spree::Company, nil]
+      def named_company
+        return company if company.nil? || !is_a?(Spree::Cart)
+
+        company if customer&.standing_for?(company)
       end
 
       # The tax anchor for this sale: the resolved node's nearest

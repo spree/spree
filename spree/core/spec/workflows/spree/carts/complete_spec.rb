@@ -396,6 +396,21 @@ module Spree
       it 'leaves a consumer order with no company' do
         expect(described_class.call(cart: ready_cart).value.company).to be_nil
       end
+
+      # A cart keeps the node it named after the membership is gone, and
+      # completion must not stamp the order with a company the buyer can no
+      # longer act for, nor freeze that company's registration onto it.
+      it 'places a consumer order for a buyer removed from the company the cart names' do
+        membership = create(:company_membership, company: company, customer: customer)
+        ready_cart.update!(company: company)
+        create(:tax_identifier, owner: company)
+        membership.destroy!
+
+        order = described_class.call(cart: ready_cart.reload).value
+
+        expect(order.company).to be_nil
+        expect(order.tax_identifier).to be_nil
+      end
     end
 
     describe 'tax identifier snapshot' do
