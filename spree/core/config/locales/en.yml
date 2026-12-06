@@ -773,7 +773,7 @@ en:
     channels: Sales channels
     checkout: Checkout
     checkout_requirements:
-      company_unavailable: You can no longer buy for this company. Choose another company or check out without one.
+      company_unavailable: You can no longer buy for this company. Remove it or choose another company.
       custom_field_required: "%{label} is required"
       delivery_method_required: Select a delivery method for all fulfillments
       email_required: Email address is required

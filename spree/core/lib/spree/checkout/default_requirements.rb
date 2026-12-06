@@ -224,7 +224,7 @@ module Spree
       end
 
       # Advisory, so a buyer removed from the company their cart names reads
-      # it while they can still choose another or check out without one.
+      # it while they can still choose another or remove it.
       # Placing it as a consumer sale instead would leave the draft order to
       # resolve to their remaining membership, which this purchase was not for.
       def company_unavailable_requirement
