@@ -30,11 +30,7 @@ module Spree
           # @return [Spree::Product]
           def find_resource
             id = params[:id]
-            if id.to_s.start_with?('prod_')
-              scope.find_by_prefix_id!(id)
-            else
-              find_with_fallback_default_locale { scope.i18n.find_by!(slug: id) }
-            end
+            scope.find_by_prefix_id(id) || find_with_fallback_default_locale { scope.i18n.find_by!(slug: id) }
           end
 
           # Catalog narrowing for the buyer: their company's effective
