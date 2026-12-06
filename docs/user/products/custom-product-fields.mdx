@@ -137,13 +137,22 @@ Examples:
 - Nutritional breakdown
 - Multi-attribute certification data
 
+### **Date**, **Date and time** and **Choice**
+
+- **Date** holds a calendar day, such as a launch date.
+- **Date and time** holds a moment, in your store's time zone.
+- **Choice** holds one value from a list you set, or several when you allow it.
+
+These types, and the **Validation** settings at the foot of the panel, are described in [<u>Custom Fields</u>](/user/settings/custom-fields).
+
 ## Display Settings
 
-Three switches at the foot of the panel decide where the field appears and what the storefront can do with it:
+Four switches decide where a product field appears and what the storefront and your collections can do with it. A switch the field's type does not support is greyed out.
 
 - **Visible on storefront** - off by default. Leave it off for internal use (e.g., supplier notes, internal margin classification); switch it on for values customers should see on product pages.
-- **Searchable** - *"Include values in storefront product text search (short text, long text, and number only)."*
-- **Sortable** - *"Allow storefront product listings to sort by this field (short text and number only)."*
+- **Searchable** - *"Include values in storefront product text search."* Available for short text, long text, number, date, date and time, and choice fields.
+- **Sortable** - *"Allow storefront product listings to sort by this field."* Available for short text, number, date, date and time, and choice fields. A choice field with **Allow several choices** switched on cannot be sortable.
+- **Use in collection rules** - *"Lets automatic collections pick products by this field. Product text, number and yes/no fields only."* That means short text, long text, number and boolean fields. Once it is on, the field can be picked in a **Custom field** rule of an [<u>automatic collection</u>](/user/products/collections#how-to-create-an-automatic-collection).
 
 If displayed on the storefront, custom fields can be used within your theme to enhance the Product Detail Page (PDP).
 
