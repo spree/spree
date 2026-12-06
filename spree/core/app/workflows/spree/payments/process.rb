@@ -120,13 +120,19 @@ module Spree
 
       # The provider accepted a purchase's capture and answers by webhook, so
       # the payment waits for it as it does after a capture request.
+      #
+      # Locked, with the row read again, as the capture workflow does: a
+      # payment no longer processing was settled meanwhile, by the provider's
+      # webhook for one, and is not reopened.
       def record_requested_capture(response)
-        with_order_lock do
+        recorded = with_order_lock do
+          next false if Spree::Payment.where(id: payment.id).where.not(status: 'processing').exists?
+
           payment.handle_response(response, :keep)
           payment.capture_events.create!(amount: payment.amount, status: 'requested', transaction_id: response.reference)
           payment.update!(status: 'requested')
         end
-        payment.publish_event('payment.capture_requested')
+        payment.publish_event('payment.capture_requested') if recorded
       end
     end
   end
