@@ -82,13 +82,16 @@ module SpreeAdyen
           !card.deleted? && card.customer_id.present? && card.customer_id == payment.owner&.customer_id
       end
 
-      # Another failed payment of the order whose last attempt Adyen neither
-      # authorised nor refused. A new payment has a new key, so charging it
-      # could take the money a second time; retrying the first one cannot.
+      # Another failed payment of the order, through any Adyen method of the
+      # store, whose last attempt Adyen neither authorised nor refused. A new
+      # payment has a new key, so charging it could take the money a second
+      # time; retrying the first one cannot.
       def unanswered_charge_on_order(payment)
         return if payment.order_id.nil?
 
-        payments.where(order_id: payment.order_id, status: 'failed').where.not(id: payment.id).find { |other| unanswered_charge?(other) }
+        adyen_methods = SpreeAdyen::Gateway.where(store_id: store_id).select(:id)
+        Spree::Payment.where(order_id: payment.order_id, status: 'failed', payment_method_id: adyen_methods).
+          where.not(id: payment.id).find { |other| unanswered_charge?(other) }
       end
 
       def unanswered_charge?(payment)

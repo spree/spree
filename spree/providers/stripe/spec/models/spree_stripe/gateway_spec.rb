@@ -804,6 +804,47 @@ RSpec.describe SpreeStripe::Gateway do
         expect(payment.reload.response_code).to eq(new_intent_id)
       end
 
+      # Spree records an authorization as held money, so Stripe must hold it
+      # even on a method that captures at checkout.
+      it 'holds the money for an authorization, whatever the method captures at' do
+        allow(gateway).to receive(:capture_at_checkout?).and_return(true)
+        expect(gateway).to receive(:create_payment_intent).with(
+          anything, payment.owner,
+          payment_method_id: payment_method_id, customer_profile_id: credit_card.gateway_customer_profile_id, manual_capture: true
+        ).and_return(Spree::PaymentResponse.new(true, nil, {}, authorization: new_intent_id))
+        manual_intent = Stripe::StripeObject.construct_from(id: new_intent_id, status: 'requires_confirmation', capture_method: 'manual')
+        allow(gateway).to receive(:retrieve_payment_intent).with(new_intent_id).and_return(manual_intent)
+        allow(gateway).to receive(:confirm_payment_intent).and_return(
+          Stripe::StripeObject.construct_from(id: new_intent_id, status: 'requires_capture', capture_method: 'manual')
+        )
+        expect(Stripe::PaymentIntent).not_to receive(:update)
+
+        expect(gateway.authorize(amount_in_cents, credit_card, gateway_options)).to be_success
+      end
+
+      it 'turns a declined charge into an authorization on a retry that asks for one' do
+        payment.update_columns(response_code: new_intent_id)
+        expect(Stripe::PaymentIntent).to receive(:update).with(new_intent_id, { capture_method: 'manual' }, anything)
+        allow(gateway).to receive(:confirm_payment_intent).and_return(
+          Stripe::StripeObject.construct_from(id: new_intent_id, status: 'requires_capture', capture_method: 'manual')
+        )
+
+        expect(gateway.authorize(amount_in_cents, credit_card, gateway_options)).to be_success
+      end
+
+      it 'takes the money Stripe holds for an admin charge when it is purchased' do
+        payment.update_columns(response_code: new_intent_id)
+        held = Stripe::StripeObject.construct_from(id: new_intent_id, status: 'requires_capture', capture_method: 'manual')
+        allow(gateway).to receive(:retrieve_payment_intent).with(new_intent_id).and_return(held)
+        expect(gateway).to receive(:capture_payment_intent).with(new_intent_id, 1000).and_return(confirmed_intent)
+        expect(gateway).not_to receive(:confirm_payment_intent)
+
+        response = gateway.purchase(Spree::Money.new(10, currency: 'USD'), credit_card, gateway_options)
+
+        expect(response).to be_success
+        expect(response.params['status']).to eq('succeeded')
+      end
+
       it 'confirms the same intent after a decline' do
         attempts = 0
         allow(gateway).to receive(:confirm_payment_intent).with(
@@ -879,10 +920,14 @@ RSpec.describe SpreeStripe::Gateway do
       # charges it in one call instead.
       it 'charges the card off-session, then captures it' do
         allow(gateway).to receive(:capture_at_checkout?).and_return(false)
+        # Authorized first, so the intent holds the money.
+        allow(gateway).to receive(:create_payment_intent).with(anything, anything, hash_including(manual_capture: true)).
+          and_return(Spree::PaymentResponse.new(true, nil, {}, authorization: new_intent_id))
         authorized_intent = Stripe::StripeObject.construct_from(id: new_intent_id, status: 'requires_capture',
                                                                 capture_method: 'manual')
-        allow(gateway).to receive(:retrieve_payment_intent).with(new_intent_id)
-                                                           .and_return(unconfirmed_intent, authorized_intent)
+        held_unconfirmed = Stripe::StripeObject.construct_from(id: new_intent_id, status: 'requires_confirmation',
+                                                               capture_method: 'manual')
+        allow(gateway).to receive(:retrieve_payment_intent).with(new_intent_id).and_return(held_unconfirmed, authorized_intent)
         allow(gateway).to receive(:confirm_payment_intent).with(
           new_intent_id, payment_method_id: payment_method_id, off_session: true
         ).and_return(authorized_intent)

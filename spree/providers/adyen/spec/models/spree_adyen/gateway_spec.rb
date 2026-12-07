@@ -654,6 +654,18 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
         expect(a_request(:post, payments_url)).to have_been_made.times(4)
       end
 
+      it 'is not charged through another Adyen method of the store either' do
+        other_method = create(:adyen_gateway, store: store)
+        other_card = create(:credit_card, payment_method: other_method, customer: order.customer,
+                                          gateway_payment_profile_id: 'STORED2', gateway_customer_profile_id: 'shopper_1')
+        other = create(:payment, payment_method: other_method, order: order, source: other_card, amount: order.total,
+                                 status: 'checkout', response_code: nil)
+
+        result = Spree.payment_process_workflow.call(payment: other.reload, action: :authorize)
+
+        expect(result.error.value.to_s).to start_with("Payment #{staff_payment.number} on this order was sent to Adyen")
+      end
+
       it 'is charged once Adyen has answered the first one' do
         Spree.payment_process_workflow.call(payment: staff_payment.reload, action: :authorize)
         second = stub_request(:post, payments_url).
