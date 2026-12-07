@@ -402,6 +402,7 @@ function TaxCategoryFormFields({ form }: { form: UseFormReturn<TaxCategoryFormVa
             )}
           />
         </div>
+        <FieldError errors={[errors.is_default]} />
       </Field>
     </FieldGroup>
   )

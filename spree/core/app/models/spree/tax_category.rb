@@ -13,6 +13,8 @@ module Spree
     has_many :products, dependent: :nullify
     has_many :variants, dependent: :nullify
 
+    validate :default_stays_set
+
     # prepend: the +dependent+ callbacks above would otherwise destroy the tax
     # rates and detach the products before this guard could refuse.
     before_destroy :ensure_not_default, prepend: true
@@ -41,11 +43,18 @@ module Spree
 
     private
 
+    # Clearing the flag would leave the store with no default, the same as
+    # deleting it; promoting another category is what demotes this one.
+    def default_stays_set
+      errors.add(:is_default, :tax_category_default_required) if is_default_changed?(from: true, to: false)
+    end
+
     # The default taxes every product with no category of its own, so deleting
     # it would leave them untaxed. Name another default first — unless the store
     # itself is being destroyed, where refusing would abort that too.
     def ensure_not_default
-      return unless is_default?
+      # The stored flag, so an unsaved `is_default = false` cannot slip past.
+      return unless is_default_in_database
       return if destroyed_by_association.present?
 
       errors.add(:base, I18n.t('spree.errors.messages.cannot_delete_default_tax_category'))

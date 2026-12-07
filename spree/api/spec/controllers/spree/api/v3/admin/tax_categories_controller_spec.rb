@@ -66,6 +66,16 @@ RSpec.describe Spree::Api::V3::Admin::TaxCategoriesController, type: :controller
       expect(response).to have_http_status(:ok)
       expect(tax_category.reload.name).to eq('Updated')
     end
+
+    it 'refuses to clear the default flag' do
+      tax_category.update!(is_default: true)
+
+      patch :update, params: { id: tax_category.prefixed_id, is_default: false }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['details']['is_default']).to be_present
+      expect(tax_category.reload.is_default).to be true
+    end
   end
 
   describe 'DELETE #destroy' do

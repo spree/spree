@@ -17,6 +17,12 @@ describe Spree::TaxCategory, type: :model do
       expect(tax_category.is_default).to be false
     end
 
+    it 'refuses to clear the flag on the default, leaving the store a default' do
+      expect(tax_category.update(is_default: false)).to be false
+      expect(tax_category.errors).to be_of_kind(:is_default, :tax_category_default_required)
+      expect(tax_category.reload.is_default).to be true
+    end
+
     it 'undefaults the previous default tax category except when updating the existing default tax category' do
       tax_category.update!(description: 'Updated description')
 
@@ -77,6 +83,13 @@ describe Spree::TaxCategory, type: :model do
         expect(Spree::TaxCategory.default).to eq(tax_category)
         expect(tax_rate.reload).not_to be_deleted
         expect(product.reload.tax_category_id).to eq(tax_category.id)
+      end
+
+      it 'refuses even with the flag cleared in memory' do
+        tax_category.is_default = false
+
+        expect(tax_category.destroy).to be false
+        expect(Spree::TaxCategory.default).to eq(tax_category)
       end
 
       it 'is deleted with its store' do
