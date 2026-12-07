@@ -3652,6 +3652,49 @@
             "unavailable": "Không khả dụng",
             "not_checked": "Chưa được kiểm tra"
           },
+          "security_code_detail": {
+            "M": "Mã đã nhập khớp với hồ sơ của ngân hàng phát hành thẻ.",
+            "N": "Mã đã nhập không khớp với hồ sơ của ngân hàng phát hành thẻ.",
+            "D": "Ngân hàng phát hành thẻ đã gắn cờ khoản thanh toán này là đáng ngờ.",
+            "I": "Mã đã nhập không đúng định dạng.",
+            "S": "Thẻ có mã bảo mật, nhưng không có mã nào được gửi kèm thanh toán.",
+            "P": "Ngân hàng phát hành thẻ không xử lý mã.",
+            "U": "Ngân hàng phát hành thẻ không hỗ trợ kiểm tra mã bảo mật.",
+            "X": "Mạng lưới thẻ không phản hồi yêu cầu kiểm tra.",
+            "passed": "Ngân hàng phát hành thẻ đã chấp nhận mã.",
+            "failed": "Ngân hàng phát hành thẻ không chấp nhận mã.",
+            "unavailable": "Ngân hàng phát hành thẻ không thể kiểm tra mã.",
+            "not_checked": "Nhà cung cấp không báo cáo kết quả kiểm tra. Thẻ đã lưu và ví như Apple Pay thường được trừ tiền mà không cần mã."
+          },
+          "address_detail": {
+            "E": "Ngân hàng phát hành thẻ không thể kiểm tra địa chỉ được gửi, hoặc không cho phép kiểm tra địa chỉ với thẻ này.",
+            "G": "Ngân hàng phát hành thẻ ở ngoài Hoa Kỳ và không tham gia kiểm tra địa chỉ.",
+            "I": "Ngân hàng phát hành thẻ không kiểm tra địa chỉ.",
+            "R": "Hệ thống của ngân hàng phát hành thẻ không khả dụng nên địa chỉ chưa được kiểm tra.",
+            "S": "Ngân hàng phát hành thẻ không hỗ trợ kiểm tra địa chỉ.",
+            "U": "Ngân hàng phát hành thẻ không có địa chỉ đăng ký cho thẻ này.",
+            "passed": "Địa chỉ thanh toán khớp với hồ sơ của ngân hàng phát hành thẻ.",
+            "failed": "Địa chỉ thanh toán không khớp với hồ sơ của ngân hàng phát hành thẻ.",
+            "unavailable": "Ngân hàng phát hành thẻ không thể kiểm tra địa chỉ thanh toán.",
+            "not_checked": "Nhà cung cấp không báo cáo kết quả kiểm tra, thường là do không có địa chỉ thanh toán được gửi kèm thẻ."
+          },
+          "address_parts": {
+            "street": {
+              "match": "Địa chỉ đường khớp",
+              "no_match": "Địa chỉ đường không khớp",
+              "unverified": "Địa chỉ đường chưa kiểm tra"
+            },
+            "postal_code": {
+              "match": "Mã bưu chính khớp",
+              "no_match": "Mã bưu chính không khớp",
+              "unverified": "Mã bưu chính chưa kiểm tra"
+            }
+          },
+          "next_step": {
+            "address_failed": "Hãy xác nhận đơn hàng với khách hàng trước khi giao, nhất là khi đơn được giao đến nơi khác với địa chỉ thanh toán.",
+            "security_code_failed": "Người thanh toán có thể không có thẻ trong tay. Hãy xác nhận đơn hàng với khách hàng trước khi giao.",
+            "unavailable": "Kết quả kiểm tra này không cho biết đơn hàng an toàn hay rủi ro. Nếu đơn hàng có điểm bất thường khác, hãy xác nhận với khách hàng trước khi giao."
+          },
           "date": "Ngày",
           "captures": "Ảnh chụp",
           "captures_empty": "Vẫn chưa có gì bị bắt.",

@@ -3654,6 +3654,49 @@
             "unavailable": "Non disponible",
             "not_checked": "Non vérifiée"
           },
+          "security_code_detail": {
+            "M": "Le code saisi correspond aux données de l'émetteur de la carte.",
+            "N": "Le code saisi ne correspond pas aux données de l'émetteur de la carte.",
+            "D": "L'émetteur de la carte a signalé ce paiement comme suspect.",
+            "I": "Le code saisi n'avait pas un format valide.",
+            "S": "La carte a un code de sécurité, mais aucun n'a été envoyé avec le paiement.",
+            "P": "L'émetteur de la carte n'a pas traité le code.",
+            "U": "L'émetteur de la carte ne prend pas en charge la vérification du code de sécurité.",
+            "X": "Le réseau de la carte n'a pas répondu à la vérification.",
+            "passed": "L'émetteur de la carte a accepté le code.",
+            "failed": "L'émetteur de la carte n'a pas accepté le code.",
+            "unavailable": "L'émetteur de la carte n'a pas pu vérifier le code.",
+            "not_checked": "Le prestataire n'a signalé aucune vérification. Les cartes enregistrées et les portefeuilles comme Apple Pay sont souvent débités sans le code."
+          },
+          "address_detail": {
+            "E": "L'émetteur de la carte n'a pas pu vérifier l'adresse envoyée, ou n'autorise pas la vérification d'adresse pour cette carte.",
+            "G": "L'émetteur de la carte est situé hors des États-Unis et ne participe pas à la vérification d'adresse.",
+            "I": "L'émetteur de la carte n'a pas vérifié l'adresse.",
+            "R": "Le système de l'émetteur de la carte était indisponible, l'adresse n'a donc pas été vérifiée.",
+            "S": "L'émetteur de la carte ne prend pas en charge la vérification d'adresse.",
+            "U": "L'émetteur de la carte n'a aucune adresse enregistrée pour cette carte.",
+            "passed": "L'adresse de facturation correspond aux données de l'émetteur de la carte.",
+            "failed": "L'adresse de facturation ne correspond pas aux données de l'émetteur de la carte.",
+            "unavailable": "L'émetteur de la carte n'a pas pu vérifier l'adresse de facturation.",
+            "not_checked": "Le prestataire n'a signalé aucune vérification, généralement parce qu'aucune adresse de facturation n'a été envoyée avec la carte."
+          },
+          "address_parts": {
+            "street": {
+              "match": "La rue correspond",
+              "no_match": "La rue ne correspond pas",
+              "unverified": "Rue non vérifiée"
+            },
+            "postal_code": {
+              "match": "Le code postal correspond",
+              "no_match": "Le code postal ne correspond pas",
+              "unverified": "Code postal non vérifié"
+            }
+          },
+          "next_step": {
+            "address_failed": "Confirmez la commande avec le client avant l'expédition, surtout si elle est livrée ailleurs qu'à l'adresse de facturation.",
+            "security_code_failed": "La personne qui a payé n'a peut-être pas la carte en main. Confirmez la commande avec le client avant l'expédition.",
+            "unavailable": "Cette vérification n'apporte aucune garantie, dans un sens comme dans l'autre. Si un autre élément de la commande semble inhabituel, confirmez-la avec le client avant l'expédition."
+          },
           "date": "Date",
           "captures": "Captures",
           "captures_empty": "Rien n'a encore été capturé.",

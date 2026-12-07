@@ -33,7 +33,7 @@ import {
   Undo2Icon,
   XCircleIcon,
 } from '@spree/dashboard-ui/icons'
-import { useMemo } from 'react'
+import { Fragment, type ReactNode, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PaymentMethodLogo } from '../payments/payment-method-logo'
 import { PaymentSourceIcon, paymentCard, paymentSourceLabel } from './payment-source'
@@ -60,7 +60,7 @@ const UNAVAILABLE_CVV_CODES = new Set(['P', 'U', 'X'])
 // tells a failure from a check that was not run. A risky result always reads
 // as one of the two, even with a blank code, so its warning is never lost.
 function riskyOutcome(code: string | null, unavailableCodes: Set<string>): CheckOutcome {
-  const normalized = code?.trim().toUpperCase()
+  const normalized = normalizeCode(code)
   return normalized && unavailableCodes.has(normalized) ? 'unavailable' : 'failed'
 }
 
@@ -74,6 +74,100 @@ export function securityCodeCheck(
 ): CheckOutcome {
   if (payment.cvv_risky) return riskyOutcome(payment.cvv_response_code, UNAVAILABLE_CVV_CODES)
   return payment.cvv_response_code ? 'passed' : 'not_checked'
+}
+
+// What each security code result means, so its explanation is shown only when
+// it agrees with the outcome Spree's risk flag gives — never "matched" beside
+// a failed badge. Meanings follow ActiveMerchant's CVVResult.
+const CVV_CODE_OUTCOMES: Record<string, CheckOutcome> = {
+  M: 'passed',
+  N: 'failed',
+  D: 'failed',
+  I: 'failed',
+  S: 'failed',
+  P: 'unavailable',
+  U: 'unavailable',
+  X: 'unavailable',
+}
+
+function normalizeCode(code: string | null | undefined): string | undefined {
+  return code?.trim().toUpperCase() || undefined
+}
+
+/**
+ * What to tell the merchant about a security code check: the code's own
+ * meaning when it has one that agrees with the outcome, otherwise the
+ * outcome's. A key under `payment_details.security_code_detail`.
+ */
+export function securityCodeDetail(
+  payment: Pick<Payment, 'cvv_response_code' | 'cvv_risky'>,
+): string {
+  const outcome = securityCodeCheck(payment)
+  const code = normalizeCode(payment.cvv_response_code)
+  return code && CVV_CODE_OUTCOMES[code] === outcome ? code : outcome
+}
+
+export type AddressPartResult = 'match' | 'no_match' | 'unverified'
+
+export interface AddressParts {
+  street: AddressPartResult
+  postal_code: AddressPartResult
+}
+
+// Which codes say the street line and the postal code matched (Y) or did not
+// (N); any other code leaves that part unverified. After ActiveMerchant's
+// AVSResult, so they read the same as Spree's risk flag.
+const AVS_STREET = {
+  Y: 'ABDHJMOQTVXY',
+  N: 'CKLNWZ',
+}
+const AVS_POSTAL = {
+  Y: 'DFHJLMPQVWXYZ',
+  N: 'ACKNO',
+}
+
+function avsPart(code: string, table: { Y: string; N: string }): AddressPartResult {
+  if (table.Y.includes(code)) return 'match'
+  if (table.N.includes(code)) return 'no_match'
+  return 'unverified'
+}
+
+// Codes where the issuer checked neither part, with a reason worth telling.
+const AVS_REASON_CODES = new Set(['E', 'G', 'I', 'R', 'S', 'U'])
+
+/**
+ * What to tell the merchant about an address check: how the street line and
+ * the postal code each fared when the code says, otherwise why it was not
+ * checked, otherwise the outcome's meaning. A reason is a key under
+ * `payment_details.address_detail`.
+ */
+export function addressDetail(
+  payment: Pick<Payment, 'avs_response' | 'avs_risky'>,
+): { parts: AddressParts } | { reason: string } {
+  const outcome = addressCheck(payment)
+  const code = normalizeCode(payment.avs_response)
+  if (outcome === 'not_checked' || !code || code.length !== 1) return { reason: outcome }
+
+  const parts: AddressParts = {
+    street: avsPart(code, AVS_STREET),
+    postal_code: avsPart(code, AVS_POSTAL),
+  }
+  if (parts.street !== 'unverified' || parts.postal_code !== 'unverified') return { parts }
+  if (outcome === 'unavailable' && AVS_REASON_CODES.has(code)) return { reason: code }
+  return { reason: outcome }
+}
+
+/**
+ * What the merchant can do about a risky check, as a key under
+ * `payment_details.next_step`, or null when nothing is needed.
+ */
+export function checkNextStep(
+  check: 'address' | 'security_code',
+  outcome: CheckOutcome,
+): string | null {
+  if (outcome === 'failed') return `${check}_failed`
+  if (outcome === 'unavailable') return 'unavailable'
+  return null
 }
 
 /**
@@ -337,13 +431,21 @@ export function PaymentSheet({
                   label={t('admin.orders.detail.payment_details.address_check')}
                   outcome={addressCheck(payment)}
                   code={payment.avs_response}
-                />
+                  nextStep={checkNextStep('address', addressCheck(payment))}
+                >
+                  <AddressCheckDetail payment={payment} />
+                </CheckRow>
                 <CheckRow
                   label={t('admin.orders.detail.payment_details.security_code_check')}
                   outcome={securityCodeCheck(payment)}
                   code={payment.cvv_response_code}
                   message={payment.cvv_response_message}
-                />
+                  nextStep={checkNextStep('security_code', securityCodeCheck(payment))}
+                >
+                  {t(
+                    `admin.orders.detail.payment_details.security_code_detail.${securityCodeDetail(payment)}`,
+                  )}
+                </CheckRow>
               </>
             )}
           </dl>
@@ -495,33 +597,74 @@ export function PaymentSheet({
   )
 }
 
+/**
+ * One card check: the outcome, what it means in plain words and, when it is
+ * risky, what to do about it. The gateway's raw code and message trail the
+ * explanation, quietly, for whoever takes it up with the provider.
+ */
 function CheckRow({
   label,
   outcome,
   code,
   message,
+  nextStep,
+  children,
 }: {
   label: string
   outcome: CheckOutcome
   code: string | null
   message?: string | null
+  nextStep: string | null
+  children: ReactNode
 }) {
   const { t } = useTranslation()
+  const raw = [code && t('admin.orders.detail.payment_details.code', { code }), message]
+    .filter(Boolean)
+    .join(' · ')
 
   return (
     <>
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="flex flex-wrap items-center gap-2">
+      <dt className="self-start pt-0.5 text-muted-foreground">{label}</dt>
+      <dd className="flex min-w-0 flex-col items-start gap-1">
         <Badge variant={OUTCOME_VARIANTS[outcome]}>
           {t(`admin.orders.detail.payment_details.check.${outcome}`)}
         </Badge>
-        {code && (
-          <span className="text-muted-foreground text-xs">
-            {t('admin.orders.detail.payment_details.code', { code })}
+        <span className="text-muted-foreground text-sm">
+          {children}
+          {raw && (
+            <span className="ml-1.5 whitespace-nowrap text-muted-foreground/70 text-xs">
+              ({raw})
+            </span>
+          )}
+        </span>
+        {nextStep && (
+          <span className="text-sm">
+            {t(`admin.orders.detail.payment_details.next_step.${nextStep}`)}
           </span>
         )}
-        {message && <span className="text-muted-foreground text-xs">{message}</span>}
       </dd>
+    </>
+  )
+}
+
+/** How the street line and postal code each fared, or why neither was checked. */
+function AddressCheckDetail({ payment }: { payment: Payment }) {
+  const { t } = useTranslation()
+  const detail = addressDetail(payment)
+  if ('reason' in detail) {
+    return <>{t(`admin.orders.detail.payment_details.address_detail.${detail.reason}`)}</>
+  }
+
+  return (
+    <>
+      {(['street', 'postal_code'] as const).map((part, index) => (
+        <Fragment key={part}>
+          {index > 0 && <span className="mx-1.5">·</span>}
+          <span className={detail.parts[part] === 'no_match' ? 'text-destructive' : undefined}>
+            {t(`admin.orders.detail.payment_details.address_parts.${part}.${detail.parts[part]}`)}
+          </span>
+        </Fragment>
+      ))}
     </>
   )
 }

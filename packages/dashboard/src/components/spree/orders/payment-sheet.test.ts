@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { addressCheck, gatewayRefusals, riskyCardChecks, securityCodeCheck } from './payment-sheet'
+import {
+  addressCheck,
+  addressDetail,
+  checkNextStep,
+  gatewayRefusals,
+  riskyCardChecks,
+  securityCodeCheck,
+  securityCodeDetail,
+} from './payment-sheet'
 
 describe('securityCodeCheck', () => {
   it.each([
@@ -40,6 +48,72 @@ describe('addressCheck', () => {
     ['', true, 'failed'],
   ] as const)('reads %s (risky: %s) as %s', (code, risky, outcome) => {
     expect(addressCheck({ avs_response: code, avs_risky: risky })).toBe(outcome)
+  })
+})
+
+describe('securityCodeDetail', () => {
+  it.each([
+    [null, false, 'not_checked'],
+    ['M', false, 'M'],
+    ['m ', false, 'M'],
+    ['N', true, 'N'],
+    ['S', true, 'S'],
+    ['P', true, 'P'],
+    ['X', true, 'X'],
+    // An unknown code, or one that disagrees with the risk flag, falls back
+    // to the outcome so the explanation never contradicts the badge.
+    ['Q', true, 'failed'],
+    ['N', false, 'passed'],
+    ['M', true, 'failed'],
+    [null, true, 'failed'],
+  ] as const)('explains %s (risky: %s) as %s', (code, risky, key) => {
+    expect(securityCodeDetail({ cvv_response_code: code, cvv_risky: risky })).toBe(key)
+  })
+})
+
+describe('addressDetail', () => {
+  it.each([
+    ['Y', false, 'match', 'match'],
+    ['A', true, 'match', 'no_match'],
+    ['B', false, 'match', 'unverified'],
+    ['Z', true, 'no_match', 'match'],
+    ['N', true, 'no_match', 'no_match'],
+    ['P', true, 'unverified', 'match'],
+    ['w', true, 'no_match', 'match'],
+  ] as const)(
+    'splits %s (risky: %s) into street %s and postal code %s',
+    (code, risky, street, postal) => {
+      expect(addressDetail({ avs_response: code, avs_risky: risky })).toEqual({
+        parts: { street, postal_code: postal },
+      })
+    },
+  )
+
+  it.each([
+    [null, false, 'not_checked'],
+    ['', true, 'failed'],
+    ['I', true, 'I'],
+    ['R', true, 'R'],
+    ['G', true, 'G'],
+    ['U', true, 'U'],
+    ['E', true, 'E'],
+    ['S', true, 'S'],
+    ['3', true, 'failed'],
+    ['YY', false, 'passed'],
+  ] as const)('gives %s (risky: %s) the reason %s', (code, risky, reason) => {
+    expect(addressDetail({ avs_response: code, avs_risky: risky })).toEqual({ reason })
+  })
+})
+
+describe('checkNextStep', () => {
+  it.each([
+    ['address', 'failed', 'address_failed'],
+    ['security_code', 'failed', 'security_code_failed'],
+    ['address', 'unavailable', 'unavailable'],
+    ['security_code', 'passed', null],
+    ['address', 'not_checked', null],
+  ] as const)('for a %s check that %s suggests %s', (check, outcome, step) => {
+    expect(checkNextStep(check, outcome)).toBe(step)
   })
 })
 

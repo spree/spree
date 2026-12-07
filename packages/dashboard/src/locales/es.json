@@ -3260,6 +3260,49 @@
             "unavailable": "No disponible",
             "not_checked": "No verificada"
           },
+          "security_code_detail": {
+            "M": "El código introducido coincide con los datos del emisor de la tarjeta.",
+            "N": "El código introducido no coincide con los datos del emisor de la tarjeta.",
+            "D": "El emisor de la tarjeta marcó este pago como sospechoso.",
+            "I": "El código introducido no tenía un formato válido.",
+            "S": "La tarjeta tiene código de seguridad, pero no se envió ninguno con el pago.",
+            "P": "El emisor de la tarjeta no procesó el código.",
+            "U": "El emisor de la tarjeta no admite la verificación del código de seguridad.",
+            "X": "La red de la tarjeta no respondió a la verificación.",
+            "passed": "El emisor de la tarjeta aceptó el código.",
+            "failed": "El emisor de la tarjeta no aceptó el código.",
+            "unavailable": "El emisor de la tarjeta no pudo verificar el código.",
+            "not_checked": "El proveedor no informó de ninguna verificación. Las tarjetas guardadas y los monederos como Apple Pay suelen cobrarse sin el código."
+          },
+          "address_detail": {
+            "E": "El emisor de la tarjeta no pudo verificar la dirección enviada o no permite verificar la dirección de esta tarjeta.",
+            "G": "El emisor de la tarjeta está fuera de EE. UU. y no participa en la verificación de direcciones.",
+            "I": "El emisor de la tarjeta no verificó la dirección.",
+            "R": "El sistema del emisor de la tarjeta no estaba disponible, así que la dirección no se verificó.",
+            "S": "El emisor de la tarjeta no admite la verificación de direcciones.",
+            "U": "El emisor de la tarjeta no tiene ninguna dirección registrada para esta tarjeta.",
+            "passed": "La dirección de facturación coincide con los datos del emisor de la tarjeta.",
+            "failed": "La dirección de facturación no coincide con los datos del emisor de la tarjeta.",
+            "unavailable": "El emisor de la tarjeta no pudo verificar la dirección de facturación.",
+            "not_checked": "El proveedor no informó de ninguna verificación, normalmente porque no se envió dirección de facturación con la tarjeta."
+          },
+          "address_parts": {
+            "street": {
+              "match": "La calle coincide",
+              "no_match": "La calle no coincide",
+              "unverified": "Calle no verificada"
+            },
+            "postal_code": {
+              "match": "El código postal coincide",
+              "no_match": "El código postal no coincide",
+              "unverified": "Código postal no verificado"
+            }
+          },
+          "next_step": {
+            "address_failed": "Confirma el pedido con el cliente antes de enviarlo, sobre todo si se envía a una dirección distinta de la de facturación.",
+            "security_code_failed": "Es posible que quien pagó no tenga la tarjeta. Confirma el pedido con el cliente antes de enviarlo.",
+            "unavailable": "Esta verificación no aporta garantía en ningún sentido. Si algo más del pedido parece inusual, confírmalo con el cliente antes de enviarlo."
+          },
           "date": "Fecha",
           "captures": "Capturas",
           "captures_empty": "Aún no se ha capturado nada.",

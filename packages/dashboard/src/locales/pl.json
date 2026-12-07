@@ -3683,6 +3683,49 @@
             "unavailable": "Niedostępna",
             "not_checked": "Niesprawdzona"
           },
+          "security_code_detail": {
+            "M": "Wprowadzony kod zgadza się z danymi wydawcy karty.",
+            "N": "Wprowadzony kod nie zgadza się z danymi wydawcy karty.",
+            "D": "Wydawca karty oznaczył tę płatność jako podejrzaną.",
+            "I": "Wprowadzony kod miał nieprawidłowy format.",
+            "S": "Karta ma kod bezpieczeństwa, ale nie przesłano go z płatnością.",
+            "P": "Wydawca karty nie przetworzył kodu.",
+            "U": "Wydawca karty nie obsługuje weryfikacji kodu bezpieczeństwa.",
+            "X": "Sieć kartowa nie odpowiedziała na weryfikację.",
+            "passed": "Wydawca karty zaakceptował kod.",
+            "failed": "Wydawca karty nie zaakceptował kodu.",
+            "unavailable": "Wydawca karty nie mógł zweryfikować kodu.",
+            "not_checked": "Dostawca nie zgłosił weryfikacji. Zapisane karty i portfele, takie jak Apple Pay, są często obciążane bez kodu."
+          },
+          "address_detail": {
+            "E": "Wydawca karty nie mógł zweryfikować przesłanego adresu lub nie pozwala na weryfikację adresu dla tej karty.",
+            "G": "Wydawca karty działa poza USA i nie uczestniczy w weryfikacji adresu.",
+            "I": "Wydawca karty nie zweryfikował adresu.",
+            "R": "System wydawcy karty był niedostępny, więc adresu nie zweryfikowano.",
+            "S": "Wydawca karty nie obsługuje weryfikacji adresu.",
+            "U": "Wydawca karty nie ma zapisanego adresu dla tej karty.",
+            "passed": "Adres rozliczeniowy zgadza się z danymi wydawcy karty.",
+            "failed": "Adres rozliczeniowy nie zgadza się z danymi wydawcy karty.",
+            "unavailable": "Wydawca karty nie mógł zweryfikować adresu rozliczeniowego.",
+            "not_checked": "Dostawca nie zgłosił weryfikacji, zwykle dlatego, że z kartą nie przesłano adresu rozliczeniowego."
+          },
+          "address_parts": {
+            "street": {
+              "match": "Ulica się zgadza",
+              "no_match": "Ulica się nie zgadza",
+              "unverified": "Ulica niesprawdzona"
+            },
+            "postal_code": {
+              "match": "Kod pocztowy się zgadza",
+              "no_match": "Kod pocztowy się nie zgadza",
+              "unverified": "Kod pocztowy niesprawdzony"
+            }
+          },
+          "next_step": {
+            "address_failed": "Potwierdź zamówienie z klientem przed wysyłką, zwłaszcza jeśli trafia ono pod inny adres niż rozliczeniowy.",
+            "security_code_failed": "Osoba, która zapłaciła, może nie mieć karty przy sobie. Potwierdź zamówienie z klientem przed wysyłką.",
+            "unavailable": "Ta weryfikacja nie daje pewności w żadną stronę. Jeśli coś innego w zamówieniu wygląda nietypowo, potwierdź je z klientem przed wysyłką."
+          },
           "date": "Data",
           "captures": "Pobrania środków",
           "captures_empty": "Nie pobrano jeszcze żadnych środków.",
