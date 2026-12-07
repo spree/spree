@@ -957,6 +957,19 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
         expect(json_response['error']['details']).to have_key('amount')
       end
 
+      it 'refuses an hs code with no digits on a nested variant and keeps the saved one' do
+        variant.update!(hs_code: '85101000')
+
+        patch :update, params: {
+          id: product.prefixed_id,
+          variants: [{ id: variant.prefixed_id, hs_code: 'ABCDEF' }]
+        }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['details']).to have_key('hs_code')
+        expect(variant.reload.hs_code).to eq('85101000')
+      end
+
       it 'keeps a price stable across repeated saves of what the API returned' do
         save_price('99')
         returned = json_response['variants']&.first&.dig('prices')&.first&.dig('amount') ||
