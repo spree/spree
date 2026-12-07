@@ -3384,6 +3384,7 @@
           "remove_gift_card_message": "このギフトカードを注文から外しますか？",
           "remove_item_message": "この品目を注文から削除しますか？",
           "remove_store_credit_message": "ストアクレジットを注文から外しますか？",
+          "retry_message": "同じカードでこの支払いをもう一度請求しますか？",
           "ship_message": "このフルフィルメントを出荷しますか？",
           "void_message": "この支払いを無効にしますか？"
         },
@@ -4074,6 +4075,7 @@
             "capture": "確定",
             "mark_paid": "支払い済みにする",
             "refund": "返金",
+            "retry": "再試行",
             "void": "無効にする"
           },
           "claims": {

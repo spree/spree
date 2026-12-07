@@ -24,7 +24,7 @@ module Spree
                                           'payment is waiting on its provider to confirm counts as paid.'
             end
 
-            before_action :set_resource, only: [:show, :capture, :void]
+            before_action :set_resource, only: [:show, :capture, :void, :retry]
 
             # POST /api/v3/admin/orders/:order_id/payments
             #
@@ -100,6 +100,17 @@ module Spree
               result = Spree.payment_void_workflow.call(payment: @resource)
 
               render_result(result)
+            end
+
+            # PATCH /api/v3/admin/orders/:order_id/payments/:id/retry
+            #
+            # Sends a failed saved-card payment to its gateway again, which
+            # authorizes or charges it by the payment method's capture setting.
+            # Outside the order lock, as capture is: the workflow takes its own.
+            def retry
+              return render_service_error(I18n.t('spree.payment_not_retryable')) unless @resource.can_retry?
+
+              render_result(Spree.payment_process_workflow.call(payment: @resource))
             end
 
             protected

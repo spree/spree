@@ -3407,6 +3407,7 @@
           "remove_gift_card_message": "هل تريد إزالة بطاقة الهدايا هذه من الطلب؟",
           "remove_item_message": "هل تريد إزالة هذا العنصر من الطلب؟",
           "remove_store_credit_message": "هل تريد إزالة رصيد المتجر من الطلب؟",
+          "retry_message": "هل تريد تحصيل هذه الدفعة مرة أخرى بالبطاقة نفسها؟",
           "ship_message": "شحن هذا الوفاء؟",
           "void_message": "Void هذه الدفعة؟"
         },
@@ -4107,6 +4108,7 @@
             "capture": "يأسر",
             "mark_paid": "وضع علامة على أنه مدفوع",
             "refund": "استرداد",
+            "retry": "إعادة المحاولة",
             "void": "Void"
           },
           "claims": {

@@ -258,6 +258,15 @@ module Spree
         (!payment_method.respond_to?(:can_void?) || payment_method.can_void?(self))
     end
 
+    # Whether a failed payment can be sent to its gateway again from the back
+    # office: one charged on a saved source with no buyer present, which no
+    # checkout session backs. The session is asked last, as it costs a query.
+    def can_retry?
+      failed? && payment_method.present? && payment_method.source_required? &&
+        payment_method.unattended_payments_supported? &&
+        source.present? && !source.try(:deleted?) && payment_session.nil?
+    end
+
     # Whether the payment can be captured from the back office.
     def can_capture?
       status.in?(CAPTURABLE_STATUSES) &&

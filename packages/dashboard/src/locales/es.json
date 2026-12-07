@@ -335,6 +335,7 @@
             "capture": "Capturar",
             "mark_paid": "Marcar como pagado",
             "refund": "Reembolsar",
+            "retry": "Reintentar",
             "void": "Anular"
           },
           "claims": {
@@ -2989,6 +2990,7 @@
           "remove_gift_card_message": "¿Quitar esta tarjeta de regalo del pedido?",
           "remove_item_message": "¿Quitar este artículo del pedido?",
           "remove_store_credit_message": "¿Quitar el crédito de tienda del pedido?",
+          "retry_message": "¿Cobrar este pago de nuevo con la misma tarjeta?",
           "ship_message": "¿Despachar este cumplimiento?",
           "void_message": "¿Anular este pago?"
         },

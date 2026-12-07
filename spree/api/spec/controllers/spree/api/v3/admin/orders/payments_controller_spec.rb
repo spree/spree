@@ -437,6 +437,59 @@ RSpec.describe Spree::Api::V3::Admin::Orders::PaymentsController, type: :control
     end
   end
 
+  describe 'PATCH #retry' do
+    let(:customer) { create(:user) }
+    let(:order) { create(:completed_order_with_totals, store: store, customer: customer) }
+    let(:credit_card_method) { create(:credit_card_payment_method) }
+    let(:saved_card) do
+      create(:credit_card, customer: customer, payment_method: credit_card_method, gateway_customer_profile_id: 'BGS-RETRY')
+    end
+    let!(:failed_payment) do
+      create(:payment, order: order, payment_method: credit_card_method, source: saved_card, amount: order.total,
+                       status: 'failed', response_code: nil)
+    end
+
+    def retry_payment(target = failed_payment)
+      patch :retry, params: { order_id: order.prefixed_id, id: target.prefixed_id }, as: :json
+    end
+
+    it 'sends a failed saved-card payment to its gateway again' do
+      retry_payment
+
+      expect(response).to have_http_status(:ok)
+      # Authorized, or charged when the method captures at checkout.
+      expect(json_response['status']).to be_in(%w[pending completed])
+      expect(failed_payment.reload.status).to eq(json_response['status'])
+      expect(failed_payment.response_code).to be_present
+    end
+
+    it 'leaves it failed, with the reason, when the gateway refuses it again' do
+      saved_card.update_columns(gateway_customer_profile_id: 'DECLINED')
+
+      retry_payment
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['message']).to eq('Bogus Gateway: Forced failure')
+      expect(failed_payment.reload).to be_failed
+    end
+
+    it 'refuses a payment that cannot be retried, without calling the gateway' do
+      failed_payment.update_columns(status: 'pending')
+      expect_any_instance_of(Spree::Gateway::Bogus).not_to receive(:authorize)
+
+      retry_payment
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['message']).to eq('Only a failed payment charged on a saved card can be retried.')
+    end
+
+    it 'is not found for a payment of another order' do
+      retry_payment(payment)
+
+      expect(response).to have_http_status(:not_found)
+    end
+  end
+
   describe 'PATCH #void' do
     it 'voids the payment' do
       patch :void, params: {

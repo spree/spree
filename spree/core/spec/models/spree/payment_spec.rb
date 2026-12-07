@@ -753,6 +753,40 @@ describe Spree::Payment, type: :model do
     end
   end
 
+  describe '#can_retry?' do
+    let(:saved_card) { create(:credit_card, payment_method: gateway) }
+    let(:failed_payment) { create(:payment, order: order, payment_method: gateway, source: saved_card, status: 'failed', response_code: nil) }
+
+    it 'is true for a failed payment charged on a saved card by a method that can charge it unattended' do
+      expect(failed_payment.can_retry?).to be true
+    end
+
+    it 'is false for a payment that has not failed' do
+      failed_payment.status = 'pending'
+
+      expect(failed_payment.can_retry?).to be false
+    end
+
+    it 'is false once the card was removed' do
+      saved_card.update_columns(deleted_at: Time.current)
+
+      expect(failed_payment.reload.can_retry?).to be false
+    end
+
+    it 'is false for a method that cannot charge a saved card with no buyer present' do
+      allow(gateway).to receive(:unattended_payments_supported?).and_return(false)
+
+      expect(failed_payment.can_retry?).to be false
+    end
+
+    it 'is false for a payment a checkout session backs, which the shopper pays again' do
+      session = create(:bogus_payment_session, order: order, payment_method: gateway)
+      failed_payment.update_columns(response_code: session.external_id)
+
+      expect(failed_payment.reload.can_retry?).to be false
+    end
+  end
+
   describe 'a requested payment' do
     let(:requested_payment) { create(:payment, order: order, status: 'requested') }
 

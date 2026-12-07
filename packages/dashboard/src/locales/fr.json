@@ -3386,6 +3386,7 @@
           "remove_gift_card_message": "Retirer cette carte cadeau de la commande ?",
           "remove_item_message": "Retirer cet article de la commande ?",
           "remove_store_credit_message": "Retirer l'avoir de la commande ?",
+          "retry_message": "Débiter de nouveau ce paiement avec la même carte ?",
           "ship_message": "Expédier cet envoi ?",
           "void_message": "Annuler ce paiement ?"
         },
@@ -4076,6 +4077,7 @@
             "capture": "Capturer",
             "mark_paid": "Marquer comme payée",
             "refund": "Rembourser",
+            "retry": "Réessayer",
             "void": "Annuler"
           },
           "claims": {

@@ -34,6 +34,26 @@ function seedUnpaidOrder() {
   ) as { order_id: string }
 }
 
+// A placed order whose saved-card charge was declined: the payment failed,
+// and the card can be charged again.
+function seedFailedCharge() {
+  const stamp = Date.now()
+  return JSON.parse(
+    runRailsBootstrap(
+      `
+      store = Spree::Store.find_by!(code: 'e2e-nl')
+      bogus = store.payment_methods.find_by!(name: '${FIXTURE_BOGUS_GATEWAY}')
+      customer = Spree.customer_class.create!(email: 'e2e-retry-${stamp}@example.com', password: 'spree123', password_confirmation: 'spree123')
+      card = Spree::CreditCard.create!(customer: customer, payment_method: bogus, imported: true, cc_type: 'visa', last_digits: '1881', month: 12, year: Date.current.year + 2, name: 'Ada Lovelace', gateway_customer_profile_id: 'BGS-E2E-R-${stamp}')
+      order = Spree::Order.create!(store: store, currency: 'EUR', email: customer.email, customer: customer, status: 'placed', completed_at: Time.current, total: 20)
+      order.payments.create!(payment_method: bogus, source: card, amount: 20, status: 'failed')
+      puts({ order_id: order.prefixed_id }.to_json)
+    `,
+      railsEnv,
+    ),
+  ) as { order_id: string }
+}
+
 test.describe('charging a saved card on a placed order', () => {
   // Seeding boots Rails, so the tests share one order and run in order.
   test.describe.configure({ mode: 'serial', timeout: 90_000 })
@@ -79,5 +99,28 @@ test.describe('charging a saved card on a placed order', () => {
     // for it, and confirms it later.
     const row = payments.getByTestId('payment-item').filter({ hasText: FIXTURE_BOGUS_GATEWAY })
     await expect(row.getByText(/^capture requested$/i)).toBeVisible({ timeout: 15_000 })
+  })
+})
+
+test.describe('retrying a failed saved-card payment', () => {
+  test.describe.configure({ timeout: 90_000 })
+
+  test('charges the same card again from the payment menu', async ({ page }) => {
+    const { order_id: orderId } = seedFailedCharge()
+    const creds = await login(page)
+    await page.goto(`/${creds.comma_store_id}/orders/${orderId}`)
+
+    const row = page.getByTestId('payment-item').filter({ hasText: /1881/ })
+    await expect(row.getByText(/^failed$/i)).toBeVisible({ timeout: 15_000 })
+
+    await row.getByRole('button', { name: /^actions$/i }).click()
+    await page.getByRole('menuitem', { name: /^retry$/i }).click()
+    await page
+      .getByRole('alertdialog')
+      .or(page.getByRole('dialog'))
+      .getByRole('button', { name: /^retry$/i })
+      .click()
+
+    await expect(row.getByText(/^failed$/i)).toBeHidden({ timeout: 15_000 })
   })
 })

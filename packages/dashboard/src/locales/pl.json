@@ -3411,6 +3411,7 @@
           "remove_gift_card_message": "Usunąć tę kartę podarunkową z zamówienia?",
           "remove_item_message": "Usunąć tę pozycję z zamówienia?",
           "remove_store_credit_message": "Usunąć kredyt sklepowy z zamówienia?",
+          "retry_message": "Obciążyć ponownie tę płatność tą samą kartą?",
           "ship_message": "Wysłać tę realizację?",
           "void_message": "Unieważnić tę płatność?"
         },
@@ -4115,6 +4116,7 @@
             "capture": "Pobierz",
             "mark_paid": "Oznacz jako opłacone",
             "refund": "Zwrot środków",
+            "retry": "Ponów",
             "void": "Unieważnij"
           },
           "claims": {

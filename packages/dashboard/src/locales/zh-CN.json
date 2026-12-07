@@ -3377,6 +3377,7 @@
           "remove_gift_card_message": "从订单中移除此礼品卡吗？",
           "remove_item_message": "从订单中移除此商品吗？",
           "remove_store_credit_message": "从订单中移除商店积分吗？",
+          "retry_message": "要使用同一张卡再次收取这笔付款吗？",
           "ship_message": "发货此履约单吗？",
           "void_message": "作废此付款吗？"
         },
@@ -4064,6 +4065,7 @@
             "capture": "扣款",
             "mark_paid": "标记为已付款",
             "refund": "退款",
+            "retry": "重试",
             "void": "作废"
           },
           "claims": {

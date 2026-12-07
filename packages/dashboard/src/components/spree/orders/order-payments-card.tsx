@@ -52,6 +52,7 @@ import {
   ExternalLinkIcon,
   InfoIcon,
   PlusIcon,
+  RotateCcwIcon,
   XCircleIcon,
 } from '@spree/dashboard-ui/icons'
 import { useQuery } from '@tanstack/react-query'
@@ -98,6 +99,9 @@ export function PaymentsCard({ order }: { order: Order }) {
   const voidMutation = useOrderMutation(orderId, (paymentId: string) =>
     adminClient.orders.payments.void(orderId, paymentId, {}),
   )
+  const retryMutation = useOrderMutation(orderId, (paymentId: string) =>
+    adminClient.orders.payments.retry(orderId, paymentId, {}),
+  )
 
   // One sheet for the list. It reads the payment from the order each time, so
   // a capture or a void made from the sheet shows in it at once.
@@ -114,6 +118,7 @@ export function PaymentsCard({ order }: { order: Order }) {
   // checkout, so this page only reads it.
   const canCapture = (payment: Payment) => !grouped && payment.can_capture
   const canVoid = (payment: Payment) => !grouped && payment.can_void
+  const canRetry = (payment: Payment) => !grouped && payment.can_retry
 
   // What is left to give back, as the server reckons it. On a split checkout
   // this order may take back only its own share.
@@ -140,6 +145,18 @@ export function PaymentsCard({ order }: { order: Order }) {
       })
     ) {
       captureMutation.mutate(payment.id, { onError: toastMutationError })
+    }
+  }
+
+  async function retry(payment: Payment) {
+    if (
+      await confirm({
+        message: t('admin.orders.detail.confirm.retry_message'),
+        variant: 'default',
+        confirmLabel: t('admin.pages.orders.detail.actions.retry'),
+      })
+    ) {
+      retryMutation.mutate(payment.id, { onError: toastMutationError })
     }
   }
 
@@ -220,9 +237,11 @@ export function PaymentsCard({ order }: { order: Order }) {
                 }
                 canCapture={canCapture(payment)}
                 canVoid={canVoid(payment)}
+                canRetry={canRetry(payment)}
                 onView={() => view(payment)}
                 onCapture={() => capture(payment)}
                 onVoid={() => voidPayment(payment)}
+                onRetry={() => retry(payment)}
               />
             ))}
           </ul>
@@ -236,8 +255,10 @@ export function PaymentsCard({ order }: { order: Order }) {
           onOpenChange={setSheetOpen}
           canCapture={canCapture(viewed)}
           canVoid={canVoid(viewed)}
+          canRetry={canRetry(viewed)}
           onCapture={() => capture(viewed)}
           onVoid={() => voidPayment(viewed)}
+          onRetry={() => retry(viewed)}
           onRefund={viewedRefundable ? () => setRefundOpen(true) : undefined}
         />
       )}
@@ -267,9 +288,11 @@ function PaymentItem({
   share,
   canCapture,
   canVoid,
+  canRetry,
   onView,
   onCapture,
   onVoid,
+  onRetry,
 }: {
   payment: Payment
   currency: string
@@ -277,9 +300,11 @@ function PaymentItem({
   share?: string | null
   canCapture: boolean
   canVoid: boolean
+  canRetry: boolean
   onView: () => void
   onCapture: () => void
   onVoid: () => void
+  onRetry: () => void
 }) {
   const { t } = useTranslation()
   const paidWith = paymentSourceLabel(payment, t)
@@ -340,9 +365,11 @@ function PaymentItem({
               payment={payment}
               canCapture={canCapture}
               canVoid={canVoid}
+              canRetry={canRetry}
               onView={onView}
               onCapture={onCapture}
               onVoid={onVoid}
+              onRetry={onRetry}
             />
           </div>
         </ItemActions>
@@ -355,16 +382,20 @@ function PaymentActionsMenu({
   payment,
   canCapture,
   canVoid,
+  canRetry,
   onView,
   onCapture,
   onVoid,
+  onRetry,
 }: {
   payment: Payment
   canCapture: boolean
   canVoid: boolean
+  canRetry: boolean
   onView: () => void
   onCapture: () => void
   onVoid: () => void
+  onRetry: () => void
 }) {
   const { t } = useTranslation()
   const dashboardUrl = payment.gateway_dashboard_payment_url
@@ -396,6 +427,12 @@ function PaymentActionsMenu({
           <DropdownMenuItem onClick={onCapture}>
             <CreditCardIcon className="size-4" />
             {t('admin.pages.orders.detail.actions.capture')}
+          </DropdownMenuItem>
+        )}
+        {canRetry && (
+          <DropdownMenuItem onClick={onRetry}>
+            <RotateCcwIcon className="size-4" />
+            {t('admin.pages.orders.detail.actions.retry')}
           </DropdownMenuItem>
         )}
         {canVoid && (

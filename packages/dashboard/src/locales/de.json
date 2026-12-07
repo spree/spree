@@ -3385,6 +3385,7 @@
           "remove_gift_card_message": "Diese Geschenkkarte aus dem Auftrag entfernen?",
           "remove_item_message": "Diesen Artikel aus dem Auftrag entfernen?",
           "remove_store_credit_message": "Guthaben aus dem Auftrag entfernen?",
+          "retry_message": "Diese Zahlung erneut mit derselben Karte belasten?",
           "ship_message": "Diese Lieferung versenden?",
           "void_message": "Diese Zahlung stornieren?"
         },
@@ -4075,6 +4076,7 @@
             "capture": "Einziehen",
             "mark_paid": "Als bezahlt markieren",
             "refund": "Erstatten",
+            "retry": "Erneut versuchen",
             "void": "Stornieren"
           },
           "claims": {

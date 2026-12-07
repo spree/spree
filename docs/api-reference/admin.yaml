@@ -41325,6 +41325,7 @@ paths:
                   cvv_risky: false
                   can_void: true
                   can_capture: false
+                  can_retry: false
                   captured_amount: '0.00'
                   refundable_amount: '110.00'
                   order_id: or_UkLWZg9DAJ
@@ -41427,6 +41428,7 @@ paths:
                 cvv_risky: false
                 can_void: true
                 can_capture: true
+                can_retry: false
                 captured_amount: '0.00'
                 refundable_amount: '0.00'
                 order_id: or_gbHJdmfrXB
@@ -41546,6 +41548,7 @@ paths:
                 cvv_risky: false
                 can_void: true
                 can_capture: false
+                can_retry: false
                 captured_amount: '0.00'
                 refundable_amount: '110.00'
                 order_id: or_UkLWZg9DAJ
@@ -41645,6 +41648,7 @@ paths:
                 cvv_risky: false
                 can_void: true
                 can_capture: false
+                can_retry: false
                 captured_amount: '110.00'
                 refundable_amount: '110.00'
                 order_id: or_UkLWZg9DAJ
@@ -41665,6 +41669,116 @@ paths:
           application/json:
             schema:
               "$ref": "#/components/schemas/PaymentCaptureParams"
+  "/api/v3/admin/orders/{order_id}/payments/{id}/retry":
+    patch:
+      summary: Retry a failed payment
+      operationId: orders_payments_retry
+      tags:
+      - Payments
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Sends a failed payment charged on a saved card to its payment method again, with no buyer present. Use it after a decline, or when the provider never answered: a provider that keys its requests, such as Adyen, returns its first answer instead of charging twice. The payment is authorized, or charged when the payment method captures at checkout. Only a payment whose `can_retry` is true can be retried.
+
+        **Required scope:** `write_payments` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const payment = await client.orders.payments.retry('or_UkLWZg9DAJ', 'pay_UkLWZg9DAJ')
+      - lang: bash
+        label: Spree CLI
+        source: spree api patch /orders/{order_id}/payments/{id}/retry
+      x-spree-sdk-call: client.orders.payments.retry
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        description: Bearer token for admin authentication
+        schema:
+          type: string
+      - name: order_id
+        in: path
+        required: true
+        description: Order ID
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        description: Payment ID
+        schema:
+          type: string
+      responses:
+        '200':
+          description: payment retried
+          content:
+            application/json:
+              example:
+                id: py_gbHJdmfrXB
+                payment_method_id: pm_UkLWZg9DAJ
+                response_code: BGS-aa0cdcb7b460
+                number: R1002-P1
+                status: completed
+                amount: '110.00'
+                source_type: credit_card
+                source_id: card_gbHJdmfrXB
+                source:
+                  id: card_gbHJdmfrXB
+                  brand: visa
+                  last4: '1111'
+                  month: 12
+                  year: 2027
+                  name: Spree Commerce
+                  default: false
+                  gateway_payment_profile_id:
+                  wallet_type:
+                  payment_method_id: pm_UkLWZg9DAJ
+                  customer_id: cust_gbHJdmfrXB
+                  metadata: {}
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
+                metadata: {}
+                avs_response: M
+                cvv_response_code:
+                cvv_response_message:
+                gateway_dashboard_payment_url: https://dashboard.bogus.example/payments/BGS-aa0cdcb7b460
+                requested_action:
+                created_at: '2026-01-15T12:00:00.000Z'
+                updated_at: '2026-01-15T12:00:00.000Z'
+                avs_risky: false
+                cvv_risky: false
+                can_void: true
+                can_capture: false
+                can_retry: false
+                captured_amount: '110.00'
+                refundable_amount: '110.00'
+                order_id: or_gbHJdmfrXB
+              schema:
+                "$ref": "#/components/schemas/Payment"
+        '422':
+          description: payment cannot be retried
+          content:
+            application/json:
+              example:
+                error:
+                  code: processing_error
+                  message: Only a failed payment charged on a saved card can be retried.
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
   "/api/v3/admin/orders/{order_id}/payments/{id}/void":
     patch:
       summary: Void a payment
@@ -41759,6 +41873,7 @@ paths:
                 cvv_risky: false
                 can_void: false
                 can_capture: false
+                can_retry: false
                 captured_amount: '0.00'
                 refundable_amount: '0.00'
                 order_id: or_UkLWZg9DAJ
@@ -81974,6 +82089,10 @@ components:
           type: boolean
           description: Whether the payment can be captured now, as decided by its
             payment method.
+        can_retry:
+          type: boolean
+          description: Whether a failed payment charged on a saved payment source
+            can be sent to its payment method again.
         captured_amount:
           type: string
         refundable_amount:
@@ -82019,6 +82138,7 @@ components:
       - cvv_risky
       - can_void
       - can_capture
+      - can_retry
       - captured_amount
       - refundable_amount
       - order_id

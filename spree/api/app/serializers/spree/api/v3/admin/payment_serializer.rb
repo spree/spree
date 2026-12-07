@@ -19,6 +19,8 @@ module Spree
                    cvv_risky: [:boolean, comment: 'Whether the card issuer reported that the security code did not match.'],
                    can_void: [:boolean, comment: 'Whether the payment can be voided now, as decided by its payment method.'],
                    can_capture: [:boolean, comment: 'Whether the payment can be captured now, as decided by its payment method.'],
+                   can_retry: [:boolean, comment: 'Whether a failed payment charged on a saved payment source can be sent to ' \
+                                                  'its payment method again.'],
                    requested_action: [:string, nullable: true,
                                                comment: 'What the payment provider is still answering for a `requested` payment: ' \
                                                         '`capture` or `void`. Null otherwise.']
@@ -31,6 +33,7 @@ module Spree
           attribute(:cvv_risky, &:is_cvv_risky?)
           attribute(:can_void, &:can_void?)
           attribute(:can_capture, &:can_capture?)
+          attribute(:can_retry, &:can_retry?)
 
           money_attributes :captured_amount
           typelize captured_amount: [:string, nullable: false]

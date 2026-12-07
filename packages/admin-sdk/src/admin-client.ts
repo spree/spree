@@ -3868,6 +3868,18 @@ export class AdminClient {
        */
       void: (orderId: string, id: string, options?: RequestOptions): Promise<Payment> =>
         this.request<Payment>('PATCH', `/orders/${orderId}/payments/${id}/void`, options),
+
+      /**
+       * Sends a failed payment charged on a saved card to its payment method again.
+       *
+       * @example
+       * ```ts
+       * const payment = await client.orders.payments.retry('or_UkLWZg9DAJ', 'pay_UkLWZg9DAJ')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/payments/retry-a-failed-payment | API reference}
+       */
+      retry: (orderId: string, id: string, options?: RequestOptions): Promise<Payment> =>
+        this.request<Payment>('PATCH', `/orders/${orderId}/payments/${id}/retry`, options),
     },
 
     refunds: {

@@ -3385,6 +3385,7 @@
           "remove_gift_card_message": "Remove this gift card from the order?",
           "remove_item_message": "Remove this item from the order?",
           "remove_store_credit_message": "Remove store credit from the order?",
+          "retry_message": "Charge this payment again with the same card?",
           "ship_message": "Ship this fulfillment?",
           "void_message": "Void this payment?"
         },
@@ -4075,6 +4076,7 @@
             "capture": "Capture",
             "mark_paid": "Mark as paid",
             "refund": "Refund",
+            "retry": "Retry",
             "void": "Void"
           },
           "claims": {

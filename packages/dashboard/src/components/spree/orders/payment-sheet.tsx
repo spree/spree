@@ -28,6 +28,7 @@ import {
   CircleAlertIcon,
   CreditCardIcon,
   ExternalLinkIcon,
+  RotateCcwIcon,
   ShieldAlertIcon,
   Undo2Icon,
   XCircleIcon,
@@ -185,8 +186,10 @@ export function PaymentSheet({
   onOpenChange,
   canCapture,
   canVoid,
+  canRetry,
   onCapture,
   onVoid,
+  onRetry,
   onRefund,
 }: {
   payment: Payment
@@ -195,8 +198,10 @@ export function PaymentSheet({
   onOpenChange: (open: boolean) => void
   canCapture: boolean
   canVoid: boolean
+  canRetry: boolean
   onCapture: () => void
   onVoid: () => void
+  onRetry: () => void
   /** Given when some of the payment can still be refunded. */
   onRefund?: () => void
 }) {
@@ -442,7 +447,7 @@ export function PaymentSheet({
 
           <RecordMetadataSection metadata={metadata} />
         </div>
-        {(gatewayUrl || canCapture || canVoid) && (
+        {(gatewayUrl || canCapture || canVoid || canRetry) && (
           <SheetFooter>
             {gatewayUrl && (
               <Button variant="outline" className="sm:mr-auto" asChild>
@@ -456,6 +461,12 @@ export function PaymentSheet({
               <Button variant="destructive" onClick={onVoid}>
                 <XCircleIcon data-icon="inline-start" />
                 {t('admin.pages.orders.detail.actions.void')}
+              </Button>
+            )}
+            {canRetry && (
+              <Button onClick={onRetry}>
+                <RotateCcwIcon data-icon="inline-start" />
+                {t('admin.pages.orders.detail.actions.retry')}
               </Button>
             )}
             {canCapture && (
