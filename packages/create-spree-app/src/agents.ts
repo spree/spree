@@ -1,6 +1,6 @@
 import { execa } from 'execa'
 import type { PackageManager } from './types.js'
-import { runCommand } from './utils.js'
+import { localRunCommand, toExeca } from './utils.js'
 
 /**
  * Set the project up for AI coding agents by delegating to the project-local
@@ -17,5 +17,8 @@ export async function setupAgents(
   const args = ['spree', 'add', 'ai', '--quiet']
   if (!opts.skills) args.push('--no-skills')
   if (!opts.mcp) args.push('--no-mcp')
-  await execa(runCommand(opts.packageManager), args, { cwd: projectDir, stdio: 'inherit' })
+  await execa(...toExeca(localRunCommand(opts.packageManager), args), {
+    cwd: projectDir,
+    stdio: 'inherit',
+  })
 }

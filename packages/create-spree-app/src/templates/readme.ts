@@ -1,6 +1,11 @@
-import { DASHBOARD_PORT, SELLER_DASHBOARD_PORT, STOREFRONT_PORT } from '../constants.js'
+import {
+  DASHBOARD_PORT,
+  PNPM_VERSION,
+  SELLER_DASHBOARD_PORT,
+  STOREFRONT_PORT,
+} from '../constants.js'
 import type { PackageManager } from '../types.js'
-import { globalAddCommand, runCommand, storefrontPm } from '../utils.js'
+import { globalAddCommand, PNPM_INSTALL_COMMANDS, runCommand, storefrontPm } from '../utils.js'
 
 /**
  * README for a generated project. Commands are rendered for the scaffold's
@@ -25,7 +30,7 @@ A [Spree Commerce](https://spreecommerce.org) project.
 
 ### Prerequisites
 
-- [Docker](https://docs.docker.com/get-docker/) installed and running
+- [Docker](https://docs.docker.com/get-docker/) installed and running${pm === 'npm' ? '' : pnpmPrerequisite()}
 
 ### Start the Spree API
 
@@ -192,4 +197,17 @@ SPREE_API_KEY=sk_... ${run} spree api post products --data '{"name":"New product
 `
 
   return content
+}
+
+/**
+ * pnpm is optional: the README is read on machines other than the one that
+ * ran the scaffold, so it names the `npx` fallback for the pinned release (the
+ * `packageManager` field) instead of assuming pnpm is installed.
+ */
+function pnpmPrerequisite(): string {
+  const [npx, curl] = PNPM_INSTALL_COMMANDS
+  return `
+- [pnpm](https://pnpm.io) ${PNPM_VERSION}, the version \`package.json\` pins — optional. Without it, type
+  \`npx pnpm@${PNPM_VERSION}\` wherever this README says \`pnpm\` (e.g. \`npx pnpm@${PNPM_VERSION} spree dev\`).
+  To install it for good, run \`${npx}\` (needs Node.js 22.13+) or \`${curl}\`.`
 }
