@@ -50,15 +50,21 @@ module SpreeStripe
 
     def find_or_create_credit_card
       if customer
-        exact_source = customer.credit_cards.where(payment_method: gateway).
-                       find_by(gateway_payment_profile_id: stripe_payment_method_id)
-        return exact_source if exact_source
-
-        matching_source = match_credit_card_by_fingerprint
-        return matching_source if matching_source
+        saved_card = customer.credit_cards.where(payment_method: gateway).
+                     find_by(gateway_payment_profile_id: stripe_payment_method_id) || match_credit_card_by_fingerprint
+        return with_latest_checks(saved_card) if saved_card
       end
 
       Spree::CreditCard.create!(credit_card_params)
+    end
+
+    # The payment created from a saved card reads its checks
+    # (Gateway#risk_codes_for), so they must be this charge's, not the ones
+    # from when the card was first used.
+    def with_latest_checks(credit_card)
+      checks = stripe_payment_method_details.card&.checks
+      credit_card.update!(metadata: credit_card.metadata.merge('checks' => checks.to_hash.deep_stringify_keys)) if checks
+      credit_card
     end
 
     # Stripe issues a fresh PaymentMethod id every time a card is entered, even

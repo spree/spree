@@ -45,7 +45,8 @@ module Spree
     end
 
     # Records what PayPal issued against the order, which refunds and the
-    # dashboard link cannot read from the order id alone.
+    # dashboard link cannot read from the order id alone, and the card checks
+    # the issuer answered with.
     def apply_settlement_metadata(payment, metadata)
       super
 
@@ -53,6 +54,12 @@ module Spree
       authorization = payment_method.authorizations(paypal_order).first
       payment.metadata['paypal_capture_id'] = capture['id'] if capture
       payment.metadata['paypal_authorization_id'] = authorization['id'] if authorization
+      payment.assign_attributes(
+        SpreePaypalCheckout::CardChecks.risk_codes(
+          (authorization || capture)&.dig('processor_response'),
+          brand: paypal_order.dig('payment_source', 'card', 'brand')
+        )
+      )
     end
   end
 end

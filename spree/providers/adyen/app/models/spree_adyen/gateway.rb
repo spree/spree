@@ -443,10 +443,12 @@ module SpreeAdyen
       payment.update_columns(metadata: payment.metadata.merge('adyen_refusals' => counted))
     end
 
-    def success(authorization, requested: false, reference: nil)
+    def success(authorization, requested: false, reference: nil, risk_codes: {})
       Spree::PaymentResponse.new(true, 'Adyen accepted the request', {},
                                  authorization: authorization, requested: requested, reference: reference,
-                                 test: preferred_test_mode)
+                                 test: preferred_test_mode,
+                                 avs_result: { code: risk_codes[:avs_response] },
+                                 cvv_result: { code: risk_codes[:cvv_response_code], message: risk_codes[:cvv_response_message] })
     end
 
     def failure(message, outcome_unknown: false)

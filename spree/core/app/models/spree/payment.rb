@@ -22,8 +22,13 @@ module Spree
     publishes_events :captured, :completed, :paid, :refunded, :voided,
                      :capture_requested, :capture_failed, :void_requested, :void_failed
 
-    NON_RISKY_AVS_CODES = ['B', 'D', 'H', 'J', 'M', 'Q', 'T', 'V', 'X', 'Y'].freeze
-    RISKY_AVS_CODES     = ['A', 'C', 'E', 'F', 'G', 'I', 'K', 'L', 'N', 'O', 'P', 'R', 'S', 'U', 'W', 'Z'].freeze
+    # Codes follow ActiveMerchant's AVSResult. A part the issuer matched and a
+    # part it did not check is not risky, either way round: `B` (street
+    # matched, postal code not checked) and `P` (postal code matched, street
+    # not checked). `P` is what a card form that collects only the postal
+    # code gets back, so flagging it would warn on most card payments.
+    NON_RISKY_AVS_CODES = %w[B D H J M P Q T V X Y].freeze
+    RISKY_AVS_CODES     = %w[A C E F G I K L N O R S U W Z].freeze
     INVALID_STATUSES    = %w(failed invalid void).freeze
     INVALID_STATES      = INVALID_STATUSES
     deprecate_constant :INVALID_STATES

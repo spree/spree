@@ -42,10 +42,10 @@ Spree generates the client key and adds the allowed origins itself, so you do no
 
 ### 2. Turn on Additional data
 
-Spree records the card brand, last four digits, expiry and saved-card token Adyen reports. Adyen sends them only when asked:
+Spree records the card brand, last four digits, expiry, saved-card token and the address and security code checks Adyen reports. Adyen sends them only when asked:
 
-- In **Developers → Additional data**, turn on **Card summary**, **Expiry date** and **Recurring contract information** (the saved card's token). Leave the two deprecated recurring contract settings off.
-- In **Developers → Webhooks**, after Spree has created its webhook (step 3), click the pencil icon next to it to edit it. Under **Additional settings → Card**, turn on **Include card info for recurring contract events** (the last four digits and expiry), then save the configuration. This covers payments Spree records from Adyen's webhook, when the shopper does not return to the storefront after paying. The **Webhooks settings** page lists extra event codes Spree does not use; leave it as it is.
+- In **Developers → Additional data**, turn on **Card summary**, **Expiry date**, **Recurring contract information** (the saved card's token) and **Acquirer result** (the address and security code checks shown on the payment in the admin). Leave the two deprecated recurring contract settings off.
+- In **Developers → Webhooks**, after Spree has created its webhook (step 3), click the pencil icon next to it to edit it. Under **Additional settings**, turn on **Include card info for recurring contract events** (the last four digits and expiry) and **Add Acquirer Result** (the card checks), then save the configuration. This covers payments Spree records from Adyen's webhook, when the shopper does not return to the storefront after paying. The **Webhooks settings** page lists extra event codes Spree does not use; leave it as it is.
 
 ### 3. Add the payment method in Spree
 

@@ -85,5 +85,32 @@ RSpec.describe Spree::PaymentSessions::PaypalCheckout do
 
       expect(payment.metadata).to eq('paypal_authorization_id' => 'AUTHORIZ123456789')
     end
+
+    it 'records the card checks the card payment reports' do
+      capture = paypal_capture.merge('processor_response' => { 'avs_code' => 'D', 'cvv_code' => 'M', 'response_code' => '0000' })
+      payment_session.paypal_order = paypal_order_data(
+        captures: [capture], extra: { 'payment_source' => { 'card' => { 'brand' => 'AMEX', 'last_digits' => '0005' } } }
+      )
+      payment = Spree::Payment.new
+      payment_session.apply_settlement_metadata(payment, {})
+
+      expect(payment).to have_attributes(avs_response: 'F', cvv_response_code: 'M')
+    end
+
+    it 'reads the card checks from the authorization when it was captured later' do
+      authorization = paypal_authorization(status: 'CAPTURED').merge('processor_response' => { 'avs_code' => 'Z', 'cvv_code' => 'N' })
+      payment_session.paypal_order = paypal_order_data(captures: [paypal_capture], authorizations: [authorization])
+      payment = Spree::Payment.new
+      payment_session.apply_settlement_metadata(payment, {})
+
+      expect(payment).to have_attributes(avs_response: 'Z', cvv_response_code: 'N')
+    end
+
+    it 'records no card checks for a PayPal wallet payment' do
+      payment = Spree::Payment.new
+      payment_session.apply_settlement_metadata(payment, {})
+
+      expect(payment).to have_attributes(avs_response: nil, cvv_response_code: nil)
+    end
   end
 end

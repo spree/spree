@@ -41,12 +41,12 @@ module Spree
       updated = payment.metadata.except(AWAITING_AUTHORISATION)
       updated['adyen_variant'] = result.variant if updated['adyen_variant'].blank? && result.variant.present?
       updated[CAPTURE_DUE] = true if owner.is_a?(Spree::Order) && owner.completed?
-      payment.update!(metadata: updated)
+      payment.update!(metadata: updated, **result.risk_codes.compact)
       payment
     end
 
-    # Records the PSP reference and the variant, and attaches the source the
-    # report describes. Never merges the raw report.
+    # Records the PSP reference, the variant and the card checks, and attaches
+    # the source the report describes. Never merges the raw report.
     #
     # @param payment [Spree::Payment] unsaved
     # @param metadata [Hash] SpreeAdyen::Result#to_h
@@ -56,6 +56,7 @@ module Spree
         'adyen_psp_reference' => result.psp_reference, 'adyen_variant' => result.variant,
         AWAITING_AUTHORISATION => (true if result.pending? && !result.authorised?)
       ).compact
+      payment.assign_attributes(result.risk_codes)
       payment.source = settlement_source(result)
     end
 

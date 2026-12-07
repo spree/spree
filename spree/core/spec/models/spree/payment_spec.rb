@@ -110,6 +110,15 @@ describe Spree::Payment, type: :model do
     it 'does not return successful responses' do
       expect(subject.class.risky.to_a).to match_array([payment_3, payment_4])
     end
+
+    context 'when the postal code matched and the street was not checked' do
+      let!(:postal_code_only) { create(:payment, avs_response: 'P', cvv_response_code: 'M') }
+
+      it 'is not risky' do
+        expect(subject.class.risky).not_to include(postal_code_only)
+        expect(postal_code_only.is_avs_risky?).to be(false)
+      end
+    end
   end
 
   context '#captured_amount' do
@@ -1197,6 +1206,27 @@ describe Spree::Payment, type: :model do
         payment.update_attribute(:avs_response, char)
         expect(payment.is_avs_risky?).to eq true
       end
+    end
+  end
+
+  describe '#handle_response' do
+    let(:response_without_checks) { Spree::PaymentResponse.new(true, '', {}, authorization: '456') }
+
+    before do
+      payment.update!(avs_response: 'P', cvv_response_code: 'M', cvv_response_message: 'Match')
+      allow(payment).to receive(:complete!)
+    end
+
+    it 'keeps the earlier check results when the response has none, as a capture does' do
+      payment.handle_response(response_without_checks, :complete)
+
+      expect(payment.reload).to have_attributes(response_code: '456', avs_response: 'P', cvv_response_code: 'M', cvv_response_message: 'Match')
+    end
+
+    it 'records the check results a response carries' do
+      payment.handle_response(success_response, :complete)
+
+      expect(payment.reload).to have_attributes(avs_response: avs_code, cvv_response_code: cvv_code, cvv_response_message: nil)
     end
   end
 
