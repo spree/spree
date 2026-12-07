@@ -14,7 +14,10 @@ RSpec.describe Spree::Api::V3::Admin::TrackingCarriersController, type: :control
 
       expect(response).to have_http_status(:ok)
       carriers = json_response['data']
-      expect(carriers).to include('id' => 'inpost', 'name' => 'InPost')
+      expect(carriers).to include(
+        { 'id' => 'inpost', 'name' => 'InPost (Poland)' },
+        { 'id' => 'inpost_uk', 'name' => 'InPost (United Kingdom)' }
+      )
       expect(carriers.map { |carrier| carrier['name'] }).to eq(carriers.map { |carrier| carrier['name'] }.sort)
     end
 
