@@ -71,7 +71,7 @@ RSpec.describe Spree::Invoices::Create do
     expect(result).to be_failure
     expect(result.value.errors.full_messages).to include(match(/Total is more than what is left to credit/))
     expect(described_class.call(parent: order, attributes: note.merge(total: -60))).to be_success
-    expect(described_class.call(parent: order, attributes: note.merge(number: 'CN/2', total: -40.01))).to be_failure
+    expect(described_class.call(parent: order, attributes: note.merge(number: 'CN/2', total: '-40.01'.to_d))).to be_failure
     expect(described_class.call(parent: order, attributes: note.merge(number: 'CN/2', total: -40))).to be_success
   end
 
