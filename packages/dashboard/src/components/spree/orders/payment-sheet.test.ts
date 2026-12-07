@@ -100,6 +100,8 @@ describe('addressDetail', () => {
     ['S', true, 'S'],
     ['3', true, 'failed'],
     ['YY', false, 'passed'],
+    // Risky, but neither part mismatched: the outcome, not "postal matched".
+    ['F', true, 'failed'],
   ] as const)('gives %s (risky: %s) the reason %s', (code, risky, reason) => {
     expect(addressDetail({ avs_response: code, avs_risky: risky })).toEqual({ reason })
   })

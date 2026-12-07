@@ -152,7 +152,11 @@ export function addressDetail(
     street: avsPart(code, AVS_STREET),
     postal_code: avsPart(code, AVS_POSTAL),
   }
-  if (parts.street !== 'unverified' || parts.postal_code !== 'unverified') return { parts }
+  // A failed check whose parts show no mismatch would read as nothing wrong
+  // beside a failed badge, so it says the outcome instead.
+  const anyMismatch = parts.street === 'no_match' || parts.postal_code === 'no_match'
+  const anyChecked = parts.street !== 'unverified' || parts.postal_code !== 'unverified'
+  if (anyChecked && (outcome !== 'failed' || anyMismatch)) return { parts }
   if (outcome === 'unavailable' && AVS_REASON_CODES.has(code)) return { reason: code }
   return { reason: outcome }
 }
@@ -431,7 +435,14 @@ export function PaymentSheet({
                   label={t('admin.orders.detail.payment_details.address_check')}
                   outcome={addressCheck(payment)}
                   code={payment.avs_response}
-                  nextStep={checkNextStep('address', addressCheck(payment))}
+                  nextStep={
+                    // Both checks unavailable share one piece of advice, given
+                    // once, under the security code row.
+                    securityCodeCheck(payment) === 'unavailable' &&
+                    addressCheck(payment) === 'unavailable'
+                      ? null
+                      : checkNextStep('address', addressCheck(payment))
+                  }
                 >
                   <AddressCheckDetail payment={payment} />
                 </CheckRow>
@@ -618,9 +629,6 @@ function CheckRow({
   children: ReactNode
 }) {
   const { t } = useTranslation()
-  const raw = [code && t('admin.orders.detail.payment_details.code', { code }), message]
-    .filter(Boolean)
-    .join(' · ')
 
   return (
     <>
@@ -631,9 +639,16 @@ function CheckRow({
         </Badge>
         <span className="text-muted-foreground text-sm">
           {children}
-          {raw && (
-            <span className="ml-1.5 whitespace-nowrap text-muted-foreground/70 text-xs">
-              ({raw})
+          {(code || message) && (
+            <span className="ml-1.5 text-muted-foreground/70 text-xs">
+              (
+              {code && (
+                <span className="whitespace-nowrap">
+                  {t('admin.orders.detail.payment_details.code', { code })}
+                </span>
+              )}
+              {code && message && ' · '}
+              {message})
             </span>
           )}
         </span>
