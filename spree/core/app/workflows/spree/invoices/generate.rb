@@ -39,15 +39,20 @@ module Spree
         # download holds up no other order's number.
         @logo = Spree::Invoices::BuildDocument.logo_for(order.store)
 
-        invoice = ApplicationRecord.transaction do
-          # Two requests for one order wait here, so the second sees what the
-          # first issued.
-          order.class.lock.find(order.id)
-          step :ensure_not_issued
-          step :resolve_original
-          step :ensure_issuer_complete
-          step :resolve_amount
-          step :create_invoice
+        # Uncached: a job or request runs with the query cache on, which would
+        # answer the checks below with the reads made before the lock, and
+        # miss what another worker issued while this one waited.
+        invoice = ApplicationRecord.uncached do
+          ApplicationRecord.transaction do
+            # Two requests for one order wait here, so the second sees what
+            # the first issued.
+            order.class.lock.find(order.id)
+            step :ensure_not_issued
+            step :resolve_original
+            step :ensure_issuer_complete
+            step :resolve_amount
+            step :create_invoice
+          end
         end
 
         success(invoice)

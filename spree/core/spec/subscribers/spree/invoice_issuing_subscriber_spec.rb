@@ -63,8 +63,12 @@ RSpec.describe Spree::InvoiceIssuingSubscriber do
       payment = create(:payment, order: order, amount: order.total, status: 'completed')
       refund = create(:refund, payment: payment, amount: 10)
 
+      # A manual payment method's refund is complete when its creation is
+      # heard; only its payment's announcement issues.
       subscriber.call(event(refund, 'refund.created'))
-      subscriber.call(event(payment, 'payment.refunded', metadata: { 'refund_id' => refund.prefixed_id }))
+      expect(order.invoices.where(kind: 'credit_note')).to be_empty
+
+      2.times { subscriber.call(event(payment, 'payment.refunded', metadata: { 'refund_id' => refund.prefixed_id })) }
 
       notes = order.invoices.where(kind: 'credit_note')
       expect(notes.pluck(:total)).to eq([-10])
@@ -182,7 +186,7 @@ RSpec.describe Spree::InvoiceIssuingSubscriber do
       subscriber.call(event(order_change, 'order_change.confirmed'))
       refund = create(:refund, payment: payment, amount: 10)
 
-      subscriber.call(event(refund, 'refund.created'))
+      subscriber.call(event(payment, 'payment.refunded', metadata: { 'refund_id' => refund.prefixed_id }))
 
       expect(order.invoices.where(kind: 'credit_note').pluck(:total)).to eq([-(order.total + 10)])
       expect(order.invoices.where(kind: 'receipt').order(:id).last.total).to eq(order.total)
@@ -193,7 +197,7 @@ RSpec.describe Spree::InvoiceIssuingSubscriber do
       payment = create(:payment, order: order, amount: order.total, status: 'completed')
       refund = create(:refund, payment: payment, amount: 10)
 
-      subscriber.call(event(refund, 'refund.created'))
+      subscriber.call(event(payment, 'payment.refunded', metadata: { 'refund_id' => refund.prefixed_id }))
 
       expect(order.invoices.where(kind: 'credit_note')).to be_empty
     end

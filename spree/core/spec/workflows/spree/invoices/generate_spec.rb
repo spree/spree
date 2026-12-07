@@ -196,6 +196,26 @@ RSpec.describe Spree::Invoices::Generate do
       expect(generate(refund: refund).value).to have_attributes(total: -10, metadata: { 'refund_id' => 're_1' })
     end
 
+    # Jobs and requests run with the query cache on. Answered from it, the
+    # look under the lock repeats the one made before it and misses the
+    # credit note another worker issued meanwhile.
+    it 'looks again under the lock, not in the query cache' do
+      generate(kind: 'invoice')
+      paid(order.total, 10.to_d)
+      locked = false
+      cached = []
+      record = lambda do |*, payload|
+        locked ||= payload[:sql].match?(/FOR UPDATE|SAVEPOINT/)
+        cached << payload[:sql] if locked && payload[:cached]
+      end
+
+      ApplicationRecord.cache do
+        ActiveSupport::Notifications.subscribed(record, 'sql.active_record') { generate(refund: refund) }
+      end
+
+      expect(cached).to be_empty
+    end
+
     it 'credits nothing when the refund settles a change the documents already follow' do
       generate(kind: 'invoice')
       total = order.total
