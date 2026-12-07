@@ -19,7 +19,7 @@ module Spree
 
     # What the list charges, declared here for the same reason: the rungs are
     # written in bulk operation, so no `Spree::Price` callback fires and there is no record to announce from.
-    publishes_events 'price_list_price.created', 'price_list_price.updated',
+    publishes_events 'price_list_price.created', 'price_list_price.updated', 'price_list_price.deleted',
                      serializer: 'Spree::Api::V3::PriceListPriceSerializer'
 
     MATCH_POLICIES = %w[all any].freeze
@@ -423,7 +423,13 @@ module Spree
 
       ActiveRecord.after_all_transactions_commit do
         changes.each do |change|
-          name = change[:previous_amount].nil? ? 'price_list_price.created' : 'price_list_price.updated'
+          name = if change[:amount].nil?
+                   'price_list_price.deleted'
+                 elsif change[:previous_amount].nil?
+                   'price_list_price.created'
+                 else
+                   'price_list_price.updated'
+                 end
           publish_event(name, event_payload_for(name, **change))
         end
       end

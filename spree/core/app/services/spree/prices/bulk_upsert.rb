@@ -100,17 +100,16 @@ module Spree
       def write_and_announce(base_rows, override_rows, upsert_rows, clear_rows, affected_keys, stored)
         Spree::Price.transaction do
           products_before = current_products(affected_keys)
-          stored = stored_rungs(upsert_rows + clear_rows) if override_rows.any? && Spree::Events.enabled?
+          list_rows = (upsert_rows + clear_rows).select { |row| row[:price_list_id].present? }
+          stored = stored_rungs(upsert_rows + clear_rows) if list_rows.any? && Spree::Events.enabled?
           write_rows(base_rows, override_rows, upsert_rows, clear_rows, affected_keys)
           register_new_products(products_before)
-          announce_price_changes(upsert_rows, stored)
+          announce_price_changes(list_rows, stored)
         end
       end
 
-      def announce_price_changes(upsert_rows, stored)
+      def announce_price_changes(rows, stored)
         return unless Spree::Events.enabled?
-
-        rows = upsert_rows.select { |row| row[:price_list_id].present? }
         return if rows.empty?
 
         rows_by_list = rows.group_by { |row| row[:price_list_id].to_s }
@@ -128,7 +127,7 @@ module Spree
       def change_for(row, stored, products)
         quantity = quantity_of(row)
         previous = stored.dig(ladder_key(row), quantity)
-        return nil if previous.present? && previous == row[:amount]
+        return nil if previous == row[:amount]
 
         {
           variant_id: row[:variant_id].to_s,
