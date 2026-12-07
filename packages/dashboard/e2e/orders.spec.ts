@@ -1239,6 +1239,16 @@ test.describe('order payments', () => {
     await expect(dialog.getByText(FIXTURE_BOGUS_TRANSACTION_ID)).toBeVisible()
     await expect(dialog.getByText('Did not pass')).toHaveCount(2)
     await expect(dialog.getByText('CVV does not match')).toBeVisible()
+    // Each check says what its code means and what to do, not just the code.
+    await expect(dialog.getByText("Street address didn't match")).toBeVisible()
+    await expect(dialog.getByText("Postal code didn't match")).toBeVisible()
+    await expect(
+      dialog.getByText("The code entered doesn't match the card issuer's records."),
+    ).toBeVisible()
+    await expect(
+      dialog.getByText(/^Confirm the order with the customer before you ship, especially/),
+    ).toBeVisible()
+    await expect(dialog.getByText(/^Whoever paid may not have the card in hand\./)).toBeVisible()
     await expect(dialog.getByTestId('payment-capture-row')).toContainText(FIXTURE_BOGUS_CAPTURE_ID)
     await expect(dialog.getByRole('row').filter({ hasText: '€10.00' })).toBeVisible()
   })

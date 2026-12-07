@@ -3653,6 +3653,49 @@
             "unavailable": "Not available",
             "not_checked": "Not checked"
           },
+          "security_code_detail": {
+            "M": "The code entered matches the card issuer's records.",
+            "N": "The code entered doesn't match the card issuer's records.",
+            "D": "The card issuer flagged this payment as suspicious.",
+            "I": "The code entered was not in a valid format.",
+            "S": "The card has a security code, but none was sent with the payment.",
+            "P": "The card issuer didn't process the code.",
+            "U": "The card issuer couldn't process the security code check.",
+            "X": "This card doesn't support security code checks.",
+            "passed": "The card issuer accepted the code.",
+            "failed": "The payment provider reported that the check failed, without a code saying why.",
+            "unavailable": "The card issuer couldn't check the code.",
+            "not_checked": "The provider didn't report one. Saved cards and wallets such as Apple Pay are often charged without the code."
+          },
+          "address_detail": {
+            "E": "The card issuer couldn't check the address it was sent, or doesn't allow address checks for this card.",
+            "G": "The card issuer is outside the US and doesn't take part in address checks.",
+            "I": "The card issuer didn't check the address.",
+            "R": "The card issuer's system was unavailable, so the address wasn't checked.",
+            "S": "The card issuer doesn't support address checks.",
+            "U": "The card issuer reported the address information as unavailable.",
+            "passed": "The billing address matches the card issuer's records.",
+            "failed": "The payment provider reported that the check failed, without saying which part of the address.",
+            "unavailable": "The card issuer couldn't check the billing address.",
+            "not_checked": "The provider didn't report one, usually because no billing address was sent with the card."
+          },
+          "address_parts": {
+            "street": {
+              "match": "Street address matched",
+              "no_match": "Street address didn't match",
+              "unverified": "Street address not checked"
+            },
+            "postal_code": {
+              "match": "Postal code matched",
+              "no_match": "Postal code didn't match",
+              "unverified": "Postal code not checked"
+            }
+          },
+          "next_step": {
+            "address_failed": "Confirm the order with the customer before you ship, especially if it ships somewhere other than the billing address.",
+            "security_code_failed": "Whoever paid may not have the card in hand. Confirm the order with the customer before you ship.",
+            "unavailable": "This check was not fully run, so it says little either way. If anything else about the order looks unusual, confirm it with the customer before you ship."
+          },
           "date": "Date",
           "captures": "Captures",
           "captures_empty": "Nothing has been captured yet.",
