@@ -45,8 +45,9 @@ module Spree
         invoice = ApplicationRecord.uncached do
           ApplicationRecord.transaction do
             # Two requests for one order wait here, so the second sees what
-            # the first issued.
-            order.class.lock.find(order.id)
+            # the first issued. Reloaded, so the total read below is the one
+            # a change confirmed while this one waited left behind.
+            order.reload(lock: true)
             step :ensure_not_issued
             step :resolve_original
             step :ensure_issuer_complete

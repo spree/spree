@@ -65,8 +65,7 @@ RSpec.describe Spree::InvoiceIssuingSubscriber do
 
       # A manual payment method's refund is complete when its creation is
       # heard; only its payment's announcement issues.
-      subscriber.call(event(refund, 'refund.created'))
-      expect(order.invoices.where(kind: 'credit_note')).to be_empty
+      expect(described_class.subscription_patterns).not_to include('refund.created')
 
       2.times { subscriber.call(event(payment, 'payment.refunded', metadata: { 'refund_id' => refund.prefixed_id })) }
 
