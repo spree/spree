@@ -131,6 +131,23 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
       end
     end
 
+    context 'with catalogs' do
+      it 'lists every catalog the product is in, active or not' do
+        active = create(:catalog, store: store)
+        inactive = create(:catalog, :inactive, store: store)
+        [active, inactive].each { |catalog| catalog.add_products([product.id]) }
+        create(:catalog, store: store)
+
+        doc = described_class.new(product.reload, store).call.first
+
+        expect(doc[:catalog_ids]).to match_array([active.prefixed_id, inactive.prefixed_id])
+      end
+
+      it 'lists none for a product in no catalog' do
+        expect(presenter.call.first[:catalog_ids]).to eq([])
+      end
+    end
+
     context 'membership documents (manual sort)' do
       let(:collection) { create(:collection, store: store) }
 

@@ -184,6 +184,47 @@ RSpec.describe Spree::Api::V3::Store::Products::FiltersController, type: :contro
       end
     end
 
+    # Two channels or two markets can list different products whose count and
+    # timestamps happen to match, so neither may be served the other's facets.
+    context 'with a shared cache', :caching do
+      before { allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new) }
+
+      def color_labels
+        json_response['filters'].find { |f| f['name'] == 'color' }.to_h.fetch('options', []).pluck('label')
+      end
+
+      it 'does not serve one channel the facets cached for another' do
+        other_channel = create(:channel, store: store, code: 'wholesale')
+        other_channel.publish_records(Spree::Category, Spree::Category.ids, publish_events: false)
+        other_channel.add_products([product2.id, product3.id])
+        store.default_channel.remove_products([product3.id])
+        Spree::Product.update_all(updated_at: 1.hour.ago)
+
+        get :index
+        expect(color_labels).to eq(['Red'])
+
+        request.headers['X-Spree-Channel'] = other_channel.code
+        get :index
+        expect(color_labels).to eq(['Blue'])
+      end
+
+      it 'does not serve one market the facets cached for another' do
+        market_a = create(:market, store: store, currency: 'USD')
+        market_b = create(:market, store: store, currency: 'USD')
+        product1.update!(market_availability: 'only', market_ids: [market_a.prefixed_id])
+        product3.update!(market_availability: 'only', market_ids: [market_b.prefixed_id])
+        Spree::Product.update_all(updated_at: 1.hour.ago)
+
+        request.headers['X-Spree-Country'] = market_a.countries.first.iso
+        get :index
+        expect(color_labels).to eq(['Red'])
+
+        request.headers['X-Spree-Country'] = market_b.countries.first.iso
+        get :index
+        expect(color_labels).to eq(['Blue'])
+      end
+    end
+
     it 'returns all sort options' do
       get :index
 

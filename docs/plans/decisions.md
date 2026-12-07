@@ -10,6 +10,18 @@ Rejected: destroying the source, which erases what past payments were paid with.
 
 **Plans amended:** none; this extends the 2026-12-02 entry below.
 
+## 2026-12-06: Meilisearch counts keep to the buyer's catalogs
+
+**Context:** The Store API hands a search provider the products a buyer may see, narrowed to their curated catalogs, and the filters endpoint narrows it further to a category or collection page. The Meilisearch provider intersected the returned records with that scope, but took totals, facet counts, price bounds and pages from the index alone. The index recorded store, channel, market, status, locale, currency and dates, not catalog membership. So a buyer narrowed to a curated catalog could read how many products matched a filter, and their price range, including products their catalog hides (information exposure, found in review on spree/spree#15422).
+
+**Decision:** Every search document lists the catalogs its product is in (`catalog_ids`). The Store API tells the provider who is searching (`provider.customer`), and the provider resolves that buyer's catalogs through `Spree::Catalog.for_buyer` and `Spree::Catalog.narrowing`, the same calls the product listing makes. When those catalogs narrow the buyer, every query carries `catalog_ids IN [the buyer's catalogs]`, including each query of a disjunctive option facet. The filters endpoint's category or collection page becomes a `category_ids` or `collection_ids` condition, and an unresolved page filters to nothing. The provider no longer reads the scope to decide what to count: the scope stays the safety net for the records it returns.
+
+Rejected: sending the scope's product ids with every query (`product_id IN [...]`). It needed no change to the index, but it loaded every id of the buyer's assortment on each request and sent them all to Meilisearch, which does not hold for large assortments. Also rejected: computing the total and price range from the scope in SQL, which leaves facet counts describing the whole store.
+
+**Consequences:** Totals, facet counts, price ranges and pagination match the Database provider for a catalog-restricted buyer, at the cost of one short condition whatever the size of the assortment. Adding products to a catalog or removing them reindexes those products, so counts follow a membership change once the index jobs have run. Documents indexed before this change list no catalogs, so a buyer narrowed to curated catalogs finds nothing until `spree:search:reindex` has run: the upgrade guide says so. Narrowing a provider must honour has to be something its index can filter on; a custom provider reads the buyer's catalogs from `narrowing_catalogs`. An application that replaces `Spree::Dependencies.products_for_context_service` with its own visibility rule must teach its search provider the same rule.
+
+**Plans amended:** `5.4-search-provider.md` (Provider owns search + filtering + facets; Constraints on Current Work).
+
 ## 2026-12-04: Which record types take custom fields, and when the old names go
 
 **Context:** Part 8 of the custom fields roadmap makes the registry (`Spree.custom_fields.enabled_resources`) match what works. Twelve registered types had no Admin API route to write a field, so the definition picker offered them under "Through the API only" although only Ruby could write them. Six models included `Spree::HasCustomFields` without being registered. The roadmap also said the `Spree::Metafields` shell goes in 6.1 and the old readers of core's own custom fields stay "for one release", while the repository rule and the shell's shipped warning say three minor releases.
