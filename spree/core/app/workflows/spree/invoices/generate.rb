@@ -26,7 +26,8 @@ module Spree
                   issued_by: nil)
         super
         @issuer = Spree::Invoice.issuer_for(order)
-        @kind = kind.presence || (refund ? 'credit_note' : issuer.try(:document_kind_for, order))
+        @kind_argument = kind
+        @kind = resolve_kind
         # Text that is not a number becomes zero, which the amount check refuses.
         @amount = amount.presence && (BigDecimal(amount.to_s, exception: false) || 0.to_d)
 
@@ -39,15 +40,27 @@ module Spree
         # download holds up no other order's number.
         @logo = Spree::Invoices::BuildDocument.logo_for(order.store)
 
-        invoice = ApplicationRecord.transaction do
-          # Two requests for one order wait here, so the second sees what the
-          # first issued.
-          order.class.lock.find(order.id)
-          step :ensure_not_issued
-          step :resolve_original
-          step :ensure_issuer_complete
-          step :resolve_amount
-          step :create_invoice
+        # Uncached: a job or request runs with the query cache on, which would
+        # answer the checks below with the reads made before the lock, and
+        # miss what another worker issued while this one waited.
+        invoice = ApplicationRecord.uncached do
+          ApplicationRecord.transaction do
+            # Two requests for one order wait here, so the second sees what
+            # the first issued. Reloaded, so the total read below is the one
+            # a change confirmed while this one waited left behind.
+            order.reload(lock: true)
+            # The reload reads the market afresh, and the invoice is saved
+            # with the issuer it names now, so number and render as that one,
+            # and issue the kind that one gives when the caller named none.
+            @issuer = Spree::Invoice.issuer_for(order)
+            @kind = resolve_kind
+            step :ensure_issuable
+            step :ensure_not_issued
+            step :resolve_original
+            step :ensure_issuer_complete
+            step :resolve_amount
+            step :create_invoice
+          end
         end
 
         success(invoice)
@@ -59,7 +72,13 @@ module Spree
 
       private
 
-      attr_reader :issuer
+      attr_reader :issuer, :kind_argument
+
+      # The kind asked for, or a credit note for a refund, or what the issuer
+      # gives this buyer.
+      def resolve_kind
+        kind_argument.presence || (refund ? 'credit_note' : issuer.try(:document_kind_for, order))
+      end
 
       # The buyer's request, open or answered: an invoice issued again after
       # its predecessor was credited still names the company the buyer gave.
@@ -163,7 +182,7 @@ module Spree
 
       def create_invoice
         result = Spree.invoice_create_workflow.call(
-          parent: order, attributes: attributes, uploaded_by: issued_by, source: 'generated'
+          parent: order, attributes: attributes, uploaded_by: issued_by, source: 'generated', issuer: issuer
         )
         failure(result.value, result.error) if result.failure?
 
