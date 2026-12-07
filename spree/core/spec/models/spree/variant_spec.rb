@@ -1732,6 +1732,48 @@ describe Spree::Variant, type: :model do
       expect(variant.errors[:country_of_origin]).to be_present
     end
 
+    it 'rejects an hs code with no digits instead of blanking it' do
+      variant.hs_code = 'ABCDEF'
+
+      expect(variant).not_to be_valid
+      expect(variant.errors[:hs_code]).to be_present
+    end
+
+    it 'rejects an hs code of accented letters instead of blanking it' do
+      variant.hs_code = 'ÉÀÜ'
+
+      expect(variant).not_to be_valid
+      expect(variant.errors[:hs_code]).to be_present
+    end
+
+    it 'rejects an hs code with letters among its digits' do
+      variant.hs_code = '6404A11'
+
+      expect(variant).not_to be_valid
+      expect(variant.errors[:hs_code]).to be_present
+    end
+
+    it 'rejects a two-letter country of origin that names no country' do
+      variant.country_of_origin = 'XX'
+
+      expect(variant).not_to be_valid
+      expect(variant.errors[:country_of_origin]).to be_present
+    end
+
+    it 'strips any separator from the hs code' do
+      variant.hs_code = "6404/11\u00a000"
+
+      expect(variant.hs_code).to eq('64041100')
+    end
+
+    it 'still saves a variant whose stored country of origin predates the country list' do
+      variant.save!
+      variant.update_column(:country_of_origin, 'UK')
+
+      variant.reload.sku = 'LEGACY-ORIGIN'
+      expect(variant).to be_valid
+    end
+
     describe '#customs_description_for_declaration' do
       it 'prefers the explicit customs description' do
         variant.customs_description = 'Leather footwear'
