@@ -168,7 +168,7 @@ Custom fields belong to the merchant. Before 6.1 Spree used two of its own, unde
 | `gateway.processing_errors` on a payment | `payment.metadata['gateway_processing_errors']`, a list of `{ "message": "…" }` |
 | `external.url` on a media file | The `external_url` column of the media file |
 
-Only Spree writes `gateway_processing_errors`: the Store API drops that key from the metadata a shopper sends with a payment.
+Only Spree writes `gateway_processing_errors`: the Store API drops that key from the metadata a shopper sends with a payment. It holds every refusal, oldest first: one a gateway gives at once, when a payment is authorized, charged, captured or voided, and one it reports later by webhook.
 
 Spree 6.0 stored a shopper's payment metadata as it was sent. A payment made before the upgrade that already holds this key is read as a gateway refusal. Nothing in 6.0 writes the key, so run this check on 6.0, before you deploy 6.1, and remove what it finds. Once 6.1 is running, the key also holds real refusals:
 

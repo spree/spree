@@ -74,6 +74,7 @@ RSpec.describe Spree::Payments::Capture do
       expect(described_class.call(payment: payment)).to be_failure
       expect(payment.reload).to be_failed
       expect(payment.capture_events.sole).to have_attributes(status: 'failed', amount: 45.75)
+      expect(payment.gateway_processing_error_messages).to eq(['card declined'])
 
       allow_any_instance_of(Spree::Gateway::Bogus).to receive(:capture).and_return(success_response)
       expect_any_instance_of(Spree::Gateway::Bogus).not_to receive(:authorize)

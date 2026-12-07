@@ -211,6 +211,7 @@ module Spree
         # next capture is asked of that authorization, not of a new one. An
         # unknown outcome says nothing either way.
         payment.capture_events.create!(amount: @amount, status: 'failed') unless error.is_a?(Spree::Core::AmbiguousGatewayError)
+        record_gateway_refusal(payment, error)
         failure(payment, error.message)
       end
 

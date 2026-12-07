@@ -51,5 +51,10 @@ test.describe('a payment the gateway refuses', () => {
 
     await expect(page.getByText(/Bogus Gateway: Forced failure/)).toBeVisible({ timeout: 15_000 })
     await expect(row.getByText(/^failed$/i)).toBeVisible()
+
+    // The reason is kept on the payment, so it is still there after a reload.
+    await page.reload()
+    await expect(row.getByText(/^failed$/i)).toBeVisible({ timeout: 15_000 })
+    await expect(row.getByText('Bogus Gateway: Forced failure')).toBeVisible()
   })
 })

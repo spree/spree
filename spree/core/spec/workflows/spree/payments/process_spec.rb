@@ -296,6 +296,35 @@ RSpec.describe Spree::Payments::Process do
     end
   end
 
+  describe "keeping the gateway's reason" do
+    it 'records why the gateway refused on the payment, each refusal in turn' do
+      allow(gateway).to receive(:authorize).and_return(
+        Spree::PaymentResponse.new(false, 'Insufficient funds'), Spree::PaymentResponse.new(false, 'Card expired')
+      )
+
+      2.times { described_class.call(payment: payment, action: :authorize) }
+
+      expect(payment.reload).to be_failed
+      expect(payment.gateway_processing_error_messages).to eq(['Insufficient funds', 'Card expired'])
+    end
+
+    it 'records the reason a gateway raises' do
+      allow(gateway).to receive(:authorize).and_raise(Spree::Core::GatewayError, 'Adyen refused the request: Invalid card (101)')
+
+      described_class.call(payment: payment, action: :authorize)
+
+      expect(payment.reload.gateway_processing_error_messages).to eq(['Adyen refused the request: Invalid card (101)'])
+    end
+
+    it 'records nothing when the outcome is unknown' do
+      allow(gateway).to receive(:authorize).and_raise(Spree::Core::AmbiguousGatewayError, 'Adyen did not answer')
+
+      described_class.call(payment: payment, action: :authorize)
+
+      expect(payment.reload.gateway_processing_error_messages).to be_empty
+    end
+  end
+
   describe 'retrying' do
     it 'processes a failed payment again — the failure may have been transient' do
       payment.update_column(:status, 'failed')
