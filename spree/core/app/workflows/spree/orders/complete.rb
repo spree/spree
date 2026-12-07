@@ -118,6 +118,7 @@ module Spree
       end
 
       def process_payments
+        refuse_uncovered_order
         order.process_payments! unless payment_covered?
 
         failure(order, order.errors.full_messages.to_sentence) if order.errors.any?
@@ -331,15 +332,32 @@ module Spree
         failure(order, result.error) if result.failure?
       end
 
+      def payment_covered?
+        paid_amount(%w[pending processing requested completed]) >= order.amount_due_at_checkout
+      end
+
+      # Refused before any payment is processed. A payment taken for an order
+      # then refused stays taken: the API commits it with the refusal, and a
+      # gateway never rolls a charge back. With nothing to process, nothing
+      # can be taken, and processing says no payment was found.
+      def refuse_uncovered_order
+        return unless order.payments.checkout.exists?
+
+        shortfall = order.amount_due_at_checkout - paid_amount(%w[checkout pending processing requested completed])
+        return unless shortfall.positive?
+
+        failure(order, I18n.t('spree.order_payments_short', amount: Spree::Money.new(shortfall, currency: order.currency).to_s))
+      end
+
       # Net of refunds on captured payments, as Payment#amount_owed_by_order
       # counts them: money given back is owed again, except what a return
       # refunded, since those goods came back too.
-      def payment_covered?
+      def paid_amount(statuses)
         order.payments.reset
-        live = order.payments.valid.where(status: %w[pending processing completed])
+        live = order.payments.valid.where(status: statuses)
         refunded = Spree::Refund.where(payment_id: order.payments.where(status: 'completed').select(:id)).sum(:amount) -
                    order.returned_items_refund_total
-        live.sum(:amount) - refunded >= order.amount_due_at_checkout
+        live.sum(:amount) - refunded
       end
     end
   end

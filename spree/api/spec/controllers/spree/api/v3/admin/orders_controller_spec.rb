@@ -1088,6 +1088,29 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
       end
     end
 
+    # V-3876: the response commits whatever ran before the refusal.
+    context 'when the payments fall short of the total' do
+      let!(:order) do
+        create(:order_ready_to_ship, store: store, with_payment: false).tap do |draft|
+          draft.update_columns(status: 'draft', completed_at: nil, payment_status: nil, payment_total: 0)
+        end
+      end
+      let!(:payment) do
+        create(:payment, order: order, payment_method: create(:check_payment_method, store: store),
+                         amount: order.total - 5, response_code: nil)
+      end
+
+      it 'refuses, naming the shortfall, and charges nothing' do
+        patch :complete, params: { id: order.prefixed_id }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['message']).to eq("The order's payments fall $5.00 short of what it owes at checkout.")
+        expect(payment.reload).to be_checkout
+        expect(order.reload.payment_total).to eq(0)
+        expect(order).to be_draft
+      end
+    end
+
     # An order holding several sellers' goods divides on completion, so the
     # operator is answered with the purchase rather than one part of it.
     context 'when the order divides between sellers' do
