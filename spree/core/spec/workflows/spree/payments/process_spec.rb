@@ -322,6 +322,33 @@ RSpec.describe Spree::Payments::Process do
       described_class.call(payment: payment, action: :authorize)
 
       expect(payment.reload.gateway_processing_error_messages).to be_empty
+      expect(payment).to be_processing
+    end
+
+    it 'records nothing for an answer that leaves the outcome unknown, though the payment fails' do
+      allow(gateway).to receive(:authorize).and_return(Spree::PaymentResponse.new(false, 'Adyen did not answer', {}, outcome_unknown: true))
+
+      described_class.call(payment: payment, action: :authorize)
+
+      expect(payment.reload).to be_failed
+      expect(payment.gateway_processing_error_messages).to be_empty
+    end
+
+    it 'fails the payment when the gateway raises its refusal' do
+      allow(gateway).to receive(:authorize).and_raise(Spree::Core::GatewayError, 'Refused')
+
+      described_class.call(payment: payment, action: :authorize)
+
+      expect(payment.reload).to be_failed
+    end
+
+    it 'does not record an unreachable gateway as a refusal' do
+      allow(gateway).to receive(:authorize).and_raise(Spree::PaymentConnectionError, 'timeout')
+
+      described_class.call(payment: payment, action: :authorize)
+
+      expect(payment.reload).to be_failed
+      expect(payment.gateway_processing_error_messages).to be_empty
     end
   end
 

@@ -11,6 +11,24 @@ RSpec.describe Spree::Api::V3::Admin::Orders::PaymentsController, type: :control
   before { request.headers.merge!(headers) }
 
   describe 'GET #index' do
+    # Each saved-card payment answers can_authorize and can_capture from its
+    # capture events and its checkout session.
+    it_behaves_like 'a list without N+1 queries' do
+      let(:customer) { create(:user) }
+      let(:unpaid_order) { create(:completed_order_with_totals, store: store, customer: customer) }
+
+      before do
+        gateway = create(:credit_card_payment_method)
+        2.times do
+          card = create(:credit_card, customer: customer, payment_method: gateway, gateway_customer_profile_id: "BGS-#{SecureRandom.hex(3)}")
+          failed = create(:payment, order: unpaid_order, payment_method: gateway, source: card, amount: 1, status: 'failed', response_code: nil)
+          create(:payment_capture_event, :failed, payment: failed)
+        end
+      end
+
+      subject { get :index, params: { order_id: unpaid_order.prefixed_id }, as: :json }
+    end
+
     it 'returns payments for the order' do
       get :index, params: { order_id: order_with_payment.prefixed_id }, as: :json
 

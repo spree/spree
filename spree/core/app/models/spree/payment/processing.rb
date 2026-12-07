@@ -165,7 +165,7 @@ module Spree
                end
         Rails.logger.error(I18n.t('spree.gateway_error'))
         Rails.logger.error("  #{error.to_yaml}")
-        raise Core::GatewayError, text
+        raise(error.is_a?(Spree::PaymentConnectionError) ? Core::GatewayConnectionError : Core::GatewayError, text)
       end
 
       def token_based?

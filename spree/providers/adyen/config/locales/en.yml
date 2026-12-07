@@ -4,9 +4,10 @@ en:
     adyen:
       errors:
         charge_amount_mismatch: Adyen authorised %{paid} for a payment of %{expected}, so it was not recorded. Check it in your Adyen Customer Area before charging again.
-        charge_capture_changed: This payment was already sent to Adyen with another capture setting, and Adyen has not confirmed it. Check it in your Adyen Customer Area before charging again.
         charge_refused: 'Adyen refused the payment: %{reason}'
-        charge_unanswered: Payment %{number} on this order was sent to Adyen, and Adyen has neither accepted nor refused it. Authorize that payment again to get Adyen's answer, or check it in your Adyen Customer Area, before charging another.
+        charge_sent_as_authorisation: Adyen was asked only to authorize this payment and has not answered. Authorize it to get Adyen's answer, or check it in your Adyen Customer Area.
+        charge_sent_as_capture: Adyen was asked to take this payment and has not answered. Capture it to get Adyen's answer, or check it in your Adyen Customer Area.
+        charge_unanswered: Payment %{number} on this order was sent to Adyen and has no answer yet. Authorize or capture it again to get Adyen's answer, or check it in your Adyen Customer Area, before charging another.
         charge_unconfirmed: Adyen received this payment but has not confirmed it (%{result}). Check it in your Adyen Customer Area before charging again.
         invalid_api_key: Adyen rejected this API key. Check it in your Customer Area under Developers, API credentials.
         merchant_account_unreachable: This API key cannot reach the merchant account %{merchant_account}. Check the account name, or use a credential that has access to it.

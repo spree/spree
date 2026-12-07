@@ -280,9 +280,9 @@ module Spree
     end
 
     # Whether a capture was ever asked of the gateway, which only an authorized
-    # payment reaches. Read off the loaded rows when a list preloaded them.
+    # payment reaches. Read off the rows, so a list preloads them in one query.
     def capture_attempted?
-      capture_events.loaded? ? capture_events.any? : capture_events.exists?
+      capture_events.to_a.any?
     end
 
     # What the provider is still answering for a `requested` payment: a capture
@@ -471,7 +471,10 @@ module Spree
       nil
     end
 
+    # Read off the rows when a list preloaded them.
     def captured_amount
+      return capture_events.select { |event| event.status.in?([nil, 'completed']) }.sum(&:amount) if capture_events.loaded?
+
       capture_events.completed_or_unset.sum(:amount)
     end
 

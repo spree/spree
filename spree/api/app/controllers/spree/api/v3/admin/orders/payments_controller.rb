@@ -119,6 +119,12 @@ module Spree
               Spree::Payment
             end
 
+            # Read by can_authorize, can_capture, captured_amount and the
+            # number, which counts the order's earlier payments.
+            def collection_includes
+              [:payment_method, :capture_events, :payment_session, :source, { order: :payments }]
+            end
+
             def serializer_class
               Spree.api.admin_payment_serializer
             end

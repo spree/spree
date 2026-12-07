@@ -874,8 +874,11 @@ RSpec.describe SpreeStripe::Gateway do
         expect(gateway).to have_received(:confirm_payment_intent).once
       end
 
-      # Staff added the payment to an order already placed and capture it.
+      # Staff added the payment to an order already placed and capture it, on
+      # a method that captures later: a method that captures at checkout
+      # charges it in one call instead.
       it 'charges the card off-session, then captures it' do
+        allow(gateway).to receive(:capture_at_checkout?).and_return(false)
         authorized_intent = Stripe::StripeObject.construct_from(id: new_intent_id, status: 'requires_capture',
                                                                 capture_method: 'manual')
         allow(gateway).to receive(:retrieve_payment_intent).with(new_intent_id)

@@ -205,9 +205,17 @@ Stripe and Adyen also set `unattended_payments_supported?` to `true`. The Admin 
 For such a method, staff can also act on a payment with no buyer present:
 
 - **Authorize** (`PATCH /api/v3/admin/orders/:order_id/payments/:id/authorize`) calls `authorize` on a payment that was never authorized: not charged yet, declined, or never answered. The payment reports `can_authorize`.
-- **Capture** works on a failed payment as well. One that was never authorized is authorized first. One whose capture the gateway refused is captured again on its existing authorization: a refused capture leaves a `failed` capture event, which is how Spree tells it apart.
+- **Capture** works on a failed payment as well. One that was never authorized is charged first: captured in full on a method that captures at checkout, it is purchased in one call, as checkout would; otherwise it is authorized, then captured. One whose capture the gateway refused is captured again on its existing authorization: a refused capture leaves a `failed` capture event, which is how Spree tells it apart.
 
-When your gateway refuses, by a failed `Spree::PaymentResponse` or a raised `Spree::Core::GatewayError`, Spree keeps the message on the payment in `metadata['gateway_processing_errors']`, where staff see it on the failed payment. A raised `Spree::Core::AmbiguousGatewayError` is not kept: the outcome is unknown, not a refusal.
+When your gateway refuses, by a failed `Spree::PaymentResponse` or a raised `Spree::Core::GatewayError`, Spree marks the payment failed and keeps the message in `metadata['gateway_processing_errors']`, where staff see it on the failed payment. Some failures are not refusals and are not kept:
+
+- a raised `Spree::Core::AmbiguousGatewayError`: the outcome is unknown, and the payment stays claimed;
+- an unreachable gateway (`Spree::PaymentConnectionError`);
+- a failed answer built with `outcome_unknown: true`, for a gateway that fails a payment it may have charged, so staff can charge it again under the same idempotency key:
+
+```ruby
+Spree::PaymentResponse.new(false, 'The provider did not answer', {}, outcome_unknown: true)
+```
 
 So `authorize` may be called again for a payment your gateway declined earlier, with the same `response_code` your gateway left on it. Charge the saved source again, or return the provider's first answer if the earlier request was never answered.
 

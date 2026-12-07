@@ -8,7 +8,8 @@ module SpreeAdyen
       extend ActiveSupport::Concern
 
       CHARGE_ACTION = 'authorise'.freeze
-      # On the payment: the attempt last sent to Adyen and its capture setting.
+      # On the payment: the attempt last sent to Adyen, its capture setting and
+      # the amount it asked for.
       CHARGE_SENT = 'adyen_charge_sent'.freeze
       REFUSED_CODES = %w[Refused Error Cancelled].freeze
       # Answers asking the shopper to act, which nobody is there to do.
@@ -48,20 +49,28 @@ module SpreeAdyen
         unanswered = unanswered_charge_on_order(payment) unless unanswered_charge?(payment)
         return failure(I18n.t('spree.adyen.errors.charge_unanswered', number: unanswered.number)) if unanswered
 
+        sent = payment.metadata[CHARGE_SENT].to_h
         attempt = { 'attempt' => charge_refusals(payment), 'capture' => capture }
-        return failure(I18n.t('spree.adyen.errors.charge_capture_changed')) if sent_with_other_capture?(payment, attempt)
+        if sent['attempt'] == attempt['attempt'] && sent['capture'] != capture
+          key = sent['capture'] ? 'spree.adyen.errors.charge_sent_as_capture' : 'spree.adyen.errors.charge_sent_as_authorisation'
+          return failure(I18n.t(key), outcome_unknown: true)
+        end
 
-        payment.update_columns(metadata: payment.metadata.merge(CHARGE_SENT => attempt))
-        body = SpreeAdyen::SavedCardPaymentPresenter.new(
-          payment_method: self, card: card, amount: adyen_amount(money), capture: capture
-        ).to_h
+        # A retry of an unanswered attempt asks for what that attempt asked
+        # for, so its repeated key gets Adyen's first answer to the same request.
+        amount = sent['attempt'] == attempt['attempt'] && sent['amount'] ? sent['amount'] : adyen_amount(money).stringify_keys
+        payment.update_columns(metadata: payment.metadata.merge(CHARGE_SENT => attempt.merge('amount' => amount)))
+        body = SpreeAdyen::SavedCardPaymentPresenter.new(payment_method: self, card: card, amount: amount, capture: capture).to_h
         answer = money_moving_call(payment, CHARGE_ACTION, 0) do |client, headers, reference|
           client.checkout.payments_api.payments(body.merge(reference: reference), headers: headers)
         end
 
-        settle_charge(payment, answer, money)
+        settle_charge(payment, answer, money, amount, capture: capture)
+      rescue Spree::Core::AmbiguousGatewayError => e
+        # Answered, not raised, so core records the payment as failed and it
+        # can be charged again with the same key, but not as Adyen's refusal.
+        failure(e.message, outcome_unknown: true)
       rescue Spree::Core::GatewayError => e
-        # Answered, not raised, so core records the payment as failed.
         failure(e.message)
       end
 
@@ -71,14 +80,6 @@ module SpreeAdyen
       def chargeable?(payment, card)
         card.gateway_payment_profile_id.present? && card.gateway_customer_profile_id.present? &&
           !card.deleted? && card.customer_id.present? && card.customer_id == payment.owner&.customer_id
-      end
-
-      # A retry of an attempt Adyen never answered repeats its key and gets
-      # Adyen's first answer, which says nothing of the capture it was sent
-      # with: core would record a held payment as captured, or the reverse.
-      def sent_with_other_capture?(payment, attempt)
-        sent = payment.metadata[CHARGE_SENT].to_h
-        sent['attempt'] == attempt['attempt'] && sent['capture'] != attempt['capture']
       end
 
       # Another failed payment of the order whose last attempt Adyen neither
@@ -102,11 +103,18 @@ module SpreeAdyen
       # Only a refusal is counted, so the next attempt gets a new idempotency
       # key. Any other answer that is not an authorisation keeps the key: a
       # retry then gets the same answer instead of a second charge.
-      def settle_charge(payment, answer, money)
+      #
+      # A retry of an attempt Adyen never answered repeats its key and gets
+      # Adyen's first answer, which says nothing of the capture it was sent
+      # with, so a retry asking for the other capture is refused before it is
+      # sent: core would record a held payment as captured, or the reverse.
+      def settle_charge(payment, answer, money, sent_amount, capture:)
         result = SpreeAdyen::Result.from_payment_details(answer)
 
         if result.result_code == SpreeAdyen::Result::AUTHORISED && result.psp_reference.present?
-          return failure(amount_mismatch(result, money)) unless authorised_amount?(result, money)
+          unless authorised_amount?(result, money, sent_amount, capture: capture)
+            return failure(amount_mismatch(result, money), outcome_unknown: true)
+          end
 
           payment.update_columns(
             metadata: payment.metadata.merge('adyen_psp_reference' => result.psp_reference, 'adyen_variant' => result.variant).compact
@@ -123,16 +131,21 @@ module SpreeAdyen
           reason = [result.refusal_reason.presence || result.result_code, code.presence && "(#{code})"].compact.join(' ')
           failure(I18n.t('spree.adyen.errors.charge_refused', reason: reason))
         else
-          failure(I18n.t('spree.adyen.errors.charge_unconfirmed', result: result.result_code.presence || 'no result'))
+          failure(I18n.t('spree.adyen.errors.charge_unconfirmed', result: result.result_code.presence || 'no result'), outcome_unknown: true)
         end
       end
 
-      # A retry after a lost answer returns Adyen's first answer, which a
-      # payment resized in between no longer matches.
-      def authorised_amount?(result, money)
+      # Adyen authorised what was asked for. A retry asks for its first
+      # attempt's amount, which a payment resized in between may exceed: a
+      # larger hold is captured only in part, but a larger charge took more
+      # than the payment records.
+      def authorised_amount?(result, money, sent_amount, capture:)
         return true if result.amount.nil?
 
-        result.amount == money.to_d && result.currency.to_s.casecmp?(money.currency.iso_code)
+        asked = SpreeAdyen::Amounts.from_adyen(sent_amount['value'], sent_amount['currency']).to_d
+        return false unless result.amount == asked && result.currency.to_s.casecmp?(sent_amount['currency'].to_s)
+
+        !capture || asked == money.to_d
       end
 
       def amount_mismatch(result, money)

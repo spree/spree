@@ -705,6 +705,10 @@ module Spree
     # outcome must not be, since retrying is how the same money moves twice.
     class AmbiguousGatewayError < GatewayError; end
 
+    # The gateway could not be reached. A definite failure, retried like any
+    # other, but not a refusal: the gateway never answered.
+    class GatewayConnectionError < GatewayError; end
+
     class DestroyWithOrdersError < StandardError; end
   end
 end

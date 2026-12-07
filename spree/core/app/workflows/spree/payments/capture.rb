@@ -184,14 +184,23 @@ module Spree
       # A payment staff added with a saved card to an order already placed has
       # never been to the gateway, so there is nothing to capture yet. Nor has
       # one whose charge was declined or never answered: some gateways keep
-      # their own reference on it, so it is told apart by having never been
-      # asked for a capture.
+      # their own reference on it, so it is told apart as staff's Authorize
+      # tells it, never asked for a capture and backed by no checkout session.
+      #
+      # Capturing it in full charges it as checkout would: a method that
+      # captures at checkout purchases it in one call, which is also how a
+      # gateway that keys its requests finds its first answer to an unanswered
+      # purchase. A partial capture authorizes it first.
       def authorize_first
         return unless payment.payment_method&.source_required?
-        return if payment.response_code.present? && !(payment.failed? && !payment.capture_attempted?)
+        return if payment.response_code.present? && !(payment.failed? && payment.can_authorize?)
 
-        result = Spree.payment_process_workflow.call(payment: payment, action: :authorize)
-        failure(payment, result.error.value.to_s) if result.failure?
+        action = @amount == payment.amount ? nil : :authorize
+        result = Spree.payment_process_workflow.call(payment: payment, action: action)
+        return failure(payment, result.error.value.to_s) if result.failure?
+
+        # A purchase settled it, or left it waiting on the provider's capture.
+        halt!(payment) if payment.reload.status.in?(Spree::Payment::SETTLED_OR_WAITING_STATUSES)
       end
 
       def capture_at_gateway
@@ -211,7 +220,8 @@ module Spree
         # next capture is asked of that authorization, not of a new one. An
         # unknown outcome says nothing either way.
         payment.capture_events.create!(amount: @amount, status: 'failed') unless error.is_a?(Spree::Core::AmbiguousGatewayError)
-        record_gateway_refusal(payment, error)
+        fail_refused_payment(payment, error)
+        record_gateway_refusal(payment, error, @response)
         failure(payment, error.message)
       end
 

@@ -98,7 +98,7 @@ module Spree
       def process_at_gateway
         verb = action || (payment.payment_method&.capture_at_checkout? ? :purchase : :authorize)
 
-        response = payment.protect_from_connection_error do
+        response = @response = payment.protect_from_connection_error do
           instrument_gateway_call(verb, payment.payment_method) do
             payment.payment_method.public_send(
               verb, payment.payment_method.gateway_amount(payment.amount, payment.currency), payment.source, payment.gateway_options
@@ -115,7 +115,9 @@ module Spree
         # later finds the capture.
         payment.capture_events.create!(amount: payment.amount, status: 'completed', transaction_id: response.reference) if verb == :purchase
       rescue Spree::Core::GatewayError => error
-        record_gateway_refusal(payment, error)
+        # An unknown outcome leaves the payment claimed.
+        fail_refused_payment(payment, error)
+        record_gateway_refusal(payment, error, @response)
         failure(payment, error.message)
       end
 

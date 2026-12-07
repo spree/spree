@@ -131,7 +131,7 @@ module SpreeAdyen
 
       psp_reference = psp_reference!(payment)
       body = { merchantAccount: preferred_merchant_account, amount: adyen_amount(money) }
-      result = money_moving_call(payment, 'capture', payment.capture_events.count) do |client, headers, reference|
+      result = money_moving_call(payment, 'capture', answered_captures(payment)) do |client, headers, reference|
         client.checkout.modifications_api.capture_authorised_payment(body.merge(reference: reference), psp_reference, headers: headers)
       end
 
@@ -303,6 +303,14 @@ module SpreeAdyen
       charge_saved_card(payment, money, source, capture: capture)
     end
 
+    # Captures Adyen answered carry its reference. A capture core marked failed
+    # for an error Adyen never saw, such as a rejected credential, carries none
+    # and is not counted, so the next attempt repeats the key of a capture
+    # whose outcome is still unknown; one Adyen refused is counted as a refusal.
+    def answered_captures(payment)
+      payment.capture_events.where.not(transaction_id: nil).count
+    end
+
     # Preferences are serialized, so the methods on the same account are matched in Ruby.
     def token_still_saved?(source)
       same_account = SpreeAdyen::Gateway.all.select do |gateway|
@@ -438,8 +446,8 @@ module SpreeAdyen
                                  test: preferred_test_mode)
     end
 
-    def failure(message)
-      Spree::PaymentResponse.new(false, message)
+    def failure(message, outcome_unknown: false)
+      Spree::PaymentResponse.new(false, message, {}, outcome_unknown: outcome_unknown)
     end
   end
 end

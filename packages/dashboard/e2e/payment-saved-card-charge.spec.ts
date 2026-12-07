@@ -99,10 +99,10 @@ test.describe('charging a saved card on a placed order', () => {
     await dialog.getByRole('button', { name: /^add$/i }).click()
     await expect(dialog).toBeHidden({ timeout: 15_000 })
 
-    // The card is charged: the fixture gateway answers a capture by asking
-    // for it, and confirms it later.
+    // The card is charged in one call, as checkout would charge it on a
+    // method that captures at checkout.
     const row = payments.getByTestId('payment-item').filter({ hasText: FIXTURE_BOGUS_GATEWAY })
-    await expect(row.getByText(/^capture requested$/i)).toBeVisible({ timeout: 15_000 })
+    await expect(row.getByText(/^completed$/i)).toBeVisible({ timeout: 15_000 })
   })
 })
 

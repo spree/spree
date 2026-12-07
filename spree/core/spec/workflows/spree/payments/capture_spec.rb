@@ -60,10 +60,18 @@ RSpec.describe Spree::Payments::Capture do
 
     it 'charges a declined payment again even when the gateway kept its own reference on it' do
       payment.update_columns(status: 'failed', response_code: 'intent_declined')
-      expect_any_instance_of(Spree::Gateway::Bogus).to receive(:authorize).and_call_original
 
       expect(described_class.call(payment: payment.reload)).to be_success
       expect(payment.reload).to be_completed
+      expect(payment.response_code).to start_with('BGS-')
+    end
+
+    it 'does not charge again a declined payment a method cannot charge with no buyer present' do
+      payment.update_columns(status: 'failed', response_code: 'intent_declined')
+      allow_any_instance_of(Spree::Gateway::Bogus).to receive(:unattended_payments_supported?).and_return(false)
+      expect_any_instance_of(Spree::Gateway::Bogus).not_to receive(:authorize)
+
+      described_class.call(payment: payment.reload)
     end
   end
 
@@ -89,6 +97,52 @@ RSpec.describe Spree::Payments::Capture do
 
       expect(described_class.call(payment: payment)).to be_failure
       expect(payment.capture_events).to be_empty
+      expect(payment.reload).to be_processing
+      expect(payment.gateway_processing_error_messages).to be_empty
+    end
+
+    it 'fails the payment when the gateway raises its refusal instead of answering it' do
+      allow(gateway).to receive(:capture).and_raise(Spree::Core::GatewayError, 'Original pspReference required')
+
+      expect(described_class.call(payment: payment)).to be_failure
+      expect(payment.reload).to be_failed
+      expect(payment.can_capture?).to be(true)
+      expect(payment.gateway_processing_error_messages).to eq(['Original pspReference required'])
+    end
+
+    it 'does not record an unreachable gateway as a refusal' do
+      allow(gateway).to receive(:capture).and_raise(Spree::PaymentConnectionError, 'timeout')
+
+      expect(described_class.call(payment: payment)).to be_failure
+      expect(payment.reload).to be_failed
+      expect(payment.gateway_processing_error_messages).to be_empty
+    end
+  end
+
+  describe 'capturing in full a payment never authorized, on a method that captures at checkout' do
+    let(:gateway) { store.payment_methods.create!(type: 'Spree::Gateway::Bogus', active: true) }
+    let(:card) { create(:credit_card, payment_method: gateway, gateway_customer_profile_id: 'BGS-saved') }
+    let(:payment) do
+      create(:payment, order: order, payment_method: gateway, source: card, status: 'failed', amount: 45.75, response_code: nil)
+    end
+
+    before { allow_any_instance_of(Spree::Gateway::Bogus).to receive(:capture_at_checkout?).and_return(true) }
+
+    it 'charges it in one call, as checkout would' do
+      expect_any_instance_of(Spree::Gateway::Bogus).to receive(:purchase).and_call_original
+      expect_any_instance_of(Spree::Gateway::Bogus).not_to receive(:capture)
+
+      expect(described_class.call(payment: payment.reload)).to be_success
+      expect(payment.reload).to be_completed
+      expect(payment.capture_events.completed.sum(:amount)).to eq(45.75)
+    end
+
+    it 'authorizes it first for a partial capture' do
+      expect_any_instance_of(Spree::Gateway::Bogus).not_to receive(:purchase)
+
+      expect(described_class.call(payment: payment.reload, amount: BigDecimal('20'))).to be_success
+      expect(payment.reload).to be_completed
+      expect(payment.capture_events.completed.sum(:amount)).to eq(20)
     end
   end
 

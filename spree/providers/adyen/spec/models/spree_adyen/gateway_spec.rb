@@ -112,13 +112,27 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
     end
 
     it 'gets a new key once Adyen has answered an earlier attempt' do
-      create(:payment_capture_event, :failed, payment: payment)
+      create(:payment_capture_event, :failed, payment: payment, transaction_id: 'CAPTURE00000001')
       stub = stub_request(:post, captures_url).with(headers: { 'Idempotency-Key' => key('capture', 1) }).
              to_return(adyen_json({ 'pspReference' => 'CAPTURE00000002' }, status: 201))
 
       gateway.capture(money, payment.response_code, {})
 
       expect(stub).to have_been_requested.once
+    end
+
+    it 'repeats the key after a capture turned away for its credential, which Adyen never acted on' do
+      stub_request(:post, captures_url).with(headers: { 'Idempotency-Key' => key('capture', 0) }).
+        to_return(adyen_json({ 'status' => 401, 'errorCode' => '000', 'message' => 'Unauthorized' }, status: 401)).then.
+        to_return(adyen_json({ 'pspReference' => 'CAPTURE00000004' }, status: 201))
+      # Settled with the card it was paid with, as a real session payment is.
+      payment.update_columns(status: 'pending', source_type: 'Spree::CreditCard', source_id: create(:credit_card, payment_method: gateway).id)
+
+      expect(Spree.payment_capture_workflow.call(payment: payment.reload)).to be_failure
+      expect(payment.reload).to be_failed
+
+      expect(Spree.payment_capture_workflow.call(payment: payment.reload)).to be_success
+      expect(payment.reload).to be_requested
     end
 
     it 'repeats the key when a call times out' do
@@ -427,7 +441,8 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
       expect(staff_payment.capture_events.sole).to have_attributes(status: 'completed', transaction_id: 'PSPCHARGE0000001')
     end
 
-    it 'is charged, then asked to be captured, when captured on an order already placed' do
+    it 'is authorized, then asked to be captured, when captured on an order already placed on a method that captures later' do
+      allow_any_instance_of(described_class).to receive(:capture_at_checkout?).and_return(false)
       stub_request(:post, payments_url).to_return(authorised)
       capture = stub_request(:post, "#{payments_url}/PSPCHARGE0000001/captures").
                 to_return(adyen_json({ 'pspReference' => 'CAPTURE00000009', 'status' => 'received' }, status: 201))
@@ -523,11 +538,53 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
 
       result = Spree.payment_process_workflow.call(payment: staff_payment.reload, action: :authorize)
 
-      expect(result.error.value.to_s).to start_with('This payment was already sent to Adyen with another capture setting')
+      expect(result.error.value.to_s).to start_with('Adyen was asked to take this payment and has not answered. Capture it')
       expect(stub).to have_been_requested.times(3)
+      # Neither the lost answer nor the guard is a refusal by Adyen.
+      expect(staff_payment.reload.gateway_processing_error_messages).to be_empty
 
       expect(Spree.payment_process_workflow.call(payment: staff_payment.reload, action: :purchase)).to be_success
       expect(staff_payment.reload).to be_completed
+    end
+
+    it 'gets the answer to an unanswered purchase when staff capture it from the admin' do
+      allow_any_instance_of(described_class).to receive(:wait_before_retry)
+      allow_any_instance_of(described_class).to receive(:capture_at_checkout?).and_return(true)
+      stub = stub_request(:post, payments_url).with(headers: { 'Idempotency-Key' => charge_key }).
+             to_timeout.times(3).then.to_return(authorised)
+      Spree.payment_process_workflow.call(payment: staff_payment.reload)
+
+      result = Spree.payment_capture_workflow.call(payment: staff_payment.reload)
+
+      expect(result).to be_success
+      expect(stub).to have_been_requested.times(4)
+      expect(staff_payment.reload).to be_completed
+      expect(a_request(:post, %r{/captures})).not_to have_been_made
+    end
+
+    it 'asks a retry for the amount its unanswered attempt asked for, so the key gets the same request' do
+      allow_any_instance_of(described_class).to receive(:wait_before_retry)
+      first = amount['value']
+      stub = stub_request(:post, payments_url).with(headers: { 'Idempotency-Key' => charge_key }).
+             to_timeout.times(3).then.to_return(authorised)
+      Spree.payment_process_workflow.call(payment: staff_payment.reload, action: :authorize)
+      staff_payment.update_columns(amount: staff_payment.amount - 1)
+
+      result = Spree.payment_process_workflow.call(payment: staff_payment.reload, action: :authorize)
+
+      expect(result).to be_success
+      expect(a_request(:post, payments_url).with { |request| JSON.parse(request.body).dig('amount', 'value') == first }).to have_been_made.times(4)
+      expect(stub).to have_been_requested.times(4)
+    end
+
+    it 'does not keep a lost answer as a refusal by Adyen' do
+      allow_any_instance_of(described_class).to receive(:wait_before_retry)
+      stub_request(:post, payments_url).to_timeout
+
+      Spree.payment_process_workflow.call(payment: staff_payment.reload, action: :authorize)
+
+      expect(staff_payment.reload).to be_failed
+      expect(staff_payment.gateway_processing_error_messages).to be_empty
     end
 
     it 'asks Adyen to capture money it only holds when that payment is purchased, and charges nothing again' do
