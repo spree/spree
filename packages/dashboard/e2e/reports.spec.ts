@@ -145,7 +145,11 @@ test.describe('reports', () => {
     await expect(page.getByText(/pick at least one metric/i)).toHaveCount(0)
   })
 
-  test('pins the table header below the page header while scrolling', async ({ page }) => {
+  test('pins the table header below the page header, aligned with its columns', async ({
+    page,
+  }) => {
+    // Narrow enough that the report's columns do not fit its card.
+    await page.setViewportSize({ width: 1024, height: 800 })
     const creds = await login(page)
     await page.goto(REPORTS_PATH(creds.store_id))
     await page.getByRole('link', { name: /^net sales over time\b/i }).click()
@@ -155,19 +159,34 @@ test.describe('reports', () => {
     await expect(rows.nth(20)).toBeVisible({ timeout: 15_000 })
     await rows.last().scrollIntoViewIfNeeded()
 
-    // The column row pins flush under the page's own sticky header instead
-    // of sliding underneath it.
     const pageHeader = page
       .locator('header')
       .filter({ has: page.getByRole('heading', { level: 1, name: /^net sales over time$/i }) })
-    const headerRow = table.locator('thead tr')
+    const pinnedHeader = page.locator('[data-pinned-header] thead tr')
+    // The column row pins flush under the page's own sticky header instead
+    // of sliding underneath it.
     await expect(async () => {
       const header = await pageHeader.boundingBox()
-      const row = await headerRow.boundingBox()
+      const row = await pinnedHeader.boundingBox()
       expect(header && row).toBeTruthy()
       expect(Math.abs(row!.y - (header!.y + header!.height))).toBeLessThanOrEqual(1)
     }).toPass()
     // Pinned, the row drops the card's rounded corners.
-    await expect(headerRow.locator('th').first()).toHaveCSS('border-top-left-radius', '0px')
+    await expect(pinnedHeader.locator('th').first()).toHaveCSS('border-top-left-radius', '0px')
+
+    // Every column label sits over its own column, and the dates stay on one
+    // line: the table scrolls sideways rather than squeezing them.
+    const headerCells = pinnedHeader.locator('th')
+    const dataCells = rows.last().locator('td')
+    await expect(headerCells).toHaveCount(await dataCells.count())
+    for (let i = 0; i < (await dataCells.count()); i++) {
+      const head = await headerCells.nth(i).boundingBox()
+      const cell = await dataCells.nth(i).boundingBox()
+      expect(Math.abs(head!.x - cell!.x)).toBeLessThanOrEqual(1)
+      expect(Math.abs(head!.width - cell!.width)).toBeLessThanOrEqual(1)
+    }
+    const dateCell = await rows.first().locator('td').first().boundingBox()
+    const totalCell = await rows.last().locator('td').first().boundingBox()
+    expect(Math.abs(dateCell!.height - totalCell!.height)).toBeLessThanOrEqual(1)
   })
 })
