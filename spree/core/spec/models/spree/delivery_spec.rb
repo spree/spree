@@ -35,7 +35,7 @@ RSpec.describe Spree::Delivery, type: :model do
       delivery = create(:delivery, owner: fulfillment, tracking_number: '1Z879E930346834440', carrier: 'inpost')
 
       expect(delivery.carrier).to eq('inpost')
-      expect(delivery.carrier_name).to eq('InPost')
+      expect(delivery.carrier_name).to eq('InPost (Poland)')
     end
 
     it 'pins nothing for an unrecognisable number' do

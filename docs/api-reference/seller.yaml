@@ -16735,7 +16735,9 @@ paths:
                 - id: gls
                   name: GLS
                 - id: inpost
-                  name: InPost
+                  name: InPost (Poland)
+                - id: inpost_uk
+                  name: InPost (United Kingdom)
                 - id: poczta_polska
                   name: Poczta Polska
                 - id: postnl
