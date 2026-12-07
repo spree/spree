@@ -36,12 +36,13 @@ module Spree
     def find_or_create_payment!(metadata = {})
       payment = super
       result = SpreeAdyen::Result.from_h(metadata)
+      record_card_checks(payment, result)
       return payment unless payment&.metadata&.key?(AWAITING_AUTHORISATION) && result.authorised?
 
       updated = payment.metadata.except(AWAITING_AUTHORISATION)
       updated['adyen_variant'] = result.variant if updated['adyen_variant'].blank? && result.variant.present?
       updated[CAPTURE_DUE] = true if owner.is_a?(Spree::Order) && owner.completed?
-      payment.update!(metadata: updated, **result.risk_codes.compact)
+      payment.update!(metadata: updated)
       payment
     end
 
@@ -74,6 +75,16 @@ module Spree
     end
 
     private
+
+    # The shopper's return can create the payment from a session result that
+    # carries no checks, before the authorisation webhook that does.
+    def record_card_checks(payment, result)
+      return if payment.nil? || payment.avs_response.present? || payment.cvv_response_code.present?
+      return unless payment.metadata['adyen_psp_reference'] == result.psp_reference
+
+      codes = result.risk_codes.compact
+      payment.update!(codes) if codes.present?
+    end
 
     def settlement_source(result)
       return if result.psp_reference.blank?

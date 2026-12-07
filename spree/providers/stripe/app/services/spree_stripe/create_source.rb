@@ -63,7 +63,9 @@ module SpreeStripe
     # from when the card was first used.
     def with_latest_checks(credit_card)
       checks = stripe_payment_method_details.card&.checks
-      credit_card.update!(metadata: credit_card.metadata.merge('checks' => checks.to_hash.deep_stringify_keys)) if checks
+      # A column write: a card saved before deduplication would fail its
+      # fingerprint validation, and with it the settlement.
+      credit_card.update_columns(metadata: credit_card.metadata.merge('checks' => checks.to_hash.deep_stringify_keys)) if checks
       credit_card
     end
 

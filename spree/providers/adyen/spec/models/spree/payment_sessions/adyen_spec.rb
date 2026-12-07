@@ -26,6 +26,23 @@ RSpec.describe Spree::PaymentSessions::Adyen do
     expect(payment.reload).to have_attributes(avs_response: 'P', cvv_response_code: 'M', cvv_response_message: 'Matches')
   end
 
+  it 'records the card checks of an authorisation that arrives after the payment was created without them' do
+    payment = session.settle_payment!(captured: false, metadata: result.to_h)
+    result.assign_attributes(avs_result: '2 Neither postal code nor address match', cvc_result: '1 Matches')
+
+    expect(session.settle_payment!(captured: false, metadata: result.to_h)).to eq(payment)
+    expect(payment.reload).to have_attributes(avs_response: 'N', cvv_response_code: 'M')
+  end
+
+  it 'never takes card checks from another PSP reference' do
+    payment = session.settle_payment!(captured: false, metadata: result.to_h)
+    result.assign_attributes(psp_reference: 'PSPOTHER00000001', avs_result: '2 Neither postal code nor address match')
+
+    session.settle_payment!(captured: false, metadata: result.to_h)
+
+    expect(payment.reload.avs_response).to be_nil
+  end
+
   it 'records no card checks when Adyen reported none' do
     payment = session.settle_payment!(captured: false, metadata: result.to_h)
 

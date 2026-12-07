@@ -106,6 +106,27 @@ RSpec.describe Spree::PaymentSessions::PaypalCheckout do
       expect(payment).to have_attributes(avs_response: 'Z', cvv_response_code: 'N')
     end
 
+    it 'reads the brand of a card inside an Apple Pay wallet' do
+      capture = paypal_capture.merge('processor_response' => { 'avs_code' => 'D' })
+      payment_session.paypal_order = paypal_order_data(
+        captures: [capture], extra: { 'payment_source' => { 'apple_pay' => { 'card' => { 'brand' => 'AMEX' } } } }
+      )
+      payment = Spree::Payment.new
+      payment_session.apply_settlement_metadata(payment, {})
+
+      expect(payment.avs_response).to eq('F')
+    end
+
+    it 'reads the card checks from the live authorization of a reauthorized order' do
+      expired = paypal_authorization(id: 'AUTHORIZ00000OLD', status: 'EXPIRED').merge('processor_response' => { 'avs_code' => 'N' })
+      live = paypal_authorization(status: 'CREATED').merge('processor_response' => { 'avs_code' => 'Y' })
+      payment_session.paypal_order = paypal_order_data(authorizations: [expired, live])
+      payment = Spree::Payment.new
+      payment_session.apply_settlement_metadata(payment, {})
+
+      expect(payment.avs_response).to eq('Y')
+    end
+
     it 'records no card checks for a PayPal wallet payment' do
       payment = Spree::Payment.new
       payment_session.apply_settlement_metadata(payment, {})
