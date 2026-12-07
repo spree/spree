@@ -33,6 +33,20 @@ module Spree
       expect(line_item.price_source).to eq('manual')
     end
 
+    it 'places a draft in a three-decimal currency priced to the thousandth' do
+      create(:market, store: store, currency: 'KWD', countries: [create(:country, iso: 'KW', iso3: 'KWT', name: 'Kuwait')])
+      draft = create(:order_ready_to_ship, store: store, line_items_count: 1)
+      draft.update_columns(status: 'draft', completed_at: nil, currency: 'KWD')
+      draft.line_items.first.update_columns(currency: 'KWD', price: BigDecimal('2.125'))
+      Spree::Carts::RecalculateTotals.call(cart: draft.reload)
+
+      result = described_class.call(order: draft, payment_pending: true)
+
+      expect(result).to be_success
+      expect(draft.reload.status).to eq('placed')
+      expect(draft.item_total).to eq(BigDecimal('2.125'))
+    end
+
     it 'processes every payment recorded on a draft, not only the last one' do
       draft = create(:order_with_line_items, store: store)
       draft.update_columns(status: 'draft', completed_at: nil)
