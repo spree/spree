@@ -43,6 +43,21 @@ RSpec.describe Spree::Api::V3::Store::Products::FiltersController, type: :contro
       expect(json_response['total_count']).to eq(1)
     end
 
+    # The index can catch up after the products changed, so a count cached
+    # before it did must not be served once it has.
+    it 'recounts once the index has moved on' do
+      allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
+      allow(mock_index).to receive(:delete_documents)
+
+      get :index
+      get :index
+      expect(mock_index).to have_received(:search).once
+
+      SpreeMeilisearch::SearchProvider.new(store).remove_by_id(product.prefixed_id)
+      get :index
+      expect(mock_index).to have_received(:search).twice
+    end
+
     it 'leaves the catalogs out for a buyer no catalog narrows' do
       get :index
 

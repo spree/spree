@@ -22,6 +22,11 @@ module SpreeMeilisearch
     SETTINGS_TASK_TIMEOUT_MS = 5_000
     # The client's default of 50ms is 20 requests a second per waiting job.
     SETTINGS_TASK_POLL_INTERVAL_MS = 250
+    # A document write is waited for before the index version moves on, so a
+    # response cached under the new version already reflects the write. One
+    # search job runs per store at a time, so the shorter poll stays cheap.
+    DOCUMENT_TASK_TIMEOUT_MS = 10_000
+    DOCUMENT_TASK_POLL_INTERVAL_MS = 50
 
     def self.indexing_required?
       true
@@ -88,8 +93,8 @@ module SpreeMeilisearch
       documents = presenter_class.new(product, store).call
       # Delete first: membership docs use grouping-specific ids, so a product
       # that left a grouping would otherwise leave an orphaned stale doc.
-      remove_by_id(product.prefixed_id)
-      client.index(index_name).add_documents(documents, 'id')
+      delete_product_documents(product.prefixed_id)
+      applied(client.index(index_name).add_documents(documents, 'id'))
     end
 
     def remove(product)
@@ -104,10 +109,15 @@ module SpreeMeilisearch
 
     # Remove all documents for a product by its prefixed_id (e.g. 'prod_abc')
     def remove_by_id(prefixed_id)
-      filter = "product_id = '#{sanitize_prefixed_id(prefixed_id)}'"
-      client.index(index_name).delete_documents(filter: filter)
-    rescue ::Meilisearch::ApiError => e
-      raise unless e.http_code == 404
+      applied(delete_product_documents(prefixed_id))
+    end
+
+    # Changes whenever documents land in the index. A response computed from
+    # the index and cached under it is not served once the index has moved on.
+    #
+    # @return [String, nil]
+    def index_version
+      Rails.cache.read(index_version_cache_key)
     end
 
     def reindex(scope = nil)
@@ -121,18 +131,22 @@ module SpreeMeilisearch
       client.index(index_name).delete_all_documents if full_reindex
 
       indexed = 0
+      last_task = nil
       scope.reorder(id: :asc)
            .preload_associations_lazily
            .find_in_batches(batch_size: 500) do |batch|
         documents = batch.flat_map { |product| presenter_class.new(product, store).call }
         next if documents.empty?
 
-        index_batch(documents)
+        last_task = index_batch(documents)
         indexed += documents.size
 
         Rails.logger.info { "[Meilisearch] Enqueued #{documents.size} documents (#{indexed} total) for #{index_name}" }
       end
 
+      # Meilisearch applies an index's tasks in order, so the last one landing
+      # means every batch has.
+      applied(last_task)
       Rails.logger.info { "[Meilisearch] Reindex complete: #{indexed} documents enqueued for #{index_name}" }
       indexed
     end
@@ -341,6 +355,28 @@ module SpreeMeilisearch
 
     def index_name
       "#{store.code}_products"
+    end
+
+    def delete_product_documents(prefixed_id)
+      filter = "product_id = '#{sanitize_prefixed_id(prefixed_id)}'"
+      client.index(index_name).delete_documents(filter: filter)
+    rescue ::Meilisearch::ApiError => e
+      raise unless e.http_code == 404
+    end
+
+    # Waits for a document write to land, then moves the index version on.
+    # Moved on even when the wait runs out: a fresh response is only a cache
+    # miss, while a stale one would be served for as long as it is cached.
+    def applied(task)
+      task&.await(DOCUMENT_TASK_TIMEOUT_MS, DOCUMENT_TASK_POLL_INTERVAL_MS)
+    rescue ::Meilisearch::TimeoutError, ::Meilisearch::ApiError => e
+      Rails.logger.warn { "[Meilisearch] Gave up waiting for a document write on #{index_name}: #{e.message}" }
+    ensure
+      Rails.cache.write(index_version_cache_key, SecureRandom.hex(8))
+    end
+
+    def index_version_cache_key
+      "spree_meilisearch/index_version/#{index_name}"
     end
 
     def index_settings_cache_key
