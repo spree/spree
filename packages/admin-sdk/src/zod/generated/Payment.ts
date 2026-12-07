@@ -35,7 +35,7 @@ export const PaymentSchema = z.object({
   cvv_risky: z.boolean(),
   can_void: z.boolean(),
   can_capture: z.boolean(),
-  can_retry: z.boolean(),
+  can_authorize: z.boolean(),
   captured_amount: z.string(),
   refundable_amount: z.string(),
   order_id: z.string().nullable(),
@@ -67,7 +67,7 @@ export const PaymentSchema = z.object({
   cvv_risky: z.ZodType<Payment['cvv_risky']>;
   can_void: z.ZodType<Payment['can_void']>;
   can_capture: z.ZodType<Payment['can_capture']>;
-  can_retry: z.ZodType<Payment['can_retry']>;
+  can_authorize: z.ZodType<Payment['can_authorize']>;
   captured_amount: z.ZodType<Payment['captured_amount']>;
   refundable_amount: z.ZodType<Payment['refundable_amount']>;
   order_id: z.ZodType<Payment['order_id']>;

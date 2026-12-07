@@ -3374,6 +3374,7 @@
         "completed_prefix": "Completed",
         "confirm": {
           "approve_message": "Approve this order?",
+          "authorize_message": "Authorize this payment on the saved card? The amount is held on the card until it is captured.",
           "cancel_message": "Are you sure you want to cancel this order?",
           "cancel_shipment_confirm": "Cancel fulfillment",
           "cancel_shipment_dismiss": "Keep fulfillment",
@@ -3385,7 +3386,6 @@
           "remove_gift_card_message": "Remove this gift card from the order?",
           "remove_item_message": "Remove this item from the order?",
           "remove_store_credit_message": "Remove store credit from the order?",
-          "retry_message": "Charge this payment again with the same card?",
           "ship_message": "Ship this fulfillment?",
           "void_message": "Void this payment?"
         },
@@ -4072,11 +4072,11 @@
         "detail": {
           "actions": {
             "approve": "Approve",
+            "authorize": "Authorize",
             "cancel": "Cancel order",
             "capture": "Capture",
             "mark_paid": "Mark as paid",
             "refund": "Refund",
-            "retry": "Retry",
             "void": "Void"
           },
           "claims": {

@@ -41325,7 +41325,7 @@ paths:
                   cvv_risky: false
                   can_void: true
                   can_capture: false
-                  can_retry: false
+                  can_authorize: false
                   captured_amount: '0.00'
                   refundable_amount: '110.00'
                   order_id: or_UkLWZg9DAJ
@@ -41428,7 +41428,7 @@ paths:
                 cvv_risky: false
                 can_void: true
                 can_capture: true
-                can_retry: false
+                can_authorize: false
                 captured_amount: '0.00'
                 refundable_amount: '0.00'
                 order_id: or_gbHJdmfrXB
@@ -41548,7 +41548,7 @@ paths:
                 cvv_risky: false
                 can_void: true
                 can_capture: false
-                can_retry: false
+                can_authorize: false
                 captured_amount: '0.00'
                 refundable_amount: '110.00'
                 order_id: or_UkLWZg9DAJ
@@ -41648,7 +41648,7 @@ paths:
                 cvv_risky: false
                 can_void: true
                 can_capture: false
-                can_retry: false
+                can_authorize: false
                 captured_amount: '110.00'
                 refundable_amount: '110.00'
                 order_id: or_UkLWZg9DAJ
@@ -41669,17 +41669,17 @@ paths:
           application/json:
             schema:
               "$ref": "#/components/schemas/PaymentCaptureParams"
-  "/api/v3/admin/orders/{order_id}/payments/{id}/retry":
+  "/api/v3/admin/orders/{order_id}/payments/{id}/authorize":
     patch:
-      summary: Retry a failed payment
-      operationId: orders_payments_retry
+      summary: Authorize a payment
+      operationId: orders_payments_authorize
       tags:
       - Payments
       security:
       - api_key: []
         bearer_auth: []
       description: |-
-        Sends a failed payment charged on a saved card to its payment method again, with no buyer present. Use it after a decline, or when the provider never answered: a provider that keys its requests, such as Adyen, returns its first answer instead of charging twice. The payment is authorized, or charged when the payment method captures at checkout. Only a payment whose `can_retry` is true can be retried.
+        Authorizes a payment on its saved card, with no buyer present, so the amount is held on the card until the payment is captured. Use it for a payment staff added and have not charged yet, or after a decline, or when the provider never answered: a provider that keys its requests, such as Adyen, returns its first answer instead of charging twice. Only a payment whose `can_authorize` is true, one never authorized, can be authorized. To take the money, capture the payment; a capture also authorizes such a payment first, and retries a capture that failed.
 
         **Required scope:** `write_payments` (for API-key authentication).
       x-codeSamples:
@@ -41693,11 +41693,11 @@ paths:
             secretKey: 'sk_xxx',
           })
 
-          const payment = await client.orders.payments.retry('or_UkLWZg9DAJ', 'pay_UkLWZg9DAJ')
+          const payment = await client.orders.payments.authorize('or_UkLWZg9DAJ', 'pay_UkLWZg9DAJ')
       - lang: bash
         label: Spree CLI
-        source: spree api patch /orders/{order_id}/payments/{id}/retry
-      x-spree-sdk-call: client.orders.payments.retry
+        source: spree api patch /orders/{order_id}/payments/{id}/authorize
+      x-spree-sdk-call: client.orders.payments.authorize
       parameters:
       - name: x-spree-api-key
         in: header
@@ -41724,7 +41724,7 @@ paths:
           type: string
       responses:
         '200':
-          description: payment retried
+          description: payment authorized
           content:
             application/json:
               example:
@@ -41762,21 +41762,22 @@ paths:
                 avs_risky: false
                 cvv_risky: false
                 can_void: true
-                can_capture: false
-                can_retry: false
-                captured_amount: '110.00'
-                refundable_amount: '110.00'
+                can_capture: true
+                can_authorize: false
+                captured_amount: '0.00'
+                refundable_amount: '0.00'
                 order_id: or_gbHJdmfrXB
               schema:
                 "$ref": "#/components/schemas/Payment"
         '422':
-          description: payment cannot be retried
+          description: payment cannot be authorized
           content:
             application/json:
               example:
                 error:
                   code: processing_error
-                  message: Only a failed payment charged on a saved card can be retried.
+                  message: Only a payment charged on a saved card and never authorized
+                    can be authorized.
               schema:
                 "$ref": "#/components/schemas/ErrorResponse"
   "/api/v3/admin/orders/{order_id}/payments/{id}/void":
@@ -41873,7 +41874,7 @@ paths:
                 cvv_risky: false
                 can_void: false
                 can_capture: false
-                can_retry: false
+                can_authorize: false
                 captured_amount: '0.00'
                 refundable_amount: '0.00'
                 order_id: or_UkLWZg9DAJ
@@ -82089,10 +82090,10 @@ components:
           type: boolean
           description: Whether the payment can be captured now, as decided by its
             payment method.
-        can_retry:
+        can_authorize:
           type: boolean
-          description: Whether a failed payment charged on a saved payment source
-            can be sent to its payment method again.
+          description: 'Whether the payment can be authorized on its saved payment
+            source now, with no buyer present: it has never been authorized.'
         captured_amount:
           type: string
         refundable_amount:
@@ -82138,7 +82139,7 @@ components:
       - cvv_risky
       - can_void
       - can_capture
-      - can_retry
+      - can_authorize
       - captured_amount
       - refundable_amount
       - order_id

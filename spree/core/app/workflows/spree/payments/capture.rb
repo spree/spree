@@ -182,9 +182,13 @@ module Spree
       end
 
       # A payment staff added with a saved card to an order already placed has
-      # never been to the gateway, so there is nothing to capture yet.
+      # never been to the gateway, so there is nothing to capture yet. Nor has
+      # one whose charge was declined or never answered: some gateways keep
+      # their own reference on it, so it is told apart by having never been
+      # asked for a capture.
       def authorize_first
-        return if payment.response_code.present? || !payment.payment_method&.source_required?
+        return unless payment.payment_method&.source_required?
+        return if payment.response_code.present? && !(payment.failed? && !payment.capture_attempted?)
 
         result = Spree.payment_process_workflow.call(payment: payment, action: :authorize)
         failure(payment, result.error.value.to_s) if result.failure?
@@ -203,6 +207,10 @@ module Spree
         # handle_response records the failure and raises.
         payment.handle_response(@response, :complete) unless @response.success?
       rescue Spree::Core::GatewayError => error
+        # A capture the gateway refused shows the payment was authorized: its
+        # next capture is asked of that authorization, not of a new one. An
+        # unknown outcome says nothing either way.
+        payment.capture_events.create!(amount: @amount, status: 'failed') unless error.is_a?(Spree::Core::AmbiguousGatewayError)
         failure(payment, error.message)
       end
 

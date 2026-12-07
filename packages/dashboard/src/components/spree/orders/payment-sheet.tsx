@@ -28,8 +28,8 @@ import {
   CircleAlertIcon,
   CreditCardIcon,
   ExternalLinkIcon,
-  RotateCcwIcon,
   ShieldAlertIcon,
+  ShieldCheckIcon,
   Undo2Icon,
   XCircleIcon,
 } from '@spree/dashboard-ui/icons'
@@ -186,10 +186,10 @@ export function PaymentSheet({
   onOpenChange,
   canCapture,
   canVoid,
-  canRetry,
+  canAuthorize,
   onCapture,
   onVoid,
-  onRetry,
+  onAuthorize,
   onRefund,
 }: {
   payment: Payment
@@ -198,10 +198,10 @@ export function PaymentSheet({
   onOpenChange: (open: boolean) => void
   canCapture: boolean
   canVoid: boolean
-  canRetry: boolean
+  canAuthorize: boolean
   onCapture: () => void
   onVoid: () => void
-  onRetry: () => void
+  onAuthorize: () => void
   /** Given when some of the payment can still be refunded. */
   onRefund?: () => void
 }) {
@@ -447,7 +447,7 @@ export function PaymentSheet({
 
           <RecordMetadataSection metadata={metadata} />
         </div>
-        {(gatewayUrl || canCapture || canVoid || canRetry) && (
+        {(gatewayUrl || canCapture || canVoid || canAuthorize) && (
           <SheetFooter>
             {gatewayUrl && (
               <Button variant="outline" className="sm:mr-auto" asChild>
@@ -463,10 +463,10 @@ export function PaymentSheet({
                 {t('admin.pages.orders.detail.actions.void')}
               </Button>
             )}
-            {canRetry && (
-              <Button onClick={onRetry}>
-                <RotateCcwIcon data-icon="inline-start" />
-                {t('admin.pages.orders.detail.actions.retry')}
+            {canAuthorize && (
+              <Button onClick={onAuthorize}>
+                <ShieldCheckIcon data-icon="inline-start" />
+                {t('admin.pages.orders.detail.actions.authorize')}
               </Button>
             )}
             {canCapture && (

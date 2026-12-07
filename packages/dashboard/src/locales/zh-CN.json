@@ -3366,6 +3366,7 @@
         "completed_prefix": "已完成",
         "confirm": {
           "approve_message": "批准此订单吗？",
+          "authorize_message": "要在已保存的卡上授权这笔付款吗？金额会冻结在卡上，直到收款。",
           "cancel_message": "确定要取消此订单吗？",
           "cancel_shipment_confirm": "取消履约单",
           "cancel_shipment_dismiss": "保留履约单",
@@ -3377,7 +3378,6 @@
           "remove_gift_card_message": "从订单中移除此礼品卡吗？",
           "remove_item_message": "从订单中移除此商品吗？",
           "remove_store_credit_message": "从订单中移除商店积分吗？",
-          "retry_message": "要使用同一张卡再次收取这笔付款吗？",
           "ship_message": "发货此履约单吗？",
           "void_message": "作废此付款吗？"
         },
@@ -4061,11 +4061,11 @@
         "detail": {
           "actions": {
             "approve": "批准",
+            "authorize": "授权",
             "cancel": "取消订单",
             "capture": "扣款",
             "mark_paid": "标记为已付款",
             "refund": "退款",
-            "retry": "重试",
             "void": "作废"
           },
           "claims": {

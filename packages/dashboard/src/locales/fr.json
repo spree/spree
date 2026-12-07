@@ -3375,6 +3375,7 @@
         "completed_prefix": "Terminée",
         "confirm": {
           "approve_message": "Approuver cette commande ?",
+          "authorize_message": "Autoriser ce paiement sur la carte enregistrée ? Le montant est bloqué sur la carte jusqu’à sa capture.",
           "cancel_message": "Voulez-vous vraiment annuler cette commande ?",
           "cancel_shipment_confirm": "Annuler l'envoi",
           "cancel_shipment_dismiss": "Conserver l'envoi",
@@ -3386,7 +3387,6 @@
           "remove_gift_card_message": "Retirer cette carte cadeau de la commande ?",
           "remove_item_message": "Retirer cet article de la commande ?",
           "remove_store_credit_message": "Retirer l'avoir de la commande ?",
-          "retry_message": "Débiter de nouveau ce paiement avec la même carte ?",
           "ship_message": "Expédier cet envoi ?",
           "void_message": "Annuler ce paiement ?"
         },
@@ -4073,11 +4073,11 @@
         "detail": {
           "actions": {
             "approve": "Approuver",
+            "authorize": "Autoriser",
             "cancel": "Annuler la commande",
             "capture": "Capturer",
             "mark_paid": "Marquer comme payée",
             "refund": "Rembourser",
-            "retry": "Réessayer",
             "void": "Annuler"
           },
           "claims": {

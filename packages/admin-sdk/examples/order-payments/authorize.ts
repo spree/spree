@@ -6,7 +6,7 @@ const client = createAdminClient({
 })
 
 // region:example
-const payment = await client.orders.payments.retry('or_UkLWZg9DAJ', 'pay_UkLWZg9DAJ')
+const payment = await client.orders.payments.authorize('or_UkLWZg9DAJ', 'pay_UkLWZg9DAJ')
 
 // endregion:example
 

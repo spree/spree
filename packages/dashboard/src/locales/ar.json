@@ -3396,6 +3396,7 @@
         "completed_prefix": "مكتمل",
         "confirm": {
           "approve_message": "هل توافق على هذا الطلب؟",
+          "authorize_message": "هل تريد تفويض هذه الدفعة على البطاقة المحفوظة؟ يُحجز المبلغ على البطاقة حتى يتم تحصيله.",
           "cancel_message": "هل أنت متأكد أنك تريد إلغاء هذا الطلب؟",
           "cancel_shipment_confirm": "إلغاء الوفاء",
           "cancel_shipment_dismiss": "الإبقاء على الوفاء",
@@ -3407,7 +3408,6 @@
           "remove_gift_card_message": "هل تريد إزالة بطاقة الهدايا هذه من الطلب؟",
           "remove_item_message": "هل تريد إزالة هذا العنصر من الطلب؟",
           "remove_store_credit_message": "هل تريد إزالة رصيد المتجر من الطلب؟",
-          "retry_message": "هل تريد تحصيل هذه الدفعة مرة أخرى بالبطاقة نفسها؟",
           "ship_message": "شحن هذا الوفاء؟",
           "void_message": "Void هذه الدفعة؟"
         },
@@ -4104,11 +4104,11 @@
         "detail": {
           "actions": {
             "approve": "يعتمد",
+            "authorize": "تفويض",
             "cancel": "إلغاء الطلب",
             "capture": "يأسر",
             "mark_paid": "وضع علامة على أنه مدفوع",
             "refund": "استرداد",
-            "retry": "إعادة المحاولة",
             "void": "Void"
           },
           "claims": {

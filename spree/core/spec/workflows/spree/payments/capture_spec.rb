@@ -57,6 +57,38 @@ RSpec.describe Spree::Payments::Capture do
       expect(described_class.call(payment: payment.reload)).to be_success
       expect(payment.reload).to be_completed
     end
+
+    it 'charges a declined payment again even when the gateway kept its own reference on it' do
+      payment.update_columns(status: 'failed', response_code: 'intent_declined')
+      expect_any_instance_of(Spree::Gateway::Bogus).to receive(:authorize).and_call_original
+
+      expect(described_class.call(payment: payment.reload)).to be_success
+      expect(payment.reload).to be_completed
+    end
+  end
+
+  describe 'a capture the gateway refuses' do
+    it 'records the refusal, so the next capture asks the same authorization again' do
+      allow(gateway).to receive(:capture).and_return(failed_response)
+
+      expect(described_class.call(payment: payment)).to be_failure
+      expect(payment.reload).to be_failed
+      expect(payment.capture_events.sole).to have_attributes(status: 'failed', amount: 45.75)
+
+      allow_any_instance_of(Spree::Gateway::Bogus).to receive(:capture).and_return(success_response)
+      expect_any_instance_of(Spree::Gateway::Bogus).not_to receive(:authorize)
+
+      expect(described_class.call(payment: payment.reload)).to be_success
+      expect(payment.reload).to be_completed
+      expect(payment.capture_events.completed.sum(:amount)).to eq(45.75)
+    end
+
+    it 'records nothing when the outcome is unknown' do
+      allow(gateway).to receive(:capture).and_raise(Spree::Core::AmbiguousGatewayError, 'no answer')
+
+      expect(described_class.call(payment: payment)).to be_failure
+      expect(payment.capture_events).to be_empty
+    end
   end
 
   describe 'capturing' do
@@ -214,17 +246,19 @@ RSpec.describe Spree::Payments::Capture do
 
     it 'retries a failed capture — a failure can be a transient gateway outage' do
       payment.update_column(:status, 'failed')
+      create(:payment_capture_event, :failed, payment: payment)
       expect(gateway).to receive(:capture).with(money('45.75'), '123', anything).and_return(success_response)
 
       result = described_class.call(payment: payment)
 
       expect(result).to be_success
       expect(payment.reload).to be_completed
-      expect(payment.capture_events.sum(:amount)).to eq(45.75)
+      expect(payment.capture_events.completed.sum(:amount)).to eq(45.75)
     end
 
     it 'retries a failed capture on a method that only captures pending payments' do
       payment.update_column(:status, 'failed')
+      create(:payment_capture_event, :failed, payment: payment)
       allow(gateway).to receive(:can_capture?) { |captured| captured.pending? || captured.checkout? }
       expect(gateway).to receive(:capture).and_return(success_response)
 
@@ -261,7 +295,7 @@ RSpec.describe Spree::Payments::Capture do
       expect(result).to be_failure
       expect(result.error.value).to eq('card declined')
       expect(payment.reload).to be_failed
-      expect(payment.capture_events.count).to eq(0)
+      expect(payment.capture_events.sole).to be_failed
     end
   end
 

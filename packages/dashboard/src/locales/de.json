@@ -3374,6 +3374,7 @@
         "completed_prefix": "Abgeschlossen",
         "confirm": {
           "approve_message": "Diesen Auftrag genehmigen?",
+          "authorize_message": "Diese Zahlung auf der gespeicherten Karte autorisieren? Der Betrag wird auf der Karte reserviert, bis er eingezogen wird.",
           "cancel_message": "Möchten Sie diesen Auftrag wirklich stornieren?",
           "cancel_shipment_confirm": "Lieferung stornieren",
           "cancel_shipment_dismiss": "Lieferung behalten",
@@ -3385,7 +3386,6 @@
           "remove_gift_card_message": "Diese Geschenkkarte aus dem Auftrag entfernen?",
           "remove_item_message": "Diesen Artikel aus dem Auftrag entfernen?",
           "remove_store_credit_message": "Guthaben aus dem Auftrag entfernen?",
-          "retry_message": "Diese Zahlung erneut mit derselben Karte belasten?",
           "ship_message": "Diese Lieferung versenden?",
           "void_message": "Diese Zahlung stornieren?"
         },
@@ -4072,11 +4072,11 @@
         "detail": {
           "actions": {
             "approve": "Genehmigen",
+            "authorize": "Autorisieren",
             "cancel": "Bestellung stornieren",
             "capture": "Einziehen",
             "mark_paid": "Als bezahlt markieren",
             "refund": "Erstatten",
-            "retry": "Erneut versuchen",
             "void": "Stornieren"
           },
           "claims": {

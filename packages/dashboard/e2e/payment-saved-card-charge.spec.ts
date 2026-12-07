@@ -1,5 +1,5 @@
 import { resolve } from 'node:path'
-import { expect, test } from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
 import { FIXTURE_BOGUS_GATEWAY, login } from './helpers'
 import { API_GEM_DIR, runRailsBootstrap } from './rails'
 
@@ -34,19 +34,23 @@ function seedUnpaidOrder() {
   ) as { order_id: string }
 }
 
-// A placed order whose saved-card charge was declined: the payment failed,
-// and the card can be charged again.
-function seedFailedCharge() {
+// A placed order with a saved-card payment that failed: declined before it
+// was authorized, or authorized and then refused at capture.
+function seedFailedPayment(stage: 'declined' | 'capture_refused') {
   const stamp = Date.now()
   return JSON.parse(
     runRailsBootstrap(
       `
       store = Spree::Store.find_by!(code: 'e2e-nl')
       bogus = store.payment_methods.find_by!(name: '${FIXTURE_BOGUS_GATEWAY}')
-      customer = Spree.customer_class.create!(email: 'e2e-retry-${stamp}@example.com', password: 'spree123', password_confirmation: 'spree123')
-      card = Spree::CreditCard.create!(customer: customer, payment_method: bogus, imported: true, cc_type: 'visa', last_digits: '1881', month: 12, year: Date.current.year + 2, name: 'Ada Lovelace', gateway_customer_profile_id: 'BGS-E2E-R-${stamp}')
+      customer = Spree.customer_class.create!(email: 'e2e-failed-${stamp}@example.com', password: 'spree123', password_confirmation: 'spree123')
+      card = Spree::CreditCard.create!(customer: customer, payment_method: bogus, imported: true, cc_type: 'visa', last_digits: '1881', month: 12, year: Date.current.year + 2, name: 'Ada Lovelace', gateway_customer_profile_id: 'BGS-E2E-F-${stamp}')
       order = Spree::Order.create!(store: store, currency: 'EUR', email: customer.email, customer: customer, status: 'placed', completed_at: Time.current, total: 20)
-      order.payments.create!(payment_method: bogus, source: card, amount: 20, status: 'failed')
+      payment = order.payments.create!(payment_method: bogus, source: card, amount: 20, status: 'failed')
+      if '${stage}' == 'capture_refused'
+        payment.update_columns(response_code: 'BGS-E2E-AUTH-${stamp}')
+        payment.capture_events.create!(amount: 20, status: 'failed')
+      end
       puts({ order_id: order.prefixed_id }.to_json)
     `,
       railsEnv,
@@ -102,25 +106,54 @@ test.describe('charging a saved card on a placed order', () => {
   })
 })
 
-test.describe('retrying a failed saved-card payment', () => {
+test.describe('a failed saved-card payment', () => {
+  // Seeding boots Rails once per test.
   test.describe.configure({ timeout: 90_000 })
 
-  test('charges the same card again from the payment menu', async ({ page }) => {
-    const { order_id: orderId } = seedFailedCharge()
+  async function openMenu(page: Page, orderId: string) {
     const creds = await login(page)
     await page.goto(`/${creds.comma_store_id}/orders/${orderId}`)
-
     const row = page.getByTestId('payment-item').filter({ hasText: /1881/ })
     await expect(row.getByText(/^failed$/i)).toBeVisible({ timeout: 15_000 })
-
     await row.getByRole('button', { name: /^actions$/i }).click()
-    await page.getByRole('menuitem', { name: /^retry$/i }).click()
+    return row
+  }
+
+  async function confirm(page: Page, label: RegExp) {
     await page
       .getByRole('alertdialog')
       .or(page.getByRole('dialog'))
-      .getByRole('button', { name: /^retry$/i })
+      .getByRole('button', { name: label })
       .click()
+  }
 
-    await expect(row.getByText(/^failed$/i)).toBeHidden({ timeout: 15_000 })
+  test('a declined one can be authorized again, and is then offered for capture only', async ({
+    page,
+  }) => {
+    const { order_id: orderId } = seedFailedPayment('declined')
+    const row = await openMenu(page, orderId)
+
+    await expect(page.getByRole('menuitem', { name: /^capture$/i })).toBeVisible()
+    await page.getByRole('menuitem', { name: /^authorize$/i }).click()
+    await confirm(page, /^authorize$/i)
+
+    await expect(row.getByText(/^authorized$/i)).toBeVisible({ timeout: 15_000 })
+    await row.getByRole('button', { name: /^actions$/i }).click()
+    await expect(page.getByRole('menuitem', { name: /^capture$/i })).toBeVisible()
+    await expect(page.getByRole('menuitem', { name: /^authorize$/i })).toHaveCount(0)
+  })
+
+  test('one whose capture was refused is captured again, not authorized again', async ({
+    page,
+  }) => {
+    const { order_id: orderId } = seedFailedPayment('capture_refused')
+    const row = await openMenu(page, orderId)
+
+    await expect(page.getByRole('menuitem', { name: /^authorize$/i })).toHaveCount(0)
+    await page.getByRole('menuitem', { name: /^capture$/i }).click()
+    await confirm(page, /^capture$/i)
+
+    // The fixture gateway answers a capture by asking for it.
+    await expect(row.getByText(/^capture requested$/i)).toBeVisible({ timeout: 15_000 })
   })
 })

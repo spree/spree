@@ -1323,7 +1323,7 @@ en:
         description: Limits the payment method to orders within a total range, set per currency
         name: Order total
     payment_methods: Payment Methods
-    payment_not_retryable: Only a failed payment charged on a saved card can be retried.
+    payment_not_authorizable: Only a payment charged on a saved card and never authorized can be authorized.
     payment_processing_failed: Payment could not be processed, please check the details you entered
     payment_requested_awaiting_provider: The payment provider has not answered yet. Try again once it has.
     payment_source: Payment source

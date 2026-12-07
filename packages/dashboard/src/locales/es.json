@@ -331,11 +331,11 @@
         "detail": {
           "actions": {
             "approve": "Aprobar",
+            "authorize": "Autorizar",
             "cancel": "Cancelar pedido",
             "capture": "Capturar",
             "mark_paid": "Marcar como pagado",
             "refund": "Reembolsar",
-            "retry": "Reintentar",
             "void": "Anular"
           },
           "claims": {
@@ -2979,6 +2979,7 @@
         "completed_prefix": "Completado",
         "confirm": {
           "approve_message": "¿Aprobar este pedido?",
+          "authorize_message": "¿Autorizar este pago en la tarjeta guardada? El importe se retiene en la tarjeta hasta que se capture.",
           "cancel_message": "¿Seguro que querés cancelar este pedido?",
           "cancel_shipment_confirm": "Cancelar cumplimiento",
           "cancel_shipment_dismiss": "Mantener cumplimiento",
@@ -2990,7 +2991,6 @@
           "remove_gift_card_message": "¿Quitar esta tarjeta de regalo del pedido?",
           "remove_item_message": "¿Quitar este artículo del pedido?",
           "remove_store_credit_message": "¿Quitar el crédito de tienda del pedido?",
-          "retry_message": "¿Cobrar este pago de nuevo con la misma tarjeta?",
           "ship_message": "¿Despachar este cumplimiento?",
           "void_message": "¿Anular este pago?"
         },
