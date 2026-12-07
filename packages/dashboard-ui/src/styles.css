@@ -460,6 +460,20 @@
   --status-blue-surface: color-mix(in oklab, var(--color-sky-900) 40%, var(--card));
 }
 
+/* The offset pinned bands (a table's column row, the bulk-action bar) sit
+   below. There is no top bar, so the only chrome above the scrolling content
+   is a page's own `PageHeader` — which measures itself and overwrites this at
+   runtime. `0px` is therefore the honest default: it is what a page with no
+   header should use, and a non-zero constant here would strand the column row
+   that far down on every one of them.
+
+   Declared outside `@theme inline` on purpose: an inline theme value is baked
+   into each utility, so `top-header-height` would compile to `top: 0px` and
+   ignore the measured height. Here the utility reads the variable. */
+@theme {
+  --spacing-header-height: 0px;
+}
+
 @theme inline {
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --font-sans--font-feature-settings: "cv11", "ss01";
@@ -536,13 +550,6 @@
 
   /* Sidebar + header tokens */
   --spacing-sidebar-width: 240px;
-  /* The offset pinned bands (a table's column row, the bulk-action bar) sit
-     below. There is no top bar, so the only chrome above the scrolling content
-     is a page's own `PageHeader` — which measures itself and overwrites this
-     at runtime. `0px` is therefore the honest default: it is what a page with
-     no header should use, and a non-zero constant here would strand the column
-     row that far down on every one of them. */
-  --spacing-header-height: 0px;
   /* The height of a rail header row — the store/seller switcher, the settings
      rail's title. A fixed constant, deliberately NOT the sticky offset above:
      that one is measured and can legitimately be zero, which would collapse
@@ -1032,8 +1039,10 @@
      rounds its header's top corners to the inside of the card's 1px border.
      The header cells carry their own fill, so without this their square
      corners stick out past the card's curve. Tables that manage their own
-     corners (`roundedTop`) set the same radius, so the two never disagree. */
-  [data-slot='card'] > [data-slot='card-content']:first-child > :first-child thead > tr:first-child {
+     corners (`roundedTop`) set the same radius, so the two never disagree.
+     A header row pinned below the page header leaves that corner, so it
+     squares off (`data-header-pinned`, set by the table). */
+  [data-slot='card'] > [data-slot='card-content']:first-child > :first-child:not([data-header-pinned]) thead > tr:first-child {
     & > th:first-child {
       border-top-left-radius: calc(var(--radius-card) - 1px);
     }
