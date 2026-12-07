@@ -23,8 +23,7 @@ RSpec.describe Spree::Exports::Invoices, type: :model do
     expect(rows.pluck('Number')).to contain_exactly('FV/2026/11/42', 'CN/1')
     expect(rows.find { |row| row['Number'] == 'CN/1' }.to_h).to include(
       'Kind' => 'credit_note', 'Corrects' => 'FV/2026/11/42', 'Order Number' => order.number,
-      # The formula guard every export shares quotes a leading minus.
-      'Total' => "'-10.00"
+      'Net Total' => '-8.13', 'Tax Total' => '-1.87', 'Total' => '-10.00'
     )
   end
 
