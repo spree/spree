@@ -153,7 +153,9 @@ RSpec.describe Spree::Invoice, type: :model do
     end
 
     it 'refuses a credit note with no original giving back more than the order is charged' do
-      expect(build(:invoice, :credit_note, order: order, original_invoice: nil, total: '-100.01'.to_d, net_total: nil, tax_total: nil)).not_to be_valid
+      credit_note = build(:invoice, :credit_note, order: order, original_invoice: nil, total: '-100.01'.to_d,
+                                                  net_total: nil, tax_total: nil)
+      expect(credit_note).not_to be_valid
     end
   end
 
