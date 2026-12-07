@@ -13,6 +13,12 @@ en:
             desired_shipment:
               can_not_transfer_within_same_shipment: can not be same as current shipment
               has_not_enough_stock_at_desired_location: has not enough stock in desired stock location
+            quantity:
+              more_than_current_shipment_holds:
+                one: is more than the %{count} unit of this variant the fulfillment holds
+                other: is more than the %{count} units of this variant the fulfillment holds
+            variant:
+              not_in_current_shipment: is not in this fulfillment
   activerecord:
     attributes:
       spree/address:

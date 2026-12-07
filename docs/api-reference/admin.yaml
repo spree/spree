@@ -22627,7 +22627,7 @@ paths:
       - api_key: []
         bearer_auth: []
       description: |-
-        Transfers items from this shipment to a new shipment at a different stock location.
+        Moves units of one variant from this fulfillment onto a new one, optionally at a different stock location. Answers 422 when the fulfillment does not hold the variant, or holds fewer units of it than `quantity`.
 
         **Required scope:** `write_fulfillments` (for API-key authentication).
       x-codeSamples:
@@ -22730,6 +22730,24 @@ paths:
                       "$ref": "#/components/schemas/Fulfillment"
                 required:
                 - data
+        '422':
+          description: quantity is more than the fulfillment holds of the variant
+          content:
+            application/json:
+              example:
+                error:
+                  code: validation_error
+                  message: Quantity is more than the 1 unit of this variant the fulfillment
+                    holds
+                  details:
+                    quantity:
+                    - count: 1
+                      code: more_than_current_shipment_holds
+                      message: is more than the 1 unit of this variant the fulfillment
+                        holds
+                      specific: false
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
       requestBody:
         content:
           application/json:

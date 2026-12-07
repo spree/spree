@@ -15749,7 +15749,8 @@ paths:
       description: |
         Moves part of what this parcel holds onto a new one, for goods leaving
         separately. Answers with every fulfillment on the order, since
-        splitting rewrites more than one.
+        splitting rewrites more than one. Answers 422 when the parcel does not
+        hold the variant, or holds fewer units of it than `quantity`.
       x-codeSamples:
       - lang: javascript
         label: Spree Seller SDK
@@ -15873,6 +15874,20 @@ paths:
                       "$ref": "#/components/schemas/Fulfillment"
                 required:
                 - data
+        '422':
+          description: quantity is more than the parcel holds of the variant
+          content:
+            application/json:
+              example:
+                error:
+                  code: validation_error
+                  message: Quantity is more than the 1 unit of this variant the fulfillment
+                    holds
+                  details:
+                    quantity:
+                    - is more than the 1 unit of this variant the fulfillment holds
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
       requestBody:
         content:
           application/json:
