@@ -30,7 +30,7 @@ A [Spree Commerce](https://spreecommerce.org) project.
 
 ### Prerequisites
 
-- [Docker](https://docs.docker.com/get-docker/) installed and running${pm === 'pnpm' ? pnpmPrerequisite() : ''}
+- [Docker](https://docs.docker.com/get-docker/) installed and running${pm === 'pnpm' ? pnpmPrerequisite() : pm === 'yarn' && hasStorefront ? storefrontPnpmPrerequisite() : ''}
 
 ### Start the Spree API
 
@@ -204,10 +204,22 @@ SPREE_API_KEY=sk_... ${run} spree api post products --data '{"name":"New product
  * ran the scaffold, so it names the `npx` fallback for the pinned release (the
  * `packageManager` field) instead of assuming pnpm is installed.
  */
-function pnpmPrerequisite(): string {
+function pnpmInstallHint(): string {
   const [npx, curl] = PNPM_INSTALL_COMMANDS
+  return `To install it for good, run \`${npx}\` (needs Node.js 22.13+) or \`${curl}\`.`
+}
+
+function pnpmPrerequisite(): string {
   return `
 - [pnpm](https://pnpm.io) ${PNPM_VERSION}, the version \`package.json\` pins — optional. Without it, type
   \`npx pnpm@${PNPM_VERSION}\` wherever this README says \`pnpm\` (e.g. \`npx pnpm@${PNPM_VERSION} spree dev\`).
-  To install it for good, run \`${npx}\` (needs Node.js 22.13+) or \`${curl}\`.`
+  ${pnpmInstallHint()}`
+}
+
+// Yarn projects: the root stays on Yarn, but the storefront template pins pnpm.
+function storefrontPnpmPrerequisite(): string {
+  return `
+- [pnpm](https://pnpm.io) ${PNPM_VERSION}, for the storefront only (\`apps/storefront/package.json\` pins it) — optional.
+  Without it, type \`npx pnpm@${PNPM_VERSION}\` wherever this README says \`pnpm\` in \`apps/storefront\`
+  (e.g. \`npx pnpm@${PNPM_VERSION} run dev\`). ${pnpmInstallHint()}`
 }

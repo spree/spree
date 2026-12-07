@@ -241,6 +241,11 @@ describe('readmeContent', () => {
     const content = readmeContent('my-store', true, 3000, true, 'yarn')
     expect(content).toContain('cd apps/storefront\npnpm run dev')
     expect(content).toContain('cd apps/dashboard\nyarn run dev')
+    // The storefront was installed with npx pnpm if pnpm was missing; say how to run it.
+    expect(content).toContain(`npx pnpm@${PNPM_VERSION} run dev`)
+    expect(content).toContain('npx get-pnpm')
+    expect(content).toContain('for the storefront only')
+    expect(content).toContain('yarn spree dev')
   })
 
   it('includes the Admin Dashboard section when included', () => {

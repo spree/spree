@@ -28,7 +28,9 @@ export async function detectPackageManager(): Promise<PackageManager> {
 const PNPM_PROBE_OPTIONS = {
   stdio: 'ignore',
   cwd: os.homedir(),
-  env: { npm_config_manage_package_manager_versions: 'false' },
+  // pm-on-fail=ignore is pnpm 12's switch; manage-package-manager-versions
+  // is the same switch in pnpm 9–11, which a user may still have installed.
+  env: { pnpm_config_pm_on_fail: 'ignore', npm_config_manage_package_manager_versions: 'false' },
 } as const
 
 export async function isPnpmAvailable(): Promise<boolean> {

@@ -77,7 +77,10 @@ describe('isPnpmAvailable', () => {
     expect(execa).toHaveBeenCalledWith('pnpm', ['--version'], {
       stdio: 'ignore',
       cwd: os.homedir(),
-      env: { npm_config_manage_package_manager_versions: 'false' },
+      env: {
+        pnpm_config_pm_on_fail: 'ignore',
+        npm_config_manage_package_manager_versions: 'false',
+      },
     })
   })
 
