@@ -338,7 +338,12 @@ test.describe('order documents', () => {
     await page.getByRole('option', { name: `PAR/${stamp}` }).click()
     await sheet.getByRole('button', { name: /^upload$/i }).click()
 
-    await expect(sheet.getByText(/more than what is left to credit/i)).toBeVisible({ timeout: 15_000 })
+    // The refusal shows in the form summary and under Total; check the field.
+    await expect(
+      sheet
+        .locator('[data-slot="field-error"]')
+        .filter({ hasText: /more than what is left to credit/i }),
+    ).toBeVisible({ timeout: 15_000 })
   })
 
   test('adds another document and shows it to the customer', async ({ page }) => {

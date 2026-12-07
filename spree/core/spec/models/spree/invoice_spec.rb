@@ -110,7 +110,7 @@ RSpec.describe Spree::Invoice, type: :model do
   end
 
   describe '.creditable_total' do
-    let!(:receipt) { create(:invoice, :receipt, order: order, total: 100, net_total: 81.30, tax_total: 18.70) }
+    let!(:receipt) { create(:invoice, :receipt, order: order, total: 100, net_total: '81.30'.to_d, tax_total: '18.70'.to_d) }
 
     it 'is what the credit notes of the original have not yet given back' do
       create(:invoice, :credit_note, order: order, original_invoice: receipt, total: -30)
@@ -135,7 +135,7 @@ RSpec.describe Spree::Invoice, type: :model do
   end
 
   describe 'credit note limit' do
-    let!(:receipt) { create(:invoice, :receipt, order: order, total: 100, net_total: 81.30, tax_total: 18.70) }
+    let!(:receipt) { create(:invoice, :receipt, order: order, total: 100, net_total: '81.30'.to_d, tax_total: '18.70'.to_d) }
 
     it 'refuses a credit note giving back more than is left of its original' do
       credit_note = build(:invoice, :credit_note, order: order, original_invoice: receipt, total: -500, net_total: nil, tax_total: nil)
@@ -153,7 +153,7 @@ RSpec.describe Spree::Invoice, type: :model do
     end
 
     it 'refuses a credit note with no original giving back more than the order is charged' do
-      expect(build(:invoice, :credit_note, order: order, original_invoice: nil, total: -100.01, net_total: nil, tax_total: nil)).not_to be_valid
+      expect(build(:invoice, :credit_note, order: order, original_invoice: nil, total: '-100.01'.to_d, net_total: nil, tax_total: nil)).not_to be_valid
     end
   end
 
