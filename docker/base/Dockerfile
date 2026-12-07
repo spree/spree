@@ -8,7 +8,7 @@
 #   docker build docker/base --target build   -t ghcr.io/spree/spree-base:6-build
 
 ARG RUBY_VERSION=4.0
-ARG NODE_VERSION=24
+ARG NODE_VERSION=26
 # The pnpm the build variant carries. base-image.yml passes the version the
 # repository root's package.json pins, so this default only serves a local
 # `docker build`. Projects need not match it: pnpm reads a project's own

@@ -2,12 +2,12 @@
   {
     "line": "edge",
     "ruby": "4.0",
-    "node": "24",
+    "node": "26",
     "ref": "main"
   },
   {
     "line": "6",
     "ruby": "4.0",
-    "node": "24"
+    "node": "26"
   }
 ]
