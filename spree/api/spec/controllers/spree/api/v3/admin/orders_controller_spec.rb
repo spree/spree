@@ -1004,6 +1004,17 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
 
     before { request.headers.merge!(headers) }
 
+    # Staff completing a draft place a sale like checkout does.
+    it 'files the sale with the tax engine' do
+      provider = instance_double(Spree::TaxProvider::Internal, estimate: nil, commit: nil)
+      allow_any_instance_of(Spree::Order).to receive(:tax_provider).and_return(provider)
+
+      patch :complete, params: { id: order.prefixed_id, payment_pending: true }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(provider).to have_received(:commit).with(order)
+    end
+
     it 'completes the order' do
       patch :complete, params: { id: order.prefixed_id }, as: :json
 

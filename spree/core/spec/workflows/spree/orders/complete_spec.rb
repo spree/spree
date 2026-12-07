@@ -120,6 +120,51 @@ module Spree
       end
     end
 
+    # Every way an order is placed comes through here, staff and agents
+    # completing a draft included, so the sale is filed here.
+    describe 'filing the sale with the tax engine' do
+      let(:draft) { create(:order_ready_to_ship, store: store).tap { |o| o.update_columns(status: 'draft', completed_at: nil) } }
+      let(:filed) { [] }
+      let(:provider) { instance_double(Spree::TaxProvider::Internal, estimate: nil) }
+
+      before do
+        allow(provider).to receive(:commit) { |placed| filed << placed }
+        allow_any_instance_of(Spree::Order).to receive(:tax_provider).and_return(provider)
+      end
+
+      it 'files the sale once it is placed' do
+        described_class.call(order: draft, payment_pending: true)
+
+        expect(filed).to eq([draft])
+      end
+
+      it 'still places the order when filing fails' do
+        allow(provider).to receive(:commit).and_raise(Spree::Tax::ProviderUnavailable.new('could not be reached'))
+
+        result = described_class.call(order: draft, payment_pending: true)
+
+        expect(result).to be_success
+        expect(draft.reload).to be_placed
+      end
+
+      # A run cut short between placing and filing is finished by its replay.
+      it 'files the sale again when the completion is replayed' do
+        described_class.call(order: draft, payment_pending: true)
+
+        described_class.call(order: draft.reload, payment_pending: true)
+
+        expect(filed).to eq([draft, draft])
+      end
+
+      it 'files nothing when a canceled order is replayed' do
+        draft.update_columns(status: 'canceled', completed_at: Time.current, canceled_at: Time.current)
+
+        described_class.call(order: draft.reload, payment_pending: true)
+
+        expect(filed).to be_empty
+      end
+    end
+
     describe 'stock' do
       let(:draft) { create(:order_ready_to_ship, store: store, line_items_count: 1) }
       let(:fulfillment) { draft.fulfillments.first }
