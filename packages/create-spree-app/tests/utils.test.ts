@@ -72,8 +72,13 @@ describe('isPnpmAvailable', () => {
   it('asks `pnpm --version` under any other agent', async () => {
     process.env.npm_config_user_agent = 'npm/10.0.0 node/v20.0.0'
     await expect(isPnpmAvailable()).resolves.toBe(true)
-    // From a neutral directory, so a cwd pinning another package manager can't refuse it.
-    expect(execa).toHaveBeenCalledWith('pnpm', ['--version'], { stdio: 'ignore', cwd: os.tmpdir() })
+    // From the user's home with version switching off, so no package.json
+    // pin can refuse the probe or swap in another pnpm.
+    expect(execa).toHaveBeenCalledWith('pnpm', ['--version'], {
+      stdio: 'ignore',
+      cwd: os.homedir(),
+      env: { npm_config_manage_package_manager_versions: 'false' },
+    })
   })
 
   it('reports false when pnpm is not installed', async () => {

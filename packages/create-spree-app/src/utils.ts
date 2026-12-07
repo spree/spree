@@ -25,12 +25,20 @@ export async function detectPackageManager(): Promise<PackageManager> {
  * answers. Any recent pnpm reads the project's `packageManager` pin and
  * switches itself to that release, so its own version doesn't matter.
  */
+const PNPM_PROBE_OPTIONS = {
+  stdio: 'ignore',
+  cwd: os.homedir(),
+  env: { npm_config_manage_package_manager_versions: 'false' },
+} as const
+
 export async function isPnpmAvailable(): Promise<boolean> {
   if ((process.env.npm_config_user_agent ?? '').startsWith('pnpm/')) return true
   try {
-    // From a neutral directory: pnpm refuses to run where a package.json pins
-    // another package manager, which says nothing about whether it's installed.
-    await execa('pnpm', ['--version'], { stdio: 'ignore', cwd: os.tmpdir() })
+    // Asks the pnpm on PATH, nothing else: run from the user's own home (not
+    // the cwd or a shared temp dir, where a package.json pinning another
+    // package manager would refuse it, or would make pnpm fetch and run the
+    // pinned version) with pnpm's version switching off.
+    await execa('pnpm', ['--version'], PNPM_PROBE_OPTIONS)
     return true
   } catch {
     return false
