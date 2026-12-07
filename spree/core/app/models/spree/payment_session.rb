@@ -4,8 +4,6 @@ module Spree
 
     acts_as_paranoid
 
-    include Spree::HasCustomFields
-
     self.event_prefix = 'payment_session'
 
     publishes_lifecycle_events

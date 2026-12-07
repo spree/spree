@@ -17,8 +17,15 @@ RSpec.describe Spree::Api::V3::CreditCardSerializer do
 
   it 'includes all expected attributes' do
     expect(subject.keys).to match_array(%w[
-      id brand last4 month year name default gateway_payment_profile_id payment_method_id
+      id brand last4 month year name default gateway_payment_profile_id payment_method_id wallet_type
     ])
+  end
+
+  it 'names the wallet a card was paid through' do
+    expect(subject['wallet_type']).to be_nil
+
+    credit_card.update!(metadata: { 'wallet' => { 'type' => 'apple_pay' } })
+    expect(described_class.new(credit_card, params: base_params).to_h['wallet_type']).to eq('apple_pay')
   end
 
   it 'returns the prefixed id' do

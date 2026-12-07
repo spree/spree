@@ -135,6 +135,8 @@ test.describe('order documents', () => {
     await sheet.getByRole('button', { name: /more details/i }).click()
     await expect(sheet.locator('#invoice-total')).toBeVisible()
     await expect(sheet.locator('#invoice-issued-on')).toBeVisible()
+    // An upload is dated today unless the date is changed here.
+    await expect(sheet.getByText(/the issue date is today/i)).toBeVisible()
     await sheet.getByRole('button', { name: /more details/i }).click()
     await expect(sheet.locator('#invoice-total')).toBeHidden()
 
@@ -235,6 +237,46 @@ test.describe('order documents', () => {
     await expect(row).toBeVisible({ timeout: 15_000 })
     await expect(row.getByText(/^credit note$/i)).toBeVisible()
     await expect(row).toContainText('1.00')
+  })
+
+  test('refuses a credit note against a receipt an invoice replaced', async ({ page }) => {
+    const session = await login(page)
+    const order = await createPlacedOrder(page, session.accessToken, { ship: false })
+
+    await page.goto(`/${session.store_id}/orders/${order.id}`)
+    await expect(invoicesSection(page)).toBeVisible({ timeout: 15_000 })
+    await generate(page, /^receipt$/i)
+    await expect(invoicesSection(page).locator('tbody tr')).toHaveCount(1, { timeout: 15_000 })
+    await generate(page, /^invoice$/i)
+    await expect(invoicesSection(page).locator('tbody tr')).toHaveCount(2, { timeout: 15_000 })
+
+    // The receipt no longer stands, so a correction goes through the invoice.
+    const { data: invoices } = await adminRequest<{ data: { id: string; kind: string }[] }>(
+      page,
+      session,
+      'get',
+      `/orders/${order.id}/invoices`,
+    )
+    const receipt = invoices.find((invoice) => invoice.kind === 'receipt')
+    const refused = await page.request.post(`/api/v3/admin/orders/${order.id}/invoices/generate`, {
+      headers: {
+        Authorization: `Bearer ${session.accessToken}`,
+        'X-Spree-Store-Id': session.store_id,
+      },
+      data: { kind: 'credit_note', original_invoice_id: receipt?.id },
+    })
+    expect(refused.status()).toBe(422)
+
+    // The dashboard's credit note corrects the invoice, for the order's whole total.
+    await generate(page, /^credit note$/i)
+    const dialog = page.getByRole('dialog')
+    await dialog.locator('#credit-note-amount').fill(order.total)
+    await dialog.getByRole('button', { name: /^generate$/i }).click()
+    const note = invoicesSection(page)
+      .locator('tbody tr')
+      .filter({ hasText: /CN-\d{4}-\d+/ })
+    await expect(note).toBeVisible({ timeout: 15_000 })
+    await expect(note).toContainText(order.total)
   })
 
   test('shows what an e-invoicing integration recorded about an invoice', async ({ page }) => {
@@ -359,9 +401,24 @@ test.describe('commission invoices', () => {
     })
     await expect(card).toBeVisible({ timeout: 15_000 })
 
+    // No order dates a commission invoice, so the form says an upload is dated today.
+    await card.getByRole('button', { name: /upload invoice/i }).click()
+    const sheet = page.getByRole('dialog')
+    await sheet.getByRole('button', { name: /more details/i }).click()
+    await expect(sheet.getByText(/the issue date is today/i)).toBeVisible()
+    // Not the order form's help: a payout has no order to take totals from.
+    await expect(sheet.getByText(/come from the order/i)).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(sheet).toBeHidden()
+
     const number = `COM/${Date.now()}`
     await uploadInvoice(page, { number, total: '12.30', card })
     await expect(card.getByRole('button', { name: number })).toBeVisible({ timeout: 15_000 })
+
+    // Listed as a table row, with its type and total beside the number.
+    const invoiceRow = card.locator('tbody tr').filter({ hasText: number })
+    await expect(invoiceRow.getByText(/^invoice$/i)).toBeVisible()
+    await expect(invoiceRow).toContainText('12.30')
   })
 })
 
@@ -409,6 +466,46 @@ test.describe('seller panel — invoices', () => {
     await expect(page.getByRole('heading', { name: /^invoices$/i, level: 1 })).toBeVisible({
       timeout: 15_000,
     })
+  })
+
+  test('offers to send an invoice again only while the store emails buyers', async ({ page }) => {
+    const home = await sellerLogin(page)
+    await page
+      .getByRole('link', { name: /^orders$/i })
+      .first()
+      .click()
+    const sellerOrder = page.getByRole('button', { name: /^R\d+/ }).first()
+    await expect(sellerOrder).toBeVisible({ timeout: 15_000 })
+    await sellerOrder.click()
+    await expect(invoicesSection(page)).toBeVisible({ timeout: 15_000 })
+    const orderId = page.url().match(/or_[A-Za-z0-9]+/)?.[0]
+    expect(orderId).toBeTruthy()
+
+    const number = `S/${Date.now()}`
+    await uploadInvoice(page, { number })
+    const row = invoicesSection(page).locator('tbody tr').filter({ hasText: number })
+    await expect(row).toBeVisible({ timeout: 15_000 })
+    await row.getByRole('button', { name: /actions/i }).click()
+    await expect(page.getByRole('menuitem', { name: /send again/i })).toBeVisible()
+    await page.keyboard.press('Escape')
+
+    const session = await login(page)
+    try {
+      await adminRequest(page, session, 'patch', '/store', {
+        send_consumer_transactional_emails: false,
+      })
+
+      await sellerLogin(page)
+      await page.goto(`${home}/orders/${orderId}`)
+      await expect(row).toBeVisible({ timeout: 15_000 })
+      await row.getByRole('button', { name: /actions/i }).click()
+      await expect(page.getByRole('menuitem', { name: /download/i })).toBeVisible()
+      await expect(page.getByRole('menuitem', { name: /send again/i })).toHaveCount(0)
+    } finally {
+      await adminRequest(page, session, 'patch', '/store', {
+        send_consumer_transactional_emails: true,
+      })
+    }
   })
 
   test("offers no changes to a document the seller's team did not upload", async ({ page }) => {

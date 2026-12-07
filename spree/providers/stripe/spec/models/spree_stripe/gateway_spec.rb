@@ -756,19 +756,24 @@ RSpec.describe SpreeStripe::Gateway do
       end
     end
 
-    context 'when the payment has no payment intent' do
+    context 'when the card was never saved to Stripe' do
       let(:payment_intent_id) { nil }
       let!(:credit_card) { create(:credit_card, gateway_payment_profile_id: nil, payment_method: gateway) }
 
-      it 'returns failure' do
+      it 'refuses it' do
         expect(subject.success?).to be(false)
-        expect(subject.message).to eq('Payment is missing a payment intent')
+        expect(subject.message).to eq(I18n.t('spree.stripe.payment_errors.saved_payment_method_required'))
       end
     end
 
+    # A payment staff added to an order: no session ever created an intent.
     context 'when a saved card has no payment intent' do
       let(:payment_intent_id) { nil }
       let(:new_intent_id) { 'pi_off_session' }
+      let!(:credit_card) do
+        create(:credit_card, customer: order.customer, gateway_payment_profile_id: payment_method_id,
+                             gateway_customer_profile_id: 'cus_saved', payment_method: gateway)
+      end
       let(:unconfirmed_intent) do
         Stripe::StripeObject.construct_from(id: new_intent_id, status: 'requires_confirmation', capture_method: 'automatic')
       end
@@ -815,6 +820,103 @@ RSpec.describe SpreeStripe::Gateway do
         expect(gateway).to have_received(:create_payment_intent).once
         expect(attempts).to eq(2)
       end
+
+      context 'when the saved card has no Stripe customer' do
+        let!(:credit_card) do
+          create(:credit_card, customer: order.customer, gateway_payment_profile_id: payment_method_id,
+                               gateway_customer_profile_id: nil, payment_method: gateway)
+        end
+
+        it 'refuses it without calling Stripe' do
+          expect(subject.success?).to be(false)
+          expect(subject.message).to eq(I18n.t('spree.stripe.payment_errors.saved_payment_method_required'))
+          expect(gateway).not_to have_received(:create_payment_intent)
+        end
+      end
+
+      # The order's customer was changed after the payment was added.
+      context 'when the card belongs to another customer' do
+        let!(:credit_card) do
+          create(:credit_card, customer: create(:customer), gateway_payment_profile_id: payment_method_id,
+                               gateway_customer_profile_id: 'cus_saved', payment_method: gateway)
+        end
+
+        it 'refuses it without calling Stripe' do
+          expect(subject.success?).to be(false)
+          expect(subject.message).to eq(I18n.t('spree.stripe.payment_errors.saved_payment_method_required'))
+          expect(gateway).not_to have_received(:create_payment_intent)
+        end
+      end
+
+      # Removing a card only marks it deleted, and the payment still loads it.
+      context 'when the customer removed the card after the payment was added' do
+        before { credit_card.destroy }
+
+        it 'refuses it without calling Stripe' do
+          expect(subject.success?).to be(false)
+          expect(subject.message).to eq(I18n.t('spree.stripe.payment_errors.saved_payment_method_required'))
+          expect(gateway).not_to have_received(:create_payment_intent)
+        end
+      end
+
+      it 'refuses a retry once the order has moved to another customer' do
+        allow(gateway).to receive(:confirm_payment_intent).and_raise(Spree::Core::GatewayError, 'Your card was declined.')
+        expect(subject.success?).to be(false)
+
+        order.update_columns(customer_id: create(:customer).id)
+        retry_result = gateway.purchase(amount_in_cents, credit_card, gateway_options)
+
+        expect(retry_result.message).to eq(I18n.t('spree.stripe.payment_errors.saved_payment_method_required'))
+        expect(gateway).to have_received(:confirm_payment_intent).once
+      end
+
+      # Staff added the payment to an order already placed and capture it.
+      it 'charges the card off-session, then captures it' do
+        authorized_intent = Stripe::StripeObject.construct_from(id: new_intent_id, status: 'requires_capture',
+                                                                capture_method: 'manual')
+        allow(gateway).to receive(:retrieve_payment_intent).with(new_intent_id)
+                                                           .and_return(unconfirmed_intent, authorized_intent)
+        allow(gateway).to receive(:confirm_payment_intent).with(
+          new_intent_id, payment_method_id: payment_method_id, off_session: true
+        ).and_return(authorized_intent)
+        allow(gateway).to receive(:capture_payment_intent).with(new_intent_id, anything).and_return(confirmed_intent)
+
+        # The workflow reads the gateway through the payment, so it gets the stubbed one.
+        allow(payment.reload).to receive(:payment_method).and_return(gateway)
+        result = Spree::Payments::Capture.call(payment: payment)
+
+        expect(result).to be_success
+        expect(payment.reload).to be_completed
+        expect(payment.response_code).to eq(new_intent_id)
+        expect(gateway).to have_received(:capture_payment_intent).once
+      end
+
+      it 'refuses a retry once the payment has no card' do
+        allow(gateway).to receive(:confirm_payment_intent).and_raise(Spree::Core::GatewayError, 'Your card was declined.')
+        expect(subject.success?).to be(false)
+
+        payment.update_columns(source_id: nil, source_type: nil)
+        retry_result = gateway.purchase(amount_in_cents, nil, gateway_options)
+
+        expect(retry_result.message).to eq(I18n.t('spree.stripe.payment_errors.saved_payment_method_required'))
+        expect(gateway).to have_received(:confirm_payment_intent).once
+      end
+    end
+  end
+
+  # A card is saved, with its Stripe customer and payment method, when the
+  # shopper checks out. Its payment method stays attached to that customer, so
+  # adding a payment never creates or re-points one.
+  describe '#create_profile' do
+    let(:order) { create(:order_with_line_items, store: store, customer: create(:customer)) }
+    let(:credit_card) do
+      create(:credit_card, payment_method: gateway, gateway_payment_profile_id: nil, gateway_customer_profile_id: nil)
+    end
+    let(:payment) { create(:payment, payment_method: gateway, order: order, source: credit_card) }
+
+    it 'leaves the card as saved at checkout, without calling Stripe' do
+      expect { gateway.create_profile(payment) }.not_to change(Spree::GatewayCustomer, :count)
+      expect(credit_card.reload.gateway_customer_profile_id).to be_nil
     end
   end
 

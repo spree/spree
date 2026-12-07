@@ -1326,26 +1326,58 @@ describe Spree::Payment, type: :model do
       end
     end
 
-    it 'adds a gateway processing error' do
+    it 'records the error in the payment metadata' do
+      payment.save!
       subject
-      expect(payment.get_custom_field('gateway.processing_errors').value).to eq([{ message: 'Insufficient balance on payment' }].to_json)
+
+      expect(payment.reload.metadata['gateway_processing_errors']).to eq([{ 'message' => 'Insufficient balance on payment' }])
+      expect(payment.custom_fields).to be_empty
     end
 
-    context 'when the custom_field already exists' do
-      before do
-        payment.set_custom_field('gateway.processing_errors', [{ message: 'Gateway processing error' }].to_json)
-      end
+    it 'keeps the errors recorded before it' do
+      payment.save!
+      payment.add_gateway_processing_error('Gateway processing error')
+      subject
 
-      it 'adds a gateway processing error' do
-        subject
+      expect(payment.reload.metadata['gateway_processing_errors']).to eq(
+        [{ 'message' => 'Gateway processing error' }, { 'message' => 'Insufficient balance on payment' }]
+      )
+    end
 
-        expect(payment.get_custom_field('gateway.processing_errors').value).to eq(
-          [
-            { message: 'Gateway processing error' },
-            { message: 'Insufficient balance on payment' }
-          ].to_json
-        )
-      end
+    it 'keeps the rest of the metadata' do
+      payment.update!(metadata: { 'reference' => 'abc' })
+      subject
+
+      expect(payment.reload.metadata).to include('reference' => 'abc')
+    end
+
+    # Another process, such as a provider's webhook, wrote to the payment
+    # after this copy of it was loaded.
+    it 'keeps what was written to the metadata since the payment was loaded' do
+      payment.save!
+      described_class.where(id: payment.id).update_all(metadata: { 'provider_reference' => 'psp_1' })
+      subject
+
+      expect(payment.reload.metadata).to include(
+        'provider_reference' => 'psp_1',
+        'gateway_processing_errors' => [{ 'message' => 'Insufficient balance on payment' }]
+      )
+    end
+
+    it 'keeps the error on a payment that is saved afterwards' do
+      subject
+      payment.save!
+
+      expect(payment.reload.gateway_processing_error_messages).to eq(['Insufficient balance on payment'])
+    end
+
+    # Metadata is free-form, so an integration may have used the key first.
+    it 'records and reads the error beside a value of another shape under the same key' do
+      payment.update!(metadata: { 'gateway_processing_errors' => { 'code' => '51' } })
+      subject
+
+      expect(payment.reload.metadata['gateway_processing_errors']).to eq([{ 'code' => '51' }, { 'message' => 'Insufficient balance on payment' }])
+      expect(payment.gateway_processing_error_messages).to eq(['Insufficient balance on payment'])
     end
   end
 
@@ -1379,6 +1411,19 @@ describe Spree::Payment, type: :model do
 
     it 'returns the gateway processing error messages' do
       expect(payment.gateway_processing_error_messages).to eq(['Gateway processing error', 'Another gateway processing error'])
+    end
+
+    # A store that has not run the 6.1 upgrade step yet.
+    context 'with errors still in the pre-6.1 custom field' do
+      before { payment.set_custom_field('gateway.processing_errors', [{ message: 'Card declined' }].to_json) }
+
+      it 'reads them first, with a deprecation warning' do
+        expect(Spree::Deprecation).to receive(:warn).with(/gateway.processing_errors custom field is deprecated.*Spree 6.4/)
+
+        expect(payment.reload.gateway_processing_error_messages).to eq(
+          ['Card declined', 'Gateway processing error', 'Another gateway processing error']
+        )
+      end
     end
   end
 

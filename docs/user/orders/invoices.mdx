@@ -48,7 +48,7 @@ Turn on **Issue invoices automatically** in **Settings → Store → Invoices**,
 - When an order is paid, it issues an invoice for a business customer. Anyone else gets the document their business entity gives consumers: a receipt unless you changed it. See [Business Entities](/user/settings/business-entities#documents-for-consumers).
 - When a customer asks for an invoice, it issues one.
 - When you refund an order, it issues a credit note for the refunded amount.
-- When you edit an order and its total changes, it issues a credit note for the whole invoice or receipt and then a new one for the order as it is now. Refunding the difference afterwards adds no second credit note.
+- When you edit an order and its total changes, it issues a credit note for the whole invoice or receipt and then a new one for the order as it is now. Refunding the difference afterwards adds no second credit note. A free order's receipt or invoice has nothing to give back, so it gets no credit note, only the new document.
 
 ### Invoice Numbers
 
@@ -71,7 +71,7 @@ Use this when your own invoicing software issued the invoice.
    - **Number** - The number your invoicing software gave it. Each number can be used once per type.
 4. Click **Upload**.
 
-Spree takes the issue date and totals from the order. Open **More details** to change them, for example for an invoice that covers part of an order. A credit note also asks for its **Total**, entered as a negative amount, and the invoice it **Corrects**.
+Spree sets the issue date to the day of the upload, and takes the supply date and totals from the order. Open **More details** to change them, for example for an invoice issued on an earlier day or one that covers part of an order. A credit note also asks for its **Total**, entered as a negative amount. When the order already has an invoice or receipt, the form also offers **Corrects**, to choose the one the credit note corrects.
 
 If you uploaded the wrong file and the customer hasn't been sent it yet, delete it and upload the right one. Once the customer has it, upload a credit note instead.
 
@@ -101,14 +101,14 @@ In **Orders**, add the **Missing invoice** filter to see every placed and paid o
 2. Give it a name, choose the file, and switch on **Visible to customer** if the customer should see it.
 3. Click **Upload**.
 
-You can change a document's name or visibility later from its **⋯** menu. Documents the customer added from their account are marked as theirs and are always visible to them.
+You can show or hide a document later, or delete it, from its **⋯** menu. Documents the customer added from their account are marked as theirs and are always visible to them.
 
 ## Settings
 
 In **Settings → Store**, the **Invoices** card has these settings:
 
 - **Issue invoices automatically** - Issues receipts, invoices and credit notes as orders are paid and refunded. Leave it off if your own software issues invoices.
-- **Email new invoices to customers** - Sends the customer the PDF when an invoice is added. Turn it off if your invoicing software already emails invoices.
+- **Email new invoices to customers** - Sends the customer the PDF when an invoice is added. Turn it off if your invoicing software already emails invoices. Nothing is sent while **Send transactional emails to customers** is off under [Emails](/user/settings/emails).
 - **Invoice requests** - How many days after paying a customer can ask for an invoice. Set it to 0 to turn requests off.
 
 ## Marketplaces
@@ -116,3 +116,5 @@ In **Settings → Store**, the **Invoices** card has these settings:
 On a marketplace, each seller invoices the orders they sell, in their own name. Sellers upload invoices from their own panel, and customers see them on their order. Spree generates invoices only for orders your own company invoices. When a checkout includes items from several sellers, the customer gets one invoice from each.
 
 Your commission invoices to sellers belong on their payouts: open a payout in **Sellers → Payouts** and upload the invoice there. Sellers see these invoices in their panel.
+
+For the seller's side, see [Seller Invoices & Documents](/user/sellers/invoices).

@@ -283,7 +283,24 @@
         "placeholder": "选择货币",
         "search_placeholder": "搜索货币…"
       },
+      "custom_field_input": {
+        "choose": "选择…",
+        "no_choices": "没有匹配的选项"
+      },
       "custom_fields": {
+        "errors": {
+          "after_max": "必须在 {{max}} 当天或之前",
+          "before_min": "必须在 {{min}} 当天或之后",
+          "choice_not_offered": "{{value}} 不是可选项之一",
+          "greater_than_max": "必须最多为 {{max}}",
+          "invalid_date_time": "请输入有效的日期和时间",
+          "invalid_number": "请输入数字",
+          "less_than_min": "必须至少为 {{min}}",
+          "regex_mismatch": "不符合要求的格式",
+          "required": "请输入值",
+          "too_long": "最多使用 {{count}} 个字符",
+          "too_short": "至少使用 {{count}} 个字符"
+        },
         "json_placeholder": "{ \"example\": \"value\" }"
       },
       "date_range_picker": {
@@ -2335,7 +2352,8 @@
       "credit_note_title": "生成红字发票",
       "credit_note_description": "红字发票用于冲减订单发票的金额。生成后无法编辑。",
       "more_details": "更多详情",
-      "more_details_help": "开票日期和金额取自订单。如需更改，例如只为订单的一部分开票，请在此处填写。",
+      "more_details_help": "开票日期为店铺所在时区的今天，供货日期为下单当天。发票或收据的金额取自订单。如需更改，例如发票是之前开具的，或只为订单的一部分开票，请在此处填写。如果更改总额，请同时填写不含税金额和税额。",
+      "more_details_help_no_order": "开票日期为店铺所在时区的今天。如需更改，例如发票是之前开具的，请在此处填写。",
       "no_invoices": "暂无发票。",
       "no_documents": "没有其他文件。",
       "request_open": "客户已申请开具发票",

@@ -24,7 +24,6 @@ module Spree
 
     include Spree::SingleStoreResource
     include Spree::HasListPosition
-    include Spree::HasCustomFields
     include Spree::Metadata
 
     publishes_lifecycle_events

@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { CustomFieldSchema } from './CustomField';
 
 export const SupplierSchema = z.object({
   id: z.string(),
@@ -21,6 +22,7 @@ export const SupplierSchema = z.object({
   updated_at: z.string(),
   deleted_at: z.string().nullable(),
   can_be_deleted: z.boolean(),
+  custom_fields: z.array(CustomFieldSchema).optional(),
 });
 
 export type Supplier = z.infer<typeof SupplierSchema>;

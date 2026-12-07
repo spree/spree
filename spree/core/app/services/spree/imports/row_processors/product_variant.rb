@@ -2,6 +2,8 @@ module Spree
   module Imports
     module RowProcessors
       class ProductVariant < Base
+        self.writes_custom_fields = true
+
         OPTION_TYPES_COUNT = 3
         CATEGORY_FIELDS = %w[category1 category2 category3].freeze
         # Written as plain decimals ("16.50"): the models store text as sent,
@@ -133,7 +135,7 @@ module Spree
 
             handle_tags(product) if attributes['tags'].present?
             if has_product_attributes?
-              handle_custom_fields(product)
+              assign_custom_fields(product)
               handle_categories(product)
             end
 
@@ -429,54 +431,6 @@ module Spree
 
         def has_product_attributes?
           (%w[name status description] + CATEGORY_FIELDS).any? { |key| attributes[key].present? }
-        end
-
-        def handle_custom_fields(product)
-          return unless product.class.included_modules.include?(Spree::HasCustomFields)
-
-          custom_field_attributes = attributes.select { |key, _value| key.to_s.start_with?('custom_field.') }
-          return if custom_field_attributes.empty?
-
-          # Build nested attributes for custom_fields
-          nested_attrs = []
-
-          custom_field_attributes.each do |attribute_key, value|
-            # Extract namespace.key from "custom_field.namespace.key"
-            full_key = attribute_key.to_s.sub(/^custom_field\./, '')
-            namespace, key = product.extract_namespace_and_key(full_key)
-
-            # Find or initialize custom_field definition
-            custom_field_definition = cached_lookup(:custom_field_definition, namespace, key, product.class.name) do
-              store.custom_field_definitions.find_by(
-                namespace: namespace,
-                key: key,
-                resource_type: product.class.name
-              )
-            end
-
-            next unless custom_field_definition
-
-            # Find existing custom_field if product is persisted
-            existing_custom_field = product.persisted? ? product.custom_fields.find_by(custom_field_definition: custom_field_definition) : nil
-
-            # Skip blank values for new custom_fields
-            next if value.blank? && existing_custom_field.nil?
-
-            # For existing custom_fields with blank values, we'll mark them for destruction
-            # For new custom_fields, we skip them (handled above)
-            # For existing or new custom_fields with values, we create/update them
-            custom_field_attrs = {
-              custom_field_definition_id: custom_field_definition.id,
-              value: value.to_s.strip,
-              type: custom_field_definition.field_type_class_name
-            }
-
-            custom_field_attrs[:id] = existing_custom_field.id if existing_custom_field
-
-            nested_attrs << custom_field_attrs
-          end
-
-          product.update!(custom_fields_attributes: nested_attrs) unless nested_attrs.empty?
         end
 
         # Tags are tenanted to the store (`acts_as_taggable_tenant :store_id`),

@@ -40,7 +40,8 @@ async function openOrder(page: Page, awaitingAuthorization: boolean) {
   await page.goto(`/${creds.comma_store_id}/orders/${orderId}`)
 }
 
-const paymentRow = (page: Page) => page.locator('tr').filter({ hasText: FIXTURE_BOGUS_GATEWAY })
+const paymentRow = (page: Page) =>
+  page.getByTestId('payment-item').filter({ hasText: FIXTURE_BOGUS_GATEWAY })
 
 test.describe('a payment its provider has not authorised yet', () => {
   // Seeding boots Rails once per test.

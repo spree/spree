@@ -39,6 +39,7 @@ Click **Add custom field**.
 - **Customers fill this in** - Order and customer fields only, and not for JSON or rich text fields. Your storefront asks shoppers for the value: an order field at checkout, a customer field when they register and in their account. Needs **Visible on storefront**. See [Fields customers fill in](#fields-customers-fill-in).
 - **Searchable** - Include values in storefront product text search. Not available for rich text, boolean and JSON fields.
 - **Sortable** - Allow storefront listings to sort by this field. Available for short text, number, date, date and time, and choice fields that allow one value.
+- **Use in collection rules** - Lets automatic collections pick products by this field. Product text, number and yes/no fields only. See the **Custom field** rule in [<u>How to Create an Automatic Collection</u>](/user/products/collections#how-to-create-an-automatic-collection).
 - **Validation** - Rules a value must meet. See below.
 
 Click **Create custom field**.
@@ -79,16 +80,14 @@ Rules apply when a value is saved. Values saved before you changed a rule stay a
 
 ### What can carry a custom field
 
-**Applies to** offers 33 kinds of record, covering most of what your store holds.
+**Applies to** offers 27 kinds of record, covering most of what your store holds.
 
 | Record | What you might store on it |
 |---|---|
-| **Addresses** | Delivery instructions, such as a gate code |
 | **Categories** | A display badge, such as "New" or "Sustainable" |
 | **Claims** | The carrier's own claim reference |
 | **Collections** | The campaign or season a collection belongs to |
 | **Companies** | An account number from your accounting system, or the salesperson who looks after them |
-| **Credit Cards** | A vault token from your payment provider |
 | **Customers** | Loyalty tier, or the account manager who looks after them |
 | **Delivery Methods** | The carrier's service code |
 | **Exchanges** | The tracking reference for the replacement |
@@ -96,24 +95,20 @@ Rules apply when a value is saved. Values saved before you changed a rule stay a
 | **Gift Cards** | The personal message printed on it |
 | **Line Items** | Engraving text or personalisation notes |
 | **Media** | Copyright holder, or display priority |
-| **Newsletter Subscribers** | Where the subscription came from |
 | **Option Types** | A longer description of what the option means |
 | **Option Values** | The hex code behind a colour swatch |
 | **Orders** | An internal comment, or a buyer's purchase order number |
 | **Payment Methods** | A risk profile or processor identifier |
-| **Payment Sources** | Metadata returned by the payment gateway |
-| **Payments** | An external transaction reference |
 | **Product Types** | The team responsible for products of this type |
 | **Products** | Material, care instructions, sustainability rating |
 | **Promotions** | The campaign a promotion belongs to |
 | **Purchase Orders** | The supplier's order confirmation number |
-| **Refunds** | Detail behind the refund reason |
 | **Returns** | Detail behind the return reason |
 | **Sellers** | A seller's profile details or onboarding notes |
-| **Stock Levels** | The bin location within a warehouse |
 | **Stock Transfers** | A batch identifier or receiving note |
 | **Store Credits** | Restrictions on what the credit can be spent on |
 | **Stores** | A store tagline or branding detail |
+| **Suppliers** | Payment terms, or your account number with them |
 | **Tax Rates** | A compliance classification |
 | **Variants** | A spec sheet address, or detailed sizing |
 
@@ -125,13 +120,15 @@ Open the record the field applies to. Products carry a **Custom fields** card sh
 
 Enter the values and save the record.
 
+Some records have no page of their own. For a fulfillment, a return, an exchange or a claim, open the order, then choose **Custom fields** from the record's menu. For an option value, open its option type and use the **Custom fields** button on the value's row. The entry appears once you have defined a field for that kind of record.
+
 <Note>To have a field appear on a product automatically, add it to a [<u>product type</u>](/user/settings/product-types). Products carrying that type then show the field without anyone assigning it.</Note>
 
 ### Filling them in bulk
 
-Product custom fields can be set through the product CSV. Add a column named `custom_field.<namespace>.<key>`, such as `custom_field.custom.material`, and fill in a value for each product row.
+Product and customer custom fields can be set through a CSV import. Add a column named `custom_field.<namespace>.<key>`, such as `custom_field.custom.material`, and fill in a value for each row. An empty cell removes the value a product has, and leaves a customer's value as it is.
 
-The import template generated for your store already ends with one column per custom field you have defined for products, so you may not need to add the columns by hand.
+The import template generated for your store already ends with one column per custom field you have defined for products or customers, so you may not need to add the columns by hand.
 
 <Warning>The column prefix is `custom_field.`. A file using the older `metafield.` prefix imports without its custom field values rather than failing, so the import looks successful and the values are silently missing.</Warning>
 

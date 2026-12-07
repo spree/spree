@@ -128,6 +128,8 @@ import type {
   PaymentMethodRuleSort,
   PaymentMethodSort,
   PaymentSort,
+  PaymentSourceFilters,
+  PaymentSourceSort,
   PolicyFilters,
   PolicySort,
   PriceFilters,
@@ -716,6 +718,7 @@ import type {
   PaymentMethod,
   PaymentMethodRule,
   PaymentMethodType,
+  PaymentSource,
   Permission,
   Policy,
   Price,
@@ -784,11 +787,10 @@ import type {
  * runtime "Unknown owner type" error and should use the first-class accessor
  * exposed by their plugin.
  *
- * `satisfies` here keeps the map keys as a subset of the strict-literal arm of
- * `CustomFieldOwnerType`. Adding a built-in owner means updating both this map
- * and the union in `params.ts`; the type system flags the map side.
+ * This is the one list of built-in owners: `CustomFieldOwnerType` in
+ * `params.ts` is its keys.
  */
-const CUSTOM_FIELD_OWNER_PATHS = {
+export const CUSTOM_FIELD_OWNER_PATHS = {
   product: '/products',
   variant: '/variants',
   order: '/orders',
@@ -809,7 +811,13 @@ const CUSTOM_FIELD_OWNER_PATHS = {
   product_type: '/product_types',
   media: '/media',
   store: '/stores',
-} as const satisfies Record<Exclude<CustomFieldOwnerType, string & {}>, string>
+  return: '/returns',
+  exchange: '/exchanges',
+  claim: '/claims',
+  fulfillment: '/fulfillments',
+  option_value: '/option_values',
+  supplier: '/suppliers',
+} as const
 
 // `pnpm docs:examples` writes the `@example` and `@see` tags on the methods
 // below from examples/ and the API reference. Edit those, not the tags.
@@ -8473,6 +8481,57 @@ export class AdminClient {
        */
       delete: (customerId: string, id: string, options?: RequestOptions): Promise<void> =>
         this.request<void>('DELETE', `/customers/${customerId}/credit_cards/${id}`, options),
+    },
+
+    paymentSources: {
+      /**
+       * @example
+       * ```ts
+       * const { data: sources } = await client.customers.paymentSources.list('cus_UkLWZg9DAJ')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/customers/list-customer-payment-sources | API reference}
+       */
+      list: (
+        customerId: string,
+        params?: ListParams<PaymentSourceFilters, PaymentSourceSort>,
+        options?: RequestOptions,
+      ): Promise<PaginatedResponse<PaymentSource>> =>
+        this.request<PaginatedResponse<PaymentSource>>(
+          'GET',
+          `/customers/${customerId}/payment_sources`,
+          {
+            ...options,
+            params: params ? transformListParams(params) : undefined,
+          },
+        ),
+
+      /**
+       * @example
+       * ```ts
+       * const source = await client.customers.paymentSources.get('cus_UkLWZg9DAJ', 'psrc_UkLWZg9DAJ')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/customers/show-a-customer-payment-source | API reference}
+       */
+      get: (
+        customerId: string,
+        id: string,
+        params?: { expand?: string[] },
+        options?: RequestOptions,
+      ): Promise<PaymentSource> =>
+        this.request<PaymentSource>('GET', `/customers/${customerId}/payment_sources/${id}`, {
+          ...options,
+          params: getParams(params),
+        }),
+
+      /**
+       * @example
+       * ```ts
+       * await client.customers.paymentSources.delete('cus_UkLWZg9DAJ', 'psrc_UkLWZg9DAJ')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/customers/delete-a-customer-payment-source | API reference}
+       */
+      delete: (customerId: string, id: string, options?: RequestOptions): Promise<void> =>
+        this.request<void>('DELETE', `/customers/${customerId}/payment_sources/${id}`, options),
     },
 
     /**

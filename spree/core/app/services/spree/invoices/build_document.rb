@@ -20,7 +20,9 @@ module Spree
       # @param original [Spree::Invoice, nil] the document a credit note corrects or an invoice replaces
       # @param amount [BigDecimal, nil] the gross amount a credit note gives back; the whole order when nil
       # @param invoice_request [Spree::InvoiceRequest, nil] the company the buyer asked to be invoiced as
-      def initialize(order:, issuer:, kind:, number:, issued_on:, original: nil, amount: nil, invoice_request: nil)
+      # @param logo [String, nil] the store's logo as `logo_for` reads it; read from the store when not given
+      def initialize(order:, issuer:, kind:, number:, issued_on:, original: nil, amount: nil, invoice_request: nil,
+                     logo: self.class.logo_for(order.store))
         @order = order
         @issuer = issuer
         @kind = kind
@@ -29,6 +31,20 @@ module Spree
         @original = original
         @amount = amount
         @invoice_request = invoice_request
+        @logo = logo
+      end
+
+      # The store's logo, in a format a PDF can embed.
+      #
+      # @param store [Spree::Store]
+      # @return [String, nil] PNG or JPEG bytes
+      def self.logo_for(store)
+        attachment = store.logo
+        return unless attachment.attached? && LOGO_TYPES.include?(attachment.blob.content_type)
+
+        attachment.download
+      rescue ActiveStorage::FileNotFoundError
+        nil
       end
 
       # @return [Spree::Invoices::Document]
@@ -56,7 +72,7 @@ module Spree
 
       private
 
-      attr_reader :order, :issuer, :kind, :number, :issued_on, :original, :amount, :invoice_request
+      attr_reader :order, :issuer, :kind, :number, :issued_on, :original, :amount, :invoice_request, :logo
 
       # The order's language when the application has it, otherwise the default.
       def locale
@@ -78,7 +94,7 @@ module Spree
         lines
       end
 
-      # @param taxable [BigDecimal] what the row costs after discounts, with any included tax inside
+      # `taxable` is what the row costs after discounts, with any included tax inside.
       def line(record, description, quantity, taxable, reason: nil)
         taxes = taxes_by_record.fetch([record.class.base_class.name, record.id], [])
         included, additional = taxes.partition(&:included).map { |rows| rows.sum(0.to_d, &:amount) }
@@ -152,16 +168,6 @@ module Spree
         return I18n.t(reason, scope: scope) unless issuer.tax_identifiers.any? { |identifier| identifier.kind == 'eu_vat' }
 
         I18n.t(reason, scope: "#{scope}_eu", default: I18n.t(reason, scope: scope))
-      end
-
-      # The store's logo, in a format a PDF can embed.
-      def logo
-        attachment = order.store.logo
-        return unless attachment.attached? && LOGO_TYPES.include?(attachment.blob.content_type)
-
-        attachment.download
-      rescue ActiveStorage::FileNotFoundError
-        nil
       end
 
       def round(amount)

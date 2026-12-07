@@ -661,6 +661,15 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
         expect(json_response['name']).to eq(product.name)
         expect(json_response['slug']).to eq(product.slug)
       end
+
+      it 'returns a product whose slug starts with the product prefix' do
+        prefixed_slug = create(:product, status: 'active', slug: 'prod_launch')
+
+        get :show, params: { id: 'prod_launch' }
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response['id']).to eq(prefixed_slug.prefixed_id)
+      end
     end
 
     context 'finding by prefix_id' do

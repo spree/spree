@@ -8,6 +8,8 @@ export { ClaimSchema, type Claim } from './Claim';
 export { ClaimLineItemSchema, type ClaimLineItem } from './ClaimLineItem';
 export { CountrySchema, type Country } from './Country';
 export { CustomFieldSchema, type CustomField } from './CustomField';
+export { CustomFieldChoiceSchema, type CustomFieldChoice } from './CustomFieldChoice';
+export { CustomFieldValidationsSchema, type CustomFieldValidations } from './CustomFieldValidations';
 export { DeliverySchema, type Delivery } from './Delivery';
 export { DeliveryMethodSchema, type DeliveryMethod } from './DeliveryMethod';
 export { DeliveryMethodRuleSchema, type DeliveryMethodRule } from './DeliveryMethodRule';

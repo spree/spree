@@ -283,7 +283,24 @@
         "placeholder": "Währung auswählen",
         "search_placeholder": "Währungen suchen…"
       },
+      "custom_field_input": {
+        "choose": "Auswählen…",
+        "no_choices": "Keine passenden Optionen"
+      },
       "custom_fields": {
+        "errors": {
+          "after_max": "Muss am oder vor dem {{max}} liegen",
+          "before_min": "Muss am oder nach dem {{min}} liegen",
+          "choice_not_offered": "{{value}} ist keine der Optionen",
+          "greater_than_max": "Darf höchstens {{max}} sein",
+          "invalid_date_time": "Gib ein gültiges Datum mit Uhrzeit ein",
+          "invalid_number": "Gib eine Zahl ein",
+          "less_than_min": "Muss mindestens {{min}} sein",
+          "regex_mismatch": "Entspricht nicht dem erforderlichen Format",
+          "required": "Einen Wert eingeben",
+          "too_long": "Höchstens {{count}} Zeichen verwenden",
+          "too_short": "Mindestens {{count}} Zeichen verwenden"
+        },
         "json_placeholder": "{ \"example\": \"value\" }"
       },
       "date_range_picker": {
@@ -2336,7 +2353,8 @@
       "credit_note_title": "Gutschrift erstellen",
       "credit_note_description": "Eine Gutschrift erstattet einen Betrag aus der Rechnung der Bestellung. Sie kann danach nicht mehr bearbeitet werden.",
       "more_details": "Weitere Angaben",
-      "more_details_help": "Rechnungsdatum und Beträge stammen aus der Bestellung. Ändern Sie sie hier, zum Beispiel für eine Rechnung über einen Teil der Bestellung.",
+      "more_details_help": "Das Rechnungsdatum ist das heutige Datum in der Zeitzone des Shops, das Lieferdatum der Tag der Bestellung. Die Beträge einer Rechnung oder Quittung stammen aus der Bestellung. Ändern Sie sie hier, zum Beispiel für eine früher ausgestellte Rechnung oder eine Rechnung über einen Teil der Bestellung. Wenn Sie den Gesamtbetrag ändern, geben Sie auch Nettobetrag und Steuer an.",
+      "more_details_help_no_order": "Das Rechnungsdatum ist das heutige Datum in der Zeitzone des Shops. Ändern Sie es hier, zum Beispiel für eine früher ausgestellte Rechnung.",
       "no_invoices": "Noch keine Rechnungen.",
       "no_documents": "Keine weiteren Dokumente.",
       "request_open": "Der Kunde hat eine Rechnung angefordert",

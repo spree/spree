@@ -3,9 +3,14 @@ import {
   adminRequest,
   createShippedOrder,
   FIXTURE_PROMO_PRODUCT,
+  FIXTURE_TRANSFER_SKU,
   login,
+  saveCustomFieldInRecordSheet,
   seedRecord,
+  withCustomFieldDefinition,
 } from './helpers'
+
+type ShippedUnit = { id: string; line_item_id: string }
 
 /** One of the order page's cards, found by its title. */
 function card(page: Page, title: RegExp) {
@@ -243,6 +248,59 @@ test.describe('post-sale', () => {
       timeout: 15_000,
     })
   })
+
+  // Returns, claims and exchanges have no page of their own, so their custom
+  // fields open from the record's own menu.
+  for (const [record, section, payload] of [
+    ['return', /^returns/i, (unit: ShippedUnit) => ({ fulfillment_item_id: unit.id, quantity: 1 })],
+    [
+      'claim',
+      /^claims/i,
+      (unit: ShippedUnit) => ({ line_item_id: unit.line_item_id, quantity: 1 }),
+    ],
+    [
+      'exchange',
+      /^exchanges/i,
+      (unit: ShippedUnit, replacementId: string) => ({
+        fulfillment_item_id: unit.id,
+        new_variant_id: replacementId,
+        quantity: 1,
+      }),
+    ],
+  ] as const) {
+    test(`records a custom field on ${record === 'exchange' ? 'an' : 'a'} ${record}`, async ({
+      page,
+    }) => {
+      const creds = await login(page)
+      await withCustomFieldDefinition(page, creds, record, async (label) => {
+        const order = await createShippedOrder(page, creds.accessToken)
+        // Through the API: the dialogs that open these are other tests' subject.
+        const fulfillments = await adminRequest<{ data: { fulfillment_items: ShippedUnit[] }[] }>(
+          page,
+          creds,
+          'get',
+          `/orders/${order.id}/fulfillments?expand=fulfillment_items`,
+        )
+        const replacement = await adminRequest<{ data: { id: string }[] }>(
+          page,
+          creds,
+          'get',
+          `/variants?q[sku_eq]=${FIXTURE_TRANSFER_SKU}`,
+        )
+        await adminRequest(page, creds, 'post', `/orders/${order.id}/${record}s`, {
+          items: [payload(fulfillments.data[0].fulfillment_items[0], replacement.data[0].id)],
+        })
+        await page.goto(`/${creds.store_id}/orders/${order.id}`)
+
+        await saveCustomFieldInRecordSheet(
+          page,
+          () => recordAction(page, section, /^custom fields$/i),
+          label,
+          `Note on the ${record}`,
+        )
+      })
+    })
+  }
 
   test('lists exchanges store-wide', async ({ page }) => {
     const creds = await login(page)

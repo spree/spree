@@ -281,6 +281,25 @@ RSpec.describe Spree::Checkout::Requirements do
     end
   end
 
+  describe 'company requirement' do
+    let(:customer) { create(:user) }
+    let(:company) { create(:company, store: store) }
+    let!(:membership) { create(:company_membership, company: company, customer: customer) }
+    let!(:cart) { create(:cart, store: store, customer: customer, company: company) }
+
+    it 'asks a buyer removed from the company their cart names to choose again' do
+      membership.destroy!
+
+      expect(described_class.new(cart.reload).call).to include(
+        a_hash_including(step: 'address', field: 'company', code: 'company_unavailable')
+      )
+    end
+
+    it 'does not ask while the buyer still belongs to it' do
+      expect(described_class.new(cart).call).not_to include(a_hash_including(field: 'company'))
+    end
+  end
+
   describe 'custom field requirement' do
     let!(:definition) do
       create(:custom_field_definition, :for_order, store: store, namespace: 'checkout', key: 'delivery_date',

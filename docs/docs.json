@@ -540,6 +540,10 @@
       "destination": "/user/settings/custom-fields"
     },
     {
+      "source": "/developer/core-concepts/metafields",
+      "destination": "/developer/core-concepts/custom-fields"
+    },
+    {
       "source": "/user/settings/shipping-methods",
       "destination": "/user/settings/delivery-profiles"
     },
@@ -1157,7 +1161,7 @@
                           "developer/core-concepts/webhooks",
                           "developer/core-concepts/translations",
                           "developer/core-concepts/slugs",
-                          "developer/core-concepts/metafields",
+                          "developer/core-concepts/custom-fields",
                           "developer/core-concepts/external-references",
                           "developer/core-concepts/imports-exports",
                           "developer/core-concepts/reporting"
@@ -1288,7 +1292,8 @@
                           "developer/sdk/store/payments",
                           "developer/sdk/store/markets",
                           "developer/sdk/store/account",
-                          "developer/sdk/store/wishlists"
+                          "developer/sdk/store/wishlists",
+                          "developer/sdk/store/invoices-documents"
                         ]
                       },
                       {
@@ -1696,6 +1701,7 @@
                       "user/sellers/seller-panel",
                       "user/sellers/products",
                       "user/sellers/orders",
+                      "user/sellers/invoices",
                       "user/sellers/commission-rates",
                       "user/sellers/transfers",
                       "user/sellers/payouts"
@@ -2537,7 +2543,7 @@
                   "developer/core-concepts/webhooks",
                   "developer/core-concepts/translations",
                   "developer/core-concepts/slugs",
-                  "developer/core-concepts/metafields",
+                  "developer/core-concepts/custom-fields",
                   "developer/core-concepts/external-references",
                   "developer/core-concepts/imports-exports",
                   "developer/core-concepts/reporting"
@@ -2882,7 +2888,8 @@
                   "developer/sdk/store/payments",
                   "developer/sdk/store/markets",
                   "developer/sdk/store/account",
-                  "developer/sdk/store/wishlists"
+                  "developer/sdk/store/wishlists",
+                  "developer/sdk/store/invoices-documents"
                 ]
               }
             ]
@@ -3230,6 +3237,7 @@
               "user/sellers/seller-panel",
               "user/sellers/products",
               "user/sellers/orders",
+              "user/sellers/invoices",
               "user/sellers/commission-rates",
               "user/sellers/transfers",
               "user/sellers/payouts"

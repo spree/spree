@@ -657,18 +657,7 @@
         "empty_title": "Aucun champ personnalisé pour le moment",
         "errors": {
           "failed_to_save": "Impossible d’enregistrer le champ personnalisé",
-          "failed_to_load": "Impossible de charger les champs personnalisés. Rechargez la page pour réessayer.",
-          "required": "Saisissez une valeur",
-          "too_short": "Utilisez au moins {{count}} caractères",
-          "too_long": "Utilisez au plus {{count}} caractères",
-          "regex_mismatch": "Ne respecte pas le format requis",
-          "less_than_min": "Doit être au moins {{min}}",
-          "greater_than_max": "Doit être au plus {{max}}",
-          "invalid_number": "Saisissez un nombre",
-          "before_min": "Doit être le {{min}} ou après",
-          "after_max": "Doit être le {{max}} ou avant",
-          "invalid_date_time": "Saisissez une date et une heure valides",
-          "choice_not_offered": "{{value}} ne fait pas partie des choix"
+          "failed_to_load": "Impossible de charger les champs personnalisés. Rechargez la page pour réessayer."
         },
         "manage_in_settings": "Gérer dans les paramètres",
         "new_definition_description": "Définissez un champ personnalisé pour stocker des informations typées et structurées sur vos {{resource}}.",
@@ -682,9 +671,13 @@
         "customer_input_hint": "Le client remplit ce champ sur la boutique",
         "required_field_hint": "Obligatoire",
         "values_invalid": "Corrigez ces champs personnalisés avant d'enregistrer : {{fields}}",
-        "definitions_check_failed": "Impossible de vérifier les champs personnalisés. Réessayez d’enregistrer.",
-        "choose": "Choisir…",
-        "no_choices": "Aucun choix correspondant"
+        "definitions_check_failed": "Impossible de vérifier les champs personnalisés. Réessayez d’enregistrer."
+      },
+      "reason_field": {
+        "placeholder": "Choisissez ou saisissez un motif",
+        "search_placeholder": "Recherchez ou saisissez un nouveau motif",
+        "empty": "Aucun motif pour le moment. Saisissez-en un pour l’ajouter.",
+        "create_option": "Ajouter « {{name}} »"
       }
     },
     "custom_field_definitions": {
@@ -765,6 +758,15 @@
         "orders_table": {
           "date": "Date",
           "order": "Commande"
+        },
+        "payment_methods": {
+          "default": "Par défaut",
+          "empty": "Aucun moyen de paiement enregistré",
+          "expired": "Expirée",
+          "expires": "Expire le {{date}}",
+          "remove_confirm": "Retirer {{name}} des moyens de paiement enregistrés de ce client ? Les paiements déjà effectués avec ce moyen sont conservés.",
+          "removed": "Moyen de paiement retiré",
+          "title": "Moyens de paiement enregistrés"
         },
         "store_credit": {
           "add_description": "Émettez un avoir en boutique sur le compte de ce client.",
@@ -1637,7 +1639,14 @@
             "tax_rate": "Taux de taxe",
             "product_type": "Types de produit",
             "media": "Médias",
-            "store": "Boutique"
+            "store": "Boutique",
+            "line_item": "Articles de commande",
+            "return": "Retours",
+            "exchange": "Échanges",
+            "claim": "Réclamations",
+            "fulfillment": "Traitements",
+            "option_value": "Valeurs d'option",
+            "supplier": "Fournisseurs"
           },
           "read_only_help": "Le propriétaire ne peut pas être modifié une fois que des valeurs existent pour ce champ.",
           "api_only_group": "Uniquement via l'API"
@@ -3566,7 +3575,6 @@
         },
         "payments_table": {
           "method": "Méthode",
-          "number": "Numéro",
           "state": "État",
           "this_order": "Cette commande",
           "shared_help": "Payé en une fois pour un panier réparti entre plusieurs vendeurs. Cette commande en détient une part.",
@@ -3576,7 +3584,10 @@
           "failed_card_checks": "Vérifications de carte échouées",
           "card_checks_unavailable": "Vérifications de carte non disponibles",
           "capture_requested": "Capture demandée",
-          "void_requested": "Annulation demandée"
+          "void_requested": "Annulation demandée",
+          "card": "Carte",
+          "store_credit": "Crédit boutique",
+          "open": "Ouvrir le paiement {{number}}"
         },
         "priced_by": "Tarifé par {{name}}",
         "purchase_order": {
@@ -3630,7 +3641,7 @@
         },
         "payment_details": {
           "title": "Paiement {{number}}",
-          "description": "Ce que l'émetteur de la carte a signalé, et chaque capture du montant.",
+          "description": "Le moyen de paiement, ce que le prestataire a signalé, et chaque capture et remboursement.",
           "transaction_id": "ID de transaction",
           "address_check": "Vérification de l'adresse",
           "security_code_check": "Vérification du code de sécurité",
@@ -3651,7 +3662,14 @@
             "completed": "Terminé",
             "failed": "Échoué"
           },
-          "failure_reason": "Motif : {{reason}}"
+          "failure_reason": "Motif : {{reason}}",
+          "capture_amount": "Capturer {{amount}}",
+          "card_expires": "Expire le {{date}}",
+          "refused_by": "Refusé par {{gateway}}",
+          "refused": "Refusé par le prestataire de paiement",
+          "copy_transaction_id": "Copier l'identifiant de transaction",
+          "created": "Créé",
+          "wallet": "Portefeuille"
         },
         "customer_edit": {
           "title": "Modifier le client",
@@ -3678,6 +3696,19 @@
             "expires": "Expire",
             "recipient": "Destinataire"
           }
+        },
+        "refund_form": {
+          "open": "Rembourser",
+          "title": "Rembourser le paiement {{number}}",
+          "description": "L'argent est rendu par le moyen de paiement utilisé par le client. Cette action est irréversible.",
+          "amount_help": "Jusqu'à {{amount}} peuvent être remboursés.",
+          "amount_positive": "Saisissez un montant supérieur à zéro.",
+          "amount_too_large": "Pas plus de {{amount}} ne peuvent être remboursés.",
+          "submit": "Rembourser",
+          "submit_amount": "Rembourser {{amount}}",
+          "submitting": "Remboursement…",
+          "created": "Remboursement effectué",
+          "failed": "Le remboursement n'a pas pu être effectué."
         }
       },
       "edit": {

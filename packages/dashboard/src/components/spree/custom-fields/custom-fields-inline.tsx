@@ -28,9 +28,13 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import type { CustomField, CustomFieldDefinition, CustomFieldOwnerType } from '@spree/admin-sdk'
 import type { CustomFieldFormValues } from '@spree/dashboard-core'
 import {
+  CustomFieldInput,
+  CustomFieldRequiredMarker,
+  CustomFieldRowLayout,
   customFieldComponents,
+  customFieldValueError,
+  invalidCustomFieldValues,
   mapSpreeErrorsToForm,
-  StoreDatePicker,
   useCreateCustomField,
   useCreateCustomFieldDefinition,
   useCustomFieldDefinitions,
@@ -47,31 +51,13 @@ import {
   CardHeader,
   CardTitle,
   CollapsibleCard,
-  Combobox,
-  ComboboxChip,
-  ComboboxChips,
-  ComboboxChipsInput,
-  ComboboxContent,
-  ComboboxEmpty,
-  ComboboxItem,
-  ComboboxList,
-  ComboboxValue,
   Empty,
   EmptyContent,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-  Field,
-  FieldError,
   FieldLabel,
-  Input,
-  RichTextEditor,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -79,13 +65,10 @@ import {
   SheetHeader,
   SheetTitle,
   Skeleton,
-  Switch,
-  Textarea,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
   toastManager,
-  useComboboxAnchor,
 } from '@spree/dashboard-ui'
 import {
   Loader2Icon,
@@ -110,10 +93,8 @@ import { useInvalidateResourceTranslations } from '../../../hooks/use-translatio
 import {
   CUSTOM_FIELD_DEFINITION_DEFAULTS,
   type CustomFieldDefinitionFormValues,
-  choiceLabel,
   customFieldDefinitionSchema,
   customFieldDefinitionValuesToCreateParams,
-  customFieldValueError,
   formatCustomFieldValue,
   isBlank,
 } from '../../../schemas/custom-field-definition'
@@ -212,9 +193,6 @@ export function valuesEqual(a: unknown, b: unknown): boolean {
   }
 }
 
-// The rules the server checks on the values being written, plus `required`,
-// which it leaves to us and which only fields on show must meet. A value saved
-// before a rule changed stays as it is until it is edited, as on the server.
 // Returns whether any value was refused, after naming the fields in a toast.
 export function rejectInvalidValues(
   definitions: CustomFieldDefinition[],
@@ -223,11 +201,7 @@ export function rejectInvalidValues(
   isShown: (definition: CustomFieldDefinition) => boolean,
   t: ReturnType<typeof useTranslation>['t'],
 ): boolean {
-  const invalid = definitions.filter((def) =>
-    isChanged(def)
-      ? customFieldValueError(def, values[def.id], { checkRequired: isShown(def) })
-      : isShown(def) && def.validations?.required && isBlank(values[def.id]),
-  )
+  const invalid = invalidCustomFieldValues(definitions, values, isChanged, isShown)
   if (invalid.length === 0) return false
 
   toastManager.add({
@@ -1200,22 +1174,6 @@ interface CustomFieldRowProps {
   onChange: (value: unknown) => void
 }
 
-function RequiredMarker({ byType }: { byType?: boolean }) {
-  const { t } = useTranslation()
-  return (
-    <span
-      className="ml-0.5 text-muted-foreground"
-      title={t(
-        byType
-          ? 'admin.components.custom_fields.required_hint'
-          : 'admin.components.custom_fields.required_field_hint',
-      )}
-    >
-      *
-    </span>
-  )
-}
-
 // Marks a field the customer fills in at checkout, at registration or in
 // their account. Staff can still change the value, so it names where the
 // field is filled in, not who wrote the current value.
@@ -1241,12 +1199,13 @@ function CustomFieldRow({
   value,
   onChange,
 }: CustomFieldRowProps) {
+  const { t } = useTranslation()
   const inputId = `custom-field-${definition.id}`
   const friendlyLabel = definition.label || definition.key
   // The `namespace.key` identifier matters to developers / API consumers but
   // is visual noise on the merchant editor surface (Saleor/Shopify both hide
-  // it on the value editor). Keep it discoverable via native tooltip on the
-  // label, not rendered as inline copy.
+  // it on the value editor). Keep it discoverable in a tooltip on the label,
+  // not rendered as inline copy.
   const technicalKey = `${definition.namespace}.${definition.key}`
 
   // A plugin can replace the input for this specific definition
@@ -1263,290 +1222,47 @@ function CustomFieldRow({
       definition={definition}
     />
   ) : (
-    <CustomFieldWidget
+    // Inline: the card also renders inside sheets, where a popover can fail to open.
+    <CustomFieldInput
       id={inputId}
       ariaLabel={friendlyLabel}
-      definition={definition}
+      field={definition}
       invalid={!!error}
       value={value}
       onChange={onChange}
+      inlineDatePicker
     />
   )
   const marker = (definition.validations?.required || requiredByType) && (
-    <RequiredMarker byType={!definition.validations?.required} />
+    <CustomFieldRequiredMarker
+      hint={t(
+        definition.validations?.required
+          ? 'admin.components.custom_fields.required_field_hint'
+          : 'admin.components.custom_fields.required_hint',
+      )}
+    />
   )
-  const errorMessage = error && <FieldError>{error}</FieldError>
-  const customerInput = definition.storefront_writable && <CustomerInputBadge />
-
-  // Booleans read as a horizontal label-left / switch-right row (matching the
-  // definition form and Shopify/Saleor). The vertical `Field` layout forces
-  // `*:w-full` on its children, which would stretch the compact switch across
-  // the row — so the toggle gets its own justified wrapper instead.
-  if (definition.field_type === 'boolean') {
-    return (
-      <Field>
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <FieldLabel htmlFor={inputId} title={technicalKey} className="cursor-pointer">
+  const isSwitch = definition.field_type === 'boolean'
+  const label = (
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <span className="inline-flex items-center gap-0.5">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <FieldLabel htmlFor={inputId} className={isSwitch ? 'cursor-pointer' : undefined}>
               {friendlyLabel}
-              {marker}
             </FieldLabel>
-            {customerInput}
-          </div>
-          {widget}
-        </div>
-        {errorMessage}
-      </Field>
-    )
-  }
+          </TooltipTrigger>
+          <TooltipContent>{technicalKey}</TooltipContent>
+        </Tooltip>
+        {marker}
+      </span>
+      {definition.storefront_writable && <CustomerInputBadge />}
+    </div>
+  )
 
   return (
-    <Field>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <FieldLabel htmlFor={inputId} title={technicalKey}>
-          {friendlyLabel}
-          {marker}
-        </FieldLabel>
-        {customerInput}
-      </div>
+    <CustomFieldRowLayout label={label} beside={isSwitch} error={error}>
       {widget}
-      {errorMessage}
-    </Field>
+    </CustomFieldRowLayout>
   )
-}
-
-interface CustomFieldWidgetProps {
-  id: string
-  ariaLabel: string
-  definition: CustomFieldDefinition
-  invalid?: boolean
-  value: unknown
-  onChange: (value: unknown) => void
-}
-
-function CustomFieldWidget({
-  id,
-  ariaLabel,
-  definition,
-  invalid,
-  value,
-  onChange,
-}: CustomFieldWidgetProps) {
-  switch (definition.field_type) {
-    case 'short_text':
-      return (
-        <Input
-          id={id}
-          aria-label={ariaLabel}
-          value={(value as string | null | undefined) ?? ''}
-          onChange={(e) => onChange(e.target.value)}
-        />
-      )
-    case 'long_text':
-      return (
-        <Textarea
-          id={id}
-          aria-label={ariaLabel}
-          rows={4}
-          value={(value as string | null | undefined) ?? ''}
-          onChange={(e) => onChange(e.target.value)}
-        />
-      )
-    case 'rich_text':
-      return (
-        <RichTextEditor
-          id={id}
-          ariaLabel={ariaLabel}
-          value={(value as string | null | undefined) ?? ''}
-          onChange={(html: string) => onChange(html)}
-        />
-      )
-    case 'number':
-      return (
-        <Input
-          id={id}
-          aria-label={ariaLabel}
-          type="number"
-          step="any"
-          value={value == null ? '' : String(value)}
-          onChange={(e) => {
-            const v = e.target.value
-            if (v === '') {
-              onChange(null)
-              return
-            }
-            // `<input type="number">` sanitizes invalid input to "" in most
-            // browsers, but Safari and some locale-quirk paths can yield a
-            // non-empty unparseable string ("1,5" in de-DE). Coercing with
-            // Number() there produces NaN, which would flow into form state and
-            // the API. Hold the previous value instead so a transient bad
-            // keystroke can't corrupt state; backspacing to "" falls to null.
-            const parsed = Number(v)
-            if (Number.isNaN(parsed)) return
-            onChange(parsed)
-          }}
-        />
-      )
-    case 'boolean':
-      return (
-        <Switch
-          id={id}
-          aria-label={ariaLabel}
-          checked={Boolean(value)}
-          onCheckedChange={(checked) => onChange(checked)}
-        />
-      )
-    case 'json':
-      return (
-        <Textarea
-          id={id}
-          aria-label={ariaLabel}
-          rows={6}
-          className="font-mono text-xs"
-          value={
-            value == null ? '' : typeof value === 'string' ? value : JSON.stringify(value, null, 2)
-          }
-          onChange={(e) => onChange(e.target.value)}
-          onBlur={(e) => {
-            // Normalize on blur (no persistence): parse JSON so the draft holds
-            // the canonical value the API expects. Leave an unparseable string
-            // as-is — Save will surface the server's validation error.
-            const raw = e.target.value.trim()
-            if (!raw) {
-              onChange(null)
-              return
-            }
-            try {
-              onChange(JSON.parse(raw))
-            } catch {
-              onChange(raw)
-            }
-          }}
-        />
-      )
-    case 'date':
-    case 'date_time':
-      // Inline: the card also renders inside sheets, where a popover can fail to open.
-      return (
-        <StoreDatePicker
-          id={id}
-          inline
-          includeTime={definition.field_type === 'date_time'}
-          value={(value as string | null | undefined) ?? null}
-          onChange={onChange}
-        />
-      )
-    case 'choice':
-      return definition.validations?.multiple ? (
-        <MultipleChoiceWidget
-          id={id}
-          definition={definition}
-          value={Array.isArray(value) ? value.map(String) : isBlank(value) ? [] : [String(value)]}
-          onChange={(next) => onChange(next.length > 0 ? next : null)}
-        />
-      ) : (
-        <SingleChoiceWidget
-          id={id}
-          ariaLabel={ariaLabel}
-          definition={definition}
-          invalid={invalid}
-          value={isBlank(value) ? '' : String(value)}
-          onChange={(next) => onChange(next || null)}
-        />
-      )
-    default:
-      return null
-  }
-}
-
-function SingleChoiceWidget({
-  id,
-  ariaLabel,
-  definition,
-  invalid,
-  value,
-  onChange,
-}: {
-  id: string
-  ariaLabel: string
-  definition: CustomFieldDefinition
-  invalid?: boolean
-  value: string
-  onChange: (value: string) => void
-}) {
-  const { t } = useTranslation()
-  // A stored value whose choice was removed stays listed, shown raw, until changed.
-  const items = [
-    { value: '', label: t('admin.common.none') },
-    ...choiceItems(definition, value ? [value] : []),
-  ]
-
-  return (
-    <Select items={items} value={value} onValueChange={(next) => onChange(String(next ?? ''))}>
-      <SelectTrigger id={id} aria-label={ariaLabel} aria-invalid={invalid || undefined}>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {items.map((item) => (
-          <SelectItem key={item.value} value={item.value}>
-            {item.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  )
-}
-
-function MultipleChoiceWidget({
-  id,
-  definition,
-  value,
-  onChange,
-}: {
-  id: string
-  definition: CustomFieldDefinition
-  value: string[]
-  onChange: (value: string[]) => void
-}) {
-  const { t } = useTranslation()
-  const anchorRef = useComboboxAnchor()
-  const items = choiceItems(definition, value).map((item) => item.value)
-  const labelFor = (choice: string) => choiceLabel(definition, choice)
-
-  return (
-    <Combobox
-      multiple
-      items={items}
-      value={value}
-      onValueChange={(next: string[]) => onChange(next)}
-      itemToStringLabel={(choice: string | null) => (choice ? labelFor(choice) : '')}
-      itemToStringValue={(choice: string | null) => choice ?? ''}
-    >
-      <ComboboxChips ref={anchorRef}>
-        <ComboboxValue>
-          {(selected: string[]) =>
-            selected.map((choice) => <ComboboxChip key={choice}>{labelFor(choice)}</ComboboxChip>)
-          }
-        </ComboboxValue>
-        <ComboboxChipsInput id={id} placeholder={t('admin.components.custom_fields.choose')} />
-      </ComboboxChips>
-      <ComboboxContent anchor={anchorRef}>
-        <ComboboxEmpty>{t('admin.components.custom_fields.no_choices')}</ComboboxEmpty>
-        <ComboboxList>
-          {(choice: string) => (
-            <ComboboxItem key={choice} value={choice}>
-              {labelFor(choice)}
-            </ComboboxItem>
-          )}
-        </ComboboxList>
-      </ComboboxContent>
-    </Combobox>
-  )
-}
-
-/** The definition's choices, plus any stored value no longer among them. */
-function choiceItems(definition: CustomFieldDefinition, selected: string[]) {
-  const choices = definition.validations?.choices ?? []
-  const removed = selected.filter((choice) => !choices.some((option) => option.value === choice))
-  return [...choices, ...removed.map((choice) => ({ value: choice, label: choice }))]
 }

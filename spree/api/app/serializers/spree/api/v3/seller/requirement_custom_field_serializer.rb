@@ -8,6 +8,7 @@ module Spree
 
           typelize id: :string, key: :string, label: :string,
                    field_type: Spree::CustomField::FIELD_TYPE_TOKENS,
+                   validations: :CustomFieldValidations,
                    value: :any
 
           attribute :id do |pair|
@@ -25,6 +26,10 @@ module Spree
           attribute :field_type do |pair|
             pair[:definition].field_type
           end
+
+          # What the panel needs to render the field's own input: its choices,
+          # its bounds and whether it must be filled in.
+          one :validations, source: proc { self[:definition] }, resource: proc { Spree.api.seller_custom_field_validations_serializer }
 
           # The default-language value, the one the seller's own write sets.
           attribute :value do |pair|

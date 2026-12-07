@@ -32,6 +32,10 @@ module Spree
             'gift_cards' => 'read_gift_cards',
             'store_credit' => 'read_store_credits',
             'store_credits' => 'read_store_credits',
+            # A payment method's record is settings, also read alongside the
+            # payments made through it; a key for customers alone, whose saved
+            # cards name one, must not read it through them.
+            'payment_method' => %w[read_settings read_payments],
             # The admin user serializer is nested in gift cards, task runs and
             # tokens; its sessions carry IP addresses and its inviter is
             # another staff member.
@@ -53,8 +57,8 @@ module Spree
           private
 
           def expansion_permitted?(segment)
-            key = EXPANSION_PERMISSIONS[segment]
-            key.nil? || holds_permission?(key)
+            keys = Array(EXPANSION_PERMISSIONS[segment])
+            keys.empty? || keys.any? { |key| holds_permission?(key) }
           end
         end
       end

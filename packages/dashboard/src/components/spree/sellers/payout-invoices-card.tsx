@@ -5,14 +5,14 @@ import {
   Button,
   Card,
   CardAction,
-  CardContent,
   CardHeader,
   CardTitle,
-  Item,
-  ItemContent,
-  ItemDescription,
-  ItemGroup,
-  ItemTitle,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from '@spree/dashboard-ui'
 import { UploadIcon } from '@spree/dashboard-ui/icons'
 import { useState } from 'react'
@@ -54,45 +54,59 @@ export function PayoutInvoicesCard({
           </CardAction>
         )}
       </CardHeader>
-      <CardContent>
-        {isError && (
-          <p className="text-base text-destructive" role="alert">
-            {t('admin.errors.failed_to_load')}
+
+      {isError && (
+        <p className="px-6 pb-6 text-base text-destructive" role="alert">
+          {t('admin.errors.failed_to_load')}
+        </p>
+      )}
+      {isLoading ? (
+        <p className="px-6 pb-6 text-base text-muted-foreground">{t('admin.common.loading')}</p>
+      ) : invoices.length === 0 ? (
+        !isError && (
+          <p className="px-6 pb-6 text-base text-muted-foreground">
+            {t('admin.payouts.invoices.empty')}
           </p>
-        )}
-        {isLoading ? (
-          <p className="text-muted-foreground text-base">{t('admin.common.loading')}</p>
-        ) : isError && invoices.length === 0 ? null : invoices.length === 0 ? (
-          <p className="text-muted-foreground text-base">{t('admin.payouts.invoices.empty')}</p>
-        ) : (
-          <ItemGroup className="gap-2">
+        )
+      ) : (
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t('admin.invoices.number')}</TableHead>
+              <TableHead>{t('admin.invoices.kind')}</TableHead>
+              <TableHead>{t('admin.invoices.issued_on')}</TableHead>
+              <TableHead className="text-right">{t('admin.invoices.total')}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {invoices.map((invoice) => (
-              <Item key={invoice.id} role="listitem" variant="outline" size="sm">
-                <ItemContent>
-                  <ItemTitle>
-                    <Button
-                      type="button"
-                      variant="link"
-                      className="h-auto p-0"
-                      onClick={() =>
-                        download(invoice.download_url, invoice.file_filename ?? invoice.number)
-                      }
-                    >
-                      {invoice.number}
-                    </Button>
-                    <InvoiceKindBadge kind={invoice.kind} />
-                  </ItemTitle>
-                  <ItemDescription className="text-xs">
-                    {invoice.issued_on}
-                    {' · '}
-                    <Money amount={invoice.total} currency={invoice.currency} />
-                  </ItemDescription>
-                </ItemContent>
-              </Item>
+              <TableRow key={invoice.id}>
+                <TableCell>
+                  <Button
+                    type="button"
+                    variant="link"
+                    className="h-auto p-0"
+                    onClick={() =>
+                      download(invoice.download_url, invoice.file_filename ?? invoice.number)
+                    }
+                  >
+                    {invoice.number}
+                  </Button>
+                </TableCell>
+                <TableCell>
+                  <InvoiceKindBadge kind={invoice.kind} />
+                </TableCell>
+                <TableCell className="text-muted-foreground tabular-nums">
+                  {invoice.issued_on}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  <Money amount={invoice.total} currency={invoice.currency} />
+                </TableCell>
+              </TableRow>
             ))}
-          </ItemGroup>
-        )}
-      </CardContent>
+          </TableBody>
+        </Table>
+      )}
 
       {uploading && (
         <InvoiceUploadSheet

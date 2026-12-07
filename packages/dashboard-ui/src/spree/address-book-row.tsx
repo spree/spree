@@ -1,8 +1,9 @@
+import { MapPinIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '../ui/badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/data-table'
-import { Item, ItemActions, ItemContent, ItemTitle } from '../ui/item'
+import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from '../ui/item'
 import { AddressBlock, type AddressBlockValue } from './address-block'
 import { RowActions } from './row-actions'
 
@@ -180,5 +181,81 @@ export function AddressBookTableRow({
         )}
       </TableCell>
     </TableRow>
+  )
+}
+
+/**
+ * An address book as a list, each address a row with a pin, its label and
+ * defaults over it, and the actions at the end — the look of the store's
+ * payment methods. Fill it with `AddressBookListRow`s inside a card.
+ */
+export function AddressBookList({ children }: { children: ReactNode }) {
+  return <ul className="mx-4 divide-y">{children}</ul>
+}
+
+/** One address in an `AddressBookList`; takes the same props as `AddressBookRow`. */
+export function AddressBookListRow({
+  address,
+  canEdit = true,
+  inheritedFrom,
+  onEdit,
+  onRemove,
+  onSetDefaultBilling,
+  onSetDefaultShipping,
+}: Parameters<typeof AddressBookRow>[0]) {
+  const { t } = useTranslation()
+  const inherited = inheritedFrom != null
+  const isDefaultBilling = !inherited && address.is_default_billing
+  const isDefaultShipping = !inherited && address.is_default_shipping
+
+  return (
+    <li data-testid="address-book-row">
+      <Item className="flex-nowrap items-start gap-3 rounded-none border-0 px-0 py-4">
+        <ItemMedia className="flex size-10 shrink-0 items-center justify-center rounded-lg border bg-muted text-muted-foreground [&_svg]:size-4">
+          <MapPinIcon />
+        </ItemMedia>
+        <ItemContent className="min-w-0">
+          {(address.label || inherited || isDefaultBilling || isDefaultShipping) && (
+            <ItemTitle className="flex-wrap">
+              {address.label}
+              {inherited && (
+                <Badge variant="secondary">
+                  {t('admin.address_book.inherited_from', { name: inheritedFrom })}
+                </Badge>
+              )}
+              {isDefaultBilling && (
+                <Badge variant="outline">{t('admin.address_book.default_billing')}</Badge>
+              )}
+              {isDefaultShipping && (
+                <Badge variant="outline">{t('admin.address_book.default_shipping')}</Badge>
+              )}
+            </ItemTitle>
+          )}
+          <AddressBlock address={address} />
+        </ItemContent>
+        {canEdit && !inherited && (
+          <ItemActions className="shrink-0">
+            <RowActions
+              actions={[
+                { key: 'edit', onSelect: onEdit },
+                {
+                  key: 'set_default_billing',
+                  label: t('admin.address_book.set_default_billing'),
+                  visible: !!onSetDefaultBilling && !address.is_default_billing,
+                  onSelect: () => onSetDefaultBilling?.(),
+                },
+                {
+                  key: 'set_default_shipping',
+                  label: t('admin.address_book.set_default_shipping'),
+                  visible: !!onSetDefaultShipping && !address.is_default_shipping,
+                  onSelect: () => onSetDefaultShipping?.(),
+                },
+                { key: 'delete', destructive: true, onSelect: onRemove },
+              ]}
+            />
+          </ItemActions>
+        )}
+      </Item>
+    </li>
   )
 }
