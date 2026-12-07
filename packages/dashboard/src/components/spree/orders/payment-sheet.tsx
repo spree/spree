@@ -1,4 +1,14 @@
 import type { Payment } from '@spree/admin-sdk'
+import {
+  AVS_UNAVAILABLE_CODES,
+  AVS_UNVERIFIED_REASON_CODES,
+  type AvsParts,
+  avsCodeParts,
+  type CardCheckOutcome,
+  CVV_UNAVAILABLE_CODES,
+  cvvCodeOutcome,
+  normalizeCardCheckCode,
+} from '@spree/core'
 import { formatAmount, Money, RecordMetadataSection, useMoneyLocale } from '@spree/dashboard-core'
 import {
   Alert,
@@ -38,7 +48,7 @@ import { useTranslation } from 'react-i18next'
 import { PaymentMethodLogo } from '../payments/payment-method-logo'
 import { PaymentSourceIcon, paymentCard, paymentSourceLabel } from './payment-source'
 
-export type CheckOutcome = 'passed' | 'failed' | 'unavailable' | 'not_checked'
+export type CheckOutcome = CardCheckOutcome
 
 const OUTCOME_VARIANTS = {
   passed: 'success',
@@ -47,53 +57,24 @@ const OUTCOME_VARIANTS = {
   not_checked: 'outline',
 } as const
 
-// Results where the check was not run, or only in part — the issuer's system
-// was down, the card or its issuer does not support it, or the street line was
-// not verified — as opposed to one that was run and did not match. Spree still
-// counts these as risky; only the label differs. Meanings follow
-// ActiveMerchant's AVSResult and CVVResult. CVV `S` (a code is on the card but
-// none was sent) is the merchant's omission, so it stays a failure.
-const UNAVAILABLE_AVS_CODES = new Set(['E', 'G', 'I', 'P', 'R', 'S', 'U'])
-const UNAVAILABLE_CVV_CODES = new Set(['P', 'U', 'X'])
-
-// A code as Spree reads it: trimmed and upper-cased, and a blank one is no
-// result at all, as the backend's risk flag treats it.
-function normalizeCode(code: string | null | undefined): string | undefined {
-  return code?.trim().toUpperCase() || undefined
-}
-
 // The backend's risk flag decides whether a check is risky; the code only
 // tells a failure from a check that was not run. A risky result always reads
 // as one of the two, even with a blank code, so its warning is never lost.
-function riskyOutcome(code: string | null, unavailableCodes: Set<string>): CheckOutcome {
-  const normalized = normalizeCode(code)
+function riskyOutcome(code: string | null, unavailableCodes: ReadonlySet<string>): CheckOutcome {
+  const normalized = normalizeCardCheckCode(code)
   return normalized && unavailableCodes.has(normalized) ? 'unavailable' : 'failed'
 }
 
 export function addressCheck(payment: Pick<Payment, 'avs_response' | 'avs_risky'>): CheckOutcome {
-  if (payment.avs_risky) return riskyOutcome(payment.avs_response, UNAVAILABLE_AVS_CODES)
-  return normalizeCode(payment.avs_response) ? 'passed' : 'not_checked'
+  if (payment.avs_risky) return riskyOutcome(payment.avs_response, AVS_UNAVAILABLE_CODES)
+  return normalizeCardCheckCode(payment.avs_response) ? 'passed' : 'not_checked'
 }
 
 export function securityCodeCheck(
   payment: Pick<Payment, 'cvv_response_code' | 'cvv_risky'>,
 ): CheckOutcome {
-  if (payment.cvv_risky) return riskyOutcome(payment.cvv_response_code, UNAVAILABLE_CVV_CODES)
-  return normalizeCode(payment.cvv_response_code) ? 'passed' : 'not_checked'
-}
-
-// What each security code result means, so its explanation is shown only when
-// it agrees with the outcome Spree's risk flag gives — never "matched" beside
-// a failed badge. Meanings follow ActiveMerchant's CVVResult.
-const CVV_CODE_OUTCOMES: Record<string, CheckOutcome> = {
-  M: 'passed',
-  N: 'failed',
-  D: 'failed',
-  I: 'failed',
-  S: 'failed',
-  P: 'unavailable',
-  U: 'unavailable',
-  X: 'unavailable',
+  if (payment.cvv_risky) return riskyOutcome(payment.cvv_response_code, CVV_UNAVAILABLE_CODES)
+  return normalizeCardCheckCode(payment.cvv_response_code) ? 'passed' : 'not_checked'
 }
 
 /**
@@ -104,38 +85,12 @@ const CVV_CODE_OUTCOMES: Record<string, CheckOutcome> = {
 export function securityCodeDetail(
   payment: Pick<Payment, 'cvv_response_code' | 'cvv_risky'>,
 ): string {
+  // The code's own meaning only when it agrees with Spree's risk flag, so the
+  // explanation never says "matched" beside a failed badge.
   const outcome = securityCodeCheck(payment)
-  const code = normalizeCode(payment.cvv_response_code)
-  return code && CVV_CODE_OUTCOMES[code] === outcome ? code : outcome
+  const code = normalizeCardCheckCode(payment.cvv_response_code)
+  return code && cvvCodeOutcome(code) === outcome ? code : outcome
 }
-
-export type AddressPartResult = 'match' | 'no_match' | 'unverified'
-
-export interface AddressParts {
-  street: AddressPartResult
-  postal_code: AddressPartResult
-}
-
-// Which codes say the street line and the postal code matched (Y) or did not
-// (N); any other code leaves that part unverified. After ActiveMerchant's
-// AVSResult, so they read the same as Spree's risk flag.
-const AVS_STREET = {
-  Y: 'ABDHJMOQTVXY',
-  N: 'CKLNWZ',
-}
-const AVS_POSTAL = {
-  Y: 'DFHJLMPQVWXYZ',
-  N: 'ACKNO',
-}
-
-function avsPart(code: string, table: { Y: string; N: string }): AddressPartResult {
-  if (table.Y.includes(code)) return 'match'
-  if (table.N.includes(code)) return 'no_match'
-  return 'unverified'
-}
-
-// Codes where the issuer checked neither part, with a reason worth telling.
-const AVS_REASON_CODES = new Set(['E', 'G', 'I', 'R', 'S', 'U'])
 
 /**
  * What to tell the merchant about an address check: how the street line and
@@ -145,21 +100,18 @@ const AVS_REASON_CODES = new Set(['E', 'G', 'I', 'R', 'S', 'U'])
  */
 export function addressDetail(
   payment: Pick<Payment, 'avs_response' | 'avs_risky'>,
-): { parts: AddressParts } | { reason: string } {
+): { parts: AvsParts } | { reason: string } {
   const outcome = addressCheck(payment)
-  const code = normalizeCode(payment.avs_response)
-  if (outcome === 'not_checked' || !code || code.length !== 1) return { reason: outcome }
+  const code = normalizeCardCheckCode(payment.avs_response)
+  const parts = avsCodeParts(code)
+  if (outcome === 'not_checked' || !code || !parts) return { reason: outcome }
 
-  const parts: AddressParts = {
-    street: avsPart(code, AVS_STREET),
-    postal_code: avsPart(code, AVS_POSTAL),
-  }
   // A failed check whose parts show no mismatch would read as nothing wrong
   // beside a failed badge, so it says the outcome instead.
   const anyMismatch = parts.street === 'no_match' || parts.postal_code === 'no_match'
   const anyChecked = parts.street !== 'unverified' || parts.postal_code !== 'unverified'
   if (anyChecked && (outcome !== 'failed' || anyMismatch)) return { parts }
-  if (outcome === 'unavailable' && AVS_REASON_CODES.has(code)) return { reason: code }
+  if (outcome === 'unavailable' && AVS_UNVERIFIED_REASON_CODES.has(code)) return { reason: code }
   return { reason: outcome }
 }
 
