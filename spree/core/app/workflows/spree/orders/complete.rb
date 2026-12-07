@@ -354,10 +354,18 @@ module Spree
       # refunded, since those goods came back too.
       def paid_amount(statuses)
         order.payments.reset
-        live = order.payments.valid.where(status: statuses)
+        live = order.payments.valid.where(status: statuses - ['requested'])
+        # A requested payment counts only through the captures it awaits, as in
+        # Payment#sibling_amounts: one waiting on a void has none and pays nothing.
+        awaiting = if statuses.include?('requested')
+                     Spree::PaymentCaptureEvent.requested.
+                       where(payment_id: order.payments.valid.where(status: 'requested').select(:id)).sum(:amount)
+                   else
+                     0
+                   end
         refunded = Spree::Refund.where(payment_id: order.payments.where(status: 'completed').select(:id)).sum(:amount) -
                    order.returned_items_refund_total
-        live.sum(:amount) - refunded
+        live.sum(:amount) + awaiting - refunded
       end
     end
   end

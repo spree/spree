@@ -120,6 +120,22 @@ module Spree
         expect(described_class.call(order: draft)).to be_success
         expect(payment.reload.status).to be_in(%w[pending completed])
       end
+
+      it 'counts a capture the provider has yet to confirm toward the total' do
+        awaiting = create(:payment, order: draft, payment_method: check_method, amount: 5, status: 'requested', response_code: nil)
+        create(:payment_capture_event, :requested, payment: awaiting, amount: 5)
+
+        expect(described_class.call(order: draft)).to be_success
+      end
+
+      it 'does not count a payment waiting on a void' do
+        payment.update_columns(status: 'requested', amount: draft.total)
+
+        result = described_class.call(order: draft)
+
+        expect(result).to be_failure
+        expect(draft.reload).to be_draft
+      end
     end
 
     # The path company certificates take: unpinned, it resolves live at credit.
