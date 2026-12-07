@@ -187,6 +187,17 @@ RSpec.describe Spree::Invoices::Generate do
     expect(Spree::InvoiceSequence.where(business_entity: entity).sum(:value)).to eq(0)
   end
 
+  it 'issues the kind the new business entity gives when the market moves while the logo is read' do
+    moved_to = create(:business_entity, store: store, preferred_consumer_document: 'none')
+    allow(Spree::Invoices::BuildDocument).to receive(:logo_for) do
+      Spree::Market.where(id: order.market_id).update_all(business_entity_id: moved_to.id)
+      nil
+    end
+
+    expect(generate.error.to_s).to eq(I18n.t('spree.invoices.errors.no_consumer_document'))
+    expect(order.invoices).to be_empty
+  end
+
   it 'corrects a replaced receipt through the invoice that replaced it' do
     receipt = generate.value
     create(:invoice_request, order: order)

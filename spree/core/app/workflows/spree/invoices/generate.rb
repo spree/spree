@@ -26,7 +26,8 @@ module Spree
                   issued_by: nil)
         super
         @issuer = Spree::Invoice.issuer_for(order)
-        @kind = kind.presence || (refund ? 'credit_note' : issuer.try(:document_kind_for, order))
+        @kind_argument = kind
+        @kind = resolve_kind
         # Text that is not a number becomes zero, which the amount check refuses.
         @amount = amount.presence && (BigDecimal(amount.to_s, exception: false) || 0.to_d)
 
@@ -49,8 +50,10 @@ module Spree
             # a change confirmed while this one waited left behind.
             order.reload(lock: true)
             # The reload reads the market afresh, and the invoice is saved
-            # with the issuer it names now, so number and render as that one.
+            # with the issuer it names now, so number and render as that one,
+            # and issue the kind that one gives when the caller named none.
             @issuer = Spree::Invoice.issuer_for(order)
+            @kind = resolve_kind
             step :ensure_issuable
             step :ensure_not_issued
             step :resolve_original
@@ -69,7 +72,13 @@ module Spree
 
       private
 
-      attr_reader :issuer
+      attr_reader :issuer, :kind_argument
+
+      # The kind asked for, or a credit note for a refund, or what the issuer
+      # gives this buyer.
+      def resolve_kind
+        kind_argument.presence || (refund ? 'credit_note' : issuer.try(:document_kind_for, order))
+      end
 
       # The buyer's request, open or answered: an invoice issued again after
       # its predecessor was credited still names the company the buyer gave.
