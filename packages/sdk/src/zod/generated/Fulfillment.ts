@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { FULFILLMENT_TYPES } from '@spree/sdk-core';
 import { CustomFieldSchema } from './CustomField';
 import { DeliverySchema } from './Delivery';
 import { DeliveryMethodSchema } from './DeliveryMethod';
@@ -28,7 +29,7 @@ export const FulfillmentSchema = z.object({
   tax_total: z.string().nullable(),
   display_tax_total: z.string().nullable(),
   status: z.string(),
-  fulfillment_type: z.string(),
+  fulfillment_type: z.enum(FULFILLMENT_TYPES),
   fulfilled_at: z.string().nullable(),
   delivered_at: z.string().nullable(),
   items: z.array(z.object({ item_id: z.string(), variant_id: z.string(), quantity: z.number() })),

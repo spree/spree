@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { PAYOUT_SCHEDULE_INTERVALS, TAX_REMITTANCES } from '@spree/sdk-core';
 import { AddressSchema } from './Address';
 import { CustomFieldSchema } from './CustomField';
 
@@ -17,8 +18,8 @@ export const SellerSchema = z.object({
   status: z.string(),
   contact_email: z.string().nullable(),
   billing_email: z.string().nullable(),
-  tax_remittance: z.string(),
-  payouts_schedule_interval: z.string().nullable(),
+  tax_remittance: z.enum(TAX_REMITTANCES),
+  payouts_schedule_interval: z.enum(PAYOUT_SCHEDULE_INTERVALS).nullable(),
   metadata: z.record(z.string(), z.unknown()).nullable(),
   holiday_mode_until: z.string().nullable(),
   terms_accepted_at: z.string().nullable(),
