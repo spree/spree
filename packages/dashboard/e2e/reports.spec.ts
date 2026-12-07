@@ -144,4 +144,25 @@ test.describe('reports', () => {
     await expect(page.getByRole('combobox', { name: /group by/i })).toHaveText(/payment date/i)
     await expect(page.getByText(/pick at least one metric/i)).toHaveCount(0)
   })
+  test('pins the table header below the page header while scrolling', async ({ page }) => {
+    const creds = await login(page)
+    await page.goto(REPORTS_PATH(creds.store_id))
+    await page.getByRole('link', { name: /^net sales over time\b/i }).click()
+
+    const table = page.getByTestId('report-table')
+    const rows = table.locator('tbody tr')
+    await expect(rows.nth(20)).toBeVisible({ timeout: 15_000 })
+    await rows.last().scrollIntoViewIfNeeded()
+
+    // The column row pins flush under the page's own sticky header instead
+    // of sliding underneath it.
+    const pageHeader = page.locator('main header').first()
+    const headerRow = table.locator('thead tr')
+    await expect(async () => {
+      const header = await pageHeader.boundingBox()
+      const row = await headerRow.boundingBox()
+      expect(header && row).toBeTruthy()
+      expect(Math.abs(row!.y - (header!.y + header!.height))).toBeLessThanOrEqual(1)
+    }).toPass()
+  })
 })
