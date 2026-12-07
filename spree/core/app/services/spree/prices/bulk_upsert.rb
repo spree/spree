@@ -100,6 +100,7 @@ module Spree
       def write_and_announce(base_rows, override_rows, upsert_rows, clear_rows, affected_keys, stored)
         Spree::Price.transaction do
           products_before = current_products(affected_keys)
+          stored = stored_rungs(upsert_rows + clear_rows) if Spree::Events.enabled?
           write_rows(base_rows, override_rows, upsert_rows, clear_rows, affected_keys)
           register_new_products(products_before)
           announce_price_changes(upsert_rows, stored)
