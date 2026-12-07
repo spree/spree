@@ -234,10 +234,14 @@ module SpreeAvalara
     # @param order [Spree::Order]
     # @return [void]
     def commit(order)
+      # Recorded even when another system files the sale, because an
+      # exchange's replacement is still quoted here, under the same company.
+      active = Integration.active_for(order.store)
+      record_company(order, active) if active
+
       integration = filing_integration(order)
       return if integration.nil?
 
-      record_company(order, integration)
       body = integration.client.create_or_adjust_transaction(
         createTransactionModel: TransactionPresenter.new(
           owner: order, integration: integration, items: order.taxable_items,
@@ -411,7 +415,7 @@ module SpreeAvalara
       nil
     end
 
-    # Decides the company a sale is filed under, once, before it is filed: the
+    # Decides the company a sale is made under, once, before it is filed: the
     # business entity's as it stands now. Everything filed for the order later,
     # a replayed commit included, reads it back, so a code or a market's entity
     # that changes afterwards moves no document to other books. Recorded before

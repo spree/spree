@@ -416,6 +416,24 @@ RSpec.describe SpreeAvalara::TaxProvider do
 
         expect(order.reload.metadata).to include('avalara_company_code' => 'US-INC')
       end
+
+      # Another system files the sale, but an exchange's replacement is still quoted here.
+      it 'is kept on the order when the merchant does not record documents' do
+        integration.preferred_document_recording = 'none'
+
+        provider.commit(order)
+
+        expect(filed_companies).to be_empty
+        expect(order.reload.metadata).to include('avalara_company_code' => 'US-INC')
+      end
+
+      it 'is not recorded with nothing connected' do
+        allow(SpreeAvalara::Integration).to receive(:active_for).with(@default_store).and_return(nil)
+
+        provider.commit(order)
+
+        expect(order.reload.metadata).not_to have_key('avalara_company_code')
+      end
     end
 
     # Completion is replayable, so filing the same code twice is the success it
@@ -631,6 +649,18 @@ RSpec.describe SpreeAvalara::TaxProvider do
 
       expect(line.tax_lines.reload).to be_empty
       expect(client).not_to have_received(:create_transaction)
+    end
+
+    it 'quotes under the company the sale was made under when another system files it' do
+      create(:business_entity, store: @default_store).set_external_id('avalara', 'US-INC')
+      integration.preferred_document_recording = 'none'
+      provider.commit(order)
+
+      provider.estimate_replacement(order.reload, [line])
+
+      expect(client).to have_received(:create_transaction) do |model|
+        expect(model[:companyCode]).to eq('US-INC')
+      end
     end
   end
 
