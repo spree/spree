@@ -184,14 +184,17 @@ jobs:
         run: |
           # The pnpm the repository pins (packageManager, without the
           # +sha512 suffix only Corepack reads), from the checked-out line.
-          PNPM_VERSION=$(node -p "require('./package.json').packageManager.replace(/^pnpm@/, '').split('+')[0]")
+          # Without a pin the Dockerfile's own default applies.
+          PNPM_VERSION=$(node -p "(/^pnpm@([^+]+)/.exec(require('./package.json').packageManager || '') || [])[1] || ''")
+          pnpm_arg=()
+          if [ -n "$PNPM_VERSION" ]; then pnpm_arg=(--build-arg PNPM_VERSION="$PNPM_VERSION"); fi
           for target in runtime build; do
             tag="$IMAGE:$LINE"
             [ "$target" = build ] && tag="$tag-build"
             docker build docker/base --pull --target "$target" \
               --build-arg RUBY_VERSION="$RUBY_VERSION" \
               --build-arg NODE_VERSION="$NODE_VERSION" \
-              --build-arg PNPM_VERSION="$PNPM_VERSION" \
+              "${pnpm_arg[@]}" \
               --build-arg SPREE_LINE="$LINE" \
               --tag "$tag"
           done

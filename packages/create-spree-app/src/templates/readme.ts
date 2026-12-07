@@ -30,7 +30,7 @@ A [Spree Commerce](https://spreecommerce.org) project.
 
 ### Prerequisites
 
-- [Docker](https://docs.docker.com/get-docker/) installed and running${pm === 'npm' ? '' : pnpmPrerequisite()}
+- [Docker](https://docs.docker.com/get-docker/) installed and running${pm === 'pnpm' ? pnpmPrerequisite() : ''}
 
 ### Start the Spree API
 

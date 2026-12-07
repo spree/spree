@@ -1,4 +1,5 @@
 import crypto from 'node:crypto'
+import os from 'node:os'
 import path from 'node:path'
 import { execa } from 'execa'
 import { PNPM_VERSION } from './constants.js'
@@ -27,7 +28,9 @@ export async function detectPackageManager(): Promise<PackageManager> {
 export async function isPnpmAvailable(): Promise<boolean> {
   if ((process.env.npm_config_user_agent ?? '').startsWith('pnpm/')) return true
   try {
-    await execa('pnpm', ['--version'], { stdio: 'ignore' })
+    // From a neutral directory: pnpm refuses to run where a package.json pins
+    // another package manager, which says nothing about whether it's installed.
+    await execa('pnpm', ['--version'], { stdio: 'ignore', cwd: os.tmpdir() })
     return true
   } catch {
     return false

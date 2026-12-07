@@ -153,6 +153,15 @@ describe('rootPackageJsonContent', () => {
   })
 })
 
+describe('agentsMdContent npx fallback', () => {
+  it('tells agents to use npx pnpm@<pin> when pnpm is missing, on pnpm scaffolds only', () => {
+    expect(agentsMdContent(true, true, 'pnpm')).toContain(
+      `npx pnpm@${PNPM_VERSION} spree <command>`,
+    )
+    expect(agentsMdContent(true, true, 'npm')).not.toContain('npx pnpm@')
+  })
+})
+
 describe('readmeContent', () => {
   it('includes the project name as heading', () => {
     const content = readmeContent('my-store', true, 3000)
@@ -223,8 +232,9 @@ describe('readmeContent', () => {
     expect(content).toContain('curl -fsSL https://get.pnpm.io/install.sh | sh -')
   })
 
-  it('leaves the pnpm prerequisite out of npm scaffolds', () => {
+  it('leaves the pnpm prerequisite out of npm and yarn scaffolds', () => {
     expect(readmeContent('my-store', true, 3000, true, 'npm')).not.toContain('pnpm')
+    expect(readmeContent('my-store', false, 3000, true, 'yarn')).not.toContain('npx pnpm@')
   })
 
   it('renders storefront commands with pnpm on yarn scaffolds (pnpm-pinned template)', () => {

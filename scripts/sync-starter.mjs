@@ -120,7 +120,7 @@ for (const section of ['dependencies', 'devDependencies']) {
   }
 }
 // Pin the package manager so scaffolded apps (and the Docker image builds
-// that run `corepack enable pnpm` against them) use a known pnpm instead of
+// that install the pnpm this pin names) use a known pnpm instead of
 // whatever is latest — pnpm majors change install-policy defaults under
 // existing lockfiles (pnpm 11 broke image rebuilds that way). Injected here rather than
 // in the monorepo source, where the workspace root's pin governs.

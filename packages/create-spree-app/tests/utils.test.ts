@@ -1,3 +1,4 @@
+import os from 'node:os'
 import path from 'node:path'
 import { execa } from 'execa'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -71,7 +72,8 @@ describe('isPnpmAvailable', () => {
   it('asks `pnpm --version` under any other agent', async () => {
     process.env.npm_config_user_agent = 'npm/10.0.0 node/v20.0.0'
     await expect(isPnpmAvailable()).resolves.toBe(true)
-    expect(execa).toHaveBeenCalledWith('pnpm', ['--version'], { stdio: 'ignore' })
+    // From a neutral directory, so a cwd pinning another package manager can't refuse it.
+    expect(execa).toHaveBeenCalledWith('pnpm', ['--version'], { stdio: 'ignore', cwd: os.tmpdir() })
   })
 
   it('reports false when pnpm is not installed', async () => {
