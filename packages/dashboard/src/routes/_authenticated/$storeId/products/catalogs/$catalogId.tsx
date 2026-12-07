@@ -414,7 +414,17 @@ function CatalogBody({ catalog }: { catalog: Catalog }) {
           />
         </form>
       </FormProvider>
-      <ImportWizardDialog importId={wizard.importId} onClose={wizard.close} />
+      {/* The rows land in the list this catalog owns, but that list is not a
+          page the merchant is sent to — it is left out of the price lists
+          index on purpose. "View" comes back here instead. */}
+      <ImportWizardDialog
+        importId={wizard.importId}
+        onClose={wizard.close}
+        destination={{
+          to: '/$storeId/products/catalogs/$catalogId',
+          params: { catalogId: catalog.id },
+        }}
+      />
     </ProductMembershipStagingProvider>
   )
 }
