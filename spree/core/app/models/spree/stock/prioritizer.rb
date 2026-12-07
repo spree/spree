@@ -26,8 +26,11 @@ module Spree
 
       private
 
+      # A shortfall left at an origin that cannot deliver is not adjusted: it
+      # is exactly what the delivering origins miss, and it stays so it is
+      # reported as undeliverable rather than dropped.
       def adjust_packages
-        packages.each do |package|
+        (packages - @shortfall_packages.to_a).each do |package|
           package.contents.each do |item|
             adjuster = find_adjuster(item)
             adjuster = build_adjuster(item, package) if adjuster.nil?
@@ -61,24 +64,50 @@ module Spree
       end
 
       # Ordering alone loses to the Adjuster, which takes stock on hand anywhere
-      # over a backorder; a unit the capable origins cannot cover stays, so it is
-      # still reported as undeliverable rather than lost.
+      # over a backorder. What the capable origins cover is withdrawn from the
+      # others; only the shortfall stays, so it is still reported as
+      # undeliverable rather than lost.
       def withdraw_covered_items
         return if @undeliverable_packages.blank? || @undeliverable_packages.size == packages.size
 
+        @shortfall_packages = @undeliverable_packages
         supplied = supplied_quantities(packages - @undeliverable_packages)
+        # Shared by every piece of a unit, so pieces a splitter cut keep the shortfall between them, not each.
+        uncovered = {}
 
         @undeliverable_packages.each do |package|
           package.contents.each do |item|
-            package.remove_item(item) if supplied[hash_item(item)] >= item.inventory_unit.required_quantity
+            key = hash_item(item)
+            uncovered[key] ||= item.inventory_unit.required_quantity - supplied[key]
+            if uncovered[key] <= 0
+              package.remove_item(item)
+            else
+              item.quantity = [item.quantity, uncovered[key]].min
+              uncovered[key] -= item.quantity
+            end
           end
         end
       end
 
+      # As the Adjuster counts them: every unit on hand, and only the first
+      # backordering location, since that one takes all of a unit's backorders.
       def supplied_quantities(packages)
-        packages.flat_map(&:contents).each_with_object(Hash.new(0)) do |item, supplied|
-          supplied[hash_item(item)] += item.quantity
+        first_backorders = {}
+        supplied = Hash.new(0)
+        packages.each do |package|
+          package.contents.each do |item|
+            key = hash_item(item)
+            if !item.backordered?
+              supplied[key] += item.quantity
+            elsif first_backorders[key].nil?
+              first_backorders[key] = { stock_location: package.stock_location, quantity: item.quantity }
+            elsif first_backorders[key][:stock_location] == package.stock_location
+              first_backorders[key][:quantity] += item.quantity
+            end
+          end
         end
+        first_backorders.each { |key, backorder| supplied[key] += backorder[:quantity] }
+        supplied
       end
 
       def prune_packages
