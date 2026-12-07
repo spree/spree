@@ -3695,7 +3695,7 @@
           "next_step": {
             "address_failed": "Confirmez la commande avec le client avant l'expédition, surtout si elle est livrée ailleurs qu'à l'adresse de facturation.",
             "security_code_failed": "La personne qui a payé n'a peut-être pas la carte en main. Confirmez la commande avec le client avant l'expédition.",
-            "unavailable": "Cette vérification n'apporte aucune garantie, dans un sens comme dans l'autre. Si un autre élément de la commande semble inhabituel, confirmez-la avec le client avant l'expédition."
+            "unavailable": "Cette vérification n'a pas été entièrement effectuée et n'indique donc pas grand-chose. Si un autre élément de la commande semble inhabituel, confirmez-la avec le client avant l'expédition."
           },
           "date": "Date",
           "captures": "Captures",

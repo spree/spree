@@ -3724,7 +3724,7 @@
           "next_step": {
             "address_failed": "Potwierdź zamówienie z klientem przed wysyłką, zwłaszcza jeśli trafia ono pod inny adres niż rozliczeniowy.",
             "security_code_failed": "Osoba, która zapłaciła, może nie mieć karty przy sobie. Potwierdź zamówienie z klientem przed wysyłką.",
-            "unavailable": "Ta weryfikacja nie daje pewności w żadną stronę. Jeśli coś innego w zamówieniu wygląda nietypowo, potwierdź je z klientem przed wysyłką."
+            "unavailable": "Ta weryfikacja nie została w pełni przeprowadzona, więc niewiele mówi. Jeśli coś innego w zamówieniu wygląda nietypowo, potwierdź je z klientem przed wysyłką."
           },
           "date": "Data",
           "captures": "Pobrania środków",

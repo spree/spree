@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   addressCheck,
   addressDetail,
+  cardCheckNextSteps,
   checkNextStep,
   gatewayRefusals,
   riskyCardChecks,
@@ -12,6 +13,7 @@ import {
 describe('securityCodeCheck', () => {
   it.each([
     [null, false, 'not_checked'],
+    [' ', false, 'not_checked'],
     ['M', false, 'passed'],
     ['N', true, 'failed'],
     ['D', true, 'failed'],
@@ -31,6 +33,7 @@ describe('securityCodeCheck', () => {
 describe('addressCheck', () => {
   it.each([
     [null, false, 'not_checked'],
+    [' ', false, 'not_checked'],
     ['Y', false, 'passed'],
     ['N', true, 'failed'],
     ['A', true, 'failed'],
@@ -116,6 +119,43 @@ describe('checkNextStep', () => {
     ['address', 'not_checked', null],
   ] as const)('for a %s check that %s suggests %s', (check, outcome, step) => {
     expect(checkNextStep(check, outcome)).toBe(step)
+  })
+})
+
+describe('cardCheckNextSteps', () => {
+  const payment = { avs_response: 'Y', avs_risky: false, cvv_response_code: 'M', cvv_risky: false }
+
+  it('suggests nothing when both checks passed', () => {
+    expect(cardCheckNextSteps(payment)).toEqual({ address: null, security_code: null })
+  })
+
+  it('gives the shared advice once when neither check could be run', () => {
+    expect(
+      cardCheckNextSteps({
+        avs_response: 'R',
+        avs_risky: true,
+        cvv_response_code: 'P',
+        cvv_risky: true,
+      }),
+    ).toEqual({ address: null, security_code: 'unavailable' })
+  })
+
+  it('keeps the address advice when only the address check could not be run', () => {
+    expect(cardCheckNextSteps({ ...payment, avs_response: 'R', avs_risky: true })).toEqual({
+      address: 'unavailable',
+      security_code: null,
+    })
+  })
+
+  it('advises on each failed check', () => {
+    expect(
+      cardCheckNextSteps({
+        avs_response: 'N',
+        avs_risky: true,
+        cvv_response_code: 'N',
+        cvv_risky: true,
+      }),
+    ).toEqual({ address: 'address_failed', security_code: 'security_code_failed' })
   })
 })
 

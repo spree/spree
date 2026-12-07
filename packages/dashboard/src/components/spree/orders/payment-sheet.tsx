@@ -56,6 +56,12 @@ const OUTCOME_VARIANTS = {
 const UNAVAILABLE_AVS_CODES = new Set(['E', 'G', 'I', 'P', 'R', 'S', 'U'])
 const UNAVAILABLE_CVV_CODES = new Set(['P', 'U', 'X'])
 
+// A code as Spree reads it: trimmed and upper-cased, and a blank one is no
+// result at all, as the backend's risk flag treats it.
+function normalizeCode(code: string | null | undefined): string | undefined {
+  return code?.trim().toUpperCase() || undefined
+}
+
 // The backend's risk flag decides whether a check is risky; the code only
 // tells a failure from a check that was not run. A risky result always reads
 // as one of the two, even with a blank code, so its warning is never lost.
@@ -66,14 +72,14 @@ function riskyOutcome(code: string | null, unavailableCodes: Set<string>): Check
 
 export function addressCheck(payment: Pick<Payment, 'avs_response' | 'avs_risky'>): CheckOutcome {
   if (payment.avs_risky) return riskyOutcome(payment.avs_response, UNAVAILABLE_AVS_CODES)
-  return payment.avs_response ? 'passed' : 'not_checked'
+  return normalizeCode(payment.avs_response) ? 'passed' : 'not_checked'
 }
 
 export function securityCodeCheck(
   payment: Pick<Payment, 'cvv_response_code' | 'cvv_risky'>,
 ): CheckOutcome {
   if (payment.cvv_risky) return riskyOutcome(payment.cvv_response_code, UNAVAILABLE_CVV_CODES)
-  return payment.cvv_response_code ? 'passed' : 'not_checked'
+  return normalizeCode(payment.cvv_response_code) ? 'passed' : 'not_checked'
 }
 
 // What each security code result means, so its explanation is shown only when
@@ -88,10 +94,6 @@ const CVV_CODE_OUTCOMES: Record<string, CheckOutcome> = {
   P: 'unavailable',
   U: 'unavailable',
   X: 'unavailable',
-}
-
-function normalizeCode(code: string | null | undefined): string | undefined {
-  return code?.trim().toUpperCase() || undefined
 }
 
 /**
@@ -172,6 +174,23 @@ export function checkNextStep(
   if (outcome === 'failed') return `${check}_failed`
   if (outcome === 'unavailable') return 'unavailable'
   return null
+}
+
+/**
+ * What to do about each of a card payment's checks. When neither could be run
+ * they share one piece of advice, given once, under the security code row.
+ */
+export function cardCheckNextSteps(
+  payment: Pick<Payment, 'avs_response' | 'avs_risky' | 'cvv_response_code' | 'cvv_risky'>,
+): { address: string | null; security_code: string | null } {
+  const address = addressCheck(payment)
+  const securityCode = securityCodeCheck(payment)
+  const shared = address === 'unavailable' && securityCode === 'unavailable'
+
+  return {
+    address: shared ? null : checkNextStep('address', address),
+    security_code: checkNextStep('security_code', securityCode),
+  }
 }
 
 /**
@@ -317,6 +336,7 @@ export function PaymentSheet({
   const refunds = payment.refunds ?? []
   const refusals = gatewayRefusals(payment)
   const card = paymentCard(payment)
+  const nextSteps = cardCheckNextSteps(payment)
   const gateway = payment.payment_method?.name
   const gatewayUrl = payment.gateway_dashboard_payment_url
   // The refusals have a section of their own, so the raw list is left out.
@@ -435,14 +455,7 @@ export function PaymentSheet({
                   label={t('admin.orders.detail.payment_details.address_check')}
                   outcome={addressCheck(payment)}
                   code={payment.avs_response}
-                  nextStep={
-                    // Both checks unavailable share one piece of advice, given
-                    // once, under the security code row.
-                    securityCodeCheck(payment) === 'unavailable' &&
-                    addressCheck(payment) === 'unavailable'
-                      ? null
-                      : checkNextStep('address', addressCheck(payment))
-                  }
+                  nextStep={nextSteps.address}
                 >
                   <AddressCheckDetail payment={payment} />
                 </CheckRow>
@@ -451,7 +464,7 @@ export function PaymentSheet({
                   outcome={securityCodeCheck(payment)}
                   code={payment.cvv_response_code}
                   message={payment.cvv_response_message}
-                  nextStep={checkNextStep('security_code', securityCodeCheck(payment))}
+                  nextStep={nextSteps.security_code}
                 >
                   {t(
                     `admin.orders.detail.payment_details.security_code_detail.${securityCodeDetail(payment)}`,
@@ -616,7 +629,7 @@ export function PaymentSheet({
 function CheckRow({
   label,
   outcome,
-  code,
+  code: rawCode,
   message,
   nextStep,
   children,
@@ -629,6 +642,7 @@ function CheckRow({
   children: ReactNode
 }) {
   const { t } = useTranslation()
+  const code = rawCode?.trim()
 
   return (
     <>

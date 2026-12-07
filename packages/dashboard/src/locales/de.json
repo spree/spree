@@ -3694,7 +3694,7 @@
           "next_step": {
             "address_failed": "Bestätigen Sie die Bestellung vor dem Versand mit dem Kunden, besonders wenn sie nicht an die Rechnungsadresse geht.",
             "security_code_failed": "Wer bezahlt hat, hat die Karte möglicherweise nicht zur Hand. Bestätigen Sie die Bestellung vor dem Versand mit dem Kunden.",
-            "unavailable": "Diese Prüfung gibt keine Sicherheit in die eine oder andere Richtung. Wirkt sonst etwas an der Bestellung ungewöhnlich, bestätigen Sie sie vor dem Versand mit dem Kunden."
+            "unavailable": "Diese Prüfung wurde nicht vollständig durchgeführt und sagt daher wenig aus. Wirkt sonst etwas an der Bestellung ungewöhnlich, bestätigen Sie sie vor dem Versand mit dem Kunden."
           },
           "date": "Datum",
           "captures": "Erfassungen",

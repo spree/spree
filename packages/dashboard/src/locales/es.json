@@ -3301,7 +3301,7 @@
           "next_step": {
             "address_failed": "Confirma el pedido con el cliente antes de enviarlo, sobre todo si se envía a una dirección distinta de la de facturación.",
             "security_code_failed": "Es posible que quien pagó no tenga la tarjeta. Confirma el pedido con el cliente antes de enviarlo.",
-            "unavailable": "Esta verificación no aporta garantía en ningún sentido. Si algo más del pedido parece inusual, confírmalo con el cliente antes de enviarlo."
+            "unavailable": "Esta verificación no se completó, así que dice poco en un sentido u otro. Si algo más del pedido parece inusual, confírmalo con el cliente antes de enviarlo."
           },
           "date": "Fecha",
           "captures": "Capturas",

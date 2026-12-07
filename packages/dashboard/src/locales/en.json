@@ -3694,7 +3694,7 @@
           "next_step": {
             "address_failed": "Confirm the order with the customer before you ship, especially if it ships somewhere other than the billing address.",
             "security_code_failed": "Whoever paid may not have the card in hand. Confirm the order with the customer before you ship.",
-            "unavailable": "This check gives no assurance either way. If anything else about the order looks unusual, confirm it with the customer before you ship."
+            "unavailable": "This check was not fully run, so it says little either way. If anything else about the order looks unusual, confirm it with the customer before you ship."
           },
           "date": "Date",
           "captures": "Captures",
