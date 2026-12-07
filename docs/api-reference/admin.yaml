@@ -99931,7 +99931,7 @@ components:
           items:
             type: string
           description: Permission keys (`read_orders`, `write_products`, ...) from
-            the permissions endpoint. You can only grant keys you hold yourself.
+            the permissions endpoint. You can only grant or remove keys you hold yourself.
           example:
           - write_orders
           - read_customers
@@ -99954,7 +99954,7 @@ components:
           items:
             type: string
           description: Permission keys (`read_orders`, `write_products`, ...) from
-            the permissions endpoint. You can only grant keys you hold yourself.
+            the permissions endpoint. You can only grant or remove keys you hold yourself.
           example:
           - write_orders
           - read_customers

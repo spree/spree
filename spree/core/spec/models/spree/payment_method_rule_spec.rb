@@ -119,12 +119,13 @@ describe Spree::PaymentMethodRule, type: :model do
     let(:company) { create(:company, store: store) }
     let(:division) { create(:company_division, store: store, parent: company) }
     let(:other_company) { create(:company, store: store) }
+    let(:member) { create(:customer).tap { |customer| create(:company_membership, company: company, customer: customer) } }
 
     it 'requires a company purchase when no companies are listed' do
       rule = described_class.new(payment_method: payment_method)
       expect(rule.eligible?(cart)).to be(false)
 
-      cart.update_columns(company_id: company.id)
+      cart.update_columns(customer_id: member.id, company_id: company.id)
       expect(rule.eligible?(cart.reload)).to be(true)
 
       rule.preferred_company_orders_only = false
@@ -142,7 +143,7 @@ describe Spree::PaymentMethodRule, type: :model do
 
     it 'matches a listed company or any company above the purchase' do
       rule = described_class.new(payment_method: payment_method, preferred_company_ids: [company.id])
-      cart.update_columns(company_id: division.id)
+      cart.update_columns(customer_id: member.id, company_id: division.id)
       expect(rule.eligible?(cart.reload)).to be(true)
 
       rule.preferred_company_ids = [other_company.id]

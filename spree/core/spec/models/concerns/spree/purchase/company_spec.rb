@@ -194,6 +194,60 @@ RSpec.describe Spree::Purchase::Company do
 
       expect(order).to be_valid
     end
+
+    # Standing is checked when the node is written and nothing clears the
+    # column when it ends, so the cart asks again on every read — a removed
+    # member must not keep acting as the company through a cart they named it
+    # on while they still belonged.
+    context 'once the buyer loses standing over the named node' do
+      let(:membership) { create(:company_membership, company: company, customer: customer) }
+
+      before do
+        membership
+        cart.update!(company: company)
+        create(:tax_identifier, owner: company)
+      end
+
+      it 'stops resolving the node, its registration and its catalog prices' do
+        product = create(:product, store: store, price: 50)
+        price_list = create(:price_list, store: store, status: 'active')
+        create(:price, variant: product.default_variant, currency: cart.currency, amount: 5, price_list: price_list)
+        create(:catalog_assignment, catalog: create(:catalog, store: store, price_list: price_list), assignable: company)
+        price = -> { Spree::Pricing::PriceResolution.call(Spree::Pricing::Context.from_order(product.default_variant, cart.reload)).amount }
+
+        expect(price.call).to eq(5)
+        expect(cart.resolved_tax_identifier).to be_present
+
+        membership.destroy!
+
+        expect(cart.reload.resolved_company).to be_nil
+        expect(cart).not_to be_b2b
+        expect(cart.resolved_tax_identifier).to be_nil
+        expect(price.call).to eq(50)
+      end
+
+      # The cart was prepared for one business; resolving it to another the
+      # buyer still belongs to would invoice that one for it.
+      it 'does not fall back to a membership the buyer still holds' do
+        create(:company_membership, company: create(:company, store: store), customer: customer)
+        membership.destroy!
+
+        expect(cart.reload.resolved_company).to be_nil
+      end
+
+      it 'resolves the node again when standing returns' do
+        membership.destroy!
+        create(:company_membership, company: company, customer: customer)
+
+        expect(cart.reload.resolved_company).to eq(company)
+      end
+    end
+
+    it 'keeps the node staff named on an order without a membership' do
+      order = create(:order, store: store, customer: customer, company: company)
+
+      expect(order.reload.resolved_company).to eq(company)
+    end
   end
 
   context 'included in Spree::Cart' do
