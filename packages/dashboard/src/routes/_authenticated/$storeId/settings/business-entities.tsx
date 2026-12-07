@@ -164,7 +164,7 @@ function CreateBusinessEntitySheet({ onOpenChange }: { onOpenChange: (open: bool
   const avalaraCodeIsFree = useAvalaraCodeCheck(form)
 
   async function onSubmit(values: BusinessEntityFormValues) {
-    if (!avalaraCodeIsFree(values)) return
+    if (!(await avalaraCodeIsFree(values))) return
 
     try {
       await createMutation.mutateAsync({
@@ -261,7 +261,7 @@ function EditBusinessEntitySheet({
   }, [entity, form])
 
   async function onSubmit(values: BusinessEntityFormValues) {
-    if (!avalaraCodeIsFree(values)) return
+    if (!(await avalaraCodeIsFree(values))) return
 
     try {
       await updateMutation.mutateAsync({
@@ -329,16 +329,19 @@ function EditBusinessEntitySheet({
  */
 function useAvalaraCodeCheck(form: UseFormReturn<BusinessEntityFormValues>, currentId?: string) {
   const { t } = useTranslation()
-  const { data: entities } = useBusinessEntities()
+  const { data: entities, refetch } = useBusinessEntities()
 
-  return (values: BusinessEntityFormValues) => {
+  const holderOf = (code: string, list: typeof entities) =>
+    list?.data.find(
+      (entity) => entity.id !== currentId && entity.external_references[AVALARA_SYSTEM] === code,
+    )
+
+  return async (values: BusinessEntityFormValues) => {
     const code = values.external_references[AVALARA_SYSTEM]
-    const holder = code
-      ? entities?.data.find(
-          (entity) =>
-            entity.id !== currentId && entity.external_references[AVALARA_SYSTEM] === code,
-        )
-      : undefined
+    if (!code || !holderOf(code, entities)) return true
+
+    // The cached list may predate another session freeing the code.
+    const holder = holderOf(code, (await refetch()).data)
     if (!holder) return true
 
     form.setError(

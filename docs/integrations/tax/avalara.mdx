@@ -74,7 +74,7 @@ Enter each company's code at **Settings → Business entities**, in the entity's
 
 - A sale is reported under the code of its market's business entity, or of the default entity when the market names none.
 - An entity with no code uses the **Company code** of the integration. A store with one company can leave the entities alone.
-- A cancellation, a credit and an exchange's replacement go to the company the order was first reported under, even after a code or a market's entity changes. Orders placed before you entered a code stay with the integration's **Company code**.
+- A cancellation, a credit and an exchange's replacement go to the company the order was first reported under, even after a code or a market's entity changes. Orders placed before business entities had this field kept no company, and follow the integration's **Company code**, even after it changes.
 - On a marketplace, an order whose seller remits their own tax is not a sale by one of your companies. It is reported under the integration's **Company code**.
 
 Once the store has more than one business entity, the market's **Tax engine** field warns you about each market taxed by Avalara whose business entity has no code yet. Its sales would otherwise be reported under the integration's company.

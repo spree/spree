@@ -52,7 +52,7 @@ RSpec.describe Spree::Validators do
     it 'is unregistered with the stale class' do
       registry.addresses = [stale]
 
-      expect(registry.addresses.unregister(reloaded)).to eq(reloaded)
+      expect(registry.addresses.unregister(reloaded)).to equal(stale)
       expect(registry.addresses).to be_empty
     end
   end

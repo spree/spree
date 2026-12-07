@@ -38,7 +38,6 @@ module Spree
         if order.completed?
           @order_group = order.order_group
           step :complete_sibling_orders
-          external_step :file_placed_sales
           halt!(order_group || order)
         end
 
@@ -304,32 +303,19 @@ module Spree
         order.publish_event('order.completed', payload, metadata.merge(deprecated_alias_of: 'order.placed'))
       end
 
-      # Tells the tax engine the sale is final: a no-op for the built-in
-      # provider, whose rows are already the record, while an external engine
-      # files the document a tax return is built from. Here rather than in
-      # checkout, so an order completed by staff or an agent is filed too. A
-      # sibling of a division files itself in its own run.
+      # Files the sale with the tax engine once, from the run that placed it,
+      # after the caller's transaction commits so its lock is not held during
+      # the provider call.
       def file_sale
-        file_tax(order)
+        ActiveRecord.after_all_transactions_commit { file_tax }
       end
 
-      # A run cut short after placing may not have filed, and filing again
-      # adjusts the same document, so a replay files every placed order of the
-      # purchase. A canceled one is left alone: its document is voided.
-      def file_placed_sales
-        placed = order_group ? order_group.orders.to_a.sort_by(&:id) : [order]
-        placed.select(&:placed?).each { |placed_order| file_tax(placed_order) }
-      end
-
-      def file_tax(placed_order)
-        placed_order.tax_provider.commit(placed_order)
+      def file_tax
+        order.tax_provider.commit(order)
       rescue Spree::Tax::ProviderError => e
-        # Deliberately not a failure. The order is placed and paid; refusing
-        # now would leave the customer charged for a sale the platform denies
-        # having taken. Filing is idempotent and replayable, so the document
-        # can follow — an unfiled sale is a reporting gap to chase, not a
-        # reason to break the completion that produced it.
-        Rails.error.report(e, context: { order_id: placed_order.id }, source: 'spree.checkout')
+        # Not a failure: the order is placed and paid, and an unfiled sale is a
+        # reporting gap to chase rather than a reason to deny the sale.
+        Rails.error.report(e, context: { order_id: order.id }, source: 'spree.checkout')
       end
 
       # Places the orders the division produced beside this one.

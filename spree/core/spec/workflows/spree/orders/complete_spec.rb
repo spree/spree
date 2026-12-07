@@ -147,19 +147,29 @@ module Spree
         expect(draft.reload).to be_placed
       end
 
-      # A run cut short between placing and filing is finished by its replay.
-      it 'files the sale again when the completion is replayed' do
+      it 'leaves the filed sale alone when the completion is replayed' do
         described_class.call(order: draft, payment_pending: true)
 
         described_class.call(order: draft.reload, payment_pending: true)
 
-        expect(filed).to eq([draft, draft])
+        expect(filed).to eq([draft])
       end
 
-      it 'files nothing when a canceled order is replayed' do
-        draft.update_columns(status: 'canceled', completed_at: Time.current, canceled_at: Time.current)
+      it 'files only once the transaction the caller holds commits' do
+        ActiveRecord::Base.transaction do
+          described_class.call(order: draft, payment_pending: true)
 
-        described_class.call(order: draft.reload, payment_pending: true)
+          expect(filed).to be_empty
+        end
+
+        expect(filed).to eq([draft])
+      end
+
+      it 'files nothing when the caller rolls the placement back' do
+        ActiveRecord::Base.transaction do
+          described_class.call(order: draft, payment_pending: true)
+          raise ActiveRecord::Rollback
+        end
 
         expect(filed).to be_empty
       end

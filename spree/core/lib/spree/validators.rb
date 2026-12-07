@@ -42,7 +42,9 @@ module Spree
       # @return [Class, nil] the removed validator, nil when not registered
       def unregister(validator)
         resolved = resolve(validator)
-        resolved if reject! { |entry| same?(entry, resolved) }
+        removed = find { |entry| same?(entry, resolved) }
+        reject! { |entry| same?(entry, resolved) }
+        removed
       end
 
       def replace(entries)
