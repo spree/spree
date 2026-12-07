@@ -25,6 +25,18 @@ RSpec.describe 'Order Invoices API', type: :request, swagger_doc: 'api-reference
       pagination_parameters
       filter_parameters_for
 
+      response '200', 'invoices listed (guest via order token)' do
+        let(:order) { create(:completed_order_with_totals, store: store, customer: nil, email: 'guest@example.com') }
+        let(:'x-spree-api-key') { api_key.token }
+        let(:'x-spree-token') { order.token }
+
+        schema SwaggerSchemaHelpers.paginated('Invoice')
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['data'].pluck('id')).to eq([invoice.prefixed_id])
+        end
+      end
+
       response '200', 'invoices listed' do
         let(:'x-spree-api-key') { api_key.token }
         let(:Authorization) { "Bearer #{jwt_token}" }
@@ -63,6 +75,17 @@ RSpec.describe 'Order Invoices API', type: :request, swagger_doc: 'api-reference
       parameter name: 'Authorization', in: :header, type: :string, required: false
       parameter name: 'x-spree-token', in: :header, type: :string, required: false
 
+      response '200', 'the PDF (guest via order token)' do
+        let(:order) { create(:completed_order_with_totals, store: store, customer: nil, email: 'guest@example.com') }
+        let(:'x-spree-api-key') { api_key.token }
+        let(:'x-spree-token') { order.token }
+        let(:id) { invoice.prefixed_id }
+
+        schema type: :string, format: :binary
+
+        run_test! { |response| expect(response.body).to start_with('%PDF') }
+      end
+
       response '200', 'the PDF' do
         let(:'x-spree-api-key') { api_key.token }
         let(:Authorization) { "Bearer #{jwt_token}" }
@@ -89,6 +112,19 @@ RSpec.describe 'Order Invoices API', type: :request, swagger_doc: 'api-reference
       parameter name: 'Authorization', in: :header, type: :string, required: false
       parameter name: 'x-spree-token', in: :header, type: :string, required: false
       pagination_parameters
+
+      response '200', 'invoice requests found (guest via order token)' do
+        let(:order) { create(:completed_order_with_totals, store: store, customer: nil, email: 'guest@example.com') }
+        let(:'x-spree-api-key') { api_key.token }
+        let(:'x-spree-token') { order.token }
+        let!(:invoice_request) { create(:invoice_request, order: order) }
+
+        schema SwaggerSchemaHelpers.paginated('InvoiceRequest')
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['data'].pluck('id')).to eq([invoice_request.prefixed_id])
+        end
+      end
 
       response '200', 'invoice requests found' do
         let(:'x-spree-api-key') { api_key.token }
@@ -119,6 +155,22 @@ RSpec.describe 'Order Invoices API', type: :request, swagger_doc: 'api-reference
       parameter name: 'Authorization', in: :header, type: :string, required: false
       parameter name: 'x-spree-token', in: :header, type: :string, required: false
       request_body_for
+
+      response '201', 'request recorded (guest via order token)' do
+        let(:requesting_order) do
+          create(:completed_order_with_totals, store: store, customer: nil, email: 'guest@example.com').tap { |o| o.update_columns(status: 'placed') }
+        end
+        let(:'x-spree-api-key') { api_key.token }
+        let(:'x-spree-token') { requesting_order.token }
+        let(:order_id) { requesting_order.prefixed_id }
+        let(:body) { { company_name: 'Acme GmbH', tax_id: 'DE123456789' } }
+
+        schema '$ref' => '#/components/schemas/InvoiceRequest'
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)).to include('status' => 'open', 'company_name' => 'Acme GmbH')
+        end
+      end
 
       response '201', 'request recorded' do
         let(:'x-spree-api-key') { api_key.token }
@@ -162,6 +214,19 @@ RSpec.describe 'Order Invoices API', type: :request, swagger_doc: 'api-reference
       pagination_parameters
       filter_parameters_for
 
+      response '200', 'visible documents only (guest via order token)' do
+        let(:order) { create(:completed_order_with_totals, store: store, customer: nil, email: 'guest@example.com') }
+        let(:'x-spree-api-key') { api_key.token }
+        let(:'x-spree-token') { order.token }
+        let!(:visible) { create(:order_document, order: order, customer_visible: true) }
+
+        schema SwaggerSchemaHelpers.paginated('OrderDocument')
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['data'].pluck('id')).to eq([visible.prefixed_id])
+        end
+      end
+
       response '200', 'visible documents only' do
         let(:'x-spree-api-key') { api_key.token }
         let(:Authorization) { "Bearer #{jwt_token}" }
@@ -188,6 +253,23 @@ RSpec.describe 'Order Invoices API', type: :request, swagger_doc: 'api-reference
       parameter name: 'Authorization', in: :header, type: :string, required: false
       parameter name: 'x-spree-token', in: :header, type: :string, required: false
       request_body_for
+
+      response '201', 'document added (guest via order token)' do
+        let(:order) { create(:completed_order_with_totals, store: store, customer: nil, email: 'guest@example.com') }
+        let(:'x-spree-api-key') { api_key.token }
+        let(:'x-spree-token') { order.token }
+        let(:blob) do
+          ActiveStorage::Blob.create_and_upload!(io: StringIO.new("%PDF-1.4\n%%EOF\n"), filename: 'po.pdf',
+                                                 content_type: 'application/pdf', service_name: Spree.private_storage_service_name)
+        end
+        let(:body) { { label: 'Purchase order 4471', file_signed_id: blob.signed_id } }
+
+        schema '$ref' => '#/components/schemas/OrderDocument'
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)).to include('label' => 'Purchase order 4471', 'uploaded_by_customer' => true)
+        end
+      end
 
       response '201', 'document added' do
         let(:'x-spree-api-key') { api_key.token }
@@ -221,6 +303,17 @@ RSpec.describe 'Order Invoices API', type: :request, swagger_doc: 'api-reference
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
       parameter name: 'Authorization', in: :header, type: :string, required: false
       parameter name: 'x-spree-token', in: :header, type: :string, required: false
+
+      response '200', 'the file (guest via order token)' do
+        let(:order) { create(:completed_order_with_totals, store: store, customer: nil, email: 'guest@example.com') }
+        let(:'x-spree-api-key') { api_key.token }
+        let(:'x-spree-token') { order.token }
+        let(:id) { create(:order_document, order: order, customer_visible: true).prefixed_id }
+
+        schema type: :string, format: :binary
+
+        run_test! { |response| expect(response.body).to start_with('%PDF') }
+      end
 
       response '200', 'the file' do
         let(:'x-spree-api-key') { api_key.token }
@@ -260,6 +353,17 @@ RSpec.describe 'Order Invoices API', type: :request, swagger_doc: 'api-reference
       parameter name: 'Authorization', in: :header, type: :string, required: false
       parameter name: 'x-spree-token', in: :header, type: :string, required: false
       request_body_for
+
+      response '201', 'upload target created (guest via order token)' do
+        let(:order) { create(:completed_order_with_totals, store: store, customer: nil, email: 'guest@example.com') }
+        let(:'x-spree-api-key') { api_key.token }
+        let(:'x-spree-token') { order.token }
+        let(:body) { { filename: 'po.pdf', content_type: 'application/pdf', byte_size: 48_210, checksum: Digest::MD5.base64digest('po') } }
+
+        schema SwaggerSchemaHelpers.ref('FileUpload')
+
+        run_test! { |response| expect(JSON.parse(response.body)['visibility']).to eq('private') }
+      end
 
       response '201', 'upload target created' do
         let(:'x-spree-api-key') { api_key.token }

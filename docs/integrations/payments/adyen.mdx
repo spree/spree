@@ -98,14 +98,27 @@ A shopper can also save a card without buying anything, from their account, thro
 
 When a shopper or staff remove a saved card in Spree, Spree deletes it at Adyen too, in a background job, so Drop-in stops offering it. On `spree_adyen` 6.0.7 and earlier, removing a card left it stored at Adyen, so cards removed then still appear in Drop-in; delete them in your Customer Area if needed.
 
+### Charging a saved card from the admin
+
+Staff can take an Adyen payment for a draft order or an unpaid order using a card the customer saved to their account. Add a payment on the order, choose Adyen and pick one of the customer's saved cards. The customer doesn't need to be present. Completing the order charges the card, unless Adyen is set to capture payments later: then the amount is only held on the card, and it is taken when you capture the payment. On an order that is already placed, capture the payment, or turn on **Capture immediately** when you add it: that charges the card, and the payment shows **Capture requested** until Adyen confirms.
+
+- Only cards saved through this Adyen payment method are offered.
+- The card must still be saved to the order's customer when it is charged. If the order's customer changed, or the customer removed the card, after the payment was added, the charge is refused before Adyen is asked to charge the card.
+- If the customer's bank asks them to confirm the payment (3D Secure), the charge is declined and the payment is marked as failed. The customer has to pay that order themselves, through the checkout.
+- A refused charge is marked as failed with Adyen's reason, for example **Not enough balance**. Choose **Authorize** in the payment's menu to try the same card again, or **Capture** to take the money in one go, or add a payment with another card.
+- Charging a card while the customer is away needs their consent, given when the card is saved. Make sure your storefront's terms say you may charge saved cards for orders placed on the customer's behalf.
+
+Available from `spree_adyen` 6.1. Earlier versions refuse such a payment and mark it as failed.
+
 ## What to watch for
 
 - **Captures, voids and refunds wait for Adyen.** Adyen accepts each request and reports its outcome by webhook, usually within seconds. Until then the dashboard shows **Capture requested**, **Void requested** or a requested refund, and the payment takes no other action. If one waits long, check it in Adyen: Adyen retries an undelivered webhook for up to 30 days.
 - **A failure can come later.** Adyen can report a capture or refund as failed after accepting it, sometimes days later. Spree then marks it failed, with Adyen's reason. A failed capture comes off what the order has paid; a failed refund comes off what it has refunded, so the order counts that money as paid again.
 - **Methods Adyen captures at once** read as paid even when the store captures on dispatch.
-- **Capture on dispatch takes the first parcel only.** Adyen cancels what a partial capture leaves, so later parcels of the same order find nothing left to capture. Take payment for multi-parcel orders at checkout, or capture them in full.
+- **Capture on dispatch takes the first parcel only**, unless the shopper paid with a saved card. Adyen cancels what a partial capture leaves, so later parcels of the same order find nothing left to capture. Take payment for multi-parcel orders at checkout, or capture them in full. When the payment was made with a saved card, Spree authorises the rest on that card again, and later parcels capture it. If Adyen has enabled multiple partial captures on your account, capture such orders in full instead: Adyen then keeps the first authorisation, and the card would carry two holds for the rest until the first one expires.
 - **A session canceled after the shopper pressed Pay** stays payable at Adyen until it expires, an hour after it opened. If the shopper pays it, for example by retrying a card in a tab left open, the order shows more paid than owed; refund the difference.
 - **A pending payment Adyen later refuses** stays pending in Spree. You see the refusal in Adyen.
+- **A saved-card charge Adyen has not confirmed** is marked as failed, with a message asking you to check it in Adyen. Adyen answers card charges at once, so this is rare. The same happens when Adyen does not answer at all. Until Adyen has answered that payment, Spree refuses to charge another saved card through Adyen for the same order. A payment with another provider, such as Stripe, is not held back, so check the payment in Adyen before you take one. To get Adyen's answer, retry the same payment from its menu: **Capture** if it was sent as a charge, **Authorize** if it was only authorized (Spree says which if you choose the other). Retrying the same payment within 7 days returns the same answer and does not take the money twice, while a new payment is a new charge.
 - **Actions in Adyen's Customer Area** (captures, cancels, refunds made there) are not synced to Spree.
 
 ## Testing

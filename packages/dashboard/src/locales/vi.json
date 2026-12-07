@@ -3378,6 +3378,7 @@
         "completed_prefix": "Đã hoàn thành",
         "confirm": {
           "approve_message": "Phê duyệt đơn đặt hàng này?",
+          "authorize_message": "Ủy quyền khoản thanh toán này trên thẻ đã lưu? Số tiền được giữ trên thẻ cho đến khi được thu.",
           "cancel_message": "Bạn có chắc chắn muốn hủy đơn hàng này không?",
           "cancel_shipment_confirm": "Hủy xử lý đơn hàng",
           "cancel_shipment_dismiss": "Giữ phiếu xử lý đơn hàng",
@@ -3389,6 +3390,7 @@
           "remove_gift_card_message": "Xóa thẻ quà tặng này khỏi đơn đặt hàng?",
           "remove_item_message": "Xóa mặt hàng này khỏi đơn đặt hàng?",
           "remove_store_credit_message": "Xóa tín dụng cửa hàng khỏi đơn đặt hàng?",
+          "retry_capture_message": "Thu lại khoản thanh toán này? Lần thu trước đã bị từ chối.",
           "ship_message": "Gửi đơn hàng này?",
           "void_message": "Vô hiệu hóa khoản thanh toán này?"
         },
@@ -3669,6 +3671,7 @@
           "capture_amount": "Thu {{amount}}",
           "card_expires": "Hết hạn {{date}}",
           "refused_by": "Bị {{gateway}} từ chối",
+          "retry_capture_amount": "Thử thu lại {{amount}}",
           "refused": "Bị nhà cung cấp thanh toán từ chối",
           "copy_transaction_id": "Sao chép mã giao dịch",
           "created": "Đã tạo",
@@ -4075,10 +4078,12 @@
         "detail": {
           "actions": {
             "approve": "Chấp thuận",
+            "authorize": "Ủy quyền",
             "cancel": "Hủy đơn hàng",
             "capture": "Chụp",
             "mark_paid": "Đánh dấu là đã thanh toán",
             "refund": "Hoàn tiền",
+            "retry_capture": "Thử thu lại",
             "void": "Vô hiệu"
           },
           "claims": {
@@ -4766,6 +4771,7 @@
             "payment_session": "Phiên thanh toán",
             "payment_setup_session": "Phiên thiết lập thanh toán",
             "price": "Giá",
+            "price_list_price": "Giá bảng giá",
             "price_list_product": "Sản phẩm bảng giá",
             "product": "Sản phẩm",
             "product_category": "Danh mục sản phẩm",

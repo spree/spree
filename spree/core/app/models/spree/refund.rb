@@ -192,7 +192,7 @@ module Spree
       response
     rescue Spree::PaymentConnectionError => e
       Rails.logger.error(I18n.t('spree.gateway_error') + "  #{e.inspect}")
-      raise Core::GatewayError, I18n.t('spree.unable_to_connect_to_gateway')
+      raise Core::GatewayConnectionError, I18n.t('spree.unable_to_connect_to_gateway')
     end
 
     def calculate_refund_amount(credit_amount)

@@ -3405,6 +3405,7 @@
         "completed_prefix": "Zrealizowano",
         "confirm": {
           "approve_message": "Zatwierdzić to zamówienie?",
+          "authorize_message": "Autoryzować tę płatność na zapisanej karcie? Kwota zostanie zablokowana na karcie do czasu pobrania.",
           "cancel_message": "Czy na pewno chcesz anulować to zamówienie?",
           "cancel_shipment_confirm": "Anuluj realizację",
           "cancel_shipment_dismiss": "Zachowaj realizację",
@@ -3416,6 +3417,7 @@
           "remove_gift_card_message": "Usunąć tę kartę podarunkową z zamówienia?",
           "remove_item_message": "Usunąć tę pozycję z zamówienia?",
           "remove_store_credit_message": "Usunąć kredyt sklepowy z zamówienia?",
+          "retry_capture_message": "Pobrać tę płatność ponownie? Poprzednie pobranie zostało odrzucone.",
           "ship_message": "Wysłać tę realizację?",
           "void_message": "Unieważnić tę płatność?"
         },
@@ -3700,6 +3702,7 @@
           "capture_amount": "Pobierz {{amount}}",
           "card_expires": "Ważna do {{date}}",
           "refused_by": "Odrzucona przez {{gateway}}",
+          "retry_capture_amount": "Ponów pobranie {{amount}}",
           "refused": "Odrzucona przez operatora płatności",
           "copy_transaction_id": "Kopiuj identyfikator transakcji",
           "created": "Utworzono",
@@ -4116,10 +4119,12 @@
         "detail": {
           "actions": {
             "approve": "Zatwierdź",
+            "authorize": "Autoryzuj",
             "cancel": "Anuluj zamówienie",
             "capture": "Pobierz",
             "mark_paid": "Oznacz jako opłacone",
             "refund": "Zwrot środków",
+            "retry_capture": "Ponów pobranie",
             "void": "Unieważnij"
           },
           "claims": {
@@ -4817,6 +4822,7 @@
             "payment_session": "Sesja płatności",
             "payment_setup_session": "Sesja konfiguracji płatności",
             "price": "Cena",
+            "price_list_price": "Cena cennika",
             "price_list_product": "Produkt cennika",
             "product": "Produkt",
             "product_category": "Kategoria produktu",

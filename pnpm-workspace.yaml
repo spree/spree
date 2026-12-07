@@ -35,9 +35,9 @@ catalog:
   '@tabler/payments-react': 0.1.0
   '@tanstack/react-hotkeys': 0.27.0
   '@tanstack/react-query': ^5.107.1
-  '@tanstack/react-router': ^1.170.46
+  '@tanstack/react-router': ^1.171.0
   '@tanstack/react-table': 9.3.1
-  '@tanstack/router-plugin': ^1.169.0
+  '@tanstack/router-plugin': ^1.170.1
   '@tanstack/virtual-file-routes': ^1.162.0
   '@types/node': ^26.6.6
   '@types/react': ^19.2.14
@@ -97,6 +97,15 @@ catalog:
 # only run for packages approved via `pnpm approve-builds` — silently
 # flipping this on would auto-run every dependency's postinstall.
 minimumReleaseAge: 2880
+# One TanStack Router release (5 December 2026), admitted early: router-plugin
+# 1.170.1 requires react-router 1.171, so the dashboards' published ranges
+# broke for host apps until they could move to it. Remove once older than the
+# release age.
+minimumReleaseAgeExclude:
+  - '@tanstack/react-router@1.171.0'
+  - '@tanstack/router-core@1.172.0'
+  - '@tanstack/router-generator@1.169.1'
+  - '@tanstack/router-plugin@1.170.1'
 blockExoticSubdeps: true
 trustPolicy: no-downgrade
 # Versions the lockfile has always resolved but that published without the

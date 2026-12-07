@@ -180,6 +180,67 @@ RSpec.describe 'Admin Order Payments API', type: :request, swagger_doc: 'api-ref
     end
   end
 
+  path '/api/v3/admin/orders/{order_id}/payments/{id}/authorize' do
+    patch 'Authorize a payment' do
+      tags 'Payments'
+      produces 'application/json'
+      security [api_key: [], bearer_auth: []]
+      description 'Authorizes a payment on its saved card, with no buyer present, so the amount is held on the card ' \
+                  'until the payment is captured. Use it for a payment staff added and have not charged yet, or after a ' \
+                  'decline, or when the provider never answered: a provider that keys its requests, such as Adyen, ' \
+                  'returns its first answer instead of charging twice. Only a payment whose `can_authorize` is true, ' \
+                  'one never authorized, can be authorized. To take the money, capture the payment; a capture also ' \
+                  'authorizes such a payment first, and retries a capture that failed.'
+      admin_scope :write, :payments
+
+      admin_sdk_example 'order-payments/authorize'
+
+      parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      parameter name: :Authorization, in: :header, type: :string, required: true,
+                description: 'Bearer token for admin authentication'
+      parameter name: :order_id, in: :path, type: :string, required: true,
+                description: 'Order ID'
+      parameter name: :id, in: :path, type: :string, required: true,
+                description: 'Payment ID'
+
+      let(:customer) { create(:user) }
+      let(:retried_order) { create(:completed_order_with_totals, store: store, customer: customer) }
+      let(:saved_card) do
+        create(:credit_card, customer: customer, payment_method: payment.payment_method, gateway_customer_profile_id: 'BGS-RETRY')
+      end
+      let(:failed_payment) do
+        create(:payment, order: retried_order, payment_method: payment.payment_method, source: saved_card,
+                         amount: retried_order.total, status: 'failed', response_code: nil)
+      end
+
+      response '200', 'payment authorized' do
+        let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+        let(:order_id) { retried_order.prefixed_id }
+        let(:id) { failed_payment.prefixed_id }
+
+        run_test! do |response|
+          data = JSON.parse(response.body)
+          expect(data['id']).to eq(failed_payment.prefixed_id)
+          expect(data['status']).to eq('pending')
+          expect(failed_payment.reload.status).to eq('pending')
+        end
+      end
+
+      response '422', 'payment cannot be authorized' do
+        let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+        let(:order_id) { order.prefixed_id }
+        let(:id) { payment.prefixed_id }
+
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        run_test! do |response|
+          data = JSON.parse(response.body)
+          expect(data['error']['message']).to eq('Only a payment charged on a saved card and never authorized can be authorized.')
+        end
+      end
+    end
+  end
+
   path '/api/v3/admin/orders/{order_id}/payments/{id}/void' do
     patch 'Void a payment' do
       tags 'Payments'

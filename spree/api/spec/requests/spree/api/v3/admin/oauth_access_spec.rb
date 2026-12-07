@@ -227,6 +227,54 @@ RSpec.describe 'Admin API OAuth access', type: :request do
     end
   end
 
+  # A grant hands out authority only up to its own scopes, not its owner's
+  # roles: an agent connected for staff management is not an admin.
+  describe 'a grant that manages staff' do
+    let(:staff_only) { token_for('write_staff', resource: '/api/v3/admin') }
+    let(:headers) { { 'Authorization' => "Bearer #{staff_only}", 'CONTENT_TYPE' => 'application/json' } }
+
+    it 'cannot create a role beyond its scopes' do
+      post '/api/v3/admin/roles', params: { name: 'catalog', permissions: %w[write_products] }.to_json, headers: headers
+
+      expect(response).to have_http_status(:forbidden)
+      expect(store.roles.find_by(name: 'catalog')).to be_nil
+    end
+
+    it 'cannot strip a role of keys beyond its scopes' do
+      role = create(:role, name: 'finance', resource: store, permissions: %w[write_payments])
+
+      patch "/api/v3/admin/roles/#{role.prefixed_id}", params: { permissions: [] }.to_json, headers: headers
+
+      expect(response).to have_http_status(:forbidden)
+      expect(role.reload.permissions).to eq(%w[write_payments])
+    end
+
+    it 'cannot mint an API key beyond its scopes' do
+      keys_only = token_for('write_api_keys', resource: '/api/v3/admin')
+
+      post '/api/v3/admin/api_keys', params: { name: 'agent', key_type: 'secret', scopes: %w[write_all] }.to_json,
+                                     headers: { 'Authorization' => "Bearer #{keys_only}", 'CONTENT_TYPE' => 'application/json' }
+
+      expect(response).to have_http_status(:forbidden)
+      expect(store.api_keys.find_by(name: 'agent')).to be_nil
+    end
+
+    it 'can create a role within its scopes' do
+      post '/api/v3/admin/roles', params: { name: 'staff', permissions: %w[read_staff] }.to_json, headers: headers
+
+      expect(response).to have_http_status(:created)
+    end
+
+    it 'is unbounded when its admin owner approved everything' do
+      everything = token_for('write_all', resource: '/api/v3/admin')
+
+      post '/api/v3/admin/roles', params: { name: 'catalog', permissions: %w[write_products] }.to_json,
+                                  headers: { 'Authorization' => "Bearer #{everything}", 'CONTENT_TYPE' => 'application/json' }
+
+      expect(response).to have_http_status(:created)
+    end
+  end
+
   describe 'a token issued for another resource' do
     it 'is refused' do
       get_with(token_for('read_products', resource: '/api/v3/admin/mcp'),

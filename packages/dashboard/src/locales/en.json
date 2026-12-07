@@ -3379,6 +3379,7 @@
         "completed_prefix": "Completed",
         "confirm": {
           "approve_message": "Approve this order?",
+          "authorize_message": "Authorize this payment on the saved card? The amount is held on the card until it is captured.",
           "cancel_message": "Are you sure you want to cancel this order?",
           "cancel_shipment_confirm": "Cancel fulfillment",
           "cancel_shipment_dismiss": "Keep fulfillment",
@@ -3390,6 +3391,7 @@
           "remove_gift_card_message": "Remove this gift card from the order?",
           "remove_item_message": "Remove this item from the order?",
           "remove_store_credit_message": "Remove store credit from the order?",
+          "retry_capture_message": "Capture this payment again? Its previous capture was refused.",
           "ship_message": "Ship this fulfillment?",
           "void_message": "Void this payment?"
         },
@@ -3670,6 +3672,7 @@
           "capture_amount": "Capture {{amount}}",
           "card_expires": "Expires {{date}}",
           "refused_by": "Refused by {{gateway}}",
+          "retry_capture_amount": "Retry capture {{amount}}",
           "refused": "Refused by the payment provider",
           "copy_transaction_id": "Copy transaction ID",
           "created": "Created",
@@ -4076,10 +4079,12 @@
         "detail": {
           "actions": {
             "approve": "Approve",
+            "authorize": "Authorize",
             "cancel": "Cancel order",
             "capture": "Capture",
             "mark_paid": "Mark as paid",
             "refund": "Refund",
+            "retry_capture": "Retry capture",
             "void": "Void"
           },
           "claims": {
@@ -4767,6 +4772,7 @@
             "payment_session": "Payment session",
             "payment_setup_session": "Payment setup session",
             "price": "Price",
+            "price_list_price": "Price list price",
             "price_list_product": "Price list product",
             "product": "Product",
             "product_category": "Product category",

@@ -44,11 +44,11 @@ Restart `web` and `worker` in place — same image, same volumes, fresh backend 
 spree restart
 ```
 
-Not appropriate for dependency changes (Ctrl+C and re-run `spree dev`), Dockerfile or runtime version changes (use `spree build`), or compose file changes (Ctrl+C and re-run `spree dev`).
+Not appropriate for dependency changes (Ctrl+C and re-run `spree dev`), a newer base image (use `spree build`), or compose file changes (Ctrl+C and re-run `spree dev`).
 
 ### `spree build`
 
-Rebuild the dev image after Dockerfile or runtime version changes. Only relevant after `spree eject`.
+Update the image an ejected project runs in. It pulls the newer [Spree base image](/developer/deployment/docker#the-spree-base-image), which carries operating system, Ruby and Node.js security fixes. In a project created before Spree 6.1 that still builds its own dev image, it rebuilds that image instead. Only relevant after `spree eject`.
 
 ```bash
 spree build
@@ -96,7 +96,7 @@ Switch from the prebuilt Docker image to building from your local `server/` dire
 spree eject
 ```
 
-After ejecting, the Docker image is built from `server/Dockerfile`. Edit files in `server/` and run `spree dev` to rebuild and restart with your changes.
+After ejecting, the app runs from the source in `server/`, mounted into the Spree base image. Edit files in `server/` and they reload on the next request. `server/Dockerfile` builds your production image.
 
 Your data comes with you. The ejected project uses its own development database, and `spree eject` fills it with a copy of the data you had: the admin account, products, orders, settings and API keys. The database you ran before is left untouched.
 
@@ -109,7 +109,7 @@ Two cases where nothing is copied:
 - **A development database already exists**, from an earlier eject. It is kept as it is, with or without `--fresh`, and the command says so. To empty it, run `spree db:reset` once the eject has finished. If that database is newer than `server/`, the command stops and says how to remove it.
 - **The current database is newer than `server/`.** This happens when `spree upgrade` moved the prebuilt image to a newer Spree than the code in `server/`. The older code cannot run on that data, so the command stops and asks you to run `spree eject --fresh`.
 
-See [Customizing the Backend](/developer/create-spree-app/quickstart#customizing-the-backend) for details on what you can customize.
+See [Customizing the Spree API](/developer/create-spree-app/quickstart#customizing-the-spree-api) for details on what you can customize.
 
 ### `spree add`
 
@@ -284,8 +284,8 @@ These commands run inside the project's containers against the running stack. Th
 Run a generator inside the container. Bare generator names are auto-prefixed with `spree:` — `model` runs `spree:model`, `api_resource` runs `spree:api_resource` — so you get the Spree conventions (`Spree::` namespace, `spree_`-prefixed table, prefixed IDs, `null: false`, no FK constraints) by default. Rails built-ins (`migration`, `scaffold`, `mailer`, `job`, …) and any name containing `:` are forwarded as-is.
 
 ```bash
-spree generate model SizeGuide name:string slug:string:uniq --id-prefix sg          # runs spree:model
-spree generate api_resource SizeGuide name:string slug:string:uniq --id-prefix sg   # runs spree:api_resource — model + v3 Store/Admin API
+spree generate model SizeGuide name:string slug:string:uniq                         # runs spree:model
+spree generate api_resource SizeGuide name:string slug:string:uniq                  # runs spree:api_resource — model + v3 Store/Admin API
 spree generate subscriber OmsOrderSync order.placed                                 # runs spree:subscriber — event subscriber + registration
 spree generate migration AddPositionToSpreeSizeGuides position:integer              # Rails built-in, forwarded as-is
 ```
@@ -307,9 +307,9 @@ Next:
   spree test spec/subscribers/oms_order_sync_subscriber_spec.rb
 ```
 
-Pass `--verbose` before the generator name to see the full output (`spree generate --verbose model SizeGuide --id-prefix sg`). When a generator fails, the command prints everything it printed, including the Rails and Docker output, and exits with the generator's exit code. A generator's `--help` is always shown in full.
+Pass `--verbose` before the generator name to see the full output (`spree generate --verbose model SizeGuide`). When a generator fails, the command prints everything it printed, including the Rails and Docker output, and exits with the generator's exit code. A generator's `--help` is always shown in full.
 
-The prebuilt image never loads files from `server/`, so on a project that still runs it, the command offers to [eject](#spree-eject) the project first. Ejecting takes a few minutes and changes how the project runs, so it asks before doing it; your data is copied to the new development database, unless one is left from an earlier eject. Pass `--yes` before the generator name to agree up front (`spree generate --yes model SizeGuide --id-prefix sg`). With no terminal to ask in, for example when a coding agent runs it, the command stops and prints that `--yes` command.
+The prebuilt image never loads files from `server/`, so on a project that still runs it, the command offers to [eject](#spree-eject) the project first. Ejecting takes a few minutes and changes how the project runs, so it asks before doing it; your data is copied to the new development database, unless one is left from an earlier eject. Pass `--yes` before the generator name to agree up front (`spree generate --yes model SizeGuide`). With no terminal to ask in, for example when a coding agent runs it, the command stops and prints that `--yes` command.
 
 ### `spree filters types`
 

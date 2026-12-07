@@ -135,6 +135,8 @@ test.describe('order documents', () => {
     await sheet.getByRole('button', { name: /more details/i }).click()
     await expect(sheet.locator('#invoice-total')).toBeVisible()
     await expect(sheet.locator('#invoice-issued-on')).toBeVisible()
+    // An upload is dated today unless the date is changed here.
+    await expect(sheet.getByText(/the issue date is today/i)).toBeVisible()
     await sheet.getByRole('button', { name: /more details/i }).click()
     await expect(sheet.locator('#invoice-total')).toBeHidden()
 
@@ -398,6 +400,16 @@ test.describe('commission invoices', () => {
       has: page.locator('[data-slot="card-title"]', { hasText: /commission invoices/i }),
     })
     await expect(card).toBeVisible({ timeout: 15_000 })
+
+    // No order dates a commission invoice, so the form says an upload is dated today.
+    await card.getByRole('button', { name: /upload invoice/i }).click()
+    const sheet = page.getByRole('dialog')
+    await sheet.getByRole('button', { name: /more details/i }).click()
+    await expect(sheet.getByText(/the issue date is today/i)).toBeVisible()
+    // Not the order form's help: a payout has no order to take totals from.
+    await expect(sheet.getByText(/come from the order/i)).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(sheet).toBeHidden()
 
     const number = `COM/${Date.now()}`
     await uploadInvoice(page, { number, total: '12.30', card })

@@ -15649,6 +15649,7 @@ paths:
                   position: 1
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
+                  unattended_payments_supported: true
                   preferences:
                     dummy_key: PUBLICKEY123
                     dummy_secret_key:
@@ -15929,6 +15930,7 @@ paths:
                   position: 1
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
+                  unattended_payments_supported: false
                   preferences: {}
                   logo_url:
                   docs_url:
@@ -40288,6 +40290,7 @@ paths:
                   position: 1
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
+                  unattended_payments_supported: false
                   preferences: {}
                   logo_url:
                   docs_url:
@@ -40385,6 +40388,7 @@ paths:
                 position: 2
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
+                unattended_payments_supported: false
                 preferences: {}
                 logo_url:
                 docs_url:
@@ -40602,6 +40606,7 @@ paths:
                 position: 1
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
+                unattended_payments_supported: false
                 preferences: {}
                 logo_url:
                 docs_url:
@@ -40677,6 +40682,7 @@ paths:
                 position: 2
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
+                unattended_payments_supported: false
                 preferences: {}
                 logo_url:
                 docs_url:
@@ -41330,6 +41336,7 @@ paths:
                   cvv_risky: false
                   can_void: true
                   can_capture: false
+                  can_authorize: false
                   captured_amount: '0.00'
                   refundable_amount: '110.00'
                   order_id: or_UkLWZg9DAJ
@@ -41432,6 +41439,7 @@ paths:
                 cvv_risky: false
                 can_void: true
                 can_capture: true
+                can_authorize: false
                 captured_amount: '0.00'
                 refundable_amount: '0.00'
                 order_id: or_gbHJdmfrXB
@@ -41551,6 +41559,7 @@ paths:
                 cvv_risky: false
                 can_void: true
                 can_capture: false
+                can_authorize: false
                 captured_amount: '0.00'
                 refundable_amount: '110.00'
                 order_id: or_UkLWZg9DAJ
@@ -41650,6 +41659,7 @@ paths:
                 cvv_risky: false
                 can_void: true
                 can_capture: false
+                can_authorize: false
                 captured_amount: '110.00'
                 refundable_amount: '110.00'
                 order_id: or_UkLWZg9DAJ
@@ -41670,6 +41680,117 @@ paths:
           application/json:
             schema:
               "$ref": "#/components/schemas/PaymentCaptureParams"
+  "/api/v3/admin/orders/{order_id}/payments/{id}/authorize":
+    patch:
+      summary: Authorize a payment
+      operationId: orders_payments_authorize
+      tags:
+      - Payments
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Authorizes a payment on its saved card, with no buyer present, so the amount is held on the card until the payment is captured. Use it for a payment staff added and have not charged yet, or after a decline, or when the provider never answered: a provider that keys its requests, such as Adyen, returns its first answer instead of charging twice. Only a payment whose `can_authorize` is true, one never authorized, can be authorized. To take the money, capture the payment; a capture also authorizes such a payment first, and retries a capture that failed.
+
+        **Required scope:** `write_payments` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const payment = await client.orders.payments.authorize('or_UkLWZg9DAJ', 'pay_UkLWZg9DAJ')
+      - lang: bash
+        label: Spree CLI
+        source: spree api patch /orders/{order_id}/payments/{id}/authorize
+      x-spree-sdk-call: client.orders.payments.authorize
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        description: Bearer token for admin authentication
+        schema:
+          type: string
+      - name: order_id
+        in: path
+        required: true
+        description: Order ID
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        description: Payment ID
+        schema:
+          type: string
+      responses:
+        '200':
+          description: payment authorized
+          content:
+            application/json:
+              example:
+                id: py_gbHJdmfrXB
+                payment_method_id: pm_UkLWZg9DAJ
+                response_code: BGS-aa0cdcb7b460
+                number: R1002-P1
+                status: completed
+                amount: '110.00'
+                source_type: credit_card
+                source_id: card_gbHJdmfrXB
+                source:
+                  id: card_gbHJdmfrXB
+                  brand: visa
+                  last4: '1111'
+                  month: 12
+                  year: 2027
+                  name: Spree Commerce
+                  default: false
+                  gateway_payment_profile_id:
+                  wallet_type:
+                  payment_method_id: pm_UkLWZg9DAJ
+                  customer_id: cust_gbHJdmfrXB
+                  metadata: {}
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
+                metadata: {}
+                avs_response: M
+                cvv_response_code:
+                cvv_response_message:
+                gateway_dashboard_payment_url: https://dashboard.bogus.example/payments/BGS-aa0cdcb7b460
+                requested_action:
+                created_at: '2026-01-15T12:00:00.000Z'
+                updated_at: '2026-01-15T12:00:00.000Z'
+                avs_risky: false
+                cvv_risky: false
+                can_void: true
+                can_capture: true
+                can_authorize: false
+                captured_amount: '0.00'
+                refundable_amount: '0.00'
+                order_id: or_gbHJdmfrXB
+              schema:
+                "$ref": "#/components/schemas/Payment"
+        '422':
+          description: payment cannot be authorized
+          content:
+            application/json:
+              example:
+                error:
+                  code: processing_error
+                  message: Only a payment charged on a saved card and never authorized
+                    can be authorized.
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
   "/api/v3/admin/orders/{order_id}/payments/{id}/void":
     patch:
       summary: Void a payment
@@ -41764,6 +41885,7 @@ paths:
                 cvv_risky: false
                 can_void: false
                 can_capture: false
+                can_authorize: false
                 captured_amount: '0.00'
                 refundable_amount: '0.00'
                 order_id: or_UkLWZg9DAJ
@@ -81800,6 +81922,10 @@ components:
           type: string
         updated_at:
           type: string
+        unattended_payments_supported:
+          type: boolean
+          description: Whether the method can charge a saved payment source with no
+            buyer present, as `source_id` on an order payment asks it to.
         preferences:
           "$ref": "#/components/schemas/PaymentMethodPreferences"
         logo_url:
@@ -81830,6 +81956,7 @@ components:
       - position
       - created_at
       - updated_at
+      - unattended_payments_supported
       - preferences
       - logo_url
       - docs_url
@@ -81977,6 +82104,10 @@ components:
           type: boolean
           description: Whether the payment can be captured now, as decided by its
             payment method.
+        can_authorize:
+          type: boolean
+          description: 'Whether the payment can be authorized on its saved payment
+            source now, with no buyer present: it has never been authorized.'
         captured_amount:
           type: string
         refundable_amount:
@@ -82022,6 +82153,7 @@ components:
       - cvv_risky
       - can_void
       - can_capture
+      - can_authorize
       - captured_amount
       - refundable_amount
       - order_id
@@ -98189,8 +98321,9 @@ components:
         source_id:
           type: string
           description: A saved payment source of the order's customer (a credit card),
-            for an off-session charge. Used only by payment methods that require a
-            source.
+            charged with no buyer present. Used only by payment methods that require
+            a source, and refused for one that cannot charge it unattended (`unattended_payments_supported`
+            is false).
       required:
       - payment_method_id
     PaymentMethodCreateParams:
@@ -99959,7 +100092,7 @@ components:
           items:
             type: string
           description: Permission keys (`read_orders`, `write_products`, ...) from
-            the permissions endpoint. You can only grant keys you hold yourself.
+            the permissions endpoint. You can only grant or remove keys you hold yourself.
           example:
           - write_orders
           - read_customers
@@ -99982,7 +100115,7 @@ components:
           items:
             type: string
           description: Permission keys (`read_orders`, `write_products`, ...) from
-            the permissions endpoint. You can only grant keys you hold yourself.
+            the permissions endpoint. You can only grant or remove keys you hold yourself.
           example:
           - write_orders
           - read_customers

@@ -3378,6 +3378,7 @@
         "completed_prefix": "完了",
         "confirm": {
           "approve_message": "この注文を承認しますか？",
+          "authorize_message": "保存済みのカードでこの支払いをオーソリしますか？金額は確定されるまでカードで保留されます。",
           "cancel_message": "この注文をキャンセルしてもよろしいですか？",
           "cancel_shipment_confirm": "フルフィルメントをキャンセル",
           "cancel_shipment_dismiss": "フルフィルメントを残す",
@@ -3389,6 +3390,7 @@
           "remove_gift_card_message": "このギフトカードを注文から外しますか？",
           "remove_item_message": "この品目を注文から削除しますか？",
           "remove_store_credit_message": "ストアクレジットを注文から外しますか？",
+          "retry_capture_message": "この支払いの売上確定をもう一度行いますか？前回の売上確定は拒否されました。",
           "ship_message": "このフルフィルメントを出荷しますか？",
           "void_message": "この支払いを無効にしますか？"
         },
@@ -3669,6 +3671,7 @@
           "capture_amount": "{{amount}} を確定",
           "card_expires": "有効期限 {{date}}",
           "refused_by": "{{gateway}} により拒否されました",
+          "retry_capture_amount": "{{amount}} の売上確定を再試行",
           "refused": "決済事業者により拒否されました",
           "copy_transaction_id": "取引IDをコピー",
           "created": "作成日時",
@@ -4075,10 +4078,12 @@
         "detail": {
           "actions": {
             "approve": "承認",
+            "authorize": "オーソリ",
             "cancel": "注文をキャンセル",
             "capture": "確定",
             "mark_paid": "支払い済みにする",
             "refund": "返金",
+            "retry_capture": "売上確定を再試行",
             "void": "無効にする"
           },
           "claims": {
@@ -4766,6 +4771,7 @@
             "payment_session": "支払いセッション",
             "payment_setup_session": "支払い設定のセッション",
             "price": "価格",
+            "price_list_price": "価格リストの価格",
             "price_list_product": "価格リストの商品",
             "product": "商品",
             "product_category": "商品カテゴリー",

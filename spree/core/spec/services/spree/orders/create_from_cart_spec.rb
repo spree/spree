@@ -125,6 +125,20 @@ module Spree
         expect(result.error.to_s).to be_present
       end
 
+      # Without a node the draft would resolve to the buyer's remaining
+      # membership and tax the sale as a business the cart was not for.
+      it 'refuses a cart naming a company its buyer has left' do
+        company = create(:company, store: store)
+        membership = create(:company_membership, company: company, customer: customer)
+        cart.update!(company: company)
+        membership.destroy!
+
+        result = nil
+        expect { result = described_class.call(cart: cart.reload) }.not_to change(Spree::Order, :count)
+
+        expect(result).to be_failure
+      end
+
       it 'fails without a cart' do
         result = described_class.call(cart: nil)
 

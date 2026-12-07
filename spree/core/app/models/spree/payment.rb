@@ -37,6 +37,7 @@ module Spree
     # method is consulted. Extend them to support gateways with other flows.
     VOIDABLE_STATUSES   = %w[pending processing completed checkout].freeze
     CAPTURABLE_STATUSES = %w[checkout pending].freeze
+    AUTHORIZABLE_STATUSES = %w[checkout failed].freeze
     # A payment settlement must leave alone: captured, or waiting on its
     # provider's answer to a capture or void.
     SETTLED_OR_WAITING_STATUSES = %w[completed requested].freeze
@@ -258,10 +259,30 @@ module Spree
         (!payment_method.respond_to?(:can_void?) || payment_method.can_void?(self))
     end
 
-    # Whether the payment can be captured from the back office.
+    # Whether staff can ask the gateway to authorize the payment on its saved
+    # source, with no buyer present: one never authorized (not charged yet, or
+    # declined or unanswered), which no checkout session backs. The session is
+    # asked last, as it costs a query.
+    def can_authorize?
+      status.in?(AUTHORIZABLE_STATUSES) && !capture_attempted? && payment_method.present? &&
+        payment_method.source_required? && payment_method.unattended_payments_supported? &&
+        source.present? && !source.try(:deleted?) && payment_session.nil?
+    end
+
+    # Whether the payment can be captured from the back office. A failed one
+    # can, when its capture failed, or when it was never authorized and can be:
+    # the capture authorizes it first.
     def can_capture?
+      return capture_attempted? || can_authorize? if failed?
+
       status.in?(CAPTURABLE_STATUSES) &&
         (!payment_method.respond_to?(:can_capture?) || payment_method.can_capture?(self))
+    end
+
+    # Whether a capture was ever asked of the gateway, which only an authorized
+    # payment reaches. Read off the rows, so a list preloads them in one query.
+    def capture_attempted?
+      capture_events.to_a.any?
     end
 
     # What the provider is still answering for a `requested` payment: a capture
@@ -450,7 +471,10 @@ module Spree
       nil
     end
 
+    # Read off the rows when a list preloaded them.
     def captured_amount
+      return capture_events.select { |event| event.status.in?([nil, 'completed']) }.sum(&:amount) if capture_events.loaded?
+
       capture_events.completed_or_unset.sum(:amount)
     end
 

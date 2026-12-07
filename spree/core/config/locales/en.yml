@@ -773,6 +773,7 @@ en:
     channels: Sales channels
     checkout: Checkout
     checkout_requirements:
+      company_unavailable: You can no longer buy for this company. Remove it or choose another company.
       custom_field_required: "%{label} is required"
       delivery_method_required: Select a delivery method for all fulfillments
       email_required: Email address is required
@@ -1304,6 +1305,7 @@ en:
     path: Path
     payment: Payment
     payment_method: Payment Method
+    payment_method_cannot_charge_saved_source: This payment method cannot charge a saved card. The customer pays with it at checkout.
     payment_method_not_supported: That payment method is unsupported. Please choose another one.
     payment_method_rule_types:
       channel_rule:
@@ -1322,6 +1324,7 @@ en:
         description: Limits the payment method to orders within a total range, set per currency
         name: Order total
     payment_methods: Payment Methods
+    payment_not_authorizable: Only a payment charged on a saved card and never authorized can be authorized.
     payment_processing_failed: Payment could not be processed, please check the details you entered
     payment_requested_awaiting_provider: The payment provider has not answered yet. Try again once it has.
     payment_source: Payment source

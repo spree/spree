@@ -52,6 +52,7 @@ import {
   ExternalLinkIcon,
   InfoIcon,
   PlusIcon,
+  ShieldCheckIcon,
   XCircleIcon,
 } from '@spree/dashboard-ui/icons'
 import { useQuery } from '@tanstack/react-query'
@@ -63,6 +64,7 @@ import { useOrderGroup } from '../../../hooks/use-seller-ledger'
 import { PaymentRefundDialog } from './payment-refund-dialog'
 import {
   gatewayRefusals,
+  isCaptureRetry,
   PaymentSheet,
   PaymentStatusBadge,
   RiskyCardChecksBadge,
@@ -98,6 +100,9 @@ export function PaymentsCard({ order }: { order: Order }) {
   const voidMutation = useOrderMutation(orderId, (paymentId: string) =>
     adminClient.orders.payments.void(orderId, paymentId, {}),
   )
+  const authorizeMutation = useOrderMutation(orderId, (paymentId: string) =>
+    adminClient.orders.payments.authorize(orderId, paymentId, {}),
+  )
 
   // One sheet for the list. It reads the payment from the order each time, so
   // a capture or a void made from the sheet shows in it at once.
@@ -114,6 +119,7 @@ export function PaymentsCard({ order }: { order: Order }) {
   // checkout, so this page only reads it.
   const canCapture = (payment: Payment) => !grouped && payment.can_capture
   const canVoid = (payment: Payment) => !grouped && payment.can_void
+  const canAuthorize = (payment: Payment) => !grouped && payment.can_authorize
 
   // What is left to give back, as the server reckons it. On a split checkout
   // this order may take back only its own share.
@@ -132,14 +138,35 @@ export function PaymentsCard({ order }: { order: Order }) {
   if (refundOpen && !viewedRefundable) setRefundOpen(false)
 
   async function capture(payment: Payment) {
+    const retry = isCaptureRetry(payment)
     if (
       await confirm({
-        message: t('admin.orders.detail.confirm.capture_message'),
+        message: t(
+          retry
+            ? 'admin.orders.detail.confirm.retry_capture_message'
+            : 'admin.orders.detail.confirm.capture_message',
+        ),
         variant: 'default',
-        confirmLabel: t('admin.pages.orders.detail.actions.capture'),
+        confirmLabel: t(
+          retry
+            ? 'admin.pages.orders.detail.actions.retry_capture'
+            : 'admin.pages.orders.detail.actions.capture',
+        ),
       })
     ) {
-      captureMutation.mutate(payment.id)
+      captureMutation.mutate(payment.id, { onError: toastMutationError })
+    }
+  }
+
+  async function authorize(payment: Payment) {
+    if (
+      await confirm({
+        message: t('admin.orders.detail.confirm.authorize_message'),
+        variant: 'default',
+        confirmLabel: t('admin.pages.orders.detail.actions.authorize'),
+      })
+    ) {
+      authorizeMutation.mutate(payment.id, { onError: toastMutationError })
     }
   }
 
@@ -151,7 +178,7 @@ export function PaymentsCard({ order }: { order: Order }) {
         confirmLabel: t('admin.pages.orders.detail.actions.void'),
       })
     ) {
-      voidMutation.mutate(payment.id)
+      voidMutation.mutate(payment.id, { onError: toastMutationError })
     }
   }
 
@@ -220,9 +247,11 @@ export function PaymentsCard({ order }: { order: Order }) {
                 }
                 canCapture={canCapture(payment)}
                 canVoid={canVoid(payment)}
+                canAuthorize={canAuthorize(payment)}
                 onView={() => view(payment)}
                 onCapture={() => capture(payment)}
                 onVoid={() => voidPayment(payment)}
+                onAuthorize={() => authorize(payment)}
               />
             ))}
           </ul>
@@ -236,8 +265,10 @@ export function PaymentsCard({ order }: { order: Order }) {
           onOpenChange={setSheetOpen}
           canCapture={canCapture(viewed)}
           canVoid={canVoid(viewed)}
+          canAuthorize={canAuthorize(viewed)}
           onCapture={() => capture(viewed)}
           onVoid={() => voidPayment(viewed)}
+          onAuthorize={() => authorize(viewed)}
           onRefund={viewedRefundable ? () => setRefundOpen(true) : undefined}
         />
       )}
@@ -267,9 +298,11 @@ function PaymentItem({
   share,
   canCapture,
   canVoid,
+  canAuthorize,
   onView,
   onCapture,
   onVoid,
+  onAuthorize,
 }: {
   payment: Payment
   currency: string
@@ -277,9 +310,11 @@ function PaymentItem({
   share?: string | null
   canCapture: boolean
   canVoid: boolean
+  canAuthorize: boolean
   onView: () => void
   onCapture: () => void
   onVoid: () => void
+  onAuthorize: () => void
 }) {
   const { t } = useTranslation()
   const paidWith = paymentSourceLabel(payment, t)
@@ -340,9 +375,11 @@ function PaymentItem({
               payment={payment}
               canCapture={canCapture}
               canVoid={canVoid}
+              canAuthorize={canAuthorize}
               onView={onView}
               onCapture={onCapture}
               onVoid={onVoid}
+              onAuthorize={onAuthorize}
             />
           </div>
         </ItemActions>
@@ -355,16 +392,20 @@ function PaymentActionsMenu({
   payment,
   canCapture,
   canVoid,
+  canAuthorize,
   onView,
   onCapture,
   onVoid,
+  onAuthorize,
 }: {
   payment: Payment
   canCapture: boolean
   canVoid: boolean
+  canAuthorize: boolean
   onView: () => void
   onCapture: () => void
   onVoid: () => void
+  onAuthorize: () => void
 }) {
   const { t } = useTranslation()
   const dashboardUrl = payment.gateway_dashboard_payment_url
@@ -392,10 +433,20 @@ function PaymentActionsMenu({
             </a>
           </DropdownMenuItem>
         )}
+        {canAuthorize && (
+          <DropdownMenuItem onClick={onAuthorize}>
+            <ShieldCheckIcon className="size-4" />
+            {t('admin.pages.orders.detail.actions.authorize')}
+          </DropdownMenuItem>
+        )}
         {canCapture && (
           <DropdownMenuItem onClick={onCapture}>
             <CreditCardIcon className="size-4" />
-            {t('admin.pages.orders.detail.actions.capture')}
+            {t(
+              isCaptureRetry(payment)
+                ? 'admin.pages.orders.detail.actions.retry_capture'
+                : 'admin.pages.orders.detail.actions.capture',
+            )}
           </DropdownMenuItem>
         )}
         {canVoid && (
@@ -444,7 +495,11 @@ function AddPaymentDialog({
     enabled: open,
     staleTime: 60_000,
   })
-  const paymentMethods = methodsData?.data ?? []
+  // A method that needs a source is offered only when it can charge a saved
+  // one with no buyer present; the rest take payment at checkout.
+  const paymentMethods = (methodsData?.data ?? []).filter(
+    (m) => m.type === 'store_credit' || !m.source_required || m.unattended_payments_supported,
+  )
   const selectedMethod = paymentMethods.find((m) => m.id === paymentMethodId)
   const isStoreCredit = selectedMethod?.type === 'store_credit'
   const sourceRequired = (selectedMethod?.source_required ?? false) && !isStoreCredit

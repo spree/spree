@@ -139,7 +139,7 @@ module Spree
         # The market drives tax display and availability as well as currency,
         # so it is part of the guest cache identity.
         def cache_market_fragment
-          Spree::Current.market&.id
+          current_market&.id
         end
 
         # Identifies the resolved channel for cache-key purposes. The channel

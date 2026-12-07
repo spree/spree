@@ -124,7 +124,7 @@ module Spree
 
         return address if customer_id.present? && address.customer_owned? && address.owner_id == customer_id
 
-        company = readable_company
+        company = named_company
         return if company.nil? || address.owner_type != 'Spree::Company'
 
         company.self_and_ancestors.any? { |node| node.id == address.owner_id } ? address : nil
@@ -141,7 +141,7 @@ module Spree
       def selectable_addresses
         books = []
         books << ::Spree::Address.not_deleted.where(owner_type: ::Spree.customer_class.to_s, owner_id: customer_id) if customer_id.present?
-        books << readable_company&.address_book
+        books << named_company&.address_book
 
         addresses = books.compact.reduce { |left, right| left.or(right) } || ::Spree::Address.none
         return addresses if market.nil?
@@ -275,19 +275,6 @@ module Spree
       end
 
       private
-
-      # The company whose book this purchase may read: only the one the
-      # client named, never one inferred from a sole membership. A cart asks
-      # again rather than trusting the column, which nothing clears when a
-      # membership is revoked; an order's authority is staff or a completed
-      # cart, so it keeps what it was given.
-      #
-      # @return [Spree::Company, nil]
-      def readable_company
-        return company if company.nil? || !is_a?(Spree::Cart)
-
-        company if customer&.standing_for?(company)
-      end
 
       # Both slots often hold the same row, so destroy it once.
       def destroy_own_addresses

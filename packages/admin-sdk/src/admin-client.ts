@@ -3868,6 +3868,18 @@ export class AdminClient {
        */
       void: (orderId: string, id: string, options?: RequestOptions): Promise<Payment> =>
         this.request<Payment>('PATCH', `/orders/${orderId}/payments/${id}/void`, options),
+
+      /**
+       * Authorizes a payment on its saved card, with no buyer present.
+       *
+       * @example
+       * ```ts
+       * const payment = await client.orders.payments.authorize('or_UkLWZg9DAJ', 'pay_UkLWZg9DAJ')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/admin-api/payments/authorize-a-payment | API reference}
+       */
+      authorize: (orderId: string, id: string, options?: RequestOptions): Promise<Payment> =>
+        this.request<Payment>('PATCH', `/orders/${orderId}/payments/${id}/authorize`, options),
     },
 
     refunds: {

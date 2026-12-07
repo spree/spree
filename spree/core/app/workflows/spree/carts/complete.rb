@@ -171,26 +171,62 @@ module Spree
           sort_by { |row| row.map(&:to_s) }
       end
 
-      # In-lock recalculation — the totals about to be charged are computed
-      # here, not trusted from earlier requests.
-      # Only external pricing is re-confirmed: Spree's own catalog is read
-      # inside the lock by the recalculation anyway, so asking twice would buy
-      # nothing.
+      # Line prices are asked again before the in-lock recalculation computes
+      # the totals about to be charged, rather than trusted from earlier
+      # requests; {#lines_to_confirm} says which lines.
+      #
+      # A cart a gateway already took money for keeps the prices it was paid
+      # at, for the reason the delivery quote does. One naming a company its
+      # buyer has left is refused by validation, which says why.
       def confirm_prices
-        return if cart.store.nil? || cart.store.internal_pricing?
+        return if cart.store.nil?
         return if cart.is_a?(Spree::Order) && cart.completed?
+        return if cart.payment_session_settled? || cart.company_standing_lost?
 
-        result = Spree::Carts::PriceItems.new.call(cart: cart)
+        lines = cart.line_items.to_a
+        line_items = lines_to_confirm(lines)
+        return if line_items.empty?
+
+        @confirmed_company_id = cart.resolved_company&.id
+        # Taken from the lines the quote reads, so a change made after they
+        # were loaded shows as a difference inside the lock.
+        @confirmed_lines = lines.map { |line_item| [line_item.id, line_item.variant_id, line_item.quantity] }.sort
+        result = Spree::Carts::PriceItems.new.call(cart: cart, line_items: line_items)
         failure(cart, code: 'provider_unavailable', message: result.error.to_s) if result.failure?
 
         @confirmed_prices = result.value
       end
 
+      # An external engine is asked about every line. The store's own catalog
+      # is asked about the lines a price list priced: a list applies only
+      # while the buyer qualifies for it, and a line keeps the figure it was
+      # added at — so a buyer removed from a company would otherwise check out
+      # at the company's catalog prices.
+      def lines_to_confirm(line_items)
+        return line_items unless cart.store.internal_pricing?
+
+        line_items.select { |line_item| line_item.price_list_id.present? }
+      end
+
       def recalculate_in_lock
-        Spree::Carts::PriceItems.apply(@confirmed_prices) if @confirmed_prices.present?
+        if @confirmed_prices.present?
+          # The prices were confirmed outside the lock. If the buyer's company
+          # or the lines changed since, they answer for a sale this no longer is.
+          if cart.resolved_company&.id != @confirmed_company_id || line_inputs != @confirmed_lines
+            return failure(cart, code: 'cart_changed', current_total: cart.total)
+          end
+
+          Spree::Carts::PriceItems.apply(@confirmed_prices)
+        end
         cart.recalculate_totals!
       rescue Spree::Tax::ProviderError => error
         tax_failure(error)
+      end
+
+      # Read from the table, not the cart's loaded lines, so a change another
+      # request made shows.
+      def line_inputs
+        Spree::LineItem.where(cart_id: cart.id).order(:id).pluck(:id, :variant_id, :quantity)
       end
 
       def tax_failure(error)

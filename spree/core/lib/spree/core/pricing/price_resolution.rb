@@ -130,7 +130,8 @@ module Spree
         [
           'spree', 'pricing_provider', provider.class.key, store_id,
           context.variant&.id, context.currency, context.country_code,
-          context.market&.id, context.channel&.id, context.user&.id, context.quantity
+          context.market&.id, context.channel&.id, context.user&.id, context.company&.id,
+          context.quantity
         ].join('/')
       end
 

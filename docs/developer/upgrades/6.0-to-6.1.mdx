@@ -61,6 +61,24 @@ To keep a job out, leave its entry in the `production:` section as a comment: th
 
 ## Behavior changes
 
+### A refused refund is kept
+
+Before 6.1, a refund the payment provider refused at once was deleted, and the reason went only to the API response. It is now kept as a refund with status `failed` and the provider's message in `failure_reason`, and `refund.failed` is published, as for a refund the provider fails later by webhook. Refund lists in the Admin API and the dashboard now include these failed rows; a failed refund never counts towards the refunded amount.
+
+### Payment methods say whether they can charge a saved card
+
+Staff can add a payment to an order with one of the customer's saved cards. Spree 6.1 offers this only for payment methods that can charge a saved card with no buyer present. Stripe and Adyen can; PayPal cannot, so it no longer appears in the **Add payment** dialog, and the Admin API answers `422` when a `source_id` is sent for such a method.
+
+If you maintain a payment method of your own that needs a payment source and charges saved cards in `authorize` and `purchase`, declare it, or it leaves the dialog too:
+
+```ruby app/models/my_gateway.rb
+def unattended_payments_supported?
+  true
+end
+```
+
+Payment methods that need no source, such as checks or bank transfers, are not affected.
+
 ### Invoices and receipts start switched off
 
 Spree 6.1 adds [invoices, receipts and credit notes](/developer/core-concepts/invoices). The upgrade only creates empty tables, and a store issues nothing until the merchant acts:
@@ -121,6 +139,12 @@ Rule types now state what they read about a product (`reads :prices`), and a wri
 
 `q[in_collection]` accepts only collections published on the request's channel; any other collection filters to nothing. Ransack conditions on the `collections` association (`q[collections_id_eq]` and similar) are no longer accepted by the Store API, because they could reach unpublished collections. Use `q[in_collection]` instead.
 
+### Meilisearch documents list a product's catalogs
+
+Stores that use the Meilisearch provider: every search document now lists the catalogs its product is in, and a buyer narrowed to curated catalogs is searched through that list, so totals, facet counts and price ranges leave out what their catalogs hide. Documents indexed by 6.0 list no catalogs, and such a buyer finds no products until the index is rebuilt. Run `spree task search:reindex` once after upgrading (`bin/rails spree:search:reindex` without the CLI). Stores on the default Database provider, and stores without catalogs, need do nothing.
+
+A custom search provider that counts in its own index should filter on the buyer's catalogs too. The Store API assigns the buyer to `provider.customer`, and `narrowing_catalogs` returns the catalogs to filter on. See [Custom search provider](/developer/how-to/custom-search-provider).
+
 ### Old collection and category permalinks keep working
 
 A request for a renamed collection or category by its old permalink now returns the record instead of a 404. Compare the returned `permalink` with the requested one to redirect.
@@ -154,7 +178,7 @@ Custom fields belong to the merchant. Before 6.1 Spree used two of its own, unde
 | `gateway.processing_errors` on a payment | `payment.metadata['gateway_processing_errors']`, a list of `{ "message": "…" }` |
 | `external.url` on a media file | The `external_url` column of the media file |
 
-Only Spree writes `gateway_processing_errors`: the Store API drops that key from the metadata a shopper sends with a payment.
+Only Spree writes `gateway_processing_errors`: the Store API drops that key from the metadata a shopper sends with a payment. It holds every refusal, oldest first: one a gateway gives at once, when a payment is authorized, charged, captured or voided, and one it reports later by webhook.
 
 Spree 6.0 stored a shopper's payment metadata as it was sent. A payment made before the upgrade that already holds this key is read as a gateway refusal. Nothing in 6.0 writes the key, so run this check on 6.0, before you deploy 6.1, and remove what it finds. Once 6.1 is running, the key also holds real refusals:
 
@@ -218,3 +242,14 @@ The upgrade does not change a buyer that already exists. A store that loaded the
 The customer CSV template already offered one `custom_field.<namespace>.<key>` column per customer custom field, but the import ignored them. It now writes them. A column that matches no definition is skipped. An empty cell leaves the customer's value alone, like every other empty cell of a customer row. A value that breaks the field's rules fails that row, and the row creates or changes nothing.
 
 The purchase order and product translation templates no longer list `custom_field.*` columns. Those imports never wrote them. An import type of your own offers the columns once its row processor declares `self.writes_custom_fields = true` and calls `assign_custom_fields(record)`.
+
+### Payment sessions on a customer's cart need the customer signed in
+
+In Spree 6.0 the cart token (`X-Spree-Token`) alone was enough for the calls below. In 6.1, on a cart that belongs to a customer, they also need that customer's JWT in the `Authorization` header:
+
+- Creating, reading, updating and completing a payment session (`/store/carts/:cart_id/payment_sessions`). The session is opened against the customer's profile at the payment provider, and its data can unlock their saved payment methods.
+- Reading the cart's tax registration (`GET /store/carts/:cart_id/tax_identifier`) when the cart has no registration of its own. The answer then comes from the customer's profile or their company.
+
+With the cart token alone these calls now answer `401` with the code `authentication_required`. A guest's cart is unchanged: its token is still enough.
+
+The cart token proves that the caller holds the cart, not that they are the customer. Check any storefront or app that signs customers in, and send the customer's JWT on these calls: `token` with the SDK, or the `Authorization` header. The cart token may still be sent along with it, but it is not needed once the JWT is there. A customer JWT lasts one hour by default, so [refresh it](/api-reference/store-api/authentication) before the payment step. The Spree Next.js storefront already sends both on its payment calls.

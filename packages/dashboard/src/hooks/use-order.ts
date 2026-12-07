@@ -45,9 +45,11 @@ export function useOrder(orderId: string) {
 }
 
 /**
- * Generic factory for an order mutation that invalidates the order detail
- * query on success. Use this for operations that don't fit the toast-bundled
- * `useResourceMutation` (e.g., chained updates, custom error handling).
+ * Generic factory for an order mutation that refreshes the order detail query
+ * once it settles. Use this for operations that don't fit the toast-bundled
+ * `useResourceMutation` (e.g., chained updates, custom error handling). It
+ * refreshes after a failure too: a payment the gateway refuses is still
+ * recorded, as failed.
  */
 export function useOrderMutation<TParams>(
   orderId: string,
@@ -55,9 +57,14 @@ export function useOrderMutation<TParams>(
 ) {
   const queryClient = useQueryClient()
   const buildKey = useResourceKeyBuilder()
+  const refresh = () => queryClient.invalidateQueries({ queryKey: buildKey('orders', orderId) })
   return useMutation({
     mutationFn,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: buildKey('orders', orderId) }),
+    onSuccess: refresh,
+    // Not awaited, so the caller's error handling doesn't wait for the refetch.
+    onError: () => {
+      void refresh()
+    },
   })
 }
 

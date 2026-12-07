@@ -331,10 +331,12 @@
         "detail": {
           "actions": {
             "approve": "Aprobar",
+            "authorize": "Autorizar",
             "cancel": "Cancelar pedido",
             "capture": "Capturar",
             "mark_paid": "Marcar como pagado",
             "refund": "Reembolsar",
+            "retry_capture": "Reintentar captura",
             "void": "Anular"
           },
           "claims": {
@@ -763,6 +765,7 @@
             "payment_session": "Sesión de pago",
             "payment_setup_session": "Sesión de configuración de pago",
             "price": "Precio",
+            "price_list_price": "Precio de lista de precios",
             "price_list_product": "Producto de lista de precios",
             "product": "Producto",
             "product_category": "Categoría de producto",
@@ -2982,6 +2985,7 @@
         "completed_prefix": "Completado",
         "confirm": {
           "approve_message": "¿Aprobar este pedido?",
+          "authorize_message": "¿Autorizar este pago en la tarjeta guardada? El importe se retiene en la tarjeta hasta que se capture.",
           "cancel_message": "¿Seguro que querés cancelar este pedido?",
           "cancel_shipment_confirm": "Cancelar cumplimiento",
           "cancel_shipment_dismiss": "Mantener cumplimiento",
@@ -2993,6 +2997,7 @@
           "remove_gift_card_message": "¿Quitar esta tarjeta de regalo del pedido?",
           "remove_item_message": "¿Quitar este artículo del pedido?",
           "remove_store_credit_message": "¿Quitar el crédito de tienda del pedido?",
+          "retry_capture_message": "¿Capturar este pago de nuevo? La captura anterior fue rechazada.",
           "ship_message": "¿Despachar este cumplimiento?",
           "void_message": "¿Anular este pago?"
         },
@@ -3273,6 +3278,7 @@
           "capture_amount": "Capturar {{amount}}",
           "card_expires": "Caduca el {{date}}",
           "refused_by": "Rechazado por {{gateway}}",
+          "retry_capture_amount": "Reintentar captura de {{amount}}",
           "refused": "Rechazado por el proveedor de pagos",
           "copy_transaction_id": "Copiar el ID de la transacción",
           "created": "Creado",
