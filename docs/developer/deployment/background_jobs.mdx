@@ -201,11 +201,19 @@ The `/jobs` dashboard is Solid Queue-specific — mount [Sidekiq's Web UI](https
 require "sidekiq/web"
 
 Sidekiq::Web.use Rack::Auth::Basic do |user, password|
-  ActiveSupport::SecurityUtils.secure_compare(user, ENV["SIDEKIQ_USER"].to_s) &
-    ActiveSupport::SecurityUtils.secure_compare(password, ENV["SIDEKIQ_PASSWORD"].to_s)
+  expected_user = ENV["SIDEKIQ_USER"].to_s
+  expected_password = ENV["SIDEKIQ_PASSWORD"].to_s
+
+  # With either variable unset nobody gets in. Without this line an empty
+  # user name and password would match the empty defaults.
+  expected_user.present? && expected_password.present? &&
+    ActiveSupport::SecurityUtils.secure_compare(user, expected_user) &
+      ActiveSupport::SecurityUtils.secure_compare(password, expected_password)
 end
 mount Sidekiq::Web => "/sidekiq"
 ```
+
+Set `SIDEKIQ_USER` and `SIDEKIQ_PASSWORD` on the web service; until both are set the dashboard refuses every sign-in.
 
 Finally: point Sidekiq at your Redis/Valkey via `REDIS_URL`, run `bundle exec sidekiq` as a dedicated worker service (set `RAILS_MAX_THREADS` to at least `SIDEKIQ_CONCURRENCY` there so the database pool covers every worker thread), and remove the `SOLID_QUEUE_IN_PUMA` setting — with Sidekiq, web and worker are always separate processes.
 

@@ -99,7 +99,7 @@ function NotificationsDialog({
         <DialogHeader>
           <DialogTitle>{t('admin.notifications.title')}</DialogTitle>
         </DialogHeader>
-        <DialogBody className="max-h-[70vh] overflow-y-auto">
+        <DialogBody className="max-h-[70dvh] overflow-y-auto">
           {update ? (
             <UpdateNotification update={update} open={open} />
           ) : (

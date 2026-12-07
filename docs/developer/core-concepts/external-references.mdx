@@ -63,6 +63,7 @@ The system does not have to be a connected [integration](/developer/providers/ov
 | Line items | The order line's key in the system the order was sent to, which that system's shipments and refunds name |
 | Fulfillments | The shipment's key in the system that shipped it, so a repeated update changes the tracking instead of shipping twice |
 | Returns | The refund's key in the system it came from, so a repeated message never refunds twice |
+| Invoices | The invoice's id in the invoicing or e-invoicing system that issued or cleared it (KSeF, SDI, the accounting system) |
 | Companies | ERP or CRM account number (B2B) |
 | Sellers | Payout provider account, recorded by the [payout provider](/developer/providers/payouts) itself |
 
@@ -217,7 +218,7 @@ A reference is owned by the store its record belongs to. Two stores can each map
 
 All three can hold "an ID from another system", but only one is built for it.
 
-| | External references | [Custom fields](/developer/core-concepts/metafields) | [Metadata](/developer/customization/metadata) |
+| | External references | [Custom fields](/developer/core-concepts/custom-fields) | [Metadata](/developer/customization/metadata) |
 |---|---|---|---|
 | **For** | A record's key in another system | Data a merchant curates | Any data your code keeps |
 | **Unique per store** | Yes, enforced | No | No |

@@ -47,6 +47,8 @@ module Spree
                key: :actions,
                resource: proc { Spree.api.admin_promotion_action_serializer },
                if: proc { expand?('actions') }
+
+          expandable_custom_fields admin: true
         end
       end
     end

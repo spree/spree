@@ -29,6 +29,9 @@ defineTable<Product>('products', {
         <ProductIdentity
           name={product.name}
           thumbnailUrl={product.thumbnail_url}
+          // The table sizes columns to their content, so a long name wraps
+          // only once its block has a width to wrap at.
+          className="max-w-lg"
           render={
             <Link
               to={'/$storeId/products/$productId' as string}

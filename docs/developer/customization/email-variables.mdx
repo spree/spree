@@ -17,6 +17,7 @@ These are the emails your customers receive. Every one of their templates receiv
 | `spree/fulfillment_mailer/fulfilled_email` | `fulfillment`, `order`, `resend` |
 | `spree/fulfillment_mailer/delivered_email` | `fulfillment`, `order`, `resend` |
 | `spree/return_mailer/refunded_email` | `return`, `order`, `resend` |
+| `spree/invoice_mailer/invoice_email` | `invoice`, `order`, `resend` |
 | `spree/digital_asset_mailer/files_ready_email` | `order`, `downloads`, `resend` |
 | `spree/gift_card_mailer/issued_email` | `gift_card`, `recipient_name`, `message`, `sender_name` |
 | `spree/customer_mailer/password_reset_email` | `customer`, `reset_url` |
@@ -118,6 +119,12 @@ Each object's fields, and the fields of the objects nested in it. Format an amou
 - `fulfillment.delivery_rates.delivery_method`: `id`, `name`, `code`, `estimated_transit_business_days_min`, `estimated_transit_business_days_max`, `digital`, `pickup`, `pickup_point`
 - `fulfillment.manifest_items`: `id`, `url`, `image_url`, `name`, `quantity`, `sku`, `options_text`, `price`, `amount`
 
+### `invoice`
+
+- `invoice`: `id`, `kind`, `number`, `currency`, `issued_on`, `supplied_on`, `total`, `net_total`, `tax_total`, `original_invoice_id`, `issuer_type`, `issuer_name`, `file_filename`, `file_byte_size`
+
+`kind` is `invoice`, `receipt` or `credit_note`. The PDF is attached to the email, so the template carries no download link.
+
 ### `return`
 
 - `return`: `id`, `number`, `status`, `order_id`, `reason_id`, `refund_total`, `approved_at`, `received_at`, `refunded_at`, `canceled_at`, `refunded_total`
@@ -139,9 +146,11 @@ Each object's fields, and the fields of the objects nested in it. Format an amou
 
 ## Custom fields
 
-`order.custom_fields` and `order_group.custom_fields` list the order's [custom fields](/developer/core-concepts/metafields) whose definition is visible on the storefront, such as the details a shopper filled in at checkout. Fields visible only in the admin dashboard are never included, not even in the emails sent to staff.
+`order.custom_fields` and `order_group.custom_fields` list the order's [custom fields](/developer/core-concepts/custom-fields) whose definition is visible on the storefront, such as the details a shopper filled in at checkout. Fields visible only in the admin dashboard are never included, not even in the emails sent to staff.
 
 Print `display_value` rather than `value`: it shows a choice field's labels instead of its stored values, a boolean as Yes or No, and rich text without its markup. Dates stay ISO 8601, so format them with the `date` filter, as the default templates do (`spree/shared/custom_fields`).
+
+`label`, `display_value` and a text field's `value` are in the email's language where the field has a [translation](/developer/core-concepts/custom-fields#translations), and in the store's default language where it has none.
 
 ```liquid
 {% for field in order.custom_fields %}

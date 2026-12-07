@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { gotoIndex, login } from './helpers'
+import { gotoIndex, login, translationsEditor } from './helpers'
 import { OPTIONS_PATH, seedOptionType } from './products-helpers'
 
 // The e2e store has a US (en) + Europe (de) market, so `de` is a non-default
@@ -14,11 +14,7 @@ test.describe('option type + value translations', () => {
     await page.getByRole('button', { name: label }).click()
     await page.getByRole('button', { name: /manage translations/i }).click()
 
-    // Scope to the translations modal (the option-type edit sheet stays open
-    // underneath, so a page-level dialog selector is ambiguous).
-    const dialog = page
-      .getByRole('dialog')
-      .filter({ has: page.getByRole('button', { name: /^save translations$/i }) })
+    const dialog = translationsEditor(page)
     await expect(dialog.getByText('Original', { exact: true })).toBeVisible({ timeout: 15_000 })
 
     // Row 0 is the option type (field `label`); the value rows are labelled by
@@ -36,9 +32,7 @@ test.describe('option type + value translations', () => {
     // Reopen and confirm both persisted.
     await dialog.getByRole('button', { name: /^close$/i }).click()
     await page.getByRole('button', { name: /manage translations/i }).click()
-    const reopened = page
-      .getByRole('dialog')
-      .filter({ has: page.getByRole('button', { name: /^save translations$/i }) })
+    const reopened = translationsEditor(page)
     await expect(reopened.getByLabel('label de')).toHaveValue(typeDe, { timeout: 15_000 })
     await expect(reopened.getByLabel('Small de')).toHaveValue(valueDe)
   })

@@ -25,6 +25,8 @@ module Spree
           # country, and a country with no state means the whole country. Read
           # and written under the same two names.
           attributes :country_code, :state_code
+
+          expandable_custom_fields admin: true
         end
       end
     end

@@ -207,7 +207,9 @@ module Spree
                   properties: {
                     key: { type: :string, example: 'name' },
                     type: { type: :string, example: 'string', description: 'How the field is edited: `string` or `html`' },
-                    source: { type: :string, nullable: true, example: 'Espresso Machine' }
+                    source: { type: :string, nullable: true, example: 'Espresso Machine' },
+                    label: { type: :string, example: 'Care instructions',
+                             description: "What to call the row, where the record names it: a custom field's value carries its field's label" }
                   },
                   required: %w[key type source]
                 }
@@ -216,7 +218,8 @@ module Spree
               supported_locales: { type: :array, items: { type: :string }, example: %w[en de], description: 'Absent on nested `children`' },
               children: {
                 type: :array,
-                description: 'Nested translatable records, such as the option values of an option type',
+                description: 'Records translated with this one: the option values of an option type, the choices of a custom field ' \
+                             'definition, and the text custom fields shoppers see on the record',
                 items: { '$ref' => '#/components/schemas/ResourceTranslations' }
               }
             },

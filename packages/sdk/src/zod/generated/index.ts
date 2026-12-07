@@ -51,6 +51,8 @@ export { GiftCardRecipientSchema, type GiftCardRecipient } from './GiftCardRecip
 export { ImportSchema, type Import } from './Import';
 export { ImportRowSchema, type ImportRow } from './ImportRow';
 export { InvitationSchema, type Invitation } from './Invitation';
+export { InvoiceSchema, type Invoice } from './Invoice';
+export { InvoiceRequestSchema, type InvoiceRequest } from './InvoiceRequest';
 export { LineItemSchema, type LineItem } from './LineItem';
 export { LocaleSchema, type Locale } from './Locale';
 export { MarketSchema, type Market } from './Market';
@@ -62,6 +64,7 @@ export { OptionTypeSchema, type OptionType } from './OptionType';
 export { OptionValueSchema, type OptionValue } from './OptionValue';
 export { OrderSchema, type Order } from './Order';
 export { OrderChangeEventSchema, type OrderChangeEvent } from './OrderChangeEvent';
+export { OrderDocumentSchema, type OrderDocument } from './OrderDocument';
 export { OrderGroupSchema, type OrderGroup } from './OrderGroup';
 export { PasswordResetRequestedEventSchema, type PasswordResetRequestedEvent } from './PasswordResetRequestedEvent';
 export { PaymentSchema, type Payment } from './Payment';

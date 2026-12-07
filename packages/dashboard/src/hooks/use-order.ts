@@ -1,3 +1,4 @@
+import type { Refund, RefundCreateParams } from '@spree/admin-sdk'
 import {
   adminClient,
   useResourceKey,
@@ -44,9 +45,11 @@ export function useOrder(orderId: string) {
 }
 
 /**
- * Generic factory for an order mutation that invalidates the order detail
- * query on success. Use this for operations that don't fit the toast-bundled
- * `useResourceMutation` (e.g., chained updates, custom error handling).
+ * Generic factory for an order mutation that refreshes the order detail query
+ * once it settles. Use this for operations that don't fit the toast-bundled
+ * `useResourceMutation` (e.g., chained updates, custom error handling). It
+ * refreshes after a failure too: a payment the gateway refuses is still
+ * recorded, as failed.
  */
 export function useOrderMutation<TParams>(
   orderId: string,
@@ -54,9 +57,14 @@ export function useOrderMutation<TParams>(
 ) {
   const queryClient = useQueryClient()
   const buildKey = useResourceKeyBuilder()
+  const refresh = () => queryClient.invalidateQueries({ queryKey: buildKey('orders', orderId) })
   return useMutation({
     mutationFn,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: buildKey('orders', orderId) }),
+    onSuccess: refresh,
+    // Not awaited, so the caller's error handling doesn't wait for the refetch.
+    onError: () => {
+      void refresh()
+    },
   })
 }
 
@@ -86,6 +94,23 @@ export function useDeleteOrder() {
     onSuccess: (_data, orderId) => {
       queryClient.removeQueries({ queryKey: buildKey('orders', orderId) })
     },
+  })
+}
+
+/**
+ * Refunds part or all of a captured payment, without a return. On an order
+ * from a split checkout the payment belongs to the group, so the group's
+ * payments are read again too.
+ */
+export function useRefundPayment(orderId: string, orderGroupId?: string | null) {
+  return useResourceMutation<Refund, Error, RefundCreateParams>({
+    mutationFn: (params) => adminClient.orders.refunds.create(orderId, params),
+    invalidate: [
+      orderQueryKey(orderId),
+      ...(orderGroupId ? [['order-groups', orderGroupId] as QueryKey] : []),
+    ],
+    successMessage: i18n.t('admin.orders.detail.refund_form.created'),
+    errorMessage: i18n.t('admin.orders.detail.refund_form.failed'),
   })
 }
 

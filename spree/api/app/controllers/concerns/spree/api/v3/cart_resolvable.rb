@@ -40,6 +40,24 @@ module Spree
           @cart
         end
 
+        # Demands the customer a cart belongs to, for an action that reaches
+        # past the cart into their account. A guest's cart has no account
+        # behind it, so its token stays enough. Read from the column: a cart
+        # whose customer was deleted still names their company, and must not
+        # fall back to the token.
+        #
+        # A caller with no JWT is told to sign in (401), so a storefront whose
+        # JWT expired mid-checkout refreshes it; another customer is refused.
+        #
+        # @return [Boolean] false when a response was rendered
+        def authorize_cart_owner!
+          return true if @cart.customer_id.nil?
+          return false unless require_authentication!
+
+          authorize_storefront_read!(@cart, token: nil)
+          true
+        end
+
         def resolve_cart(include_completed:)
           cart_id = params[:cart_id] || params[:id]
           scope = current_store.carts

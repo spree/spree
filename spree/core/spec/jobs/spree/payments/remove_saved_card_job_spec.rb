@@ -19,6 +19,13 @@ RSpec.describe Spree::Payments::RemoveSavedCardJob, type: :job do
     described_class.perform_now(card.id)
   end
 
+  it 'asks the payment method to remove a saved source taken off its customer' do
+    source = create(:payment_source, payment_method: payment_method, gateway_payment_profile_id: 'SRC1')
+    expect_any_instance_of(payment_method.class).to receive(:remove_payment_source).with(source)
+
+    described_class.perform_now(source.id, 'Spree::PaymentSource')
+  end
+
   it 'does nothing for a card that no longer exists' do
     expect { described_class.perform_now(0) }.not_to raise_error
   end

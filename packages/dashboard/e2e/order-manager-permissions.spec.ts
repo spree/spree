@@ -162,7 +162,9 @@ test.describe('order manager permissions', () => {
         await teammate.getByRole('option', { name: methodName }).click()
         await dialog.getByRole('button', { name: /^add$/i }).click()
         await expect(dialog).toBeHidden()
-        await expect(payments.locator('tr').filter({ hasText: methodName })).toHaveCount(1)
+        await expect(
+          payments.getByTestId('payment-item').filter({ hasText: methodName }),
+        ).toHaveCount(1)
       } finally {
         await context.close()
       }

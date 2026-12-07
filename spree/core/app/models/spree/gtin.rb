@@ -41,10 +41,13 @@ module Spree
     end
     private_class_method :check_digit
 
+    # On the 13-digit form, GS1 keeps prefixes 0000000 to 0000099 for GTIN-8s,
+    # so a GTIN-8 padded with zeros is judged by its last 8 digits.
     def restricted?(digits)
-      return digits.start_with?(*RESTRICTED_GTIN8_PREFIXES) if digits.length == 8
+      thirteen_digits = digits.rjust(14, '0')[1..]
+      return thirteen_digits[5..].start_with?(*RESTRICTED_GTIN8_PREFIXES) if thirteen_digits.start_with?('00000')
 
-      digits.rjust(14, '0')[1..].start_with?(*RESTRICTED_PREFIXES)
+      thirteen_digits.start_with?(*RESTRICTED_PREFIXES)
     end
     private_class_method :restricted?
   end

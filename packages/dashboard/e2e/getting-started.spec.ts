@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
-import { adminRequest, createTaxRate, login } from './helpers'
+import { adminRequest, createPlacedOrder, createTaxRate, login } from './helpers'
 
 const STORE_URL = /\/api\/v3\/admin\/store(\?|$)/
 
@@ -204,5 +204,31 @@ test.describe('getting started', () => {
 
     // Left in place, the rate taxes every later spec's orders in this shard.
     await adminRequest(page, creds, 'delete', `/tax_rates/${id}`)
+  })
+
+  test('asks for the company details before anything is invoiced', async ({ page }) => {
+    await fakeSetupTasks(page, (name) => name !== 'setup_business_entity')
+
+    const creds = await login(page)
+    await page.goto(`/${creds.store_id}/orders`)
+
+    const checklist = page.getByRole('navigation', { name: /^getting started$/i })
+    await checklist.getByRole('button', { name: /^getting started \d+\/\d+$/i }).click({
+      timeout: 15_000,
+    })
+    await page
+      .getByRole('dialog', { name: /^getting started$/i })
+      .getByRole('link', { name: /add your company details/i })
+      .click()
+    await expect(page).toHaveURL(/\/settings\/business-entities/, { timeout: 15_000 })
+
+    // The order's Invoices section says the same, and where to go.
+    const order = await createPlacedOrder(page, creds.accessToken, { ship: false })
+    await page.goto(`/${creds.store_id}/orders/${order.id}`)
+    await expect(page.getByText(/invoices need your company's details first/i)).toBeVisible({
+      timeout: 15_000,
+    })
+    await page.getByRole('link', { name: /add them in business entities/i }).click()
+    await expect(page).toHaveURL(/\/settings\/business-entities/, { timeout: 15_000 })
   })
 })

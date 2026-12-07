@@ -36,6 +36,7 @@ export const PaymentSchema = z.object({
   can_void: z.boolean(),
   can_capture: z.boolean(),
   captured_amount: z.string(),
+  refundable_amount: z.string(),
   order_id: z.string().nullable(),
   capture_events: z.array(PaymentCaptureEventSchema).optional(),
   get order() { return OrderSchema.optional(); },
@@ -66,6 +67,7 @@ export const PaymentSchema = z.object({
   can_void: z.ZodType<Payment['can_void']>;
   can_capture: z.ZodType<Payment['can_capture']>;
   captured_amount: z.ZodType<Payment['captured_amount']>;
+  refundable_amount: z.ZodType<Payment['refundable_amount']>;
   order_id: z.ZodType<Payment['order_id']>;
   capture_events: z.ZodOptional<z.ZodType<Exclude<Payment['capture_events'], undefined>>>;
   order: z.ZodOptional<z.ZodType<Exclude<Payment['order'], undefined>>>;

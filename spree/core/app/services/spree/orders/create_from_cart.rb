@@ -19,6 +19,9 @@ module Spree
       # @return [Spree::ServiceModule::Result] value is the draft Spree::Order
       def call(cart:, created_by: nil, customer: nil)
         return failure(:cart_is_required) if cart.nil?
+        # A draft with no node resolves to the buyer's remaining membership,
+        # and would tax the sale as a business the cart was not for.
+        return company_standing_lost(cart) if cart.company_standing_lost?
 
         order = nil
         ApplicationRecord.transaction do
@@ -41,6 +44,11 @@ module Spree
       end
 
       private
+
+      def company_standing_lost(cart)
+        cart.errors.add(:company, :invalid)
+        failure(cart, cart.errors.full_messages.to_sentence)
+      end
 
       def build_order(cart, customer:, created_by:)
         resolved_customer = customer || cart.customer

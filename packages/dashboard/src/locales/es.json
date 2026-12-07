@@ -1,5 +1,9 @@
 {
   "admin": {
+    "business_entity_notice": {
+      "text": "Las facturas necesitan primero los datos de tu empresa.",
+      "link": "Añádelos en Entidades comerciales"
+    },
     "maintenance_tasks": {
       "actions": {
         "cancel_run": "Cancelar ejecución"
@@ -188,6 +192,11 @@
             "no_location": "Todavía no tenés ninguna ubicación de stock propia: creá una en Configuración para agregar una dirección.",
             "saved": "Dirección de envío guardada",
             "title": "Agregá tu dirección de envío"
+          },
+          "setup_business_entity": {
+            "title": "Añade los datos de tu empresa",
+            "description": "La razón social, la dirección y el número fiscal de tu empresa, que aparecen en cada factura y recibo. Spree no emite ninguno hasta que los añadas.",
+            "cta": "Añadir datos de la empresa"
           },
           "setup_payment_method": {
             "cta": "Configurar métodos de pago",
@@ -645,7 +654,8 @@
           "downloads_help": "Cuánto tiempo funciona un enlace de descarga y cuántas veces se puede usar. Los archivos individuales pueden reemplazar estos valores.",
           "default_package_description": "La caja en la que sueles enviar. Los proveedores de tarifas de transporte suman su peso a cada paquete y usan sus dimensiones para el precio por peso dimensional.",
           "tab_default_package": "Paquete predeterminado",
-          "tab_gift_cards": "Tarjetas regalo"
+          "tab_gift_cards": "Tarjetas regalo",
+          "tab_invoices": "Facturas"
         },
         "tax_categories": {
           "add_sheet_title": "Agregar categoría de impuestos",
@@ -740,12 +750,14 @@
             "import": "Importación",
             "import_row": "Fila de importación",
             "invitation": "Invitación",
+            "invoice": "Factura",
             "line_item": "Línea de pedido",
             "maintenance_task_run": "Ejecución de tarea de mantenimiento",
             "media": "Medios",
             "newsletter_subscriber": "Suscriptor de newsletter",
             "order": "Pedido",
             "order_change": "Cambio de pedido",
+            "order_document": "Documento del pedido",
             "order_group": "Grupo de pedidos",
             "payment": "Pago",
             "payment_session": "Sesión de pago",
@@ -993,6 +1005,7 @@
         "resource_types": {
           "category": "Categorías",
           "collection": "Colecciones",
+          "custom_field_definition": "Campos personalizados",
           "option_type": "Tipos de opción",
           "product": "Productos"
         },
@@ -1300,6 +1313,54 @@
           "label": "Alcances"
         }
       },
+      "business_entity": {
+        "address": {
+          "label": "Dirección"
+        },
+        "consumer_document": {
+          "help": "Lo que reciben los clientes sin empresa ni número fiscal cuando los documentos se emiten automáticamente. Los clientes empresariales siempre reciben una factura.",
+          "label": "Documento para consumidores",
+          "options": {
+            "invoice": "Factura",
+            "none": "Ninguno (sistema fiscal o nada)",
+            "receipt": "Recibo"
+          }
+        },
+        "credit_note_number_format": {
+          "label": "Notas de crédito"
+        },
+        "default": {
+          "help": "Los mercados sin entidad comercial elegida usan esta. Al activarla, reemplaza a la predeterminada actual.",
+          "help_locked": "Los mercados sin entidad comercial elegida usan esta. Para cambiar la predeterminada, abre otra entidad comercial y activa Predeterminada.",
+          "label": "Predeterminada"
+        },
+        "invoice_footer": {
+          "help": "Se imprime al pie de cada factura, recibo y nota de crédito: datos bancarios, condiciones de pago o el registro mercantil de tu empresa.",
+          "label": "Pie de página"
+        },
+        "invoice_number_format": {
+          "label": "Facturas"
+        },
+        "invoice_title": {
+          "help": "Cómo se titulan las facturas. Déjalo vacío para «Factura». Algunos países esperan «Factura con IVA» o «Tax invoice».",
+          "label": "Título de la factura",
+          "placeholder": "Factura"
+        },
+        "name": {
+          "help": "El nombre registrado de tu empresa, tal como debe aparecer en las facturas.",
+          "label": "Razón social"
+        },
+        "receipt_number_format": {
+          "label": "Recibos"
+        },
+        "registration_number": {
+          "label": "Número de registro"
+        },
+        "tax_identifiers": {
+          "help": "Tu número de IVA u otros números de registro fiscal. Agrega uno por cada registro fiscal que tengas.",
+          "label": "Números fiscales"
+        }
+      },
       "catalog": {
         "description": {
           "help": "Nota interna: nunca se muestra a los compradores.",
@@ -1536,7 +1597,14 @@
             "tax_rate": "Tasas de impuestos",
             "product_type": "Tipos de producto",
             "media": "Medios",
-            "store": "Tienda"
+            "store": "Tienda",
+            "line_item": "Artículos del pedido",
+            "return": "Devoluciones",
+            "exchange": "Cambios",
+            "claim": "Reclamos",
+            "fulfillment": "Cumplimientos",
+            "option_value": "Valores de opción",
+            "supplier": "Proveedores"
           },
           "read_only_help": "El propietario no se puede cambiar una vez que existen valores para este campo.",
           "api_only_group": "Solo a través de la API"
@@ -1740,6 +1808,12 @@
         "label": "Autoridad emisora"
       },
       "market": {
+        "business_entity_id": {
+          "help": "La empresa que vende en este mercado y que aparece en sus facturas.",
+          "label": "Entidad comercial",
+          "use_default": "Entidad comercial predeterminada",
+          "use_default_named": "Predeterminada ({{name}})"
+        },
         "country_codes": {
           "help": "Elegí los países que cubre este mercado. Cada país puede pertenecer como máximo a un mercado por tienda.",
           "label": "Países"
@@ -2517,6 +2591,19 @@
           "label": "Meta descripción",
           "help": "Un breve resumen que los buscadores muestran bajo el título."
         },
+        "auto_issue_invoices": {
+          "help": "Emite recibos, facturas y notas de crédito a medida que los pedidos se pagan y se reembolsan. Déjalo desactivado si tu propio software emite las facturas.",
+          "label": "Emitir facturas automáticamente"
+        },
+        "send_invoice_email": {
+          "help": "Envía el PDF al cliente cuando se añade una factura. Desactívalo si tu software de facturación ya envía las facturas.",
+          "label": "Enviar las nuevas facturas a los clientes"
+        },
+        "invoice_request_window_days": {
+          "help": "Cuántos días después del pago puede un cliente solicitar una factura. 0 desactiva las solicitudes.",
+          "label": "Solicitudes de factura",
+          "suffix": "días"
+        },
         "meta_keywords": {
           "label": "Palabras clave meta",
           "help": "Palabras clave separadas por comas para los buscadores."
@@ -2795,7 +2882,8 @@
         "payment": "Pago",
         "po_number": "Número de OC",
         "sku": "SKU",
-        "tags": "Etiquetas"
+        "tags": "Etiquetas",
+        "missing_invoice": "Sin factura"
       },
       "detail": {
         "add_line_item": {
@@ -3091,7 +3179,6 @@
         },
         "payments_table": {
           "method": "Método",
-          "number": "Número",
           "state": "Estado",
           "this_order": "Este pedido",
           "shared_help": "Pagado una vez por un carrito que abarca varios vendedores. Este pedido tiene una parte de él.",
@@ -3101,7 +3188,10 @@
           "failed_card_checks": "Verificaciones de tarjeta fallidas",
           "card_checks_unavailable": "Verificaciones de tarjeta no disponibles",
           "capture_requested": "Captura solicitada",
-          "void_requested": "Anulación solicitada"
+          "void_requested": "Anulación solicitada",
+          "card": "Tarjeta",
+          "store_credit": "Crédito de tienda",
+          "open": "Abrir el pago {{number}}"
         },
         "priced_by": "Precio según {{name}}",
         "purchase_order": {
@@ -3155,7 +3245,7 @@
         },
         "payment_details": {
           "title": "Pago {{number}}",
-          "description": "Lo que informó el emisor de la tarjeta y cada captura del importe.",
+          "description": "Con qué se pagó, qué informó el proveedor y cada captura y reembolso.",
           "transaction_id": "ID de transacción",
           "address_check": "Verificación de dirección",
           "security_code_check": "Verificación del código de seguridad",
@@ -3176,7 +3266,14 @@
             "completed": "Completado",
             "failed": "Fallido"
           },
-          "failure_reason": "Motivo: {{reason}}"
+          "failure_reason": "Motivo: {{reason}}",
+          "capture_amount": "Capturar {{amount}}",
+          "card_expires": "Caduca el {{date}}",
+          "refused_by": "Rechazado por {{gateway}}",
+          "refused": "Rechazado por el proveedor de pagos",
+          "copy_transaction_id": "Copiar el ID de la transacción",
+          "created": "Creado",
+          "wallet": "Monedero"
         },
         "customer_edit": {
           "title": "Editar cliente",
@@ -3203,6 +3300,19 @@
             "expires": "Caduca",
             "recipient": "Destinatario"
           }
+        },
+        "refund_form": {
+          "open": "Reembolsar",
+          "title": "Reembolsar el pago {{number}}",
+          "description": "El dinero vuelve por el mismo medio con el que pagó el cliente. No se puede deshacer.",
+          "amount_help": "Se pueden reembolsar hasta {{amount}}.",
+          "amount_positive": "Introduce un importe mayor que cero.",
+          "amount_too_large": "No se pueden reembolsar más de {{amount}}.",
+          "submit": "Reembolsar",
+          "submit_amount": "Reembolsar {{amount}}",
+          "submitting": "Reembolsando…",
+          "created": "Reembolso emitido",
+          "failed": "No se pudo emitir el reembolso."
         }
       },
       "edit": {
@@ -3314,6 +3424,10 @@
       "table": {
         "empty": "No se encontraron pedidos",
         "search_placeholder": "Buscá por número, OC, cliente…"
+      },
+      "filters": {
+        "missing_invoice": "Sin factura",
+        "has_invoice": "Con factura"
       }
     },
     "products": {
@@ -3870,7 +3984,8 @@
         "end": "Finalizar modo vacaciones",
         "off": "Desactivado. El vendedor acepta pedidos con normalidad."
       },
-      "on_holiday_notice": "Este vendedor está ausente. Su catálogo sigue visible pero no se le puede comprar nada."
+      "on_holiday_notice": "Este vendedor está ausente. Su catálogo sigue visible pero no se le puede comprar nada.",
+      "missing_invoices": "Pedidos sin factura"
     },
     "promotions": {
       "action_edit": {
@@ -4348,6 +4463,15 @@
           "date": "Fecha",
           "order": "Pedido"
         },
+        "payment_methods": {
+          "default": "Predeterminado",
+          "empty": "No hay métodos de pago guardados",
+          "expired": "Caducada",
+          "expires": "Caduca el {{date}}",
+          "remove_confirm": "¿Quitar {{name}} de los métodos de pago guardados de este cliente? Los pagos ya realizados con él se conservan.",
+          "removed": "Método de pago eliminado",
+          "title": "Métodos de pago guardados"
+        },
         "store_credit": {
           "add_description": "Emití crédito de tienda para la cuenta de este cliente.",
           "delete_confirm_message": "¿Eliminar este crédito de tienda?",
@@ -4691,6 +4815,7 @@
       "descriptions": {
         "allowed_origins": "Dominios permitidos para llamar a la API de tu storefront",
         "api_keys": "Claves que autorizan apps e integraciones",
+        "business_entities": "Las empresas con las que vendes, tal como aparecen en tus facturas",
         "channels": "Canales de venta y dónde se ofrecen tus productos",
         "commission_rates": "Qué cobra tu marketplace a los vendedores",
         "custom_field_definitions": "Campos adicionales en productos, pedidos y clientes",
@@ -4732,6 +4857,7 @@
       "items": {
         "allowed_origins": "Orígenes permitidos",
         "api_keys": "Claves de API",
+        "business_entities": "Entidades comerciales",
         "channels": "Canales de venta",
         "commission_rates": "Tasas de comisión",
         "custom_field_definitions": "Campos personalizados",
@@ -5119,7 +5245,11 @@
         "title": "¿Liquidar a este vendedor ahora?",
         "message": "Barre todo lo que se le debe a {{name}} en un pago por moneda. No envía el dinero: marcá el pago como pagado cuando salga la transferencia."
       },
-      "settle_failed": "No se pudo liquidar a este vendedor."
+      "settle_failed": "No se pudo liquidar a este vendedor.",
+      "invoices": {
+        "title": "Facturas de comisión",
+        "empty": "Aún no hay facturas de comisión para este pago."
+      }
     },
     "stock_levels": {
       "column_hints": {
@@ -5500,7 +5630,8 @@
       "suppliers": "Proveedores",
       "loyalty": "Fidelización",
       "store_credits": "Créditos de tienda",
-      "commission_rates": "Tasas de comisión"
+      "commission_rates": "Tasas de comisión",
+      "invoices": "Facturas"
     },
     "tax_exemption_certificates": {
       "add_cta": "Agregar certificado",
@@ -5593,6 +5724,40 @@
         "scope_required": "Elegí al menos un alcance"
       },
       "warning_treat_like_password": "Tratá esta clave como una contraseña. Guardala en tu administrador de secretos: no podemos mostrarla de nuevo."
+    },
+    "business_entities": {
+      "add_cta": "Agregar entidad comercial",
+      "add_tax_number": "Agregar número fiscal",
+      "address_description": "Tu domicilio social, tal como debe aparecer en las facturas.",
+      "create_description": "Agrega una empresa con la que vendes. Sus datos se imprimen en las facturas que emite.",
+      "create_label": "Crear entidad comercial",
+      "delete_confirm": {
+        "message": "{{name}} se eliminará. Sus mercados vuelven a la entidad comercial predeterminada.",
+        "title": "¿Eliminar entidad comercial?"
+      },
+      "edit_address": "Editar dirección",
+      "edit_description": "Los datos legales que se imprimen en las facturas, recibos y notas de crédito de esta empresa.",
+      "edit_sheet_title": "Editar entidad comercial",
+      "empty": "Todavía no hay entidades comerciales",
+      "errors": {
+        "failed_to_create": "No se pudo crear la entidad comercial",
+        "failed_to_delete": "No se pudo eliminar la entidad comercial",
+        "failed_to_update": "No se pudo actualizar la entidad comercial",
+        "number_format_invalid": "Un formato de numeración necesita {number}",
+        "tax_number_kind_taken": "Cada tipo se puede usar una sola vez"
+      },
+      "messages": {
+        "created": "Entidad comercial creada",
+        "deleted": "Entidad comercial eliminada",
+        "updated": "Entidad comercial actualizada"
+      },
+      "no_address": "Todavía no hay dirección",
+      "number_formats": {
+        "help": "Cómo se numeran las facturas, los recibos y las notas de crédito. {number} es el contador, y todos los formatos lo necesitan. {year} y {month} añaden la fecha de emisión, y la numeración vuelve a empezar cuando cambian.",
+        "title": "Formatos de numeración"
+      },
+      "remove_tax_number": "Quitar número fiscal",
+      "search_placeholder": "Buscar por nombre…"
     },
     "store_credits": {
       "columns": {
@@ -6073,18 +6238,7 @@
         "empty_title": "Todavía no hay campos personalizados",
         "errors": {
           "failed_to_save": "No se pudo guardar el campo personalizado",
-          "failed_to_load": "No se pudieron cargar los campos personalizados. Recarga la página para intentarlo de nuevo.",
-          "required": "Introduce un valor",
-          "too_short": "Usa al menos {{count}} caracteres",
-          "too_long": "Usa como máximo {{count}} caracteres",
-          "regex_mismatch": "No tiene el formato requerido",
-          "less_than_min": "Debe ser al menos {{min}}",
-          "greater_than_max": "Debe ser como máximo {{max}}",
-          "invalid_number": "Introduce un número",
-          "before_min": "Debe ser el {{min}} o posterior",
-          "after_max": "Debe ser el {{max}} o anterior",
-          "invalid_date_time": "Introduce una fecha y hora válidas",
-          "choice_not_offered": "{{value}} no es una de las opciones"
+          "failed_to_load": "No se pudieron cargar los campos personalizados. Recarga la página para intentarlo de nuevo."
         },
         "manage_in_settings": "Gestionar en configuración",
         "new_definition_description": "Definí un campo personalizado para guardar información tipada y estructurada en tus {{resource}}.",
@@ -6098,9 +6252,13 @@
         "customer_input_hint": "El cliente completa este campo en la tienda",
         "required_field_hint": "Obligatorio",
         "values_invalid": "Corrige estos campos personalizados antes de guardar: {{fields}}",
-        "definitions_check_failed": "No se pudieron comprobar los campos personalizados. Vuelve a guardar.",
-        "choose": "Elegir…",
-        "no_choices": "No hay opciones que coincidan"
+        "definitions_check_failed": "No se pudieron comprobar los campos personalizados. Vuelve a guardar."
+      },
+      "reason_field": {
+        "placeholder": "Elige o escribe un motivo",
+        "search_placeholder": "Busca o escribe un motivo nuevo",
+        "empty": "Aún no hay motivos. Escribe uno para añadirlo.",
+        "create_option": "Añadir «{{name}}»"
       }
     },
     "table_descriptions": {
@@ -6118,6 +6276,7 @@
       "suppliers": "Tu libreta de direcciones de proveedores",
       "stock_levels": "Lo que tenés en cada ubicación: disponible, asignado a pedidos, retenido por finalizaciones, disponible para vender y en camino.",
       "allowed_origins": "Las direcciones web permitidas para llamar a la API de tu tienda desde un navegador.",
+      "business_entities": "Las empresas con las que vendes. Cada una guarda los datos legales y los formatos de numeración de sus facturas.",
       "channels": "Dónde vendés: cada storefront, app o portal, con su propio catálogo y predeterminados.",
       "commission_rates": "Lo que el marketplace cobra en cada venta, aplicado en orden de lista.",
       "custom_field_definitions": "Campos adicionales que adjuntás a productos, pedidos, clientes y otros registros.",
@@ -6138,7 +6297,8 @@
       "webhook_endpoints": "Dónde se notifica a tus otros sistemas cuando pasa algo en la tienda.",
       "returns": "Mercadería que vuelve, desde la solicitud hasta el reembolso.",
       "exchanges": "Compras cambiadas por un talle, color o producto distinto.",
-      "claims": "Entregas que salieron mal: artículos dañados, faltantes o equivocados, y cómo se resolvió cada una."
+      "claims": "Entregas que salieron mal: artículos dañados, faltantes o equivocados, y cómo se resolvió cada una.",
+      "invoices": "Todas las facturas, recibos y notas de crédito de la tienda, de pedidos y pagos a vendedores."
     },
     "gift_cards": {
       "batch_autocomplete": {
@@ -6303,6 +6463,7 @@
       },
       "create_description": "Agrupá países en una única región de precios con su propia moneda e idiomas.",
       "create_label": "Crear mercado",
+      "default_named": "Por defecto ({{name}})",
       "delete_confirm": {
         "message": "{{name}} se eliminará. Los pedidos hechos previamente en este mercado quedan intactos.",
         "title": "¿Eliminar mercado?"
@@ -7230,6 +7391,16 @@
       "open_discussion": "Abrir debate en GitHub",
       "copied_to_paste": "Demasiado largo para un enlace, así que se ha copiado. Pégalo en GitHub.",
       "copy_failed": "Demasiado largo para un enlace y no se ha podido copiar. Acorta el mensaje o copia el informe desde Ajustes → Información del sistema."
+    },
+    "invoices": {
+      "search_placeholder": "Buscar por número",
+      "empty": "Aún no hay facturas. Súbelas desde cada pedido o pago a vendedor.",
+      "number": "Número",
+      "kind": "Tipo",
+      "issuer": "Emitida por",
+      "total": "Total",
+      "issued_on": "Fecha de emisión",
+      "sent_at": "Enviada"
     }
   }
 }

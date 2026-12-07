@@ -633,21 +633,29 @@ describe Spree::Media, type: :model do
 
     describe '.with_external_url' do
       it 'returns assets with the given external URL' do
-        asset = create(:media)
-        asset.set_custom_field('external.url', 'https://example.com/Example-Image-001.png')
+        asset = create(:media, external_url: 'https://example.com/Example-Image-001.png')
         expect(described_class.with_external_url('https://example.com/Example-Image-001.png')).to include(asset)
       end
 
       it 'returns no assets if the external URL is blank' do
         expect(described_class.with_external_url(nil)).to be_empty
       end
+
+      # A store that has not run the 6.1 upgrade step yet.
+      it 'still finds an asset whose URL is in the pre-6.1 custom field' do
+        asset = create(:media)
+        asset.set_custom_field('external.url', 'https://example.com/Example-Image-001.png')
+
+        expect(described_class.with_external_url('https://example.com/Example-Image-001.png')).to include(asset)
+      end
     end
 
     describe '#external_url' do
       it 'returns the external URL' do
-        asset = create(:media)
-        asset.set_custom_field('external.url', 'https://example.com/Example-Image-001.png')
-        expect(asset.external_url).to eq('https://example.com/Example-Image-001.png')
+        asset = create(:media, external_url: 'https://example.com/Example-Image-001.png')
+
+        expect(asset.reload.external_url).to eq('https://example.com/Example-Image-001.png')
+        expect(asset.custom_fields).to be_empty
       end
 
       it 'returns nil if the external URL is blank' do
@@ -655,9 +663,17 @@ describe Spree::Media, type: :model do
         expect(asset.external_url).to be_nil
       end
 
+      it 'falls back to the pre-6.1 custom field, with a deprecation warning' do
+        asset = create(:media)
+        asset.set_custom_field('external.url', 'https://example.com/Example-Image-001.png')
+
+        expect(Spree::Deprecation).to receive(:warn).with(/external.url custom field is deprecated.*Spree 6.4/)
+        expect(asset.external_url).to eq('https://example.com/Example-Image-001.png')
+      end
+
       # store_id is filled in at before_validation, so a row still being built
-      # has none — and an imported image is given its URL before it is saved.
-      it 'files the definition on the viewable store while the row is unsaved' do
+      # has none.
+      it 'files a custom field definition on the viewable store while the row is unsaved' do
         other_store = create(:store)
         product = create(:product, store: other_store)
         Spree::Current.store = nil

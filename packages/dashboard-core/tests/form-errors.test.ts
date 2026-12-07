@@ -221,6 +221,22 @@ describe('field aliases', () => {
       message: 'Required',
     })
   })
+
+  // A custom field value is refused by its place in the request, a nested key
+  // no form renders until it is aliased to the field holding that value.
+  it('puts a nested key on the field it is aliased to', () => {
+    const setError = vi.fn()
+    mapSpreeErrorsToForm(
+      spreeError({ 'custom_fields[1].value': [{ code: 'invalid', message: 'is invalid' }] }),
+      setError,
+      { fieldAliases: { 'custom_fields[1].value': 'cfdef_86Rf07xd4z' } },
+    )
+
+    expect(setError).toHaveBeenCalledWith('cfdef_86Rf07xd4z', {
+      type: 'server',
+      message: 'Is not valid',
+    })
+  })
 })
 
 describe('the banner and the field agree', () => {

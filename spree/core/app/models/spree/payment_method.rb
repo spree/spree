@@ -309,6 +309,10 @@ module Spree
       false
     end
 
+    # Stores a payment's source at the provider. Nothing to do by default: a
+    # provider that takes payments through a session saves the source there.
+    def create_profile(_payment); end
+
     def source_required?
       true
     end

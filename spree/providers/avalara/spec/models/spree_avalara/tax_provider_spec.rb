@@ -304,6 +304,20 @@ RSpec.describe SpreeAvalara::TaxProvider do
     end
   end
 
+  describe '.available_for_store?' do
+    before { allow(SpreeAvalara::Integration).to receive(:active_for).and_call_original }
+
+    it 'is selectable while the integration is connected' do
+      expect(described_class.available_for_store?(@default_store)).to be(true)
+    end
+
+    it 'is not selectable once the integration is switched off' do
+      integration.update!(active: false)
+
+      expect(described_class.available_for_store?(@default_store)).to be(false)
+    end
+  end
+
   describe '.tax_codes' do
     before do
       allow(client).to receive(:list_tax_codes).

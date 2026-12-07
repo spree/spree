@@ -29,6 +29,7 @@ module Spree
         # Veto point — fraud holds, manual review. Before any money moves.
         run_hooks :validate
         run_hooks :before_capture
+        external_step :authorize_first
 
         # Claiming before the gateway call is what makes a stale instance
         # harmless: a payment another writer already settled refuses the
@@ -178,6 +179,15 @@ module Spree
 
       def with_order_lock(&)
         payment.order_id ? payment.owner.with_lock(&) : yield
+      end
+
+      # A payment staff added with a saved card to an order already placed has
+      # never been to the gateway, so there is nothing to capture yet.
+      def authorize_first
+        return if payment.response_code.present? || !payment.payment_method&.source_required?
+
+        result = Spree.payment_process_workflow.call(payment: payment, action: :authorize)
+        failure(payment, result.error.value.to_s) if result.failure?
       end
 
       def capture_at_gateway
