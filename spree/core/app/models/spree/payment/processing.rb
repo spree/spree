@@ -127,9 +127,11 @@ module Spree
         if response.success?
           unless response.authorization.nil?
             self.response_code = response.authorization
-            self.avs_response = response.avs_result['code']
+            # A response without check results, such as a capture's, keeps
+            # the ones the authorization or the source recorded.
+            self.avs_response = response.avs_result['code'] if response.avs_result&.dig('code').present?
 
-            if response.cvv_result
+            if response.cvv_result&.dig('code').present?
               self.cvv_response_code = response.cvv_result['code']
               self.cvv_response_message = response.cvv_result['message']
             end

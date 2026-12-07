@@ -42,6 +42,15 @@ RSpec.describe SpreeAdyen::Result do
       expect(result).to have_attributes(psp_reference: 'PSP2', variant: 'ideal', amount: BigDecimal('25'), merchant_reference: 'cart_abc-2')
       expect(result).to be_pending
     end
+
+    it 'reads the card checks' do
+      result = described_class.from_payment_details(
+        'pspReference' => 'PSP2', 'resultCode' => 'Authorised',
+        'additionalData' => { 'avsResult' => '7 Both postal code and address match', 'cvcResult' => '2 Doesn\'t match' }
+      )
+
+      expect(result).to have_attributes(avs_result: '7 Both postal code and address match', cvc_result: '2 Doesn\'t match')
+    end
   end
 
   describe '.from_notification' do
@@ -54,6 +63,15 @@ RSpec.describe SpreeAdyen::Result do
 
       expect(result).to have_attributes(psp_reference: 'PSP3', result_code: 'Authorised', variant: 'mc', amount: BigDecimal('5'),
                                         card_summary: '4444', stored_payment_method_id: 'STORED3', refusal_reason: nil)
+    end
+
+    it 'reads the card checks' do
+      result = described_class.from_notification(
+        'pspReference' => 'PSP3', 'success' => 'true',
+        'additionalData' => { 'avsResult' => '6 Postal code matches, address doesn\'t match', 'cvcResult' => '1 Matches' }
+      )
+
+      expect(described_class.from_h(result.to_h).risk_codes).to eq(avs_response: 'Z', cvv_response_code: 'M', cvv_response_message: 'Matches')
     end
 
     it 'reads a refusal' do

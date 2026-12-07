@@ -12,6 +12,7 @@ import {
   FIXTURE_BOGUS_GATEWAY,
   FIXTURE_BOGUS_ORDER_EMAIL,
   FIXTURE_BOGUS_TRANSACTION_ID,
+  FIXTURE_POSTAL_ONLY_ORDER_EMAIL,
   FIXTURE_PROMO_CUSTOMER_EMAIL,
   FIXTURE_PROMO_PRODUCT,
   FIXTURE_PROMO_SKU,
@@ -1251,6 +1252,29 @@ test.describe('order payments', () => {
     await expect(dialog.getByText(/^Whoever paid may not have the card in hand\./)).toBeVisible()
     await expect(dialog.getByTestId('payment-capture-row')).toContainText(FIXTURE_BOGUS_CAPTURE_ID)
     await expect(dialog.getByRole('row').filter({ hasText: '€10.00' })).toBeVisible()
+  })
+
+  test('does not warn about a card whose postal code matched and street was not checked', async ({
+    page,
+  }) => {
+    const creds = await login(page)
+    const orders = await adminRequest<{ data: { id: string }[] }>(
+      page,
+      { ...creds, store_id: creds.comma_store_id },
+      'get',
+      `/orders?q[email_eq]=${encodeURIComponent(FIXTURE_POSTAL_ONLY_ORDER_EMAIL)}`,
+    )
+    await page.goto(`/${creds.comma_store_id}/orders/${orders.data[0].id}`)
+
+    const row = page.getByTestId('payment-item').filter({ hasText: FIXTURE_BOGUS_GATEWAY })
+    await expect(row).toBeVisible({ timeout: 15_000 })
+    await expect(row.getByText('Failed card checks')).toHaveCount(0)
+    await expect(row.getByText('Card checks not available')).toHaveCount(0)
+
+    await row.getByRole('button', { name: /^open payment/i }).click()
+    const sheet = page.getByRole('dialog')
+    await expect(sheet.getByText('Passed')).toHaveCount(2)
+    await expect(sheet.getByText('Did not pass')).toHaveCount(0)
   })
 
   test('shows what a payment was made with and why the gateway refused it', async ({ page }) => {

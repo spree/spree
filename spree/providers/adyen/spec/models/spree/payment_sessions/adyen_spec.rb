@@ -18,6 +18,47 @@ RSpec.describe Spree::PaymentSessions::Adyen do
     expect(payment.metadata).to eq('adyen_psp_reference' => 'PSP0000000000009', 'adyen_variant' => 'klarna_paynow')
   end
 
+  it 'records the card checks Adyen reported' do
+    result.assign_attributes(variant: 'visa', avs_result: '15 Postal code matches, address not checked', cvc_result: '1 Matches')
+
+    payment = session.settle_payment!(captured: false, metadata: result.to_h)
+
+    expect(payment.reload).to have_attributes(avs_response: 'P', cvv_response_code: 'M', cvv_response_message: 'Matches')
+  end
+
+  it 'records the card checks of an authorisation that arrives after the payment was created without them' do
+    payment = session.settle_payment!(captured: false, metadata: result.to_h)
+    result.assign_attributes(avs_result: '2 Neither postal code nor address match', cvc_result: '1 Matches')
+
+    expect(session.settle_payment!(captured: false, metadata: result.to_h)).to eq(payment)
+    expect(payment.reload).to have_attributes(avs_response: 'N', cvv_response_code: 'M')
+  end
+
+  it 'fills in the check a payment is missing without replacing the one it has' do
+    result.assign_attributes(variant: 'visa', cvc_result: '1 Matches')
+    payment = session.settle_payment!(captured: false, metadata: result.to_h)
+    result.assign_attributes(avs_result: '7 Both postal code and address match', cvc_result: '2 Doesn\'t match')
+
+    session.settle_payment!(captured: false, metadata: result.to_h)
+
+    expect(payment.reload).to have_attributes(avs_response: 'Y', cvv_response_code: 'M', cvv_response_message: 'Matches')
+  end
+
+  it 'never takes card checks from another PSP reference' do
+    payment = session.settle_payment!(captured: false, metadata: result.to_h)
+    result.assign_attributes(psp_reference: 'PSPOTHER00000001', avs_result: '2 Neither postal code nor address match')
+
+    session.settle_payment!(captured: false, metadata: result.to_h)
+
+    expect(payment.reload.avs_response).to be_nil
+  end
+
+  it 'records no card checks when Adyen reported none' do
+    payment = session.settle_payment!(captured: false, metadata: result.to_h)
+
+    expect(payment.reload).to have_attributes(avs_response: nil, cvv_response_code: nil)
+  end
+
   context 'with a payment Adyen has only received' do
     let(:received) do
       SpreeAdyen::Result.new(psp_reference: 'PSP0000000000009', result_code: 'Received', session_status: 'paymentPending',
@@ -44,6 +85,15 @@ RSpec.describe Spree::PaymentSessions::Adyen do
       expect(session.settle_payment!(captured: false, metadata: result.to_h)).to eq(payment)
       expect(payment.reload.metadata).not_to have_key(described_class::AWAITING_AUTHORISATION)
       expect(payment.metadata['adyen_variant']).to eq('klarna_paynow')
+    end
+
+    it 'records the card checks the authorisation reports' do
+      payment = session.settle_payment!(captured: false, metadata: received.to_h)
+      result.assign_attributes(avs_result: '2 Neither postal code nor address match', cvc_result: '2 Doesn\'t match')
+
+      session.settle_payment!(captured: false, metadata: result.to_h)
+
+      expect(payment.reload).to have_attributes(avs_response: 'N', cvv_response_code: 'N')
     end
 
     it 'leaves the capture to order.placed when the order is not placed yet' do

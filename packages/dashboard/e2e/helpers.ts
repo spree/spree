@@ -207,6 +207,7 @@ export const SELLER_PANEL = `http://localhost:${process.env.E2E_SELLER_VITE_PORT
 /** A placed order on the comma store, paid by a card the Bogus gateway charged. */
 export const FIXTURE_BOGUS_GATEWAY = 'E2E Bogus Gateway'
 export const FIXTURE_BOGUS_ORDER_EMAIL = 'e2e-gateway-link@example.com'
+export const FIXTURE_POSTAL_ONLY_ORDER_EMAIL = 'e2e-postal-only@example.com'
 export const FIXTURE_BOGUS_TRANSACTION_ID = 'BGS-E2E-PAYMENT'
 export const FIXTURE_BOGUS_CAPTURE_ID = 'BGS-E2E-CAPTURE'
 

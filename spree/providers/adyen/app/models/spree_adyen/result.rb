@@ -27,6 +27,8 @@ module SpreeAdyen
     attribute :merchant_reference, :string
     attribute :refusal_reason, :string
     attribute :payments_count, :integer
+    attribute :avs_result, :string
+    attribute :cvc_result, :string
 
     # @param body [Hash] Adyen's answer to GET /sessions/{id}?sessionResult=
     # @return [Result]
@@ -126,7 +128,9 @@ module SpreeAdyen
         expiry_month: month,
         expiry_year: year,
         stored_payment_method_id: additional_data['tokenization.storedPaymentMethodId'].presence ||
-          additional_data['recurring.recurringDetailReference'].presence
+          additional_data['recurring.recurringDetailReference'].presence,
+        avs_result: additional_data['avsResult'],
+        cvc_result: additional_data['cvcResult']
       }
     end
     private_class_method :report_attributes, :variant_from, :amount_from, :card_attributes
@@ -142,6 +146,13 @@ module SpreeAdyen
 
     def pending?
       result_code.in?(PENDING_CODES) || session_status == SESSION_PAYMENT_PENDING
+    end
+
+    # The address and security code checks, as the payment records them.
+    #
+    # @return [Hash] see SpreeAdyen::CardChecks.risk_codes
+    def risk_codes
+      SpreeAdyen::CardChecks.risk_codes(avs_result, cvc_result)
     end
 
     # JSON-safe with string keys: it crosses a background job as webhook
