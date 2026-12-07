@@ -66,6 +66,8 @@ module Spree
     end
 
     def publish_membership_events(memberships, action)
+      return unless Spree::Events.enabled?
+
       memberships = memberships.to_a
       return if memberships.empty?
 

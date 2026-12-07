@@ -4762,6 +4762,7 @@
             "payment_session": "Zahlungssitzung",
             "payment_setup_session": "Zahlungseinrichtungssitzung",
             "price": "Preis",
+            "price_list_price": "Preislistenpreis",
             "price_list_product": "Preislistenprodukt",
             "product": "Produkt",
             "product_category": "Produktkategorie",

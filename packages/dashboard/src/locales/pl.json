@@ -4812,6 +4812,7 @@
             "payment_session": "Sesja płatności",
             "payment_setup_session": "Sesja konfiguracji płatności",
             "price": "Cena",
+            "price_list_price": "Cena cennika",
             "price_list_product": "Produkt cennika",
             "product": "Produkt",
             "product_category": "Kategoria produktu",

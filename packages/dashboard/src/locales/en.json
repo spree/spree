@@ -4762,6 +4762,7 @@
             "payment_session": "Payment session",
             "payment_setup_session": "Payment setup session",
             "price": "Price",
+            "price_list_price": "Price list price",
             "price_list_product": "Price list product",
             "product": "Product",
             "product_category": "Product category",
