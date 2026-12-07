@@ -141,7 +141,7 @@ module Spree
 
       # @return [Hash{String => Integer}] variant id => product id
       def variant_products(rows)
-        Spree::Variant.where(id: rows.map { |row| row[:variant_id] }.uniq).
+        Spree::Variant.where(id: rows.pluck(:variant_id).uniq).
           pluck(:id, :product_id).
           to_h { |variant_id, product_id| [variant_id.to_s, product_id] }
       end
