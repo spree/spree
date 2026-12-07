@@ -3,10 +3,12 @@ module Spree
     include ActiveModel::Validations
 
     validates :quantity, numericality: { greater_than: 0 }
+    validates :variant, presence: true
     validates :desired_stock_location, presence: true
     validate  :current_shipment_not_already_shipped
     validate  :desired_shipment_different_from_current
-    validate  :enough_stock_at_desired_location, if: :handle_stock_counts?
+    validate  :quantity_held_by_current_shipment
+    validate  :enough_stock_at_desired_location, if: -> { variant.present? && handle_stock_counts? }
 
     def initialize(params = {})
       @current_stock_location = params[:current_stock_location]
@@ -57,61 +59,49 @@ module Spree
       desired_stock_location.allocate(variant, carried, desired_shipment)
     end
 
+    # Moves unit by unit, backordered ones first, so each moved unit keeps its
+    # own line item and replacement flag. What the destination can supply from
+    # its shelf arrives on hand; the rest arrives backordered.
     def move_inventory_units_between_shipments
-      update_desired_shipment_inventory_units
-      update_current_shipment_inventory_units
+      remaining_quantity = current_on_hand_quantity
+      remaining_on_hand_quantity = new_on_hand_quantity
+
+      backordered_units, on_hand_units = current_shipment_units.order(:id).partition(&:backordered?)
+
+      (backordered_units + on_hand_units).each do |unit|
+        break if remaining_quantity.zero?
+
+        moved_quantity = [unit.quantity, remaining_quantity].min
+        moved_on_hand_quantity = [moved_quantity, remaining_on_hand_quantity].min
+        remaining_quantity -= moved_quantity
+        remaining_on_hand_quantity -= moved_on_hand_quantity
+
+        add_to_desired_shipment(unit, :on_hand, moved_on_hand_quantity)
+        add_to_desired_shipment(unit, :backordered, moved_quantity - moved_on_hand_quantity)
+
+        if moved_quantity == unit.quantity
+          unit.destroy!
+        else
+          unit.update!(quantity: unit.quantity - moved_quantity)
+        end
+      end
     end
 
     def current_shipment_units
       @current_shipment_units ||= current_shipment.fulfillment_items.on_hand_or_backordered.where(variant_id: variant.id)
     end
 
-    def update_desired_shipment_inventory_units
-      on_hand_unit = get_desired_shipment_inventory_unit(:on_hand)
-      on_hand_unit.update(quantity: on_hand_unit.quantity + new_on_hand_quantity)
+    def add_to_desired_shipment(unit, status, moved_quantity)
+      return unless moved_quantity.positive?
 
-      new_backorder_quantity = current_on_hand_quantity - new_on_hand_quantity
-      if new_backorder_quantity > 0
-        backordered_unit = get_desired_shipment_inventory_unit(:backordered)
-        backordered_unit.update(quantity: backordered_unit.quantity + new_backorder_quantity)
-      end
-    end
+      desired_unit = desired_shipment.fulfillment_items.find_or_initialize_by(
+        status: status, variant_id: unit.variant_id, line_item_id: unit.line_item_id, replacement: unit.replacement
+      )
 
-    def update_current_shipment_inventory_units
-      reduced_quantity = current_on_hand_quantity
-
-      # Reduce quantities from all backordered units first in case there is more than one.
-      backorder_units = current_shipment_units.backordered
-      reduced_quantity = reduce_units_quantities(reduced_quantity, backorder_units) if backorder_units.any?
-
-      # Reduce quantities from all on_hand units in case there is more than one.
-      if reduced_quantity > 0
-        on_hand_units = current_shipment_units.on_hand
-        reduce_units_quantities(reduced_quantity, on_hand_units) if on_hand_units.any?
-      end
-    end
-
-    def reduce_units_quantities(reduced_quantity, units)
-      units.each do |unit|
-        if unit.quantity > reduced_quantity
-          unit.update(quantity: unit.quantity - reduced_quantity)
-          reduced_quantity = 0
-        else
-          reduced_quantity -= unit.quantity
-          unit.destroy!
-        end
-        break if reduced_quantity.zero?
-      end
-      reduced_quantity
-    end
-
-    def get_desired_shipment_inventory_unit(state)
-      current_shipment_unit = current_shipment_units.first
-      desired_shipment.fulfillment_items.find_or_create_by(status: state, variant: variant, replacement: current_shipment_unit&.replacement || false) do |unit|
-        unit.variant_id = current_shipment_unit.variant_id
-        unit.order_id = current_shipment_unit.order_id
-        unit.line_item_id = current_shipment_unit.line_item_id
-        unit.quantity = 0
+      if desired_unit.new_record?
+        desired_unit.update!(order_id: unit.order_id, original_return_item_id: unit.original_return_item_id, quantity: moved_quantity)
+      else
+        desired_unit.update!(quantity: desired_unit.quantity + moved_quantity)
       end
     end
 
@@ -134,7 +124,7 @@ module Spree
     end
 
     def current_on_hand_quantity
-      [current_shipment.fulfillment_items.on_hand_or_backordered.sum(:quantity), quantity].min
+      [current_shipment_units.sum(:quantity), quantity].min
     end
 
     def reload_shipment_inventory_units
@@ -144,7 +134,7 @@ module Spree
     end
 
     def current_quantity
-      desired_stock_location == current_stock_location ? quantity : 0
+      desired_stock_location == current_stock_location ? quantity.to_i : 0
     end
 
     def handle_stock_counts?
@@ -161,6 +151,20 @@ module Spree
       return if Spree::Stock::Quantifier.new(variant, desired_stock_location).can_supply?(quantity)
 
       errors.add(:desired_shipment, :has_not_enough_stock_at_desired_location)
+    end
+
+    # Only units of the requested variant can move, so a split never asks for
+    # more than this fulfillment holds of it.
+    def quantity_held_by_current_shipment
+      return if variant.nil? || current_shipment.fulfilled? || !quantity.is_a?(Numeric) || !quantity.positive?
+
+      held_quantity = current_shipment_units.sum(:quantity)
+
+      if held_quantity.zero?
+        errors.add(:variant, :not_in_current_shipment)
+      elsif quantity > held_quantity
+        errors.add(:quantity, :more_than_current_shipment_holds, count: held_quantity)
+      end
     end
 
     def desired_shipment_different_from_current
