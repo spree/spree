@@ -34,6 +34,16 @@ RSpec.describe Spree::PaymentSessions::Adyen do
     expect(payment.reload).to have_attributes(avs_response: 'N', cvv_response_code: 'M')
   end
 
+  it 'fills in the check a payment is missing without replacing the one it has' do
+    result.assign_attributes(variant: 'visa', cvc_result: '1 Matches')
+    payment = session.settle_payment!(captured: false, metadata: result.to_h)
+    result.assign_attributes(avs_result: '7 Both postal code and address match', cvc_result: '2 Doesn\'t match')
+
+    session.settle_payment!(captured: false, metadata: result.to_h)
+
+    expect(payment.reload).to have_attributes(avs_response: 'Y', cvv_response_code: 'M', cvv_response_message: 'Matches')
+  end
+
   it 'never takes card checks from another PSP reference' do
     payment = session.settle_payment!(captured: false, metadata: result.to_h)
     result.assign_attributes(psp_reference: 'PSPOTHER00000001', avs_result: '2 Neither postal code nor address match')

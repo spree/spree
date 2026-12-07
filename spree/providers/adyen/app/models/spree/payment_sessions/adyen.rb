@@ -78,11 +78,13 @@ module Spree
 
     # The shopper's return can create the payment from a session result that
     # carries no checks, before the authorisation webhook that does.
+    # Only blanks are filled, so a check already recorded is never replaced.
     def record_card_checks(payment, result)
-      return if payment.nil? || payment.avs_response.present? || payment.cvv_response_code.present?
-      return unless payment.metadata['adyen_psp_reference'] == result.psp_reference
+      return if payment.nil? || payment.metadata['adyen_psp_reference'] != result.psp_reference
 
       codes = result.risk_codes.compact
+      codes = codes.except(:avs_response) if payment.avs_response.present?
+      codes = codes.except(:cvv_response_code, :cvv_response_message) if payment.cvv_response_code.present?
       payment.update!(codes) if codes.present?
     end
 
