@@ -173,6 +173,20 @@ RSpec.describe Spree::Invoices::Generate do
     expect(inside).to eq(outside)
   end
 
+  it 'numbers and saves as one business entity when the market moves while the logo is read' do
+    moved_to = create(:business_entity, store: store)
+    allow(Spree::Invoices::BuildDocument).to receive(:logo_for) do
+      Spree::Market.where(id: order.market_id).update_all(business_entity_id: moved_to.id)
+      nil
+    end
+
+    invoice = generate(kind: 'invoice').value
+
+    expect(invoice.issuer).to eq(moved_to)
+    expect(Spree::InvoiceSequence.where(business_entity: moved_to).sum(:value)).to eq(1)
+    expect(Spree::InvoiceSequence.where(business_entity: entity).sum(:value)).to eq(0)
+  end
+
   it 'corrects a replaced receipt through the invoice that replaced it' do
     receipt = generate.value
     create(:invoice_request, order: order)

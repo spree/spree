@@ -48,6 +48,10 @@ module Spree
             # the first issued. Reloaded, so the total read below is the one
             # a change confirmed while this one waited left behind.
             order.reload(lock: true)
+            # The reload reads the market afresh, and the invoice is saved
+            # with the issuer it names now, so number and render as that one.
+            @issuer = Spree::Invoice.issuer_for(order)
+            step :ensure_issuable
             step :ensure_not_issued
             step :resolve_original
             step :ensure_issuer_complete
@@ -169,7 +173,7 @@ module Spree
 
       def create_invoice
         result = Spree.invoice_create_workflow.call(
-          parent: order, attributes: attributes, uploaded_by: issued_by, source: 'generated'
+          parent: order, attributes: attributes, uploaded_by: issued_by, source: 'generated', issuer: issuer
         )
         failure(result.value, result.error) if result.failure?
 
