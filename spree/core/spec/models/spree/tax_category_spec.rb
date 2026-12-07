@@ -67,5 +67,37 @@ describe Spree::TaxCategory, type: :model do
       expect(product.reload.tax_category).to be_nil
       expect(variant.reload.tax_category).to be_nil
     end
+
+    context 'when it is the default' do
+      before { tax_category.update!(is_default: true) }
+
+      it 'refuses, keeping its tax rates and products' do
+        expect(tax_category.destroy).to be false
+        expect(tax_category.errors[:base]).to include(I18n.t('spree.errors.messages.cannot_delete_default_tax_category'))
+        expect(Spree::TaxCategory.default).to eq(tax_category)
+        expect(tax_rate.reload).not_to be_deleted
+        expect(product.reload.tax_category_id).to eq(tax_category.id)
+      end
+
+      it 'is deleted with its store' do
+        store = create(:store)
+        store_default = create(:tax_category, store: store, is_default: true)
+
+        store.destroy!
+
+        expect(Spree::TaxCategory.with_deleted.find(store_default.id)).to be_deleted
+      end
+    end
+
+    context 'when another category is the default' do
+      let!(:default_category) { create(:tax_category, is_default: true) }
+
+      it 'leaves its products taxed by the default' do
+        tax_category.destroy!
+
+        expect(Spree::Product.find(product.id).tax_category).to eq(default_category)
+        expect(Spree::Variant.find(variant.id).tax_category).to eq(default_category)
+      end
+    end
   end
 end

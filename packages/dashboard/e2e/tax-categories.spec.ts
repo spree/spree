@@ -161,4 +161,18 @@ test.describe('tax categories', () => {
 
     await expect(rowButton(page, name)).toHaveCount(0, { timeout: 15_000 })
   })
+
+  test('offers no delete for the default tax category', async ({ page }) => {
+    const creds = await login(page)
+    await gotoIndex(page, TAX_CATEGORIES_PATH(creds.store_id), CTA)
+
+    // Seeded as the store's default; deleting it would leave products untaxed.
+    const defaultRow = page
+      .locator('tbody tr')
+      .filter({ has: page.getByText('Default', { exact: true }) })
+    await defaultRow.getByRole('button', { name: /open actions/i }).click()
+
+    await expect(page.getByRole('menuitem', { name: /^edit$/i })).toBeVisible()
+    await expect(page.getByRole('menuitem', { name: /^delete$/i })).toHaveCount(0)
+  })
 })

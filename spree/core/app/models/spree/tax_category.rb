@@ -13,6 +13,9 @@ module Spree
     has_many :products, dependent: :nullify
     has_many :variants, dependent: :nullify
 
+    # prepend: the +dependent+ callbacks above would otherwise destroy the tax
+    # rates and detach the products before this guard could refuse.
+    before_destroy :ensure_not_default, prepend: true
     before_save :set_default_category
 
     self.whitelisted_ransackable_attributes = %w[name is_default tax_code]
@@ -34,6 +37,19 @@ module Spree
       if is_default && tax_category = self.class.where(store_id: store_id, is_default: true).where.not(id: id).first
         tax_category.update_columns(is_default: false, updated_at: Time.current)
       end
+    end
+
+    private
+
+    # The default taxes every product with no category of its own, so deleting
+    # it would leave them untaxed. Name another default first — unless the store
+    # itself is being destroyed, where refusing would abort that too.
+    def ensure_not_default
+      return unless is_default?
+      return if destroyed_by_association.present?
+
+      errors.add(:base, I18n.t('spree.errors.messages.cannot_delete_default_tax_category'))
+      throw(:abort)
     end
   end
 end
