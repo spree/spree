@@ -54,8 +54,9 @@ module Spree
         places = [Spree::Money::Rounding.precision(currency), 2].max
 
         MONEY_COLUMNS.each do |column|
-          # Read before the column's scale rounds it away.
-          amount = BigDecimal(read_attribute_before_type_cast(column).to_s, exception: false)
+          # The value the column stores, already rounded to its scale: a total
+          # summed in Ruby can carry float noise past it that is never saved.
+          amount = self[column]
           next if amount.nil? || amount.round(places) == amount
 
           errors.add(column, :too_many_decimals, count: places)

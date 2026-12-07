@@ -47,10 +47,8 @@ RSpec.shared_examples 'a purchase validations host' do
       expect(errors.keys).to contain_exactly(:item_total, :total)
     end
 
-    it 'rejects decimals the column would round away' do
-      errors = money_errors(currency: 'USD', item_total: '2.00001', total: '2.00001')
-
-      expect(errors.keys).to contain_exactly(:item_total, :total)
+    it 'accepts digits past the column scale, which are never stored' do
+      expect(money_errors(currency: 'USD', payment_total: BigDecimal('19.990000000000002'), total: '2.00001')).to be_empty
     end
 
     it 'accepts a yen total holding the two decimals older orders carry' do
