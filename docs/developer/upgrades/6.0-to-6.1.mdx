@@ -61,6 +61,10 @@ To keep a job out, leave its entry in the `production:` section as a comment: th
 
 ## Behavior changes
 
+### A refused refund is kept
+
+Before 6.1, a refund the payment provider refused at once was deleted, and the reason went only to the API response. It is now kept as a refund with status `failed` and the provider's message in `failure_reason`, and `refund.failed` is published, as for a refund the provider fails later by webhook. Refund lists in the Admin API and the dashboard now include these failed rows; a failed refund never counts towards the refunded amount.
+
 ### Payment methods say whether they can charge a saved card
 
 Staff can add a payment to an order with one of the customer's saved cards. Spree 6.1 offers this only for payment methods that can charge a saved card with no buyer present. Stripe and Adyen can; PayPal cannot, so it no longer appears in the **Add payment** dialog, and the Admin API answers `422` when a `source_id` is sent for such a method.

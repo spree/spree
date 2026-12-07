@@ -107,6 +107,11 @@ module Spree
         return true if completed?
 
         request_void!
+      rescue Spree::Core::GatewayError => e
+        # Kept on the payment, as a refusal by webhook is, so staff see why the
+        # order's money was not given back.
+        record_gateway_refusal(self, e, response)
+        raise
       end
 
       def gateway_options

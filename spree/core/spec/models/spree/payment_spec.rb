@@ -871,6 +871,13 @@ describe Spree::Payment, type: :model do
         expect(captured.reload).to be_completed
       end
     end
+
+    it 'keeps why the gateway refused to settle the payment, and still raises' do
+      allow(captured.payment_method).to receive(:cancel).and_return(Spree::PaymentResponse.new(false, 'Charge already refunded'))
+
+      expect { captured.cancel! }.to raise_error(Spree::Core::GatewayError, 'Charge already refunded')
+      expect(captured.reload.gateway_processing_error_messages).to eq(['Charge already refunded'])
+    end
   end
 
   describe '#request_void!' do

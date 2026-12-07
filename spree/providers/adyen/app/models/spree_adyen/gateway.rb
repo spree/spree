@@ -164,7 +164,10 @@ module SpreeAdyen
     def credit(money, _source, session_id, options = {})
       payment = payment_for(session_id)
       refund = options[:originator]
-      earlier_refunds = refund.is_a?(Spree::Refund) ? payment.refunds.where(id: ...refund.id).count : payment.refunds.count
+      # As with captures, only refunds Adyen answered carry its reference: a
+      # refund core marked failed for an error Adyen never saw repeats the key.
+      answered = payment.refunds.where.not(transaction_id: nil)
+      earlier_refunds = refund.is_a?(Spree::Refund) ? answered.where(id: ...refund.id).count : answered.count
       psp_reference = psp_reference!(payment)
       body = { merchantAccount: preferred_merchant_account, amount: adyen_amount(money) }
       result = money_moving_call(payment, 'refund', earlier_refunds) do |client, headers, reference|
