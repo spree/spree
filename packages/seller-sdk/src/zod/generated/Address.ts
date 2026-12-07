@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { CountryCode } from '@spree/sdk-core';
 import { CustomFieldSchema } from './CustomField';
 
 export const AddressSchema = z.object({
@@ -15,7 +16,7 @@ export const AddressSchema = z.object({
   phone: z.string().nullable(),
   company: z.string().nullable(),
   country_name: z.string(),
-  country_code: z.string(),
+  country_code: z.enum(CountryCode),
   state_text: z.string().nullable(),
   state_code: z.string().nullable(),
   quick_checkout: z.boolean(),

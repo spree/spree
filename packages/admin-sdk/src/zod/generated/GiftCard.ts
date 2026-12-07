@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { CurrencyCode } from '@spree/sdk-core';
 import type GiftCard from '../../types/generated/GiftCard';
 import { AdminUserSchema } from './AdminUser';
 import { CustomFieldSchema } from './CustomField';
@@ -11,7 +12,7 @@ export const GiftCardSchema = z.object({
   id: z.string(),
   code: z.string(),
   status: z.string(),
-  currency: z.string(),
+  currency: z.enum(CurrencyCode),
   amount: z.string(),
   amount_used: z.string(),
   amount_authorized: z.string(),

@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { CurrencyCode, LocaleCode, ORDER_FULFILLMENT_STATUSES, ORDER_PAYMENT_STATUSES } from '@spree/sdk-core';
 import { AddressSchema } from './Address';
 import { AppliedPromotionSchema } from './AppliedPromotion';
 import { CustomFieldSchema } from './CustomField';
@@ -26,12 +27,12 @@ export const OrderSchema = z.object({
   email: z.string(),
   customer_note: z.string().nullable(),
   po_number: z.string().nullable(),
-  currency: z.string(),
-  locale: z.string().nullable(),
+  currency: z.enum(CurrencyCode),
+  locale: z.enum(LocaleCode).nullable(),
   total_quantity: z.number(),
   coupon_code: z.string().nullable(),
-  fulfillment_status: z.string().nullable(),
-  payment_status: z.string().nullable(),
+  fulfillment_status: z.enum(ORDER_FULFILLMENT_STATUSES).nullable(),
+  payment_status: z.enum(ORDER_PAYMENT_STATUSES).nullable(),
   completed_at: z.string().nullable(),
   item_total: z.string().nullable(),
   display_item_total: z.string().nullable(),

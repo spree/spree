@@ -1,11 +1,12 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { CountryCode } from '@spree/sdk-core';
 import type Country from '../../types/generated/Country';
 import { MarketSchema } from './Market';
 import { StateSchema } from './State';
 
 export const CountrySchema = z.object({
-  iso: z.string(),
+  iso: z.enum(CountryCode),
   iso3: z.string(),
   name: z.string(),
   states_required: z.boolean(),

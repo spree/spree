@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { CurrencyCode } from '@spree/sdk-core';
 import { CustomFieldSchema } from './CustomField';
 
 export const OrderLineItemSchema = z.object({
@@ -7,7 +8,7 @@ export const OrderLineItemSchema = z.object({
   name: z.string(),
   options_text: z.string().nullable(),
   quantity: z.number(),
-  currency: z.string(),
+  currency: z.enum(CurrencyCode),
   price: z.string().nullable(),
   discounted_amount: z.string().nullable(),
   additional_tax_total: z.string().nullable(),

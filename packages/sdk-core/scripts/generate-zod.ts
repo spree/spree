@@ -1,5 +1,6 @@
 import * as fs from 'node:fs'
 import * as path from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 // Runs from the SDK package being generated (its `generate:zod` script), so the
 // Store, Admin and Seller SDKs each turn their own generated types into schemas.
@@ -88,11 +89,33 @@ function topLevelDeclarations(body: string): string[] {
   return declarations
 }
 
-// Named enums (`Enums.ts`) are open string unions, so they validate as plain strings.
-// The ISO code lists it re-exports from sdk-core do too: responses are not where a
-// server and an SDK built against a different list should disagree.
+// Named enums (`Enums.ts`) re-exported from `@spree/core`. A closed one (every
+// value listed, including the ISO code lists) validates against its values; an
+// open one, which extensions may add values to, validates as any string.
 const enumTypeNames = new Set<string>()
 const generatedTypeNames = new Set<string>()
+const closedEnumValues = readClosedEnums()
+
+/** Maps each closed enum's type name to the `@spree/core` constant holding its values. */
+function readClosedEnums(): Map<string, string> {
+  const coreSource = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../core/src')
+  const read = (file: string) => fs.readFileSync(path.join(coreSource, file), 'utf-8')
+  const closed = new Map<string, string>()
+
+  // `export type X = (typeof X_VALUES)[number]`, open when followed by `| (string & {})`.
+  for (const [, name, constant, open] of read('enums.generated.ts').matchAll(
+    /^export type (\w+) =\s*\|?\s*\(typeof (\w+)\)\[number\](\s*\|\s*\(string & \{\}\))?(?!\s*\|)/gm,
+  )) {
+    if (!open) closed.set(name, constant)
+  }
+  // `export type CountryCode = (typeof CountryCode)[keyof typeof CountryCode]`
+  for (const [, name] of read('code-lists.generated.ts').matchAll(
+    /^export type (\w+) = \(typeof \1\)\[keyof typeof \1\]$/gm,
+  )) {
+    closed.set(name, name)
+  }
+  return closed
+}
 
 type TypeNode =
   | { kind: 'keyword'; name: string }
@@ -212,7 +235,13 @@ function collectReferences(node: TypeNode, references: Set<string>): void {
   }
 }
 
-function nodeToZod(node: TypeNode, referencedTypes: Set<string>, cyclicTypes: Set<string>): string {
+/** References a field makes: generated schemas, and `@spree/core` constants of closed enums. */
+interface References {
+  schemas: Set<string>
+  enumValues: Set<string>
+}
+
+function nodeToZod(node: TypeNode, references: References, cyclicTypes: Set<string>): string {
   switch (node.kind) {
     case 'keyword':
       return `z.${node.name}()`
@@ -220,17 +249,22 @@ function nodeToZod(node: TypeNode, referencedTypes: Set<string>, cyclicTypes: Se
       // A lone literal is a discriminator (`type: 'price_range'`), which a union needs to tell its members apart.
       return `z.literal(${node.value})`
     case 'reference':
-      if (enumTypeNames.has(node.name)) return 'z.string()'
+      if (enumTypeNames.has(node.name)) {
+        const constant = closedEnumValues.get(node.name)
+        if (!constant) return 'z.string()'
+        references.enumValues.add(constant)
+        return `z.enum(${constant})`
+      }
       if (!generatedTypeNames.has(node.name)) return 'z.any()'
-      referencedTypes.add(node.name)
+      references.schemas.add(node.name)
       return `${node.name}Schema`
     case 'array':
-      return `z.array(${nodeToZod(node.element, referencedTypes, cyclicTypes)})`
+      return `z.array(${nodeToZod(node.element, references, cyclicTypes)})`
     case 'record':
-      return `z.record(z.string(), ${nodeToZod(node.value, referencedTypes, cyclicTypes)})`
+      return `z.record(z.string(), ${nodeToZod(node.value, references, cyclicTypes)})`
     case 'object': {
       const fields = node.fields.map((field) => {
-        const expression = nodeToZod(field.type, referencedTypes, cyclicTypes)
+        const expression = nodeToZod(field.type, references, cyclicTypes)
         return `${field.name}: ${expression}${field.optional ? '.optional()' : ''}`
       })
       return `z.object({ ${fields.join(', ')} })`
@@ -243,9 +277,9 @@ function nodeToZod(node: TypeNode, referencedTypes: Set<string>, cyclicTypes: Se
         // Literal unions are enums the server may extend, so any string is accepted.
         expression = 'z.string()'
       } else if (members.length === 1) {
-        expression = nodeToZod(members[0], referencedTypes, cyclicTypes)
+        expression = nodeToZod(members[0], references, cyclicTypes)
       } else {
-        const zodMembers = members.map((m) => nodeToZod(m, referencedTypes, cyclicTypes))
+        const zodMembers = members.map((m) => nodeToZod(m, references, cyclicTypes))
         expression = `z.union([${zodMembers.join(', ')}])`
       }
       return nullable ? `${expression}.nullable()` : expression
@@ -253,13 +287,9 @@ function nodeToZod(node: TypeNode, referencedTypes: Set<string>, cyclicTypes: Se
   }
 }
 
-function typeToZod(
-  typeStr: string,
-  referencedTypes: Set<string>,
-  cyclicTypes: Set<string>,
-): string {
+function typeToZod(typeStr: string, references: References, cyclicTypes: Set<string>): string {
   try {
-    return nodeToZod(parseTypeExpression(typeStr), referencedTypes, cyclicTypes)
+    return nodeToZod(parseTypeExpression(typeStr), references, cyclicTypes)
   } catch (error) {
     console.warn(`Falling back to z.any(): ${(error as Error).message}`)
     return 'z.any()'
@@ -272,11 +302,16 @@ function generateZodFile(
   typesImportDir: string,
 ): string {
   const referencedTypes = new Set<string>()
+  const enumValues = new Set<string>()
   const fieldLines: string[] = []
 
   for (const field of parsed.fields) {
     const fieldReferences = new Set<string>()
-    let zodExpr = typeToZod(field.type, fieldReferences, cyclicTypes)
+    let zodExpr = typeToZod(
+      field.type,
+      { schemas: fieldReferences, enumValues },
+      cyclicTypes,
+    )
     if (field.optional) zodExpr += '.optional()'
     for (const reference of fieldReferences) referencedTypes.add(reference)
 
@@ -294,13 +329,16 @@ function generateZodFile(
     .filter((ref) => ref !== parsed.typeName)
     .sort()
     .map((ref) => `import { ${ref}Schema } from './${ref}';`)
+  const enumImport = enumValues.size
+    ? [`import { ${[...enumValues].sort().join(', ')} } from '@spree/sdk-core';`]
+    : []
 
   // Inferring a type through schemas that reference each other walks the
   // whole reference cycle, which TypeScript 7 rejects as too deep. A schema in
   // a cycle is typed field by field from the generated type it was built
   // from instead, so nothing reading it infers through the cycle, and it keeps
   // the object schema API (shape, pick, extend). It is a cast because the
-  // schema accepts any string where that type lists an enum's values.
+  // schema accepts any string where that type lists an open enum's values.
   const cyclic = cyclicTypes.has(parsed.typeName)
   const typeImport = cyclic
     ? [`import type ${parsed.typeName} from '${typesImportDir}/${parsed.typeName}';`]
@@ -310,6 +348,7 @@ function generateZodFile(
   const lines: string[] = [
     '// This file is auto-generated. Do not edit directly.',
     "import { z } from 'zod';",
+    ...enumImport,
     ...typeImport,
     ...refImports,
     '',

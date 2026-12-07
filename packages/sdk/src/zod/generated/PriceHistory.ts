@@ -1,9 +1,10 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { CurrencyCode } from '@spree/sdk-core';
 
 export const PriceHistorySchema = z.object({
   id: z.string(),
-  currency: z.string(),
+  currency: z.enum(CurrencyCode),
   amount: z.string().nullable(),
   amount_in_cents: z.number().nullable(),
   display_amount: z.string(),

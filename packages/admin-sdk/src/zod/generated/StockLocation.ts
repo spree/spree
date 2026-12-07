@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { CountryCode, PICKUP_STOCK_POLICIES } from '@spree/sdk-core';
 import { SellerSchema } from './Seller';
 
 export const StockLocationSchema = z.object({
@@ -8,7 +9,7 @@ export const StockLocationSchema = z.object({
   address1: z.string().nullable(),
   city: z.string().nullable(),
   zipcode: z.string().nullable(),
-  country_code: z.string().nullable(),
+  country_code: z.enum(CountryCode).nullable(),
   country_name: z.string().nullable(),
   state_code: z.string().nullable(),
   state_text: z.string().nullable(),
@@ -26,7 +27,7 @@ export const StockLocationSchema = z.object({
   propagate_all_variants: z.boolean(),
   kind: z.string(),
   pickup_enabled: z.boolean(),
-  pickup_stock_policy: z.string(),
+  pickup_stock_policy: z.enum(PICKUP_STOCK_POLICIES),
   returns_enabled: z.boolean(),
   created_at: z.string(),
   updated_at: z.string(),

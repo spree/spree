@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { CountryCode } from '@spree/sdk-core';
 
 export const StockLocationSchema = z.object({
   id: z.string(),
@@ -7,7 +8,7 @@ export const StockLocationSchema = z.object({
   address1: z.string().nullable(),
   city: z.string().nullable(),
   zipcode: z.string().nullable(),
-  country_code: z.string().nullable(),
+  country_code: z.enum(CountryCode).nullable(),
   country_name: z.string().nullable(),
   state_code: z.string().nullable(),
   state_text: z.string().nullable(),

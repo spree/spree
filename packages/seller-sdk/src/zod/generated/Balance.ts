@@ -1,9 +1,10 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { CurrencyCode } from '@spree/sdk-core';
 
 export const BalanceSchema = z.object({
-  currency: z.string(),
-  settlement_currency: z.string(),
+  currency: z.enum(CurrencyCode),
+  settlement_currency: z.enum(CurrencyCode),
   converted: z.boolean(),
   earned: z.string(),
   pending: z.string(),

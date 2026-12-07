@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { COLLECTION_SORT_ORDERS } from '@spree/sdk-core';
 import { CustomFieldSchema } from './CustomField';
 
 export const CollectionSchema = z.object({
@@ -7,7 +8,7 @@ export const CollectionSchema = z.object({
   name: z.string(),
   permalink: z.string(),
   position: z.number(),
-  sort_order: z.string(),
+  sort_order: z.enum(COLLECTION_SORT_ORDERS),
   meta_title: z.string().nullable(),
   meta_description: z.string().nullable(),
   meta_keywords: z.string().nullable(),

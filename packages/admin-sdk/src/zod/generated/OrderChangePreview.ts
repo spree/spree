@@ -1,8 +1,9 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { CurrencyCode } from '@spree/sdk-core';
 
 export const OrderChangePreviewSchema = z.object({
-  currency: z.string(),
+  currency: z.enum(CurrencyCode),
   item_total: z.string().nullable(),
   discount_total: z.string().nullable(),
   delivery_total: z.string().nullable(),

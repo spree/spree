@@ -1,10 +1,11 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { CurrencyCode } from '@spree/sdk-core';
 
 export const SellerPayoutSchema = z.object({
   id: z.string(),
   status: z.string(),
-  currency: z.string(),
+  currency: z.enum(CurrencyCode),
   reference: z.string().nullable(),
   metadata: z.record(z.string(), z.unknown()),
   period_start: z.string().nullable(),

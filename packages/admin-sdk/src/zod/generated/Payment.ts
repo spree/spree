@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { PAYMENT_SOURCE_TYPES } from '@spree/sdk-core';
 import type Payment from '../../types/generated/Payment';
 import { CreditCardSchema } from './CreditCard';
 import { CustomFieldSchema } from './CustomField';
@@ -18,7 +19,7 @@ export const PaymentSchema = z.object({
   number: z.string(),
   status: z.string(),
   amount: z.string(),
-  source_type: z.string().nullable(),
+  source_type: z.enum(PAYMENT_SOURCE_TYPES).nullable(),
   source_id: z.string().nullable(),
   get source() { return z.union([CreditCardSchema, StoreCreditSchema, PaymentSourceSchema]).nullable(); },
   payment_method: PaymentMethodSchema.optional(),

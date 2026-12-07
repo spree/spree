@@ -1,12 +1,13 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { CurrencyCode } from '@spree/sdk-core';
 import { PaymentSchema } from './Payment';
 import { PaymentMethodSchema } from './PaymentMethod';
 
 export const PaymentSessionSchema = z.object({
   id: z.string(),
   status: z.string(),
-  currency: z.string(),
+  currency: z.enum(CurrencyCode),
   external_id: z.string(),
   external_data: z.record(z.string(), z.unknown()),
   customer_external_id: z.string().nullable(),

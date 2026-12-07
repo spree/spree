@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { MATCH_POLICIES } from '@spree/sdk-core';
 import { PriceAdjustmentTierSchema } from './PriceAdjustmentTier';
 import { PriceRuleSchema } from './PriceRule';
 
@@ -9,7 +10,7 @@ export const PriceListSchema = z.object({
   description: z.string().nullable(),
   status: z.string(),
   position: z.number(),
-  match_policy: z.string(),
+  match_policy: z.enum(MATCH_POLICIES),
   adjust_compare_at: z.boolean(),
   starts_at: z.string().nullable(),
   ends_at: z.string().nullable(),

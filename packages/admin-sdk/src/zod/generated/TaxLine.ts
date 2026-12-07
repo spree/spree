@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { CountryCode } from '@spree/sdk-core';
 
 export const TaxLineSchema = z.object({
   id: z.string(),
@@ -18,7 +19,7 @@ export const TaxLineSchema = z.object({
   provider_id: z.string().nullable(),
   metadata: z.record(z.string(), z.unknown()).nullable(),
   taxability_reason: z.string().nullable(),
-  country_code: z.string().nullable(),
+  country_code: z.enum(CountryCode).nullable(),
   state_code: z.string().nullable(),
   data: z.record(z.string(), z.unknown()).nullable(),
   created_at: z.string(),

@@ -1,11 +1,12 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { CurrencyCode } from '@spree/sdk-core';
 import type Price from '../../types/generated/Price';
 import { VariantSchema } from './Variant';
 
 export const PriceSchema = z.object({
   id: z.string(),
-  currency: z.string().nullable(),
+  currency: z.enum(CurrencyCode).nullable(),
   amount: z.string().nullable(),
   compare_at_amount: z.string().nullable(),
   price_list_id: z.string().nullable(),
