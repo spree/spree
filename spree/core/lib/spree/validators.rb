@@ -31,14 +31,18 @@ module Spree
       # @return [Class] the registered validator
       def register(validator)
         resolved = resolve(validator)
-        push(resolved) unless include?(resolved)
+        # A class reloaded in development is a new object under the same name,
+        # so it takes the stale one's place rather than running beside it.
+        index = find_index { |entry| same?(entry, resolved) }
+        index ? self[index] = resolved : push(resolved)
         resolved
       end
 
       # @param validator [Class, String]
       # @return [Class, nil] the removed validator, nil when not registered
       def unregister(validator)
-        delete(resolve(validator))
+        resolved = resolve(validator)
+        resolved if reject! { |entry| same?(entry, resolved) }
       end
 
       def replace(entries)
@@ -49,6 +53,10 @@ module Spree
 
       def resolve(validator)
         validator.is_a?(String) || validator.is_a?(Symbol) ? validator.to_s.constantize : validator
+      end
+
+      def same?(entry, validator)
+        entry.equal?(validator) || (validator.name.present? && entry.name == validator.name)
       end
     end
 

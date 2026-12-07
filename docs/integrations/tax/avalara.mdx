@@ -70,7 +70,7 @@ Avalara taxes a sale from where it ships to where it goes, so **your stock locat
 
 A store can sell as more than one company, for example one in the EU and one in the US. Each is a [<u>business entity</u>](/user/settings/business-entities), and each market chooses the one it sells as. Avalara keeps a company's tax registrations and filings under its own company code, so each sale has to be reported under the company that made it.
 
-Enter each company's code at **Settings → Business entities**, in the entity's **Avalara company code** field. Spree checks the code against your Avalara account when you save. From then on:
+Enter each company's code at **Settings → Business entities**, in the entity's **Avalara company code** field. Spree checks the code against your Avalara account when you save, and saves it unchecked if Avalara can't be reached. From then on:
 
 - A sale is reported under the code of its market's business entity, or of the default entity when the market names none.
 - An entity with no code uses the **Company code** of the integration. A store with one company can leave the entities alone.

@@ -70,6 +70,23 @@ RSpec.describe Spree::Api::V3::Admin::BusinessEntitiesController, type: :control
         expect(entity.reload.name).to eq('Northwind GmbH')
         expect(entity.external_id_for('avalara')).to eq('NORTHWINDDE')
       end
+
+      context 'with the refusal on the external id' do
+        let(:validator) do
+          Class.new(ActiveModel::Validator) do
+            def validate(reference)
+              reference.errors.add(:external_id, 'was not found') if reference.external_id == 'TYPO'
+            end
+          end
+        end
+
+        it 'is still not reported as a conflict' do
+          patch :update, params: { id: entity.prefixed_id, external_references: { avalara: 'TYPO' } }, as: :json
+
+          expect(response).to have_http_status(:unprocessable_content)
+          expect(json_response['error']['code']).to eq('invalid_external_reference')
+        end
+      end
     end
 
     # Elsewhere a create naming a known external id updates its record. Here

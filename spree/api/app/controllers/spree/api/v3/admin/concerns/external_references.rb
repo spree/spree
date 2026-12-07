@@ -169,13 +169,19 @@ module Spree
               resource.assign_external_references(external_reference_params)
             rescue ActiveRecord::RecordInvalid => e
               message = e.record.errors.full_messages.to_sentence
-              # A registered validator speaks for the reference as a whole.
-              raise Spree::Api::V3::Admin::Concerns::ExternalReferences::InvalidReference, message if e.record.errors.attribute_names == [:base]
 
               # The key already names a different record in this store. The
               # resource itself is written by now, so this reports what could
               # not be recorded rather than pretending the write failed.
-              raise Spree::Api::V3::Admin::Concerns::ExternalReferences::ConflictingReference, message
+              raise Spree::Api::V3::Admin::Concerns::ExternalReferences::ConflictingReference, message if taken_reference?(e.record)
+
+              # Anything else is the reference itself refused, such as by a
+              # registered validator, on whichever attribute it names.
+              raise Spree::Api::V3::Admin::Concerns::ExternalReferences::InvalidReference, message
+            end
+
+            def taken_reference?(reference)
+              reference.errors.details.values_at(:external_id, :resource_id).flatten.compact.any? { |detail| detail[:error] == :taken }
             end
           end
         end

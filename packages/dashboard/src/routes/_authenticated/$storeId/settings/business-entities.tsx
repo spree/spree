@@ -377,7 +377,8 @@ function BusinessEntityFormFields({
   const [editingAddress, setEditingAddress] = useState(false)
   const address = form.watch('address')
   const taxIdentifiers = useFieldArray({ control: form.control, name: 'tax_identifiers' })
-  const { data: taxProviders } = useTaxProviders()
+  // Fresh, because Avalara may have been connected on the integrations page since the list was read.
+  const { data: taxProviders } = useTaxProviders({ fresh: true })
   // Asked for only by a store that calculates tax through Avalara.
   const showAvalaraCode =
     hasAvalaraCode ||
