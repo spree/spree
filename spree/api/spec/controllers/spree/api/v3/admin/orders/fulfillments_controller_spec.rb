@@ -545,6 +545,18 @@ RSpec.describe Spree::Api::V3::Admin::Orders::FulfillmentsController, type: :con
         expect(json_response['error']['message']).to eq('Quantity is not a number')
       end
 
+      it 'refuses a quantity that is not a whole number when moving to another stock location' do
+        other_location = create(:stock_location, store: store, name: 'Back office')
+
+        patch :split, params: {
+          order_id: order.prefixed_id, id: shipment.prefixed_id, variant_id: variant.prefixed_id,
+          quantity: 'abc', stock_location_id: other_location.prefixed_id
+        }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['message']).to include('Quantity is not a number')
+      end
+
       it 'moves exactly the requested units of the variant' do
         split(1)
 

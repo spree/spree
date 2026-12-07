@@ -148,6 +148,7 @@ module Spree
     end
 
     def enough_stock_at_desired_location
+      return unless quantity.is_a?(Numeric)
       return if Spree::Stock::Quantifier.new(variant, desired_stock_location).can_supply?(quantity)
 
       errors.add(:desired_shipment, :has_not_enough_stock_at_desired_location)
