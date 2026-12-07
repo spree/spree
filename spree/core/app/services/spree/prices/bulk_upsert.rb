@@ -124,8 +124,6 @@ module Spree
         end
       end
 
-      # nil for a rung the write left charging what it already charged — the
-      # batch named it, but nothing about it moved.
       def change_for(row, stored, products)
         quantity = quantity_of(row)
         previous = stored.dig(ladder_key(row), quantity)
