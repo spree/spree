@@ -23,6 +23,12 @@ describe Spree::TaxCategory, type: :model do
       expect(tax_category.reload.is_default).to be true
     end
 
+    it 'refuses to set the flag on the default to null' do
+      expect(tax_category.update(is_default: nil)).to be false
+      expect(tax_category.errors).to be_of_kind(:is_default, :tax_category_default_required)
+      expect(tax_category.reload.is_default).to be true
+    end
+
     it 'undefaults the previous default tax category except when updating the existing default tax category' do
       tax_category.update!(description: 'Updated description')
 

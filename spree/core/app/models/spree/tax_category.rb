@@ -46,7 +46,7 @@ module Spree
     # Clearing the flag would leave the store with no default, the same as
     # deleting it; promoting another category is what demotes this one.
     def default_stays_set
-      errors.add(:is_default, :tax_category_default_required) if is_default_changed?(from: true, to: false)
+      errors.add(:is_default, :tax_category_default_required) if is_default_in_database && !is_default
     end
 
     # The default taxes every product with no category of its own, so deleting
