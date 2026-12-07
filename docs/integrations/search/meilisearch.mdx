@@ -155,7 +155,7 @@ The base filters ensure Meilisearch only returns products visible in the current
 
 Every document lists the [catalogs](/developer/core-concepts/catalogs) its product is in, as `catalog_ids`. When a buyer's catalogs curate what they see — a B2B company's catalog, a customer group's, or the channel's default catalog — the provider adds one filter naming those catalogs to each Meilisearch query. Totals, facet counts, price ranges and pagination then describe only what the buyer may see, whatever the size of the assortment. Buyers whose catalogs hide nothing, and stores without catalogs, get no extra filter.
 
-Adding products to a catalog or removing them reindexes those products in the background, so counts follow once the index jobs have run. Activating or deactivating a catalog, and assigning it to a company or customer group, need no reindex.
+Adding products to a catalog or removing them reindexes those products in the background. Until a product's index job has run, counts follow its old membership: a product just removed from a catalog can still be counted, but is never listed. Cached filter counts are refreshed as soon as the job has run. Activating or deactivating a catalog, and assigning it to a company or customer group, need no reindex.
 
 <Warning>
 Documents indexed before Spree 6.1 list no catalogs. Until you [reindex](#reindex-all-products), a buyer narrowed to curated catalogs finds no products on a store that uses Meilisearch.

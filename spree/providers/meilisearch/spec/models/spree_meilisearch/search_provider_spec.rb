@@ -925,6 +925,46 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
     end
   end
 
+  # A response cached from the index is keyed on its version, so the version
+  # may only move on once a write has landed.
+  describe '#index_version' do
+    let(:cache) { ActiveSupport::Cache::MemoryStore.new }
+    let(:document_task) { instance_double(Meilisearch::Models::Task, await: nil) }
+
+    before do
+      allow(Rails).to receive(:cache).and_return(cache)
+      allow(mock_index).to receive_messages(add_documents: document_task, delete_documents: document_task)
+    end
+
+    it 'moves on once an indexed product has landed' do
+      expect { provider.index(product_1) }.to(change { provider.index_version })
+      expect(document_task).to have_received(:await).
+        with(described_class::DOCUMENT_TASK_TIMEOUT_MS, described_class::DOCUMENT_TASK_POLL_INTERVAL_MS).once
+    end
+
+    it 'moves on once a removed product has left' do
+      expect { provider.remove_by_id(product_1.prefixed_id) }.to(change { provider.index_version })
+      expect(document_task).to have_received(:await).once
+    end
+
+    it 'moves on once the last batch of a reindex has landed' do
+      expect { provider.reindex(store.products) }.to(change { provider.index_version })
+      expect(document_task).to have_received(:await).once
+    end
+
+    it 'moves on even when the write is not applied in time' do
+      allow(document_task).to receive(:await).and_raise(Meilisearch::TimeoutError)
+
+      expect { provider.index(product_1) }.to(change { provider.index_version })
+    end
+
+    it 'is the same for every provider of the store' do
+      provider.index(product_1)
+
+      expect(described_class.new(store).index_version).to eq(provider.index_version)
+    end
+  end
+
   describe '#ensure_index_settings!' do
     it 'declares grouping_id filterable, position sortable, and product_id distinct' do
       expect(mock_index).to receive(:update_filterable_attributes).with(include('grouping_id'))

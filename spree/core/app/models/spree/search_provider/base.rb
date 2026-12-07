@@ -71,6 +71,15 @@ module Spree
         # no-op by default
       end
 
+      # A token that changes whenever the provider's own index changes, so a
+      # response cached from it can be keyed on it. Nil for a provider that
+      # reads the database, which is always current.
+      #
+      # @return [String, nil]
+      def index_version
+        nil
+      end
+
       # Remove a product from the index.
       #
       # @param product [Spree::Product] the product to remove

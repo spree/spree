@@ -58,7 +58,10 @@ module Spree
                 search_filters&.sort_by(&:first)&.to_json,
                 max_updated,
                 product_count,
-                search_provider.custom_field_schema.schema_version
+                search_provider.custom_field_schema.schema_version,
+                # A provider with its own index answers from it, and its index
+                # can catch up after the products changed.
+                search_provider.index_version
               ]
 
               parts.compact.join('/')

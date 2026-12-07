@@ -33,6 +33,10 @@ module Spree
       end
     end
 
+    it 'has no index version, since it keeps no index of its own' do
+      expect(provider.index_version).to be_nil
+    end
+
     describe '#search_and_filter' do
       it 'raises NotImplementedError' do
         expect { provider.search_and_filter(scope: Spree::Product.all) }.to raise_error(NotImplementedError)
