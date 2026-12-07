@@ -259,6 +259,7 @@ en:
         not_registered: is not a registered provider
         order_document_limit_reached: An order can hold at most %{count} documents added by the buyer
         spree_content_type_not_allowed: is not a file type we accept
+        tax_category_default_required: A store always has a default tax category. Make another one the default first.
         too_many_decimals: has more than %{count} decimal places
       models:
         spree/allowed_origin:
@@ -955,6 +956,7 @@ en:
         cannot_delete_channel_with_active_api_keys: Channel cannot be deleted while active API keys are bound to it. Revoke those keys first.
         cannot_delete_default_channel: Default channel cannot be deleted. Promote another channel to default first.
         cannot_delete_default_package_type: Default package cannot be deleted. Make another package the default first.
+        cannot_delete_default_tax_category: Default tax category cannot be deleted. Make another tax category the default first.
         cart_currency_mismatch: carts in different currencies cannot be merged
         channel_store_mismatch: must belong to the same store
         commission_rate_needs_an_amount: needs a flat fee amount in at least one currency
