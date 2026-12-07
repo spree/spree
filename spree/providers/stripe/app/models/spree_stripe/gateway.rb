@@ -77,6 +77,10 @@ module SpreeStripe
       true
     end
 
+    def unattended_payments_supported?
+      true
+    end
+
     # Whether this save changed the registration preferences and nothing else,
     # meaning it was registration storing its own result — which would
     # otherwise re-trigger it and enqueue a duplicate job. Read from the
@@ -120,13 +124,15 @@ module SpreeStripe
     # @param gateway_options [Hash] Spree::Payment::GatewayOptions#to_hash
     # @return [Spree::PaymentResponse]
     def authorize(money, payment_source, gateway_options = {})
-      handle_authorize_or_purchase(money, payment_source, gateway_options)
+      handle_authorize_or_purchase(money, payment_source, gateway_options, capture: false)
     end
 
-    # @see #authorize — capture vs authorize is decided by the intent's capture
-    #   method, so both resolve the same way.
+    # @see #authorize — a session's intent was confirmed by the shopper with
+    #   the method's capture setting, so both resolve the same way for it. An
+    #   admin saved-card charge holds the money for #authorize and takes it for
+    #   #purchase, whatever the method's setting, so Spree records what Stripe did.
     def purchase(money, payment_source, gateway_options = {})
-      handle_authorize_or_purchase(money, payment_source, gateway_options)
+      handle_authorize_or_purchase(money, payment_source, gateway_options, capture: true)
     end
 
     def capture(money, payment_intent_id, _gateway_options = {})
@@ -297,7 +303,7 @@ module SpreeStripe
 
     private
 
-    def handle_authorize_or_purchase(money, payment_source, gateway_options)
+    def handle_authorize_or_purchase(money, payment_source, gateway_options, capture:)
       # Scoped through this gateway's own payments — a cart-owned payment
       # (checkout is still in flight) has no order to join through, and the
       # payment method already belongs to exactly one store. Found by the
@@ -322,18 +328,27 @@ module SpreeStripe
           return failure(refusal)
         end
 
-        payment = ensure_payment_intent_exists_for_payment(payment, money, payment_source)
+        payment = ensure_payment_intent_exists_for_payment(payment, money, payment_source, manual_capture: (true unless capture))
         return failure('Payment is missing a payment intent') if payment.response_code.blank?
 
         stripe_payment_intent = retrieve_payment_intent(payment.response_code)
-        # already confirmed via the session flow
-        return success(stripe_payment_intent.id, stripe_payment_intent) if payment_intent_accepted?(stripe_payment_intent)
+        if payment_intent_accepted?(stripe_payment_intent)
+          # A purchase of an admin charge Stripe only holds takes the money.
+          if capture && payment.payment_session.blank? && payment_intent_requires_capture?(stripe_payment_intent)
+            captured = capture_payment_intent(stripe_payment_intent.id, SpreeStripe::Units.to_stripe(money, money.currency))
+            return success(captured.id, captured)
+          end
+
+          # already confirmed via the session flow
+          return success(stripe_payment_intent.id, stripe_payment_intent)
+        end
 
         # A declined charge keeps its intent, so a retry is checked here too.
         if retry_of_intent && (refusal = saved_card_refusal(payment, payment_source))
           return failure(refusal)
         end
 
+        align_capture_method(stripe_payment_intent, capture) if payment.payment_session.blank?
         response = confirm_payment_intent(stripe_payment_intent.id, **off_session_confirmation(payment, payment_source))
 
         success(response.id, response)
@@ -418,6 +433,18 @@ module SpreeStripe
                 source.customer_id == payment.owner&.customer_id
 
       I18n.t('spree.stripe.payment_errors.saved_payment_method_required')
+    end
+
+    # A declined admin charge keeps its intent, created for the verb of its
+    # first attempt. A retry asking for the other one changes it before the
+    # confirm, which Stripe allows until the intent is confirmed.
+    def align_capture_method(payment_intent, capture)
+      manual = payment_intent_manual_capture?(payment_intent)
+      return if manual != capture
+
+      send_request do |opts|
+        Stripe::PaymentIntent.update(payment_intent.id, { capture_method: capture ? 'automatic' : MANUAL_CAPTURE_METHOD }, opts)
+      end
     end
 
     # A saved card has no checkout session. Confirming it is the charge, and a

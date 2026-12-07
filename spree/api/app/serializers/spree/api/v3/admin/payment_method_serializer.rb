@@ -7,6 +7,11 @@ module Spree
                    capture_method: "'checkout' | 'on_dispatch' | 'manual' | null",
                    resolved_capture_method: "'checkout' | 'on_dispatch' | 'manual'",
                    storefront_visible: :boolean,
+                   unattended_payments_supported: [
+                     :boolean,
+                     comment: 'Whether the method can charge a saved payment source with no buyer present, ' \
+                              'as `source_id` on an order payment asks it to.'
+                   ],
                    position: :number,
                    metadata: 'Record<string, unknown>',
                    preferences: 'Record<string, unknown>',
@@ -20,6 +25,8 @@ module Spree
           attributes :metadata, :active, :capture_method, :resolved_capture_method,
                      :storefront_visible, :position,
                      created_at: :iso8601, updated_at: :iso8601
+
+          attribute :unattended_payments_supported, &:unattended_payments_supported?
 
           attribute :preferences, &:serialized_preferences
           attribute(:logo_url) { |payment_method| payment_method.class.logo_url }

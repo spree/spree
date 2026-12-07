@@ -103,6 +103,7 @@ Staff can take a Stripe payment for a draft order or an unpaid order using a car
 - Only cards saved through this Stripe payment method are offered.
 - The card must still be saved to the order's customer when it is charged. If the order's customer changed, or the customer removed the card, after the payment was added, the charge is refused before Stripe is asked to charge the card.
 - If the customer's bank asks them to confirm the payment (3D Secure), Stripe declines the charge and the payment is marked as failed with Stripe's message. The customer has to pay that order themselves.
+- A declined charge is marked as failed. Choose **Authorize** in the payment's menu to try the same card again, for example once the customer has added funds, or **Capture** to take the money in one go. A payment whose capture failed offers **Capture** only, which captures the existing authorization again.
 - Charging a card while the customer is away needs their consent, given when the card is saved. Make sure your storefront's terms say you may charge saved cards for orders placed on the customer's behalf.
 
 ### Storefront Display

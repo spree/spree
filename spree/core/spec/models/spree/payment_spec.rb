@@ -753,6 +753,55 @@ describe Spree::Payment, type: :model do
     end
   end
 
+  describe '#can_authorize? and #can_capture? on a saved-card payment' do
+    let(:saved_card) { create(:credit_card, payment_method: gateway) }
+    let(:failed_payment) { create(:payment, order: order, payment_method: gateway, source: saved_card, status: 'failed', response_code: nil) }
+
+    it 'offers both for a payment never authorized, declined or not charged yet' do
+      expect(failed_payment.can_authorize?).to be true
+      expect(failed_payment.can_capture?).to be true
+
+      failed_payment.status = 'checkout'
+      expect(failed_payment.can_authorize?).to be true
+    end
+
+    it 'offers only capture once the payment is authorized' do
+      failed_payment.status = 'pending'
+
+      expect(failed_payment.can_authorize?).to be false
+      expect(failed_payment.can_capture?).to be true
+    end
+
+    it 'offers only capture again when its capture failed' do
+      create(:payment_capture_event, :failed, payment: failed_payment)
+
+      expect(failed_payment.reload.can_authorize?).to be false
+      expect(failed_payment.can_capture?).to be true
+    end
+
+    it 'offers neither once the card was removed' do
+      saved_card.update_columns(deleted_at: Time.current)
+
+      expect(failed_payment.reload.can_authorize?).to be false
+      expect(failed_payment.can_capture?).to be false
+    end
+
+    it 'offers neither for a method that cannot charge a saved card with no buyer present' do
+      allow(gateway).to receive(:unattended_payments_supported?).and_return(false)
+
+      expect(failed_payment.can_authorize?).to be false
+      expect(failed_payment.can_capture?).to be false
+    end
+
+    it 'offers neither for a declined payment a checkout session backs, which the shopper pays again' do
+      session = create(:bogus_payment_session, order: order, payment_method: gateway)
+      failed_payment.update_columns(response_code: session.external_id)
+
+      expect(failed_payment.reload.can_authorize?).to be false
+      expect(failed_payment.can_capture?).to be false
+    end
+  end
+
   describe 'a requested payment' do
     let(:requested_payment) { create(:payment, order: order, status: 'requested') }
 
@@ -821,6 +870,13 @@ describe Spree::Payment, type: :model do
 
         expect(captured.reload).to be_completed
       end
+    end
+
+    it 'keeps why the gateway refused to settle the payment, and still raises' do
+      allow(captured.payment_method).to receive(:cancel).and_return(Spree::PaymentResponse.new(false, 'Charge already refunded'))
+
+      expect { captured.cancel! }.to raise_error(Spree::Core::GatewayError, 'Charge already refunded')
+      expect(captured.reload.gateway_processing_error_messages).to eq(['Charge already refunded'])
     end
   end
 

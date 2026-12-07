@@ -906,6 +906,7 @@ Spree::Core::Engine.add_routes do
             member do
               patch :capture
               patch :void
+              patch :authorize
             end
           end
           resources :refunds, controller: 'orders/refunds', only: [:index, :create]

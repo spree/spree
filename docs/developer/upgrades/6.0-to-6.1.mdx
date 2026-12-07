@@ -61,6 +61,24 @@ To keep a job out, leave its entry in the `production:` section as a comment: th
 
 ## Behavior changes
 
+### A refused refund is kept
+
+Before 6.1, a refund the payment provider refused at once was deleted, and the reason went only to the API response. It is now kept as a refund with status `failed` and the provider's message in `failure_reason`, and `refund.failed` is published, as for a refund the provider fails later by webhook. Refund lists in the Admin API and the dashboard now include these failed rows; a failed refund never counts towards the refunded amount.
+
+### Payment methods say whether they can charge a saved card
+
+Staff can add a payment to an order with one of the customer's saved cards. Spree 6.1 offers this only for payment methods that can charge a saved card with no buyer present. Stripe and Adyen can; PayPal cannot, so it no longer appears in the **Add payment** dialog, and the Admin API answers `422` when a `source_id` is sent for such a method.
+
+If you maintain a payment method of your own that needs a payment source and charges saved cards in `authorize` and `purchase`, declare it, or it leaves the dialog too:
+
+```ruby app/models/my_gateway.rb
+def unattended_payments_supported?
+  true
+end
+```
+
+Payment methods that need no source, such as checks or bank transfers, are not affected.
+
 ### Invoices and receipts start switched off
 
 Spree 6.1 adds [invoices, receipts and credit notes](/developer/core-concepts/invoices). The upgrade only creates empty tables, and a store issues nothing until the merchant acts:
@@ -160,7 +178,7 @@ Custom fields belong to the merchant. Before 6.1 Spree used two of its own, unde
 | `gateway.processing_errors` on a payment | `payment.metadata['gateway_processing_errors']`, a list of `{ "message": "…" }` |
 | `external.url` on a media file | The `external_url` column of the media file |
 
-Only Spree writes `gateway_processing_errors`: the Store API drops that key from the metadata a shopper sends with a payment.
+Only Spree writes `gateway_processing_errors`: the Store API drops that key from the metadata a shopper sends with a payment. It holds every refusal, oldest first: one a gateway gives at once, when a payment is authorized, charged, captured or voided, and one it reports later by webhook.
 
 Spree 6.0 stored a shopper's payment metadata as it was sent. A payment made before the upgrade that already holds this key is read as a gateway refusal. Nothing in 6.0 writes the key, so run this check on 6.0, before you deploy 6.1, and remove what it finds. Once 6.1 is running, the key also holds real refusals:
 

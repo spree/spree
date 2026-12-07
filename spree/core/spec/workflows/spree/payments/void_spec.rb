@@ -82,6 +82,7 @@ RSpec.describe Spree::Payments::Void do
       expect(result).to be_failure
       expect(result.error.value).to eq('cannot void')
       expect(payment.reload).not_to be_void
+      expect(payment.gateway_processing_error_messages).to eq(['cannot void'])
     end
   end
 

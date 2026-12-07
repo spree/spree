@@ -29,6 +29,7 @@ import {
   CreditCardIcon,
   ExternalLinkIcon,
   ShieldAlertIcon,
+  ShieldCheckIcon,
   Undo2Icon,
   XCircleIcon,
 } from '@spree/dashboard-ui/icons'
@@ -103,6 +104,14 @@ export function gatewayRefusals(payment: Pick<Payment, 'metadata'>): string[] {
     const message = (entry as { message?: unknown } | null)?.message
     return typeof message === 'string' && message.trim() ? [message] : []
   })
+}
+
+/**
+ * A failed payment whose capture the gateway refused: capturing it asks the
+ * same authorization again, so the action says it is a retry.
+ */
+export function isCaptureRetry(payment: Pick<Payment, 'status' | 'capture_events'>): boolean {
+  return payment.status === 'failed' && (payment.capture_events ?? []).length > 0
 }
 
 /**
@@ -185,8 +194,10 @@ export function PaymentSheet({
   onOpenChange,
   canCapture,
   canVoid,
+  canAuthorize,
   onCapture,
   onVoid,
+  onAuthorize,
   onRefund,
 }: {
   payment: Payment
@@ -195,8 +206,10 @@ export function PaymentSheet({
   onOpenChange: (open: boolean) => void
   canCapture: boolean
   canVoid: boolean
+  canAuthorize: boolean
   onCapture: () => void
   onVoid: () => void
+  onAuthorize: () => void
   /** Given when some of the payment can still be refunded. */
   onRefund?: () => void
 }) {
@@ -442,7 +455,7 @@ export function PaymentSheet({
 
           <RecordMetadataSection metadata={metadata} />
         </div>
-        {(gatewayUrl || canCapture || canVoid) && (
+        {(gatewayUrl || canCapture || canVoid || canAuthorize) && (
           <SheetFooter>
             {gatewayUrl && (
               <Button variant="outline" className="sm:mr-auto" asChild>
@@ -458,12 +471,21 @@ export function PaymentSheet({
                 {t('admin.pages.orders.detail.actions.void')}
               </Button>
             )}
+            {canAuthorize && (
+              <Button variant="outline" onClick={onAuthorize}>
+                <ShieldCheckIcon data-icon="inline-start" />
+                {t('admin.pages.orders.detail.actions.authorize')}
+              </Button>
+            )}
             {canCapture && (
               <Button onClick={onCapture}>
                 <CreditCardIcon data-icon="inline-start" />
-                {t('admin.orders.detail.payment_details.capture_amount', {
-                  amount: formatAmount(payment.amount, currency, moneyLocale),
-                })}
+                {t(
+                  isCaptureRetry(payment)
+                    ? 'admin.orders.detail.payment_details.retry_capture_amount'
+                    : 'admin.orders.detail.payment_details.capture_amount',
+                  { amount: formatAmount(payment.amount, currency, moneyLocale) },
+                )}
               </Button>
             )}
           </SheetFooter>
