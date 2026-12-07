@@ -3378,6 +3378,7 @@
           "remove_gift_card_message": "从订单中移除此礼品卡吗？",
           "remove_item_message": "从订单中移除此商品吗？",
           "remove_store_credit_message": "从订单中移除商店积分吗？",
+          "retry_capture_message": "要再次收取这笔付款吗？上次收款被拒绝。",
           "ship_message": "发货此履约单吗？",
           "void_message": "作废此付款吗？"
         },
@@ -3657,6 +3658,7 @@
           "capture_amount": "扣款 {{amount}}",
           "card_expires": "有效期至 {{date}}",
           "refused_by": "被 {{gateway}} 拒绝",
+          "retry_capture_amount": "重试收款 {{amount}}",
           "refused": "被支付服务商拒绝",
           "copy_transaction_id": "复制交易 ID",
           "created": "创建时间",
@@ -4066,6 +4068,7 @@
             "capture": "扣款",
             "mark_paid": "标记为已付款",
             "refund": "退款",
+            "retry_capture": "重试收款",
             "void": "作废"
           },
           "claims": {

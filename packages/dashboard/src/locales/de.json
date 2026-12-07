@@ -3386,6 +3386,7 @@
           "remove_gift_card_message": "Diese Geschenkkarte aus dem Auftrag entfernen?",
           "remove_item_message": "Diesen Artikel aus dem Auftrag entfernen?",
           "remove_store_credit_message": "Guthaben aus dem Auftrag entfernen?",
+          "retry_capture_message": "Diese Zahlung erneut einziehen? Der vorherige Einzug wurde abgelehnt.",
           "ship_message": "Diese Lieferung versenden?",
           "void_message": "Diese Zahlung stornieren?"
         },
@@ -3666,6 +3667,7 @@
           "capture_amount": "{{amount}} einziehen",
           "card_expires": "Gültig bis {{date}}",
           "refused_by": "Abgelehnt von {{gateway}}",
+          "retry_capture_amount": "Einzug von {{amount}} erneut versuchen",
           "refused": "Vom Zahlungsanbieter abgelehnt",
           "copy_transaction_id": "Transaktions-ID kopieren",
           "created": "Erstellt",
@@ -4077,6 +4079,7 @@
             "capture": "Einziehen",
             "mark_paid": "Als bezahlt markieren",
             "refund": "Erstatten",
+            "retry_capture": "Einzug erneut versuchen",
             "void": "Stornieren"
           },
           "claims": {

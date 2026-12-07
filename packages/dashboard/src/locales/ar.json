@@ -3408,6 +3408,7 @@
           "remove_gift_card_message": "هل تريد إزالة بطاقة الهدايا هذه من الطلب؟",
           "remove_item_message": "هل تريد إزالة هذا العنصر من الطلب؟",
           "remove_store_credit_message": "هل تريد إزالة رصيد المتجر من الطلب؟",
+          "retry_capture_message": "هل تريد تحصيل هذه الدفعة مرة أخرى؟ رُفض التحصيل السابق.",
           "ship_message": "شحن هذا الوفاء؟",
           "void_message": "Void هذه الدفعة؟"
         },
@@ -3690,6 +3691,7 @@
           "capture_amount": "تحصيل {{amount}}",
           "card_expires": "تنتهي في {{date}}",
           "refused_by": "رفضها {{gateway}}",
+          "retry_capture_amount": "إعادة محاولة تحصيل {{amount}}",
           "refused": "رفضها مزوّد الدفع",
           "copy_transaction_id": "نسخ معرّف المعاملة",
           "created": "تاريخ الإنشاء",
@@ -4109,6 +4111,7 @@
             "capture": "يأسر",
             "mark_paid": "وضع علامة على أنه مدفوع",
             "refund": "استرداد",
+            "retry_capture": "إعادة محاولة التحصيل",
             "void": "Void"
           },
           "claims": {

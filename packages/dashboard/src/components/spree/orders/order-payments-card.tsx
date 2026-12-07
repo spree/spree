@@ -64,6 +64,7 @@ import { useOrderGroup } from '../../../hooks/use-seller-ledger'
 import { PaymentRefundDialog } from './payment-refund-dialog'
 import {
   gatewayRefusals,
+  isCaptureRetry,
   PaymentSheet,
   PaymentStatusBadge,
   RiskyCardChecksBadge,
@@ -137,11 +138,20 @@ export function PaymentsCard({ order }: { order: Order }) {
   if (refundOpen && !viewedRefundable) setRefundOpen(false)
 
   async function capture(payment: Payment) {
+    const retry = isCaptureRetry(payment)
     if (
       await confirm({
-        message: t('admin.orders.detail.confirm.capture_message'),
+        message: t(
+          retry
+            ? 'admin.orders.detail.confirm.retry_capture_message'
+            : 'admin.orders.detail.confirm.capture_message',
+        ),
         variant: 'default',
-        confirmLabel: t('admin.pages.orders.detail.actions.capture'),
+        confirmLabel: t(
+          retry
+            ? 'admin.pages.orders.detail.actions.retry_capture'
+            : 'admin.pages.orders.detail.actions.capture',
+        ),
       })
     ) {
       captureMutation.mutate(payment.id, { onError: toastMutationError })
@@ -423,16 +433,20 @@ function PaymentActionsMenu({
             </a>
           </DropdownMenuItem>
         )}
-        {canCapture && (
-          <DropdownMenuItem onClick={onCapture}>
-            <CreditCardIcon className="size-4" />
-            {t('admin.pages.orders.detail.actions.capture')}
-          </DropdownMenuItem>
-        )}
         {canAuthorize && (
           <DropdownMenuItem onClick={onAuthorize}>
             <ShieldCheckIcon className="size-4" />
             {t('admin.pages.orders.detail.actions.authorize')}
+          </DropdownMenuItem>
+        )}
+        {canCapture && (
+          <DropdownMenuItem onClick={onCapture}>
+            <CreditCardIcon className="size-4" />
+            {t(
+              isCaptureRetry(payment)
+                ? 'admin.pages.orders.detail.actions.retry_capture'
+                : 'admin.pages.orders.detail.actions.capture',
+            )}
           </DropdownMenuItem>
         )}
         {canVoid && (

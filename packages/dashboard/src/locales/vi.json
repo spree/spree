@@ -3385,6 +3385,7 @@
           "remove_gift_card_message": "Xóa thẻ quà tặng này khỏi đơn đặt hàng?",
           "remove_item_message": "Xóa mặt hàng này khỏi đơn đặt hàng?",
           "remove_store_credit_message": "Xóa tín dụng cửa hàng khỏi đơn đặt hàng?",
+          "retry_capture_message": "Thu lại khoản thanh toán này? Lần thu trước đã bị từ chối.",
           "ship_message": "Gửi đơn hàng này?",
           "void_message": "Vô hiệu hóa khoản thanh toán này?"
         },
@@ -3665,6 +3666,7 @@
           "capture_amount": "Thu {{amount}}",
           "card_expires": "Hết hạn {{date}}",
           "refused_by": "Bị {{gateway}} từ chối",
+          "retry_capture_amount": "Thử thu lại {{amount}}",
           "refused": "Bị nhà cung cấp thanh toán từ chối",
           "copy_transaction_id": "Sao chép mã giao dịch",
           "created": "Đã tạo",
@@ -4076,6 +4078,7 @@
             "capture": "Chụp",
             "mark_paid": "Đánh dấu là đã thanh toán",
             "refund": "Hoàn tiền",
+            "retry_capture": "Thử thu lại",
             "void": "Vô hiệu"
           },
           "claims": {

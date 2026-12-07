@@ -150,8 +150,8 @@ test.describe('a failed saved-card payment', () => {
     const row = await openMenu(page, orderId)
 
     await expect(page.getByRole('menuitem', { name: /^authorize$/i })).toHaveCount(0)
-    await page.getByRole('menuitem', { name: /^capture$/i }).click()
-    await confirm(page, /^capture$/i)
+    await page.getByRole('menuitem', { name: /^retry capture$/i }).click()
+    await confirm(page, /^retry capture$/i)
 
     // The fixture gateway answers a capture by asking for it.
     await expect(row.getByText(/^capture requested$/i)).toBeVisible({ timeout: 15_000 })

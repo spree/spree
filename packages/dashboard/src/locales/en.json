@@ -3386,6 +3386,7 @@
           "remove_gift_card_message": "Remove this gift card from the order?",
           "remove_item_message": "Remove this item from the order?",
           "remove_store_credit_message": "Remove store credit from the order?",
+          "retry_capture_message": "Capture this payment again? Its previous capture was refused.",
           "ship_message": "Ship this fulfillment?",
           "void_message": "Void this payment?"
         },
@@ -3666,6 +3667,7 @@
           "capture_amount": "Capture {{amount}}",
           "card_expires": "Expires {{date}}",
           "refused_by": "Refused by {{gateway}}",
+          "retry_capture_amount": "Retry capture {{amount}}",
           "refused": "Refused by the payment provider",
           "copy_transaction_id": "Copy transaction ID",
           "created": "Created",
@@ -4077,6 +4079,7 @@
             "capture": "Capture",
             "mark_paid": "Mark as paid",
             "refund": "Refund",
+            "retry_capture": "Retry capture",
             "void": "Void"
           },
           "claims": {

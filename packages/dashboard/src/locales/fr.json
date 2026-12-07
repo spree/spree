@@ -3387,6 +3387,7 @@
           "remove_gift_card_message": "Retirer cette carte cadeau de la commande ?",
           "remove_item_message": "Retirer cet article de la commande ?",
           "remove_store_credit_message": "Retirer l'avoir de la commande ?",
+          "retry_capture_message": "Capturer de nouveau ce paiement ? La capture précédente a été refusée.",
           "ship_message": "Expédier cet envoi ?",
           "void_message": "Annuler ce paiement ?"
         },
@@ -3667,6 +3668,7 @@
           "capture_amount": "Capturer {{amount}}",
           "card_expires": "Expire le {{date}}",
           "refused_by": "Refusé par {{gateway}}",
+          "retry_capture_amount": "Réessayer la capture de {{amount}}",
           "refused": "Refusé par le prestataire de paiement",
           "copy_transaction_id": "Copier l'identifiant de transaction",
           "created": "Créé",
@@ -4078,6 +4080,7 @@
             "capture": "Capturer",
             "mark_paid": "Marquer comme payée",
             "refund": "Rembourser",
+            "retry_capture": "Réessayer la capture",
             "void": "Annuler"
           },
           "claims": {

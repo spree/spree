@@ -336,6 +336,7 @@
             "capture": "Capturar",
             "mark_paid": "Marcar como pagado",
             "refund": "Reembolsar",
+            "retry_capture": "Reintentar captura",
             "void": "Anular"
           },
           "claims": {
@@ -2991,6 +2992,7 @@
           "remove_gift_card_message": "¿Quitar esta tarjeta de regalo del pedido?",
           "remove_item_message": "¿Quitar este artículo del pedido?",
           "remove_store_credit_message": "¿Quitar el crédito de tienda del pedido?",
+          "retry_capture_message": "¿Capturar este pago de nuevo? La captura anterior fue rechazada.",
           "ship_message": "¿Despachar este cumplimiento?",
           "void_message": "¿Anular este pago?"
         },
@@ -3271,6 +3273,7 @@
           "capture_amount": "Capturar {{amount}}",
           "card_expires": "Caduca el {{date}}",
           "refused_by": "Rechazado por {{gateway}}",
+          "retry_capture_amount": "Reintentar captura de {{amount}}",
           "refused": "Rechazado por el proveedor de pagos",
           "copy_transaction_id": "Copiar el ID de la transacción",
           "created": "Creado",

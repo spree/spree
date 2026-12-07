@@ -107,6 +107,14 @@ export function gatewayRefusals(payment: Pick<Payment, 'metadata'>): string[] {
 }
 
 /**
+ * A failed payment whose capture the gateway refused: capturing it asks the
+ * same authorization again, so the action says it is a retry.
+ */
+export function isCaptureRetry(payment: Pick<Payment, 'status' | 'capture_events'>): boolean {
+  return payment.status === 'failed' && (payment.capture_events ?? []).length > 0
+}
+
+/**
  * A payment's status. A pending card payment that can be captured holds an
  * authorization, the same thing the order's status calls it, so the two never
  * disagree. One waiting on its provider names what it is waiting for: a
@@ -464,7 +472,7 @@ export function PaymentSheet({
               </Button>
             )}
             {canAuthorize && (
-              <Button onClick={onAuthorize}>
+              <Button variant="outline" onClick={onAuthorize}>
                 <ShieldCheckIcon data-icon="inline-start" />
                 {t('admin.pages.orders.detail.actions.authorize')}
               </Button>
@@ -472,9 +480,12 @@ export function PaymentSheet({
             {canCapture && (
               <Button onClick={onCapture}>
                 <CreditCardIcon data-icon="inline-start" />
-                {t('admin.orders.detail.payment_details.capture_amount', {
-                  amount: formatAmount(payment.amount, currency, moneyLocale),
-                })}
+                {t(
+                  isCaptureRetry(payment)
+                    ? 'admin.orders.detail.payment_details.retry_capture_amount'
+                    : 'admin.orders.detail.payment_details.capture_amount',
+                  { amount: formatAmount(payment.amount, currency, moneyLocale) },
+                )}
               </Button>
             )}
           </SheetFooter>
