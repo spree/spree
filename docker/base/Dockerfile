@@ -9,6 +9,11 @@
 
 ARG RUBY_VERSION=4.0
 ARG NODE_VERSION=24
+# The pnpm the build variant carries. base-image.yml passes the version the
+# repository root's package.json pins, so this default only serves a local
+# `docker build`. Projects need not match it: pnpm reads a project's own
+# `packageManager` pin and switches to that release.
+ARG PNPM_VERSION=12.26.0
 
 # Node is copied from the official image of the same Debian release rather
 # than installed from a package repository: one binary, no extra apt source.
@@ -59,16 +64,21 @@ RUN apt-get update -qq && \
   apt-get install --no-install-recommends -y build-essential git libpq-dev libyaml-dev pkg-config postgresql-client zlib1g-dev && \
   rm -rf /var/lib/apt/lists /var/cache/apt/archives
 
-COPY --from=node /usr/local/lib/node_modules /usr/local/lib/node_modules
+# pnpm is installed with npm, not enabled through Corepack: Node.js 25 and
+# newer ship no Corepack, and the next Node.js LTS line is one of them. The
+# installed pnpm honors each project's `packageManager` pin the way Corepack
+# did, downloading that release on first use.
+ARG PNPM_VERSION
+COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
 RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm && \
   ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx && \
-  ln -s ../lib/node_modules/corepack/dist/corepack.js /usr/local/bin/corepack && \
-  corepack enable pnpm
+  npm install --global --no-audit --no-fund "pnpm@${PNPM_VERSION}" && \
+  rm -rf /root/.npm && \
+  pnpm --version
 
 # The CLI release line the stock dashboard and seller panel are taken from
 # when a project has no apps/dashboard or apps/seller-dashboard of its own.
-ENV SPREE_CLI_VERSION="^3.0.0" \
-  COREPACK_ENABLE_DOWNLOAD_PROMPT="0"
+ENV SPREE_CLI_VERSION="^3.0.0"
 
 COPY --chmod=755 bin/spree-image-build /usr/local/bin/spree-image-build
 

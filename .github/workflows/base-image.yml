@@ -182,12 +182,16 @@ jobs:
 
       - name: Build the runtime image and the build variant
         run: |
+          # The pnpm the repository pins (packageManager, without the
+          # +sha512 suffix only Corepack reads), from the checked-out line.
+          PNPM_VERSION=$(node -p "require('./package.json').packageManager.replace(/^pnpm@/, '').split('+')[0]")
           for target in runtime build; do
             tag="$IMAGE:$LINE"
             [ "$target" = build ] && tag="$tag-build"
             docker build docker/base --pull --target "$target" \
               --build-arg RUBY_VERSION="$RUBY_VERSION" \
               --build-arg NODE_VERSION="$NODE_VERSION" \
+              --build-arg PNPM_VERSION="$PNPM_VERSION" \
               --build-arg SPREE_LINE="$LINE" \
               --tag "$tag"
           done
@@ -198,6 +202,10 @@ jobs:
           docker run --rm "$IMAGE:$LINE" node --version
           test "$(docker run --rm "$IMAGE:$LINE" id -u)" = 1000
           docker run --rm "$IMAGE:$LINE-build" pnpm --version
+          # Corepack is gone (Node.js 25+ has none): pnpm must still honor a
+          # project's own pin, as Corepack did.
+          docker run --rm -w /tmp "$IMAGE:$LINE-build" sh -c \
+            'echo "{\"packageManager\":\"pnpm@10.33.4\"}" > package.json && CI=1 pnpm --version' | tail -n 1 | grep -x 10.33.4
           docker run --rm "$IMAGE:$LINE-build" psql --version
 
           size() { docker image inspect "$1" --format '{{.Size}}' | awk '{ printf "%.0f MB", $1 / 1000000 }'; }
