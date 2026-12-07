@@ -54,8 +54,9 @@ RSpec.describe 'Admin Order Invoices API', type: :request, swagger_doc: 'api-ref
         send its `signed_id` with the document's kind and number. The dates and totals default from the order. The
         issuer is the order's seller of record: the seller for a seller's order, otherwise the business entity of
         the order's market. An invoice of kind `invoice` fulfils the buyer's open invoice request. Invoices are
-        never edited; correct one with a credit note. A draft order takes no new documents: an upload to one is
-        refused until it is placed.
+        never edited; correct one with a credit note, which never gives back more than is left to credit of the
+        invoice or receipt it corrects. A draft order takes no new documents: an upload to one is refused until it
+        is placed.
       DESC
       admin_scope :write, :orders
       admin_sdk_example 'order-invoices/create'
@@ -121,6 +122,21 @@ RSpec.describe 'Admin Order Invoices API', type: :request, swagger_doc: 'api-ref
         schema '$ref' => '#/components/schemas/ErrorResponse'
 
         run_test!
+      end
+
+      response '422', 'credit note giving back more than is left of its original' do
+        let(:receipt) { create(:invoice, :receipt, order: order, total: 100, net_total: 100, tax_total: 0) }
+        let(:body) do
+          { kind: 'credit_note', number: 'CN/1', issued_on: '2026-11-01', total: '-500.00', file_signed_id: pdf.signed_id,
+            original_invoice_id: receipt.prefixed_id }
+        end
+
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        run_test! do |response|
+          expect(JSON.parse(response.body).dig('error', 'details', 'total')).to be_present
+          expect(order.invoices.where(kind: 'credit_note')).to be_empty
+        end
       end
     end
   end

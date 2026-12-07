@@ -154,15 +154,16 @@ module Spree
         refuse(:business_entity_incomplete, name: issuer.name, details: details.to_sentence)
       end
 
-      # A credit note gives back what the original's earlier credit notes
-      # have not: all of it unless an amount is given.
+      # A credit note gives back what is left to credit, the same rule an
+      # upload meets (Spree::Invoice.creditable_total): all of it unless an
+      # amount is given.
       def resolve_amount
         return unless kind == 'credit_note'
 
-        left = @original.remaining_total
+        left = Spree::Invoice.creditable_total(order, original: @original)
         refuse(:nothing_left_to_credit) unless left.positive?
 
-        @amount = refund_amount if refund
+        @amount = refund_amount(left) if refund
         @amount = amount ? Spree::Money::Rounding.to_currency(amount, order.currency) : left
         refuse(:amount_invalid) unless amount.finite? && amount.positive? && amount <= left
       end
@@ -171,13 +172,13 @@ module Spree
       # should charge the order's total, or what the buyer kept paid when
       # that is less; a refund that settles an order change already
       # corrected credits nothing more.
-      def refund_amount
+      def refund_amount(left)
         captured, _authorized, refunded = Spree.order_update_statuses_service.new.money_for(order)
         charged = standing.sum(0.to_d, &:remaining_total)
         excess = charged - [order.total, captured - refunded].min
         refuse(:refund_already_credited) unless excess.positive?
 
-        [refund.amount, excess, @original.remaining_total].min
+        [refund.amount, excess, left].min
       end
 
       def create_invoice
