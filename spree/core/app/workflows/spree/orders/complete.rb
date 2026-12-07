@@ -73,6 +73,7 @@ module Spree
         step :update_statuses
         step :publish_order_placed
         step :complete_sibling_orders
+        external_step :file_sale
 
         success(order_group || order)
       end
@@ -301,6 +302,21 @@ module Spree
         payload = Spree::Order.where(id: order.id).preload_associations_lazily.take!.event_payload
         order.publish_event('order.placed', payload, metadata)
         order.publish_event('order.completed', payload, metadata.merge(deprecated_alias_of: 'order.placed'))
+      end
+
+      # Files the sale with the tax engine once, from the run that placed it,
+      # after the caller's transaction commits so its lock is not held during
+      # the provider call.
+      def file_sale
+        ActiveRecord.after_all_transactions_commit { file_tax }
+      end
+
+      def file_tax
+        order.tax_provider.commit(order)
+      rescue Spree::Tax::ProviderError => e
+        # Not a failure: the order is placed and paid, and an unfiled sale is a
+        # reporting gap to chase rather than a reason to deny the sale.
+        Rails.error.report(e, context: { order_id: order.id }, source: 'spree.checkout')
       end
 
       # Places the orders the division produced beside this one.

@@ -10,6 +10,11 @@ en:
           connection_failed: Could not connect to AvaTax
           invalid_credentials: Invalid credentials
         setup_issues:
+          company_code_missing:
+            description: Add each company's own code in Settings → Business entities. Until then, these sales are reported under the company code set on the Avalara integration.
+            label:
+              one: "%{markets} sells as a business entity with no Avalara company code"
+              other: "%{markets} sell as business entities with no Avalara company code"
           origin_address_incomplete:
             description: Add the street, city, postal code, country and state or region in Settings → Stock locations. Until then, checkout is refused for orders shipped from a location without a full address.
             label:

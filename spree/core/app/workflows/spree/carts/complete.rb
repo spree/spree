@@ -79,18 +79,6 @@ module Spree
         result = Spree.order_complete_workflow.call(order: cart, payment_pending: payment_pending)
         failure(result.value, result.error) if result.failure?
 
-        # A draft leaves before FINALIZE, so the document that phase files is
-        # filed here — otherwise it charged tax that never reached the return.
-        # A draft holding several sellers' goods divides like a checkout, and
-        # each of its orders is a sale of its own to file.
-        if result.value.is_a?(Spree::OrderGroup)
-          @order_group = result.value
-          @order = order_group.orders.order(:id).first
-        else
-          @order = result.value
-        end
-        external_step :commit_tax
-
         halt!(result.value)
       end
 
@@ -620,7 +608,6 @@ module Spree
         step :complete_orders
         step :complete_cart
         step :mark_coupon_codes_used
-        external_step :commit_tax
       end
 
       # Places what the checkout produced, through the order-side workflow
@@ -641,34 +628,6 @@ module Spree
 
         @order_group = result.value
         @order = order_group.orders.order(:id).first
-      end
-
-      # Tells the tax engine the sale is final. A no-op for the built-in
-      # provider, whose rows are already the record; external engines file the
-      # document that a tax return is later built from. Outside the
-      # transaction — a remote call must not hold the completion open.
-      #
-      # Every order of a split checkout is filed, not just the first: each is a
-      # separate sale with its own tax, and an unfiled sibling is a hole in the
-      # merchant's return that only surfaces at filing time.
-      def commit_tax
-        placed_orders.each do |placed|
-          placed.tax_provider.commit(placed)
-        rescue Spree::Tax::ProviderError => error
-          # Deliberately not a failure. The order is placed and paid; refusing
-          # now would leave the customer charged for a sale the platform denies
-          # having taken. Filing is idempotent and replayable, so the document
-          # can follow — an unfiled sale is a reporting gap to chase, not a
-          # reason to break the checkout that produced it.
-          Rails.error.report(error, context: { order_id: placed.id }, source: 'spree.checkout')
-        end
-      end
-
-      # What this checkout produced: the children of a split, or the one order
-      # otherwise. The single answer to "which orders came out of here", so
-      # placement and tax filing can never disagree about the set.
-      def placed_orders
-        order_group.present? ? order_group.orders.to_a.sort_by(&:id) : [order]
       end
 
       def complete_cart

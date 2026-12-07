@@ -37,6 +37,24 @@ Until then the Getting Started step stays open, and the order page says what is 
 
 Orders from those markets are now invoiced by that company, with its own invoice numbers. A market with no business entity chosen uses your default one.
 
+## Reporting Tax to Avalara per Company
+
+If a market calculates its tax through [Avalara](/integrations/tax/avalara), each company you sell as reports its sales to its own company in your Avalara account. That company holds its tax registrations and filings.
+
+Once Avalara is connected, each business entity has an **Avalara company code** field:
+
+1. Find the company's code in the Avalara admin console, under your account's companies.
+2. Open the business entity and enter it in **Avalara company code**.
+3. Click **Save**. Spree checks that your Avalara account holds a company with that code, and refuses one it doesn't. If Avalara can't be reached at that moment, the code is saved without the check, so make sure it matches.
+
+Sales in markets that use this business entity are then reported under that company. Each code belongs to one business entity.
+
+Leave the field blank and the entity's sales are reported under the company code set on the Avalara integration. A store that sells as one company needs nothing more than that.
+
+Once your store has more than one business entity, a market's **Tax engine** field warns you while a market taxed by Avalara sells as an entity with no code.
+
+<Note>An order keeps the Avalara company it was placed under. If you change a code later, cancellations and refunds of earlier orders still go to the company those orders were reported to. Orders placed before business entities had this field kept no company. Their cancellations and refunds go to the integration's company code as it is at the time, so after you change that code, Avalara may not find their documents.</Note>
+
 ## Invoice Number Formats
 
 Each business entity numbers its own invoices, receipts and credit notes, each in its own series. Numbers follow each other with no gaps, as tax law requires.
@@ -83,3 +101,4 @@ You can't delete the default entity, or an entity that has issued invoices, beca
 
 - [Invoices & Documents](/user/orders/invoices)
 - [Markets](/user/settings/markets)
+- [Avalara](/integrations/tax/avalara)

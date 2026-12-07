@@ -173,6 +173,13 @@ test.describe('markets', () => {
             description: 'Add it in Settings → Stock locations.',
             highlights: ['Back room'],
           },
+          // One it still calculates with, offered for review.
+          {
+            key: 'company_code_missing',
+            label: 'Europe sells as a business entity with no company code',
+            highlights: ['Europe'],
+            blocking: false,
+          },
         ],
       })
       await route.fulfill({ json: body })
@@ -191,9 +198,15 @@ test.describe('markets', () => {
     await expect(page.getByText(/back room has no full address/i)).toBeVisible()
     await expect(page.locator('strong', { hasText: /^Back room$/ })).toBeVisible()
 
+    // Listed apart, under a title that does not say tax cannot be calculated.
+    const review = page.getByRole('alert').filter({ hasText: /^check the setup of e2e fussy/i })
+    await expect(review).toContainText(/europe sells as a business entity with no company code/i)
+    await expect(review).not.toContainText(/back room/i)
+
     await page.locator('#market-tax-provider').click()
     await page.getByRole('option', { name: /^spree tax rates$/i }).click()
     await expect(warning).toHaveCount(0)
+    await expect(review).toHaveCount(0)
   })
 
   test('deletes a market', async ({ page }) => {
