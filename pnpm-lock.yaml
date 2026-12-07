@@ -33,6 +33,9 @@ catalogs:
     '@fontsource-variable/geist-mono':
       specifier: 5.3.0
       version: 5.3.0
+    '@gglint/cli':
+      specifier: ^0.5.1
+      version: 0.5.1
     '@hookform/resolvers':
       specifier: ^7.0.7
       version: 7.0.7
@@ -203,6 +206,9 @@ importers:
       '@changesets/cli':
         specifier: 'catalog:'
         version: 3.0.3
+      '@gglint/cli':
+        specifier: 'catalog:'
+        version: 0.5.1
       '@spree/cli':
         specifier: workspace:*
         version: link:packages/cli
@@ -1642,6 +1648,41 @@ packages:
 
   '@fontsource-variable/inter@5.3.0':
     resolution: {integrity: sha512-OupL48va4JNofb97w6NYeF9S7W/kHNKM0Er8Dem5nqi4jeOLrVJDoE8tZEpnMJmtkvNbB1EIPPwHcdkF6b1oUA==}
+
+  '@gglint/cli-darwin-arm64@0.5.1':
+    resolution: {integrity: sha512-t4hQ2OX4z56l0JiP5h2PLmrH6SvAt9LssEldrNsk2VyY4tqvShFuRRia5rmIgg6Wtdx+GakbRVZnSievx7WNUQ==}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@gglint/cli-darwin-x64@0.5.1':
+    resolution: {integrity: sha512-KAHt+V6qM3hV6fEx+amp9E1LHxQ5gaLZbSSpDVkensUobS8lzaOwfgsgQqX8CPxXyC7jfehhh5no0vK+qyPelw==}
+    cpu: [x64]
+    os: [darwin]
+
+  '@gglint/cli-linux-arm64@0.5.1':
+    resolution: {integrity: sha512-FO3D0K7Hz1s1XhR+w4rcefQYCktE/ZjXUO0ddwxY/SWQToO9ZzoLpUWNrJwkNybo1xszzx+YWIkV51jENoTWlw==}
+    cpu: [arm64]
+    os: [linux]
+
+  '@gglint/cli-linux-x64@0.5.1':
+    resolution: {integrity: sha512-8hzAOwMWnFOMKIZe9D+Yuosz7k2afb3HOkb6SDIeeZ40RzhW27V2zJLaWJvqv76jnkbP5ji6LRJam+7ubPHAKw==}
+    cpu: [x64]
+    os: [linux]
+
+  '@gglint/cli-win32-arm64@0.5.1':
+    resolution: {integrity: sha512-xIjfLZgwzm8ku8u7wyqSc06PP410/Rhnzoq0mUKILFmvaNHO5yrkludil1zmPO/eTTOusrlCyw1518doeJcMQg==}
+    cpu: [arm64]
+    os: [win32]
+
+  '@gglint/cli-win32-x64@0.5.1':
+    resolution: {integrity: sha512-Joc/T3u2sYKwlH+/GkxT612weY0xQ6Phb9ab+LnJRvxsi8DW+PAoIKxR6M0Tf/vMNQ1WzZr817X34XBysS4zQQ==}
+    cpu: [x64]
+    os: [win32]
+
+  '@gglint/cli@0.5.1':
+    resolution: {integrity: sha512-JrVABnLir4neHO1c6monGmi4+Nk8PfZQ/D5+QTeDVOh6k3HrTlS3bJedM3iAlS2nnfiyo+5nrYl/eE+fMiKsCQ==}
+    engines: {node: '>=14'}
+    hasBin: true
 
   '@hookform/resolvers@7.0.7':
     resolution: {integrity: sha512-sxiEGu5dhg6gMEsGznEQ/++634YiRLmxclw+/B1+yNN9uuhKIfNCRTE4xwqkRcKNqBPwtmDXg5oDhLw3i/wklw==}
@@ -5064,6 +5105,33 @@ snapshots:
   '@fontsource-variable/geist@5.3.0': {}
 
   '@fontsource-variable/inter@5.3.0': {}
+
+  '@gglint/cli-darwin-arm64@0.5.1':
+    optional: true
+
+  '@gglint/cli-darwin-x64@0.5.1':
+    optional: true
+
+  '@gglint/cli-linux-arm64@0.5.1':
+    optional: true
+
+  '@gglint/cli-linux-x64@0.5.1':
+    optional: true
+
+  '@gglint/cli-win32-arm64@0.5.1':
+    optional: true
+
+  '@gglint/cli-win32-x64@0.5.1':
+    optional: true
+
+  '@gglint/cli@0.5.1':
+    optionalDependencies:
+      '@gglint/cli-darwin-arm64': 0.5.1
+      '@gglint/cli-darwin-x64': 0.5.1
+      '@gglint/cli-linux-arm64': 0.5.1
+      '@gglint/cli-linux-x64': 0.5.1
+      '@gglint/cli-win32-arm64': 0.5.1
+      '@gglint/cli-win32-x64': 0.5.1
 
   '@hookform/resolvers@7.0.7(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.92.0(@types/react@19.3.0)(react@19.3.1))(zod@4.6.7)':
     dependencies:

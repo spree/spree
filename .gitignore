@@ -82,3 +82,4 @@ packages/cli/src/generated
 *.tsbuildinfo
 .claude/scheduled_tasks.lock
 CLAUDE.local.md
+.claude/settings.local.json
