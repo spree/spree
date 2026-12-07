@@ -128,6 +128,14 @@ RSpec.describe Spree::Payments::Process do
 
       expect(result).to be_failure
       expect(result.error.value.to_s).to eq(I18n.t('spree.payment_method_cannot_charge_unattended'))
+      expect(payment.reload).to be_checkout
+    end
+
+    it 'leaves a completed one alone when its method can no longer charge unattended' do
+      payment.update_columns(initiator: 'merchant', status: 'completed')
+      allow(gateway).to receive(:unattended_payments_supported?).and_return(false)
+
+      expect(described_class.call(payment: payment)).to be_success
     end
   end
 

@@ -34,11 +34,6 @@ module Spree
       # process, and an unsupported card brand invalidates the payment.
       def ensure_processable
         halt!(payment) if payment.processing?
-        # A method can lose the capability after the payment was created, as
-        # with the remainder of a split capture, so this is checked here.
-        if payment.initiator.present? && !payment.payment_method&.unattended_payments_supported?
-          failure(payment, I18n.t('spree.payment_method_cannot_charge_unattended'))
-        end
         return unless payment.payment_method&.source_required?
 
         failure(payment, I18n.t('spree.payment_processing_failed')) if payment.source.blank?
@@ -59,6 +54,7 @@ module Spree
       def claim
         outcome = with_order_lock { claim_within_amount_owed }
         failure(payment, I18n.t('spree.order_payment_already_covered')) if outcome == :covered
+        failure(payment, I18n.t('spree.payment_method_cannot_charge_unattended')) if outcome == :unattended_unsupported
         halt!(payment) if outcome == :settled
       rescue Spree::Core::GatewayError => error
         failure(payment, error.message)
@@ -72,6 +68,9 @@ module Spree
       def claim_within_amount_owed
         status = refresh_from_row
         return :settled if %w[processing completed].include?(status)
+        # A method can lose the capability after the payment was created, as
+        # with the remainder of a split capture.
+        return :unattended_unsupported if payment.initiator.present? && !payment.payment_method&.unattended_payments_supported?
 
         if Spree::Payment::RESIZABLE_STATUSES.include?(status)
           owed = payment.amount_owed_by_order(including_in_flight: true)
