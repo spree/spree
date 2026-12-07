@@ -88,6 +88,56 @@ module Spree
       expect(spare.reload).to be_checkout
     end
 
+    # V-3876: the API commits what ran before a refusal, so a payment charged
+    # first would stay charged on a draft that was never placed.
+    describe 'a draft its payments do not cover' do
+      let(:draft) do
+        create(:order_with_line_items, store: store).tap { |order| order.update_columns(status: 'draft', completed_at: nil) }
+      end
+      let(:check_method) { create(:check_payment_method, store: store) }
+      let!(:payment) { create(:payment, order: draft, payment_method: check_method, amount: draft.total - 5, response_code: nil) }
+
+      it 'is refused, naming the shortfall, before any payment is charged' do
+        result = described_class.call(order: draft)
+
+        expect(result).to be_failure
+        expect(result.error.to_s).to eq("The order's payments fall $5.00 short of what it owes at checkout.")
+        expect(payment.reload).to be_checkout
+        expect(draft.reload.payment_total).to eq(0)
+        expect(draft).to be_draft
+      end
+
+      it 'charges nothing when the caller holds a transaction open, as the Admin API does' do
+        draft.with_lock { described_class.call(order: draft) }
+
+        expect(payment.reload).to be_checkout
+        expect(draft.reload.payment_total).to eq(0)
+      end
+
+      it 'counts a payment already captured toward the total' do
+        create(:payment, order: draft, payment_method: check_method, amount: 5, status: 'completed', response_code: nil)
+
+        expect(described_class.call(order: draft)).to be_success
+        expect(payment.reload.status).to be_in(%w[pending completed])
+      end
+
+      it 'counts a capture the provider has yet to confirm toward the total' do
+        awaiting = create(:payment, order: draft, payment_method: check_method, amount: 5, status: 'requested', response_code: nil)
+        create(:payment_capture_event, :requested, payment: awaiting, amount: 5)
+
+        expect(described_class.call(order: draft)).to be_success
+      end
+
+      it 'does not count a payment waiting on a void' do
+        payment.update_columns(status: 'requested', amount: draft.total)
+
+        result = described_class.call(order: draft)
+
+        expect(result).to be_failure
+        expect(draft.reload).to be_draft
+      end
+    end
+
     # The path company certificates take: unpinned, it resolves live at credit.
     describe 'tax exemptions' do
       let(:draft) { create(:order_ready_to_ship, store: store).tap { |o| o.update_columns(status: 'draft', completed_at: nil) } }

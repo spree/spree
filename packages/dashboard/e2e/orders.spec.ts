@@ -1486,6 +1486,82 @@ test.describe('recording several payments on a draft order', () => {
     await expect(payments.getByText(/^invalid$/i)).toHaveCount(0)
   })
 
+  test('refuses to complete a draft its payments leave short, charging nothing', async ({
+    page,
+  }) => {
+    const creds = await login(page)
+    const methodName = `E2E Bank transfer ${Date.now()}`
+    const method = await seedRecord(page, creds, '/payment_methods', {
+      type: 'check',
+      name: methodName,
+      active: true,
+    })
+    const variants = await adminRequest<{ data: { id: string }[] }>(
+      page,
+      creds,
+      'get',
+      `/variants?q[sku_eq]=${FIXTURE_PROMO_SKU}`,
+    )
+    const address = {
+      first_name: 'Ada',
+      last_name: 'Lovelace',
+      address1: `${Date.now()} Main Street`,
+      city: 'Los Angeles',
+      country_code: 'US',
+      state_code: 'CA',
+      postal_code: '90001',
+      phone: '5555555555',
+    }
+    const order = await adminRequest<{ id: string; total: string; currency: string }>(
+      page,
+      creds,
+      'post',
+      '/orders',
+      {
+        email: `e2e-short-payment-${Date.now()}@example.com`,
+        items: [{ variant_id: variants.data[0].id, quantity: 1 }],
+        shipping_address: address,
+        billing_address: address,
+      },
+    )
+    const payment = await adminRequest<{ id: string }>(
+      page,
+      creds,
+      'post',
+      `/orders/${order.id}/payments`,
+      {
+        payment_method_id: method.id,
+        amount: subtractMoney(order.total, '5', order.currency),
+      },
+    )
+
+    await page.goto(`/${creds.store_id}/orders/${order.id}`)
+    const complete = page.getByRole('button', { name: /^complete order$/i })
+    await expect(complete).toBeVisible({ timeout: 15_000 })
+    await complete.click()
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^complete order$/i })
+      .click()
+
+    await expect(page.getByText(/payments fall .*5\.00 short/i)).toBeVisible({ timeout: 15_000 })
+    const after = await adminRequest<{ status: string; payment_total: string }>(
+      page,
+      creds,
+      'get',
+      `/orders/${order.id}`,
+    )
+    expect(after.status).toBe('draft')
+    expect(after.payment_total).toMatch(/^0(\.0+)?$/)
+    const payments = await adminRequest<{ data: { id: string; status: string }[] }>(
+      page,
+      creds,
+      'get',
+      `/orders/${order.id}/payments`,
+    )
+    expect(payments.data.find((row) => row.id === payment.id)?.status).toBe('checkout')
+  })
+
   test('captures what is still owed after the order total dropped below the payment', async ({
     page,
   }) => {
