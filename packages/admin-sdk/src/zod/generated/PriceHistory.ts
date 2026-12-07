@@ -4,7 +4,7 @@ import { CurrencyCode } from '@spree/sdk-core';
 
 export const PriceHistorySchema = z.object({
   id: z.string(),
-  currency: z.enum(CurrencyCode),
+  currency: z.enum(Object.values(CurrencyCode) as [CurrencyCode, ...CurrencyCode[]]),
   amount: z.string().nullable(),
   recorded_at: z.string(),
   variant_id: z.string(),

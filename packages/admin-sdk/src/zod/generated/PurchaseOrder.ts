@@ -11,7 +11,7 @@ export const PurchaseOrderSchema = z.object({
   id: z.string(),
   number: z.string(),
   status: z.string(),
-  currency: z.enum(CurrencyCode),
+  currency: z.enum(Object.values(CurrencyCode) as [CurrencyCode, ...CurrencyCode[]]),
   reference: z.string().nullable(),
   notes: z.string().nullable(),
   metadata: z.record(z.string(), z.unknown()),

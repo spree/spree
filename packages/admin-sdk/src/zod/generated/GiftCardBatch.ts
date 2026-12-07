@@ -5,7 +5,7 @@ import { CurrencyCode } from '@spree/sdk-core';
 export const GiftCardBatchSchema = z.object({
   id: z.string(),
   codes_count: z.number(),
-  currency: z.enum(CurrencyCode).nullable(),
+  currency: z.enum(Object.values(CurrencyCode) as [CurrencyCode, ...CurrencyCode[]]).nullable(),
   prefix: z.string().nullable(),
   created_at: z.string(),
   updated_at: z.string(),

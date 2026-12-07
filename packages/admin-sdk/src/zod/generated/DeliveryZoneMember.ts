@@ -5,7 +5,7 @@ import { CountryCode, DELIVERY_ZONE_MEMBER_TYPES } from '@spree/sdk-core';
 export const DeliveryZoneMemberSchema = z.object({
   id: z.string(),
   member_type: z.enum(DELIVERY_ZONE_MEMBER_TYPES),
-  country_code: z.enum(CountryCode).nullable(),
+  country_code: z.enum(Object.values(CountryCode) as [CountryCode, ...CountryCode[]]).nullable(),
   state_code: z.string().nullable(),
   postal_code_prefix: z.string().nullable(),
   postal_code_from: z.string().nullable(),

@@ -9,7 +9,7 @@ export const PurchaseOrderItemSchema = z.object({
   quantity_rejected: z.number(),
   quantity_over: z.number(),
   outstanding: z.number(),
-  currency: z.enum(CurrencyCode).nullable(),
+  currency: z.enum(Object.values(CurrencyCode) as [CurrencyCode, ...CurrencyCode[]]).nullable(),
   created_at: z.string(),
   updated_at: z.string(),
   unit_cost: z.string(),

@@ -6,7 +6,7 @@ import { MarketSchema } from './Market';
 import { StateSchema } from './State';
 
 export const CountrySchema = z.object({
-  iso: z.enum(CountryCode),
+  iso: z.enum(Object.values(CountryCode) as [CountryCode, ...CountryCode[]]),
   iso3: z.string(),
   name: z.string(),
   states_required: z.boolean(),

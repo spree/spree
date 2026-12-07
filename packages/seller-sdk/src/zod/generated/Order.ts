@@ -11,7 +11,7 @@ export const OrderSchema = z.object({
   id: z.string(),
   number: z.string(),
   customer_note: z.string().nullable(),
-  currency: z.enum(CurrencyCode),
+  currency: z.enum(Object.values(CurrencyCode) as [CurrencyCode, ...CurrencyCode[]]),
   total_quantity: z.number(),
   status: z.enum(ORDER_STATUSES),
   fulfillment_status: z.enum(ORDER_FULFILLMENT_STATUSES).nullable(),

@@ -17,7 +17,7 @@ export const TaxExemptionCertificateSchema = z.object({
   company_id: z.string(),
   tax_exemption_reason_id: z.string(),
   tax_exemption_reason: TaxExemptionReasonSchema.optional(),
-  country_code: z.enum(CountryCode).nullable(),
+  country_code: z.enum(Object.values(CountryCode) as [CountryCode, ...CountryCode[]]).nullable(),
   state_code: z.string().nullable(),
   active: z.boolean(),
   lapsed: z.boolean(),

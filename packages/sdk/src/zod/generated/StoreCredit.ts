@@ -11,7 +11,7 @@ export const StoreCreditSchema = z.object({
   display_amount: z.string().nullable(),
   display_amount_used: z.string().nullable(),
   display_amount_remaining: z.string().nullable(),
-  currency: z.enum(CurrencyCode),
+  currency: z.enum(Object.values(CurrencyCode) as [CurrencyCode, ...CurrencyCode[]]),
   custom_fields: z.array(CustomFieldSchema).optional(),
 });
 

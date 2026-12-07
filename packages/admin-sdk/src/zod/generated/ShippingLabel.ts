@@ -10,7 +10,7 @@ export const ShippingLabelSchema = z.object({
   carrier_name: z.string().nullable(),
   service: z.string().nullable(),
   tracking_number: z.string().nullable(),
-  currency: z.enum(CurrencyCode).nullable(),
+  currency: z.enum(Object.values(CurrencyCode) as [CurrencyCode, ...CurrencyCode[]]).nullable(),
   format: z.enum(SHIPPING_LABEL_FORMATS).nullable(),
   external_id: z.string().nullable(),
   metadata: z.record(z.string(), z.unknown()),

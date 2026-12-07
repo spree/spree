@@ -6,7 +6,7 @@ export const InvoiceSchema = z.object({
   id: z.string(),
   kind: z.enum(INVOICE_KINDS),
   number: z.string(),
-  currency: z.enum(CurrencyCode),
+  currency: z.enum(Object.values(CurrencyCode) as [CurrencyCode, ...CurrencyCode[]]),
   issued_on: z.string(),
   supplied_on: z.string().nullable(),
   total: z.string(),

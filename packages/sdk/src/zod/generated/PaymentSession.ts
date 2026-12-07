@@ -7,7 +7,7 @@ import { PaymentMethodSchema } from './PaymentMethod';
 export const PaymentSessionSchema = z.object({
   id: z.string(),
   status: z.string(),
-  currency: z.enum(CurrencyCode),
+  currency: z.enum(Object.values(CurrencyCode) as [CurrencyCode, ...CurrencyCode[]]),
   external_id: z.string(),
   external_data: z.record(z.string(), z.unknown()),
   customer_external_id: z.string().nullable(),

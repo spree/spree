@@ -7,7 +7,7 @@ export const ProductFilterPriceRangeSchema = z.object({
   type: z.literal('price_range'),
   min: z.string(),
   max: z.string(),
-  currency: z.enum(CurrencyCode),
+  currency: z.enum(Object.values(CurrencyCode) as [CurrencyCode, ...CurrencyCode[]]),
 });
 
 export type ProductFilterPriceRange = z.infer<typeof ProductFilterPriceRangeSchema>;

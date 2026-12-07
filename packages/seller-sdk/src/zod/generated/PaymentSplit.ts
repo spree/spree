@@ -4,7 +4,7 @@ import { CurrencyCode } from '@spree/sdk-core';
 
 export const PaymentSplitSchema = z.object({
   id: z.string(),
-  currency: z.enum(CurrencyCode),
+  currency: z.enum(Object.values(CurrencyCode) as [CurrencyCode, ...CurrencyCode[]]),
   created_at: z.string(),
   authorized_amount: z.string(),
   captured_amount: z.string(),

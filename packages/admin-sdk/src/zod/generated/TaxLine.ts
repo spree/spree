@@ -19,7 +19,7 @@ export const TaxLineSchema = z.object({
   provider_id: z.string().nullable(),
   metadata: z.record(z.string(), z.unknown()).nullable(),
   taxability_reason: z.string().nullable(),
-  country_code: z.enum(CountryCode).nullable(),
+  country_code: z.enum(Object.values(CountryCode) as [CountryCode, ...CountryCode[]]).nullable(),
   state_code: z.string().nullable(),
   data: z.record(z.string(), z.unknown()).nullable(),
   created_at: z.string(),

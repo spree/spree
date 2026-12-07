@@ -6,14 +6,14 @@ import { MarketSchema } from './Market';
 import { StateSchema } from './State';
 
 export const CountrySchema = z.object({
-  iso: z.enum(CountryCode),
+  iso: z.enum(Object.values(CountryCode) as [CountryCode, ...CountryCode[]]),
   iso3: z.string(),
   states_required: z.boolean(),
   zipcode_required: z.boolean(),
   states: z.array(StateSchema).optional(),
   get market() { return MarketSchema.nullable().optional(); },
-  currency: z.enum(CurrencyCode).nullable(),
-  locales: z.array(z.enum(LocaleCode)),
+  currency: z.enum(Object.values(CurrencyCode) as [CurrencyCode, ...CurrencyCode[]]).nullable(),
+  locales: z.array(z.enum(Object.values(LocaleCode) as [LocaleCode, ...LocaleCode[]])),
 }) as unknown as z.ZodObject<{
   iso: z.ZodType<Country['iso']>;
   iso3: z.ZodType<Country['iso3']>;

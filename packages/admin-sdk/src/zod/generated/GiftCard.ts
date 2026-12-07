@@ -12,7 +12,7 @@ export const GiftCardSchema = z.object({
   id: z.string(),
   code: z.string(),
   status: z.string(),
-  currency: z.enum(CurrencyCode),
+  currency: z.enum(Object.values(CurrencyCode) as [CurrencyCode, ...CurrencyCode[]]),
   amount: z.string(),
   amount_used: z.string(),
   amount_authorized: z.string(),

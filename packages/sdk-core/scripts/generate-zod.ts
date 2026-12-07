@@ -96,23 +96,30 @@ const enumTypeNames = new Set<string>()
 const generatedTypeNames = new Set<string>()
 const closedEnumValues = readClosedEnums()
 
-/** Maps each closed enum's type name to the `@spree/core` constant holding its values. */
-function readClosedEnums(): Map<string, string> {
+/** Maps each closed enum's type name to a Zod 3 and 4 compatible `z.enum` call on its `@spree/core` constant. */
+function readClosedEnums(): Map<string, { constant: string; schema: string }> {
   const coreSource = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../core/src')
   const read = (file: string) => fs.readFileSync(path.join(coreSource, file), 'utf-8')
-  const closed = new Map<string, string>()
+  const closed = new Map<string, { constant: string; schema: string }>()
 
   // `export type X = (typeof X_VALUES)[number]`, open when followed by `| (string & {})`.
   for (const [, name, constant, open] of read('enums.generated.ts').matchAll(
     /^export type (\w+) =\s*\|?\s*\(typeof (\w+)\)\[number\](\s*\|\s*\(string & \{\}\))?(?!\s*\|)/gm,
   )) {
-    if (!open) closed.set(name, constant)
+    if (!open) closed.set(name, { constant, schema: `z.enum(${constant})` })
   }
   // `export type CountryCode = (typeof CountryCode)[keyof typeof CountryCode]`
   for (const [, name] of read('code-lists.generated.ts').matchAll(
     /^export type (\w+) = \(typeof \1\)\[keyof typeof \1\]$/gm,
   )) {
-    closed.set(name, name)
+    // A code list is an object; Zod 3's `z.enum` takes only an array of its values.
+    closed.set(name, {
+      constant: name,
+      schema: `z.enum(Object.values(${name}) as [${name}, ...${name}[]])`,
+    })
+  }
+  if (!closed.has('CountryCode') || !closed.has('CaptureMethod')) {
+    throw new Error(`No closed enums found in ${coreSource}: has the generated format changed?`)
   }
   return closed
 }
@@ -250,10 +257,10 @@ function nodeToZod(node: TypeNode, references: References, cyclicTypes: Set<stri
       return `z.literal(${node.value})`
     case 'reference':
       if (enumTypeNames.has(node.name)) {
-        const constant = closedEnumValues.get(node.name)
-        if (!constant) return 'z.string()'
-        references.enumValues.add(constant)
-        return `z.enum(${constant})`
+        const closed = closedEnumValues.get(node.name)
+        if (!closed) return 'z.string()'
+        references.enumValues.add(closed.constant)
+        return closed.schema
       }
       if (!generatedTypeNames.has(node.name)) return 'z.any()'
       references.schemas.add(node.name)
@@ -307,11 +314,7 @@ function generateZodFile(
 
   for (const field of parsed.fields) {
     const fieldReferences = new Set<string>()
-    let zodExpr = typeToZod(
-      field.type,
-      { schemas: fieldReferences, enumValues },
-      cyclicTypes,
-    )
+    let zodExpr = typeToZod(field.type, { schemas: fieldReferences, enumValues }, cyclicTypes)
     if (field.optional) zodExpr += '.optional()'
     for (const reference of fieldReferences) referencedTypes.add(reference)
 

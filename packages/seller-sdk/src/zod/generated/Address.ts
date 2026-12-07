@@ -16,7 +16,7 @@ export const AddressSchema = z.object({
   phone: z.string().nullable(),
   company: z.string().nullable(),
   country_name: z.string(),
-  country_code: z.enum(CountryCode),
+  country_code: z.enum(Object.values(CountryCode) as [CountryCode, ...CountryCode[]]),
   state_text: z.string().nullable(),
   state_code: z.string().nullable(),
   quick_checkout: z.boolean(),

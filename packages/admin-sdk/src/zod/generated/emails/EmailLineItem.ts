@@ -12,7 +12,7 @@ export const EmailLineItemSchema = z.object({
   preorder: z.boolean(),
   preorder_ships_at: z.string().nullable(),
   quantity: z.number(),
-  currency: z.enum(CurrencyCode),
+  currency: z.enum(Object.values(CurrencyCode) as [CurrencyCode, ...CurrencyCode[]]),
   name: z.string(),
   slug: z.string(),
   options_text: z.string(),

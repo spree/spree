@@ -15,7 +15,7 @@ export const SupplierSchema = z.object({
   city: z.string().nullable(),
   state_name: z.string().nullable(),
   state_code: z.string().nullable(),
-  country_code: z.enum(CountryCode).nullable(),
+  country_code: z.enum(Object.values(CountryCode) as [CountryCode, ...CountryCode[]]).nullable(),
   postal_code: z.string().nullable(),
   purchase_orders_count: z.number(),
   metadata: z.record(z.string(), z.unknown()),

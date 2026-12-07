@@ -5,7 +5,7 @@ import { CurrencyCode } from '@spree/sdk-core';
 export const PayoutSchema = z.object({
   id: z.string(),
   status: z.string(),
-  currency: z.enum(CurrencyCode),
+  currency: z.enum(Object.values(CurrencyCode) as [CurrencyCode, ...CurrencyCode[]]),
   reference: z.string().nullable(),
   period_start: z.string().nullable(),
   period_end: z.string().nullable(),

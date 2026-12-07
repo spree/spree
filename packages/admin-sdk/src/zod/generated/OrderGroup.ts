@@ -9,7 +9,7 @@ export const OrderGroupSchema = z.object({
   id: z.string(),
   number: z.string(),
   email: z.string().nullable(),
-  currency: z.enum(CurrencyCode),
+  currency: z.enum(Object.values(CurrencyCode) as [CurrencyCode, ...CurrencyCode[]]),
   item_total: z.string().nullable(),
   discount_total: z.string().nullable(),
   tax_total: z.string().nullable(),

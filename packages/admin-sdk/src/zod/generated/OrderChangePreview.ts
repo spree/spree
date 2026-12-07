@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { CurrencyCode } from '@spree/sdk-core';
 
 export const OrderChangePreviewSchema = z.object({
-  currency: z.enum(CurrencyCode),
+  currency: z.enum(Object.values(CurrencyCode) as [CurrencyCode, ...CurrencyCode[]]),
   item_total: z.string().nullable(),
   discount_total: z.string().nullable(),
   delivery_total: z.string().nullable(),
