@@ -144,6 +144,7 @@ test.describe('reports', () => {
     await expect(page.getByRole('combobox', { name: /group by/i })).toHaveText(/payment date/i)
     await expect(page.getByText(/pick at least one metric/i)).toHaveCount(0)
   })
+
   test('pins the table header below the page header while scrolling', async ({ page }) => {
     const creds = await login(page)
     await page.goto(REPORTS_PATH(creds.store_id))
@@ -156,7 +157,9 @@ test.describe('reports', () => {
 
     // The column row pins flush under the page's own sticky header instead
     // of sliding underneath it.
-    const pageHeader = page.locator('main header').first()
+    const pageHeader = page
+      .locator('header')
+      .filter({ has: page.getByRole('heading', { level: 1, name: /^net sales over time$/i }) })
     const headerRow = table.locator('thead tr')
     await expect(async () => {
       const header = await pageHeader.boundingBox()
@@ -164,5 +167,7 @@ test.describe('reports', () => {
       expect(header && row).toBeTruthy()
       expect(Math.abs(row!.y - (header!.y + header!.height))).toBeLessThanOrEqual(1)
     }).toPass()
+    // Pinned, the row drops the card's rounded corners.
+    await expect(headerRow.locator('th').first()).toHaveCSS('border-top-left-radius', '0px')
   })
 })
