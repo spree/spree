@@ -44,7 +44,8 @@ async function openOrder(page: Page) {
   await page.goto(`/${creds.comma_store_id}/orders/${orderId}`)
 }
 
-const paymentRows = (page: Page) => page.locator('tr').filter({ hasText: FIXTURE_BOGUS_GATEWAY })
+const paymentRows = (page: Page) =>
+  page.getByTestId('payment-item').filter({ hasText: FIXTURE_BOGUS_GATEWAY })
 
 test.describe('a second payment Spree did not apply', () => {
   // Seeding boots Rails once per test.
