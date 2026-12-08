@@ -72,6 +72,11 @@ RSpec.describe Spree::Api::V3::ClientIp, type: :controller do
     it 'ignores the header' do
       expect(client_ip_for(api_key, '203.0.113.7')).to include(client_ip: '0.0.0.0', without_buyer: false)
     end
+
+    it 'ignores a malformed header instead of refusing it' do
+      expect(client_ip_for(api_key, '203.0.113.7, 10.0.0.1')).to include(client_ip: '0.0.0.0')
+      expect(response).to have_http_status(:ok)
+    end
   end
 
   context 'with a revoked server-side key' do
