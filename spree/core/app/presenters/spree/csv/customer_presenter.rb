@@ -46,14 +46,20 @@ module Spree
           customer.address&.country&.iso,
           customer.address&.postal_code,
           customer.phone,
-          customer.amount_spent_in(Spree::Store.current.default_currency),
-          customer.completed_orders.count,
+          store_orders.where(currency: store.default_currency).sum(:total),
+          store_orders.count,
           customer.tag_list
         ]
 
         csv += custom_fields_for_csv(customer, store)
 
         csv
+      end
+
+      private
+
+      def store_orders
+        customer.completed_orders.where(store_id: store.id)
       end
     end
   end

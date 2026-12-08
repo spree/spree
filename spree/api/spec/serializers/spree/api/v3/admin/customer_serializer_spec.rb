@@ -26,6 +26,19 @@ RSpec.describe Spree::Api::V3::Admin::CustomerSerializer do
     end
   end
 
+  # A record loaded without the aggregates (an update re-reads it) counts
+  # its orders one query each, still for this store only.
+  describe 'order aggregates' do
+    before do
+      create(:completed_order_with_totals, store: store, customer: customer).update_column(:total, 30)
+      create(:completed_order_with_totals, store: create(:store), customer: customer).update_column(:total, 999)
+    end
+
+    it "counts the request store's orders only" do
+      expect(subject).to include('orders_count' => 1, 'total_spent' => '30.00')
+    end
+  end
+
   describe 'companies' do
     let!(:company) { create(:company, store: store, name: 'Acme Corp') }
 

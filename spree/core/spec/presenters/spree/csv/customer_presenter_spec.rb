@@ -57,6 +57,14 @@ RSpec.describe Spree::CSV::CustomerPresenter do
       expect(subject[16]).to eq customer.tag_list
     end
 
+    it "counts only the export store's orders" do
+      other_order = create(:completed_order_with_totals, customer: customer, store: create(:store))
+      other_order.update_columns(total: 999, currency: store.default_currency)
+
+      expect(subject[14]).to eq 450
+      expect(subject[15]).to eq 3
+    end
+
     context 'when customer does not accept email marketing' do
       before { customer.update!(accepts_email_marketing: false) }
 

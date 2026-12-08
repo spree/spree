@@ -147,6 +147,84 @@ RSpec.describe Spree::Api::V3::Admin::CustomersController, type: :controller do
     end
   end
 
+  # Customers are global, but their orders, credits, groups and companies
+  # belong to a store: the customer endpoints show this store's only, as the
+  # nested credit card and payment source endpoints do.
+  describe "another store's data" do
+    let(:other_store) { create(:store) }
+    let!(:order) { create(:completed_order_with_totals, store: store, customer: customer) }
+    let!(:other_order) { create(:completed_order_with_totals, store: other_store, customer: customer) }
+    let!(:credit) { create(:store_credit, store: store, customer: customer) }
+    let!(:group) { create(:customer_group, store: store, customers: [customer]) }
+    let!(:company) { create(:company, store: store) }
+    let(:other_group) { create(:customer_group, store: other_store, customers: [customer]) }
+
+    before do
+      order.update_column(:total, 30)
+      other_order.update_column(:total, 999)
+      create(:store_credit, store: other_store, customer: customer)
+      other_group
+      create(:company_membership, company: company, customer: customer)
+      create(:company_membership, company: create(:company, store: other_store), customer: customer)
+    end
+
+    it 'leaves them out of the order aggregates' do
+      get :index, as: :json
+
+      row = json_response['data'].find { |c| c['id'] == customer.prefixed_id }
+      expect(row).to include('orders_count' => 1, 'total_spent' => '30.00')
+    end
+
+    # Companies are expanded on their own: orders and companies read their
+    # external references with the same statement, which Prosopite would
+    # take for one repeated query.
+    it 'leaves them out of the expanded associations and group ids' do
+      get :show, params: { id: customer.prefixed_id, expand: 'orders,store_credits,customer_groups' }, as: :json
+
+      expect(json_response['orders'].pluck('id')).to eq([order.prefixed_id])
+      expect(json_response['store_credits'].pluck('id')).to eq([credit.prefixed_id])
+      expect(json_response['customer_groups'].pluck('id')).to eq([group.prefixed_id])
+      expect(json_response['customer_group_ids']).to eq([group.prefixed_id])
+      expect(json_response['orders_count']).to eq(1)
+
+      get :show, params: { id: customer.prefixed_id, expand: 'companies' }, as: :json
+
+      expect(json_response['companies'].pluck('id')).to eq([company.prefixed_id])
+    end
+
+    it 'does not match them in order filters' do
+      get :index, params: { q: { orders_number_eq: other_order.number } }, as: :json
+      expect(json_response['data']).to be_empty
+
+      get :index, params: { q: { orders_number_eq: order.number } }, as: :json
+      expect(json_response['data'].pluck('id')).to eq([customer.prefixed_id])
+    end
+
+    it 'does not match them in group filters' do
+      get :index, params: { q: { customer_groups_id_in: [other_group.prefixed_id] } }, as: :json
+
+      expect(json_response['data']).to be_empty
+    end
+
+    it 'does not count them towards the minimum spent' do
+      get :index, params: { q: { with_min_total_spent: '100' } }, as: :json
+
+      expect(json_response['data']).to be_empty
+    end
+
+    it_behaves_like 'a list without N+1 queries' do
+      before { create(:completed_order_with_totals, store: store, customer: create(:user)) }
+
+      subject { get :index, params: { expand: 'orders,store_credits,customer_groups' }, as: :json }
+    end
+
+    it_behaves_like 'a list without N+1 queries' do
+      before { create(:company_membership, company: create(:company, store: store), customer: create(:user)) }
+
+      subject { get :index, params: { expand: 'companies' }, as: :json }
+    end
+  end
+
   describe 'POST #create' do
     let(:create_params) do
       {

@@ -198,7 +198,7 @@ module Spree
           end
 
           def scope
-            super.with_order_aggregates
+            super.with_order_aggregates(current_store)
           end
 
           # Producing the export reads the customer, so it is a read for the

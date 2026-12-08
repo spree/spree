@@ -169,12 +169,16 @@ module Spree
           end.sort.to_h
         end
 
-        # The name the Store API filters an association under, when it reads
-        # it through another (Spree::RansackableAttributes).
+        # The name an association is filtered under, when it is read through
+        # another (Spree::RansackableAttributes).
         def public_association_name(name)
-          return name.to_s unless audience&.to_sym == :store && model.respond_to?(:storefront_ransackable_association_aliases)
+          aliases = if audience&.to_sym == :store
+                      model.try(:storefront_ransackable_association_aliases)
+                    elsif !Spree::RansackableAttributes.restricted_audience?(audience)
+                      model.try(:ransackable_association_aliases)
+                    end
 
-          model.storefront_ransackable_association_aliases.key(name.to_s) || name.to_s
+          aliases&.key(name.to_s) || name.to_s
         end
 
         # @return [Hash{String => String, Array, Hash}] scope => argument type:

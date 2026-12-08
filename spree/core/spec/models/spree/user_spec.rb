@@ -161,6 +161,26 @@ describe Spree.customer_class, type: :model do
     end
   end
 
+  describe '.with_order_aggregates' do
+    let(:user) { create(:user) }
+
+    before do
+      create(:completed_order_with_totals, customer: user, store: @default_store).update_column(:total, 30)
+      create(:completed_order_with_totals, customer: user, store: create(:store)).update_column(:total, 999)
+    end
+
+    it "aggregates the given store's orders only" do
+      aggregated = described_class.with_order_aggregates(@default_store).find(user.id)
+
+      expect(aggregated.orders_count).to eq(1)
+      expect(aggregated.total_spent).to eq(30)
+    end
+
+    it 'aggregates every order without a store' do
+      expect(described_class.with_order_aggregates.find(user.id).orders_count).to eq(2)
+    end
+  end
+
   # The dashboard's "erased / not erased" filter reaches this scope through
   # Ransack, which passes an `_in` predicate as an array — and casting an
   # array answers true for any non-empty value, so the "not erased" half

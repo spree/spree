@@ -60,6 +60,13 @@ RSpec.describe Spree::Api::V3::FilterTable do
       expect(table['associations']).to include('line_items' => 'LineItem', 'customer' => 'Customer')
     end
 
+    it 'publishes an association read through a store-scoped one under its own name' do
+      associations = described_class.for_model(Spree.customer_class, nil).associations
+
+      expect(associations.keys).to include('orders', 'customer_groups')
+      expect(associations.keys).not_to include('store_orders', 'store_customer_groups')
+    end
+
     it 'publishes declared scope types and infers the rest' do
       expect(table['scopes']).to include('complete' => 'boolean', 'search' => 'text')
       expect(described_class.for_model(Spree::Product, nil).scopes).to include(

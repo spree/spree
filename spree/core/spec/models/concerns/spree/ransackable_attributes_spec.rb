@@ -119,4 +119,26 @@ RSpec.describe Spree::RansackableAttributes do
       expect(model.ransackable_scopes_skip_sanitize_args).to include('named')
     end
   end
+
+  describe '.alias_associations' do
+    let(:aliases) { { 'orders' => 'store_orders' } }
+
+    it 'renames association prefixes in conditions, groups and sorts' do
+      aliased = described_class.alias_associations(
+        { 'orders_number_eq' => 'R1', 'email_or_orders_number_cont' => 'x', 'g' => [{ 'orders_total_gt' => '5' }],
+          's' => ['orders_total desc', 'email asc'] },
+        aliases
+      )
+
+      expect(aliased).to eq(
+        'store_orders_number_eq' => 'R1', 'email_or_store_orders_number_cont' => 'x',
+        'g' => [{ 'store_orders_total_gt' => '5' }], 's' => ['store_orders_total desc', 'email asc']
+      )
+    end
+
+    it 'leaves values and names that only contain the association alone' do
+      expect(described_class.alias_associations({ 'email_cont' => 'orders_x', 'paid_orders_count_eq' => '1' }, aliases)).
+        to eq('email_cont' => 'orders_x', 'paid_orders_count_eq' => '1')
+    end
+  end
 end

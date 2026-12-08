@@ -27,6 +27,11 @@ module Spree::RansackableAttributes
     # what a storefront may see. The Store API maps the predicates onto it.
     class_attribute :storefront_ransackable_association_aliases, default: {}
 
+    # `{ 'orders' => 'store_orders' }` — an association the back office
+    # filters under one name and reads through another, which holds only the
+    # current store's rows. Searches are rewritten onto it (see {.ransack}).
+    class_attribute :ransackable_association_aliases, default: {}
+
     # `{ store: [...], seller: [...] }` — attributes and scopes a restricted
     # audience may not filter on, although staff may.
     class_attribute :private_ransackable_attributes, default: {}
@@ -48,8 +53,16 @@ module Spree::RansackableAttributes
         return storefront_ransackable_associations.map { |name| storefront_ransackable_association_aliases.fetch(name, name) }
       end
 
-      base = whitelisted_ransackable_associations || []
+      base = (whitelisted_ransackable_associations || []).map { |name| ransackable_association_aliases.fetch(name, name) }
       base | Spree.ransack.custom_associations_for(self)
+    end
+
+    def self.ransack(params = {}, options = {})
+      if ransackable_association_aliases.any? && !Spree::RansackableAttributes.restricted_audience?(options[:auth_object])
+        params = Spree::RansackableAttributes.alias_associations(params, ransackable_association_aliases)
+      end
+
+      super
     end
 
     def self.ransackable_attributes(auth_object = nil)
@@ -182,6 +195,31 @@ module Spree::RansackableAttributes
   # @return [Boolean]
   def self.signature_hidden?(method)
     method.parameters.any? { |type, name| type == :keyrest && name == :** }
+  end
+
+  # Renames association prefixes in Ransack conditions and sorts
+  # (`orders_number_eq` → `store_orders_number_eq`), at the start of a key or
+  # after a combinator.
+  #
+  # @param params [Hash, Array, String, nil]
+  # @param aliases [Hash{String => String}]
+  def self.alias_associations(params, aliases)
+    pattern = /(\A|_or_|_and_)(#{Regexp.union(aliases.keys)})_/
+    rename = ->(name) { name.to_s.gsub(pattern) { "#{Regexp.last_match(1)}#{aliases[Regexp.last_match(2)]}_" } }
+    params = params.to_unsafe_h if params.respond_to?(:to_unsafe_h)
+
+    case params
+    when Hash
+      params.each_with_object({}) do |(key, value), aliased|
+        aliased[rename.call(key)] = if key.to_s == 's'
+                                      value.is_a?(Array) ? value.map(&rename) : rename.call(value)
+                                    else
+                                      alias_associations(value, aliases)
+                                    end
+      end
+    when Array then params.map { |value| alias_associations(value, aliases) }
+    else params
+    end
   end
 
   # @param auth_object [Symbol, nil] the Ransack auth object a search ran with

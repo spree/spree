@@ -88,6 +88,13 @@ module Spree
       has_many :gift_cards, class_name: 'Spree::GiftCard', foreign_key: :customer_id, dependent: :destroy
       has_many :customer_group_users, class_name: 'Spree::CustomerGroupUser', as: :customer, dependent: :destroy
       has_many :customer_groups, through: :customer_group_users, class_name: 'Spree::CustomerGroup'
+      # What back-office filters on `orders_*` and `customer_groups_*` join
+      # through (see `ransackable_association_aliases` below): customers are
+      # global, so these hold only the current store's rows.
+      has_many :store_orders, -> { where(store_id: Spree::Current.store&.id) },
+               foreign_key: :customer_id, class_name: 'Spree::Order', dependent: nil, inverse_of: false
+      has_many :store_customer_groups, -> { where(store_id: Spree::Current.store&.id) },
+               through: :customer_group_users, source: :customer_group, class_name: 'Spree::CustomerGroup'
       has_many :identities, class_name: 'Spree::UserIdentity', as: :user, dependent: :destroy
       # Destroying the account takes the privacy records with it. They exist to
       # say what this person agreed to and what was done about their requests,
@@ -190,6 +197,7 @@ module Spree
       end
 
       self.whitelisted_ransackable_associations = %w[bill_address ship_address addresses tags spree_roles orders customer_groups]
+      self.ransackable_association_aliases = { 'orders' => 'store_orders', 'customer_groups' => 'store_customer_groups' }
       self.whitelisted_ransackable_attributes = %w[id email first_name last_name phone accepts_email_marketing
                                                     created_at updated_at]
       self.whitelisted_ransackable_scopes = %w[search with_min_total_spent with_standing_for_company
@@ -221,6 +229,7 @@ module Spree
 
       scope :with_min_total_spent, ->(amount) {
         joins(:orders).where.not(spree_orders: { completed_at: nil }).
+          where(spree_orders: { store_id: Spree::Current.store&.id }).
           group("#{table_name}.id").
           having('SUM(spree_orders.total) >= ?', amount.to_d)
       }
@@ -242,9 +251,12 @@ module Spree
 
       # Precomputes orders_count, total_spent, and last_order_completed_at via a
       # single aggregate join so list endpoints avoid 4 queries per user. The
-      # values land on the user as virtual attributes.
-      scope :with_order_aggregates, -> {
+      # values land on the user as virtual attributes. Customers are global,
+      # so pass the store to count only its orders; without one every store's
+      # orders are counted.
+      scope :with_order_aggregates, lambda { |store = nil|
         order_table = Spree::Order.table_name
+        store_condition = store ? sanitize_sql([' AND store_id = ?', store.id]) : ''
         select(
           "#{table_name}.*, " \
           "COALESCE(orders_agg.orders_count, 0) AS orders_count, " \
@@ -254,7 +266,7 @@ module Spree
           "LEFT JOIN (" \
             "SELECT customer_id, COUNT(*) AS orders_count, SUM(total) AS total_spent, MAX(completed_at) AS last_order_completed_at " \
             "FROM #{order_table} " \
-            "WHERE completed_at IS NOT NULL AND customer_id IS NOT NULL " \
+            "WHERE completed_at IS NOT NULL AND customer_id IS NOT NULL#{store_condition} " \
             "GROUP BY customer_id" \
           ") orders_agg ON orders_agg.customer_id = #{table_name}.id"
         )

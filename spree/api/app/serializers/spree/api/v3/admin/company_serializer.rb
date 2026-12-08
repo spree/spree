@@ -11,9 +11,12 @@ module Spree
           attributes :metadata, created_at: :iso8601, updated_at: :iso8601
 
           # Saves the dashboard a request per row just to render the tree
-          # expander and "3 members".
+          # expander and "3 members". `length` loads the children, which
+          # ar_lazy_preload batches for every company on the page, where
+          # `size` would count them one query each when they are not preloaded
+          # (companies expanded on a customers list).
           attribute :children_count do |company|
-            company.children.size
+            company.children.length
           end
 
           # The member count covers the node's whole subtree

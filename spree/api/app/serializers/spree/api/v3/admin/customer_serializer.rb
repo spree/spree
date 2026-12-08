@@ -50,16 +50,20 @@ module Spree
           # back to per-user queries when not preloaded (e.g. show endpoint
           # for a freshly loaded record).
           attribute :orders_count do |user|
-            user.attributes['orders_count']&.to_i || user.orders.complete.count
+            user.attributes['orders_count']&.to_i || store_completed_orders(user).count
           end
 
           attribute :total_spent do |user|
-            amount = user.attributes['total_spent'] || user.orders.complete.sum(:total)
-            Spree::Money::Rounding.format(amount, (current_store || Spree::Current.store)&.default_currency)
+            amount = user.attributes['total_spent'] || store_completed_orders(user).sum(:total)
+            Spree::Money::Rounding.format(amount, request_store&.default_currency)
           end
 
           attribute :last_order_completed_at do |user|
-            value = user.attributes.key?('last_order_completed_at') ? user.attributes['last_order_completed_at'] : user.orders.complete.maximum(:completed_at)
+            value = if user.attributes.key?('last_order_completed_at')
+                      user.attributes['last_order_completed_at']
+                    else
+                      store_completed_orders(user).maximum(:completed_at)
+                    end
             value.respond_to?(:iso8601) ? value.iso8601 : value
           end
 
@@ -78,11 +82,16 @@ module Spree
             user.newsletter_subscriber(store)
           end
 
+          # Customers are global; what hangs off them belongs to a store, so
+          # each list below holds this store's rows only. Filtered in memory so
+          # a preloaded page of customers costs no query per row.
           many :orders,
+               proc { |orders, params| in_store(orders, params) },
                resource: proc { Spree.api.admin_order_serializer },
                if: proc { expand?('orders') }
 
           many :store_credits,
+               proc { |store_credits, params| in_store(store_credits, params) },
                resource: proc { Spree.api.admin_store_credit_serializer },
                if: proc { expand?('store_credits') }
 
@@ -104,20 +113,39 @@ module Spree
                }
 
           attribute :customer_group_ids do |user|
-            user.customer_groups.map(&:prefixed_id)
+            self.class.in_store(user.customer_groups, params).map(&:prefixed_id)
           end
 
           many :customer_groups,
+               proc { |customer_groups, params| in_store(customer_groups, params) },
                resource: proc { Spree.api.admin_customer_group_serializer },
                if: proc { expand?('customer_groups') }
 
           # Membership rows only — standing over a parent is a question for the
           # standing filter, not a claim of membership.
           many :companies,
+               proc { |companies, params| in_store(companies, params) },
                resource: proc { Spree.api.admin_company_serializer },
                if: proc { expand?('companies') }
 
           expandable_custom_fields admin: true
+
+          # @param records [Enumerable<#store_id>]
+          # @return [Array] the records belonging to the request's store
+          def self.in_store(records, params)
+            store_id = (params&.dig(:store) || Spree::Current.store)&.id
+            records.select { |record| record.store_id == store_id }
+          end
+
+          private
+
+          def request_store
+            current_store || Spree::Current.store
+          end
+
+          def store_completed_orders(user)
+            user.orders.complete.where(store_id: request_store&.id)
+          end
         end
       end
     end
