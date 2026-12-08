@@ -45,7 +45,7 @@ const ASSIGNABLE_TYPES = ['company', 'customer_group'] as const
 type AssignableType = (typeof ASSIGNABLE_TYPES)[number]
 
 /** Companies and customer groups are customer records, so the audience needs that permission. */
-function useCanSeeAudience() {
+export function useCanSeeAudience() {
   return usePermissions().permissionKeys.includes('read_customers')
 }
 
