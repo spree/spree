@@ -13,6 +13,12 @@ en:
             desired_shipment:
               can_not_transfer_within_same_shipment: can not be same as current shipment
               has_not_enough_stock_at_desired_location: has not enough stock in desired stock location
+            quantity:
+              more_than_current_shipment_holds:
+                one: is more than the %{count} unit of this variant the fulfillment holds
+                other: is more than the %{count} units of this variant the fulfillment holds
+            variant:
+              not_in_current_shipment: is not in this fulfillment
   activerecord:
     attributes:
       spree/address:
@@ -250,6 +256,7 @@ en:
         blank: can't be blank
         business_entity_default_required: A store always has a default business entity. Make another one the default first.
         invoice_cannot_be_deleted: An invoice can be deleted only while it is an upload that has not been sent
+        invoice_credit_exceeds_remaining: is more than what is left to credit (%{amount})
         invoice_immutable: cannot be changed once the invoice exists
         invoice_issuer_mismatch: must be the order's seller, or the store's business entity when the store invoices the sale
         invoice_parent_required: An invoice belongs to either an order or a seller payout
@@ -259,6 +266,7 @@ en:
         not_registered: is not a registered provider
         order_document_limit_reached: An order can hold at most %{count} documents added by the buyer
         spree_content_type_not_allowed: is not a file type we accept
+        tax_category_default_required: A store always has a default tax category. Make another one the default first.
         too_many_decimals: has more than %{count} decimal places
       models:
         spree/allowed_origin:
@@ -955,6 +963,7 @@ en:
         cannot_delete_channel_with_active_api_keys: Channel cannot be deleted while active API keys are bound to it. Revoke those keys first.
         cannot_delete_default_channel: Default channel cannot be deleted. Promote another channel to default first.
         cannot_delete_default_package_type: Default package cannot be deleted. Make another package the default first.
+        cannot_delete_default_tax_category: Default tax category cannot be deleted. Make another tax category the default first.
         cart_currency_mismatch: carts in different currencies cannot be merged
         channel_store_mismatch: must belong to the same store
         commission_rate_needs_an_amount: needs a flat fee amount in at least one currency
@@ -1170,7 +1179,7 @@ en:
         no_consumer_document: This business entity gives consumers no document. Choose one to issue it anyway.
         nothing_left_to_credit: This order's credit notes already give back its whole total.
         nothing_to_correct: This order has no invoice or receipt for a credit note to correct.
-        order_not_placed: Only a placed order can be invoiced.
+        order_not_placed: Only a placed order can have invoices, receipts or credit notes.
         refund_already_credited: The order's documents already charge no more than the buyer paid, so this refund needs no credit note.
         seller_invoices_order: The seller invoices this order, so its invoices are uploaded by the seller.
         store_invoices_order: The marketplace invoices this order, so its invoices are uploaded by the marketplace.
@@ -1281,6 +1290,7 @@ en:
     order_change_requires_post_sale_record: is made by returns, exchanges and claims, which check what came back and what is owed first
     order_change_update_discount_empty: Give the discount a new label or amount.
     order_payment_already_covered: The order's other payments already cover what it owes, so this payment was not charged.
+    order_payments_short: The order's payments fall %{amount} short of what it owes at checkout.
     order_routing:
       strategies:
         legacy: Legacy

@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { CurrencyCode } from '@spree/sdk-core';
 import type LineItem from '../../types/generated/LineItem';
 import { CustomFieldSchema } from './CustomField';
 import { DigitalLinkSchema } from './DigitalLink';
@@ -18,7 +19,7 @@ export const LineItemSchema = z.object({
   preorder: z.boolean(),
   preorder_ships_at: z.string().nullable(),
   quantity: z.number(),
-  currency: z.string(),
+  currency: z.enum(Object.values(CurrencyCode) as [CurrencyCode, ...CurrencyCode[]]),
   name: z.string(),
   slug: z.string(),
   options_text: z.string(),

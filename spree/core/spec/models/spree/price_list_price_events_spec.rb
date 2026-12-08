@@ -120,4 +120,28 @@ RSpec.describe Spree::PriceList, 'price events', events: true do
     expect(events['price_list_price.created']).to be_empty
     expect(price_list.prices.where(variant_id: variant.id).where.not(amount: nil)).to be_any
   end
+
+  describe 'clearing a rung' do
+    it 'announces the price that was removed' do
+      write(10)
+
+      events = published('price_list_price.deleted', 'price_list_price.updated') { write(nil) }
+
+      expect(events['price_list_price.deleted'].size).to eq(1)
+      expect(events['price_list_price.updated']).to be_empty
+    end
+
+    it 'leaves no row behind for the rung it cleared' do
+      write(10)
+      write(nil)
+
+      expect(price_list.prices.where(variant_id: variant.id, min_quantity: 1)).to be_none
+    end
+
+    it 'says nothing when the clear finds no stored amount' do
+      events = published('price_list_price.deleted') { write(nil) }
+
+      expect(events['price_list_price.deleted']).to be_empty
+    end
+  end
 end

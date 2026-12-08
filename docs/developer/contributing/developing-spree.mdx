@@ -15,9 +15,9 @@ git clone --filter=blob:none https://github.com/spree/spree.git
 
 ## Prerequisites
 
-You need **Node.js 20+** to run the workspace scripts (including `pnpm server:setup`, which both backend and TypeScript contributors use). Install it via [nvm](https://github.com/nvm-sh/nvm), [mise](https://mise.jdx.dev), [fnm](https://github.com/Schniz/fnm), or your package manager (`brew install node` on macOS).
+You need **Node.js 26** (the repository's `.node-version`) to run the workspace scripts (including `pnpm server:setup`, which both backend and TypeScript contributors use). Install it via [nvm](https://github.com/nvm-sh/nvm), [mise](https://mise.jdx.dev), [fnm](https://github.com/Schniz/fnm), or your package manager (`brew install node` on macOS).
 
-`pnpm` is provisioned automatically via [Corepack](https://nodejs.org/api/corepack.html) (bundled with Node) — the repository pins its version in `package.json`, and the first `pnpm` command will fetch the matching release. If Corepack is disabled in your environment, run `corepack enable` once.
+The repository pins pnpm 12 in `package.json` (`packageManager`). Any recent pnpm reads that pin and switches itself to the matching release, so the version you install doesn't matter. Node.js 26 ships no Corepack, so install pnpm once with `npx get-pnpm` or `curl -fsSL https://get.pnpm.io/install.sh | sh -` (see [pnpm installation](https://pnpm.io/installation)). On an older Node.js, `corepack enable` also works.
 
 ## Spree codebase
 
@@ -57,7 +57,7 @@ pnpm server:restart # restart web + worker in place
 pnpm server:logs    # follow web container logs (when the stack runs detached)
 pnpm server:console # open a Rails console inside the container
 pnpm server:seed    # re-run database seeds
-pnpm server:build   # rebuild the dev image (only after Dockerfile / .ruby-version changes)
+pnpm server:build   # update the dev image (pulls the newer Spree base image)
 ```
 
 `server:dev` behaves like any TS dev server (`vite dev`, the dashboard's `pnpm dev`): it runs in the foreground and Ctrl+C stops the app containers. Postgres, Redis, and Meilisearch keep running for a fast next boot — `pnpm server:stop` shuts everything down.

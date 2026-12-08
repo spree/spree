@@ -1,3 +1,4 @@
+import { PNPM_VERSION } from '../constants.js'
 import type { PackageManager } from '../types.js'
 import { runCommand } from '../utils.js'
 
@@ -50,6 +51,12 @@ export function agentsMdContent(
     'way to run commands against the API.',
     '',
     `- Run it from this directory as \`${spree} <command>\`.`,
+    ...(pm === 'pnpm'
+      ? [
+          `  If \`pnpm\` is not installed, use \`npx pnpm@${PNPM_VERSION}\` in its place (the version \`package.json\` pins),`,
+          `  e.g. \`npx pnpm@${PNPM_VERSION} spree <command>\` — and the same in every \`pnpm\` command below.`,
+        ]
+      : []),
     '- **Never run `bin/rails`, `bin/rake`, `rake`, `bundle`, `rspec`, `bin/setup`, `bin/dev`, `ruby` or `rails` directly** —',
     '  not on the host and not through `docker compose exec`. They run against the wrong Ruby, the',
     '  wrong database, or no database at all.',
@@ -84,6 +91,15 @@ export function agentsMdContent(
     'need an ejected project ask before ejecting; with no terminal they stop and print the `--yes` command',
     'to run once the developer agrees. Edits you make by hand in `server/` take effect only in an ejected',
     'project, which is one whose `docker-compose.yml` mounts `./server:/rails`.',
+    '',
+    'Spree publishes its Docker images only at `ghcr.io/spree` (`ghcr.io/spree/spree`, `ghcr.io/spree/spree-base`).',
+    'Always write the registry host. Nothing on Docker Hub is official: `spree/...` and `spreecommerce/...` there',
+    'are not maintained by Spree.',
+    '',
+    'The project builds on the Spree base image (`ghcr.io/spree/spree-base:6`), which Spree rebuilds every week',
+    `with operating system, Ruby and Node.js fixes. Docker keeps using its cached copy until it pulls: \`${spree} build\``,
+    'pulls the newer one for development, and production images are built with `docker build --pull` (or',
+    `\`${spree} build --production\`). When \`${spree} dev\` reports a newer base image, tell the developer.`,
     '',
     '## Querying the Admin API',
     '',

@@ -94,6 +94,7 @@
       "edit_sheet_title": "编辑商业实体",
       "empty": "暂无商业实体",
       "errors": {
+        "avalara_company_code_taken": "{{name}} 已在使用此公司代码",
         "failed_to_create": "创建商业实体失败",
         "failed_to_delete": "删除商业实体失败",
         "failed_to_update": "更新商业实体失败",
@@ -1353,6 +1354,10 @@
       "business_entity": {
         "address": {
           "label": "地址"
+        },
+        "avalara_company_code": {
+          "help": "此公司在您的 Avalara 账户中的代码。使用此商业实体的市场的销售会以该代码向 Avalara 申报。留空则使用 Avalara 集成中设置的公司代码。",
+          "label": "Avalara 公司代码"
         },
         "consumer_document": {
           "help": "自动开具单据时，没有公司或税号的客户收到的单据。企业客户始终收到发票。",
@@ -3643,6 +3648,49 @@
             "failed": "未通过",
             "unavailable": "不可用",
             "not_checked": "未验证"
+          },
+          "security_code_detail": {
+            "M": "输入的安全码与发卡行记录一致。",
+            "N": "输入的安全码与发卡行记录不一致。",
+            "D": "发卡行将此笔付款标记为可疑。",
+            "I": "输入的安全码格式无效。",
+            "S": "该卡有安全码，但付款时未提交。",
+            "P": "发卡行未处理该安全码。",
+            "U": "发卡行无法处理安全码验证。",
+            "X": "此卡不支持安全码验证。",
+            "passed": "发卡行已接受该安全码。",
+            "failed": "支付服务商报告验证未通过，但未提供说明原因的代码。",
+            "unavailable": "发卡行无法验证该安全码。",
+            "not_checked": "支付服务商未报告验证结果。已保存的卡和 Apple Pay 等钱包通常不使用安全码扣款。"
+          },
+          "address_detail": {
+            "E": "发卡行无法验证提交的地址，或不允许对此卡进行地址验证。",
+            "G": "发卡行位于美国境外，不参与地址验证。",
+            "I": "发卡行未验证地址。",
+            "R": "发卡行系统不可用，因此未验证地址。",
+            "S": "发卡行不支持地址验证。",
+            "U": "发卡行报告地址信息不可用。",
+            "passed": "账单地址与发卡行记录一致。",
+            "failed": "支付服务商报告验证未通过，但未说明是地址的哪一部分。",
+            "unavailable": "发卡行无法验证账单地址。",
+            "not_checked": "支付服务商未报告验证结果，通常是因为付款时未随卡提交账单地址。"
+          },
+          "address_parts": {
+            "street": {
+              "match": "街道地址一致",
+              "no_match": "街道地址不一致",
+              "unverified": "街道地址未验证"
+            },
+            "postal_code": {
+              "match": "邮政编码一致",
+              "no_match": "邮政编码不一致",
+              "unverified": "邮政编码未验证"
+            }
+          },
+          "next_step": {
+            "address_failed": "发货前请与客户确认订单，尤其是收货地址与账单地址不同时。",
+            "security_code_failed": "付款人可能并不持有这张卡。发货前请与客户确认订单。",
+            "unavailable": "此项验证未完整执行，参考价值有限。如果订单还有其他异常之处，请在发货前与客户确认。"
           },
           "date": "日期",
           "captures": "扣款记录",
@@ -6597,6 +6645,7 @@
     "tax_providers": {
       "limitations_title": "{{name}} 不支持",
       "setup_issues_title": "修复此问题之前，{{name}} 无法计算税费",
+      "setup_warnings_title": "请检查 {{name}} 的设置",
       "unavailable_option": "{{name}}（未配置）",
       "use_default": "使用默认计算引擎",
       "use_default_named": "默认（{{name}}）",

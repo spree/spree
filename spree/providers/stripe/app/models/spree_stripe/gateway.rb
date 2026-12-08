@@ -277,16 +277,32 @@ module SpreeStripe
       end
     end
 
-    # Stripe reports address and CVC checks as pass/fail/unchecked on the
-    # payment method; CreateSource stores them in the source's metadata. This
-    # translates them to the AVS/CVV response codes core's risk analysis reads.
+    # Stripe reports each card check as pass, fail, unavailable or unchecked,
+    # or null when it did not run (the default card form collects only the
+    # postal code, so its street check is null). CreateSource keeps them in
+    # the source's metadata; these tables turn them into the ActiveMerchant
+    # AVS and CVV codes core's risk analysis reads.
+    #
+    # unavailable, unchecked and null all mean the issuer gave no answer, and
+    # read as `nil` here. Rows are the street check, columns the postal code
+    # check:
+    #
+    #                 postal pass   postal fail   postal not checked
+    #   street pass       Y             A              B
+    #   street fail       Z             N              N
+    #   not checked       P             N              nil
+    #
+    # ActiveMerchant has no code for one part failing while the other was
+    # not checked, so that reads as `N`: it is risky either way.
+    # A, N and Z are risky; Y, B and P are not (`Spree::Payment::RISKY_AVS_CODES`).
     AVS_CODES = {
-      'pass' => { 'pass' => 'Y', 'fail' => 'A', 'unchecked' => 'B' },
-      'fail' => { 'pass' => 'Z', 'fail' => 'N' },
-      'unchecked' => { 'pass' => 'P', 'unchecked' => 'I' }
+      'pass' => { 'pass' => 'Y', 'fail' => 'A', nil => 'B' },
+      'fail' => { 'pass' => 'Z', 'fail' => 'N', nil => 'N' },
+      nil => { 'pass' => 'P', 'fail' => 'N', nil => nil }
     }.freeze
 
-    CVV_CODES = { 'pass' => 'M', 'fail' => 'N', 'unchecked' => 'P' }.freeze
+    # A security code that was not checked is `nil`, not risky.
+    CVV_CODES = { 'pass' => 'M', 'fail' => 'N' }.freeze
 
     # @param source [Spree::PaymentSource, Spree::CreditCard]
     # @return [Hash, nil]
@@ -297,7 +313,7 @@ module SpreeStripe
       return if checks.blank?
 
       {
-        avs_response: AVS_CODES.dig(checks[:address_line1_check], checks[:address_postal_code_check]),
+        avs_response: AVS_CODES.dig(check_outcome(checks[:address_line1_check]), check_outcome(checks[:address_postal_code_check])),
         cvv_response_code: CVV_CODES[checks[:cvc_check]]
       }
     end
@@ -311,6 +327,11 @@ module SpreeStripe
     end
 
     private
+
+    # pass or fail; anything else (unavailable, unchecked, null) is nil.
+    def check_outcome(check)
+      check if check.in?(%w[pass fail])
+    end
 
     def handle_authorize_or_purchase(money, payment_source, gateway_options, capture:)
       merchant_initiated = gateway_options[:initiator] == :merchant

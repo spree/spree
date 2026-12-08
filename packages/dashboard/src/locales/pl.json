@@ -96,6 +96,7 @@
       "edit_sheet_title": "Edytuj podmiot gospodarczy",
       "empty": "Brak podmiotów gospodarczych",
       "errors": {
+        "avalara_company_code_taken": "{{name}} już używa tego kodu firmy",
         "failed_to_create": "Nie udało się utworzyć podmiotu gospodarczego",
         "failed_to_delete": "Nie udało się usunąć podmiotu gospodarczego",
         "failed_to_update": "Nie udało się zaktualizować podmiotu gospodarczego",
@@ -1376,6 +1377,10 @@
       "business_entity": {
         "address": {
           "label": "Adres"
+        },
+        "avalara_company_code": {
+          "help": "Kod tej firmy na Twoim koncie Avalara. Sprzedaż na rynkach, które używają tego podmiotu gospodarczego, jest zgłaszana do Avalara pod tym kodem. Zostaw puste, aby użyć kodu firmy ustawionego w integracji Avalara.",
+          "label": "Kod firmy w Avalara"
         },
         "consumer_document": {
           "help": "Co otrzymują klienci bez firmy i numeru podatkowego, gdy dokumenty są wystawiane automatycznie. Klienci firmowi zawsze otrzymują fakturę.",
@@ -3682,6 +3687,49 @@
             "failed": "Negatywna",
             "unavailable": "Niedostępna",
             "not_checked": "Niesprawdzona"
+          },
+          "security_code_detail": {
+            "M": "Wprowadzony kod zgadza się z danymi wydawcy karty.",
+            "N": "Wprowadzony kod nie zgadza się z danymi wydawcy karty.",
+            "D": "Wydawca karty oznaczył tę płatność jako podejrzaną.",
+            "I": "Wprowadzony kod miał nieprawidłowy format.",
+            "S": "Karta ma kod bezpieczeństwa, ale nie przesłano go z płatnością.",
+            "P": "Wydawca karty nie przetworzył kodu.",
+            "U": "Wydawca karty nie mógł przetworzyć weryfikacji kodu bezpieczeństwa.",
+            "X": "Ta karta nie obsługuje weryfikacji kodu bezpieczeństwa.",
+            "passed": "Wydawca karty zaakceptował kod.",
+            "failed": "Dostawca płatności zgłosił, że weryfikacja nie powiodła się, bez kodu wskazującego przyczynę.",
+            "unavailable": "Wydawca karty nie mógł zweryfikować kodu.",
+            "not_checked": "Dostawca nie zgłosił weryfikacji. Zapisane karty i portfele, takie jak Apple Pay, są często obciążane bez kodu."
+          },
+          "address_detail": {
+            "E": "Wydawca karty nie mógł zweryfikować przesłanego adresu lub nie pozwala na weryfikację adresu dla tej karty.",
+            "G": "Wydawca karty działa poza USA i nie uczestniczy w weryfikacji adresu.",
+            "I": "Wydawca karty nie zweryfikował adresu.",
+            "R": "System wydawcy karty był niedostępny, więc adresu nie zweryfikowano.",
+            "S": "Wydawca karty nie obsługuje weryfikacji adresu.",
+            "U": "Wydawca karty zgłosił, że dane adresowe są niedostępne.",
+            "passed": "Adres rozliczeniowy zgadza się z danymi wydawcy karty.",
+            "failed": "Dostawca płatności zgłosił, że weryfikacja nie powiodła się, bez wskazania, której części adresu dotyczy.",
+            "unavailable": "Wydawca karty nie mógł zweryfikować adresu rozliczeniowego.",
+            "not_checked": "Dostawca nie zgłosił weryfikacji, zwykle dlatego, że z kartą nie przesłano adresu rozliczeniowego."
+          },
+          "address_parts": {
+            "street": {
+              "match": "Ulica się zgadza",
+              "no_match": "Ulica się nie zgadza",
+              "unverified": "Ulica niesprawdzona"
+            },
+            "postal_code": {
+              "match": "Kod pocztowy się zgadza",
+              "no_match": "Kod pocztowy się nie zgadza",
+              "unverified": "Kod pocztowy niesprawdzony"
+            }
+          },
+          "next_step": {
+            "address_failed": "Potwierdź zamówienie z klientem przed wysyłką, zwłaszcza jeśli trafia ono pod inny adres niż rozliczeniowy.",
+            "security_code_failed": "Osoba, która zapłaciła, może nie mieć karty przy sobie. Potwierdź zamówienie z klientem przed wysyłką.",
+            "unavailable": "Ta weryfikacja nie została w pełni przeprowadzona, więc niewiele mówi. Jeśli coś innego w zamówieniu wygląda nietypowo, potwierdź je z klientem przed wysyłką."
           },
           "date": "Data",
           "captures": "Pobrania środków",
@@ -6679,6 +6727,7 @@
     "tax_providers": {
       "limitations_title": "{{name}} nie obsługuje",
       "setup_issues_title": "{{name}} nie obliczy podatku, dopóki tego nie poprawisz",
+      "setup_warnings_title": "Sprawdź konfigurację {{name}}",
       "unavailable_option": "{{name}} (nieskonfigurowany)",
       "use_default": "Użyj domyślnego mechanizmu",
       "use_default_named": "Domyślny ({{name}})",

@@ -427,6 +427,16 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
       expect(staff_payment.metadata).to include('adyen_psp_reference' => 'PSPCHARGE0000001', 'adyen_variant' => 'visa')
     end
 
+    it 'records the card checks Adyen reports for the charge' do
+      checks = { 'avsResult' => '7 Both postal code and address match', 'cvcResult' => '6 No CVC/CVV provided' }
+      body = JSON.parse(authorised[:body]).merge('additionalData' => checks)
+      stub_request(:post, payments_url).to_return(authorised.merge(body: body.to_json))
+
+      Spree.payment_process_workflow.call(payment: staff_payment.reload, action: :authorize)
+
+      expect(staff_payment.reload).to have_attributes(avs_response: 'Y', cvv_response_code: nil)
+    end
+
     it 'takes the money at once for a purchase, whatever capture delay the account has' do
       stub = stub_request(:post, payments_url).
              with { |request| JSON.parse(request.body).then { |body| body['captureDelayHours'].zero? && !body.key?('additionalData') } }.

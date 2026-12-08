@@ -1319,6 +1319,10 @@
         "address": {
           "label": "Dirección"
         },
+        "avalara_company_code": {
+          "help": "El código de esta empresa en tu cuenta de Avalara. Las ventas de los mercados que usan esta entidad comercial se declaran a Avalara con él. Déjalo vacío para usar el código de empresa de la integración de Avalara.",
+          "label": "Código de empresa de Avalara"
+        },
         "consumer_document": {
           "help": "Lo que reciben los clientes sin empresa ni número fiscal cuando los documentos se emiten automáticamente. Los clientes empresariales siempre reciben una factura.",
           "label": "Documento para consumidores",
@@ -3259,6 +3263,49 @@
             "failed": "No superada",
             "unavailable": "No disponible",
             "not_checked": "No verificada"
+          },
+          "security_code_detail": {
+            "M": "El código introducido coincide con los datos del emisor de la tarjeta.",
+            "N": "El código introducido no coincide con los datos del emisor de la tarjeta.",
+            "D": "El emisor de la tarjeta marcó este pago como sospechoso.",
+            "I": "El código introducido no tenía un formato válido.",
+            "S": "La tarjeta tiene código de seguridad, pero no se envió ninguno con el pago.",
+            "P": "El emisor de la tarjeta no procesó el código.",
+            "U": "El emisor de la tarjeta no pudo procesar la verificación del código de seguridad.",
+            "X": "Esta tarjeta no admite la verificación del código de seguridad.",
+            "passed": "El emisor de la tarjeta aceptó el código.",
+            "failed": "El proveedor de pagos informó de que la verificación no se superó, sin un código que indique el motivo.",
+            "unavailable": "El emisor de la tarjeta no pudo verificar el código.",
+            "not_checked": "El proveedor no informó de ninguna verificación. Las tarjetas guardadas y los monederos como Apple Pay suelen cobrarse sin el código."
+          },
+          "address_detail": {
+            "E": "El emisor de la tarjeta no pudo verificar la dirección enviada o no permite verificar la dirección de esta tarjeta.",
+            "G": "El emisor de la tarjeta está fuera de EE. UU. y no participa en la verificación de direcciones.",
+            "I": "El emisor de la tarjeta no verificó la dirección.",
+            "R": "El sistema del emisor de la tarjeta no estaba disponible, así que la dirección no se verificó.",
+            "S": "El emisor de la tarjeta no admite la verificación de direcciones.",
+            "U": "El emisor de la tarjeta informó de que los datos de la dirección no estaban disponibles.",
+            "passed": "La dirección de facturación coincide con los datos del emisor de la tarjeta.",
+            "failed": "El proveedor de pagos informó de que la verificación no se superó, sin indicar qué parte de la dirección.",
+            "unavailable": "El emisor de la tarjeta no pudo verificar la dirección de facturación.",
+            "not_checked": "El proveedor no informó de ninguna verificación, normalmente porque no se envió dirección de facturación con la tarjeta."
+          },
+          "address_parts": {
+            "street": {
+              "match": "La calle coincide",
+              "no_match": "La calle no coincide",
+              "unverified": "Calle no verificada"
+            },
+            "postal_code": {
+              "match": "El código postal coincide",
+              "no_match": "El código postal no coincide",
+              "unverified": "Código postal no verificado"
+            }
+          },
+          "next_step": {
+            "address_failed": "Confirma el pedido con el cliente antes de enviarlo, sobre todo si se envía a una dirección distinta de la de facturación.",
+            "security_code_failed": "Es posible que quien pagó no tenga la tarjeta. Confirma el pedido con el cliente antes de enviarlo.",
+            "unavailable": "Esta verificación no se completó, así que dice poco en un sentido u otro. Si algo más del pedido parece inusual, confírmalo con el cliente antes de enviarlo."
           },
           "date": "Fecha",
           "captures": "Capturas",
@@ -5745,6 +5792,7 @@
       "edit_sheet_title": "Editar entidad comercial",
       "empty": "Todavía no hay entidades comerciales",
       "errors": {
+        "avalara_company_code_taken": "{{name}} ya usa este código de empresa",
         "failed_to_create": "No se pudo crear la entidad comercial",
         "failed_to_delete": "No se pudo eliminar la entidad comercial",
         "failed_to_update": "No se pudo actualizar la entidad comercial",
@@ -6854,6 +6902,7 @@
     "tax_providers": {
       "limitations_title": "{{name}} no maneja",
       "setup_issues_title": "{{name}} no puede calcular impuestos hasta que se corrija esto",
+      "setup_warnings_title": "Revisa la configuración de {{name}}",
       "unavailable_option": "{{name}} (no configurado)",
       "use_default": "Usar el motor predeterminado",
       "use_default_named": "Predeterminado ({{name}})",

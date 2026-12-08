@@ -168,7 +168,9 @@ function TaxCategoriesPage() {
                       {
                         key: 'delete',
                         destructive: true,
-                        visible: permissions.can('destroy', Subject.TaxCategory),
+                        visible:
+                          !taxCategory.is_default &&
+                          permissions.can('destroy', Subject.TaxCategory),
                         disabled: deleteMutation.isPending,
                         onSelect: () => handleDelete(taxCategory),
                       },
@@ -400,6 +402,7 @@ function TaxCategoryFormFields({ form }: { form: UseFormReturn<TaxCategoryFormVa
             )}
           />
         </div>
+        <FieldError errors={[errors.is_default]} />
       </Field>
     </FieldGroup>
   )

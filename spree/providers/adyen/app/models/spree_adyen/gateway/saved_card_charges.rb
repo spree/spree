@@ -122,7 +122,7 @@ module SpreeAdyen
           payment.update_columns(
             metadata: payment.metadata.merge('adyen_psp_reference' => result.psp_reference, 'adyen_variant' => result.variant).compact
           )
-          return success(result.psp_reference, reference: result.psp_reference)
+          return success(result.psp_reference, reference: result.psp_reference, risk_codes: result.risk_codes)
         end
 
         code = answer['refusalReasonCode'].to_s

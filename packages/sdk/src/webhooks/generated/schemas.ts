@@ -245,6 +245,7 @@ type WebhookEventName =
   | 'price.deleted'
   | 'price.updated'
   | 'price_list_price.created'
+  | 'price_list_price.deleted'
   | 'price_list_price.updated'
   | 'price_list_product.created'
   | 'price_list_product.deleted'
@@ -546,6 +547,7 @@ export const webhookEventSchemas: Readonly<Record<WebhookEventName, z.ZodType>> 
   'price.deleted': PriceSchema,
   'price.updated': PriceSchema,
   'price_list_price.created': PriceListPriceSchema,
+  'price_list_price.deleted': PriceListPriceSchema,
   'price_list_price.updated': PriceListPriceSchema,
   'price_list_product.created': PriceListProductSchema,
   'price_list_product.deleted': PriceListProductSchema,

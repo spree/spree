@@ -94,6 +94,7 @@
       "edit_sheet_title": "Unternehmenseinheit bearbeiten",
       "empty": "Noch keine Unternehmenseinheiten",
       "errors": {
+        "avalara_company_code_taken": "{{name}} verwendet diesen Unternehmenscode bereits",
         "failed_to_create": "Unternehmenseinheit konnte nicht erstellt werden",
         "failed_to_delete": "Unternehmenseinheit konnte nicht gelöscht werden",
         "failed_to_update": "Unternehmenseinheit konnte nicht aktualisiert werden",
@@ -1358,6 +1359,10 @@
       "business_entity": {
         "address": {
           "label": "Adresse"
+        },
+        "avalara_company_code": {
+          "help": "Der Code dieses Unternehmens in Ihrem Avalara-Konto. Verkäufe in Märkten, die diese Unternehmenseinheit verwenden, werden darunter an Avalara gemeldet. Leer lassen, um den Unternehmenscode der Avalara-Integration zu verwenden.",
+          "label": "Avalara-Unternehmenscode"
         },
         "consumer_document": {
           "help": "Was Kunden ohne Firma oder Steuernummer erhalten, wenn Belege automatisch ausgestellt werden. Geschäftskunden erhalten immer eine Rechnung.",
@@ -3652,6 +3657,49 @@
             "failed": "Nicht bestanden",
             "unavailable": "Nicht verfügbar",
             "not_checked": "Nicht geprüft"
+          },
+          "security_code_detail": {
+            "M": "Der eingegebene Code stimmt mit den Daten der kartenausgebenden Bank überein.",
+            "N": "Der eingegebene Code stimmt nicht mit den Daten der kartenausgebenden Bank überein.",
+            "D": "Die kartenausgebende Bank hat diese Zahlung als verdächtig markiert.",
+            "I": "Der eingegebene Code hatte kein gültiges Format.",
+            "S": "Die Karte hat einen Sicherheitscode, aber mit der Zahlung wurde keiner übermittelt.",
+            "P": "Die kartenausgebende Bank hat den Code nicht verarbeitet.",
+            "U": "Die kartenausgebende Bank konnte die Prüfung des Sicherheitscodes nicht verarbeiten.",
+            "X": "Diese Karte unterstützt keine Prüfung des Sicherheitscodes.",
+            "passed": "Die kartenausgebende Bank hat den Code akzeptiert.",
+            "failed": "Der Zahlungsanbieter hat die Prüfung als nicht bestanden gemeldet, ohne einen Code mit dem Grund.",
+            "unavailable": "Die kartenausgebende Bank konnte den Code nicht prüfen.",
+            "not_checked": "Der Anbieter hat keine Prüfung gemeldet. Gespeicherte Karten und Wallets wie Apple Pay werden oft ohne den Code belastet."
+          },
+          "address_detail": {
+            "E": "Die kartenausgebende Bank konnte die übermittelte Adresse nicht prüfen oder lässt für diese Karte keine Adressprüfung zu.",
+            "G": "Die kartenausgebende Bank sitzt außerhalb der USA und nimmt nicht an Adressprüfungen teil.",
+            "I": "Die kartenausgebende Bank hat die Adresse nicht geprüft.",
+            "R": "Das System der kartenausgebenden Bank war nicht erreichbar, daher wurde die Adresse nicht geprüft.",
+            "S": "Die kartenausgebende Bank unterstützt keine Adressprüfung.",
+            "U": "Die kartenausgebende Bank hat die Adressdaten als nicht verfügbar gemeldet.",
+            "passed": "Die Rechnungsadresse stimmt mit den Daten der kartenausgebenden Bank überein.",
+            "failed": "Der Zahlungsanbieter hat die Prüfung als nicht bestanden gemeldet, ohne anzugeben, welcher Teil der Adresse betroffen ist.",
+            "unavailable": "Die kartenausgebende Bank konnte die Rechnungsadresse nicht prüfen.",
+            "not_checked": "Der Anbieter hat keine Prüfung gemeldet, meist weil mit der Karte keine Rechnungsadresse übermittelt wurde."
+          },
+          "address_parts": {
+            "street": {
+              "match": "Straße stimmt überein",
+              "no_match": "Straße stimmt nicht überein",
+              "unverified": "Straße nicht geprüft"
+            },
+            "postal_code": {
+              "match": "Postleitzahl stimmt überein",
+              "no_match": "Postleitzahl stimmt nicht überein",
+              "unverified": "Postleitzahl nicht geprüft"
+            }
+          },
+          "next_step": {
+            "address_failed": "Bestätigen Sie die Bestellung vor dem Versand mit dem Kunden, besonders wenn sie nicht an die Rechnungsadresse geht.",
+            "security_code_failed": "Wer bezahlt hat, hat die Karte möglicherweise nicht zur Hand. Bestätigen Sie die Bestellung vor dem Versand mit dem Kunden.",
+            "unavailable": "Diese Prüfung wurde nicht vollständig durchgeführt und sagt daher wenig aus. Wirkt sonst etwas an der Bestellung ungewöhnlich, bestätigen Sie sie vor dem Versand mit dem Kunden."
           },
           "date": "Datum",
           "captures": "Erfassungen",
@@ -6611,6 +6659,7 @@
     "tax_providers": {
       "limitations_title": "{{name}} deckt Folgendes nicht ab",
       "setup_issues_title": "{{name}} kann erst Steuern berechnen, wenn dies behoben ist",
+      "setup_warnings_title": "Einrichtung von {{name}} prüfen",
       "unavailable_option": "{{name}} (nicht eingerichtet)",
       "use_default": "Standardberechnung verwenden",
       "use_default_named": "Standard ({{name}})",

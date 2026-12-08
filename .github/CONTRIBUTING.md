@@ -51,9 +51,9 @@ git clone --filter=blob:none https://github.com/spree/spree.git
 ### Prerequisites
 
 - Docker (eg. [Docker Desktop for MacOS](https://www.docker.com/products/docker-desktop/))
-- Node 24 ([Install instructions](https://nodejs.org/en/download))
+- Node 26 ([Install instructions](https://nodejs.org/en/download))
 
-`pnpm` is provisioned automatically via [Corepack](https://nodejs.org/api/corepack.html) (bundled with Node) — the repository pins its version in `package.json`, and the first `pnpm` command will fetch the matching release. If Corepack is disabled in your environment, run `corepack enable` once.
+The repository pins pnpm 12 in `package.json` (`packageManager`). Any recent pnpm reads that pin and switches itself to the matching release, so the version you install doesn't matter. Node.js 26 ships no Corepack, so install pnpm once with `npx get-pnpm` or `curl -fsSL https://get.pnpm.io/install.sh | sh -` (see [pnpm installation](https://pnpm.io/installation)). On an older Node.js, `corepack enable` also works.
 
 ### Spree codebase
 

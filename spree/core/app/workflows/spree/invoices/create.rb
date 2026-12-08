@@ -24,13 +24,23 @@ module Spree
       def perform(parent:, attributes:, uploaded_by: nil, source: 'uploaded', issuer: nil)
         super
 
+        step :ensure_order_placed
         step :build_invoice
         step :ensure_issuer
         run_hooks :validate
 
         ApplicationRecord.transaction do
-          # Serializes with a buyer's invoice request on the same order.
-          parent.class.lock.find(parent.id) if parent.is_a?(Spree::Order)
+          # Serializes with a buyer's invoice request and with order changes
+          # on the same order, and with other credit notes on the same order
+          # or payout, so the credit note limit (Spree::Invoice.creditable_total)
+          # reads what they saved. Totals taken from the order are read again
+          # from the locked row.
+          if parent.is_a?(Spree::Order)
+            parent.reload(lock: true)
+            refresh_totals_from_order
+          else
+            parent.class.lock.find(parent.id)
+          end
           step :save_invoice
           step :fulfil_open_request
         end
@@ -40,6 +50,16 @@ module Spree
       end
 
       private
+
+      # A draft is not yet a sale: nothing is invoiced, receipted or credited
+      # until it is placed, however the document arrives. Generating one is
+      # refused the same way.
+      def ensure_order_placed
+        return unless parent.is_a?(Spree::Order)
+        return if parent.completed?
+
+        failure(nil, I18n.t('spree.invoices.errors.order_not_placed'))
+      end
 
       def build_invoice
         @invoice = Spree::Invoice.new(attributes.to_h.symbolize_keys)
@@ -65,9 +85,19 @@ module Spree
         invoice.supplied_on ||= Spree::Invoice.store_date(parent.store, parent.completed_at)
         return if invoice.credit_note? || invoice.total.present?
 
+        @totals_from_order = { tax_total: invoice.tax_total.nil?, net_total: invoice.net_total.nil? }
+        apply_totals_from_order
+      end
+
+      def apply_totals_from_order
         invoice.total = parent.total
-        invoice.tax_total ||= parent.tax_total
-        invoice.net_total ||= invoice.total - invoice.tax_total
+        invoice.tax_total = parent.tax_total if @totals_from_order[:tax_total]
+        invoice.net_total = invoice.total - invoice.tax_total if @totals_from_order[:net_total]
+      end
+
+      # The order may have changed between the caller loading it and the lock.
+      def refresh_totals_from_order
+        apply_totals_from_order if @totals_from_order
       end
 
       # A seller invoices their own orders; a platform-remitted seller's are

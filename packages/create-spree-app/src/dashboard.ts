@@ -1,6 +1,6 @@
 import { execa } from 'execa'
 import type { PackageManager } from './types.js'
-import { runCommand } from './utils.js'
+import { localRunCommand, toExeca } from './utils.js'
 
 export type AdminApp = 'dashboard' | 'seller-dashboard'
 
@@ -26,5 +26,8 @@ export async function scaffoldApp(
   // own "… added!" note would just duplicate them.
   const args = ['spree', 'add', component, '--quiet']
   if (!opts.install) args.push('--no-install')
-  await execa(runCommand(opts.packageManager), args, { cwd: projectDir, stdio: 'inherit' })
+  await execa(...toExeca(localRunCommand(opts.packageManager), args), {
+    cwd: projectDir,
+    stdio: 'inherit',
+  })
 }

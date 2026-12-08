@@ -16,10 +16,13 @@ module SpreeAvalara
     # @param tax_identifier [Spree::TaxIdentifier, nil]
     # @param exemptions [Array<Spree::TaxExemption>]
     # @param tax_inclusive [Boolean]
-    def initialize(owner:, items:, integration:, tax_identifier: nil, exemptions: [], tax_inclusive: false)
+    # @param company_code [String, nil] the Avalara company the estimate names;
+    #   nil = resolved from the owner
+    def initialize(owner:, items:, integration:, tax_identifier: nil, exemptions: [], tax_inclusive: false, company_code: nil)
       @owner = owner
       @items = items
       @integration = integration
+      @company_code = company_code || SpreeAvalara.company_code(owner, integration)
       @tax_identifier = tax_identifier
       @exemptions = exemptions
       @tax_inclusive = tax_inclusive
@@ -37,11 +40,13 @@ module SpreeAvalara
 
     private
 
-    attr_reader :owner, :items, :integration, :tax_identifier, :exemptions, :tax_inclusive
+    attr_reader :owner, :items, :integration, :tax_identifier, :exemptions, :tax_inclusive, :company_code
 
     def fingerprint
       {
-        integration: [integration.id, integration.updated_at.to_i, integration.preferred_company_code],
+        # The company as sent: a code added to a business entity changes it
+        # without touching the integration or the market.
+        integration: [integration.id, integration.updated_at.to_i, company_code],
         tax_address: tax_address,
         market: owner.market&.id,
         # Avalara applies the certificates it holds for this code, so a guest

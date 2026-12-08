@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { PRODUCT_MARKET_AVAILABILITIES } from '@spree/sdk-core';
 import { CategorySchema } from './Category';
 import { ChannelSchema } from './Channel';
 import { CollectionSchema } from './Collection';
@@ -60,7 +61,7 @@ export const ProductSchema = z.object({
   updated_at: z.string(),
   delivery_profile_id: z.string().nullable(),
   sold: z.boolean().optional(),
-  market_availability: z.string(),
+  market_availability: z.enum(PRODUCT_MARKET_AVAILABILITIES),
   market_ids: z.array(z.string()),
   submission: ProductSubmissionSchema.nullable().optional(),
   seller_name: z.string().nullable(),

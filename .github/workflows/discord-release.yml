@@ -42,7 +42,7 @@ jobs:
 
       - uses: actions/setup-node@v7.1.0
         with:
-          node-version: 22
+          node-version: 26
 
       # A missing secret fails the run instead of posting to the other channel.
       - name: Post the release

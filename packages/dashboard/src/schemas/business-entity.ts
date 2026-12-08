@@ -28,6 +28,9 @@ const addressSchema = z.object({
   phone: z.string(),
 })
 
+/** The system an entity's Avalara company code is recorded under in `external_references`. */
+export const AVALARA_SYSTEM = 'avalara'
+
 export type BusinessEntityAddressValues = z.infer<typeof addressSchema>
 
 export const businessEntityFormSchema = z.object({
@@ -44,6 +47,8 @@ export const businessEntityFormSchema = z.object({
   invoice_title: z.string().trim().max(60),
   invoice_footer: z.string().trim().max(1000),
   address: addressSchema.nullable(),
+  // Of the ids other systems know the company by, the form edits one.
+  external_references: z.object({ [AVALARA_SYSTEM]: z.string().trim() }),
   // An entity holds one registration of each kind.
   tax_identifiers: z.array(taxIdentifierFormSchema).superRefine((rows, ctx) => {
     rows.forEach((row, index) => {
@@ -72,10 +77,11 @@ export const BUSINESS_ENTITY_DEFAULTS: BusinessEntityFormValues = {
   invoice_title: '',
   invoice_footer: '',
   address: null,
+  external_references: { [AVALARA_SYSTEM]: '' },
   tax_identifiers: [],
 }
 
-/** Everything but the address, which is sent only when it was edited. */
+/** Everything but the address and the external references, which are sent only when edited. */
 export function businessEntityValuesToParams(
   values: BusinessEntityFormValues,
 ): BusinessEntityCreateParams & BusinessEntityUpdateParams {

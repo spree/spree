@@ -59,6 +59,48 @@ The step never runs the ERB in your file. If the file uses ERB, or its `producti
 
 To keep a job out, leave its entry in the `production:` section as a comment: the step counts a job mentioned there as scheduled. A job that only another section runs, such as `staging:`, is still missing from production. You can run the step on its own with `spree task install:recurring_jobs` (`bin/rails spree:install:recurring_jobs` without the CLI), and `DRY_RUN=1` lists what is missing without changing anything.
 
+## Docker build, pnpm 12 and Node.js 26
+
+Spree 6.1 moves its own tooling to pnpm 12 and Node.js 26, and new projects build their Docker image on the Spree base image. An existing project can take each step on its own. None of them is required to run Spree 6.1.
+
+### Move the Docker build onto the base image
+
+`spree upgrade` offers to replace your `server/Dockerfile` and development compose file with the stock ones, which build on `ghcr.io/spree/spree-base:6`. The image then gets operating system, Ruby and Node.js fixes whenever you rebuild. It asks first, because changes you made to those files are not kept. With `--yes` it changes nothing. To move by hand, or if you answered no, see [Moving an existing project](/developer/deployment/docker#moving-an-existing-project).
+
+This does not need pnpm 12. The base image builds your admin apps with the pnpm version their `package.json` pins, so a project still on pnpm 10 or 11 builds as it does today. The build downloads that version from the npm registry.
+
+### Move to pnpm 12
+
+Projects created before Spree 6.1 pin pnpm 10 or 11 in the `packageManager` field of each `package.json`. Those pins keep working, also with pnpm 12 installed, which switches to the pinned version. Move when you want the newer pnpm, or when you are on Node.js 25 or later, which ships no Corepack to fetch the pinned version for you.
+
+1. **Install pnpm 12**, if you have no pnpm. Run `npx get-pnpm` (needs Node.js 22.13+) or `curl -fsSL https://get.pnpm.io/install.sh | sh -`. Without installing it, type `npx pnpm@12.26.0` wherever these steps say `pnpm`.
+2. **Change the pin.** In each `package.json` that has a `packageManager` field — the project root, `apps/dashboard`, `apps/seller-dashboard` and `apps/storefront`, where present — set it to `"pnpm@12.26.0"`.
+3. **Move pnpm settings out of `package.json`.** pnpm 12 no longer reads the `pnpm` field of `package.json`: it ignores it and warns. The storefront has one. Move each setting into the `pnpm-workspace.yaml` next to that `package.json`, and create the file if there is none. For a single app that is not a workspace, start it with `packages: []`, which also stops pnpm from adopting a workspace in a parent directory. `onlyBuiltDependencies` becomes `allowBuilds`, with one `name: true` entry per package:
+
+    ```yaml apps/storefront/pnpm-workspace.yaml
+    packages: []
+
+    allowBuilds:
+      '@parcel/watcher': true
+      '@swc/core': true
+      esbuild: true
+      lefthook: true
+    ```
+
+    Without it the install stops with `ERR_PNPM_IGNORED_BUILDS` and names the packages whose install scripts it skipped. List only those you trust to run a script.
+4. **Refresh each lockfile.** Run `pnpm install` in each directory you changed. pnpm 12 records its own version in `pnpm-lock.yaml`, so until you do, `pnpm install --frozen-lockfile` fails in CI and in the Docker build with `ERR_PNPM_FROZEN_LOCKFILE_WITH_OUTDATED_LOCKFILE`.
+5. **Commit** the `package.json`, `pnpm-workspace.yaml` and `pnpm-lock.yaml` changes together.
+
+### Move to Node.js 26
+
+Spree's tooling and CI now run on Node.js 26. A project on Node.js 22 or 24 keeps working. To move:
+
+- Set the Node.js version your CI uses (for example `node-version: 26` for `actions/setup-node`), and `.node-version` or `.nvmrc` if you keep one.
+- If your storefront ships its own `Dockerfile`, change its Node.js image to `node:26-alpine` and the pnpm it installs to 12.26.0: `RUN npm install -g pnpm@12.26.0`. Install pnpm with npm, not `corepack enable`, which Node.js 26 lacks. Check that it copies `pnpm-workspace.yaml` in with `package.json` and `pnpm-lock.yaml` before `pnpm install`, or the install cannot see `allowBuilds` and stops with `ERR_PNPM_IGNORED_BUILDS`: `COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./`.
+- Move to pnpm 12 first if you rely on Corepack today: on Node.js 25 and later there is no `corepack enable`.
+
+This step is about your machines, CI and storefront. Your Spree image runs the Node.js version of the base image it builds on.
+
 ## Behavior changes
 
 ### A refused refund is kept

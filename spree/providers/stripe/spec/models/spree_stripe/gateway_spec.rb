@@ -1315,6 +1315,53 @@ RSpec.describe SpreeStripe::Gateway do
       end
     end
 
+    # Street check, postal code check, AVS code. Stripe's unavailable,
+    # unchecked and null all mean the check did not run.
+    not_checked = ['unavailable', 'unchecked', nil]
+    avs_cases = [%w[pass pass Y], %w[pass fail A], %w[fail pass Z], %w[fail fail N]] +
+                not_checked.flat_map do |missing|
+                  [['pass', missing, 'B'], ['fail', missing, 'N'], [missing, 'pass', 'P'], [missing, 'fail', 'N']]
+                end +
+                not_checked.product(not_checked).map { |street, postal| [street, postal, nil] }
+
+    avs_cases.each do |street, postal, code|
+      context "with street #{street.inspect} and postal code #{postal.inspect}" do
+        let(:source) { build(:credit_card, metadata: { checks: { address_line1_check: street, address_postal_code_check: postal } }) }
+
+        it "records AVS #{code.inspect}" do
+          expect(subject[:avs_response]).to eq(code)
+        end
+      end
+    end
+
+    it 'covers every combination of Stripe check values' do
+      values = ['pass', 'fail', *not_checked]
+      expect(avs_cases.map { |street, postal, _| [street, postal] }).to match_array(values.product(values))
+    end
+
+    { 'pass' => 'M', 'fail' => 'N', 'unavailable' => nil, 'unchecked' => nil, nil => nil }.each do |check, code|
+      context "with security code check #{check.inspect}" do
+        let(:source) { build(:credit_card, metadata: { checks: { cvc_check: check } }) }
+
+        it "records CVV #{code.inspect}" do
+          expect(subject[:cvv_response_code]).to eq(code)
+        end
+      end
+    end
+
+    context 'when only the postal code was checked and passed' do
+      let(:source) do
+        build(:credit_card, metadata: { checks: { address_line1_check: nil, address_postal_code_check: 'pass', cvc_check: 'pass' } })
+      end
+
+      it 'is not a risky payment' do
+        payment = build(:payment, avs_response: subject[:avs_response], cvv_response_code: subject[:cvv_response_code])
+
+        expect(payment.is_avs_risky?).to be(false)
+        expect(payment.is_cvv_risky?).to be(false)
+      end
+    end
+
     context 'with a credit card without checks' do
       let(:source) { build(:credit_card) }
 

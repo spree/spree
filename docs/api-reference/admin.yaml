@@ -3866,7 +3866,8 @@ paths:
             application/json:
               example:
                 data:
-                - id: bent_gbHJdmfrXB
+                - id: bent_UkLWZg9DAJ
+                  external_references: {}
                   name: Acme Trading 1 GmbH
                   registration_number: HRB 123456
                   default: true
@@ -3910,7 +3911,8 @@ paths:
                     latitude:
                     longitude:
                     customer_id:
-                - id: bent_EfhxLZ9ck8
+                - id: bent_gbHJdmfrXB
+                  external_references: {}
                   name: Northwind Trading GmbH
                   registration_number: HRB 123456
                   default: false
@@ -3986,7 +3988,11 @@ paths:
         bearer_auth: []
       description: |-
         Adds a company the store sells as. Number formats take the tokens `{year}`, `{month}` and `{number}`;
-        the tokens a format uses decide when its numbering restarts.
+        the tokens a format uses decide when its numbering restarts. `external_references` holds the id a tax or
+        accounting system knows the company by: under `avalara`, the company code of its Avalara account, which
+        the Avalara tax provider reports the company's sales under. An id another business entity holds is
+        refused with `conflicting_external_reference`: unlike other resources, a create never updates the
+        entity that holds it.
 
 
         **Required scope:** `write_settings` (for API-key authentication).
@@ -4013,12 +4019,13 @@ paths:
               country_code: 'FR',
             },
             tax_identifiers: [{ kind: 'eu_vat', value: 'FR40303265045' }],
+            external_references: { avalara: 'NORTHWINDFR' },
           })
       - lang: bash
         label: Spree CLI
         source: spree api post /business_entities -d '{"name":"Northwind France SAS","registration_number":"552
           100 554 RCS Paris","invoice_number_format":"FA-{year}-{number}","consumer_document":"receipt","address":{"address1":"12
-          rue de la Paix","city":"Paris","postal_code":"75002","country_code":"FR"},"tax_identifiers":[{"kind":"eu_vat","value":"FR40303265045"}]}'
+          rue de la Paix","city":"Paris","postal_code":"75002","country_code":"FR"},"tax_identifiers":[{"kind":"eu_vat","value":"FR40303265045"}],"external_references":{"avalara":"NORTHWINDFR"}}'
       x-spree-sdk-call: client.businessEntities.create
       parameters:
       - name: x-spree-api-key
@@ -4037,7 +4044,9 @@ paths:
           content:
             application/json:
               example:
-                id: bent_VqXmZF31wY
+                id: bent_EfhxLZ9ck8
+                external_references:
+                  avalara: NORTHWINDFR
                 name: Northwind France SAS
                 registration_number: 552 100 554 RCS Paris
                 default: false
@@ -4166,7 +4175,8 @@ paths:
           content:
             application/json:
               example:
-                id: bent_EfhxLZ9ck8
+                id: bent_gbHJdmfrXB
+                external_references: {}
                 name: Northwind Trading GmbH
                 registration_number: HRB 123456
                 default: false
@@ -4271,7 +4281,8 @@ paths:
           content:
             application/json:
               example:
-                id: bent_EfhxLZ9ck8
+                id: bent_gbHJdmfrXB
+                external_references: {}
                 name: Northwind Trading GmbH
                 registration_number: HRB 123456
                 default: true
@@ -22627,7 +22638,7 @@ paths:
       - api_key: []
         bearer_auth: []
       description: |-
-        Transfers items from this shipment to a new shipment at a different stock location.
+        Moves units of one variant from this fulfillment onto a new one, optionally at a different stock location. Answers 422 when the fulfillment does not hold the variant, or holds fewer units of it than `quantity`.
 
         **Required scope:** `write_fulfillments` (for API-key authentication).
       x-codeSamples:
@@ -22730,6 +22741,24 @@ paths:
                       "$ref": "#/components/schemas/Fulfillment"
                 required:
                 - data
+        '422':
+          description: quantity is more than the fulfillment holds of the variant
+          content:
+            application/json:
+              example:
+                error:
+                  code: validation_error
+                  message: Quantity is more than the 1 unit of this variant the fulfillment
+                    holds
+                  details:
+                    quantity:
+                    - count: 1
+                      code: more_than_current_shipment_holds
+                      message: is more than the 1 unit of this variant the fulfillment
+                        holds
+                      specific: false
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
       requestBody:
         content:
           application/json:
@@ -27152,7 +27181,9 @@ paths:
         send its `signed_id` with the document's kind and number. The dates and totals default from the order. The
         issuer is the order's seller of record: the seller for a seller's order, otherwise the business entity of
         the order's market. An invoice of kind `invoice` fulfils the buyer's open invoice request. Invoices are
-        never edited; correct one with a credit note.
+        never edited; correct one with a credit note, which never gives back more than is left to credit of the
+        invoice or receipt it corrects. A draft order takes no new documents: an upload to one is refused until it
+        is placed.
 
 
         **Required scope:** `write_orders` (for API-key authentication).
@@ -27229,13 +27260,13 @@ paths:
               schema:
                 "$ref": "#/components/schemas/Invoice"
         '422':
-          description: credit note pointing at another order's invoice
+          description: credit note giving back more than is left of its original
           content:
             application/json:
               example:
                 error:
                   code: validation_error
-                  message: Original invoice is invalid
+                  message: Total is more than what is left to credit ($100.00)
                   details:
                     number:
                     - value: FV/2026/11/42
@@ -27246,6 +27277,13 @@ paths:
                     - code: invalid
                       message: is invalid
                       specific: false
+                    total:
+                    - amount: "$100.00"
+                      code: invoice_credit_exceeds_remaining
+                      message: is more than what is left to credit ($100.00)
+                      specific: false
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
       requestBody:
         content:
           application/json:
@@ -70909,6 +70947,8 @@ components:
       properties:
         id:
           type: string
+        external_references:
+          type: object
         name:
           type: string
         registration_number:
@@ -70949,6 +70989,7 @@ components:
           "$ref": "#/components/schemas/Address"
       required:
       - id
+      - external_references
       - name
       - registration_number
       - default
@@ -93930,6 +93971,13 @@ components:
     BusinessEntityCreateParams:
       type: object
       properties:
+        external_references:
+          type: object
+          additionalProperties: true
+          description: 'Identities the record has in external systems, keyed by system:
+            the same `{ system: external_id }` map the Admin API renders, so what
+            you read can be sent straight back. Systems you do not name keep the reference
+            they have. A list of `{ system, external_id }` entries is accepted too.'
         name:
           type: string
           description: The legal name printed on invoices.
@@ -94011,6 +94059,13 @@ components:
     BusinessEntityUpdateParams:
       type: object
       properties:
+        external_references:
+          type: object
+          additionalProperties: true
+          description: 'Identities the record has in external systems, keyed by system:
+            the same `{ system: external_id }` map the Admin API renders, so what
+            you read can be sent straight back. Systems you do not name keep the reference
+            they have. A list of `{ system, external_id }` entries is accepted too.'
         name:
           type: string
           description: The legal name printed on invoices.

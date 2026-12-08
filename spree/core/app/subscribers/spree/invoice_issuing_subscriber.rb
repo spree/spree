@@ -5,13 +5,12 @@ module Spree
   # document when a confirmed change moves the order's total
   # (docs/plans/6.1-invoices-and-receipts.md).
   class InvoiceIssuingSubscriber < Spree::Subscriber
-    subscribes_to 'order.placed', 'order.paid', 'order.invoice_requested', 'refund.created', 'payment.refunded',
+    subscribes_to 'order.placed', 'order.paid', 'order.invoice_requested', 'payment.refunded',
                   'store_credit.created', 'order_change.confirmed'
 
     on 'order.placed', :issue_for_paid_order
     on 'order.paid', :issue_for_paid_order
     on 'order.invoice_requested', :issue_requested_invoice
-    on 'refund.created', :issue_credit_note
     on 'payment.refunded', :issue_credit_note
     on 'store_credit.created', :issue_credit_note_for_store_credit
     on 'order_change.confirmed', :reissue_for_changed_order
@@ -37,11 +36,12 @@ module Spree
       issue(order, kind: 'invoice')
     end
 
-    # Only for orders Spree issued the sale document of. A refund the gateway
-    # answers at once is complete when it is created; any other is announced
-    # complete on its payment. The workflow issues one credit note per refund.
+    # Only for orders Spree issued the sale document of. Every refund is
+    # announced complete on its payment, whether the gateway answered at once
+    # or later through its webhook. The workflow issues one credit note per
+    # refund.
     def issue_credit_note(event)
-      refund_id = event.name == 'payment.refunded' ? event.metadata['refund_id'] : event.payload['id']
+      refund_id = event.metadata['refund_id']
       refund = refund_id.presence && Spree::Refund.find_by_prefix_id(refund_id)
       order = refund&.order || refund&.payment&.order
       return unless order && refund.completed?

@@ -32,6 +32,23 @@ RSpec.describe SpreeAvalara::RefundPresenter do
     expect(payload[:lines].map { |line| line[:amount] }).to all(be_negative)
   end
 
+  # The entity's code may have changed since the sale, or the market may sell
+  # as another company by now. The credit reverses the document that was filed.
+  it 'files the credit under the company the sale was filed under' do
+    create(:business_entity, store: @default_store).set_external_id('avalara', 'SPARK-NEW')
+    order.update_column(:metadata, { 'avalara_company_code' => 'SPARK-OLD' })
+
+    expect(present.call[:companyCode]).to eq('SPARK-OLD')
+  end
+
+  # Filed before orders recorded their company, when every sale went to the
+  # integration's.
+  it "files the credit of a sale that records no company under the integration's" do
+    create(:business_entity, store: @default_store).set_external_id('avalara', 'SPARK-NEW')
+
+    expect(present.call[:companyCode]).to eq('SPARK')
+  end
+
   # The same merchant preference governs the credit, so a store filing sales
   # uncommitted files its credits the same way.
   it 'files the credit with the status the merchant chose' do

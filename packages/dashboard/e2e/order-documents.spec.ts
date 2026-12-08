@@ -316,6 +316,36 @@ test.describe('order documents', () => {
     await expect(page.getByRole('dialog').getByText(/zero or negative/i)).toBeVisible()
   })
 
+  test('refuses a credit note giving back more than the receipt it corrects', async ({ page }) => {
+    const session = await login(page)
+    const order = await createPlacedOrder(page, session.accessToken, { ship: false })
+    const stamp = Date.now()
+
+    await page.goto(`/${session.store_id}/orders/${order.id}`)
+    await uploadInvoice(page, { number: `PAR/${stamp}`, kind: /^receipt$/i })
+    await expect(page.getByRole('dialog')).toBeHidden({ timeout: 15_000 })
+
+    await invoicesSection(page)
+      .getByRole('button', { name: /upload invoice/i })
+      .click()
+    const sheet = page.getByRole('dialog')
+    await attach(sheet, INVOICE_PDF)
+    await sheet.locator('#invoice-kind').click()
+    await page.getByRole('option', { name: /credit note/i }).click()
+    await sheet.locator('#invoice-number').fill(`CN/${stamp}`)
+    await sheet.locator('#invoice-total').fill('-100000.00')
+    await sheet.locator('#invoice-original').click()
+    await page.getByRole('option', { name: `PAR/${stamp}` }).click()
+    await sheet.getByRole('button', { name: /^upload$/i }).click()
+
+    // The refusal shows in the form summary and under Total; check the field.
+    await expect(
+      sheet
+        .locator('[data-slot="field-error"]')
+        .filter({ hasText: /more than what is left to credit/i }),
+    ).toBeVisible({ timeout: 15_000 })
+  })
+
   test('adds another document and shows it to the customer', async ({ page }) => {
     const session = await login(page)
     const order = await createPlacedOrder(page, session.accessToken, { ship: false })

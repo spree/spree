@@ -257,6 +257,7 @@ export interface WebhookEventMap {
   'price.deleted': Price
   'price.updated': Price
   'price_list_price.created': PriceListPrice
+  'price_list_price.deleted': PriceListPrice
   'price_list_price.updated': PriceListPrice
   'price_list_product.created': PriceListProduct
   'price_list_product.deleted': PriceListProduct
