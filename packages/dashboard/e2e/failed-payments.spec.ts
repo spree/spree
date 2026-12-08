@@ -70,14 +70,13 @@ test.describe('a card declined before the payment went through', () => {
     const { order_id: orderId } = seedDeclinedThenPaidOrder()
 
     await page.goto(`/${creds.comma_store_id}/orders/${orderId}`)
-    const paymentRows = page.locator('tr').filter({ hasText: FIXTURE_BOGUS_GATEWAY })
+    const paymentRows = page.getByTestId('payment-item').filter({ hasText: FIXTURE_BOGUS_GATEWAY })
     await expect(paymentRows).toHaveCount(2, { timeout: 15_000 })
-    await expect(
-      paymentRows.filter({ has: page.getByRole('cell', { name: /^failed$/i }) }),
-    ).toHaveCount(1)
-    await expect(
-      paymentRows.filter({ has: page.getByRole('cell', { name: /^completed$/i }) }),
-    ).toHaveCount(1)
+    // Each payment's status badge.
+    const withStatus = (status: string) =>
+      paymentRows.filter({ has: page.getByText(status, { exact: true }) })
+    await expect(withStatus('failed')).toHaveCount(1)
+    await expect(withStatus('completed')).toHaveCount(1)
 
     expect(await failedPaymentsCount(page, creds.comma_store_id)).toBe(failedBefore + 1)
   })
