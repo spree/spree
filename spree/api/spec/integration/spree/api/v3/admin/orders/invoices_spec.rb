@@ -54,7 +54,8 @@ RSpec.describe 'Admin Order Invoices API', type: :request, swagger_doc: 'api-ref
         send its `signed_id` with the document's kind and number. The dates and totals default from the order. The
         issuer is the order's seller of record: the seller for a seller's order, otherwise the business entity of
         the order's market. An invoice of kind `invoice` fulfils the buyer's open invoice request. Invoices are
-        never edited; correct one with a credit note.
+        never edited; correct one with a credit note. A draft order has none: an upload to one is refused until
+        it is placed.
       DESC
       admin_scope :write, :orders
       admin_sdk_example 'order-invoices/create'

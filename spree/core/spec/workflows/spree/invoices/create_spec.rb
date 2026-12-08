@@ -45,6 +45,16 @@ RSpec.describe Spree::Invoices::Create do
     )
   end
 
+  it "takes the totals an upload leaves out from the order as it stands under the lock" do
+    stale = Spree::Order.find(order.id)
+    order.update_columns(total: order.total + 10, additional_tax_total: 3, included_tax_total: 0)
+    order.reload
+
+    result = described_class.call(parent: stale, attributes: attributes.slice(:kind, :number, :file_signed_id))
+
+    expect(result.value).to have_attributes(total: order.total, tax_total: 3, net_total: order.total - 3)
+  end
+
   it 'asks a credit note for its own total' do
     result = described_class.call(parent: order, attributes: attributes.slice(:number, :file_signed_id).merge(kind: 'credit_note'))
 
