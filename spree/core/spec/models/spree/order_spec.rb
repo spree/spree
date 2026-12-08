@@ -2092,7 +2092,7 @@ describe Spree::Order, type: :model do
 
       it 'returns false when every selected delivery method is address-free' do
         pickup_method = instance_double(Spree::DeliveryMethod, requires_address?: false)
-        pickup_fulfillment = instance_double(Spree::Fulfillment, delivery_method: pickup_method)
+        pickup_fulfillment = instance_double(Spree::Fulfillment, delivery_method: pickup_method, canceled?: false)
         allow(order).to receive(:fulfillments).and_return([pickup_fulfillment])
 
         expect(order.quick_checkout_require_address?).to be false
