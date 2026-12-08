@@ -13,6 +13,12 @@ module Spree
         super
       end
 
+      # Liquid charges a block by its node count, so a loop with an empty
+      # body would repeat for free: every render of a block costs at least 1.
+      def increment_render_score(amount)
+        super([amount, 1].max)
+      end
+
       def increment_filter_score(amount)
         @filter_score += amount
         raise_limits_reached if @filter_score_limit && @filter_score > @filter_score_limit

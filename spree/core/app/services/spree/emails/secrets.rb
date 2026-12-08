@@ -27,8 +27,8 @@ module Spree
       # breaks on. Text runs on across every other element, so a mail client
       # may read both sides of one as a single address.
       BREAKS = (Spree::Emails::TextConverter::BLOCK_ELEMENTS + %w[td th br]).freeze
-      # Styles that hide an element's text, read with CSS comments removed.
-      HIDING_STYLE = /display\s*:\s*none|visibility\s*:\s*(?:hidden|collapse)|mso-hide\s*:\s*all/i
+      # Stands in for text a style may hide, which never sets a secret apart.
+      UNSEEN = "\u0001".freeze
       CSS_COMMENT = %r{/\*.*?\*/}m
       # What may come before a secret in text: nothing, a space, or an
       # opening bracket after a space, as in "Reset (https://…)".
@@ -69,8 +69,9 @@ module Spree
 
         document = parse(html)
         linked = reveal_links(document)
+        refuse_base(document) if linked
         shown = reveal_text_nodes(document)
-        refuse_readers(document, linked: linked, shown: shown) if linked || shown
+        refuse_readers(document, linked: linked) if linked || shown
 
         document.to_html.tap { |result| refuse_leftovers(result) }
       end
@@ -141,52 +142,74 @@ module Spree
 
       # Text a secret sits in must set it apart, or a mail client links
       # `https://evil.example/?u={{ reset_url }}` as one address. Text is
-      # read as the client shows it: running on across inline tags, without
-      # what a style hides, and broken only by a block. The page title is
-      # never linked.
+      # read as the client shows it: running on across inline tags and
+      # broken only by a block. Any element can be hidden by a style, so
+      # only text and line breaks of the elements the secret sits in count
+      # as setting it apart. The page title is never linked.
       def reveal_text_nodes(document)
         stream = +''
-        nodes = []
-        read_text(document.root, stream, nodes)
+        segments = []
+        read_text(document.root, stream, segments)
 
-        shown = nodes.select { |node, _start| placeholder?(node.content) }
+        shown = segments.select { |node, _start| node.text? && placeholder?(node.content) }
         shown.each do |node, start|
-          refuse_joined_placeholders(stream, node.content, start) unless node.parent&.name == 'title'
+          unless node.parent&.name == 'title'
+            around = node.ancestors.to_a
+            refuse_joined_placeholders(node.content, start) { |from, to| seen(stream, segments, around, from, to) }
+          end
           node.content = swap(node.content)
         end
         shown.any?
       end
 
-      def read_text(node, stream, nodes)
+      # Collects the email's text in reading order, with where each text
+      # node and each block's line break starts in it.
+      def read_text(node, stream, segments)
         node.children.each do |child|
           if child.text?
-            nodes << [child, stream.bytesize]
+            segments << [child, stream.bytesize]
             stream << child.content
-          elsif child.element?
-            next if hidden?(child)
-
-            stream << "\n" if BREAKS.include?(child.name)
-            read_text(child, stream, nodes)
-            stream << "\n" if BREAKS.include?(child.name)
+          elsif child.element? && HIDDEN_TEXT_ELEMENTS.exclude?(child.name)
+            line_break(child, stream, segments)
+            read_text(child, stream, segments)
+            line_break(child, stream, segments)
           end
         end
       end
 
-      # A `hidden` attribute or an inline style; a stylesheet's hiding rules
-      # are refused outright (see #refuse_readers).
-      def hidden?(element)
-        HIDDEN_TEXT_ELEMENTS.include?(element.name) || element.key?('hidden') ||
-          element['style'].to_s.gsub(CSS_COMMENT, '').match?(HIDING_STYLE)
+      def line_break(element, stream, segments)
+        return unless BREAKS.include?(element.name)
+
+        segments << [element, stream.bytesize]
+        stream << "\n"
+      end
+
+      # The text between two byte offsets of the stream, with what comes
+      # from outside the elements `around` a secret replaced by UNSEEN.
+      def seen(stream, segments, around, from, to)
+        index = [(segments.bsearch_index { |_node, start| start > from } || segments.size) - 1, 0].max
+        text = +''
+        while index < segments.size && segments[index].last < to
+          node, start = segments[index]
+          finish = segments[index + 1]&.last || stream.bytesize
+          piece = stream.byteslice([start, from].max...[finish, to].min).scrub
+          owner = node.text? ? node.parent : node
+          text << (around.include?(owner) ? piece : UNSEEN * piece.length)
+          index += 1
+        end
+        text
       end
 
       # Checks each placeholder in `part`, which starts `offset` bytes into
-      # `text`. Offsets are in bytes, and only a few characters either side
-      # are read, so a long email with many secrets is checked in linear time.
-      def refuse_joined_placeholders(text, part = text, offset = 0)
+      # the text `read` returns slices of. Offsets are in bytes, and only a
+      # few characters either side are read, so a long email with many
+      # secrets is checked in linear time.
+      def refuse_joined_placeholders(part, offset = 0, &read)
+        read ||= ->(from, to) { part.byteslice(from...to).scrub }
         part.scan(pattern) do |placeholder|
           start, finish = Regexp.last_match.byteoffset(0).map { |position| position + offset }
-          before = text.byteslice([start - 8, 0].max...start).scrub
-          after = text.byteslice(finish, 16).scrub
+          before = read.call([start - 8, 0].max, start)
+          after = read.call(finish, finish + 16)
           next if before.match?(BEFORE) && after.match?(AFTER)
 
           raise Misused, "#{@names[placeholder]} must be set apart from the text around it, so it cannot be read as part of another address."
@@ -195,12 +218,11 @@ module Spree
 
       # A stylesheet can match a link by its address, a character at a time,
       # and load a different background image for each match; a font limited
-      # to one character is loaded only when the text holds it; a hidden
-      # element can join a secret shown as text to an address before it. With
-      # a secret in the email, its styles may not do any of these or use
-      # escapes that could spell them, and load nothing from other sites.
-      def refuse_readers(document, linked:, shown:)
-        readers = Regexp.union([linked ? LINK_READERS : TEXT_READERS, (HIDING_STYLE if shown)].compact)
+      # to one character is loaded only when the text holds it. With a
+      # secret in the email, its styles may not do either or use escapes
+      # that could spell them, and load nothing from other sites.
+      def refuse_readers(document, linked:)
+        readers = linked ? LINK_READERS : TEXT_READERS
         stylesheets = document.xpath('//*[local-name()="style"]').map(&:content)
         imports = stylesheets.flat_map { |css| css.scan(IMPORT).flatten }
         links = document.xpath('//*[local-name()="link"]').filter_map { |link| link['href'].to_s }
@@ -208,7 +230,15 @@ module Spree
                   (imports + links).all? { |url| url.start_with?(TRUSTED_STYLESHEET_PREFIX) }
 
         raise Misused, 'An email with a private link or code cannot have styles that read link addresses or text, ' \
-                       'hide text, or load stylesheets from other sites.'
+                       'or load stylesheets from other sites.'
+      end
+
+      # A `<base>` would turn a relative value, such as a code, into an
+      # address on whatever host it names.
+      def refuse_base(document)
+        return unless document.at_xpath('//*[local-name()="base"][@href]')
+
+        raise Misused, 'An email with a private link cannot set a base address for its links.'
       end
 
       # A filter such as `upcase` or `truncate` leaves a placeholder that no
