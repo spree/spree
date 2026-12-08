@@ -1178,7 +1178,7 @@ en:
         no_consumer_document: This business entity gives consumers no document. Choose one to issue it anyway.
         nothing_left_to_credit: This order's credit notes already give back its whole total.
         nothing_to_correct: This order has no invoice or receipt for a credit note to correct.
-        order_not_placed: Only a placed order can be invoiced.
+        order_not_placed: Only a placed order can have invoices, receipts or credit notes.
         refund_already_credited: The order's documents already charge no more than the buyer paid, so this refund needs no credit note.
         seller_invoices_order: The seller invoices this order, so its invoices are uploaded by the seller.
         store_invoices_order: The marketplace invoices this order, so its invoices are uploaded by the marketplace.

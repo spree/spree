@@ -54,7 +54,8 @@ RSpec.describe 'Admin Order Invoices API', type: :request, swagger_doc: 'api-ref
         send its `signed_id` with the document's kind and number. The dates and totals default from the order. The
         issuer is the order's seller of record: the seller for a seller's order, otherwise the business entity of
         the order's market. An invoice of kind `invoice` fulfils the buyer's open invoice request. Invoices are
-        never edited; correct one with a credit note.
+        never edited; correct one with a credit note. A draft order takes no new documents: an upload to one is
+        refused until it is placed.
       DESC
       admin_scope :write, :orders
       admin_sdk_example 'order-invoices/create'
@@ -94,7 +95,21 @@ RSpec.describe 'Admin Order Invoices API', type: :request, swagger_doc: 'api-ref
           { kind: 'invoice', number: 'FV/2026/11/42', issued_on: '2026-11-01', total: '10.00', file_signed_id: pdf.signed_id }
         end
 
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
         run_test!
+      end
+
+      response '422', 'order is still a draft' do
+        let(:order) { create(:order_with_line_items, store: store) }
+        let(:body) { { kind: 'invoice', number: 'FV/2026/11/44', file_signed_id: pdf.signed_id } }
+
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['error']['message']).to eq('Only a placed order can have invoices, receipts or credit notes.')
+          expect(order.invoices.count).to eq(0)
+        end
       end
 
       response '422', "credit note pointing at another order's invoice" do
@@ -102,6 +117,8 @@ RSpec.describe 'Admin Order Invoices API', type: :request, swagger_doc: 'api-ref
           { kind: 'credit_note', number: 'CN/1', issued_on: '2026-11-01', total: '-5.00', file_signed_id: pdf.signed_id,
             original_invoice_id: create(:invoice).prefixed_id }
         end
+
+        schema '$ref' => '#/components/schemas/ErrorResponse'
 
         run_test!
       end
