@@ -49,6 +49,15 @@ module Spree
 
           money_attributes :cost_price, currency: :cost_currency, unit_price: true
 
+          # Purchase cost is product data: a variant reached through stock or
+          # an order shows it only to a caller who may read products. Left in
+          # where no caller's permissions apply, such as a webhook.
+          attribute :cost_price do |variant|
+            next if params[:product_records] == false || params[:hide_prices] || variant.cost_price.nil?
+
+            Spree::Money::Rounding.format(variant.cost_price, variant.cost_currency, unit_price: true)
+          end
+
           attribute :preorderable, &:preorderable?
 
           # Stored on the row only — nil means inherit from the product. The

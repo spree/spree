@@ -42,6 +42,19 @@ RSpec.describe Spree::AssociationPermissions do
       expect(search.base.conditions.select(&:valid?)).to be_empty
     end
 
+    it 'drops a condition through the seller, the staff roles, a line item or a promotion' do
+      expect(Spree::Order.ransack({ seller_name_start: 'a' }, auth_object: permissions).base.conditions.select(&:valid?)).to be_empty
+      expect(Spree.user_class.ransack({ spree_roles_name_eq: 'admin' }, auth_object: permissions).base.conditions.select(&:valid?)).to be_empty
+      expect(Spree::StockReservation.ransack({ line_item_price_gt: 1 }, auth_object: permissions).base.conditions.select(&:valid?)).to be_empty
+      expect(Spree::Order.ransack({ promotions_name_start: 'a' }, auth_object: permissions).base.conditions.select(&:valid?)).to be_empty
+    end
+
+    it "drops a condition on a variant's purchase cost" do
+      search = Spree::StockLevel.ransack({ variant_cost_price_gt: 1, variant_sku_eq: 'X' }, auth_object: permissions)
+
+      expect(search.base.conditions.select(&:valid?).map { |condition| condition.attributes.first.name }).to eq(['variant_sku'])
+    end
+
     it 'keeps a condition through an unguarded association' do
       search = Spree::StockReservation.ransack({ stock_level_stock_location_id_eq: 1 }, auth_object: permissions)
 
