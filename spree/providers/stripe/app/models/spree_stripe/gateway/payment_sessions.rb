@@ -150,7 +150,7 @@ module SpreeStripe
         end
 
         problem = settlement_problem(payment_session, stripe_payment_intent)
-        raise Spree::Core::GatewayError, problem if problem
+        report_settlement_problem(payment_session, problem) if problem
 
         payment_session.process if payment_session.can_process?
 
@@ -162,7 +162,10 @@ module SpreeStripe
         # (delayed-notification banks), requires_action (bank transfer awaiting
         # funds) — settle as authorization-only, completed later by webhook or
         # explicit capture.
-        payment_session.settle_payment!(captured: payment_intent_successful?(stripe_payment_intent))
+        payment_session.settle_payment!(
+          captured: payment_intent_successful?(stripe_payment_intent),
+          metadata: settlement_metadata(payment_session, stripe_payment_intent, problem)
+        )
 
         payment_session.complete unless payment_session.completed?
         payment_session
@@ -233,6 +236,26 @@ module SpreeStripe
         return if payment_intent[:amount].to_i == expected && payment_intent[:currency].to_s.casecmp?(payment_session.currency.to_s)
 
         I18n.t('spree.stripe.payment_session_errors.amount_mismatch')
+      end
+
+      # A payment that is not the session's is still recorded, as one Spree
+      # does not keep, so it is returned rather than left at Stripe. In the
+      # session's currency it is recorded at what the intent took.
+      #
+      # @return [Hash]
+      def settlement_metadata(payment_session, payment_intent, problem)
+        return {} unless problem
+
+        metadata = { Spree::Payment::UNAPPLIED => true }
+        metadata['stripe_amount'] = payment_intent[:amount].to_i if payment_intent[:currency].to_s.casecmp?(payment_session.currency.to_s)
+        metadata
+      end
+
+      def report_settlement_problem(payment_session, problem)
+        Rails.error.report(
+          Spree::Core::GatewayError.new(problem),
+          handled: true, context: { payment_session_id: payment_session.id }, source: 'spree_stripe'
+        )
       end
 
       def payment_intent_successful?(payment_intent)

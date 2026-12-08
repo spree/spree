@@ -66,6 +66,8 @@ module Spree
                 # a new amount must still be one the rules allow.
                 return render_payment_method_unavailable unless @payment_session.payment_method.eligible_for_order?(@cart)
                 return render_company_unavailable if @cart.company_standing_lost?
+                # Its provider-side payment is in the old currency, and the cart cancels it.
+                return render_currency_changed unless @payment_session.currency.to_s.casecmp?(@cart.currency.to_s)
 
                 @payment_session.payment_method.update_payment_session(
                   payment_session: @payment_session,
@@ -143,6 +145,14 @@ module Spree
               render_error(
                 code: 'company_unavailable',
                 message: I18n.t('spree.checkout_requirements.company_unavailable'),
+                status: :unprocessable_content
+              )
+            end
+
+            def render_currency_changed
+              render_error(
+                code: 'currency_changed',
+                message: I18n.t('spree.api.v3.payments.currency_changed'),
                 status: :unprocessable_content
               )
             end

@@ -41,8 +41,9 @@ module SpreeAdyen
     validates :preferred_api_key, :preferred_merchant_account, presence: true
     validates :preferred_live_url_prefix, presence: true, unless: :preferred_test_mode
     # The library puts it in the live Checkout host name, so anything else
-    # could send the API key to another host.
-    validates :preferred_live_url_prefix, allow_blank: true, format: {
+    # could send the API key to another host. Unused in test mode, where a
+    # stale value must not block saving the gateway.
+    validates :preferred_live_url_prefix, allow_blank: true, unless: :preferred_test_mode, format: {
       with: LIVE_URL_PREFIX_FORMAT, message: ->(*) { I18n.t('spree.adyen.errors.invalid_live_url_prefix') }
     }
     # Adyen is asked only about settings that are otherwise valid.

@@ -521,7 +521,7 @@ module Spree
 
     def cancel_payment_sessions_in_other_currencies
       @currency_changed_since_commit = false
-      return unless payment_sessions.unused.where.not(currency: currency).exists?
+      return unless payment_sessions.unused.in_other_currency_than(currency).exists?
 
       Spree::Payments::CancelUnusedSessionsJob.perform_later(cart_id: id)
     end

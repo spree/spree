@@ -27,6 +27,9 @@ RSpec.describe Spree::PaymentSessions::ReturnPayment do
 
       expect(payment.refunds).to be_empty
       expect(payment.reload).to be_unapplied
+      # Its amount is in another currency, so it must not count as paid.
+      expect(payment.status).to eq('invalid')
+      expect(payment.owner.reload.payment_total).to eq(0)
       expect(Rails.error).to have_received(:report).
         with(an_instance_of(described_class::PaymentReturned), hash_including(source: 'spree.payments.return'))
       expect(payment_session.reload.status).to eq('canceled')

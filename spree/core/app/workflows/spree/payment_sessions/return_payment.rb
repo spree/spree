@@ -71,7 +71,8 @@ module Spree
       end
 
       # Captured in another currency than its owner's, which a refund would
-      # read the payment's amount in. Left for staff to refund at the provider.
+      # read the payment's amount in. Left for staff to refund at the provider,
+      # and stops counting at once like a refunded one.
       def foreign_currency_capture?
         payment.completed? && !payment_session.currency.to_s.casecmp?(payment.currency.to_s)
       end
@@ -114,7 +115,7 @@ module Spree
       # to confirm the refund. It stays listed with its refund. An authorised
       # one stops counting when its void is confirmed.
       def stop_counting
-        return unless payment.completed? && payment.refunds.exists?
+        return unless payment.completed? && (payment.refunds.exists? || foreign_currency_capture?)
 
         owner = payment.owner
         # Under the lock settlement holds while it reads what is owed, and in
@@ -132,9 +133,10 @@ module Spree
       end
 
       def report_return
+        outcome = foreign_currency_capture? ? 'refund it at the payment provider' : 'it is being returned'
         error = PaymentReturned.new(
           "Payment session #{payment_session.id} took #{payment.amount.to_s('F')} #{payment_session.currency} " \
-          "that Spree does not keep#{" (#{reason})" if reason.present?}, so it is being returned"
+          "that Spree does not keep#{" (#{reason})" if reason.present?}, so #{outcome}"
         )
         Rails.error.report(
           error,

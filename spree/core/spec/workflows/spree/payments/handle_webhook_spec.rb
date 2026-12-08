@@ -305,6 +305,17 @@ RSpec.describe Spree::Payments::HandleWebhook do
         expect(order.reload.payment_state).to eq('none')
         expect(order.payments.count).to eq(1)
       end
+
+      # Settled but not yet completed, it would keep the buyer from paying again.
+      it 'fails a session still processing once its payment failed, recording no second payment' do
+        payment_session.reload.update_columns(status: 'processing')
+        allow(payment_session).to receive(:refused_payment?).and_return(true)
+
+        subject.call(payment_method: payment_method, action: :failed, payment_session: payment_session, metadata: {})
+
+        expect(payment_session.reload).to be_failed
+        expect(order.payments.count).to eq(1)
+      end
     end
 
     context 'with :canceled action' do

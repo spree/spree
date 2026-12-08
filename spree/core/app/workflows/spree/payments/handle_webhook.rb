@@ -126,9 +126,13 @@ module Spree
       # accepted at checkout, fails through that payment: the order may have
       # been placed on it.
       def fail_session
-        return fail_refused_payment if payment_session.own_payment
-
-        payment_session.fail if payment_session.can_fail?
+        if payment_session.own_payment
+          fail_refused_payment
+          # One still open would keep the buyer from paying again.
+          payment_session.fail_with_payment if payment_session.own_payment&.failed?
+        elsif payment_session.can_fail?
+          payment_session.fail
+        end
       end
 
       # The provider refused a payment it reported before the money moved. The

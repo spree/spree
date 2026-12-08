@@ -36,6 +36,8 @@ module Spree
     # A declined confirm marks the session failed while its intent can still
     # be paid, so placement has to cancel those too.
     scope :unused, -> { where(status: %w[pending failed]).where.missing(:payment) }
+    # Codes are compared ignoring case: the API keeps a lower-case code as sent.
+    scope :in_other_currency_than, ->(currency) { where.not(arel_table[:currency].lower.eq(currency.to_s.downcase)) }
 
     before_validation :set_defaults_from_order, on: :create
 
@@ -220,6 +222,17 @@ module Spree
       return false unless super
 
       record_failed_payment
+      true
+    end
+
+    # Fails a still-open session whose own payment failed, recording nothing
+    # more: the failed payment is the record of the attempt.
+    #
+    # @return [Boolean] whether the session was failed
+    def fail_with_payment
+      return false unless transition_to('failed', from: %w[pending processing])
+
+      publish_failed_event
       true
     end
 

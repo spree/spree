@@ -36,7 +36,7 @@ module Spree
 
       def unused_sessions
         sessions = @owner.payment_sessions.unused
-        @owner.is_a?(Spree::Cart) ? sessions.where.not(currency: @owner.currency) : sessions
+        @owner.is_a?(Spree::Cart) ? sessions.in_other_currency_than(@owner.currency) : sessions
       end
 
       def cancel_sessions(step)

@@ -238,6 +238,17 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
       expect(payment_session.reload.amount).to eq(order.total)
     end
 
+    # Every gateway's provider-side payment is in the currency the session opened in.
+    it 'refuses the update once the cart has changed currency' do
+      payment_session.update_columns(currency: 'JPY')
+
+      patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: 50.00 }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['code']).to eq('currency_changed')
+      expect(payment_session.reload.amount).to eq(order.total)
+    end
+
     it 'refuses the update once the buyer has left the company the cart names' do
       company = create(:company, store: store)
       membership = create(:company_membership, company: company, customer: user)

@@ -679,25 +679,28 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
       end
     end
 
-    context 'when the intent is not for the session amount and currency' do
+    context 'when the intent is not for the session amount' do
       let(:stripe_pi) do
         Stripe::StripeObject.construct_from(
           id: 'pi_complete_123', status: 'succeeded', latest_charge: 'ch_test_123', payment_method: { type: 'card' },
-          amount: intent_money[:amount], currency: 'jpy'
+          amount: intent_money[:amount] + 500, currency: intent_money[:currency]
         )
       end
 
       before do
         allow(gateway).to receive(:retrieve_payment_intent).and_return(stripe_pi)
-        allow(gateway).to receive(:retrieve_charge).and_return(stripe_charge)
+        allow(gateway).to receive(:retrieve_charge).and_return(nil)
+        allow(Rails.error).to receive(:report)
       end
 
-      it 'refuses to settle it' do
-        expect { gateway.complete_payment_session(payment_session: payment_session) }.
-          to raise_error(Spree::Core::GatewayError, I18n.t('spree.stripe.payment_session_errors.amount_mismatch'))
+      # Stripe took the money, so it is recorded at what Stripe took and returned.
+      it 'records what Stripe took as a payment Spree does not keep, and reports it' do
+        gateway.complete_payment_session(payment_session: payment_session)
 
-        expect(payment_session.reload.status).to eq('pending')
-        expect(order.payments.where(response_code: 'pi_complete_123')).to be_empty
+        payment = payment_session.reload.own_payment
+        expect(payment).to be_unapplied
+        expect(payment.amount).to eq(payment_session.amount + 5)
+        expect(Rails.error).to have_received(:report).with(an_instance_of(Spree::Core::GatewayError), hash_including(source: 'spree_stripe'))
       end
     end
 
@@ -801,10 +804,12 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
           )
         end
 
-        it 'settles nothing and reports it' do
+        it 'settles it as a payment Spree does not keep, and reports it' do
           allow(Rails.error).to receive(:report)
 
-          expect(gateway.parse_webhook_event(raw_body, headers)).to be_nil
+          result = gateway.parse_webhook_event(raw_body, headers)
+
+          expect(result[:metadata]).to eq(Spree::Payment::UNAPPLIED => true, 'stripe_amount' => intent_money[:amount] - 1)
           expect(Rails.error).to have_received(:report).with(an_instance_of(Spree::Core::GatewayError), hash_including(source: 'spree_stripe'))
         end
       end

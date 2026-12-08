@@ -45,11 +45,18 @@ RSpec.describe SpreeAdyen::Gateway do
 
     # The library builds the live Checkout host from it.
     it 'refuses a live URL prefix that is not in Adyen\'s shape' do
+      gateway.preferred_test_mode = false
       ['target.example/x?', 'abc-def.evil.example', 'abc-def/path', "1797a841fbb37ca7-AdyenDemo\n"].each do |prefix|
         gateway.preferred_live_url_prefix = prefix
         expect(gateway).not_to be_valid, prefix
         expect(gateway.errors[:preferred_live_url_prefix]).to be_present
       end
+    end
+
+    it 'leaves a stale live URL prefix alone in test mode' do
+      gateway.preferred_live_url_prefix = 'prefix'
+
+      expect(gateway).to be_valid
     end
 
     it 'takes money amounts, a payment session and saved cards' do

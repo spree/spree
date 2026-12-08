@@ -64,6 +64,14 @@ RSpec.describe Spree::Payments::CancelUnusedSessionsJob, type: :job do
       expect(old_currency_session.reload.status).to eq('canceled')
       expect(current_session.reload.status).to eq('pending')
     end
+
+    it 'keeps a session whose currency differs only in case' do
+      current_session.update_columns(currency: cart.currency.downcase)
+
+      described_class.perform_now(cart_id: cart.id)
+
+      expect(current_session.reload.status).to eq('pending')
+    end
   end
 
   describe 'interruption and resume' do
