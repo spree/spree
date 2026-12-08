@@ -270,7 +270,7 @@ module Spree
 
           @search = scope.includes(collection_includes).
                     preload_associations_lazily.
-                    ransack(ransack_params, auth_object: ransack_auth_object)
+                    ransack(ransack_params, auth_object: ransack_search_auth_object)
           result = @search.result(distinct: collection_distinct?)
           result = result.with_translation_fallback_order if model_class.include?(Spree::TranslatableResource)
           pagy_options = { limit: limit, page: page }
@@ -287,6 +287,14 @@ module Spree
         # @return [Symbol, nil]
         def ransack_auth_object
           nil
+        end
+
+        # The Ransack auth object for this request's search. The audience by
+        # default; the Admin API narrows it to the caller's permissions. Kept
+        # apart from {#ransack_auth_object}, which the filter tables read
+        # without a request.
+        def ransack_search_auth_object
+          ransack_auth_object
         end
 
         # Whether this endpoint's list filters through Ransack on
