@@ -10,6 +10,7 @@ module Spree
           # assigning one does (Admin::CatalogsController#resolve_assignable).
           def destroy
             raise CanCan::AccessDenied, 'Missing permission: read_customers' unless holds_permission?('read_customers')
+            raise ActiveRecord::RecordNotFound unless current_ability.can?(:show, @resource.assignable)
 
             super
           end

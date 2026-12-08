@@ -55,6 +55,17 @@ RSpec.describe Spree::Api::V3::Admin::CatalogAssignmentsController, type: :contr
       end
     end
 
+    it '404s an audience the caller may not see' do
+      ability = Object.new.extend(CanCan::Ability)
+      ability.can :manage, Spree::CatalogAssignment
+      allow_any_instance_of(described_class).to receive(:current_ability).and_return(ability)
+
+      delete :destroy, params: { id: assignment.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:not_found)
+      expect(catalog.catalog_assignments.reload).to eq([assignment])
+    end
+
     it '404s an assignment of another store catalog' do
       foreign = create(:catalog_assignment, catalog: create(:catalog, store: create(:store)))
 
