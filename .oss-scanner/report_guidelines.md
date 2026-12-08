@@ -7,7 +7,7 @@ One root cause per report, in plain text or simple Markdown, about one page befo
 1. **Summary.** Two or three sentences: who the attacker is, what they can do, and to whom.
 2. **Severity.** The rating from our threat model, and the line of it that applies.
 3. **Affected code.** The gem or package, the files and line numbers, and the API endpoint or public method that reaches them.
-4. **Attacker.** The least-privileged credential that works: none, a publishable key, a guest cart token, a customer, a seller, limited staff, a scoped secret key, an OAuth token.
+4. **Attacker.** The least-privileged credential that works: none, a browser publishable key, a server-side publishable key, a guest cart token, a customer, a seller, limited staff, a scoped secret key, an OAuth token.
 5. **Reproduction.** See below.
 6. **Impact.** What is read, changed, gained or broken, and for how many customers, sellers or stores.
 7. **Suggested fix.** What to change and where. Attach the patch if there is one.
