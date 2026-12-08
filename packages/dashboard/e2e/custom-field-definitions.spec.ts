@@ -203,12 +203,13 @@ test.describe('custom field definitions', () => {
     await page.getByLabel(/^label$/i).fill(label)
     await page.getByLabel(/^key$/i).fill(`required_aisle_${suffix}`)
     await page.getByRole('switch', { name: /^required$/i }).click()
-    await page.getByRole('button', { name: /create custom field/i }).click()
-    await expect(rowButton(page, label)).toBeVisible({ timeout: 15_000 })
 
     // A required category field left behind blocks every later category save,
     // in this file's retries and in other spec files, so it goes either way.
     try {
+      await page.getByRole('button', { name: /create custom field/i }).click()
+      await expect(rowButton(page, label)).toBeVisible({ timeout: 15_000 })
+
       const name = `E2E Required CF Category ${suffix}`
       await page.goto(`/${creds.store_id}/products/categories/new`)
       await page.locator('#category-name').fill(name)
