@@ -16,6 +16,13 @@ module Spree
 
     attr_reader :eligibility_errors, :generate_code
 
+    # Rule types that ration a promotion to one redemption per customer.
+    # Extensions add theirs with +=.
+    class_attribute :redemption_limiting_rule_types, default: %w[
+      Spree::Promotion::Rules::FirstOrder
+      Spree::Promotion::Rules::OneUsePerUser
+    ]
+
     #
     # Magic methods
     #
@@ -77,6 +84,12 @@ module Spree
     # Scopes
     #
     scope :expired, -> { where('expires_at < ?', Time.current) }
+    # Promotions whose redemptions are rationed: by a usage limit, or by a rule
+    # that allows one per customer.
+    scope :redemption_limited, lambda {
+      where(arel_table[:usage_limit].gt(0)).
+        or(where(id: Spree::PromotionRule.where(type: redemption_limiting_rule_types).select(:promotion_id)))
+    }
     scope :coupons, -> { where(kind: :coupon_code) }
     scope :advertised, -> { where(advertise: true) }
     scope :applied, lambda {
@@ -281,6 +294,26 @@ module Spree
       rules.where(type: 'Spree::Promotion::Rules::Product').map(&:products).flatten.uniq
     end
 
+    # Locks the rationed promotions discounting a cart or order, in id order
+    # so that concurrent checkouts queue instead of deadlocking. Held until the
+    # transaction ends, so the next checkout to take the lock counts this
+    # one's redemption before deciding whether it still qualifies.
+    #
+    # @param purchase [Spree::Cart, Spree::Order]
+    # @return [Array<Integer>] ids of the promotions locked
+    def self.lock_redemptions_for(purchase)
+      redemption_limited.
+        where(id: purchase.discounts.promotion.select(:promotion_id)).
+        order(:id).lock.pluck(:id)
+    end
+
+    # Whether this promotion's usage limit, or a rule allowing one redemption
+    # per customer, now refuses +promotable+.
+    def redemption_limit_reached?(promotable)
+      usage_limit_exceeded?(promotable) ||
+        rules.any? { |rule| rule.type.in?(redemption_limiting_rule_types) && !rule.eligible?(promotable) }
+    end
+
     def usage_limit_exceeded?(promotable)
       usage_limit.present? && usage_limit > 0 && adjusted_credits_count(promotable) >= usage_limit
     end
@@ -348,12 +381,16 @@ module Spree
     #   not count — an order asking on its own behalf. Excluding one of a split
     #   checkout's orders excludes its siblings too, since they are one
     #   redemption between them rather than several.
-    def used_by?(user, excluded_orders = [])
+    # @param including_checkouts [Boolean] also count checkouts still being
+    #   completed, as a cart asks: their orders hold the discount before they
+    #   are placed, and two carts completed at once must not both qualify
+    def used_by?(user, excluded_orders = [], including_checkouts: false)
       # A cart is not an order and has no siblings; it simply has nothing to
       # exclude, since its own discounts carry no order_id.
       excluded_ids = excluded_orders.flat_map { |record| record.try(:sibling_order_ids) || [] }.uniq
+      orders = including_checkouts ? user.orders.placed_or_checking_out : user.orders.complete
 
-      user.orders.complete.joins(:discounts).
+      orders.joins(:discounts).
         where.not(spree_orders: { id: excluded_ids }).
         where(Spree::Discount.table_name => { promotion_id: id, kind: 'promotion' }).any?
     end

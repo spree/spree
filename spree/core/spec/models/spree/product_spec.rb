@@ -2023,6 +2023,20 @@ describe Spree::Product, type: :model do
       end
     end
 
+    describe '.ransackable_attributes and .ransackable_scopes while prices are hidden' do
+      before { Spree::Current.prices_hidden = true }
+
+      it 'leaves price filters and sorts out for shoppers' do
+        expect(described_class.ransackable_attributes(:store)).not_to include('price')
+        expect(described_class.ransackable_scopes(:store)).not_to include('price_gte', 'price_between', 'ascend_by_price')
+      end
+
+      it 'keeps them for staff' do
+        expect(described_class.ransackable_attributes).to include('price')
+        expect(described_class.ransackable_scopes).to include('price_gte', 'price_between', 'ascend_by_price')
+      end
+    end
+
     describe '.ascend_by_price' do
       let!(:product_cheap) { create(:product, name: 'Cheap Product') }
       let!(:product_mid) { create(:product, name: 'Mid Product') }
@@ -2048,6 +2062,14 @@ describe Spree::Product, type: :model do
       it 'places products without prices at the end' do
         products = described_class.where(id: [product_cheap.id, product_no_price.id]).ascend_by_price
         expect(products.map(&:name)).to eq(['Cheap Product', 'No Price Product'])
+      end
+
+      it 'reads only listing prices in the current currency' do
+        create(:price, variant: product_expensive.default_variant, amount: 1.00, currency: 'EUR')
+        create(:price, variant: product_expensive.default_variant, amount: 2.00, price_list: create(:price_list))
+
+        products = described_class.where(id: [product_cheap.id, product_expensive.id]).ascend_by_price
+        expect(products.map(&:name)).to eq(['Cheap Product', 'Expensive Product'])
       end
 
       context 'with variant prices' do
@@ -2098,6 +2120,14 @@ describe Spree::Product, type: :model do
       it 'places products without prices at the end' do
         products = described_class.where(id: [product_expensive.id, product_no_price.id]).descend_by_price
         expect(products.map(&:name)).to eq(['Expensive Product', 'No Price Product'])
+      end
+
+      it 'reads only listing prices in the current currency' do
+        create(:price, variant: product_cheap.default_variant, amount: 1000.00, currency: 'EUR')
+        create(:price, variant: product_cheap.default_variant, amount: 900.00, price_list: create(:price_list))
+
+        products = described_class.where(id: [product_cheap.id, product_expensive.id]).descend_by_price
+        expect(products.map(&:name)).to eq(['Expensive Product', 'Cheap Product'])
       end
 
       context 'with variant prices' do

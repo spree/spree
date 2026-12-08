@@ -305,6 +305,36 @@ module Spree
       expect(described_class.call(order: order)).to be_failure
     end
 
+    describe 'a staff draft holding a limited promotion' do
+      let(:draft) { create(:order_with_line_items, store: store, line_items_count: 1) }
+      let(:promotion) { create(:promotion, :with_order_adjustment, kind: :automatic, store: store, usage_limit: 2, name: 'Spring sale') }
+
+      before do
+        promotion.activate(order: draft)
+        draft.recalculate_totals!
+        expect(draft.discounts.where(promotion_id: promotion.id)).to be_present
+      end
+
+      it 'places it while a redemption is left' do
+        promotion.update_column(:usage_limit, 1)
+
+        expect(described_class.call(order: draft, payment_pending: true)).to be_success
+      end
+
+      it 'refuses it once another order took the last redemption' do
+        other_order = create(:order_with_line_items, store: store, line_items_count: 1)
+        promotion.activate(order: other_order)
+        other_order.recalculate_totals!
+        promotion.update_column(:usage_limit, 1)
+
+        result = described_class.call(order: draft, payment_pending: true)
+
+        expect(result).to be_failure
+        expect(result.error.to_s).to include('Spring sale')
+        expect(draft.reload).to be_draft
+      end
+    end
+
     describe 'market availability' do
       let(:draft) { create(:order_with_line_items, store: store, line_items_count: 1) }
       let(:market) { create(:market, store: store, name: 'Europe') }

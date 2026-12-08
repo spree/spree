@@ -363,6 +363,8 @@ module Spree
     scope :completed_between, ->(start_date, end_date) { where(completed_at: start_date..end_date) }
     scope :complete, -> { where.not(completed_at: nil) }
     scope :incomplete, -> { where(completed_at: nil) }
+    # Placed orders, and orders a checkout created that it has not placed yet.
+    scope :placed_or_checking_out, -> { complete.or(drafts.where.not(cart_id: nil)) }
     scope :canceled, -> { where(status: 'canceled') }
     scope :not_canceled, -> { where.not(status: 'canceled') }
     # Nil-tolerant channel filter for optional scoping (nil means all channels).

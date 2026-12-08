@@ -45,7 +45,8 @@ module Spree
       end
 
       # Whether the caller may read a record: its owner by default; for carts
-      # and orders, the owner (by JWT) or the bearer of the guest token.
+      # and orders, the owner (by JWT) or, while no customer holds it, the
+      # bearer of the guest token.
       #
       # @param record [ActiveRecord::Base]
       # @param token [String, nil] the X-Spree-Token header value
@@ -68,6 +69,18 @@ module Spree
         return company_standing?(record) if company_record?(record)
 
         owned?(record)
+      end
+
+      # Whether a refused caller holds the guest token of a cart or order a
+      # customer has adopted, without signing in. Most likely that customer
+      # with a lapsed session, so the API asks them to sign in instead of
+      # refusing ({Spree::Storefront::SignInRequired}).
+      #
+      # @param record [ActiveRecord::Base]
+      # @param token [String, nil]
+      # @return [Boolean]
+      def sign_in_required?(record, token: nil)
+        user.nil? && purchase?(record) && record.customer_id.present? && token_matches?(record, token)
       end
 
       # Narrows a relation to the records the caller may list: the caller's
@@ -101,7 +114,7 @@ module Spree
         if user.present?
           base.where(customer: user)
         elsif token.present?
-          base.where(token: token)
+          base.where(token: token, customer_id: nil)
         else
           base.none
         end
@@ -111,8 +124,16 @@ module Spree
         user.present? && purchase.customer == user
       end
 
+      # The guest token opens only a purchase no customer holds. Once a
+      # customer adopts a cart, whoever started it keeps the token, and the
+      # cart and the order it becomes are the customer's alone. Read from the
+      # column: a purchase whose customer was deleted must not fall back to it.
       def purchase_token_match?(purchase, token)
-        purchase.token.present? && token == purchase.token
+        purchase.customer_id.nil? && token_matches?(purchase, token)
+      end
+
+      def token_matches?(purchase, token)
+        purchase.token.present? && token.present? && ActiveSupport::SecurityUtils.secure_compare(token, purchase.token)
       end
 
       # An order group is a purchase for access purposes: it carries the same

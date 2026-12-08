@@ -49,6 +49,7 @@ module Spree
           # have been canceled since.
           next false if order.reload.completed?
 
+          step :ensure_promotions_within_limits unless validated
           step :validate_order unless validated
           step :process_payments unless payment_pending || !order.payment_required?
           step :split_by_seller
@@ -82,6 +83,21 @@ module Spree
 
       def ensure_not_canceled
         failure(order, 'Order is canceled') if order.canceled?
+      end
+
+      # A staff draft carries the discounts it was given when it was edited.
+      # Another order may have redeemed the last use of a limited promotion
+      # since, so the promotion rows are locked, which queues drafts and
+      # checkouts completed at once, and the limits are counted again.
+      # Checkout counted them under its own lock before taking payment.
+      def ensure_promotions_within_limits
+        locked_ids = Spree::Promotion.lock_redemptions_for(order)
+        return if locked_ids.empty?
+
+        exhausted = Spree::Promotion.where(id: locked_ids).select { |promotion| promotion.redemption_limit_reached?(order) }
+        return if exhausted.empty?
+
+        failure(order, I18n.t('spree.promotion_redemption_limit_reached', names: exhausted.map(&:name).to_sentence))
       end
 
       # The extension veto, under the order's row lock: a handler sees the

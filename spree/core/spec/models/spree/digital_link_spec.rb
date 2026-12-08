@@ -135,6 +135,25 @@ describe Spree::DigitalLink, type: :model do
 
       it { expect(digital_link.authorizable?).to be true }
     end
+
+    context 'when the order has not been paid' do
+      let(:order) { create(:completed_order_with_totals, store: store) }
+      let(:digital_link) { create(:digital_link, line_item: order.line_items.first) }
+
+      before { order.update_columns(payment_status: 'none') }
+
+      it 'refuses the download until a payment arrives' do
+        expect(digital_link.authorizable?).to be false
+
+        order.update_columns(payment_status: 'authorized')
+        expect(digital_link.reload.authorizable?).to be true
+      end
+
+      it 'allows a free order' do
+        order.update_columns(total: 0)
+        expect(digital_link.reload.authorizable?).to be true
+      end
+    end
   end
 
   describe 'authorize!' do

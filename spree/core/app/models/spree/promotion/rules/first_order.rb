@@ -5,6 +5,7 @@ module Spree
         attr_reader :user, :email, :store
 
         def eligible?(order, options = {})
+          @order = order
           @user = order.try(:customer) || options[:user]
           @email = if options[:email].present?
                      order.email = options[:email]
@@ -27,12 +28,11 @@ module Spree
 
         private
 
+        # A cart also counts checkouts still being completed, so two carts
+        # completed at once cannot both be the first order.
         def completed_orders
-          user ? user.orders.for_store(store).complete : orders_by_email
-        end
-
-        def orders_by_email
-          store.orders.where(email: email).complete
+          orders = user ? store.orders.where(customer: user) : store.orders.where(email: email)
+          @order.is_a?(Spree::Cart) ? orders.placed_or_checking_out : orders.complete
         end
       end
     end

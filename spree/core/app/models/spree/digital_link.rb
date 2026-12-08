@@ -38,7 +38,15 @@ module Spree
     end
 
     def authorizable?
-      !(expired? || access_limit_exceeded?)
+      !(expired? || access_limit_exceeded? || awaiting_payment?)
+    end
+
+    # Digital goods are fulfilled the moment an order is placed, payment or
+    # not. The download waits while the order owes money that no payment has
+    # captured or authorized, such as an order placed with its payment still
+    # to come, and opens once the payment arrives.
+    def awaiting_payment?
+      order.payment_status == 'none' && order.payment_required?
     end
 
     def expired?

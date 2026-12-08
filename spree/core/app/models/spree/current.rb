@@ -6,6 +6,10 @@ module Spree
   class Current < ::ActiveSupport::CurrentAttributes
     attribute :store, :channel, :market, :currency, :locale, :content_locale, :tax_country, :price_lists, :applicable_catalogs, :applicable_catalog_groups, :quantity_rules_resolvers, :standing_companies, :global_pricing_context, :provider_cache, :integrations
     attribute :storefront_category_ids
+    # True while a storefront request comes from a guest on a channel that
+    # hides prices. Shoppers then may not filter or sort products by price,
+    # since which products a filter keeps would tell the prices apart.
+    attribute :prices_hidden
     # Latch for the cross-store leak tripwire — see #store= below. Lives here
     # so it clears exactly when the store context does, which Rails does per
     # request and per job.

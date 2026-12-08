@@ -473,6 +473,29 @@ module Spree
                                              search in_stock out_of_stock with_option_value_ids
 
                                              ascend_by_price descend_by_price]
+    # A shopper who may not see prices may not filter or sort by them either:
+    # which products a price filter keeps, and their order under a price
+    # sort, would give the prices away.
+    PRICE_RANSACKABLE_ATTRIBUTES = %w[price].freeze
+    PRICE_RANSACKABLE_SCOPES = %w[price_between price_lte price_gte ascend_by_price descend_by_price].freeze
+
+    def self.ransackable_attributes(auth_object = nil)
+      return super unless storefront_prices_hidden?(auth_object)
+
+      super - PRICE_RANSACKABLE_ATTRIBUTES
+    end
+
+    def self.ransackable_scopes(auth_object = nil)
+      return super unless storefront_prices_hidden?(auth_object)
+
+      super - PRICE_RANSACKABLE_SCOPES
+    end
+
+    def self.storefront_prices_hidden?(auth_object)
+      Spree::RansackableAttributes.restricted_audience?(auth_object) && Spree::Current.prices_hidden.present?
+    end
+    private_class_method :storefront_prices_hidden?
+
     self.ransackable_scope_types = {
       'in_taxon' => 'id', 'in_category' => 'id', 'in_collection' => 'id',
       'in_categories' => { list: 'id' }, 'with_option_value_ids' => { list: 'id' },

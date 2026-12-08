@@ -795,6 +795,32 @@ describe Spree::Promotion, type: :model do
     end
   end
 
+  describe '.lock_redemptions_for' do
+    def discounted_by(promotion)
+      create(:order_with_line_items, customer: create(:user)).tap do |order|
+        promotion.activate(order: order)
+        order.recalculate_totals!
+        expect(order.discounts.promotion.pluck(:promotion_id)).to eq([promotion.id])
+      end
+    end
+
+    it 'returns a promotion with a usage limit' do
+      promotion = create(:promotion, :with_order_adjustment, kind: :automatic, usage_limit: 5)
+      expect(described_class.lock_redemptions_for(discounted_by(promotion))).to eq([promotion.id])
+    end
+
+    it 'returns a promotion allowing one redemption per customer' do
+      promotion = create(:promotion, :with_order_adjustment, kind: :automatic)
+      promotion.rules << Spree::Promotion::Rules::OneUsePerUser.new
+      expect(described_class.lock_redemptions_for(discounted_by(promotion))).to eq([promotion.id])
+    end
+
+    it 'leaves out a promotion nothing rations' do
+      promotion = create(:promotion, :with_order_adjustment, kind: :automatic)
+      expect(described_class.lock_redemptions_for(discounted_by(promotion))).to be_empty
+    end
+  end
+
   describe '#used_by?' do
     subject { promotion.used_by? user, [excluded_order] }
 
@@ -838,6 +864,17 @@ describe Spree::Promotion, type: :model do
         let(:order) { create :order, customer: user }
 
         it { is_expected.to be false }
+      end
+
+      context 'when the order is a checkout still being completed' do
+        before do
+          order.update_columns(cart_id: create(:cart, store: order.store).id, status: 'draft', completed_at: nil)
+        end
+
+        it 'counts it only for a caller that includes checkouts' do
+          expect(promotion.used_by?(user, [])).to be false
+          expect(promotion.used_by?(user, [], including_checkouts: true)).to be true
+        end
       end
     end
 

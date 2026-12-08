@@ -1482,6 +1482,7 @@ en:
     promotion_actions: Actions
     promotion_already_used: You can not destroy promotion that was already applied
     promotion_label: Promotion (%{name})
+    promotion_redemption_limit_reached: 'Promotion no longer available for this order: %{names}. Remove it to complete the order.'
     promotion_rule_types:
       category:
         description: Order includes products in specified categories

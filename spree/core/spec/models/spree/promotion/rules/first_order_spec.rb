@@ -17,6 +17,21 @@ describe Spree::Promotion::Rules::FirstOrder, type: :model do
     end
   end
 
+  context 'for a cart while another of the customer\'s checkouts is being completed' do
+    let(:cart) { create(:cart, store: store, customer: user) }
+
+    before do
+      create(:order, store: store, customer: user, cart: create(:cart, store: store), status: 'draft', completed_at: nil)
+    end
+
+    it { expect(rule).not_to be_eligible(cart) }
+
+    it 'still treats an order the customer placed first as their first order' do
+      order = create(:order, store: store, customer: user, status: 'draft')
+      expect(rule).to be_eligible(order)
+    end
+  end
+
   context 'first order' do
     context 'for a signed user' do
       let(:order) { create(:order, store: store, customer: user) }

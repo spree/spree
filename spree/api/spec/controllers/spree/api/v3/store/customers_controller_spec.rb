@@ -496,6 +496,28 @@ RSpec.describe Spree::Api::V3::Store::CustomersController, type: :controller do
         expect(Spree::RefreshToken.exists?(refresh_token.id)).to be(false)
       end
 
+      it 'requires current_password for a whitespace or null password' do
+        [' ' * 10, nil].each do |password|
+          patch :update, params: { password: password }, as: :json
+
+          expect(response).to have_http_status(:unprocessable_content)
+          expect(json_response['error']['code']).to eq('current_password_invalid')
+        end
+        expect(user.reload.valid_password?('secret123')).to be(true)
+      end
+
+      it 'refuses a whitespace or null password even with the current password, and keeps sessions' do
+        refresh_token = Spree::RefreshToken.create_for(user, audience: 'store_api')
+
+        [' ' * 10, nil].each do |password|
+          patch :update, params: { password: password, password_confirmation: password, current_password: 'secret123' }, as: :json
+
+          expect(response).to have_http_status(:unprocessable_content)
+        end
+        expect(user.reload.valid_password?('secret123')).to be(true)
+        expect(Spree::RefreshToken.exists?(refresh_token.id)).to be(true)
+      end
+
       it 'keeps sessions when only the profile changes' do
         refresh_token = Spree::RefreshToken.create_for(user, audience: 'store_api')
 
