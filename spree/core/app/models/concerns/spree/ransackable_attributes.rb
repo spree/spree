@@ -60,11 +60,25 @@ module Spree::RansackableAttributes
     end
 
     def self.ransack(params = {}, options = {})
-      if ransackable_association_aliases.any? && !Spree::RansackableAttributes.restricted_audience?(options[:auth_object])
-        params = Spree::RansackableAttributes.alias_associations(params, ransackable_association_aliases)
+      unless Spree::RansackableAttributes.restricted_audience?(options[:auth_object])
+        aliases = ransack_association_rewrites
+        params = Spree::RansackableAttributes.alias_associations(params, aliases) if aliases.any?
       end
 
       super
+    end
+
+    # This model's association aliases, plus those of the models it filters
+    # through one hop away (`customer_orders` → `customer_store_orders`).
+    #
+    # @return [Hash{String => String}]
+    def self.ransack_association_rewrites
+      (whitelisted_ransackable_associations || []).each_with_object(ransackable_association_aliases.dup) do |name, rewrites|
+        reflection = reflect_on_association(name.to_sym)
+        next if reflection.nil? || reflection.polymorphic? || !reflection.klass.respond_to?(:ransackable_association_aliases)
+
+        reflection.klass.ransackable_association_aliases.each { |from, to| rewrites["#{name}_#{from}"] = "#{name}_#{to}" }
+      end
     end
 
     def self.ransackable_attributes(auth_object = nil)

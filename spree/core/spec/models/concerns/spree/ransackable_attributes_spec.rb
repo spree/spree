@@ -131,8 +131,16 @@ RSpec.describe Spree::RansackableAttributes do
 
     it 'keeps the association reachable from another table' do
       order = create(:completed_order_with_totals, store: @default_store)
+      create(:completed_order_with_totals, store: @default_store)
 
-      expect(Spree::Order.ransack(customer_orders_number_eq: order.number).result).to include(order)
+      expect(Spree::Order.ransack(customer_orders_number_eq: order.number).result).to contain_exactly(order)
+    end
+
+    it 'reads the store-scoped association from another table too' do
+      order = create(:completed_order_with_totals, store: @default_store)
+      create(:completed_order_with_totals, store: create(:store), customer: order.customer, number: 'R0THER')
+
+      expect(Spree::Order.ransack(customer_orders_number_eq: 'R0THER').result).to be_empty
     end
   end
 
