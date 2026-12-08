@@ -18,18 +18,15 @@ module Spree
   #
   # A refund on an order that never shipped reverses nothing, because nothing
   # was credited — the workflow answers that case by doing nothing rather than
-  # by failing. Credit issued before then is taken off when the earning is
-  # written ({Spree::SellerTransfers::Create}).
+  # by failing. Money given back by a return, claim or exchange before then is
+  # taken off when the earning is written ({Spree::SellerTransfers::Create}).
   class SellerTransferReversalSubscriber < Spree::Subscriber
     subscribes_to 'refund.created', 'payment.refunded', 'store_credit.created'
 
-    on 'refund.created', :reverse_refund
-    on 'payment.refunded', :reverse_refund
     on 'store_credit.created', :reverse_store_credit
 
-    private
-
-    def reverse_refund(event)
+    # Refunds; credit has its own handler above.
+    def handle(event)
       refunds_for(event).each do |refund|
         # Returning a payment Spree never kept gives back no seller's earning.
         next if refund.payment.unapplied?
@@ -40,6 +37,8 @@ module Spree
         Spree.seller_transfer_reverse_workflow.call(order: order, amount: refund.amount, refund: refund)
       end
     end
+
+    private
 
     def reverse_store_credit(event)
       credit = Spree::StoreCredit.find_by_prefix_id(event.payload['id'])

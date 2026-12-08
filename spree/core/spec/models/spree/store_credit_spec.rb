@@ -67,6 +67,21 @@ describe Spree::StoreCredit, type: :model do
     end
   end
 
+  describe 'credit that paid an order back' do
+    let(:credit) { create(:store_credit, refunded_order: create(:order), amount: 30) }
+
+    it 'keeps its amount' do
+      expect(credit.update(amount: 10)).to be(false)
+      expect(credit.errors.of_kind?(:amount, :settles_an_order)).to be(true)
+    end
+
+    it 'cannot be deleted' do
+      expect(credit.can_be_deleted?).to be(false)
+      expect(credit.destroy).to be(false)
+      expect(credit.reload).not_to be_deleted
+    end
+  end
+
   describe '.oldest_first' do
     it 'orders credits by issue time, oldest first' do
       newer = create(:store_credit, created_at: 1.day.ago)
