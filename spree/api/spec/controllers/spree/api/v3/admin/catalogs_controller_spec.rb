@@ -452,6 +452,28 @@ RSpec.describe Spree::Api::V3::Admin::CatalogsController, type: :controller do
     end
   end
 
+  describe 'PATCH #update with an audience the caller may not see' do
+    let!(:visible) { create(:company, store: store) }
+    let!(:hidden) { create(:company, store: store) }
+
+    before do
+      create(:catalog_assignment, catalog: catalog, assignable: visible)
+      create(:catalog_assignment, catalog: catalog, assignable: hidden)
+
+      ability = Object.new.extend(CanCan::Ability)
+      ability.can :manage, [Spree::Catalog, Spree::CatalogAssignment]
+      ability.can :show, Spree::Company, id: visible.id
+      allow_any_instance_of(described_class).to receive(:current_ability).and_return(ability)
+    end
+
+    it 'keeps that audience when the rest is cleared' do
+      patch :update, params: { id: catalog.prefixed_id, assignments: [] }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(catalog.catalog_assignments.reload.map(&:assignable)).to eq([hidden])
+    end
+  end
+
   describe 'DELETE #destroy' do
     it 'removes the catalog with its assortment and assignments' do
       create(:catalog_product, catalog: catalog)

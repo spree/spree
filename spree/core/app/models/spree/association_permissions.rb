@@ -47,7 +47,23 @@ module Spree
       # tokens; its sessions carry IP addresses and its inviter is
       # another staff member.
       'sessions' => 'read_staff',
-      'inviter' => 'read_staff'
+      'inviter' => 'read_staff',
+      'spree_roles' => 'read_staff',
+      'line_item' => 'read_orders',
+      'line_items' => 'read_orders',
+      'seller' => 'read_sellers',
+      'sellers' => 'read_sellers',
+      'promotion' => 'read_promotions',
+      'promotions' => 'read_promotions',
+      'coupon_codes' => 'read_promotions'
+    }.freeze
+
+    # Attribute name => the catalog key it needs, on whichever record it is
+    # reached through. A variant's purchase cost is product data, although
+    # stock and order lists may filter on the variant's name and SKU.
+    ATTRIBUTE_KEYS = {
+      'cost_price' => 'read_products',
+      'cost_currency' => 'read_products'
     }.freeze
 
     # @yieldparam key [String] a catalog key, such as `read_orders`
@@ -64,10 +80,23 @@ module Spree
     end
     alias ransackable_association? permitted?
 
+    # @param name [String, Symbol] an attribute name
+    # @return [Boolean] whether the caller may filter or sort on it
+    def ransackable_attribute?(name)
+      key = ATTRIBUTE_KEYS[name.to_s]
+      key.nil? || @holds.call(key)
+    end
+
     # The part of a Ransack query this caller may run against `model`: every
     # top-level condition, group and sort that loses nothing to
-    # {#ransackable_association?}. For a query stored now and run later
-    # without the caller, such as an export's filters.
+    # {#ransackable_association?} or {#ransackable_attribute?}. For a query
+    # stored now and run later without the caller, such as an export's
+    # filters.
+    #
+    # The attributes each parse keeps are compared by name: Ransack drops a
+    # refused attribute from a condition naming several and keeps the
+    # condition, which a later run without the caller restores.
+    #
     #
     # Attributes are counted, not conditions: Ransack drops a refused
     # attribute from a condition naming several and keeps the condition,
@@ -81,19 +110,19 @@ module Spree
 
       params.select do |key, value|
         query = { key => value }
-        reach(model.ransack(query, auth_object: self)) >= reach(model.ransack(query))
+        reach(model.ransack(query, auth_object: self)) == reach(model.ransack(query))
       end
     end
 
     private
 
     def reach(search)
-      attributes_in(search.base) + search.sorts.count(&:valid?)
+      (attributes_in(search.base) + search.sorts.select(&:valid?).map(&:name)).sort
     end
 
     def attributes_in(grouping)
-      grouping.conditions.sum { |condition| condition.attributes.count(&:valid?) } +
-        grouping.groupings.sum { |group| attributes_in(group) }
+      grouping.conditions.flat_map { |condition| condition.attributes.select(&:valid?).map(&:name) } +
+        grouping.groupings.flat_map { |group| attributes_in(group) }
     end
   end
 end
