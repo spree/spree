@@ -94,14 +94,14 @@ module Spree
           # alone, keeping its id and its history.
           def sync_members(zone)
             wanted = Array(permitted_params[:members]).map { |member| build_member(member) }
-            wanted_identities = wanted.map { |member| identity_of(member) }.to_set
+            wanted_identities = wanted.to_set { |member| identity_of(member) }
 
             zone.members.to_a.each do |member|
               member.destroy if wanted_identities.exclude?(identity_of(member))
             end
             zone.members.reset
 
-            held = zone.members.map { |member| identity_of(member) }.to_set
+            held = zone.members.to_set { |member| identity_of(member) }
             wanted.each do |member|
               zone.members.build(member.attributes) if held.exclude?(identity_of(member))
             end
@@ -111,6 +111,7 @@ module Spree
           # its own, so this is its whole identity.
           MEMBER_IDENTITY = %w[member_type country_code state_code
                                postal_code_prefix postal_code_from postal_code_to].freeze
+          private_constant :MEMBER_IDENTITY
 
           def identity_of(member)
             member.attributes.values_at(*MEMBER_IDENTITY)
