@@ -1212,7 +1212,7 @@ module Spree
     # product to another store is the one way it could end up foreign.
     def variant_tax_categories_must_belong_to_store
       foreign = Spree::Variant.where(product_id: id).where.not(tax_category_id: nil).
-                where.not(tax_category_id: Spree::TaxCategory.for_store(store).select(:id))
+                where.not(tax_category_id: store.tax_categories.select(:id))
       errors.add(:tax_category, :invalid) if foreign.exists?
     end
 
