@@ -228,7 +228,10 @@ module Spree
       def write_reversal
         @earning.with_lock do
           bounded = [seller_share_of(amount), @earning.reversible_amount].min
-          next nil if bounded <= 0
+          # A refund that earned the seller nothing still writes its row while
+          # there is earning left: the row is how its siblings know it used
+          # its part of the named lines.
+          next nil if bounded.negative? || (bounded.zero? && (cause_key.nil? || @earning.reversible_amount.zero?))
 
           Spree::SellerTransfer.create!(
             {
