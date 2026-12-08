@@ -341,9 +341,9 @@ module Spree
 
           # `Spree::Base.for_store` falls back to the bare class when a model
           # has no matching Store association, returning EVERY store's rows.
-          # A model that defines its own `for_store` has made a deliberate
-          # choice (customers are global by design, and Spree::Customer says
-          # so); inheriting the fallback is an accident. Only the accident is
+          # A model that defines its own `for_store` (a single-store
+          # resource's scope) has made a deliberate choice; inheriting the
+          # fallback is an accident. Only the accident is
           # refused, because serving another store's records to an assistant
           # that reads them aloud is worse than a missing resource.
           if model_class.method(:for_store).owner == Spree::Base.singleton_class && relation.equal?(model_class)
@@ -358,8 +358,7 @@ module Spree
         end
 
         # Whether this resource's scoping is deliberate — either a real
-        # store relation, or a model that owns its `for_store` and has decided
-        # it is global.
+        # store relation, or a model that owns its `for_store`.
         #
         # @return [Boolean]
         def store_scoped?

@@ -1,7 +1,7 @@
 FactoryBot.define do
   factory :order_group, class: Spree::OrderGroup do
     store { Spree::Store.default || create(:store) }
-    customer
+    customer { association(:customer, store: store) }
     currency { 'USD' }
     email { customer&.email }
 

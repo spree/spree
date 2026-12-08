@@ -59,13 +59,31 @@ RSpec.describe Spree::Api::V3::Admin::CustomersController, type: :controller do
 
       it 'returns nothing for a company belonging to another store' do
         other = create(:company, store: create(:store), name: 'Other Tenant')
-        create(:company_membership, company: other, customer: create(:user))
+        create(:company_membership, company: other, customer: create(:user, store: other.store))
 
         get :index, params: { q: { with_standing_for_company: other.prefixed_id } }, as: :json
 
         expect(response).to have_http_status(:ok)
         expect(json_response['data']).to be_empty
       end
+    end
+  end
+
+  # Customers belong to a store: another store's are neither listed nor found.
+  describe "another store's customer" do
+    let!(:other) { create(:user, store: create(:store)) }
+
+    it 'is not listed' do
+      get :index, as: :json
+
+      expect(json_response['data'].pluck('id')).to include(customer.prefixed_id)
+      expect(json_response['data'].pluck('id')).not_to include(other.prefixed_id)
+    end
+
+    it 'is not found' do
+      get :show, params: { id: other.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:not_found)
     end
   end
 

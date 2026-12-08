@@ -44,7 +44,7 @@ describe Spree::CompanyMembership, type: :model do
 
     it 'is evaluated per store' do
       elsewhere = create(:company, store: create(:store))
-      create(:company_membership, company: elsewhere, customer: customer)
+      build(:company_membership, company: elsewhere, customer: customer).tap { |legacy| legacy.save!(validate: false) }
 
       expect(customer.company_standing(store: store)).to be_empty
     end

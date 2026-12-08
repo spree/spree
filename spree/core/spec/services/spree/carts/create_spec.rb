@@ -4,7 +4,7 @@ module Spree
   describe Carts::Create do
     subject { described_class }
 
-    let(:customer) { create :user }
+    let(:customer) { create(:user, store: store) }
     let(:store) { create :store, default_currency: 'EUR' }
     let(:currency) { 'USD' }
     let(:metadata) { { prop1: 2 } }

@@ -14,7 +14,8 @@ describe 'spree:upgrade:backfill_tagging_tenants' do
   before { subject.reenable }
 
   let(:product) { create(:product, store: create(:store), tag_list: ['summer']) }
-  let(:user) { create(:user, tag_list: ['newsletter']) }
+  # A customer the store-assignment step has not reached yet has no tenant to stamp.
+  let(:user) { create(:user, tag_list: ['newsletter']).tap { |customer| customer.update_column(:store_id, nil) } }
 
   # Simulates a bulk-added row from before the store was stamped on it.
   def unstamp!(record)

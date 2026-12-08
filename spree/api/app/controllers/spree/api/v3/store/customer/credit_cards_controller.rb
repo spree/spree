@@ -12,9 +12,9 @@ module Spree
               @parent = current_user
             end
 
-            # Customers are global; a saved card belongs to the store-scoped
-            # payment method it was created against, so the nested collection is
-            # bound to the current store's payment methods.
+            # A saved card belongs to the store-scoped payment method it was
+            # created against. A customer moved from a multi-store install may
+            # hold cards of another store's methods, so only this store's show.
             def scope
               @parent.credit_cards.where(payment_method_id: current_store.payment_methods.select(:id))
             end

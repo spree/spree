@@ -3,6 +3,7 @@ module Spree
     extend ActiveSupport::Concern
 
     include Spree::PrefixedId
+    include Spree::SingleStoreResource
     include Spree::SignedIdAttachments
     include Spree::HasCustomFields
     include Spree::UserAddress
@@ -57,6 +58,7 @@ module Spree
       has_person_name
       normalizes :email, :first_name, :last_name, with: ->(value) { value&.to_s&.squish&.presence }
       acts_as_taggable_on :tags
+      acts_as_taggable_tenant :store_id
 
       def tags=(tags)
         self.tag_list = tags
@@ -107,14 +109,13 @@ module Spree
       belongs_to :bill_address, class_name: 'Spree::Address', optional: true
 
       # Replaces the customer's group membership. Accepts both prefixed IDs and
-      # raw integer IDs. Only groups belonging to the current store are
-      # assigned — ids from another store are dropped, preventing cross-store
-      # membership. Mirrors +Spree::Product#category_ids=+.
+      # raw integer IDs. Only groups of the customer's store are assigned —
+      # ids from another store are dropped. Mirrors +Spree::Product#category_ids=+.
       def customer_group_ids=(ids)
         decoded_ids = Array(ids).filter_map do |id|
           id.to_s.include?('_') ? Spree::CustomerGroup.decode_prefixed_id(id) : id
         end
-        super(Spree::CustomerGroup.for_store(Spree::Current.store).where(id: decoded_ids).ids)
+        super(Spree::CustomerGroup.for_store(store || Spree::Current.store).where(id: decoded_ids).ids)
       end
 
       #
@@ -138,9 +139,7 @@ module Spree
 
 
       # The company nodes this customer may act for within a store — their
-      # memberships on that store's trees, expanded by subtree. Customers are
-      # global while companies are store-scoped, so standing is always
-      # evaluated per store.
+      # memberships on that store's trees, expanded by subtree.
       #
       # @param store [Spree::Store]
       # @return [ActiveRecord::Relation<Spree::Company>]
@@ -275,11 +274,6 @@ module Spree
           where("#{Spree::Address.table_name}.first_name LIKE ? or #{Spree::Address.table_name}.last_name LIKE ? or #{table_name}.email LIKE ?",
                 "%#{address}%", "%#{address}%", "%#{email}%")
       end
-
-      # We override this method because we cannot use for_store on users because it will return admin users
-      def self.for_store(store)
-        self
-      end
     end
 
     class_methods do
@@ -318,7 +312,7 @@ module Spree
     # @param [String] currency
     # @return [Float]
     def total_available_store_credit(currency = nil, store = nil)
-      store ||= Store.default
+      store ||= self.store || Store.default
       currency ||= store.default_currency
 
       # When the association is already loaded (e.g. preloaded via the admin
@@ -338,7 +332,7 @@ module Spree
     # @param [Spree::Store] store
     # @return [Array<Spree::Money>]
     def available_store_credits(store)
-      store ||= Store.default
+      store ||= self.store || Store.default
 
       store_credits.for_store(store).pluck(:currency).uniq.each_with_object([]) do |currency, arr|
         arr << Spree::Money.new(total_available_store_credit(currency, store), currency: currency)
@@ -366,10 +360,9 @@ module Spree
     # @return [Array<String>]
     # @param store [Spree::Store, nil] the store the export runs for — it
     #   decides which custom-field definitions the value columns are built
-    #   from. Customers are global, so unlike a store-owned record there is
-    #   nothing to fall back to but the current request's store.
+    #   from. Defaults to the customer's own store.
     def to_csv(store = nil)
-      Spree::CSV::CustomerPresenter.new(self, store || Spree::Current.store).call
+      Spree::CSV::CustomerPresenter.new(self, store || self.store || Spree::Current.store).call
     end
 
     # Returns the full name of the user
@@ -382,9 +375,9 @@ module Spree
       'Spree::Api::V3::CustomerSerializer'.safe_constantize
     end
 
-    # @param store [Spree::Store] store to scope the lookup to; defaults to the current store
+    # @param store [Spree::Store] store to scope the lookup to; defaults to the customer's store
     # @return [Spree::NewsletterSubscriber, nil] this user's newsletter subscriber for the given store
-    def newsletter_subscriber(store = Spree::Current.store)
+    def newsletter_subscriber(store = self.store || Spree::Current.store)
       return unless store
 
       Spree::NewsletterSubscriber.for_store(store).find_by(customer_id: id)

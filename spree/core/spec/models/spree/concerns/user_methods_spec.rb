@@ -254,7 +254,7 @@ describe Spree::CustomerMethods do
       before do
         user.update!(accepts_email_marketing: true)
         # Subscriber on another store proves the removal is scoped to the current store only.
-        create(:newsletter_subscriber, customer: user, email: user.email, store: other_store)
+        build(:newsletter_subscriber, customer: user, email: user.email, store: other_store).tap { |legacy| legacy.save!(validate: false) }
       end
 
       it 'destroys only the current store subscriber, leaving other stores intact' do
@@ -303,7 +303,7 @@ describe Spree::CustomerMethods do
     end
 
     it 'ignores subscribers on other stores' do
-      create(:newsletter_subscriber, customer: user, email: user.email, store: other_store)
+      build(:newsletter_subscriber, customer: user, email: user.email, store: other_store).tap { |legacy| legacy.save!(validate: false) }
 
       expect(user.newsletter_subscriber(current_store)).to be_nil
     end

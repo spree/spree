@@ -116,6 +116,7 @@ RSpec.describe Spree::Api::V3::Store::StoreController, type: :controller do
         end
 
         it 'returns it to a signed-in customer' do
+          user.update_column(:store_id, store.id)
           request.headers['Authorization'] = "Bearer #{jwt_token}"
 
           get :show, params: { expand: 'custom_fields' }

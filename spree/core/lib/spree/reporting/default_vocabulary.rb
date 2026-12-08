@@ -500,17 +500,17 @@ module Spree
           # Keyed by the order's email (guests have no customer row); a
           # prefixed customer id in a filter resolves to that customer's email.
           dimension :customer, base: :orders, column: :email, lookup: :customer,
-                    subject: -> { Spree.customer_class }, key_scope: 'read_customers',
-                    resolve: lambda { |store, value|
-                      Spree::PrefixedId.prefixed_id?(value.to_s) ? Spree.customer_class.find_by_prefix_id!(value).email : value
-                    },
-                    hydrate: lambda { |store, emails, _params|
-                      customers = store.customers.distinct.where(email: emails).index_by(&:email)
-                      emails.to_h do |email|
-                        customer = customers[email]
-                        [email, { id: customer&.prefixed_id, label: customer&.full_name.presence || email, meta: { email: email } }]
-                      end
-                    }
+                               subject: -> { Spree.customer_class }, key_scope: 'read_customers',
+                               resolve: lambda { |store, value|
+                                 Spree::PrefixedId.prefixed_id?(value.to_s) ? store.customers.find_by_prefix_id!(value).email : value
+                               },
+                               hydrate: lambda { |store, emails, _params|
+                                 customers = store.customers.where(email: emails).index_by(&:email)
+                                 emails.to_h do |email|
+                                   customer = customers[email]
+                                   [email, { id: customer&.prefixed_id, label: customer&.full_name.presence || email, meta: { email: email } }]
+                                 end
+                               }
 
           # The buying organisation. Keyed by whichever node the purchase named
           # — a division's spend stays that division's, rather than rolling

@@ -250,7 +250,9 @@ module Spree
     has_many :invoice_requests, class_name: 'Spree::InvoiceRequest', dependent: :destroy
     has_many :order_documents, class_name: 'Spree::OrderDocument', dependent: :destroy
     has_many :order_groups, class_name: 'Spree::OrderGroup'
-    has_many :customers, through: :orders, source: :customer, class_name: "::#{Spree.customer_class}"
+    # Not destroyed with the store: a customer is erased through
+    # Spree::Customers::Anonymize, and one with orders refuses to be destroyed.
+    has_many :customers, class_name: "::#{Spree.customer_class}", dependent: nil, inverse_of: :store
     has_many :saved_reports, class_name: 'Spree::SavedReport', dependent: :destroy
     has_many :line_items, through: :orders, class_name: 'Spree::LineItem'
     has_many :digital_links, through: :line_items, class_name: 'Spree::DigitalLink'

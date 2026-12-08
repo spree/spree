@@ -129,7 +129,7 @@ module Spree
         # a name and phone back onto the record, after which a second erasure
         # is refused as already done.
         def customer_from(user_id)
-          customer = Spree.customer_class.find(user_id)
+          customer = current_store.customers.find(user_id)
 
           customer.respond_to?(:anonymized?) && customer.anonymized? ? nil : customer
         end

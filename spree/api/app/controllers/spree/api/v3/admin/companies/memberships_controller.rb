@@ -55,7 +55,7 @@ module Spree
             def member_customer
               return if params[:customer_id].blank?
 
-              Spree.customer_class.
+              current_store.customers.
                 accessible_by(current_ability, :show).
                 find_by_prefix_id!(params[:customer_id])
             end

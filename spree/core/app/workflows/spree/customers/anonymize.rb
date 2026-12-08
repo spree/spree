@@ -35,9 +35,8 @@ module Spree
 
       # @param customer [Spree::Customer] the data subject
       # @param store [Spree::Store, nil] the store the request arrived at,
-      #   recorded on the event. Customers are global, so anonymization is
-      #   too — a person cannot be erased from one store and remembered by
-      #   its sibling.
+      #   recorded on the event. A customer belongs to one store, and so do
+      #   the guest rows matched by their email.
       # @param requested_by [Object, nil] the staff actor; nil for
       #   self-service erasure
       # @return [Spree::ServiceModule::Result] the anonymized customer

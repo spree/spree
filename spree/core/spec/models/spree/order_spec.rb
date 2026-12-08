@@ -9,7 +9,7 @@ end
 describe Spree::Order, type: :model do
   it_behaves_like 'lifecycle events'
 
-  let(:user) { create(:user) }
+  let(:user) { create(:user, store: store) }
   let!(:store) { @default_store }
   let(:order) { create(:order, customer: user, store: store) }
 
@@ -74,7 +74,7 @@ describe Spree::Order, type: :model do
   end
 
   describe 'Scopes' do
-    let!(:user) { create(:user) }
+    let!(:user) { create(:user, store: store) }
     let!(:completed_order) { create(:order, customer: user, completed_at: Time.current) }
     let!(:incompleted_order) { create(:order, customer: user, completed_at: nil) }
     let!(:canceled_order) { create(:order, customer: user, completed_at: nil, state: 'canceled') }
@@ -532,7 +532,7 @@ describe Spree::Order, type: :model do
   # Regression test for #4199
   describe '#collect_frontend_payment_methods' do
     let(:store_2) { create(:store) }
-    let(:order_from_different_store) { create(:order, customer: user, store: store_2) }
+    let(:order_from_different_store) { create(:order, customer: create(:user, store: store_2), store: store_2) }
 
     it 'does not include a payment method from different stores' do
       payment_method = store_2.payment_methods.create!(name: 'Fake', active: true)
@@ -1520,7 +1520,7 @@ describe Spree::Order, type: :model do
   describe 'bill_address_id=' do
     subject { order.bill_address_id = address.id }
 
-    let(:user) { create(:user) }
+    let(:user) { create(:user, store: store) }
     let(:order) { create(:order, customer: user, bill_address: bill_address, ship_address: ship_address) }
     let(:bill_address) { create(:address, customer: user) }
     let(:ship_address) { create(:address, customer: user) }

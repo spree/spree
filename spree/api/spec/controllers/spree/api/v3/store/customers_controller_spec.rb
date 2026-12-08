@@ -223,6 +223,16 @@ RSpec.describe Spree::Api::V3::Store::CustomersController, type: :controller do
       expect(json_response['email']).to eq(user.email)
     end
 
+    context "with another store's customer's token" do
+      let(:user) { create(:user, store: create(:store)) }
+
+      it 'is not signed in' do
+        get :show
+
+        expect(response).to have_http_status(:unauthorized)
+      end
+    end
+
     it 'includes storefront visible custom fields on expand' do
       definition = create(:custom_field_definition, resource_type: Spree.customer_class.to_s)
       create(:custom_field, resource: user, custom_field_definition: definition, value: 'public')
@@ -259,6 +269,7 @@ RSpec.describe Spree::Api::V3::Store::CustomersController, type: :controller do
 
       context 'when the request store is not the default store' do
         let(:store) { create(:store, default_currency: 'EUR') }
+        let(:user) { create(:user_with_addresses, store: store) }
 
         it 'derives currency fallbacks from the request store, not the default store' do
           get :show
@@ -296,7 +307,9 @@ RSpec.describe Spree::Api::V3::Store::CustomersController, type: :controller do
       end
 
       it 'is null when the only subscriber is on a different store' do
-        create(:newsletter_subscriber, :verified, customer: user, email: user.email, store: create(:store))
+        other_store = create(:store)
+        create(:newsletter_subscriber, :verified, customer: create(:user, store: other_store), email: user.email, store: other_store).
+          tap { |legacy| legacy.update_column(:customer_id, user.id) }
 
         get :show
 

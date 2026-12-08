@@ -231,7 +231,7 @@ RSpec.describe Spree::Checkout::Requirements do
   end
 
   describe 'po_number requirement' do
-    let(:customer) { create(:user) }
+    let(:customer) { create(:user, store: store) }
     let(:company) { create(:company, store: store, po_number_required: true) }
 
     before do
@@ -282,7 +282,7 @@ RSpec.describe Spree::Checkout::Requirements do
   end
 
   describe 'company requirement' do
-    let(:customer) { create(:user) }
+    let(:customer) { create(:user, store: store) }
     let(:company) { create(:company, store: store) }
     let!(:membership) { create(:company_membership, company: company, customer: customer) }
     let!(:cart) { create(:cart, store: store, customer: customer, company: company) }
@@ -398,7 +398,7 @@ RSpec.describe Spree::Checkout::Requirements do
   end
 
   describe 'assortment requirement' do
-    let(:customer) { create(:user) }
+    let(:customer) { create(:user, store: store) }
     let(:company) { create(:company, store: store) }
     let(:catalog) { create(:catalog, store: store) }
     let(:hidden) { create(:product, store: store, name: 'Gravel Bike') }

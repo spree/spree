@@ -54,12 +54,10 @@ module Spree
 
           private
 
-          # Customers are global in Spree — they shop across a multi-store
-          # installation on one account — so there is no store association to
-          # narrow this through. `authorize!` above is what gates the caller,
-          # and the request records which store it was raised at.
+          # `authorize!` above is what gates the caller; a customer of another
+          # store is not found.
           def customer
-            @customer ||= Spree.customer_class.find_by_prefix_id!(params[:customer_id])
+            @customer ||= current_store.customers.find_by_prefix_id!(params[:customer_id])
           end
         end
       end

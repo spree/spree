@@ -114,7 +114,7 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
 
       it 'does not return carts from other stores' do
         other_store = create(:store)
-        create(:cart, customer: user, store: other_store)
+        create(:cart, customer: create(:user, store: other_store), store: other_store).tap { |legacy| legacy.update_column(:customer_id, user.id) }
 
         get :index
 

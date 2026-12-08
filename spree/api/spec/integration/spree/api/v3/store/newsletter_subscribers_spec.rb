@@ -264,7 +264,10 @@ RSpec.describe 'Newsletter Subscribers API', type: :request, swagger_doc: 'api-r
         let(:'Authorization') { '' }
         let(:other_store) { create(:store) }
         let!(:subscriber) { create(:newsletter_subscriber, :verified, customer: user, email: user.email, store: store) }
-        let!(:other_subscriber) { create(:newsletter_subscriber, :verified, customer: user, email: user.email, store: other_store) }
+        let!(:other_subscriber) do
+          create(:newsletter_subscriber, :verified, customer: create(:user, store: other_store), email: user.email, store: other_store).
+            tap { |legacy| legacy.update_column(:customer_id, user.id) }
+        end
         let(:id) { subscriber.prefixed_id }
         let(:token) { subscriber.generate_token_for(:unsubscribe) }
 
@@ -391,7 +394,10 @@ RSpec.describe 'Newsletter Subscribers API', type: :request, swagger_doc: 'api-r
         let(:'x-spree-api-key') { api_key.token }
         let(:'Authorization') { "Bearer #{jwt_token}" }
         let(:other_store) { create(:store) }
-        let!(:subscriber) { create(:newsletter_subscriber, :verified, customer: user, email: user.email, store: other_store) }
+        let!(:subscriber) do
+          create(:newsletter_subscriber, :verified, customer: create(:user, store: other_store), email: user.email, store: other_store).
+            tap { |legacy| legacy.update_column(:customer_id, user.id) }
+        end
         let(:id) { subscriber.prefixed_id }
         let(:token) { nil }
 

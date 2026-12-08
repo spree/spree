@@ -39,6 +39,16 @@ RSpec.describe Spree::Api::V3::Store::AuthController, type: :controller do
       expect(json_response['user']['email']).to eq(existing_user.email)
     end
 
+    # Customers belong to a store: another store's account with this email
+    # does not sign in here.
+    it "refuses another store's customer" do
+      other = create(:user, store: create(:store), email: 'ada@example.com', password: 'password123', password_confirmation: 'password123')
+
+      post :create, params: { provider: 'email', email: other.email, password: 'password123' }
+
+      expect(response).to have_http_status(:unauthorized)
+    end
+
     context 'invalid credentials' do
       it 'returns unauthorized for wrong password' do
         post :create, params: { provider: 'email', email: existing_user.email, password: 'wrong' }
@@ -205,6 +215,14 @@ RSpec.describe Spree::Api::V3::Store::AuthController, type: :controller do
       expect {
         post :refresh, params: { refresh_token: refresh_token.token }
       }.not_to change(Spree::RefreshToken, :count) # one destroyed, one created
+    end
+
+    it "refuses a refresh token of another store's customer" do
+      other_token = create(:refresh_token, user: create(:user, store: create(:store)))
+
+      post :refresh, params: { refresh_token: other_token.token }
+
+      expect(response).to have_http_status(:unauthorized)
     end
 
     context 'without refresh_token param' do

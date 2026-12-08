@@ -35,6 +35,7 @@ description: Guide to upgrading a Spree 6.0 application to Spree 6.1
 | `spree:collections:backfill_membership_sources` | Records where each existing collection membership came from: rule-matched on automatic collections, hand-picked on the others. |
 | `spree:custom_fields:move_choices_to_records` | Stores each choice of a choice custom field as a record of its own, so its label can be translated. Only databases built from a development version of 6.1 hold choices to move; nothing changes for a store upgrading from 6.0. It stops at a choice whose value or label is longer than 255 characters and names it: shorten it and run the step again. A field stores the choice's value, so when you shorten a value, change it in the values already stored too, or they no longer match a choice. Shortening a label needs nothing more. |
 | `move_core_data_out_of_custom_fields` | Moves the gateway errors Spree kept on payments and the source addresses it kept on media files out of custom fields, then deletes the two definitions Spree had created for them. See [Spree no longer keeps its own data in custom fields](#spree-no-longer-keeps-its-own-data-in-custom-fields). |
+| `assign_customer_stores` | Gives every customer a store: the store of their latest order, or the default store. Run it straight after deploying: until it has run, existing customers cannot sign in. See [Customers belong to a store](#customers-belong-to-a-store). |
 | `spree:install:recurring_jobs` | Adds the scheduled jobs Spree needs to `config/recurring.yml`, where the file lacks them. See [Scheduled jobs](#scheduled-jobs). |
 
 ## Scheduled jobs
@@ -102,6 +103,21 @@ Spree's tooling and CI now run on Node.js 26. A project on Node.js 22 or 24 keep
 This step is about your machines, CI and storefront. Your Spree image runs the Node.js version of the base image it builds on.
 
 ## Behavior changes
+
+### Customers belong to a store
+
+A customer account now belongs to one store, like the orders, store credits and groups it owns. The customers table gains a `store_id` column, and the unique index on `email` becomes one on `store_id` and `email`, so the same email can hold a separate account in each store of an installation. OAuth identities gain a `store_id` too, so one social account can sign in to each store as that store's customer.
+
+Customers created before 6.1 have no store, and a customer with no store belongs to no store: they cannot sign in, reset a password, or be found in the Admin API or the dashboard. Run the `assign_customer_stores` step straight after deploying (`spree upgrade`, or `bundle exec rake spree:upgrade`). It gives each customer the store of their latest order, or the default store when they have none, and gives their OAuth identities and tags the same store. A customer whose email that store already holds is left without a store and counted as skipped in the step's run, so you can decide which account to keep. Spree 6.4 makes the column required.
+
+What changes for code:
+
+- Look customers up through `store.customers`. `Spree.customer_class.for_store(store)` now returns only that store's customers too; before 6.1 it returned every customer.
+- Create customers through `store.customers` too. A customer created with no store takes `Spree::Current.store`.
+- `Spree::Store#customers` now means the store's own customers. It used to mean customers with an order in the store; for that, use `Spree.customer_class.where(id: store.orders.select(:customer_id))`.
+- A record that belongs to a store (an order, a cart, a store credit, a gift card, a wishlist, a company membership) can no longer point at another store's customer.
+- An application with its own customer model gets the column on that model's table; the model includes `Spree::SingleStoreResource` through `Spree::CustomerMethods`.
+- An application whose `ApplicationRecord.spree_base_uniqueness_scope` already includes `store_id` keeps one store scope on the email uniqueness check, not two.
 
 ### A refused refund is kept
 

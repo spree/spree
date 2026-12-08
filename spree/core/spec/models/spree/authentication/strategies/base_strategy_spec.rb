@@ -114,7 +114,8 @@ describe Spree::Authentication::Strategies::BaseStrategy do
         uid: uid,
         info: info,
         tokens: tokens,
-        user_class: user_class
+        user_class: user_class,
+        store: Spree::Current.store
       )
 
       strategy.send(:find_or_create_user_from_oauth,

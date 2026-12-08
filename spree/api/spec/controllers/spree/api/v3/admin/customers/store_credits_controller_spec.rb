@@ -184,7 +184,8 @@ RSpec.describe Spree::Api::V3::Admin::Customers::StoreCreditsController, type: :
   describe 'cross-store isolation' do
     let(:other_store) { create(:store) }
     let!(:foreign_credit) do
-      create(:store_credit, customer: customer, store: other_store, amount: 99.00)
+      create(:store_credit, customer: create(:user, store: other_store), store: other_store, amount: 99.00).
+        tap { |legacy| legacy.update_column(:customer_id, customer.id) }
     end
 
     it 'excludes other stores\' credits from the index' do

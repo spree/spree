@@ -68,8 +68,8 @@ module Spree
 
             protected
 
-            # Customers are global; store credits belong to a store, so the
-            # nested collection is bound to the current store.
+            # A customer moved from a multi-store install may hold another
+            # store's credits, so only this store's show.
             def scope
               @parent.store_credits.for_store(current_store)
             end
