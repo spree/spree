@@ -5,7 +5,7 @@ import {
   type TranslatableField,
   type TranslationBatchEntry,
 } from '@spree/admin-sdk'
-import { isLocaleCode, type LocaleCode } from '@spree/core'
+import type { LocaleCode } from '@spree/core'
 import { adminClient } from '@spree/dashboard-core'
 import {
   Button,
@@ -152,9 +152,12 @@ export function ResourceTranslationsDialog({
     const rowById = new Map(rows.map((r) => [r.resourceId, r]))
     const byResource = new Map<string, TranslationBatchEntry>()
     for (const [key, value] of edits) {
-      const [resourceId, loc, field] = key.split('::')
+      const [resourceId, cellLocale, field] = key.split('::')
       const row = rowById.get(resourceId)
-      if (!row || !isLocaleCode(loc)) continue
+      // Edits are only made in offered locales, so this lookup keeps every one,
+      // including a legacy code (`zh-Hant`) a store still lists.
+      const loc = targetLocales.find((candidate) => candidate === cellLocale)
+      if (!row || !loc) continue
       let entry = byResource.get(resourceId)
       if (!entry) {
         entry = { resource_type: row.resourceType, resource_id: resourceId, values: {} }
