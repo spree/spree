@@ -99,28 +99,31 @@ module Spree
       # amount against an order, and the order's own ratio is the best available
       # answer.
       def seller_share_of(refunded)
-        attributed_share(refunded) || blended_share(refunded)
+        refunded = refunded.to_d.abs
+        named = named_lines
+        return blended_share(refunded) if named.nil?
+
+        gross, earned = named
+        within = (gross - given_back_before).clamp(0, refunded)
+        quantize(earned * within / gross) + blended_share(refunded - within)
       end
 
-      # What the named lines actually earned, scaled to what this refund paid.
+      # What the named lines are worth and what they earned the seller, or nil
+      # when the refund names nothing, which sends the caller to the blend.
       #
-      # The scaling is not a refinement: one return is refunded once per payment
-      # it draws on, and every one of those refunds names the same lines. Taking
-      # them at face value would claw the same units back once per payment.
-      # Scaling also absorbs an operator who refunded less than the lines are
-      # worth — a restocking fee.
-      #
-      # Nil when the refund names nothing, which sends the caller to the blend.
-      # Also nil when it gave back more than the lines it names: the line
-      # amounts are entered by whoever settles the claim, often the seller, so
-      # money beyond them would be charged at whichever line's rate they
-      # chose. The order's own ratio answers for that instead.
-      def attributed_share(refunded)
+      # Money going back is charged at the lines' own rate up to what they are
+      # worth, which also absorbs a restocking fee. One settlement can be paid
+      # in several rows — a return refunded once per payment it draws on — and
+      # every row names the same lines, so each takes the part of the lines its
+      # earlier siblings left. Money beyond the lines is charged at the order's
+      # ratio: the line amounts are entered by whoever settles the claim, often
+      # the seller, and would otherwise pick the rate the excess is charged at.
+      def named_lines
         amounts = attributable_lines(:refunded_line_amounts)
         return if amounts.blank?
 
         gross = amounts.values.sum.to_d
-        return if gross <= 0 || refunded.to_d.abs > gross
+        return if gross <= 0
 
         taxes = attributable_lines(:refunded_line_taxes)
 
@@ -135,7 +138,16 @@ module Spree
         end
         return if earnings.any?(&:nil?)
 
-        quantize(earnings.sum * (refunded.to_d.abs / gross))
+        [gross, earnings.sum]
+      end
+
+      # What the same settlement gave back in rows written before this one.
+      # Ordered by id rather than by arrival, so the split is the same however
+      # the rows' events are delivered.
+      def given_back_before
+        siblings = cause.class.where(originator: cause.originator).where(id: ...cause.id)
+        siblings = siblings.not_failed if cause.is_a?(Spree::Refund)
+        siblings.sum(:amount).to_d
       end
 
       # Read off whatever asked for the money back — a return or a claim names
