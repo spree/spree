@@ -27,6 +27,19 @@ RSpec.describe Spree::Reporting::Schema do
     expect(status[:values].find { |v| v[:name] == 'partially_paid' }[:label]).to eq('Partially paid')
   end
 
+  # What an agent reads before asking why payments fail.
+  it 'publishes the failure reasons of a charge, labelled, on the payments family' do
+    failure_kind = schema[:dimensions].find { |d| d[:name] == :failure_kind }
+
+    expect(failure_kind[:label]).to eq('Failure reason')
+    expect(failure_kind[:compatible_metrics]).to include(:payments_failed)
+    expect(failure_kind[:values].to_h { |v| [v[:name], v[:label]] }).to eq(
+      'declined' => 'Declined',
+      'action_required' => 'Needs customer authentication',
+      'source_invalid' => "Payment method can't be used"
+    )
+  end
+
   it 'describes the time range grammar and store meta' do
     expect(schema[:time_range][:presets].map { |p| p[:name] }).to include('last_month', 'yesterday', 'last_30_days')
     expect(schema[:limits]).to eq(default: 50, max: 1000, max_buckets: 2000)

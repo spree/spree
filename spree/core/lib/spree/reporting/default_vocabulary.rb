@@ -642,6 +642,13 @@ module Spree
           dimension :payment_result, base: :payments, column: :status,
                     values: -> { Spree::Payment.statuses }
 
+          # Why a charge failed, as its gateway classified it. A payment that
+          # succeeded, failed at capture or failed before the column existed
+          # has none and groups as Unassigned.
+          dimension :failure_kind,
+                    base: :payments, column: :failure_kind,
+                    values: -> { Spree::PaymentResponse::FAILURE_KINDS.map(&:to_s) }
+
           dimension :paid_at, base: :payments, column: :created_at, type: :time,
                     grains: %i[hour day week month]
 

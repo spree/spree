@@ -129,7 +129,8 @@ module Spree
     # 6.0 rows), so a filter on it silently matches nothing. The 6.1 payment
     # `reference` becomes the searchable identifier
     # (docs/plans/6.0-6.1-b2b-payment-terms.md).
-    self.whitelisted_ransackable_attributes = %w[amount status state response_code avs_response cvv_response_code cvv_response_message]
+    self.whitelisted_ransackable_attributes = %w[amount status state response_code avs_response cvv_response_code cvv_response_message
+                                                 failure_kind]
 
     # transaction_id is much easier to understand
     alias_attribute :transaction_id, :response_code
