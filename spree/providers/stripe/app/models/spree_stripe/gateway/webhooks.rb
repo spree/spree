@@ -58,8 +58,21 @@ module SpreeStripe
           external_id: event.data.object[:id]
         )
         return nil unless payment_session
+        # A payment that is not the session's amount and currency settles
+        # nothing, and is reported for staff to check at Stripe.
+        if action != :failed && (problem = settlement_problem(payment_session, event.data.object))
+          Rails.error.report(
+            Spree::Core::GatewayError.new(problem),
+            handled: true, context: { payment_session_id: payment_session.id }, source: 'spree_stripe'
+          )
+          return nil
+        end
 
-        { action: action, payment_session: payment_session }
+        # The charge the failure is for, so a late decline of an earlier
+        # attempt is not taken for the failure of the payment that settled.
+        metadata = action == :failed ? { 'stripe_charge_id' => event.data.object[:latest_charge] }.compact : {}
+
+        { action: action, payment_session: payment_session, metadata: metadata }
       end
 
       def create_webhook_endpoint

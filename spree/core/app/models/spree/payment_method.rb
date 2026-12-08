@@ -206,6 +206,8 @@ module Spree
     #     metadata: {} }
     #   +:refused+ fails the session's uncaptured payment when the session's
     #   +refused_payment?+ agrees: a refusal that came after settlement.
+    #   +:failed+ does the same once the session has a payment, such as a
+    #   bank debit that fails after checkout accepted it.
     #   or the outcome of a capture, void or refund the gateway answered
     #   +requested?+ for, naming its record by the reference
     #   {#modification_record} finds it with:

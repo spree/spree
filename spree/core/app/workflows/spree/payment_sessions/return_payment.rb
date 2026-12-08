@@ -27,7 +27,11 @@ module Spree
         if payment
           step :mark_unapplied
           step :ensure_returnable
-          external_step :return_money if money_held?
+          if foreign_currency_capture?
+            step :report_return
+          elsif money_held?
+            external_step :return_money
+          end
           step :stop_counting
         end
         step :retire_session
@@ -64,6 +68,12 @@ module Spree
       # money can be refunded.
       def ensure_returnable
         failure(payment, I18n.t('spree.payment_requested_awaiting_provider')) if payment.requested_action == 'capture'
+      end
+
+      # Captured in another currency than its owner's, which a refund would
+      # read the payment's amount in. Left for staff to refund at the provider.
+      def foreign_currency_capture?
+        payment.completed? && !payment_session.currency.to_s.casecmp?(payment.currency.to_s)
       end
 
       # Captured money not yet refunded, or an authorisation still standing.

@@ -39,6 +39,23 @@ RSpec.describe Spree::Api::V3::Store::Customer::PaymentSetupSessionsController, 
 
         expect(response).to have_http_status(:not_found)
       end
+
+      # As at checkout, a method the store does not offer cannot be reached by its id.
+      it 'returns not found for an inactive payment method' do
+        payment_method.update!(active: false)
+
+        post :create, params: { payment_method_id: payment_method.prefixed_id }
+
+        expect(response).to have_http_status(:not_found)
+      end
+
+      it 'returns not found for a payment method hidden from the storefront' do
+        payment_method.update!(storefront_visible: false)
+
+        post :create, params: { payment_method_id: payment_method.prefixed_id }
+
+        expect(response).to have_http_status(:not_found)
+      end
     end
 
     context 'without authentication' do

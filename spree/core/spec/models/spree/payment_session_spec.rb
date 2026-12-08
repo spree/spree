@@ -469,6 +469,20 @@ RSpec.describe Spree::PaymentSession, type: :model do
       expect(payment_session.find_or_create_payment!).not_to be_unapplied
     end
 
+    # The cart changed currency after the session opened: the session's
+    # amount is in a currency its owner no longer charges in.
+    it 'marks a payment taken in another currency than the owner\'s' do
+      payment_session.update_columns(currency: 'JPY')
+
+      expect(payment_session.find_or_create_payment!).to be_unapplied
+    end
+
+    it 'does not mark a payment whose currency differs from the owner\'s only in case' do
+      payment_session.update_columns(currency: order.currency.downcase)
+
+      expect(payment_session.find_or_create_payment!).not_to be_unapplied
+    end
+
     # A split checkout moves the payments of the order its sessions point at
     # onto the order group.
     context 'when the order was placed in a split checkout' do

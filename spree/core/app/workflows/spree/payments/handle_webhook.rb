@@ -122,7 +122,12 @@ module Spree
         failure(payment_session, result.error.to_s) if result.failure?
       end
 
+      # A session that already recorded its payment, such as a bank debit
+      # accepted at checkout, fails through that payment: the order may have
+      # been placed on it.
       def fail_session
+        return fail_refused_payment if payment_session.own_payment
+
         payment_session.fail if payment_session.can_fail?
       end
 

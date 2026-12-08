@@ -294,6 +294,25 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
       expect(json_response['id']).to eq(payment_session.prefixed_id)
     end
 
+    # The cart changed currency after the session opened, so what the session
+    # took is in a currency the cart no longer charges in.
+    it 'returns a payment taken in another currency than the cart\'s instead of counting it' do
+      payment_session.update_columns(currency: 'JPY')
+      # Settles as a provider gateway does once the buyer has paid.
+      allow_any_instance_of(Spree::PaymentSessions::Bogus).to receive(:complete).and_wrap_original do |original|
+        original.receiver.settle_payment!(captured: true)
+        original.call
+      end
+
+      patch :complete, params: { cart_id: order.prefixed_id, id: payment_session.to_param, session_result: 'success' }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      payment = payment_session.reload.own_payment
+      expect(payment).to be_unapplied
+      expect(order.reload.payments.valid.reject(&:unapplied?)).to be_empty
+      expect(Spree::Checkout::Requirements.new(order).call(completion: true).pluck(:code)).to include('payment_required')
+    end
+
     context 'when session is already completed' do
       before do
         payment_session.update_column(:status, 'completed')

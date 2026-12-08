@@ -12,6 +12,27 @@ RSpec.describe Spree::PaymentSessions::ReturnPayment do
 
   before { allow(Rails.error).to receive(:report) }
 
+  # A refund reads the payment's amount in its owner's currency, which is
+  # not the currency the money was taken in.
+  context 'when the payment was captured in another currency than its cart\'s' do
+    let!(:payment) do
+      payment_session.update_columns(currency: 'JPY')
+      payment_session.settle_payment!(captured: true)
+      payment_session.complete
+      payment_session.own_payment
+    end
+
+    it 'reports it for staff to refund instead of refunding the wrong amount' do
+      expect(call).to be_success
+
+      expect(payment.refunds).to be_empty
+      expect(payment.reload).to be_unapplied
+      expect(Rails.error).to have_received(:report).
+        with(an_instance_of(described_class::PaymentReturned), hash_including(source: 'spree.payments.return'))
+      expect(payment_session.reload.status).to eq('canceled')
+    end
+  end
+
   context 'when the payment is captured' do
     let!(:payment) do
       payment_session.settle_payment!(captured: true)

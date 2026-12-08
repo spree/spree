@@ -48,7 +48,8 @@ RSpec.describe SpreePaypalCheckout::Gateway::Webhooks do
     }.each do |event_type, action|
       it "translates #{event_type} into #{action} for the order's session" do
         expect(gateway.parse_webhook_event(event_body(event_type), headers)).to eq(
-          action: action, payment_session: payment_session
+          action: action, payment_session: payment_session,
+          metadata: action == :failed ? { 'paypal_capture_id' => 'CAPTURE123456789A' } : {}
         )
       end
     end

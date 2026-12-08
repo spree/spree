@@ -18,6 +18,23 @@ RSpec.describe Spree::PaymentSessions::Stripe, type: :model do
            customer_external_id: 'cus_test_123')
   end
 
+  describe '#refused_payment?' do
+    let(:payment) { build(:payment, metadata: { 'stripe_charge_id' => 'ch_debit_123' }) }
+
+    it 'names the payment whose charge failed, such as a bank debit after checkout' do
+      expect(payment_session.refused_payment?(payment, { 'stripe_charge_id' => 'ch_debit_123' })).to be(true)
+    end
+
+    # A decline of an earlier attempt on the same intent can arrive late.
+    it 'does not name it for another charge' do
+      expect(payment_session.refused_payment?(payment, { 'stripe_charge_id' => 'ch_earlier_123' })).to be(false)
+    end
+
+    it 'does not name a payment that recorded no charge' do
+      expect(payment_session.refused_payment?(build(:payment), {})).to be(false)
+    end
+  end
+
   describe '#owner' do
     it 'returns the order when the session belongs to an order' do
       expect(payment_session.owner).to eq(order)

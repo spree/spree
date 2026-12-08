@@ -101,7 +101,14 @@ module SpreeStripe
         )
       end
 
+      # A session opened before its cart changed currency is refused: its
+      # intent is in the old currency, and it is canceled for a new one.
       def update_payment_session(payment_session:, amount: nil, external_data: {})
+        unless payment_session.currency.casecmp?(payment_session.owner.currency.to_s)
+          payment_session.errors.add(:currency, :currency_changed, message: I18n.t('spree.stripe.payment_session_errors.currency_changed'))
+          return payment_session
+        end
+
         attrs = {}
         stripe_amount = nil
 
@@ -116,6 +123,7 @@ module SpreeStripe
           update_payment_intent(
             payment_session.external_id,
             stripe_amount || SpreeStripe::Units.to_stripe(payment_session.amount, payment_session.currency),
+            payment_session.currency,
             payment_session.owner,
             stripe_payment_method_id
           )
@@ -140,6 +148,9 @@ module SpreeStripe
           payment_session.fail if payment_session.can_fail?
           return payment_session
         end
+
+        problem = settlement_problem(payment_session, stripe_payment_intent)
+        raise Spree::Core::GatewayError, problem if problem
 
         payment_session.process if payment_session.can_process?
 
@@ -210,6 +221,18 @@ module SpreeStripe
                                          !payment_intent_awaiting_microdeposits?(payment_intent)
 
         payment_intent.status.in?(statuses)
+      end
+
+      # The intent must be for the session's amount and currency, or what
+      # Stripe took is not what the session records.
+      #
+      # @param payment_intent [Stripe::PaymentIntent, Hash] the intent, or a webhook event's copy of it
+      # @return [String, nil] what is wrong, or nil
+      def settlement_problem(payment_session, payment_intent)
+        expected = SpreeStripe::Units.to_stripe(payment_session.amount, payment_session.currency)
+        return if payment_intent[:amount].to_i == expected && payment_intent[:currency].to_s.casecmp?(payment_session.currency.to_s)
+
+        I18n.t('spree.stripe.payment_session_errors.amount_mismatch')
       end
 
       def payment_intent_successful?(payment_intent)
@@ -418,11 +441,11 @@ module SpreeStripe
       end
 
       # Only the fields that can legitimately change while a session is pending.
-      def update_payment_intent(payment_intent_id, stripe_amount, order, payment_method_id = nil)
+      def update_payment_intent(payment_intent_id, stripe_amount, currency, order, payment_method_id = nil)
         protect_from_error do
           payload = {
             amount: stripe_amount,
-            currency: order.currency,
+            currency: currency,
             customer: fetch_or_create_customer(order: order)&.profile_id,
             payment_method: payment_method_id,
             shipping: shipping_payload(order.ship_address)

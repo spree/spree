@@ -15,6 +15,22 @@ RSpec.describe Spree::PaymentSessions::PaypalCheckout do
     expect(payment_session.intent).to eq('CAPTURE')
   end
 
+  describe '#refused_payment?' do
+    let(:payment) { build(:payment, metadata: { 'paypal_capture_id' => 'CAPTURE123456789A' }) }
+
+    it 'names the payment that recorded the denied capture' do
+      expect(payment_session.refused_payment?(payment, { 'paypal_capture_id' => 'CAPTURE123456789A' })).to be(true)
+    end
+
+    it 'does not name it for another capture' do
+      expect(payment_session.refused_payment?(payment, { 'paypal_capture_id' => 'CAPTURE000000000B' })).to be(false)
+    end
+
+    it 'does not name a payment that recorded no capture' do
+      expect(payment_session.refused_payment?(build(:payment), { 'paypal_capture_id' => nil })).to be(false)
+    end
+  end
+
   describe '#attempt' do
     it 'starts at one' do
       expect(payment_session.attempt).to eq(1)

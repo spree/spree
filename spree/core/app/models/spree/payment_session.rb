@@ -97,9 +97,10 @@ module Spree
         new_payment.skip_amount_limit = true
         new_payment.source = payment_source_for_settlement
         apply_settlement_metadata(new_payment, metadata)
-        # More than the owner still owes, such as a second session paid after
-        # the order was placed: recorded, then returned.
-        new_payment.metadata = new_payment.metadata.to_h.merge(Spree::Payment::UNAPPLIED => true) if new_payment.amount > amount_still_owed
+        # Money in another currency than the owner's, or more than the owner
+        # still owes, such as a second session paid after the order was
+        # placed: recorded, then returned.
+        new_payment.metadata = new_payment.metadata.to_h.merge(Spree::Payment::UNAPPLIED => true) unless applies_to_owner?
       end
 
       skip_source_requirement(created)
@@ -147,9 +148,10 @@ module Spree
       nil
     end
 
-    # Whether a +:refused+ webhook names this session's payment, read when the
-    # job runs rather than when the delivery is parsed. No gateway refuses a
-    # payment it settled unless it says so here.
+    # Whether a +:refused+ webhook, or a +:failed+ one once the session has a
+    # payment, names this session's payment, read when the job runs rather
+    # than when the delivery is parsed. No gateway refuses a payment it
+    # settled unless it says so here.
     #
     # @param payment [Spree::Payment] the session's own payment
     # @param metadata [Hash] the outcome's metadata
@@ -286,6 +288,13 @@ module Spree
       owed = holder.total - live.sum(&:amount) + Spree::Refund.completed_or_unset.where(payment_id: live.map(&:id)).sum(:amount)
       # A refund for returned goods settled what was owed for them, as Payment#max_amount has it.
       holder.respond_to?(:returned_items_refund_total) ? owed - holder.returned_items_refund_total : owed
+    end
+
+    # Whether this session's money can pay its owner: taken in the owner's
+    # currency (a cart can change currency after the session opened), and no
+    # more than the owner still owes.
+    def applies_to_owner?
+      currency.to_s.casecmp?(payments_owner.currency.to_s) && amount <= amount_still_owed
     end
 
     # Only for payments with no Spree-side source — a gateway that does record

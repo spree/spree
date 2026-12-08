@@ -290,6 +290,21 @@ RSpec.describe Spree::Payments::HandleWebhook do
 
         expect(order.payments.reload.last).to be_pending
       end
+
+      # A bank debit accepted at checkout fails days later.
+      it 'fails the payment when the session says the failure names it' do
+        payment_session.reload
+        failure = { 'charge_id' => 'ch_123' }
+        allow(payment_session).to receive(:refused_payment?).and_return(true)
+
+        result = subject.call(payment_method: payment_method, action: :failed, payment_session: payment_session, metadata: failure)
+
+        expect(result).to be_success
+        expect(payment_session).to have_received(:refused_payment?).with(order.payments.last, failure)
+        expect(order.payments.reload.last).to be_failed
+        expect(order.reload.payment_state).to eq('none')
+        expect(order.payments.count).to eq(1)
+      end
     end
 
     context 'with :canceled action' do
