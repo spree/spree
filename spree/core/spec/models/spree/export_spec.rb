@@ -365,6 +365,18 @@ RSpec.describe Spree::Export, :job, type: :model do
       expect(malicious_row[1]).to eq("'+1-555-EVIL")
     end
 
+    it 'prefixes a formula in a customer tag' do
+      malicious_customer.update!(tag_list: ['=2+5+cmd|A1'])
+
+      export.save!
+      export.generate
+
+      rows = CSV.parse(export.attachment.download)
+      malicious_row = rows.find { |r| r[2] == 'mallory@example.com' }
+
+      expect(malicious_row[16]).to eq("'=2+5+cmd|A1")
+    end
+
     it 'prefixes a formula a shopper typed into a checkout custom field' do
       gift_message = create(:custom_field_definition, :for_order, store: store, namespace: 'checkout', key: 'gift_message',
                                                                   storefront_writable: true)
