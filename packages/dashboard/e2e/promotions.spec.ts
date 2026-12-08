@@ -1,3 +1,4 @@
+import { resolve } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
 import {
   adminRequest,
@@ -18,6 +19,7 @@ import {
   seedRecord,
   withCustomFieldDefinition,
 } from './helpers'
+import { API_GEM_DIR, runRailsBootstrap } from './rails'
 
 async function startNewPromotion(page: Page, storeId: string, name: string) {
   await page.getByRole('button', { name: /new promotion/i }).click()
@@ -712,6 +714,46 @@ test.describe('promotions', () => {
     )
     await expect(savedRuleDialog.getByText(/^minimum comparison$/i)).toBeVisible()
     await expect(savedRuleDialog.getByText(/^maximum comparison$/i)).toBeVisible()
+  })
+
+  // The server keeps a calculator currency in whatever case it was stored
+  // (`eur` from before the API enforced upper case), so the dashboard reads it
+  // case-insensitively rather than falling back to the store's USD.
+  test('reads a stored lower-case calculator currency as that currency', async ({ page }) => {
+    const creds = await login(page)
+    const name = `E2E Lowercase Currency ${Date.now()}`
+    const promotion = await seedRecord(page, creds, '/promotions', {
+      name,
+      kind: 'automatic',
+      actions: [
+        {
+          type: 'create_adjustment',
+          calculator: { type: 'flat_rate', preferences: { amount: '12.50', currency: 'EUR' } },
+        },
+      ],
+    })
+    runRailsBootstrap(
+      `
+      calculator = Spree::Promotion.find_by!(name: ${JSON.stringify(name)}).promotion_actions.first.calculator
+      calculator.update_column(:preferences, calculator.preferences.merge(currency: 'eur'))
+      puts({ currency: calculator.reload.preferred_currency }.to_json)
+      `,
+      {
+        ...process.env,
+        RAILS_ENV: 'test',
+        DATABASE_URL: `sqlite3:${resolve(API_GEM_DIR, 'spec/dummy/db/spree_test_e2e.sqlite3')}`,
+      },
+    )
+
+    await page.goto(`/${creds.store_id}/promotions/${promotion.id}`)
+    await expect(page.getByRole('heading', { name })).toBeVisible({ timeout: 15_000 })
+    // Formatted in euros, not the store's dollars.
+    await expect(page.getByText(/flat rate · .*€\s?12\.50/i).first()).toBeVisible({
+      timeout: 10_000,
+    })
+
+    await openAdjustmentAction(page, /flat rate/i)
+    await expect(page.getByRole('dialog').locator('#preference-currency')).toContainText('EUR')
   })
 
   test('keeps a flat percent discount exactly', async ({ page }) => {
