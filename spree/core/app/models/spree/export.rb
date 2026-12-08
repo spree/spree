@@ -176,8 +176,25 @@ module Spree
     #
     # @return [Array<String>]
     def custom_fields_headers
-      @custom_fields_headers ||= store.custom_field_definitions.for_resource_type(model_class.to_s).
-                                 order(:namespace, :key).map(&:csv_header_name)
+      @custom_fields_headers ||= custom_field_definitions.map(&:csv_header_name)
+    end
+
+    # The custom field definitions this export carries, in column order. A
+    # seller's file carries only those the Seller API shows them; rows are
+    # built from this same list so they line up with the header row.
+    #
+    # @return [Array<Spree::CustomFieldDefinition>]
+    def custom_field_definitions
+      @custom_field_definitions ||= begin
+        definitions = store.custom_field_definitions.for_resource_type(model_class.to_s).order(:namespace, :key)
+        (seller.present? ? seller_custom_field_definitions(definitions) : definitions).to_a
+      end
+    end
+
+    # @param definitions [ActiveRecord::Relation<Spree::CustomFieldDefinition>]
+    # @return [ActiveRecord::Relation<Spree::CustomFieldDefinition>]
+    def seller_custom_field_definitions(definitions)
+      definitions.storefront_visible
     end
 
     def build_csv_line(_record)

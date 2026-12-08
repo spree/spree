@@ -63,29 +63,30 @@ module Spree
           upsert_options[:unique_by] = :index_spree_import_rows_on_import_id_and_row_number
         end
 
-        ::CSV.foreach(StringIO.new(@import.attachment_file_content),
-                      headers: true,
-                      col_sep: @import.preferred_delimiter,
-                      encoding: 'UTF-8') do |csv_row|
-          if row_number < step.cursor
+        return unless @import.attachment.attached?
+
+        @import.attachment.open do |file|
+          ::CSV.foreach(file.path, headers: true, col_sep: @import.preferred_delimiter, encoding: 'UTF-8') do |csv_row|
+            if row_number < step.cursor
+              row_number += 1
+              next
+            end
+
+            rows_to_insert << {
+              import_id: @import.id,
+              row_number: row_number,
+              data: csv_row.to_h.to_json,
+              status: 'pending',
+              created_at: created_at,
+              updated_at: updated_at
+            }
             row_number += 1
-            next
-          end
 
-          rows_to_insert << {
-            import_id: @import.id,
-            row_number: row_number,
-            data: csv_row.to_h.to_json,
-            status: 'pending',
-            created_at: created_at,
-            updated_at: updated_at
-          }
-          row_number += 1
-
-          if rows_to_insert.size >= ROW_BATCH_SIZE
-            Spree::ImportRow.upsert_all(rows_to_insert, **upsert_options)
-            rows_to_insert.clear
-            step.set!(row_number)
+            if rows_to_insert.size >= ROW_BATCH_SIZE
+              Spree::ImportRow.upsert_all(rows_to_insert, **upsert_options)
+              rows_to_insert.clear
+              step.set!(row_number)
+            end
           end
         end
 

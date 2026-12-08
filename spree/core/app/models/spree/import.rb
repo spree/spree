@@ -17,6 +17,10 @@ module Spree
     SAMPLE_DATA_BASE_URL_TEMPLATE =
       'https://raw.githubusercontent.com/spree/spree/%{ref}/spree/core/db/sample_data'.freeze
 
+    # How much of the file the mapping screen reads for its headers and
+    # example row, so listing imports never downloads whole files.
+    CSV_PREVIEW_BYTES = 64.kilobytes
+
     publishes_lifecycle_events
     publishes_events :completed, :progress
 
@@ -50,6 +54,7 @@ module Spree
     validates :attachment, presence: true, unless: -> { Rails.env.test? }
     validate :ensure_whitelisted_type
     validate :ensure_attachment_content_type
+    validate :ensure_attachment_size
     validate :ensure_seller_belongs_to_store
 
     #
@@ -273,9 +278,9 @@ module Spree
     # attached CSV — used by the mapping UI to show example values.
     # @return [Hash]
     def sample_row
-      return {} if attachment_file_content.blank?
+      return {} if csv_preview.blank?
 
-      row = ::CSV.foreach(StringIO.new(attachment_file_content), headers: true, col_sep: preferred_delimiter).first
+      row = ::CSV.new(csv_preview, headers: true, col_sep: preferred_delimiter).first
       row&.to_h || {}
     rescue ::CSV::MalformedCSVError, EncodingError
       {}
@@ -356,17 +361,32 @@ module Spree
     # Returns the headers of the csv file
     # @return [Array<String>]
     def csv_headers
-      return [] if attachment_file_content.blank?
+      return [] if csv_preview.blank?
 
-      @csv_headers ||= ::CSV.parse_line(
-        attachment_file_content,
-        col_sep: preferred_delimiter
-      )
+      @csv_headers ||= ::CSV.parse_line(csv_preview, col_sep: preferred_delimiter)
     end
 
-    # Returns the content of the attachment file
+    # The start of the file, cut after its last whole line, cached by the
+    # stored file it was read from. Enough for the headers and an example row.
+    # @return [String, nil]
+    def csv_preview
+      return @csv_preview if defined?(@csv_preview)
+      return @csv_preview = nil unless attachment.attached?
+
+      blob = attachment.blob
+      @csv_preview = Rails.cache.fetch(['spree/import_csv_preview', blob.key, CSV_PREVIEW_BYTES]) do
+        prefix = blob.download_chunk(0...CSV_PREVIEW_BYTES).force_encoding('UTF-8')
+        prefix.bytesize < CSV_PREVIEW_BYTES ? prefix : prefix.byteslice(0, prefix.rindex("\n").to_i + 1)
+      end
+    end
+
+    # @deprecated Read `csv_preview`, or `attachment.open` for the whole file. Removed in 6.3.
     # @return [String]
     def attachment_file_content
+      Spree::Deprecation.warn(
+        'Spree::Import#attachment_file_content is deprecated and will be removed in Spree 6.3. ' \
+        'Read #csv_preview, or #attachment.open for the whole file.'
+      )
       @attachment_file_content ||= attachment.attached? ? attachment.blob.download&.force_encoding('UTF-8') : nil
     end
 
@@ -541,9 +561,19 @@ module Spree
       errors.add(:attachment, :content_type) unless attachment.content_type.in?(%w[text/csv])
     end
 
+    def ensure_attachment_size
+      return unless attachment.attached?
+
+      limit = Spree::Config.max_import_file_size
+      return if attachment.blob.byte_size <= limit
+
+      errors.add(:attachment, :less_than_or_equal_to, count: ActiveSupport::NumberHelper.number_to_human_size(limit))
+    end
+
     # Offered only where the row processor writes them, so a template never
-    # holds columns the import would drop.
+    # holds columns the import would drop. A seller's import drops them all.
     def model_class_supports_custom_fields?
+      return false if seller.present?
       return false unless model_class.present?
       return false unless row_processor_class.try(:writes_custom_fields)
 

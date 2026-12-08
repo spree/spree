@@ -29,6 +29,7 @@ module Spree
       def to_csv_options
         @to_csv_options ||= {
           seller: seller,
+          custom_field_definitions: custom_field_definitions,
           default_stock_location: Spree::StockLocation.owned_by(store_id: store.id, seller_id: seller&.id).active.order_default.first || store.default_stock_location
         }
       end
