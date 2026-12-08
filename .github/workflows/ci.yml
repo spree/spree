@@ -31,6 +31,7 @@ jobs:
     outputs:
       backend: ${{ steps.filter.outputs.backend }}
       frontend: ${{ steps.filter.outputs.frontend }}
+      dashboard-e2e: ${{ steps.filter.outputs.dashboard-e2e }}
       # A release is a pull request from chore/release-<version>, then its
       # squash merge on main, which release-on-merge.yml publishes from.
       mysql: ${{ steps.filter.outputs.mysql == 'true' || startsWith(github.head_ref, 'chore/release-') || startsWith(github.event.head_commit.message, 'Released Spree ') }}
@@ -71,6 +72,30 @@ jobs:
               - "scripts/version-packages.mjs"
               - ".github/workflows/ci.yml"
               - ".github/workflows/frontend.yml"
+            # The part of the frontend suite the Dashboard E2E job tests: the
+            # packages the Dashboard and Seller Panel are built from, and the
+            # API they run against. A change only to the CLI, create-spree-app,
+            # the Store SDK or the docs doesn't need the browser suite.
+            dashboard-e2e:
+              - "packages/core/**"
+              - "packages/sdk-core/**"
+              - "packages/admin-sdk/**"
+              - "packages/seller-sdk/**"
+              - "packages/dashboard/**"
+              - "packages/dashboard-core/**"
+              - "packages/dashboard-ui/**"
+              - "packages/dashboard-plugin-example/**"
+              - "packages/seller-dashboard/**"
+              - "packages/seller-dashboard-starter/**"
+              - "spree/api/app/**"
+              - "spree/api/lib/typelizer/**"
+              - "spree/core/app/**"
+              - "pnpm-lock.yaml"
+              - "turbo.json"
+              - "package.json"
+              - "pnpm-workspace.yaml"
+              - ".github/workflows/ci.yml"
+              - ".github/workflows/frontend.yml"
 
   backend-suite:
     name: 'Backend'
@@ -91,6 +116,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.frontend == 'true'
     uses: ./.github/workflows/frontend.yml
+    with:
+      dashboard-e2e: ${{ needs.changes.outputs.dashboard-e2e == 'true' }}
 
   # The two checks branch protection requires. Each fails on any failed or
   # cancelled job in its suite, and passes when the suite passed or was skipped.
