@@ -1,3 +1,4 @@
+import { PNPM_VERSION } from '../constants.js'
 import type { PackageManager } from '../types.js'
 import { runCommand } from '../utils.js'
 
@@ -50,6 +51,12 @@ export function agentsMdContent(
     'way to run commands against the API.',
     '',
     `- Run it from this directory as \`${spree} <command>\`.`,
+    ...(pm === 'pnpm'
+      ? [
+          `  If \`pnpm\` is not installed, use \`npx pnpm@${PNPM_VERSION}\` in its place (the version \`package.json\` pins),`,
+          `  e.g. \`npx pnpm@${PNPM_VERSION} spree <command>\` — and the same in every \`pnpm\` command below.`,
+        ]
+      : []),
     '- **Never run `bin/rails`, `bin/rake`, `rake`, `bundle`, `rspec`, `bin/setup`, `bin/dev`, `ruby` or `rails` directly** —',
     '  not on the host and not through `docker compose exec`. They run against the wrong Ruby, the',
     '  wrong database, or no database at all.',
