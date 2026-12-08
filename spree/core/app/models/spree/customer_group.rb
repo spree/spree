@@ -28,8 +28,11 @@ module Spree
 
     # Only the group's store's customers can join it.
     def customer_ids=(ids)
-      decoded = Array(ids).compact_blank.map { |id| Spree::PrefixedId.prefixed_id?(id) ? Spree.customer_class.decode_prefixed_id(id) : id }
-      super((store || Spree::Current.store).customers.where(id: decoded).ids)
+      super(store_customer_ids(ids))
+    end
+
+    def user_ids=(ids)
+      super(store_customer_ids(ids))
     end
 
     #
@@ -128,5 +131,12 @@ module Spree
       Spree.customer_class.where(id: customer_ids).touch_all
     end
     private_class_method :touch_customers
+
+    private
+
+    def store_customer_ids(ids)
+      decoded = Array(ids).compact_blank.map { |id| Spree::PrefixedId.prefixed_id?(id) ? Spree.customer_class.decode_prefixed_id(id) : id }
+      (store || Spree::Current.store).customers.where(id: decoded).ids
+    end
   end
 end

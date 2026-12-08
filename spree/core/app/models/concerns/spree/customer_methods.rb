@@ -284,6 +284,20 @@ module Spree
       def event_prefix
         self == Spree.admin_user_class && Spree.admin_user_class != Spree.customer_class ? 'admin' : 'user'
       end
+
+      # Finds a customer by email whatever its casing, as sign-in does: email
+      # is stored as typed but unique regardless of case. The exact match
+      # covers an app that encrypts the column, which `LOWER` cannot read.
+      # Call it on a store's customers (`store.customers.lookup_by_email`).
+      #
+      # @param email [String, nil]
+      # @return [Object, nil]
+      def lookup_by_email(email)
+        email = email.to_s.strip
+        return if email.blank?
+
+        find_by(arel_table[:email].lower.eq(email.downcase)) || find_by(email: email)
+      end
     end
 
     # Returns the last incomplete spree order for the current store

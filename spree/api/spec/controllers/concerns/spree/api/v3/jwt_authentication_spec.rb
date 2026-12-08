@@ -70,6 +70,13 @@ RSpec.describe 'Spree::Api::V3::JwtAuthentication' do
       expect(response).to have_http_status(:unauthorized)
     end
 
+    it 'answers 401 to a customer token sent without a publishable key', type: :request do
+      jwt = generate_jwt(user)
+      get '/api/v3/store/customers/me', headers: { 'Authorization' => "Bearer #{jwt}", 'Content-Type' => 'application/json' }
+
+      expect(response).to have_http_status(:unauthorized)
+    end
+
     it 'rejects expired tokens', type: :request do
       expired_token = generate_jwt(user, expiration: -1.hour.to_i)
       get '/api/v3/store/customers/me', headers: headers.merge('Authorization' => "Bearer #{expired_token}")

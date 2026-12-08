@@ -26,6 +26,13 @@ RSpec.describe Spree::Api::V3::Store::Customer::PasswordResetsController, type: 
 
         post :create, params: { email: user.email }
       end
+
+      it 'matches the email whatever its casing' do
+        expect_any_instance_of(Spree.customer_class).to receive(:publish_event).
+          with('customer.password_reset_requested', hash_including('reset_token'))
+
+        post :create, params: { email: user.email.upcase }
+      end
     end
 
     context "with another store's customer" do

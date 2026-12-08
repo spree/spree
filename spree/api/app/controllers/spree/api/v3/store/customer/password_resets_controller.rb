@@ -37,7 +37,7 @@ module Spree
 
             # POST /api/v3/store/password_resets
             def create
-              user = current_store.customers.find_by(email: params[:email])
+              user = current_store.customers.lookup_by_email(params[:email])
 
               if user
                 event_name = 'customer.password_reset_requested'
