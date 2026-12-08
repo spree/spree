@@ -17,7 +17,8 @@
 #                  storefront. Never put a country in it: the dashboard adds
 #                  the country to the picker when two entries share a name.
 #   country        ISO 3166-1 alpha-2 code of the one country the site serves.
-#                  Leave it out when the link works everywhere.
+#                  Leave it out when the link works everywhere. Quote Norway
+#                  ("NO"): YAML reads the bare word as false.
 #   url            Public https tracking page, with :tracking where the number
 #                  goes. Prefer the link that lets the carrier choose the
 #                  visitor's language; pin a language only on a country's own

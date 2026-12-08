@@ -54,6 +54,21 @@ RSpec.describe Spree::Delivery, type: :model do
       expect(delivery.resolved_tracking_url).to eq('https://emonitoring.poczta-polska.pl/?numer=RR123456785PL')
     end
 
+    it 'reads the issuing country from the postal number itself, not from a note after it' do
+      delivery = create(:delivery, owner: fulfillment, tracking_number: 'RR123456785PL-01')
+
+      expect(delivery.carrier).to eq('poczta_polska')
+    end
+
+    it 'leaves a postal number to the tracking page set on the delivery method' do
+      allow(fulfillment.delivery_method).to receive(:build_tracking_url).with('EK123456785GB').and_return('https://method.example/EK123456785GB')
+
+      delivery = create(:delivery, owner: fulfillment, tracking_number: 'EK123456785GB')
+
+      expect(delivery.carrier).to be_nil
+      expect(delivery.resolved_tracking_url).to eq('https://method.example/EK123456785GB')
+    end
+
     it 'pins nothing for a postal number from a country with no registered operator' do
       delivery = create(:delivery, owner: fulfillment, tracking_number: 'RR123456785AF')
 

@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useDisplayName } from './use-display-name'
 
 /** One registered carrier, as the Admin and Seller APIs list them. */
@@ -18,8 +19,11 @@ export interface TrackingCarrierEntry {
  */
 export function useTrackingCarrierOptions(carriers: TrackingCarrierEntry[] | undefined) {
   const countryName = useDisplayName('region')
+  const { i18n } = useTranslation()
+  const locale = i18n.language
 
   return useMemo(() => {
+    const collator = new Intl.Collator(locale)
     const entries = carriers ?? []
     const uses = new Map<string, number>()
     for (const { name } of entries) uses.set(name, (uses.get(name) ?? 0) + 1)
@@ -39,9 +43,9 @@ export function useTrackingCarrierOptions(carriers: TrackingCarrierEntry[] | und
       // Sorted here rather than by the API: the country is named in the admin
       // language, and an accented name belongs beside its plain-letter neighbours.
       carrierKeys: [...labels.keys()].sort((a, b) =>
-        carrierLabel(a).localeCompare(carrierLabel(b)),
+        collator.compare(carrierLabel(a), carrierLabel(b)),
       ),
       carrierLabel,
     }
-  }, [carriers, countryName])
+  }, [carriers, countryName, locale])
 }

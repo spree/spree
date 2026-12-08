@@ -18,8 +18,10 @@ RSpec.describe 'Spree.tracking_carriers' do
 
   it 'names countries by their ISO code' do
     carriers.each do |slug, carrier|
-      next unless carrier[:country]
+      next unless carrier.key?(:country)
 
+      # YAML reads a bare NO as false, so Norway has to be quoted.
+      expect(carrier[:country]).to be_a(String), "#{slug} needs its country code in quotes"
       expect(ISO3166::Country[carrier[:country]]).to be_present, "#{slug} has an unknown country #{carrier[:country]}"
       expect(carrier[:country]).to eq(carrier[:country].upcase), "#{slug} needs an upper-case country code"
     end

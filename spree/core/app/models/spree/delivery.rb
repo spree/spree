@@ -156,9 +156,16 @@ module Spree
 
     # An international postal number (RR123456785PL) names a format every
     # postal operator shares, not a carrier; its last two letters are the
-    # country that issued it.
+    # country that issued it. Read from the number as parsed: the stored one
+    # may carry a note after it (RR123456785PL-01) and still be recognised.
+    #
+    # The country says who issued the number, not which of its carriers moves
+    # the parcel, so a tracking page the merchant set on the delivery method
+    # is the better answer and nothing is pinned over it.
     def national_post_slug
-      country = tracking_number.last(2).upcase
+      return if delivery_method_tracking_url.present?
+
+      country = tracking_service.tracking.tracking_number.last(2)
       Spree.tracking_carriers.find { |_slug, entry| entry[:national_post] && entry[:country] == country }&.first
     end
 
