@@ -96,7 +96,7 @@ Projects created before Spree 6.1 pin pnpm 10 or 11 in the `packageManager` fiel
 Spree's tooling and CI now run on Node.js 26. A project on Node.js 22 or 24 keeps working. To move:
 
 - Set the Node.js version your CI uses (for example `node-version: 26` for `actions/setup-node`), and `.node-version` or `.nvmrc` if you keep one.
-- If your storefront ships its own `Dockerfile`, change its Node.js image to `node:26-alpine` and the pnpm it installs to 12.26.0: `RUN npm install -g pnpm@12.26.0`. Install pnpm with npm, not `corepack enable`, which Node.js 26 lacks.
+- If your storefront ships its own `Dockerfile`, change its Node.js image to `node:26-alpine` and the pnpm it installs to 12.26.0: `RUN npm install -g pnpm@12.26.0`. Install pnpm with npm, not `corepack enable`, which Node.js 26 lacks. Check that it copies `pnpm-workspace.yaml` in with `package.json` and `pnpm-lock.yaml` before `pnpm install`, or the install cannot see `allowBuilds` and stops with `ERR_PNPM_IGNORED_BUILDS`: `COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./`.
 - Move to pnpm 12 first if you rely on Corepack today: on Node.js 25 and later there is no `corepack enable`.
 
 This step is about your machines, CI and storefront. Your Spree image runs the Node.js version of the base image it builds on.
