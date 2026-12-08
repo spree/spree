@@ -752,13 +752,6 @@ Some payloads changed so that every webhook carries the Store API shape and noth
 - **`saved_report.*`** no longer includes the author's name.
 - **Subscribing an endpoint to `customer.password_reset_requested`** needs the permission to manage customers. The staff and seller reset events are still never sent to webhooks.
 
-## Server-side publishable keys
-
-A publishable key marked as server-side lets a storefront that calls the Store API from its own server send each shopper's IP address in `X-Spree-Buyer-IP`, so rate limits count shoppers separately. New publishable keys are server-side by default. Keys that existed before the upgrade are not, because one might already be in a browser or an app. Neither is a key created through the Admin API with an API key instead of a staff sign-in: only a signed-in staff member can turn the setting on.
-
-- **A storefront running on a server:** mark its key as server-side and send the header. See [Server-side storefronts](/api-reference/store-api/rate-limitting#server-side-storefronts).
-- **A key for a browser or a mobile app:** untick **Server-side key** when you create it, or pass `"server_side": false` to the Admin API. Anyone holding a server-side key can choose the address it is rate limited under.
-
 ## PayPal
 
 `spree_paypal_checkout` 0.x does not run on Spree 6.0. PayPal now ships with Spree as a provider gem of the same name, released with Spree and pinned to its version (`spree add paypal` pins it for you). It keeps every stored class name, so existing payment methods, payment sessions and payment sources carry over.
