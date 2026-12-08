@@ -116,9 +116,8 @@ module Spree
     # catalogs follow that choice — so what they browse, what they are charged
     # and how much they must take all agree.
     #
-    # Scoped to the store: customers are global, so without it a buyer who is
-    # a member at a company in another store would resolve to that business
-    # here, and its agreement would decide this sale.
+    # Scoped to the store: a membership at a company in another store must
+    # never resolve to that business here, and its agreement decide this sale.
     #
     # @param store [Spree::Store, nil]
     # @param customer [Object, nil]

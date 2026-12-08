@@ -1,6 +1,7 @@
 FactoryBot.define do
   factory :wishlist, class: Spree::Wishlist do
-    customer
+    store { nil }
+    customer { store ? association(:customer, store: store) : association(:customer) }
 
     sequence(:name) { |n| "Wishlist_#{n}" }
     is_private { true }

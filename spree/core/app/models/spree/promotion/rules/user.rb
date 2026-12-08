@@ -33,6 +33,11 @@ module Spree
         #
         after_save :add_users
 
+        # Only the promotion's store's customers can be named.
+        def customer_ids=(ids)
+          super((promotion&.store || Spree::Current.store).customers.where(id: decode_customer_ids(ids)).ids)
+        end
+
         def eligible_user_ids
           @eligible_user_ids ||= promotion_rule_users.pluck(:customer_id)
         end
@@ -58,6 +63,10 @@ module Spree
         end
 
         private
+
+        def decode_customer_ids(ids)
+          Array(ids).compact_blank.map { |id| Spree::PrefixedId.prefixed_id?(id) ? Spree.customer_class.decode_prefixed_id(id) : id }
+        end
 
         def add_users
           return if user_ids_to_add.nil?

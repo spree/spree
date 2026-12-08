@@ -16,7 +16,7 @@ module Spree
     include Spree::AccountLockout
     include Spree::PasswordPolicy
 
-    validates :email, presence: true, uniqueness: { case_sensitive: false, scope: spree_base_uniqueness_scope }
+    validates :email, presence: true, uniqueness: { case_sensitive: false, scope: [:store_id, *spree_base_uniqueness_scope].uniq }
     # Only on change, so existing accounts with a malformed email can still be saved.
     validates :email, email: true, length: { maximum: 254 }, allow_blank: true, if: :will_save_change_to_email?
 

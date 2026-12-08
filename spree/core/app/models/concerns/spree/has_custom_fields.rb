@@ -617,9 +617,9 @@ module Spree
       # The store whose custom-field schema this record's fields are defined
       # in. A record that owns a store answers with it; one that reaches a
       # store through its owner overrides this (see Spree::Payment,
-      # Spree::Variant); the genuinely global records — a customer, an
-      # address — fall through to the current request's store, since their
-      # fields still belong to one.
+      # Spree::Variant); records with no store — an address, a customer not
+      # yet given one — fall through to the current request's store, since
+      # their fields still belong to one.
       #
       # Override rather than extending a chain here: which owner holds the
       # store is the host's own fact, and a chain of `try`s silently answers

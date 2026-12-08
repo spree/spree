@@ -25,10 +25,12 @@ module Spree
     # @param model [Class] an ActiveRecord class with `customer_id` and `email`
     # @param email [String] the address to match, before any redaction
     # @param customer_id [String, Integer]
+    # @param store_id [Integer, nil] the customer's store: guest rows of other
+    #   stores belong to that store's customers, not this one
     # @return [ActiveRecord::Relation]
-    def rows_about_person(model, email:, customer_id:)
+    def rows_about_person(model, email:, customer_id:, store_id: nil)
       model.where(customer_id: customer_id).
-        or(with_email(model, email).where(customer_id: nil))
+        or(with_email(model, email, store_id: store_id).where(customer_id: nil))
     end
 
     # Every card this person used: saved to the account — including ones they
@@ -62,7 +64,8 @@ module Spree
         where(owner_type: customer.class.base_class.to_s, owner_id: customer.id).
         or(with_email_not_owned_by_others(Spree::ConsentRecord, email,
                                           customer_type: customer.class.base_class.to_s,
-                                          customer_id: customer.id))
+                                          customer_id: customer.id,
+                                          store_id: customer.try(:store_id)))
     end
 
     # Newsletter sign-ups. Unlike a purchase, a sign-up at this address is this
@@ -74,7 +77,7 @@ module Spree
     # @return [ActiveRecord::Relation]
     def personal_newsletter_subscribers(customer, email:)
       Spree::NewsletterSubscriber.where(customer_id: customer.id).
-        or(with_email(Spree::NewsletterSubscriber, email))
+        or(with_email(Spree::NewsletterSubscriber, email, store_id: customer.try(:store_id)))
     end
 
     # Named for the two callers that spell the email differently: the export
@@ -85,7 +88,7 @@ module Spree
     # @param email [String]
     # @return [ActiveRecord::Relation]
     def purchases_about_person(model, customer, email:)
-      rows_about_person(model, email: email, customer_id: customer.id)
+      rows_about_person(model, email: email, customer_id: customer.id, store_id: customer.try(:store_id))
     end
 
     # Rows of `model` whose `email` is this address, whatever its casing.
@@ -95,10 +98,12 @@ module Spree
     #
     # @param model [Class]
     # @param email [String]
+    # @param store_id [Integer, nil] narrows to one store's rows when given
     # @return [ActiveRecord::Relation]
-    def with_email(model, email)
-      model.where(email: email.to_s).
-        or(model.where(model.arel_table[:email].lower.eq(email.to_s.downcase)))
+    def with_email(model, email, store_id: nil)
+      rows = model.where(email: email.to_s).
+             or(model.where(model.arel_table[:email].lower.eq(email.to_s.downcase)))
+      store_id && model.column_names.include?('store_id') ? rows.where(store_id: store_id) : rows
     end
 
     # Rows at this address that no *other* person already owns.
@@ -114,11 +119,11 @@ module Spree
     # @param customer_type [String] the owner type that denotes an account
     # @param customer_id [String, Integer]
     # @return [ActiveRecord::Relation]
-    def with_email_not_owned_by_others(model, email, customer_type:, customer_id:)
-      with_email(model, email).
+    def with_email_not_owned_by_others(model, email, customer_type:, customer_id:, store_id: nil)
+      with_email(model, email, store_id: store_id).
         where.not(owner_type: customer_type).
-        or(with_email(model, email).where(owner_type: customer_type, owner_id: customer_id)).
-        or(with_email(model, email).where(owner_type: nil))
+        or(with_email(model, email, store_id: store_id).where(owner_type: customer_type, owner_id: customer_id)).
+        or(with_email(model, email, store_id: store_id).where(owner_type: nil))
     end
   end
 end

@@ -63,7 +63,8 @@ RSpec.describe Spree::Api::V3::Store::Customer::GiftCardsController, type: :cont
 
     it 'only returns gift cards from the current store' do
       other_store = create(:store)
-      other_store_card = create(:gift_card, customer: user, store: other_store)
+      other_store_card = create(:gift_card, customer: create(:user, store: other_store), store: other_store)
+      other_store_card.update_column(:customer_id, user.id)
 
       get :index
 
@@ -157,7 +158,10 @@ RSpec.describe Spree::Api::V3::Store::Customer::GiftCardsController, type: :cont
 
     context 'when gift card belongs to another store' do
       let(:other_store) { create(:store) }
-      let(:other_store_card) { create(:gift_card, customer: user, store: other_store) }
+      let(:other_store_card) do
+        create(:gift_card, customer: create(:user, store: other_store), store: other_store).
+          tap { |legacy| legacy.update_column(:customer_id, user.id) }
+      end
 
       it 'returns not found' do
         get :show, params: { id: other_store_card.prefixed_id }

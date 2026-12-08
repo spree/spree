@@ -12,7 +12,7 @@ Rails 8.1 engines, everything namespaced under `Spree::`. Follow Rails conventio
 - Logic lives in models, concerns and workflows — not controllers or serializers. Add a service only when a model or concern won't do.
 - Per-request context: `Spree::Current.store`, `.currency`, `.locale`.
 - Customers and staff: `Spree.customer_class` and `Spree.admin_user_class`, never a user model constant (`Spree.user_class` is deprecated).
-- Customers belong to a store: look one up through `Spree.customer_class.for_store(store)` and set the store when creating one. A lookup by email or id without a store is a bug (`docs/plans/6.1-store-owned-customers.md`).
+- Customers belong to a store: look one up and build one through `store.customers`. A lookup by email or id without a store is a bug (`docs/plans/6.1-store-owned-customers.md`).
 - Swappable classes are registered in `Spree::Dependencies` (`Spree::Dependencies.cart_add_item_workflow = 'MyApp::AddItem'`). The old `*_service` keys are deprecated, and some are no longer consulted at all.
 - What ships for a line item is the fulfilment item's own variant, never `line_item.variant`: a kit line will ship its components (`docs/plans/6.3-kits.md`).
 - Removing a public Ruby API (a class, a method or a scope, once its deprecation shim is gone) adds it to `Spree::RemovedApis::REMOVED` in `core/lib/spree/removed_apis.rb`, under the release that removed it, with what replaced it. The `NoMethodError` or `NameError` then names the replacement, so coding agents and upgraders working from old Spree knowledge are pointed to the current API. Then regenerate the docs page that lists them: `UPDATE_DOCS=1 pnpm test:rspec core spec/lib/spree/removed_apis_spec.rb`.

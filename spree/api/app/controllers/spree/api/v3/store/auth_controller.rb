@@ -73,6 +73,8 @@ module Spree
             end
 
             refresh_token = Spree::RefreshToken.active.for_audience(JWT_AUDIENCE_STORE).find_by(token: refresh_token_value)
+            # A customer signs in to their own store only.
+            refresh_token = nil if refresh_token && refresh_token.user.try(:store_id) != current_store.id
 
             if refresh_token.nil?
               return render_error(

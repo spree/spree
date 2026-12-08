@@ -65,8 +65,8 @@ module Spree
                         else
                           # Customer emails are not downcased on save, so try the
                           # address as submitted before the normalized form.
-                          Spree.customer_class.find_by(email: submitted_email) ||
-                            Spree.customer_class.find_by(email: email)
+                          customers = current_store.customers
+                          customers.find_by(email: submitted_email) || customers.find_by(email: email)
                         end
       end
     end

@@ -31,7 +31,8 @@ RSpec.describe Spree::Api::V3::Store::Customer::OrdersController, type: :control
 
     it 'does not return orders from other stores' do
       other_store = create(:store)
-      create(:completed_order_with_totals, customer: user, store: other_store)
+      create(:completed_order_with_totals, customer: create(:user, store: other_store), store: other_store).
+        tap { |legacy| legacy.update_column(:customer_id, user.id) }
 
       get :index
 

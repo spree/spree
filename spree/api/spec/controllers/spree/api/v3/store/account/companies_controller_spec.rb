@@ -24,7 +24,7 @@ RSpec.describe Spree::Api::V3::Store::Account::CompaniesController, type: :contr
     end
 
     it 'hides memberships at companies of another store' do
-      create(:company_membership, company: create(:company, store: create(:store)), customer: user)
+      build(:company_membership, company: create(:company, store: create(:store)), customer: user).tap { |legacy| legacy.save!(validate: false) }
 
       get :index, as: :json
 

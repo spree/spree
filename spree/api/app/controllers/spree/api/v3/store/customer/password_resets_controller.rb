@@ -37,7 +37,7 @@ module Spree
 
             # POST /api/v3/store/password_resets
             def create
-              user = Spree.customer_class.find_by(email: params[:email])
+              user = current_store.customers.find_by(email: params[:email])
 
               if user
                 event_name = 'customer.password_reset_requested'
@@ -54,7 +54,7 @@ module Spree
 
             # PATCH /api/v3/store/password_resets/:id
             def update
-              user = Spree.customer_class.find_by_password_reset_token(params[:id])
+              user = current_store.customers.find_by_password_reset_token(params[:id])
 
               unless user
                 return render_error(

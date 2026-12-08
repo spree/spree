@@ -80,7 +80,7 @@ module Spree
 
             return render_missing_permission('read_customers') unless holds_permission?('read_customers')
 
-            @customer = Spree.customer_class.
+            @customer = current_store.customers.
                         accessible_by(current_ability, :show).
                         find_by_prefix_id!(params[:customer_id])
           end
