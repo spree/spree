@@ -112,12 +112,29 @@ RSpec.describe Spree::SellerTransfers::Reverse do
 
     # The line amounts are typed by whoever settles the claim. Money beyond
     # them cannot be pinned on the line they chose, so the order's ratio
-    # answers for all of it.
-    it 'falls back to the order’s ratio when more went back than the lines name' do
-      earn(order.total - 1.8)
-      blended = (40 * ((order.total - 1.8) / order.total)).round(2)
+    # answers for that part.
+    describe 'when more went back than the lines name' do
+      let(:ratio) { (order.total - 1.8) / order.total }
 
-      expect(described_class.call(order: order, amount: 40, refund: refund).value.amount).to eq(-blended)
+      before { earn(order.total - 1.8) }
+
+      it 'charges the lines at their own rate and the rest at the order’s ratio' do
+        expected = 16.2 + (22 * ratio).round(2)
+
+        expect(described_class.call(order: order, amount: 40, refund: refund).value.amount).to eq(-expected)
+      end
+
+      # Paid over two payments, one settlement must cost the seller what it
+      # would have as one refund, in whichever order the rows are heard.
+      it 'takes the same whether it was paid as one refund or several' do
+        first = create(:refund, amount: 20, originator: return_record)
+        second = create(:refund, amount: 20, originator: return_record)
+
+        described_class.call(order: order, amount: 20, refund: second)
+        described_class.call(order: order, amount: 20, refund: first)
+
+        expect(Spree::SellerTransfer.reversals_only.sum(:amount)).to eq(-(16.2 + (22 * ratio).round(2)))
+      end
     end
 
     it 'scales when the operator refunded something other than what the units are worth' do
