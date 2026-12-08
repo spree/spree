@@ -19,12 +19,11 @@ class AddStoreIdToSpreeCustomers < ActiveRecord::Migration[8.1]
     add_index table, %i[store_id email], unique: true unless per_store_email_index?(table)
   end
 
+  # Irreversible: on a database stamped by the hosted multi-tenant gem the
+  # column and index were there before `up`, and removing them would discard
+  # which store every row belongs to.
   def down
-    table = Spree.customer_class.table_name
-
-    remove_index table, %i[store_id email], if_exists: true
-    add_index table, :email, unique: true unless index_exists?(table, :email, unique: true)
-    remove_column table, :store_id, if_exists: true
+    raise ActiveRecord::IrreversibleMigration
   end
 
   private

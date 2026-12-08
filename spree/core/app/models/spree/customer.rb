@@ -17,6 +17,10 @@ module Spree
     include Spree::PasswordPolicy
 
     validates :email, presence: true, uniqueness: { case_sensitive: false, scope: [:store_id, *spree_base_uniqueness_scope].uniq }
+    # Until the upgrade step gives every customer a store, an email held by a
+    # customer with none stays theirs in every store, so nobody can register
+    # it first and lock them out. Removed in Spree 6.4, when the store is required.
+    validate :email_not_held_by_customer_without_store, if: -> { store_id.present? && (will_save_change_to_email? || will_save_change_to_store_id?) }
     # Only on change, so existing accounts with a malformed email can still be saved.
     validates :email, email: true, length: { maximum: 254 }, allow_blank: true, if: :will_save_change_to_email?
 
@@ -31,6 +35,16 @@ module Spree
       return false if password_digest.blank?
 
       authenticate(password).present?
+    end
+
+    private
+
+    def email_not_held_by_customer_without_store
+      return if email.blank?
+
+      holders = self.class.unscoped.where(store_id: nil).where(self.class.arel_table[:email].lower.eq(email.downcase))
+      holders = holders.where.not(id: id) if persisted?
+      errors.add(:email, :taken) if holders.exists?
     end
   end
 end
