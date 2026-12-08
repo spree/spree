@@ -3,11 +3,10 @@ import type {
   ListParams,
   ListResponse,
   PaginatedResponse,
-  RequestFn,
   UploadFileOptions,
 } from '@spree/sdk-core'
 import { getParams, transformListParams, uploadFile } from '@spree/sdk-core'
-import type { RequestOptions } from './request-options'
+import type { RequestOptions, StoreRequestFn } from './request-options'
 import type {
   AcceptCompanyInvitationParams,
   AddCompanyMemberParams,
@@ -158,9 +157,9 @@ export class StoreClient {
    * const brands = await client.request<PaginatedResponse<Brand>>('GET', '/brands')
    * ```
    */
-  readonly request: RequestFn
+  readonly request: StoreRequestFn
 
-  constructor(request: RequestFn) {
+  constructor(request: StoreRequestFn) {
     this.request = request
   }
 

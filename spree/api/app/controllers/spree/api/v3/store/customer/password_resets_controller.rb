@@ -13,7 +13,7 @@ module Spree
                        within: Spree::Api::Config[:rate_limit_window].seconds,
                        store: Rails.cache,
                        by: :client_ip,
-                       with: RATE_LIMIT_RESPONSE
+                       with: -> { render_rate_limited(limit: Spree::Api::Config[:rate_limit_password_reset]) }
             rate_limit_per_server_key 'password_reset'
 
             skip_before_action :authenticate_user

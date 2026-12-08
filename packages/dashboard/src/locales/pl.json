@@ -4001,6 +4001,7 @@
           "save": "Zapisz i zakończ konfigurację",
           "saved": "Adres URL sklepu zapisany: {{url}}",
           "see_online_demo": "Zobacz demo online",
+          "server_side_key_help": "Ten klucz jest serwerowy, dla sklepu, który wywołuje Spree z własnego serwera. Dla przeglądarki lub aplikacji mobilnej utwórz klucz publiczny z odznaczoną opcją Klucz serwerowy w Ustawienia → Klucze API.",
           "storefront_url_help": "Adres URL, którego klienci używają, aby dotrzeć do Twojego sklepu. Staje się podstawą linków w wiadomościach e-mail i jest automatycznie dodawany jako dozwolone źródło, aby sklepy przeglądarkowe mogły korzystać ze Store API.",
           "storefront_url_label": "Adres URL sklepu",
           "storefront_url_placeholder": "https://myshop.com",

@@ -3964,6 +3964,7 @@
           "save": "Lưu và hoàn tất thiết lập",
           "saved": "Đã lưu URL cửa hàng trực tuyến: {{url}}",
           "see_online_demo": "Xem bản demo trực tuyến",
+          "server_side_key_help": "Khóa này là khóa phía máy chủ, dành cho cửa hàng gọi Spree từ máy chủ riêng của nó. Với trình duyệt hoặc ứng dụng di động, hãy tạo một khóa công khai và bỏ chọn Khóa phía máy chủ trong Cài đặt → Khóa API.",
           "storefront_url_help": "URL mà khách hàng sử dụng để tiếp cận cửa hàng của bạn. Nó trở thành cơ sở cho các liên kết trong email của khách hàng và được tự động thêm làm nguồn gốc được phép để các cửa hàng dựa trên trình duyệt có thể gọi API Store.",
           "storefront_url_label": "URL cửa hàng trực tuyến",
           "storefront_url_placeholder": "https://myshop.com",

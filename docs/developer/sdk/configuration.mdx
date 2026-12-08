@@ -47,12 +47,27 @@ The channel scopes product visibility (only products published on that channel a
 
 ## Server-side Storefronts
 
-A storefront that calls Spree from its own server sends every shopper's request from the server's address. To keep rate limits per shopper, use a publishable key marked as **Server-side key**, which new publishable keys are by default, and pass each shopper's IP address as `buyerIp`. The SDK sends it as the `X-Spree-Buyer-IP` header.
+A storefront that calls Spree from its own server sends every shopper's request from the server's address. To keep rate limits per shopper, use a publishable key marked as **Server-side key**, and pass each shopper's IP address as `buyerIp`. The SDK sends it as the `X-Spree-Buyer-IP` header.
 
-```typescript
-await client.auth.login({ email, password }, { buyerIp: shopperIp })
-await client.carts.items.create(cartId, params, { spreeToken, buyerIp: shopperIp })
-```
+New publishable keys are server-side by default, except one created through the Admin API with an API key instead of a staff sign-in: a signed-in staff member has to turn it on.
+
+<Tabs>
+  <Tab title="SDK">
+    ```typescript
+    await client.auth.login({ email, password }, { buyerIp: shopperIp })
+    await client.carts.items.create(cartId, params, { spreeToken, buyerIp: shopperIp })
+    ```
+  </Tab>
+  <Tab title="cURL">
+    ```bash
+    curl -X POST https://api.mystore.com/api/v3/store/auth/login \
+      -H "X-Spree-Api-Key: pk_xxx" \
+      -H "X-Spree-Buyer-IP: 203.0.113.7" \
+      -H "Content-Type: application/json" \
+      -d '{"email": "shopper@example.com", "password": "..."}'
+    ```
+  </Tab>
+</Tabs>
 
 Spree ignores `buyerIp` on a key that is not server-side, and refuses a value that is not a single IP address with a `400`. Never ship a server-side key to a browser or app: anyone holding it can choose the address they are counted under. See [Rate Limiting](/api-reference/store-api/rate-limitting#server-side-storefronts).
 

@@ -203,6 +203,11 @@ export function StorefrontConnectSheet({
                 />
               </div>
             )}
+            {publishableKey?.server_side && (
+              <p className="text-muted-foreground text-sm">
+                {t('admin.pages.getting_started.storefront_sheet.server_side_key_help')}
+              </p>
+            )}
           </div>
 
           <Item variant="outline" className="flex-col items-stretch gap-2">

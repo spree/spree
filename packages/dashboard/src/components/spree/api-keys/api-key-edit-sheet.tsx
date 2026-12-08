@@ -62,7 +62,9 @@ export function EditApiKeyDialog({
         id: apiKey.id,
         params: {
           name: values.name,
-          server_side: apiKey.key_type === 'publishable' ? values.server_side : undefined,
+          // Sent only when ticked or unticked here, so saving a new name can't
+          // undo a change someone else made since this sheet opened.
+          server_side: form.formState.dirtyFields.server_side ? values.server_side : undefined,
         },
       })
       toastManager.add({ type: 'success', title: t('admin.messages.key_updated') })

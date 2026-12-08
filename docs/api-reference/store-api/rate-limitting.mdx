@@ -29,22 +29,28 @@ A storefront that calls the Store API from its own server, such as a server-rend
 
 To fix this, the server tells Spree which shopper it is calling for:
 
-1. Use a publishable key marked as **Server-side key**. New publishable keys are server-side by default, including the ones a new store is set up with.
+1. Use a publishable key marked as **Server-side key**. New publishable keys are server-side by default, including the ones a new store is set up with. The exception is a key created through the Admin API with an API key instead of a staff sign-in: it starts off, and a signed-in staff member has to turn it on.
 2. On every request made on behalf of a shopper, send the shopper's IP address in the `X-Spree-Buyer-IP` header.
 
-```
-X-Spree-Api-Key: pk_xxx
-X-Spree-Buyer-IP: 203.0.113.7
-```
-
-With the Store SDK, pass `buyerIp` on each request:
-
-```typescript
-await client.auth.login(
-  { email, password },
-  { buyerIp: shopperIp },
-)
-```
+<Tabs>
+  <Tab title="SDK">
+    ```typescript
+    await client.auth.login(
+      { email, password },
+      { buyerIp: shopperIp },
+    )
+    ```
+  </Tab>
+  <Tab title="cURL">
+    ```bash
+    curl -X POST https://api.mystore.com/api/v3/store/auth/login \
+      -H "X-Spree-Api-Key: pk_xxx" \
+      -H "X-Spree-Buyer-IP: 203.0.113.7" \
+      -H "Content-Type: application/json" \
+      -d '{"email": "shopper@example.com", "password": "..."}'
+    ```
+  </Tab>
+</Tabs>
 
 Spree then counts the request against that shopper's own limits, and records that address on sign-ins, sign-ups and password resets.
 
@@ -70,7 +76,7 @@ How Spree reads the header:
 - The header must hold exactly one IPv4 or IPv6 address. A list of addresses, a port, a network range or anything else is refused with a `400` and the `invalid_request` error code. A common cause is forwarding the whole `x-forwarded-for` header instead of its first address.
 - The header is ignored on a publishable key that is not server-side, and on the Admin API.
 - Requests on a server-side key that do not send the header are the storefront's own, such as cached catalog reads, sitemaps and build steps. They share one bucket per key, with a limit of 600 requests a minute (`rate_limit_per_server_key`).
-- Sign-in, sign-up, newsletter, password reset, discount code and gift card requests that name a shopper also count against a limit for the whole key, across every shopper: 300 a minute for each of those six, the same number as `rate_limit_per_key`. The three newsletter endpoints share one count, and so do the two password reset endpoints. A leaked key can't get around those limits by naming a new address on each request. If your store has more sign-ins than that at its busiest, raise the limit.
+- Sign-in, sign-up, newsletter, password reset, data request, discount code and gift card requests that name a shopper also count against a limit for the whole key, across every shopper: 300 a minute for each of those seven, the same number as `rate_limit_per_key`. The three newsletter endpoints share one count, and so do the two password reset endpoints. A leaked key can't get around those limits by naming a new address on each request. If your store has more sign-ins than that at its busiest, raise the limit.
 
 Take the shopper's address from your hosting platform, not from a header the shopper can set. On Vercel, for example, use the first address in `x-forwarded-for`, which Vercel's edge sets itself.
 
@@ -136,7 +142,7 @@ const client = createClient({
 ```
 
 - It retries on `429`, `500`, `502`, `503` and `504` responses, and on network errors.
-- Writes (`POST`, `PATCH`, `PUT`, `DELETE`) are retried safely: the SDK sends an `Idempotency-Key` with each one, so a retried write is applied only once. Pass your own `idempotencyKey` to control it.
+- Writes (`POST`, `PATCH`, `PUT`, `DELETE`) carry an `Idempotency-Key`. When the request also carries a customer access token or a cart token, Spree answers a retry from the first response instead of running it again. A write with only the publishable key, such as a sign-in or a sign-up, is not cached, so a retry runs again. See [Idempotency](/api-reference/store-api/idempotency). Pass your own `idempotencyKey` to control the key.
 - On a `429`, it waits for the time in `Retry-After` (seconds or an HTTP date), up to `maxDelay`.
 
 Pass `retry: false` to turn retries off.
@@ -147,7 +153,7 @@ If you're self-hosting Spree, set the limits with environment variables or in an
 
 | Preference | Environment variable | Default | What it limits |
 |------------|----------------------|---------|----------------|
-| `rate_limit_per_key` | `SPREE_RATE_LIMIT_PER_KEY` | 300 | All requests, per publishable key and client IP. Also caps a server-side key's sign-ins, sign-ups, newsletter requests, password resets and discount code and gift card attempts per endpoint, across every shopper it names |
+| `rate_limit_per_key` | `SPREE_RATE_LIMIT_PER_KEY` | 300 | All requests, per publishable key and client IP. Also caps a server-side key's sign-ins, sign-ups, newsletter requests, password resets, data requests and discount code and gift card attempts per endpoint, across every shopper it names |
 | `rate_limit_per_server_key` | `SPREE_RATE_LIMIT_PER_SERVER_KEY` | 600 | Requests on a server-side key that name no shopper, per key |
 | `rate_limit_per_secret_key` | `SPREE_RATE_LIMIT_PER_SECRET_KEY` | 600 | All Admin API requests, per secret key |
 | `rate_limit_login` | `SPREE_RATE_LIMIT_LOGIN` | 5 | Sign-in attempts, per client IP |

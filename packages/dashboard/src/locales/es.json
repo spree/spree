@@ -169,6 +169,7 @@
           "save": "Guardar y finalizar la configuración",
           "saved": "URL del storefront guardada: {{url}}",
           "see_online_demo": "Ver demo online",
+          "server_side_key_help": "Esta clave es del lado del servidor, para una tienda que llama a Spree desde su propio servidor. Para un navegador o una app móvil, crea una clave publicable con Clave del lado del servidor desmarcada en Ajustes → Claves de API.",
           "storefront_url_help": "La URL que los clientes usan para llegar a tu storefront. Se vuelve la base de los enlaces en los emails a clientes y se agrega automáticamente como origen permitido para que los storefronts del navegador puedan llamar a la API de la tienda.",
           "storefront_url_label": "URL del storefront",
           "storefront_url_placeholder": "https://mitienda.com",

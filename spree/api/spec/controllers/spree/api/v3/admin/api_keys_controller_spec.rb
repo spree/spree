@@ -35,6 +35,21 @@ RSpec.describe Spree::Api::V3::Admin::ApiKeysController, type: :controller do
       expect(publishable.reload).not_to be_server_side
     end
 
+    it 'accepts the flag where it changes nothing' do
+      server_side = create(:api_key, :publishable, :server_side, store: store)
+      patch :update, params: { id: server_side.prefixed_id, name: 'Renamed', server_side: true }, as: :json
+      expect(response).to have_http_status(:ok)
+
+      post :create, params: { name: 'Integration', key_type: 'secret', scopes: ['write_api_keys'], server_side: true }, as: :json
+      expect(response).to have_http_status(:created)
+    end
+
+    it 'rejects a null flag' do
+      post :create, params: { name: 'Storefront', key_type: 'publishable', server_side: nil }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+
     it 'can turn server-side off' do
       publishable = create(:api_key, :publishable, :server_side, store: store)
       patch :update, params: { id: publishable.prefixed_id, server_side: false }, as: :json

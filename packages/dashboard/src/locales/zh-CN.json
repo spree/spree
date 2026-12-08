@@ -3956,6 +3956,7 @@
           "save": "保存并完成设置",
           "saved": "店铺前台 URL 已保存：{{url}}",
           "see_online_demo": "查看在线演示",
+          "server_side_key_help": "此密钥为服务器端密钥，供从自身服务器调用 Spree 的店面使用。浏览器或移动应用请在 设置 → API 密钥 中创建一个未勾选“服务器端密钥”的可发布密钥。",
           "storefront_url_help": "客户访问您店铺前台所用的 URL。它将成为客户邮件中链接的基础，并自动添加为允许的来源，以便基于浏览器的店铺前台调用 Store API。",
           "storefront_url_label": "店铺前台 URL",
           "storefront_url_placeholder": "https://myshop.com",

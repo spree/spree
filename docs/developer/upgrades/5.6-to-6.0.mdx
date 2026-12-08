@@ -754,7 +754,7 @@ Some payloads changed so that every webhook carries the Store API shape and noth
 
 ## Server-side publishable keys
 
-A publishable key marked as server-side lets a storefront that calls the Store API from its own server send each shopper's IP address in `X-Spree-Buyer-IP`, so rate limits count shoppers separately. New publishable keys are server-side by default. Keys that existed before the upgrade are not, because one might already be in a browser or an app.
+A publishable key marked as server-side lets a storefront that calls the Store API from its own server send each shopper's IP address in `X-Spree-Buyer-IP`, so rate limits count shoppers separately. New publishable keys are server-side by default. Keys that existed before the upgrade are not, because one might already be in a browser or an app. Neither is a key created through the Admin API with an API key instead of a staff sign-in: only a signed-in staff member can turn the setting on.
 
 - **A storefront running on a server:** mark its key as server-side and send the header. See [Server-side storefronts](/api-reference/store-api/rate-limitting#server-side-storefronts).
 - **A key for a browser or a mobile app:** untick **Server-side key** when you create it, or pass `"server_side": false` to the Admin API. Anyone holding a server-side key can choose the address it is rate limited under.

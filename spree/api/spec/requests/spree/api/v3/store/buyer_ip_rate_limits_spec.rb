@@ -53,6 +53,25 @@ RSpec.describe 'Store API rate limits by buyer IP', type: :request do
       end
     end
 
+    it 'caps data requests across every buyer address' do
+      headers = { 'X-Spree-Api-Key' => key.token, 'X-Spree-Buyer-IP' => '198.51.100.1', 'Authorization' => "Bearer #{jwt_token}" }
+      counters["rate-limit:spree/api/v3/store/customer/data_requests:data_request-server-key:#{key.id}"] = Spree::Api::Config[:rate_limit_per_key]
+
+      post '/api/v3/store/customers/me/data_requests', headers: headers, as: :json
+
+      expect(response).to have_http_status(:too_many_requests)
+    end
+
+    it 'reports the password reset limit, not the general one, when it is reached' do
+      headers = { 'X-Spree-Api-Key' => key.token, 'X-Spree-Buyer-IP' => '198.51.100.1' }
+      (Spree::Api::Config[:rate_limit_password_reset] + 1).times do
+        post '/api/v3/store/password_resets', params: { email: customer.email }, headers: headers, as: :json
+      end
+
+      expect(response).to have_http_status(:too_many_requests)
+      expect(response.headers['X-RateLimit-Limit']).to eq(Spree::Api::Config[:rate_limit_password_reset].to_s)
+    end
+
     it 'leaves the cap alone for its own requests that name no buyer' do
       failed_login(key)
 

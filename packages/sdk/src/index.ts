@@ -31,7 +31,7 @@ export { createClient } from './client'
 export type { StoreExtension } from './extensions'
 export { defineStoreExtension } from './extensions'
 export { isOrderGroup } from './order-group'
-export type { RequestOptions } from './request-options'
+export type { RequestOptions, StoreExtensionContext, StoreRequestFn } from './request-options'
 // Store client class (for advanced use / subclassing)
 export { StoreClient } from './store-client'
 // All types

@@ -3966,6 +3966,7 @@
           "save": "Enregistrer et terminer",
           "saved": "URL de la boutique enregistrée : {{url}}",
           "see_online_demo": "Voir la démo en ligne",
+          "server_side_key_help": "Cette clé est côté serveur, pour une vitrine qui appelle Spree depuis son propre serveur. Pour un navigateur ou une application mobile, créez une clé publique en décochant Clé côté serveur dans Paramètres → Clés API.",
           "storefront_url_help": "L'URL que vos clients utilisent pour accéder à votre boutique. Elle sert de base aux liens dans les e-mails clients et est automatiquement ajoutée comme origine autorisée pour que les boutiques web puissent appeler la Store API.",
           "storefront_url_label": "URL de la boutique",
           "storefront_url_placeholder": "https://myshop.com",

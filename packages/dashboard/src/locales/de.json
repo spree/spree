@@ -3965,6 +3965,7 @@
           "save": "Speichern & Einrichtung abschließen",
           "saved": "Storefront-URL gespeichert: {{url}}",
           "see_online_demo": "Online-Demo ansehen",
+          "server_side_key_help": "Dieser Schlüssel ist serverseitig, für einen Storefront, der Spree von seinem eigenen Server aus aufruft. Erstelle für einen Browser oder eine mobile App unter Einstellungen → API-Schlüssel einen öffentlichen Schlüssel ohne Häkchen bei Serverseitiger Schlüssel.",
           "storefront_url_help": "Die URL, über die Kunden Ihr Storefront erreichen. Sie wird zur Basis für Links in Kunden-E-Mails und automatisch als zugelassener Origin hinzugefügt, damit browserbasierte Storefronts die Store API aufrufen können.",
           "storefront_url_label": "Storefront-URL",
           "storefront_url_placeholder": "https://myshop.com",

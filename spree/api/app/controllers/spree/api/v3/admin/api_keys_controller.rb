@@ -31,8 +31,9 @@ module Spree
                                         'which may then send each shopper\'s IP address in the `X-Spree-Buyer-IP` header so rate ' \
                                         'limits count shoppers separately. Defaults to `true` for a new publishable key. Set it to ' \
                                         '`false` for a key shipped to a browser or app: anyone holding a server-side key can choose ' \
-                                        'the address they are counted under. Only a signed-in staff member can turn it on; a key ' \
-                                        'created with an API key defaults to `false`. Turning it on emails every store admin.'
+                                        'the address they are counted under. Only a signed-in staff member can turn it on: a request ' \
+                                        'made with an API key gets a 403 for it, and the publishable keys it creates default to ' \
+                                        '`false`. Turning it on emails every store admin.'
           end
 
           # POST /api/v3/admin/api_keys
@@ -142,9 +143,11 @@ module Spree
 
           # An API key can mint publishable keys without limit, and each
           # server-side one gets its own key-wide sign-in cap, so only a
-          # signed-in staff member may grant it.
+          # signed-in staff member may turn it on.
           def server_side_requested_by_api_key?
-            scope_limited_principal? && ActiveModel::Type::Boolean.new.cast(params[:server_side])
+            return false unless scope_limited_principal? && ActiveModel::Type::Boolean.new.cast(params[:server_side])
+
+            @resource ? @resource.publishable? && !@resource.server_side? : params[:key_type].to_s == 'publishable'
           end
 
           def render_server_side_denied

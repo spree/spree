@@ -231,6 +231,14 @@ describe('createClient', () => {
 
     await client.auth.login({ email: 'a@example.com', password: 'x' }, { buyerIp: '198.51.100.1' })
     expect(capturedHeaders['x-spree-buyer-ip']).toBe('198.51.100.1')
+
+    await client.request('GET', '/brands', {
+      buyerIp: '192.0.2.4',
+      headers: { 'X-Spree-Buyer-IP': '10.0.0.1', 'x-custom': 'kept' },
+    })
+    expect(capturedHeaders['x-spree-buyer-ip']).toBe('192.0.2.4')
+    expect(capturedHeaders).not.toHaveProperty('X-Spree-Buyer-IP')
+    expect(capturedHeaders['x-custom']).toBe('kept')
   })
 
   it('uses client-level channel default when no per-request override', async () => {

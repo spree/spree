@@ -3964,6 +3964,7 @@
           "save": "保存して設定を終える",
           "saved": "ストアの URL を保存しました: {{url}}",
           "see_online_demo": "オンラインのデモを見る",
+          "server_side_key_help": "このキーはサーバーサイドキーで、自身のサーバーから Spree を呼び出すストアフロント用です。ブラウザーやモバイルアプリには、設定 → API キーで「サーバーサイドキー」のチェックを外した公開キーを作成してください。",
           "storefront_url_help": "顧客がストアにアクセスする URL です。顧客へのメールのリンクの基準になり、ブラウザで動くストアが Store API を呼べるように、許可するオリジンにも自動で追加されます。",
           "storefront_url_label": "ストアの URL",
           "storefront_url_placeholder": "https://myshop.com",
