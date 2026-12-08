@@ -321,6 +321,17 @@ RSpec.describe Spree::Api::V3::Admin::CustomersController, type: :controller do
         expect(response).to have_http_status(:ok)
         expect(customer.reload.customer_groups).to be_empty
       end
+
+      it "keeps the customer's groups in another store" do
+        other_group = create(:customer_group, store: create(:store), customers: [customer])
+        customer.customer_groups << vip
+
+        patch :update, params: { id: customer.prefixed_id, customer_group_ids: [wholesale.prefixed_id] }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(customer.reload.customer_groups).to contain_exactly(wholesale, other_group)
+        expect(json_response['customer_group_ids']).to contain_exactly(wholesale.prefixed_id)
+      end
     end
 
     # PATCH without a password must not blank an existing credential.

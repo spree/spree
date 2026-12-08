@@ -113,15 +113,17 @@ module Spree
       belongs_to :ship_address, class_name: 'Spree::Address', optional: true
       belongs_to :bill_address, class_name: 'Spree::Address', optional: true
 
-      # Replaces the customer's group membership. Accepts both prefixed IDs and
-      # raw integer IDs. Only groups belonging to the current store are
-      # assigned — ids from another store are dropped, preventing cross-store
-      # membership. Mirrors +Spree::Product#category_ids=+.
+      # Replaces the customer's group membership in the current store. Accepts
+      # both prefixed IDs and raw integer IDs. Only groups belonging to the
+      # current store are assigned — ids from another store are dropped,
+      # preventing cross-store membership — and the customer keeps their
+      # groups in other stores. Mirrors +Spree::Product#category_ids=+.
       def customer_group_ids=(ids)
         decoded_ids = Array(ids).filter_map do |id|
           id.to_s.include?('_') ? Spree::CustomerGroup.decode_prefixed_id(id) : id
         end
-        super(Spree::CustomerGroup.for_store(Spree::Current.store).where(id: decoded_ids).ids)
+        other_store_ids = customer_groups.where.not(store_id: Spree::Current.store&.id).ids
+        super(other_store_ids + Spree::CustomerGroup.for_store(Spree::Current.store).where(id: decoded_ids).ids)
       end
 
       #
@@ -227,9 +229,11 @@ module Spree
         end
       }
 
+      # In the store's currency: totals in different currencies do not add up.
       scope :with_min_total_spent, ->(amount) {
+        store = Spree::Current.store
         joins(:orders).where.not(spree_orders: { completed_at: nil }).
-          where(spree_orders: { store_id: Spree::Current.store&.id }).
+          where(spree_orders: { store_id: store&.id, currency: store&.default_market&.currency }).
           group("#{table_name}.id").
           having('SUM(spree_orders.total) >= ?', amount.to_d)
       }
@@ -252,22 +256,24 @@ module Spree
       # Precomputes orders_count, total_spent, and last_order_completed_at via a
       # single aggregate join so list endpoints avoid 4 queries per user. The
       # values land on the user as virtual attributes. Customers are global,
-      # so pass the store to count only its orders; without one every store's
-      # orders are counted.
+      # so pass the store to count only its orders, and to total only those in
+      # its currency — totals in different currencies do not add up. Without
+      # one every store's orders are counted and totalled.
       scope :with_order_aggregates, lambda { |store = nil|
         order_table = Spree::Order.table_name
         store_condition = store ? sanitize_sql([' AND store_id = ?', store.id]) : ''
+        total = store ? sanitize_sql(['CASE WHEN currency = ? THEN total ELSE 0 END', store.default_market&.currency]) : 'total'
         select(
           "#{table_name}.*, " \
           "COALESCE(orders_agg.orders_count, 0) AS orders_count, " \
           "COALESCE(orders_agg.total_spent, 0) AS total_spent, " \
           "orders_agg.last_order_completed_at AS last_order_completed_at"
         ).joins(
-          "LEFT JOIN (" \
-            "SELECT customer_id, COUNT(*) AS orders_count, SUM(total) AS total_spent, MAX(completed_at) AS last_order_completed_at " \
-            "FROM #{order_table} " \
-            "WHERE completed_at IS NOT NULL AND customer_id IS NOT NULL#{store_condition} " \
-            "GROUP BY customer_id" \
+          'LEFT JOIN (' \
+          "SELECT customer_id, COUNT(*) AS orders_count, SUM(#{total}) AS total_spent, MAX(completed_at) AS last_order_completed_at " \
+          "FROM #{order_table} " \
+          "WHERE completed_at IS NOT NULL AND customer_id IS NOT NULL#{store_condition} " \
+          'GROUP BY customer_id' \
           ") orders_agg ON orders_agg.customer_id = #{table_name}.id"
         )
       }

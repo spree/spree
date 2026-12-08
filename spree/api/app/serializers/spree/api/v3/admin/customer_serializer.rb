@@ -54,16 +54,13 @@ module Spree
           end
 
           attribute :total_spent do |user|
-            amount = user.attributes['total_spent'] || store_completed_orders(user).sum(:total)
-            Spree::Money::Rounding.format(amount, request_store&.default_currency)
+            currency = request_store&.default_market&.currency
+            amount = user.attributes['total_spent'] || user.lifetime_value(store: request_store, currency: currency)
+            Spree::Money::Rounding.format(amount, currency)
           end
 
           attribute :last_order_completed_at do |user|
-            value = if user.attributes.key?('last_order_completed_at')
-                      user.attributes['last_order_completed_at']
-                    else
-                      store_completed_orders(user).maximum(:completed_at)
-                    end
+            value = user.attributes.fetch('last_order_completed_at') { store_completed_orders(user).maximum(:completed_at) }
             value.respond_to?(:iso8601) ? value.iso8601 : value
           end
 
@@ -144,7 +141,7 @@ module Spree
           end
 
           def store_completed_orders(user)
-            user.orders.complete.where(store_id: request_store&.id)
+            user.completed_orders_for_store(request_store)
           end
         end
       end

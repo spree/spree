@@ -199,28 +199,32 @@ module Spree::RansackableAttributes
 
   # Renames association prefixes in Ransack conditions and sorts
   # (`orders_number_eq` → `store_orders_number_eq`), at the start of a key or
-  # after a combinator.
+  # after a combinator. Attribute names given as values — sorts (`s`, as a
+  # string, a list or `{ name:, dir: }` hashes) and the structured condition
+  # form's `name` — are renamed too; any other value is left alone.
   #
   # @param params [Hash, Array, String, nil]
   # @param aliases [Hash{String => String}]
-  def self.alias_associations(params, aliases)
-    pattern = /(\A|_or_|_and_)(#{Regexp.union(aliases.keys)})_/
-    rename = ->(name) { name.to_s.gsub(pattern) { "#{Regexp.last_match(1)}#{aliases[Regexp.last_match(2)]}_" } }
+  # @param names [Boolean] whether string values are attribute names
+  def self.alias_associations(params, aliases, names: false)
     params = params.to_unsafe_h if params.respond_to?(:to_unsafe_h)
 
     case params
     when Hash
       params.each_with_object({}) do |(key, value), aliased|
-        aliased[rename.call(key)] = if key.to_s == 's'
-                                      value.is_a?(Array) ? value.map(&rename) : rename.call(value)
-                                    else
-                                      alias_associations(value, aliases)
-                                    end
+        aliased[alias_association_name(key, aliases)] = alias_associations(value, aliases, names: %w[s name].include?(key.to_s))
       end
-    when Array then params.map { |value| alias_associations(value, aliases) }
+    when Array then params.map { |value| alias_associations(value, aliases, names: names) }
+    when String, Symbol then names ? alias_association_name(params, aliases) : params
     else params
     end
   end
+
+  def self.alias_association_name(name, aliases)
+    pattern = /(\A|_or_|_and_)(#{Regexp.union(aliases.keys)})_/
+    name.to_s.gsub(pattern) { "#{Regexp.last_match(1)}#{aliases[Regexp.last_match(2)]}_" }
+  end
+  private_class_method :alias_association_name
 
   # @param auth_object [Symbol, nil] the Ransack auth object a search ran with
   # @return [Boolean] whether it names a caller outside the back office

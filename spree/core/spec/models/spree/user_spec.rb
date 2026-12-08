@@ -179,6 +179,15 @@ describe Spree.customer_class, type: :model do
     it 'aggregates every order without a store' do
       expect(described_class.with_order_aggregates.find(user.id).orders_count).to eq(2)
     end
+
+    it "totals only the store's currency, while counting every order" do
+      create(:completed_order_with_totals, customer: user, store: @default_store).update_columns(total: 50, currency: 'EUR')
+
+      aggregated = described_class.with_order_aggregates(@default_store).find(user.id)
+
+      expect(aggregated.orders_count).to eq(2)
+      expect(aggregated.total_spent).to eq(30)
+    end
   end
 
   # The dashboard's "erased / not erased" filter reaches this scope through

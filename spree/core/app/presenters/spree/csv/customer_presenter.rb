@@ -46,7 +46,7 @@ module Spree
           customer.address&.country&.iso,
           customer.address&.postal_code,
           customer.phone,
-          store_orders.where(currency: store.default_currency).sum(:total),
+          store_orders.where(currency: store&.default_market&.currency).sum(:total),
           store_orders.count,
           customer.tag_list
         ]
@@ -59,7 +59,9 @@ module Spree
       private
 
       def store_orders
-        customer.completed_orders.where(store_id: store.id)
+        return Spree::Order.none if store.nil?
+
+        customer.completed_orders_for_store(store)
       end
     end
   end

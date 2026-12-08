@@ -37,6 +37,12 @@ RSpec.describe Spree::Api::V3::Admin::CustomerSerializer do
     it "counts the request store's orders only" do
       expect(subject).to include('orders_count' => 1, 'total_spent' => '30.00')
     end
+
+    it "totals only the store's currency" do
+      create(:completed_order_with_totals, store: store, customer: customer).update_columns(total: 50, currency: 'EUR')
+
+      expect(subject).to include('orders_count' => 2, 'total_spent' => '30.00')
+    end
   end
 
   describe 'companies' do

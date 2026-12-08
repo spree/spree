@@ -136,6 +136,19 @@ RSpec.describe Spree::RansackableAttributes do
       )
     end
 
+    it 'renames attribute names in hash sorts and structured conditions' do
+      aliased = described_class.alias_associations(
+        { 's' => { '0' => { 'name' => 'orders_total', 'dir' => 'desc' } },
+          'c' => [{ 'a' => { '0' => { 'name' => 'orders_number' } }, 'p' => 'eq', 'v' => { '0' => { 'value' => 'orders_x' } } }] },
+        aliases
+      )
+
+      expect(aliased).to eq(
+        's' => { '0' => { 'name' => 'store_orders_total', 'dir' => 'desc' } },
+        'c' => [{ 'a' => { '0' => { 'name' => 'store_orders_number' } }, 'p' => 'eq', 'v' => { '0' => { 'value' => 'orders_x' } } }]
+      )
+    end
+
     it 'leaves values and names that only contain the association alone' do
       expect(described_class.alias_associations({ 'email_cont' => 'orders_x', 'paid_orders_count_eq' => '1' }, aliases)).
         to eq('email_cont' => 'orders_x', 'paid_orders_count_eq' => '1')
