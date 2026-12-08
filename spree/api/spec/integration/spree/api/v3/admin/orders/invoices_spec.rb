@@ -95,12 +95,16 @@ RSpec.describe 'Admin Order Invoices API', type: :request, swagger_doc: 'api-ref
           { kind: 'invoice', number: 'FV/2026/11/42', issued_on: '2026-11-01', total: '10.00', file_signed_id: pdf.signed_id }
         end
 
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
         run_test!
       end
 
       response '422', 'order is still a draft' do
         let(:order) { create(:order_with_line_items, store: store) }
         let(:body) { { kind: 'invoice', number: 'FV/2026/11/44', file_signed_id: pdf.signed_id } }
+
+        schema '$ref' => '#/components/schemas/ErrorResponse'
 
         run_test! do |response|
           expect(JSON.parse(response.body)['error']['message']).to eq('Only a placed order can have invoices, receipts or credit notes.')
@@ -113,6 +117,8 @@ RSpec.describe 'Admin Order Invoices API', type: :request, swagger_doc: 'api-ref
           { kind: 'credit_note', number: 'CN/1', issued_on: '2026-11-01', total: '-5.00', file_signed_id: pdf.signed_id,
             original_invoice_id: create(:invoice).prefixed_id }
         end
+
+        schema '$ref' => '#/components/schemas/ErrorResponse'
 
         run_test!
       end

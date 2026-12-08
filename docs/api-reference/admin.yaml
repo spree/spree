@@ -27276,6 +27276,8 @@ paths:
                     - code: invalid
                       message: is invalid
                       specific: false
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
       requestBody:
         content:
           application/json:
