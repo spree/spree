@@ -137,7 +137,7 @@ Keep in mind:
 
 ## Stores coming from the 1.x extension
 
-The 1.x extension sent each customer's database id as the profile's external id. Turn on **Match profiles by database ID** so the profiles it created keep matching. A new Klaviyo account should leave it off: profiles then carry the customer's Spree id (`cus_…`), which you can look up in the dashboard and the API. Stores that share one Klaviyo account should use the same setting.
+The 1.x extension sent each customer's database id as the profile's external id. Turn on **Match profiles by database ID** so the profiles it created keep matching. A new Klaviyo account should leave it off: profiles then carry the customer's Spree id (`cust_…`), which you can look up in the dashboard and the API. Stores that share one Klaviyo account should use the same setting.
 
 With the switch off, Klaviyo does not match a 1.x profile by its email. It creates a second profile with the same email and the customer's Spree id, and the history the 1.x extension sent stays on the first one. Events, which Spree sends by email, keep going to the older 1.x profile, while profile updates go to the new one.
 
