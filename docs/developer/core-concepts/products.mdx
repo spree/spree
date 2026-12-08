@@ -1076,14 +1076,16 @@ curl -X POST 'https://api.mystore.com/api/v3/admin/collections/coll_abc123/exclu
 
 Spree has no brand model. A product's brand is a product [custom field](/developer/core-concepts/custom-fields) with the key `brand`: a **Short text** field, **Visible on storefront**, created under **Settings → Custom fields**. The dashboard's default namespace is `custom`, so its full key is `custom.brand`.
 
-The [Google Merchant Center feed](/user/products/custom-product-fields#custom-fields-in-the-google-merchant-center-feed) sends it as `g:brand`. The Store API returns it with the product's other storefront-visible custom fields when you ask for `custom_fields`. Each field's `key` is `namespace.key`:
+The [Google Merchant Center feed](/user/products/custom-product-fields#custom-fields-in-the-google-merchant-center-feed) sends it as `g:brand`. The Store API returns it with the product's other storefront-visible custom fields when you ask for `custom_fields`. Each field's `key` is `namespace.key`; `getCustomField` given the bare key `brand` finds it in any namespace, `custom.brand` first:
 
 <CodeGroup>
 
 ```typescript Store SDK
+import { getCustomField } from '@spree/sdk'
+
 const product = await client.products.get('spree-tote', { expand: ['custom_fields'] })
 
-const brand = product.custom_fields?.find((field) => field.key === 'custom.brand')?.display_value
+const brand = getCustomField(product, 'brand')?.display_value
 ```
 
 ```bash cURL

@@ -45,6 +45,7 @@ Per-request options are the last argument of most methods: `token` (customer JWT
 - Paginated list calls return `{ data, meta }`; `meta` has `page`, `limit`, `count`, `pages`, `next`, `previous`. Short fixed lists (`countries`, `currencies`, `locales`, `markets`, `policies`, `deliveryMethods`) return `{ data }` only. Check the return type.
 - A failed request throws `SpreeError` (exported from this package) with `code` (stable, machine-readable), `status` (HTTP), `message`, and `details` (per-field message strings on a 422).
 - Money is a decimal string such as `"129.99"`, never a float. Do not `parseFloat` it; use the exported `formatMoney`, `sumMoney`, `compareMoney`, `multiplyMoney`. The `display_*` fields are deprecated.
+- Custom fields come only with `expand: ['custom_fields']`, as a list. Read one with the exported `getCustomField(record, 'brand')?.display_value`: a key without a namespace matches any namespace, `custom` first; `display_value` is plain text for every field type.
 - `carts.update`, `carts.items.*`, `carts.fulfillments.update` and the discount code, gift card and store credit calls answer with the whole updated cart, so keep the latest one instead of fetching again. `carts.payments.create` answers with the payment, `carts.paymentSessions.*` with the session.
 - Pay last: a payment's amount defaults to the cart total at that moment, so choose delivery first.
 - `carts.complete` and `orders.get` return an `Order` or, in a marketplace, an `OrderGroup` with one order per seller. Narrow with `isOrderGroup`.

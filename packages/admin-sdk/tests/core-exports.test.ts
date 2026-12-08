@@ -13,6 +13,7 @@ describe('@spree/core exports', () => {
     'compareMoney',
     'decimalPlaces',
     'formatMoney',
+    'getCustomField',
     'isDecimalString',
     'isZeroMoney',
     'multiplyMoney',

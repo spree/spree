@@ -17,6 +17,7 @@ npm install @spree/core
 - [Unit systems](#unit-systems) — which weight units belong to metric and imperial
 - [Display names](#display-names) — country, currency and language names in any language
 - [Card checks](#card-checks) — what the address (AVS) and security code (CVV) results on a payment mean
+- [Custom fields](#custom-fields) — finding one of a record's custom fields by its key
 - [Money](#money) — exact arithmetic, percentages and formatting for decimal-string amounts
 - [Reading typed amounts](#reading-typed-amounts) — turning "1.234,56" into "1234.56"
 - [Filters](#filters) — types for the queries Spree list endpoints accept
@@ -154,6 +155,19 @@ normalizeCardCheckCode(' '); // undefined: a blank code is no result at all
 | `AVS_UNVERIFIED_REASON_CODES` | Address codes where neither part was checked, each for a reason of its own. |
 | `CVV_CODE_OUTCOMES` | What each security code means: `passed`, `failed` or `unavailable`. |
 | `CVV_UNAVAILABLE_CODES` | Security codes for a check that was not run. |
+
+## Custom fields
+
+A record's `custom_fields` is a list. `getCustomField` finds one field in it by its key, from the record or from the list itself:
+
+```typescript
+import { getCustomField } from '@spree/core';
+
+getCustomField(product, 'properties.material')?.display_value; // '100% Cotton'
+getCustomField(product, 'brand')?.display_value; // 'Acme'
+```
+
+A full key (`namespace.key`) names exactly one field. A key without a namespace matches that key in any namespace and prefers `custom`, the dashboard's default. The result is `undefined` when the record has no such field, or when its custom fields were not requested with `expand: ['custom_fields']`. It works on Store, Admin and Seller API records alike.
 
 ## Money
 

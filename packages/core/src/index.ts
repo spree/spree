@@ -28,6 +28,9 @@ export {
 } from './codes'
 // Money
 export { CURRENCY_EXPONENTS } from './currency-exponents'
+// Custom fields
+export type { CustomFieldSource } from './custom-fields'
+export { getCustomField } from './custom-fields'
 // Display names
 export { intlDisplayName, localeEndonym } from './display-names'
 // Statuses, kinds and the other open value lists, generated from the API serializers

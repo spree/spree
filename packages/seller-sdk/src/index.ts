@@ -18,6 +18,7 @@ export {
   DimensionUnit,
   decimalPlaces,
   formatMoney,
+  getCustomField,
   isDecimalString,
   isZeroMoney,
   LocaleCode,

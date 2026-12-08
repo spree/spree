@@ -200,10 +200,11 @@ const product = await client.products.get('spree-tote', {
 })
 
 product.custom_fields?.forEach((field) => {
-  field.key        // "properties.material"
-  field.label      // "Material"
-  field.value      // "100% Cotton"
-  field.field_type // "short_text"
+  field.key           // "properties.material"
+  field.label         // "Material"
+  field.value         // "100% Cotton"
+  field.display_value // "100% Cotton", as plain text to show
+  field.field_type    // "short_text"
 })
 ```
 
@@ -224,13 +225,25 @@ curl 'https://api.mystore.com/api/v3/store/products/spree-tote?expand=custom_fie
       "key": "properties.material",
       "label": "Material",
       "field_type": "short_text",
-      "value": "100% Cotton"
+      "value": "100% Cotton",
+      "display_value": "100% Cotton"
     }
   ]
 }
 ```
 
 Each value arrives with its own label and type, so you can render a spec table straight from the array without hardcoding which fields exist.
+
+When you want one field you know by name, `getCustomField` finds it by its key. All three SDKs and `@spree/core` export it:
+
+```typescript Store SDK
+import { getCustomField } from '@spree/sdk'
+
+getCustomField(product, 'properties.material')?.display_value // "100% Cotton"
+getCustomField(product, 'material')?.display_value            // the same field, whatever its namespace
+```
+
+A full key names exactly one field. A key without a namespace matches that key in any namespace and prefers `custom`, the dashboard's default, so the lookup keeps working whichever namespace a store filed the field under. The result is `undefined` when the record has no such field, or when `custom_fields` was not in `expand`.
 
 The same `expand` works on every Store API record that can carry custom fields:
 
@@ -244,6 +257,8 @@ On a marketplace, for example, merchants can manage seller merchandising from th
 <CodeGroup>
 
 ```typescript Store SDK
+import { getCustomField } from '@spree/sdk'
+
 const { data: sellers } = await client.sellers.list({
   expand: ['custom_fields'],
 })
@@ -251,7 +266,7 @@ const { data: sellers } = await client.sellers.list({
 const featured = sellers
   .map((seller) => ({
     seller,
-    position: seller.custom_fields?.find((field) => field.key === 'merchandising.navigation_position')?.value,
+    position: getCustomField(seller, 'merchandising.navigation_position')?.value,
   }))
   .filter(({ position }) => position != null)
   .sort((a, b) => Number(a.position) - Number(b.position))
