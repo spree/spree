@@ -38,7 +38,8 @@ module Spree
           def serializer_params
             super.merge(gift_card_codes: holds_permission?('read_gift_cards'),
                         customer_records: holds_permission?('read_customers'),
-                        payment_records: holds_permission?('read_payments'))
+                        payment_records: holds_permission?('read_payments'),
+                        product_records: holds_permission?('read_products'))
           end
 
           private

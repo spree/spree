@@ -311,7 +311,8 @@ A few Admin API endpoints let a key or a staff role reach records another permis
 - Applying a gift card or store credit to an order (`/orders/:id/gift_cards`, `/orders/:id/store_credits`) needs `write_gift_cards` or `write_store_credits` as well as `write_orders`.
 - Assigning a catalog to a company or customer group, or withdrawing it from one, needs `read_customers`. Without it, a catalog's audience is left out of responses.
 - `expand=fulfillments` and `expand=payment_methods` on an order, and an order group's payments, need the fulfillments or payments permission.
-- Filters (`q`) and sorts through an order, customer, payment, fulfillment, refund, gift card or store credit are ignored unless the caller may read those records. Export filters follow the same rule.
+- Filters (`q`) and sorts through an order or line item, customer, payment, fulfillment, refund, gift card, store credit, seller, promotion or staff role are ignored unless the caller may read those records. Export filters follow the same rule.
+- A variant's `cost_price` reached through another record (`expand=variant` on stock levels, for example) is `null` without `read_products`, and filters and sorts on it are ignored.
 - Deleting an export needs the write permission of what it exports.
 
 Check the scopes of any API key that does these things, and the staff roles of anyone who does them in the dashboard. The **Support** role template now includes **View fulfillments**; roles made from it before the upgrade do not, and their order page no longer shows fulfillments.

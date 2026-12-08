@@ -173,7 +173,7 @@ module Spree
             # empty one its form saves back leaves the audience alone rather
             # than clearing it.
             if permitted.key?(:assignments) && (params[:assignments].present? || holds_permission?('read_customers'))
-              permitted[:assignables] = requested_assignables
+              permitted[:assignables] = requested_assignables | hidden_assignables
             end
             permitted.delete(:assignments)
 
@@ -205,6 +205,15 @@ module Spree
               permitted = entry.permit(:assignable_type, :assignable_id)
               resolve_assignable(permitted.require(:assignable_type), permitted.require(:assignable_id))
             end
+          end
+
+          # Audiences already assigned that this caller may not see. A set
+          # write keeps them, as withdrawing one by id answers not found.
+          def hidden_assignables
+            return [] unless @resource&.persisted?
+
+            @resource.catalog_assignments.includes(:assignable).map(&:assignable).compact.
+              select { |assignable| current_ability.cannot?(:show, assignable) }
           end
 
           # The audience is companies and customer groups, which are customer

@@ -61,6 +61,7 @@ module Spree::RansackableAttributes
       base = default_ransackable_attributes.select { |attribute| ransack_attribute_defined?(attribute) }
       base |= whitelisted_ransackable_attributes || []
       base |= Spree.ransack.custom_attributes_for(self)
+      return base.select { |name| auth_object.ransackable_attribute?(name) } if auth_object.respond_to?(:ransackable_attribute?)
       return base unless Spree::RansackableAttributes.restricted_audience?(auth_object)
 
       base - Array(private_ransackable_attributes[auth_object.to_sym])
