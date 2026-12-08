@@ -54,7 +54,7 @@ module Spree
       # `<!--[if !mso]><!-->…<!--<![endif]-->`, and markup only some
       # versions of Outlook show, `<!--[if mso]>…<![endif]-->`.
       CONDITIONAL = /<!--\[if[^\]]*\]>/i
-      SHOWN_CONDITIONAL = /<!--\[if[^\]]*\]><!-->.*?<!--<!\[endif\]-->/im
+      SHOWN_CONDITIONAL = /<!--\[if[^\]]*\]><!-->(.*?)<!--<!\[endif\]-->/im
       HIDDEN_CONDITIONAL = /<!--\[if[^\]]*\]>(.*?)<!\[endif\]-->/im
 
       def initialize
@@ -82,7 +82,7 @@ module Spree
         refuse_changed(html)
         return html unless placeholder?(html)
 
-        check(parse(outlook_view(html))) if html.match?(CONDITIONAL)
+        outlook_views(html).each { |view| check(parse(view)) } if html.match?(CONDITIONAL)
         document = parse(html)
         links, shown = check(document)
         reveal_links(links)
@@ -147,11 +147,15 @@ module Spree
       end
 
       # Outlook reads what its conditional comments hold as markup, so the
-      # email is checked a second time with every comment opened and every
-      # piece of markup other clients show removed. Whatever a condition
-      # says, each piece is then checked both shown and not.
-      def outlook_view(html)
-        html.gsub(SHOWN_CONDITIONAL, '').gsub(HIDDEN_CONDITIONAL) { Regexp.last_match(1) }
+      # email is also checked with every comment opened: once keeping the
+      # markup other clients show, so what Outlook may show together is
+      # checked together, and once without it, so what Outlook may hide is
+      # checked missing. No condition is read.
+      def outlook_views(html)
+        [
+          html.gsub(SHOWN_CONDITIONAL) { Regexp.last_match(1) },
+          html.gsub(SHOWN_CONDITIONAL, '')
+        ].map { |view| view.gsub(HIDDEN_CONDITIONAL) { Regexp.last_match(1) } }
       end
 
       # @return [Array] the links to a secret and the text nodes showing one
