@@ -25357,7 +25357,18 @@ components:
         number:
           type: string
         status:
-          type: string
+          anyOf:
+          - type: string
+            enum:
+            - draft
+            - ordered
+            - partially_received
+            - received
+            - over_received
+            - canceled
+          - type: string
+          description: The values listed are the built-in ones; extensions may add
+            more.
         ordered_at:
           type: string
           nullable: true
