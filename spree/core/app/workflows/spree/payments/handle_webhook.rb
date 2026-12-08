@@ -9,6 +9,10 @@ module Spree
     class HandleWebhook < Spree::Workflow
       hooks :after_handle
 
+      # The provider could not be asked to cancel a session whose payment
+      # failed; HandleWebhookJob retries it.
+      class CancelFailed < StandardError; end
+
       # Not processing: that is a capture in flight, which records its own outcome.
       REFUSABLE_STATUSES = %w[checkout pending].freeze
 
@@ -142,9 +146,13 @@ module Spree
         payment_session.fail_with_payment
         payment_session.payment_method.cancel_payment_session(payment_session: payment_session)
       rescue Spree::Core::GatewayError => e
-        raise if e.is_a?(Spree::Core::AmbiguousGatewayError)
+        raise CancelFailed, e.message if e.is_a?(Spree::Core::AmbiguousGatewayError)
 
+        # A refusal: asking again cannot change it.
         Rails.error.report(e, handled: true, context: { payment_session_id: payment_session.id }, source: 'spree.payments.webhook')
+      rescue StandardError => e
+        # The provider could not be asked, so the job asks again.
+        raise CancelFailed, e.message
       end
 
       # The provider refused a payment it reported before the money moved. The

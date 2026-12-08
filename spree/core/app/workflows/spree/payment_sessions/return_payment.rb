@@ -131,16 +131,26 @@ module Spree
         end
       end
 
+      def return_message
+        "Payment session #{payment_session.id} took #{payment.amount.to_s('F')} #{payment_session.currency} " \
+          "that Spree does not keep#{" (#{reason})" if reason.present?}, so it is being returned"
+      end
+
+      # What the provider took is in its own currency, which Spree does not
+      # record an amount in; the session's amount is only what was asked for.
+      def foreign_currency_message
+        taken_in = payment.metadata.to_h[Spree::Payment::PROVIDER_CURRENCY].presence || payment_session.currency
+        "Payment session #{payment_session.id} was paid in #{taken_in.to_s.upcase}, not in #{payment.currency} " \
+          "(the session was for #{payment_session.amount.to_d.to_s('F')} #{payment_session.currency}), " \
+          'so check the amount at the payment provider and refund it there'
+      end
+
       def retire_session
         payment_session.cancel_returned
       end
 
       def report_return
-        outcome = foreign_currency_capture? ? 'refund it at the payment provider' : 'it is being returned'
-        error = PaymentReturned.new(
-          "Payment session #{payment_session.id} took #{payment.amount.to_s('F')} #{payment_session.currency} " \
-          "that Spree does not keep#{" (#{reason})" if reason.present?}, so #{outcome}"
-        )
+        error = PaymentReturned.new(foreign_currency_capture? ? foreign_currency_message : return_message)
         Rails.error.report(
           error,
           handled: true,

@@ -49,6 +49,8 @@ RSpec.describe Spree::PaymentSessions::ReturnPayment do
 
       expect(payment.refunds).to be_empty
       expect(Rails.error).to have_received(:report).
+        with(having_attributes(message: /was paid in EUR, not in USD \(the session was for .* USD\)/), anything)
+      expect(Rails.error).to have_received(:report).
         with(an_instance_of(described_class::PaymentReturned), hash_including(source: 'spree.payments.return'))
     end
   end
