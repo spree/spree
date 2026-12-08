@@ -34,3 +34,12 @@ export const currencyCodeSchema = z.custom<CurrencyCode>(listedIn(CurrencyCode),
 export const localeCodeSchema = z.custom<LocaleCode>(listedIn(LocaleCode), {
   error: () => i18n.t('admin.validation.locale_required'),
 })
+
+/**
+ * A locale checked for its shape only, for a field whose value may predate
+ * the server's list: the server names a code it does not list, under the
+ * field, rather than the form refusing to submit at all.
+ */
+export const localeCodeShapeSchema = z.custom<LocaleCode>(isLocaleCode, {
+  error: () => i18n.t('admin.validation.locale_required'),
+})

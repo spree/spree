@@ -28,7 +28,7 @@ export type CreateInvoiceRequestParams = {
      */
     quick_checkout?: boolean
     /** @deprecated Use `country_code`. Removed in 6.5. */
-    country_iso?: string
+    country_iso?: CountryCode
     /** @deprecated Use `state_code`. Removed in 6.5. */
     state_abbr?: string
   } | null

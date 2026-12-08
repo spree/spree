@@ -1,4 +1,5 @@
 import type { Supplier } from '@spree/admin-sdk'
+import type { CountryCode } from '@spree/core'
 import {
   CountryCombobox,
   StateCombobox,
@@ -20,7 +21,7 @@ export interface SupplierFormState {
   city: string
   state_name: string
   state_code: string
-  country_code: string
+  country_code: CountryCode | ''
   postal_code: string
 }
 
@@ -152,7 +153,7 @@ export function SupplierFormFields({
   const showDetails = part !== 'address'
   const showAddress = part !== 'details'
   const { t } = useTranslation()
-  const { states } = useCountryStates(form.country_code)
+  const { states } = useCountryStates(form.country_code || null)
   const { errors } = serverErrors
   const showState = !!form.country_code && states.length > 0
   // Only fields with an input on screen carry their own message; state_name has none here.
@@ -287,7 +288,7 @@ export function SupplierFormFields({
               <FieldLabel htmlFor="supplier-state">{t('admin.fields.state.label')}</FieldLabel>
               <StateCombobox
                 id="supplier-state"
-                countryCode={form.country_code}
+                countryCode={form.country_code || null}
                 states={states}
                 value={form.state_code}
                 onValueChange={(abbr) => set('state_code', abbr)}

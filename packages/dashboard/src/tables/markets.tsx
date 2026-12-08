@@ -1,5 +1,5 @@
 import type { Market } from '@spree/admin-sdk'
-import { intlDisplayName } from '@spree/core'
+import { type CountryCode, intlDisplayName } from '@spree/core'
 import { defineTable, LocaleLabel } from '@spree/dashboard-core'
 import {
   ActiveBadge,
@@ -20,13 +20,13 @@ import { useState } from 'react'
 import { useBusinessEntities } from '../hooks/use-business-entities'
 import { useTaxProviders } from '../hooks/use-tax-rates'
 
-const countryName = (code: string) => intlDisplayName('region', i18n.language, code) ?? code
+const countryName = (code: CountryCode) => intlDisplayName('region', i18n.language, code) ?? code
 
 // One country reads as its flag and name; several collapse to a count that
 // opens the full list. The list is searchable once it is too long to scan.
 const SEARCHABLE_FROM = 8
 
-function MarketRegions({ codes }: { codes: string[] }) {
+function MarketRegions({ codes }: { codes: CountryCode[] }) {
   const [query, setQuery] = useState('')
 
   if (codes.length === 0) return <span className="text-muted-foreground">—</span>

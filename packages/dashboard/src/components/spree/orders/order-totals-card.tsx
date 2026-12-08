@@ -1,5 +1,5 @@
 import type { Order, OrderChangePreview } from '@spree/admin-sdk'
-import { compareMoney, isZeroMoney } from '@spree/core'
+import { type CurrencyCode, compareMoney, isZeroMoney } from '@spree/core'
 import { isPositiveMoney, Money } from '@spree/dashboard-core'
 import { Card, CardContent, CardHeader, CardTitle, cn, Separator } from '@spree/dashboard-ui'
 import type { ReactNode } from 'react'
@@ -24,7 +24,7 @@ function Amount({
 }: {
   before: string | null | undefined
   after: string | null | undefined
-  currency: string
+  currency: CurrencyCode
 }) {
   if (after == null || before == null || compareMoney(after, before) === 0) {
     return <Money amount={before} currency={currency} />

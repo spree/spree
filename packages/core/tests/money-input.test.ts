@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { currencyParts, normalizeMoneyInput } from '../src'
+import { type CurrencyCode, currencyParts, normalizeMoneyInput } from '../src'
 
 describe('normalizeMoneyInput', () => {
   it('passes through canonical en input', () => {
@@ -73,6 +73,6 @@ describe('currencyParts', () => {
   })
 
   it('falls back to the code and a period for an unknown currency', () => {
-    expect(currencyParts('XYZ1', 'en')).toEqual({ symbol: 'XYZ1', decimal: '.' })
+    expect(currencyParts('XYZ1' as CurrencyCode, 'en')).toEqual({ symbol: 'XYZ1', decimal: '.' })
   })
 })

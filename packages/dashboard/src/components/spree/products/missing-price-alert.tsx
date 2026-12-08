@@ -1,3 +1,4 @@
+import type { CurrencyCode } from '@spree/core'
 import { type ProductFormValues, useStore } from '@spree/dashboard-core'
 import { Alert, AlertDescription, AlertTitle } from '@spree/dashboard-ui'
 import { TriangleAlertIcon } from '@spree/dashboard-ui/icons'
@@ -7,7 +8,7 @@ import { useTranslation } from 'react-i18next'
 // The storefront lists a product only in currencies it has a base price in,
 // unless the store shows unpriced products (Spree::ProductScopes.with_currency).
 // The form holds base prices only, so price-list prices never count here.
-function unpricedCurrencies(variants: ProductFormValues['variants'], currencies: string[]) {
+function unpricedCurrencies(variants: ProductFormValues['variants'], currencies: CurrencyCode[]) {
   const priced = new Set<string>(
     (variants ?? []).flatMap((v) =>
       (v.prices ?? []).filter((p) => p.amount.trim() !== '').map((p) => p.currency),

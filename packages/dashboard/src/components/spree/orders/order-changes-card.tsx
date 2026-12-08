@@ -1,4 +1,5 @@
 import type { Order, OrderChange, OrderChangeAction } from '@spree/admin-sdk'
+import type { CurrencyCode } from '@spree/core'
 import { formatAmount, useMoneyLocale } from '@spree/dashboard-core'
 import {
   Card,
@@ -121,7 +122,7 @@ function useChangeSource(change: OrderChange, orderId: string): string | null {
 
 function describeAction(
   action: OrderChangeAction,
-  currency: string,
+  currency: CurrencyCode,
   moneyLocale: string,
   t: TFunction,
 ): string {

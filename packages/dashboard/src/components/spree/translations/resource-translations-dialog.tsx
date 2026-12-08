@@ -5,6 +5,7 @@ import {
   type TranslatableField,
   type TranslationBatchEntry,
 } from '@spree/admin-sdk'
+import { isLocaleCode, type LocaleCode } from '@spree/core'
 import { adminClient } from '@spree/dashboard-core'
 import {
   Button,
@@ -61,7 +62,7 @@ export interface TranslationRow {
   indent: number
   fields: TranslatableField[]
   /** locale → field → stored value (null/absent = untranslated). */
-  translations: Record<string, Record<string, string | number | null>>
+  translations: Partial<Record<LocaleCode, Record<string, string | number | null>>>
   /** Optional override for the left-column label (e.g. a value's own label).
    *  When omitted the field's i18n label is used (single-field rows). */
   rowLabel?: string
@@ -80,7 +81,7 @@ interface ResourceTranslationsDialogProps {
 
 /** Edits keyed by `${resourceId}::${locale}::${field}` → value. */
 type EditMap = Map<string, string>
-const cellKey = (resourceId: string, locale: string, field: string) =>
+const cellKey = (resourceId: string, locale: LocaleCode, field: string) =>
   `${resourceId}::${locale}::${field}`
 
 /**
@@ -110,7 +111,7 @@ export function ResourceTranslationsDialog({
     [data],
   )
 
-  const [locale, setLocale] = useState('')
+  const [locale, setLocale] = useState<LocaleCode | ''>('')
   const [edits, setEdits] = useState<EditMap>(() => new Map())
   const [saving, setSaving] = useState(false)
 
@@ -153,7 +154,7 @@ export function ResourceTranslationsDialog({
     for (const [key, value] of edits) {
       const [resourceId, loc, field] = key.split('::')
       const row = rowById.get(resourceId)
-      if (!row) continue
+      if (!row || !isLocaleCode(loc)) continue
       let entry = byResource.get(resourceId)
       if (!entry) {
         entry = { resource_type: row.resourceType, resource_id: resourceId, values: {} }
@@ -202,7 +203,14 @@ export function ResourceTranslationsDialog({
             </Button>
             <DialogTitle className="sr-only">{t('admin.translations.title')}</DialogTitle>
             {targetLocales.length > 0 && (
-              <Select items={localeItems} value={locale} onValueChange={setLocale}>
+              <Select
+                items={localeItems}
+                value={locale}
+                onValueChange={(next) => {
+                  const code = targetLocales.find((candidate) => candidate === next)
+                  if (code) setLocale(code)
+                }}
+              >
                 <SelectTrigger
                   size="sm"
                   className="w-48"
@@ -283,7 +291,7 @@ function TranslationGrid({
   setEdits,
 }: {
   rows: TranslationRow[]
-  locale: string
+  locale: LocaleCode
   localeName: string
   fieldLabel: (resourceType: string, field: TranslatableField) => string
   edits: EditMap

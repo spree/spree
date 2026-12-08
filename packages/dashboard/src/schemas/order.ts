@@ -1,6 +1,12 @@
 import type { LineItem, OrderChangeCreateParams, OrderUpdateParams } from '@spree/admin-sdk'
 import { FEE_KINDS, isDecimalString, multiplyMoney, subsetOf, sumMoney } from '@spree/core'
-import { fulfilledQuantities, type GroupableFulfillment, i18n } from '@spree/dashboard-core'
+import {
+  currencyCodeSchema,
+  fulfilledQuantities,
+  type GroupableFulfillment,
+  i18n,
+  localeCodeShapeSchema,
+} from '@spree/dashboard-core'
 import { z } from 'zod/v4'
 
 /**
@@ -30,8 +36,8 @@ export const newOrderFormSchema = z.object({
   // Empty strings fall back to the store's default market, the market's
   // currency and its default language. A market has exactly one currency.
   market_id: z.string(),
-  currency: z.string(),
-  locale: z.string(),
+  currency: currencyCodeSchema.or(z.literal('')),
+  locale: localeCodeShapeSchema.or(z.literal('')),
 })
 
 export type NewOrderFormValues = z.infer<typeof newOrderFormSchema>

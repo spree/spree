@@ -5,6 +5,8 @@
 // format, in the same locale the field is displayed in, so a value reads back
 // exactly as it was shown.
 
+import type { CurrencyCode } from './code-lists.generated'
+
 /**
  * Derives a locale's decimal and group separators via `Intl`. `fr` groups with
  * a narrow no-break space (U+202F), so we read the real characters rather than
@@ -88,7 +90,7 @@ export function normalizeMoneyInput(raw: string | null | undefined, locale: stri
  * to its code and a period.
  */
 export function currencyParts(
-  currencyCode: string,
+  currencyCode: CurrencyCode,
   locale: string,
 ): { symbol: string; decimal: string } {
   try {

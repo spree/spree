@@ -1,6 +1,6 @@
 import type { MarketCreateParams, MarketUpdateParams } from '@spree/admin-sdk'
-import type { LocaleCode } from '@spree/core'
-import { countryCodeSchema, currencyCodeSchema } from '@spree/dashboard-core'
+import { isLocaleCode, type LocaleCode } from '@spree/core'
+import { countryCodeSchema, currencyCodeSchema, localeCodeShapeSchema } from '@spree/dashboard-core'
 import { requiredMessage } from '@spree/dashboard-ui'
 import type { DefaultValues } from 'react-hook-form'
 import { z } from 'zod/v4'
@@ -11,8 +11,10 @@ export const marketFormSchema = z.object({
   // Only required here, not checked against the locale list: a market saved
   // before the list was enforced keeps its locale until someone changes it,
   // and the server names any changed code it does not list.
-  default_locale: z.string().min(1, { error: requiredMessage('market.default_locale') }),
-  supported_locales: z.array(z.string()),
+  default_locale: z.custom<LocaleCode>(isLocaleCode, {
+    error: requiredMessage('market.default_locale'),
+  }),
+  supported_locales: z.array(localeCodeShapeSchema),
   tax_inclusive: z.boolean(),
   default: z.boolean(),
   country_codes: z

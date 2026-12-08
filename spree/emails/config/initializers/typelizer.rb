@@ -24,8 +24,10 @@ Rails.application.config.after_initialize do
     image_url: [:string, nullable: true]
   )
   Spree::Emails::StoreSerializer.typelize(
-    id: :string, name: :string, address: [:string, nullable: true], mail_from_address: :string, default_currency: :string,
-    default_locale: :string, url: :string, support_email: :string, logo_url: [:string, nullable: true],
+    id: :string, name: :string, address: [:string, nullable: true], mail_from_address: :string,
+    default_currency: [:string, enum: Spree::Money::Rounding::CURRENCY_CODES, enum_type_name: 'CurrencyCode'],
+    default_locale: [:string, enum: Spree::Locales::ALL, enum_type_name: 'LocaleCode'],
+    url: :string, support_email: :string, logo_url: [:string, nullable: true],
     logo_width: [:number, nullable: true],
     branding: '{ background_color: string; card_color: string; text_color: string; heading_color: string; ' \
               'accent_color: string | null; link_color: string; button_color: string; button_text_color: string; ' \
