@@ -100,13 +100,23 @@ test.describe('product translations', () => {
     const save = dialog.getByRole('button', { name: /^save translations$/i })
 
     // Hold the batch until the test releases it: the first attempt fails, the
-    // second goes through.
-    let release: (outcome: 'fail' | 'pass') => void = () => {}
-    await page.route('**/api/v3/admin/translations/batch', async (route) => {
-      const outcome = await new Promise<'fail' | 'pass'>((resolve) => {
-        release = resolve
+    // second goes through. Each attempt's gate exists before the click, so a
+    // release that runs before the route handler is not lost.
+    const gates = (['fail', 'pass'] as const).map((outcome) => {
+      let open = () => {}
+      const opened = new Promise<void>((resolve) => {
+        open = resolve
       })
-      if (outcome === 'fail') {
+      return { outcome, opened, open }
+    })
+    const release = (outcome: 'fail' | 'pass') => {
+      gates.find((gate) => gate.outcome === outcome)?.open()
+    }
+    let attempt = 0
+    await page.route('**/api/v3/admin/translations/batch', async (route) => {
+      const gate = gates[attempt++] ?? gates[gates.length - 1]
+      await gate.opened
+      if (gate.outcome === 'fail') {
         await route.fulfill({
           status: 422,
           contentType: 'application/json',
