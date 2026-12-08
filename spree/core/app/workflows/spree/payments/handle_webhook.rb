@@ -123,7 +123,7 @@ module Spree
       end
 
       def fail_session
-        payment_session.fail if payment_session.can_fail?
+        payment_session.fail(failure_kind: metadata.to_h['failure_kind']) if payment_session.can_fail?
       end
 
       # The provider refused a payment it reported before the money moved. The

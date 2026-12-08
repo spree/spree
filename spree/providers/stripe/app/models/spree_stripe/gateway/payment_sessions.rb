@@ -148,7 +148,7 @@ module SpreeStripe
         stripe_payment_intent = retrieve_payment_intent(payment_session.external_id)
 
         unless payment_intent_accepted?(stripe_payment_intent)
-          payment_session.fail if payment_session.can_fail?
+          payment_session.fail(failure_kind: intent_failure_kind(stripe_payment_intent)) if payment_session.can_fail?
           return payment_session
         end
 

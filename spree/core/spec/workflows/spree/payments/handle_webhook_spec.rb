@@ -152,6 +152,19 @@ RSpec.describe Spree::Payments::HandleWebhook do
         expect(order.reload.payment_total).to eq(0)
       end
 
+      it 'records the failure kind the gateway parsed' do
+        subject.call(payment_method: payment_method, action: :failed, payment_session: payment_session,
+                     metadata: { 'failure_kind' => 'action_required' })
+
+        expect(order.payments.failed.sole.failure_kind).to eq('action_required')
+      end
+
+      it 'records a failure the gateway gave no reason for as declined' do
+        subject.call(payment_method: payment_method, action: :failed, payment_session: payment_session)
+
+        expect(order.payments.failed.sole.failure_kind).to eq('declined')
+      end
+
       it 'records nothing more on a replayed failure' do
         subject.call(payment_method: payment_method, action: :failed, payment_session: payment_session)
 

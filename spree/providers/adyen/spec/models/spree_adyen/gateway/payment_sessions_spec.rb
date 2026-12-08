@@ -298,6 +298,24 @@ RSpec.describe SpreeAdyen::Gateway, 'payment sessions' do
       expect(session.payment).to be_nil
     end
 
+    it 'records a refusal with no reason code as declined' do
+      stub_request(:get, result_url).to_return(adyen_json(session_result(status: 'refused', result_code: 'Refused')))
+
+      complete
+
+      expect(order.payments.failed.sole.failure_kind).to eq('declined')
+    end
+
+    it "records a refusal for an expired card as a payment method that can't be used" do
+      body = session_result(status: 'refused', result_code: 'Refused')
+      body['payments'].first.merge!('refusalReason' => 'Expired Card', 'refusalReasonCode' => '6')
+      stub_request(:get, result_url).to_return(adyen_json(body))
+
+      complete
+
+      expect(order.payments.failed.sole.failure_kind).to eq('source_invalid')
+    end
+
     it 'expires an expired session' do
       stub_request(:get, result_url).to_return(adyen_json(session_result(status: 'expired', payments: 0)))
 

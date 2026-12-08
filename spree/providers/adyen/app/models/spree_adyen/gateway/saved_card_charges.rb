@@ -139,11 +139,18 @@ module SpreeAdyen
         elsif REFUSED_CODES.include?(result.result_code)
           count_refusal(payment, CHARGE_ACTION)
           reason = [result.refusal_reason.presence || result.result_code, code.presence && "(#{code})"].compact.join(' ')
-          failure(I18n.t('spree.adyen.errors.charge_refused', reason: reason),
-                  failure_kind: (:source_invalid if SOURCE_INVALID_CODES.include?(code)))
+          failure(I18n.t('spree.adyen.errors.charge_refused', reason: reason), failure_kind: refusal_failure_kind(code))
         else
           failure(I18n.t('spree.adyen.errors.charge_unconfirmed', result: result.result_code.presence || 'no result'), outcome_unknown: true)
         end
+      end
+
+      # A refusal reason code as a failure kind; nil, recorded as declined, for
+      # every other code and for a refusal that carries none.
+      def refusal_failure_kind(code)
+        return :action_required if AUTHENTICATION_CODES.include?(code.to_s)
+
+        :source_invalid if SOURCE_INVALID_CODES.include?(code.to_s)
       end
 
       # Adyen authorised what was asked for. A retry asks for its first

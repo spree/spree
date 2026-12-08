@@ -26,6 +26,7 @@ module SpreeAdyen
     attribute :stored_payment_method_id, :string
     attribute :merchant_reference, :string
     attribute :refusal_reason, :string
+    attribute :refusal_reason_code, :string
     attribute :payments_count, :integer
     attribute :avs_result, :string
     attribute :cvc_result, :string
@@ -98,6 +99,7 @@ module SpreeAdyen
         currency: amount['currency'],
         variant: variant_from(payment_method, additional_data),
         refusal_reason: report['refusalReason'],
+        refusal_reason_code: report['refusalReasonCode'],
         **card_attributes(additional_data)
       }
     end

@@ -211,7 +211,7 @@ module SpreeAdyen
       def apply_result(payment_session, result, redirect:)
         case result.session_status
         when 'refused'
-          payment_session.fail if payment_session.can_fail?
+          payment_session.fail(failure_kind: refusal_failure_kind(result.refusal_reason_code)) if payment_session.can_fail?
           return payment_session
         when 'expired'
           payment_session.expire if payment_session.can_expire?

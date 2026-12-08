@@ -213,11 +213,13 @@ module Spree
     # the writer that moved the session records it, so a redelivered failure
     # adds nothing.
     #
+    # @param failure_kind [Symbol, String, nil] why the provider declined, one
+    #   of {Spree::PaymentResponse::FAILURE_KINDS}; anything else is +declined+
     # @return [Boolean] whether the session was failed
-    def fail
-      return false unless super
+    def fail(failure_kind: nil)
+      return false unless super()
 
-      record_failed_payment
+      record_failed_payment(failure_kind)
       true
     end
 
@@ -304,7 +306,7 @@ module Spree
     #
     # Built apart from the owner's +payments+ collection: a row that fails to
     # save must not linger there for the owner's next save to autosave.
-    def record_failed_payment
+    def record_failed_payment(failure_kind)
       return if owner.nil?
 
       owner_key = owner.is_a?(Spree::Cart) ? :cart_id : :order_id
@@ -316,6 +318,7 @@ module Spree
             payment_method: payment_method,
             amount: amount,
             status: 'failed',
+            failure_kind: Spree::PaymentResponse.normalize_failure_kind(failure_kind).to_s,
             skip_source_requirement: true
           ).save!(validate: false)
         end

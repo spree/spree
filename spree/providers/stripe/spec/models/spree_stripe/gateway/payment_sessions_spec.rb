@@ -657,6 +657,37 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
         expect(payment_session).not_to receive(:find_or_create_payment!)
         gateway.complete_payment_session(payment_session: payment_session)
       end
+
+      it 'records a decline with no reason as declined' do
+        gateway.complete_payment_session(payment_session: payment_session)
+
+        expect(order.payments.failed.sole.failure_kind).to eq('declined')
+      end
+
+      context 'when the card was refused as expired' do
+        let(:stripe_pi) do
+          Stripe::StripeObject.construct_from(
+            id: 'pi_complete_123', status: 'requires_payment_method', payment_method: { type: 'card' },
+            last_payment_error: { type: 'card_error', code: 'expired_card', message: 'Your card has expired.' }
+          )
+        end
+
+        it "records the payment method as one that can't be used" do
+          gateway.complete_payment_session(payment_session: payment_session)
+
+          expect(order.payments.failed.sole.failure_kind).to eq('source_invalid')
+        end
+      end
+
+      context 'when the buyer never finished authenticating' do
+        let(:stripe_pi) { Stripe::StripeObject.construct_from(id: 'pi_complete_123', status: 'requires_action', payment_method: { type: 'card' }) }
+
+        it 'records the decline as needing customer authentication' do
+          gateway.complete_payment_session(payment_session: payment_session)
+
+          expect(order.payments.failed.sole.failure_kind).to eq('action_required')
+        end
+      end
     end
 
     context 'when the payment intent is in requires_capture (manual capture)' do
@@ -781,7 +812,8 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
       let(:stripe_event) do
         Stripe::StripeObject.construct_from(
           type: 'payment_intent.payment_failed',
-          data: { object: { id: 'pi_failed_123' } }
+          data: { object: { id: 'pi_failed_123', status: 'requires_payment_method',
+                            last_payment_error: { type: 'card_error', code: 'card_declined', decline_code: 'insufficient_funds' } } }
         )
       end
       let!(:payment_session) do
@@ -797,6 +829,24 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
 
         expect(result[:action]).to eq(:failed)
         expect(result[:payment_session]).to eq(payment_session)
+      end
+
+      it 'names the failure kind of the refused attempt' do
+        expect(gateway.parse_webhook_event(raw_body, headers)[:metadata]).to eq('failure_kind' => 'declined')
+      end
+
+      context 'when the card was reported stolen' do
+        let(:stripe_event) do
+          Stripe::StripeObject.construct_from(
+            type: 'payment_intent.payment_failed',
+            data: { object: { id: 'pi_failed_123', status: 'requires_payment_method',
+                              last_payment_error: { type: 'card_error', code: 'card_declined', decline_code: 'stolen_card' } } }
+          )
+        end
+
+        it "names the payment method as one that can't be used" do
+          expect(gateway.parse_webhook_event(raw_body, headers)[:metadata]).to eq('failure_kind' => 'source_invalid')
+        end
       end
     end
 

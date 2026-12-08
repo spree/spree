@@ -67,6 +67,20 @@ RSpec.describe Spree::PaymentSession, type: :model do
         expect(payment_session.reload.own_payment).to be_nil
       end
 
+      it 'records why the provider declined' do
+        payment_session.fail(failure_kind: :source_invalid)
+
+        expect(payment_session.owner.payments.failed.sole.failure_kind).to eq('source_invalid')
+      end
+
+      it 'records a decline the provider gave no known reason for as declined' do
+        payment_session.fail(failure_kind: 'unexpected')
+        other_session = create(:bogus_payment_session, order: order, payment_method: payment_method, amount: 50)
+        other_session.fail
+
+        expect(order.payments.failed.pluck(:failure_kind)).to eq(%w[declined declined])
+      end
+
       it 'still fails the session when the payment cannot be recorded' do
         allow_any_instance_of(Spree::Payment).to receive(:save!).and_raise(ActiveRecord::StatementInvalid, 'boom')
         expect(Rails.error).to receive(:report).with(instance_of(ActiveRecord::StatementInvalid), hash_including(source: 'spree.payments'))
