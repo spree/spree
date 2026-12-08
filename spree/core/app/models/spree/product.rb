@@ -245,6 +245,7 @@ module Spree
     # Guards every write path (including raw prefixed-id assignment) against
     # linking another store's profile.
     validate :delivery_profile_must_belong_to_store, if: :delivery_profile_id_changed?
+    validate :tax_category_must_belong_to_store, if: -> { tax_category_id_changed? || store_id_changed? }
     # Either side moving breaks the pair, and a product's store is not frozen
     # after create, so watching only the seller would let a move carry the old
     # store's seller along.
@@ -1182,6 +1183,16 @@ module Spree
       return if delivery_profile.store_id == store_id
 
       errors.add(:delivery_profile, :invalid)
+    end
+
+    # Reads the association, not #tax_category, which falls back to the
+    # store's default.
+    def tax_category_must_belong_to_store
+      tax_category = association(:tax_category).reader
+      return if tax_category.nil? || store.nil?
+      return if tax_category.store_id == store_id
+
+      errors.add(:tax_category, :invalid)
     end
 
     # A seller from another store would put one store's catalog inside another

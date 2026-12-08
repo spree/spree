@@ -1,7 +1,7 @@
 require 'spec_helper'
 
 describe Spree::Promotion::Rules::OptionValue do
-  let(:rule) { described_class.new }
+  let(:rule) { described_class.new(promotion: create(:promotion, store: @default_store)) }
 
   describe 'setting eligible values' do
     let(:option_value) { create(:option_value) }
@@ -14,6 +14,14 @@ describe Spree::Promotion::Rules::OptionValue do
     it 'rejects unknown ids' do
       expect {
         rule.preferred_eligible_values = ['optval_missing']
+      }.to raise_error(ActiveRecord::RecordNotFound)
+    end
+
+    it "rejects an option value of another store's option type" do
+      foreign_value = create(:option_value, option_type: create(:option_type, store: create(:store)))
+
+      expect {
+        rule.preferred_eligible_values = [foreign_value.id]
       }.to raise_error(ActiveRecord::RecordNotFound)
     end
   end

@@ -19,11 +19,15 @@ module Spree
             body.external_references
             body.attribute :email, :string, example: 'customer@example.com'
             body.attribute :customer_id, :id,
-              nullable: true,
-              description: 'Null detaches the customer, leaving a guest order under its `email`.'
+                           nullable: true,
+                           description: 'Null detaches the customer, leaving a guest order under its `email`. ' \
+                                        'Naming a customer needs the `read_customers` permission.'
             body.attribute :use_customer_default_address, :boolean,
-              only: :create,
-              description: "Copies the saved default billing and shipping addresses onto the order. Sent with `company_id`, it takes that company's defaults, inherited from its parent nodes when the company holds none of its own; otherwise it takes the customer's."
+                           only: :create,
+                           description: 'Copies the saved default billing and shipping addresses onto the order. ' \
+                                        "Sent with `company_id`, it takes that company's defaults, inherited from its parent nodes " \
+                                        "when the company holds none of its own; otherwise it takes the customer's. " \
+                                        'Needs the `read_customers` permission.'
             body.attribute :currency, :currency, example: 'USD'
             body.attribute :market_id, :id
             body.attribute :channel_id, :id, description: 'Defaults to the store primary channel when omitted.'
@@ -92,6 +96,7 @@ module Spree
           skip_before_action :set_resource, only: [:index, :create]
           before_action :set_resource, only: [:show, :update, :destroy, :complete, :cancel, :approve, :resend_confirmation, :resend_digital_links, :po_document]
           before_action :require_refund_permission!, only: :cancel, if: -> { params[:refund_payments].to_b }
+          before_action :require_customer_read_permission!, only: [:create, :update]
 
           # POST /api/v3/admin/orders
           def create
@@ -329,6 +334,24 @@ module Spree
           end
 
           private
+
+          # Naming a customer or copying their saved addresses reads their
+          # record, which the order then embeds, so it needs `read_customers`
+          # on top of `write_orders`. Sending back the order's own customer
+          # unchanged reads nothing new.
+          def require_customer_read_permission!
+            copies_addresses = params.fetch(:use_customer_default_address, false).to_b
+            return unless copies_addresses || names_another_customer?
+            return if holds_permission?('read_customers')
+
+            render_missing_permission('read_customers')
+          end
+
+          def names_another_customer?
+            return false if params[:customer_id].blank?
+
+            @resource.nil? || Spree.customer_class.decode_prefixed_id(params[:customer_id]) != @resource.customer_id
+          end
 
           def resolve_customer
             customer_param = params[:customer_id].presence

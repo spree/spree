@@ -2446,6 +2446,13 @@ describe Spree::Product, type: :model do
 
       expect(product.reload.tax_category).to eq(custom_tc)
     end
+
+    it 'refuses a tax category from another store' do
+      product = build(:product, store: store, tax_category: create(:tax_category, store: create(:store)))
+
+      expect(product).not_to be_valid
+      expect(product.errors[:tax_category]).to be_present
+    end
   end
 
   context 'Channels' do

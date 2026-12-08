@@ -166,6 +166,7 @@ module Spree
     validate :rate_provider_must_ship,
              if: -> { rate_provider_changed? || fulfillment_provider_changed? }
     validate :seller_must_belong_to_store, if: -> { seller_id_changed? || store_id_changed? }
+    validate :tax_category_must_belong_to_store, if: -> { tax_category_id_changed? || store_id_changed? }
     # Carrier credentials live on the store-scoped `Spree::Integration`, so a
     # seller's method prices through the internal rate provider and ships
     # through the manual one. Refused at save time rather than surfacing as a
@@ -583,6 +584,13 @@ module Spree
       return if seller.store_id == store_id
 
       errors.add(:seller, :invalid)
+    end
+
+    def tax_category_must_belong_to_store
+      return if tax_category.nil? || store.nil?
+      return if tax_category.store_id == store_id
+
+      errors.add(:tax_category, :invalid)
     end
 
     def seller_methods_use_own_providers

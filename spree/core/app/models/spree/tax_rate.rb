@@ -36,6 +36,7 @@ module Spree
     # rate frees its name.
     validates :name, presence: true
     validates_store_uniqueness :name
+    validate :tax_category_must_belong_to_store, if: -> { tax_category_id_changed? || store_id_changed? }
 
     # The jurisdiction this rate applies in, held as codes: a blank country_code
     # means everywhere, and a country with no state_code means the whole
@@ -103,6 +104,13 @@ module Spree
     end
 
     private
+
+    def tax_category_must_belong_to_store
+      return if tax_category.nil? || store.nil?
+      return if tax_category.store_id == store_id
+
+      errors.add(:tax_category, :invalid)
+    end
 
     def amount_for_label
       return '' unless show_rate_in_label?

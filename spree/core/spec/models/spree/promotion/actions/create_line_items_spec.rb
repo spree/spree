@@ -469,5 +469,14 @@ describe Spree::Promotion::Actions::CreateLineItems, type: :model do
 
       expect(action.promotion_action_line_items.reload).to be_empty
     end
+
+    it 'drops it when sent as a raw id' do
+      action.promotion_action_line_items_attributes = [
+        { 'variant_id' => foreign_variant.id, 'quantity' => 1 }
+      ]
+      action.save!
+
+      expect(action.promotion_action_line_items.reload).to be_empty
+    end
   end
 end

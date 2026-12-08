@@ -395,6 +395,11 @@ module Spree
 
               attrs[key] = current_store.public_send(association).find_by_param!(attrs[key]).id
             end
+            Array(attrs[:variants]).each do |variant|
+              next if variant[:tax_category_id].blank?
+
+              variant[:tax_category_id] = current_store.tax_categories.find_by_param!(variant[:tax_category_id]).id
+            end
           end
 
           # A review status is an outcome, not a value to assign: `proposed`

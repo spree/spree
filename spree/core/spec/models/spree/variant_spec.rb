@@ -1143,6 +1143,15 @@ describe Spree::Variant, type: :model do
       end
     end
 
+    context 'when tax_category belongs to another store' do
+      let(:variant) { build(:variant, tax_category: create(:tax_category, store: create(:store))) }
+
+      it 'is not valid' do
+        expect(variant).not_to be_valid
+        expect(variant.errors[:tax_category]).to be_present
+      end
+    end
+
     context 'when tax category is deleted' do
       let(:tax_category) { create(:tax_category) }
       let(:variant) { build(:variant, tax_category: tax_category) }

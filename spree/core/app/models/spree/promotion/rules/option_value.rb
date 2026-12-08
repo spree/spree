@@ -8,16 +8,20 @@ module Spree
         # from API callers and decodes them on write so eligibility checks compare
         # against stable option-value rows, not join-table ids that shift when
         # variants are reconfigured.
-        preference :eligible_values, :array, of: :id, model: 'Spree::OptionValue', default: []
+        preference :eligible_values, :array, of: :id, model: 'Spree::OptionValue', default: [], scope: ->(rule) { rule.store_option_values }
 
-        # @param promotable [Object]
-        # @return [Boolean]
+        # Option values belong to the store through their option type.
+        #
+        # @return [ActiveRecord::Relation<Spree::OptionValue>]
+        def store_option_values
+          Spree::OptionValue.joins(:option_type).where(Spree::OptionType.table_name => { store_id: promotion.store_id })
+        end
 
         # @return [ActiveRecord::Relation<Spree::OptionValue>]
         def option_values
           return Spree::OptionValue.none if preferred_eligible_values.blank?
 
-          Spree::OptionValue.where(id: preferred_eligible_values)
+          store_option_values.where(id: preferred_eligible_values)
         end
 
         # @param promotable [Spree::Order, Spree::Cart]
