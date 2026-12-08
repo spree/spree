@@ -14,8 +14,8 @@ export type OrderUpdateParams = {
   external_references?: Record<string, unknown>
   email?: string
   /**
-   * Null detaches the customer, leaving a guest order under its `email`. Naming a customer needs
-   * the `read_customers` permission.
+   * Null detaches the customer, leaving a guest order under its `email`. Naming a customer other
+   * than the order's current one needs the `read_customers` permission.
    */
   customer_id?: string | null
   currency?: CurrencyCode

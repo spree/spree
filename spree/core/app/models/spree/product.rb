@@ -1150,6 +1150,7 @@ module Spree
       return if @assigned_default_tax_category_id.nil? || self[:tax_category_id] != @assigned_default_tax_category_id
 
       self.tax_category = Spree::TaxCategory.default(assignable_store)
+      @assigned_default_tax_category_id = self[:tax_category_id]
     end
 
     def stamp_template_delivery_profile

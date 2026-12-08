@@ -890,6 +890,19 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
           expect(order.reload.customer).to eq(original_customer)
         end
 
+        it 'checks the customer again once the order is locked' do
+          # Another request assigns a new customer between the first check and the lock.
+          allow(controller).to receive(:with_order_lock).and_wrap_original do |original, &block|
+            order.update_column(:customer_id, new_customer.id)
+            original.call(&block)
+          end
+
+          patch :update, params: { id: order.prefixed_id, customer_id: original_customer.prefixed_id }, as: :json
+
+          expect(response).to have_http_status(:forbidden)
+          expect(order.reload.customer).to eq(new_customer)
+        end
+
         it "accepts the order's own customer sent back unchanged" do
           patch :update, params: { id: order.prefixed_id, customer_id: original_customer.prefixed_id, customer_note: 'Ring twice' }, as: :json
 

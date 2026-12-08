@@ -126,7 +126,7 @@ module Spree
     validate :seller_must_belong_to_store, if: -> { will_save_change_to_seller_id? }
     validate :delivery_profile_must_belong_to_store, if: -> { will_save_change_to_delivery_profile_id? }
     validate :carton_package_type_must_belong_to_store, if: -> { will_save_change_to_carton_package_type_id? }
-    validate :tax_category_must_belong_to_store, if: -> { will_save_change_to_tax_category_id? }
+    validate :tax_category_must_belong_to_store, if: -> { will_save_change_to_tax_category_id? || will_save_change_to_product_id? }
 
     # On an owned product the variant's own seller and profile columns carry
     # no meaning — every variant is the product's seller's and ships as the

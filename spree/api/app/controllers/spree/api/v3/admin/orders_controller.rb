@@ -21,13 +21,14 @@ module Spree
             body.attribute :customer_id, :id,
                            nullable: true,
                            description: 'Null detaches the customer, leaving a guest order under its `email`. ' \
-                                        'Naming a customer needs the `read_customers` permission.'
+                                        'Naming a customer other than the order\'s current one needs the `read_customers` permission.'
             body.attribute :use_customer_default_address, :boolean,
                            only: :create,
                            description: 'Copies the saved default billing and shipping addresses onto the order. ' \
                                         "Sent with `company_id`, it takes that company's defaults, inherited from its parent nodes " \
                                         "when the company holds none of its own; otherwise it takes the customer's. " \
-                                        'Needs the `read_customers` permission.'
+                                        'Needs the `read_customers` permission. Applies only when an order is created, ' \
+                                        'so it is ignored when the request matches an existing order by external reference.'
             body.attribute :currency, :currency, example: 'USD'
             body.attribute :market_id, :id
             body.attribute :channel_id, :id, description: 'Defaults to the store primary channel when omitted.'
@@ -122,6 +123,10 @@ module Spree
             return if performed?
 
             with_order_lock do
+              # Asked again on the locked row: another request may have changed
+              # the customer since the check before the lock.
+              next render_missing_permission('read_customers') if customer_read_denied?
+
               result = Spree.order_update_service.call(
                 order: @resource,
                 params: order_update_params,
@@ -343,11 +348,13 @@ module Spree
           # unchanged reads nothing new. Addresses are copied only when an order
           # is created, so the flag is ignored on an update or an upsert.
           def require_customer_read_permission!
-            copies_addresses = @resource.nil? && params.fetch(:use_customer_default_address, false).to_b
-            return unless copies_addresses || names_another_customer?
-            return if holds_permission?('read_customers')
+            render_missing_permission('read_customers') if customer_read_denied?
+          end
 
-            render_missing_permission('read_customers')
+          # Cast the way Orders::Create casts it, so the two never disagree.
+          def customer_read_denied?
+            copies_addresses = @resource.nil? && ActiveModel::Type::Boolean.new.cast(params[:use_customer_default_address])
+            (copies_addresses || names_another_customer?) && !holds_permission?('read_customers')
           end
 
           def names_another_customer?

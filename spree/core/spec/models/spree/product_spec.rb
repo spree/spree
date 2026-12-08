@@ -2474,6 +2474,21 @@ describe Spree::Product, type: :model do
 
       expect(product.reload.tax_category).to eq(other_default)
     end
+
+    it "takes the final store's default when the store changes again after a validation" do
+      store_default = create(:tax_category, store: store, is_default: true)
+      other_store = create(:store)
+      create(:tax_category, store: other_store, is_default: true)
+      product = Spree::Product.new(name: 'Test', store: store)
+
+      product.store = other_store
+      product.valid?
+      product.store = store
+      product.valid?
+
+      expect(product.errors[:tax_category]).to be_empty
+      expect(product.tax_category).to eq(store_default)
+    end
   end
 
   context 'Channels' do

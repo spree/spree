@@ -395,10 +395,10 @@ module Spree
 
               attrs[key] = current_store.public_send(association).find_by_param!(attrs[key]).id
             end
+            # One lookup per distinct category, however many variants name it.
+            tax_category_ids = Hash.new { |ids, param| ids[param] = current_store.tax_categories.find_by_param!(param).id }
             Array(attrs[:variants]).each do |variant|
-              next if variant[:tax_category_id].blank?
-
-              variant[:tax_category_id] = current_store.tax_categories.find_by_param!(variant[:tax_category_id]).id
+              variant[:tax_category_id] = tax_category_ids[variant[:tax_category_id]] if variant[:tax_category_id].present?
             end
           end
 
