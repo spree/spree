@@ -475,6 +475,7 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
       expect(result).to be_failure
       expect(result.error.value.to_s).to eq('Adyen refused the payment: Not enough balance (12)')
       expect(staff_payment.reload).to be_failed
+      expect(staff_payment.failure_kind).to eq('declined')
       expect(staff_payment.gateway_processing_error_messages).to eq(['Adyen refused the payment: Not enough balance (12)'])
       expect(staff_payment.response_code).to be_nil
 
@@ -489,6 +490,28 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
 
       expect(result.error.value.to_s).to eq('The bank needs the shopper to confirm this payment. Ask them to pay through the checkout.')
       expect(staff_payment.reload).to be_failed
+      expect(staff_payment.failure_kind).to eq('action_required')
+    end
+
+    it 'fails the same way when 3D Secure was not done' do
+      stub_request(:post, payments_url).to_return(refused(reason: '3D Not Authenticated', code: '11'))
+
+      result = Spree.payment_process_workflow.call(payment: staff_payment.reload, action: :authorize)
+
+      expect(result.error.value.to_s).to eq('The bank needs the shopper to confirm this payment. Ask them to pay through the checkout.')
+      expect(staff_payment.reload.failure_kind).to eq('action_required')
+    end
+
+    # Blocked, expired, invalid number, restricted, authorisation revoked,
+    # blocked by Adyen to prevent excessive retry fees, token revoked.
+    %w[5 6 8 25 26 46 50].each do |code|
+      it "records refusal code #{code} as a card that can no longer be charged" do
+        stub_request(:post, payments_url).to_return(refused(reason: 'Card unusable', code: code))
+
+        Spree.payment_process_workflow.call(payment: staff_payment.reload, action: :authorize)
+
+        expect(staff_payment.reload).to have_attributes(status: 'failed', failure_kind: 'source_invalid')
+      end
     end
 
     it 'fails the same way when Adyen answers with an action for the shopper' do
@@ -499,6 +522,7 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
 
       expect(result.error.value.to_s).to eq('The bank needs the shopper to confirm this payment. Ask them to pay through the checkout.')
       expect(staff_payment.reload.metadata.dig('adyen_refusals', 'authorise')).to eq(1)
+      expect(staff_payment.failure_kind).to eq('action_required')
     end
 
     it 'fails and keeps the key when Adyen has only received the payment, so a retry cannot charge twice' do
@@ -707,6 +731,7 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
 
       expect(result.error.value.to_s).to eq('Adyen refused the request: PaymentDetail not found (803)')
       expect(staff_payment.reload).to be_failed
+      expect(staff_payment.failure_kind).to eq('source_invalid')
     end
 
     describe 'a card that is no longer right for the order' do
@@ -720,7 +745,7 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
         card.update_columns(gateway_payment_profile_id: nil)
 
         expect(refusal).to eq("Adyen can only charge a card saved to the order customer's account.")
-        expect(staff_payment.reload).to be_failed
+        expect(staff_payment.reload).to have_attributes(status: 'failed', failure_kind: 'source_invalid')
       end
 
       it 'is refused without a shopper reference' do

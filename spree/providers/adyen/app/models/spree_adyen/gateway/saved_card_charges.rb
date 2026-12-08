@@ -14,8 +14,13 @@ module SpreeAdyen
       REFUSED_CODES = %w[Refused Error Cancelled].freeze
       # Answers asking the shopper to act, which nobody is there to do.
       SHOPPER_ACTION_CODES = %w[RedirectShopper IdentifyShopper ChallengeShopper PresentToShopper].freeze
-      # Adyen's refusal reason code for an issuer that wants the shopper authenticated.
-      AUTHENTICATION_REQUIRED = '38'.freeze
+      # Adyen's refusal reason codes for an issuer that wants the shopper
+      # authenticated: 3D Not Authenticated and Authentication required.
+      AUTHENTICATION_CODES = %w[11 38].freeze
+      # Adyen's refusal reason codes for a card that can no longer be charged:
+      # blocked, expired, invalid number, restricted, authorisation revoked,
+      # blocked by Adyen to prevent excessive retry fees, and token revoked.
+      SOURCE_INVALID_CODES = %w[5 6 8 25 26 46 50].freeze
 
       def unattended_payments_supported?
         true
@@ -42,8 +47,8 @@ module SpreeAdyen
       # capture request. The answer is authorized by the payment's PSP reference.
       def charge_saved_card(payment, money, source, capture:)
         card = source || payment.source
-        return failure(I18n.t('spree.adyen.errors.session_required')) unless card.is_a?(Spree::CreditCard)
-        return failure(I18n.t('spree.adyen.errors.saved_card_required')) unless chargeable?(payment, card)
+        return failure(I18n.t('spree.adyen.errors.session_required'), failure_kind: :source_invalid) unless card.is_a?(Spree::CreditCard)
+        return failure(I18n.t('spree.adyen.errors.saved_card_required'), failure_kind: :source_invalid) unless chargeable?(payment, card)
 
         # A retry repeats its own key, so only a new attempt is held back.
         unanswered = unanswered_charge_on_order(payment) unless unanswered_charge?(payment)
@@ -70,6 +75,8 @@ module SpreeAdyen
         # Answered, not raised, so core records the payment as failed and it
         # can be charged again with the same key, but not as Adyen's refusal.
         failure(e.message, outcome_unknown: true)
+      rescue StoredPaymentMethodMissing => e
+        failure(e.message, failure_kind: :source_invalid)
       rescue Spree::Core::GatewayError => e
         failure(e.message)
       end
@@ -126,13 +133,14 @@ module SpreeAdyen
         end
 
         code = answer['refusalReasonCode'].to_s
-        if SHOPPER_ACTION_CODES.include?(result.result_code) || code == AUTHENTICATION_REQUIRED
+        if SHOPPER_ACTION_CODES.include?(result.result_code) || AUTHENTICATION_CODES.include?(code)
           count_refusal(payment, CHARGE_ACTION)
-          failure(I18n.t('spree.adyen.errors.shopper_confirmation_required'))
+          failure(I18n.t('spree.adyen.errors.shopper_confirmation_required'), failure_kind: :action_required)
         elsif REFUSED_CODES.include?(result.result_code)
           count_refusal(payment, CHARGE_ACTION)
           reason = [result.refusal_reason.presence || result.result_code, code.presence && "(#{code})"].compact.join(' ')
-          failure(I18n.t('spree.adyen.errors.charge_refused', reason: reason))
+          failure(I18n.t('spree.adyen.errors.charge_refused', reason: reason),
+                  failure_kind: (:source_invalid if SOURCE_INVALID_CODES.include?(code)))
         else
           failure(I18n.t('spree.adyen.errors.charge_unconfirmed', result: result.result_code.presence || 'no result'), outcome_unknown: true)
         end
