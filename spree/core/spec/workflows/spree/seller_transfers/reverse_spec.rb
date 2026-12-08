@@ -144,6 +144,20 @@ RSpec.describe Spree::SellerTransfers::Reverse do
 
         expect(described_class.call(order: order, amount: 18, refund: completed).value.amount).to eq(-16.2)
       end
+
+      # A line whose commission takes its whole value earns the seller
+      # nothing, so its refund takes nothing back — but it still used the
+      # line, and money past it is charged at the order's ratio.
+      it 'counts a sibling that took nothing back against the lines' do
+        Spree::CommissionLine.for_line_items.where(line_item: line_item).update_all(total: 18)
+        first = create(:refund, amount: 18, originator: return_record)
+        second = create(:refund, amount: 22, originator: return_record)
+
+        described_class.call(order: order, amount: 18, refund: first)
+        described_class.call(order: order, amount: 22, refund: second)
+
+        expect(Spree::SellerTransfer.reversals_only.sum(:amount)).to eq(-(22 * ratio).round(2))
+      end
     end
 
     it 'scales when the operator refunded something other than what the units are worth' do
