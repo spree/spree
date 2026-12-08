@@ -113,6 +113,7 @@ Validation errors include an additional `details` field with per-field error mes
 |------|--------|-------------|
 | `payment_failed` | 422 | Payment was declined or couldn't be processed |
 | `payment_processing_error` | 422 | Error communicating with the payment gateway |
+| `payment_returned` | 422 | The cart was paid for but can't become an order (for example, it changed after payment), so the payment is being returned. Show the message and open a new payment session for the buyer to pay again |
 | `gateway_error` | 422 | Payment gateway returned an error |
 
 ### Digital Download Errors

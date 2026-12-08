@@ -32,7 +32,8 @@
     "api_keys": {
       "badge": {
         "never_used": "Never",
-        "revoked": "Revoked"
+        "revoked": "Revoked",
+        "server_side": "Server-side"
       },
       "create_key_cta": "Create key",
       "create_sheet_description": "Choose a key type, then pick the scopes it can use.",
@@ -1354,6 +1355,10 @@
         },
         "scopes": {
           "label": "Scopes"
+        },
+        "server_side": {
+          "help": "For a storefront that calls Spree from its own server, such as the Next.js storefront. The key may then send each shopper's IP address in the X-Spree-Buyer-IP header, so rate limits count shoppers separately. Turn it off for a key used in a browser or mobile app: anyone holding a server-side key can choose the address Spree counts them under.",
+          "label": "Server-side key"
         }
       },
       "business_entity": {
@@ -3960,6 +3965,7 @@
           "save": "Save & finish setup",
           "saved": "Storefront URL saved: {{url}}",
           "see_online_demo": "See online demo",
+          "server_side_key_help": "This key is server-side, for a storefront that calls Spree from its own server. For a browser or mobile app, create a publishable key with Server-side key unticked in Settings → API keys.",
           "storefront_url_help": "The URL customers use to reach your storefront. It becomes the base for links in customer emails and is automatically added as an allowed origin so browser-based storefronts can call the Store API.",
           "storefront_url_label": "Storefront URL",
           "storefront_url_placeholder": "https://myshop.com",

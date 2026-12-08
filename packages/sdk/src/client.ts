@@ -1,6 +1,7 @@
 import type { LocaleDefaults, RequestConfig, RetryConfig } from '@spree/sdk-core'
 import { createRequestFn, type Extended, extendClient, resolveRetryConfig } from '@spree/sdk-core'
 import type { StoreExtension } from './extensions'
+import { withBuyerIp } from './request-options'
 import { StoreClient } from './store-client'
 
 export interface ClientConfig {
@@ -73,11 +74,13 @@ export function createClient(config: ClientConfig): Client {
 
   const requestConfig: RequestConfig = { baseUrl, fetchFn, retryConfig }
 
-  const requestFn = createRequestFn(
-    requestConfig,
-    '/api/v3/store',
-    { headerName: 'x-spree-api-key', headerValue: config.publishableKey },
-    defaults,
+  const requestFn = withBuyerIp(
+    createRequestFn(
+      requestConfig,
+      '/api/v3/store',
+      { headerName: 'x-spree-api-key', headerValue: config.publishableKey },
+      defaults,
+    ),
   )
 
   const storeClient = new StoreClient(requestFn)

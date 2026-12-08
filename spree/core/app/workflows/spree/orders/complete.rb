@@ -89,9 +89,19 @@ module Spree
       # it waits for the outcome. Rejecting rolls the lock back before any
       # payment is processed.
       def validate_order
+        ensure_ship_address_present
         ensure_ships_inside_market
         ensure_available_in_market
         run_hooks :validate
+      end
+
+      # Checkout refuses a cart without one through the same rule; a staff
+      # draft reaches here without it, and would place a parcel nobody can
+      # send. Digital and pickup orders need none.
+      def ensure_ship_address_present
+        return if order.ship_address.present? || !order.shipping_address_required?
+
+        failure(order, I18n.t('spree.checkout_requirements.ship_address_required'))
       end
 
       # A cart refuses such an address when it is written. A staff draft takes
@@ -197,7 +207,10 @@ module Spree
 
         stock_location = fulfillment.stock_location
         # Lowest id first, as StockLocation#stock_level reads.
-        stock_levels = stock_location.stock_levels.where(variant_id: items.map { |item| item.variant.id }).order(:id).
+        # The movement asks each level whether its variant tracks inventory,
+        # which reads the variant and its product, so both load with the levels.
+        stock_levels = stock_location.stock_levels.where(variant_id: items.map { |item| item.variant.id }).
+                       includes(variant: :product).order(:id).
                        group_by(&:variant_id).transform_values(&:first)
 
         items.each do |item|
@@ -367,10 +380,11 @@ module Spree
 
       # Net of refunds on captured payments, as Payment#amount_owed_by_order
       # counts them: money given back is owed again, except what a return
-      # refunded, since those goods came back too.
+      # refunded, since those goods came back too. A payment Spree is
+      # returning covers nothing.
       def paid_amount(statuses)
         order.payments.reset
-        live = order.payments.valid.where(status: statuses - ['requested'])
+        live = order.payments.valid.where(status: statuses - ['requested']).reject(&:unapplied?)
         # A requested payment counts only through the captures it awaits, as in
         # Payment#sibling_amounts: one waiting on a void has none and pays nothing.
         awaiting = if statuses.include?('requested')
@@ -379,9 +393,9 @@ module Spree
                    else
                      0
                    end
-        refunded = Spree::Refund.where(payment_id: order.payments.where(status: 'completed').select(:id)).sum(:amount) -
-                   order.returned_items_refund_total
-        live.sum(:amount) + awaiting - refunded
+        captured = order.payments.where(status: 'completed').reject(&:unapplied?).map(&:id)
+        refunded = Spree::Refund.where(payment_id: captured).sum(:amount) - order.returned_items_refund_total
+        live.sum(BigDecimal('0'), &:amount) + awaiting - refunded
       end
     end
   end

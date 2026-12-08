@@ -9,6 +9,7 @@ export const ApiKeySchema = z.object({
   token_prefix: z.string().nullable(),
   scopes: z.array(z.string()),
   created_by_ip_address: z.string().nullable(),
+  server_side: z.boolean(),
   created_at: z.string(),
   updated_at: z.string(),
   revoked_at: z.string().nullable(),

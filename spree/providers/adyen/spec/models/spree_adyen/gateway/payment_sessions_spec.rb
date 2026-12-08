@@ -156,6 +156,38 @@ RSpec.describe SpreeAdyen::Gateway, 'payment sessions' do
           to raise_error(Spree::Core::GatewayError, /amount due has changed/)
       end
 
+      # SANDBOX-V2-2Q: Adyen took the money for a cart with no email, then
+      # the order could not be placed.
+      context 'when the session pays a cart' do
+        let(:cart) { create(:cart_ready_for_delivery, store: store) }
+        let(:session) { create(:adyen_payment_session, owner: cart, payment_method: gateway, amount: cart.amount_due) }
+
+        it 'refuses while the cart could not be placed once paid, before Adyen hears of it' do
+          cart.update_column(:email, nil)
+
+          expect { gateway.update_payment_session(payment_session: session, external_data: { 'submit' => true }) }.
+            to raise_error(Spree::Core::GatewayError, I18n.t('spree.checkout_requirements.email_required'))
+          expect(a_request(:patch, update_url)).not_to have_been_made
+          expect(session.reload).not_to be_payable
+        end
+
+        it 'refuses on a check only completion makes, such as stock' do
+          cart.line_items.each { |item| item.variant.stock_items.update_all(count_on_hand: 0, backorderable: false) }
+
+          expect { gateway.update_payment_session(payment_session: session, external_data: { 'submit' => true }) }.
+            to raise_error(Spree::Core::GatewayError, I18n.t('spree.cart_line_item.out_of_stock', li_name: cart.line_items.first.name))
+          expect(a_request(:patch, update_url)).not_to have_been_made
+        end
+
+        it 'makes the session payable once the cart can be placed' do
+          stub_request(:patch, update_url).to_return(adyen_json({ 'id' => session.external_id, 'sessionData' => 'Ab02b4c0!PAYABLE' }))
+
+          gateway.update_payment_session(payment_session: session, external_data: { 'submit' => true })
+
+          expect(session.reload).to be_payable
+        end
+      end
+
       it 'refuses a session that is not pending' do
         session.cancel
 

@@ -295,3 +295,10 @@ In Spree 6.0 the cart token (`X-Spree-Token`) alone was enough for the calls bel
 With the cart token alone these calls now answer `401` with the code `authentication_required`. A guest's cart is unchanged: its token is still enough.
 
 The cart token proves that the caller holds the cart, not that they are the customer. Check any storefront or app that signs customers in, and send the customer's JWT on these calls: `token` with the SDK, or the `Authorization` header. The cart token may still be sent along with it, but it is not needed once the JWT is there. A customer JWT lasts one hour by default, so [refresh it](/api-reference/store-api/authentication) before the payment step. The Spree Next.js storefront already sends both on its payment calls.
+
+### New publishable keys are server-side
+
+A publishable key marked as server-side lets a storefront that calls the Store API from its own server send each shopper's IP address in `X-Spree-Buyer-IP`, so rate limits count shoppers separately. New publishable keys are server-side by default. Keys that existed before the upgrade are not, because one might already be in a browser or an app. Neither is a key created through the Admin API with an API key instead of a staff sign-in: only a signed-in staff member can turn the setting on.
+
+- **A storefront running on a server:** mark its key as server-side and send the header. See [Server-side storefronts](/api-reference/store-api/rate-limitting#server-side-storefronts).
+- **A key for a browser or a mobile app:** untick **Server-side key** when you create it, or pass `"server_side": false` to the Admin API. Anyone holding a server-side key can choose the address it is rate limited under.

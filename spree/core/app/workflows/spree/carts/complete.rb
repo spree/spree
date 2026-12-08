@@ -291,7 +291,7 @@ module Spree
         # rest of the basket. A failure after that point resumes through the
         # sweeper like any other finalize failure.
         return if order_group.present?
-        return if order.payments.valid.completed.any? || payment_covered?(order)
+        return if order.payments.valid.completed.reject(&:unapplied?).any? || payment_covered?(order)
 
         ApplicationRecord.transaction do
           order.payments.update_all(order_id: nil, cart_id: cart.id)
@@ -590,10 +590,11 @@ module Spree
 
       # Completion gates on "a valid payment exists covering what is owed at
       # checkout", never on paid? — a net-terms order completes with a
-      # pending payment.
+      # pending payment. A payment Spree is returning covers nothing.
       def payment_covered?(order)
         order.payments.reset
-        order.payments.valid.where(status: %w[pending processing completed]).sum(:amount) >= order.amount_due_at_checkout
+        live = order.payments.valid.where(status: %w[pending processing completed]).reject(&:unapplied?)
+        live.sum(&:amount) >= order.amount_due_at_checkout
       end
 
       # The FINALIZE phase: the order-side completion workflow owns the

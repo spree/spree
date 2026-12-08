@@ -1101,6 +1101,19 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
       end
     end
 
+    context 'when the draft ships but has no shipping address' do
+      before { order.update_columns(status: 'draft', completed_at: nil, ship_address_id: nil) }
+
+      it 'refuses with 422 and leaves the order a draft' do
+        patch :complete, params: { id: order.prefixed_id, payment_pending: true }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['code']).to eq('order_cannot_complete')
+        expect(json_response['error']['message']).to eq('Shipping address is required')
+        expect(order.reload).to be_draft
+      end
+    end
+
     # V-3876: the response commits whatever ran before the refusal.
     context 'when the payments fall short of the total' do
       let!(:order) do

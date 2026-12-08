@@ -3293,6 +3293,7 @@ paths:
                   token_prefix:
                   scopes: []
                   created_by_ip_address:
+                  server_side: false
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   revoked_at:
@@ -3309,6 +3310,7 @@ paths:
                   scopes:
                   - write_all
                   created_by_ip_address:
+                  server_side: false
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   revoked_at:
@@ -3325,6 +3327,7 @@ paths:
                   scopes:
                   - write_all
                   created_by_ip_address:
+                  server_side: false
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   revoked_at:
@@ -3414,6 +3417,7 @@ paths:
                 scopes:
                 - read_orders
                 created_by_ip_address: 127.0.0.1
+                server_side: true
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 revoked_at:
@@ -3502,6 +3506,7 @@ paths:
                 token_prefix:
                 scopes: []
                 created_by_ip_address:
+                server_side: false
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 revoked_at:
@@ -3571,6 +3576,7 @@ paths:
                 scopes:
                 - write_all
                 created_by_ip_address:
+                server_side: false
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 revoked_at:
@@ -3680,6 +3686,7 @@ paths:
                 scopes:
                 - write_all
                 created_by_ip_address:
+                server_side: false
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 revoked_at:
@@ -3749,6 +3756,7 @@ paths:
                 scopes:
                 - write_all
                 created_by_ip_address:
+                server_side: false
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 revoked_at: '2026-01-15T12:00:00.000Z'
@@ -37675,6 +37683,9 @@ paths:
 
         Set `notify_customer: true` to send the order confirmation email.
 
+        An order with goods to ship needs a shipping address first, and is
+        refused with `422` without one. Digital and pickup orders need none.
+
         On a marketplace, an order holding several sellers' goods becomes one
         order per seller, and the response is the order group they belong to
         with those orders nested inside it.
@@ -70812,6 +70823,8 @@ components:
         created_by_ip_address:
           type: string
           nullable: true
+        server_side:
+          type: boolean
         created_at:
           type: string
         updated_at:
@@ -70851,6 +70864,7 @@ components:
       - token_prefix
       - scopes
       - created_by_ip_address
+      - server_side
       - created_at
       - updated_at
       - revoked_at
@@ -93906,6 +93920,17 @@ components:
           description: Binds a publishable key to one channel of the store (`ch_...`),
             so it rejects requests for other channels. Fixed once created; omit it
             for a store-wide key.
+        server_side:
+          type: boolean
+          description: 'Ignored on secret keys. Marks a key kept on a server, such
+            as a server-rendered storefront, which may then send each shopper''s IP
+            address in the `X-Spree-Buyer-IP` header so rate limits count shoppers
+            separately. Defaults to `true` for a new publishable key. Set it to `false`
+            for a key shipped to a browser or app: anyone holding a server-side key
+            can choose the address they are counted under. Only a signed-in staff
+            member can turn it on: a request made with an API key gets a 403 for it,
+            and the publishable keys it creates default to `false`. Turning it on
+            emails every store admin.'
       required:
       - name
       - key_type
@@ -93914,6 +93939,17 @@ components:
       properties:
         name:
           type: string
+        server_side:
+          type: boolean
+          description: 'Ignored on secret keys. Marks a key kept on a server, such
+            as a server-rendered storefront, which may then send each shopper''s IP
+            address in the `X-Spree-Buyer-IP` header so rate limits count shoppers
+            separately. Defaults to `true` for a new publishable key. Set it to `false`
+            for a key shipped to a browser or app: anyone holding a server-side key
+            can choose the address they are counted under. Only a signed-in staff
+            member can turn it on: a request made with an API key gets a 403 for it,
+            and the publishable keys it creates default to `false`. Turning it on
+            emails every store admin.'
       required:
       - name
     BulkTagsParams:

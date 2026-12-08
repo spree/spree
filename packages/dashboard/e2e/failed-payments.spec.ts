@@ -1,0 +1,83 @@
+import { resolve } from 'node:path'
+import { expect, type Page, test } from '@playwright/test'
+import { FIXTURE_BOGUS_GATEWAY, login } from './helpers'
+import { API_GEM_DIR, runRailsBootstrap } from './rails'
+
+// A card declined at checkout leaves the payment session failed, and the buyer
+// pays the same session again with another card. The decline is kept as a
+// failed payment so the Failed payments report counts it.
+
+const railsEnv = {
+  ...process.env,
+  RAILS_ENV: 'test',
+  DATABASE_URL: `sqlite3:${resolve(API_GEM_DIR, 'spec/dummy/db/spree_test_e2e.sqlite3')}`,
+}
+
+// A placed order of the test's own, paid through a session the gateway first
+// declined. Driven through the gateway webhook workflow: a real decline needs
+// a provider's checkout.
+function seedDeclinedThenPaidOrder() {
+  const stamp = Date.now()
+  return JSON.parse(
+    runRailsBootstrap(
+      `
+      store = Spree::Store.find_by!(code: 'e2e-nl')
+      bogus = store.payment_methods.find_by!(name: '${FIXTURE_BOGUS_GATEWAY}')
+      order = Spree::Order.create!(store: store, currency: 'EUR', email: 'e2e-declined-${stamp}@example.com', status: 'placed', completed_at: Time.current, total: 20)
+      session = Spree::PaymentSessions::Bogus.create!(order: order, payment_method: bogus, amount: 20, currency: 'EUR', status: 'pending', external_id: 'BGS-DECLINED-${stamp}')
+      Spree::Payments::HandleWebhook.call(payment_method: bogus, action: :failed, payment_session: session)
+      Spree::Payments::HandleWebhook.call(payment_method: bogus, action: :captured, payment_session: session.reload)
+      puts({ order_id: order.prefixed_id }.to_json)
+    `,
+      railsEnv,
+    ),
+  ) as { order_id: string }
+}
+
+// The Bogus gateway's count in the Failed payments report, 0 while it has no
+// row. Read before and after seeding, so failures other specs left in the same
+// database cannot make the check pass.
+async function failedPaymentsCount(page: Page, storeId: string): Promise<number> {
+  await page.goto(`/${storeId}/reports`)
+  await page.getByRole('link', { name: /^failed payments\b/i }).click({ timeout: 15_000 })
+  await expect(page.getByRole('heading', { name: /^failed payments$/i })).toBeVisible({
+    timeout: 15_000,
+  })
+  const table = page.getByTestId('report-table')
+  await expect(table.or(page.getByText(/no data for this period/i))).toBeVisible({
+    timeout: 15_000,
+  })
+  if (!(await table.isVisible())) return 0
+
+  const headers = await table.getByRole('columnheader').allTextContents()
+  const column = headers.findIndex((header) => /^failed payments$/i.test(header.trim()))
+  expect(column, `Failed payments column in ${headers.join(', ')}`).toBeGreaterThanOrEqual(0)
+  const row = table.getByRole('row').filter({ hasText: FIXTURE_BOGUS_GATEWAY })
+  if ((await row.count()) === 0) return 0
+
+  return Number((await row.getByRole('cell').nth(column).textContent())?.replace(/\D/g, ''))
+}
+
+test.describe('a card declined before the payment went through', () => {
+  // Seeding boots Rails once per test.
+  test.describe.configure({ timeout: 90_000 })
+
+  test('shows the decline on the order and counts it in the Failed payments report', async ({
+    page,
+  }) => {
+    const creds = await login(page)
+    const failedBefore = await failedPaymentsCount(page, creds.comma_store_id)
+    const { order_id: orderId } = seedDeclinedThenPaidOrder()
+
+    await page.goto(`/${creds.comma_store_id}/orders/${orderId}`)
+    const paymentRows = page.getByTestId('payment-item').filter({ hasText: FIXTURE_BOGUS_GATEWAY })
+    await expect(paymentRows).toHaveCount(2, { timeout: 15_000 })
+    // Each payment's status badge.
+    const withStatus = (status: string) =>
+      paymentRows.filter({ has: page.getByText(status, { exact: true }) })
+    await expect(withStatus('failed')).toHaveCount(1)
+    await expect(withStatus('completed')).toHaveCount(1)
+
+    expect(await failedPaymentsCount(page, creds.comma_store_id)).toBe(failedBefore + 1)
+  })
+})

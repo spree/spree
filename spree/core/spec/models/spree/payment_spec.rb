@@ -209,7 +209,31 @@ describe Spree::Payment, type: :model do
 
           it { is_expected.to be(true) }
         end
+
+        # Money a gateway already took is recorded so it can be returned.
+        context 'when recording money a gateway already took' do
+          let(:payment_amount) { 101 }
+
+          it 'accepts more than the order owes' do
+            payment.skip_amount_limit = true
+
+            expect(payment).to be_valid
+          end
+        end
       end
+    end
+  end
+
+  describe '#mark_unapplied!' do
+    let(:payment) { create(:payment, order: order, amount: 10, metadata: { 'adyen_psp_reference' => 'PSP1' }) }
+
+    it 'marks the payment, keeping its other metadata' do
+      expect(payment).not_to be_unapplied
+
+      payment.mark_unapplied!
+
+      expect(payment.reload).to be_unapplied
+      expect(payment.metadata['adyen_psp_reference']).to eq('PSP1')
     end
   end
 

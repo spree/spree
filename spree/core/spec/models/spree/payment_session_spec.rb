@@ -57,6 +57,29 @@ RSpec.describe Spree::PaymentSession, type: :model do
         expect(payment_session.fail).to be true
         expect(payment_session.status).to eq('failed')
       end
+
+      it 'records the attempt as a failed payment without the gateway identifier' do
+        expect { payment_session.fail }.to change { payment_session.owner.payments.failed.count }.by(1)
+
+        failed_payment = payment_session.owner.payments.failed.sole
+        expect(failed_payment).to have_attributes(payment_method: payment_session.payment_method,
+                                                  amount: payment_session.amount, response_code: nil)
+        expect(payment_session.reload.own_payment).to be_nil
+      end
+
+      it 'still fails the session when the payment cannot be recorded' do
+        allow_any_instance_of(Spree::Payment).to receive(:save!).and_raise(ActiveRecord::StatementInvalid, 'boom')
+        expect(Rails.error).to receive(:report).with(instance_of(ActiveRecord::StatementInvalid), hash_including(source: 'spree.payments'))
+
+        expect(payment_session.fail).to be true
+        expect(payment_session.reload.status).to eq('failed')
+      end
+
+      it 'records nothing when the session cannot fail' do
+        payment_session.complete
+
+        expect { payment_session.fail }.not_to change { Spree::Payment.count }
+      end
     end
 
     describe '#cancel' do
@@ -69,6 +92,28 @@ RSpec.describe Spree::PaymentSession, type: :model do
         payment_session.fail
         expect(payment_session.cancel).to be true
         expect(payment_session.status).to eq('canceled')
+      end
+    end
+
+    describe '#cancel_returned' do
+      it 'cancels a completed session whose payment was returned' do
+        payment_session.complete
+
+        expect(payment_session.cancel_returned).to be true
+        expect(payment_session.reload.status).to eq('canceled')
+      end
+
+      it 'publishes payment_session.canceled' do
+        expect(payment_session).to receive(:publish_event).with('payment_session.canceled')
+
+        payment_session.cancel_returned
+      end
+
+      it 'leaves an expired session as it is' do
+        payment_session.expire
+
+        expect(payment_session.cancel_returned).to be false
+        expect(payment_session.reload.status).to eq('expired')
       end
     end
 
@@ -178,6 +223,22 @@ RSpec.describe Spree::PaymentSession, type: :model do
 
         expect(payment.reload).to be_requested
         expect(payment.capture_events).to be_empty
+      end
+    end
+
+    # A report delivered again after Spree returned the payment must not
+    # count its money again.
+    %w[invalid void].each do |status|
+      context "when the payment is #{status}" do
+        it 'leaves it alone' do
+          payment = payment_session.settle_payment!(captured: false)
+          payment.update_column(:status, status)
+
+          payment_session.settle_payment!(captured: true)
+
+          expect(payment.reload.status).to eq(status)
+          expect(payment.capture_events).to be_empty
+        end
       end
     end
 
@@ -345,6 +406,102 @@ RSpec.describe Spree::PaymentSession, type: :model do
 
       expect(payment_session.payment).to be_present
       expect(payment_session.find_or_create_payment!.id).to eq(payment_session.payment.id)
+    end
+
+    context 'when the owner owes less than the session took' do
+      # The gateway already took the money, so it has to be on record to be
+      # returned.
+      it 'records the payment anyway and marks it unapplied' do
+        create(:payment, order: order, amount: 30, status: 'completed')
+
+        payment = payment_session.find_or_create_payment!
+
+        expect(payment).to be_persisted
+        expect(payment.amount).to eq(50)
+        expect(payment).to be_unapplied
+      end
+
+      # A manually captured order is paid by an authorisation alone.
+      it 'counts an authorised payment as paying the owner' do
+        create(:payment, order: order, amount: 50, status: 'pending')
+
+        expect(payment_session.find_or_create_payment!).to be_unapplied
+      end
+
+      it 'counts what was refunded from another payment as still owed' do
+        paid = create(:payment, order: order, amount: 50, status: 'completed')
+        create(:refund, payment: paid, amount: 50)
+
+        expect(payment_session.find_or_create_payment!).not_to be_unapplied
+      end
+
+      it 'does not count a failed or void payment' do
+        create(:payment, order: order, amount: 50, status: 'void')
+
+        expect(payment_session.find_or_create_payment!).not_to be_unapplied
+      end
+
+      # Its return may still be on its way; the buyer who paid again keeps this one.
+      it 'does not count a payment Spree is returning' do
+        create(:payment, order: order, amount: 50, status: 'completed').mark_unapplied!
+
+        expect(payment_session.find_or_create_payment!).not_to be_unapplied
+      end
+
+      it 'marks any payment of a canceled order' do
+        order.update_columns(status: 'canceled')
+
+        expect(payment_session.find_or_create_payment!).to be_unapplied
+      end
+    end
+
+    # The buyer started paying another way, then paid through the session,
+    # whose payment replaces that attempt.
+    it 'does not count a checkout payment on the cart the new payment replaces' do
+      cart = create(:cart, store: store, total: 50)
+      create(:payment, cart: cart, amount: 50, status: 'checkout')
+      session = create(:bogus_payment_session, order: cart, payment_method: payment_method, amount: 50)
+
+      expect(session.find_or_create_payment!).not_to be_unapplied
+    end
+
+    it 'does not mark a payment the owner still owes' do
+      expect(payment_session.find_or_create_payment!).not_to be_unapplied
+    end
+
+    # A split checkout moves the payments of the order its sessions point at
+    # onto the order group.
+    context 'when the order was placed in a split checkout' do
+      let(:group) { create(:order_group, :with_orders, store: store) }
+      let(:child) { group.orders.first.tap { |order| order.update_columns(status: 'placed', completed_at: Time.current) } }
+      let(:payment_session) { create(:bogus_payment_session, order: child, payment_method: payment_method, amount: 50) }
+
+      before { group.orders.each { |order| order.update_columns(total: 25) } }
+
+      it 'finds the payment the group holds rather than recording a second one' do
+        claimed = create(:payment, order_group: group, payment_method: payment_method,
+                                   response_code: payment_session.external_id, amount: 50, status: 'completed')
+
+        expect(payment_session.own_payment).to eq(claimed)
+        expect(payment_session.find_or_create_payment!).to eq(claimed)
+        expect(Spree::Payment.where(response_code: payment_session.external_id).count).to eq(1)
+      end
+
+      # Its sessions may sit on different orders of the group.
+      it 'settles under the group lock' do
+        expect_any_instance_of(Spree::OrderGroup).to receive(:lock!).and_call_original
+
+        payment_session.settle_payment!(captured: true)
+      end
+
+      it 'marks a payment of another session the group has already been paid for' do
+        create(:payment, order_group: group, payment_method: payment_method, response_code: 'GROUP-PAID', amount: 50, status: 'completed')
+
+        payment = payment_session.find_or_create_payment!
+
+        expect(payment).to be_unapplied
+        expect(payment.order_group).to eq(group)
+      end
     end
 
     it 'handles RecordNotUnique by returning the payment a concurrent request created' do
