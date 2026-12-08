@@ -55,6 +55,7 @@ module Spree
     validate :ensure_whitelisted_type
     validate :ensure_attachment_content_type
     validate :ensure_attachment_size
+    validate :ensure_header_fits_preview, on: :create
     validate :ensure_seller_belongs_to_store
 
     #
@@ -377,14 +378,15 @@ module Spree
       blob = attachment.blob
       return @csv_preview = '' if blob.byte_size.to_i.zero?
 
-      @csv_preview = Rails.cache.fetch(['spree/import_csv_preview', blob.key, CSV_PREVIEW_BYTES]) do
+      @csv_preview = Rails.cache.fetch(['spree/import_csv_preview', store_id, blob.key, CSV_PREVIEW_BYTES]) do
         prefix = blob.download_chunk(0...CSV_PREVIEW_BYTES).b
         next prefix.force_encoding('UTF-8') if prefix.bytesize < CSV_PREVIEW_BYTES
 
-        # Cut by byte offset, so a multibyte character is never split. A first
-        # line longer than the preview keeps what fits, minus a split character.
+        # Cut by byte offset, so a multibyte character is never split. A header
+        # line longer than the preview reads as no header at all, never as
+        # truncated column names; the import refuses such a file.
         last_newline = prefix.rindex("\n")
-        last_newline ? prefix.byteslice(0, last_newline + 1).force_encoding('UTF-8') : prefix.force_encoding('UTF-8').scrub('')
+        last_newline ? prefix.byteslice(0, last_newline + 1).force_encoding('UTF-8') : ''
       end
     end
 
@@ -567,6 +569,14 @@ module Spree
       return if attachment.blank?
 
       errors.add(:attachment, :content_type) unless attachment.content_type.in?(%w[text/csv])
+    end
+
+    def ensure_header_fits_preview
+      # Only a stored file can be read; one attached from an IO uploads on save.
+      return unless attachment.attached? && attachment.blob.persisted? && attachment.blob.byte_size.to_i >= CSV_PREVIEW_BYTES
+      return if csv_preview.present?
+
+      errors.add(:attachment, I18n.t('spree.import_header_too_long', size: ActiveSupport::NumberHelper.number_to_human_size(CSV_PREVIEW_BYTES)))
     end
 
     def ensure_attachment_size

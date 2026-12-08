@@ -170,6 +170,25 @@ RSpec.describe Spree::Import, :job, type: :model do
       end
     end
 
+    # Offering a cut-off column name would map a column the rows do not have.
+    context 'with a header row longer than the preview' do
+      let(:long_header_import) { build(:product_import, store: store, user: user) }
+
+      before do
+        header = (1..8000).map { |index| "column_#{index}" }.join(',')
+        # Uploaded first, as a direct upload is, so validation can read it.
+        long_header_import.attachment.attach(
+          ActiveStorage::Blob.create_and_upload!(io: StringIO.new("#{header}\nvalue\n"), filename: 'wide.csv', content_type: 'text/csv')
+        )
+      end
+
+      it 'offers no columns and is refused' do
+        expect(long_header_import.csv_headers).to eq([])
+        expect(long_header_import).not_to be_valid
+        expect(long_header_import.errors[:attachment].join).to include('header row longer than')
+      end
+    end
+
     context 'with an empty file' do
       let(:empty_import) { create(:product_import, store: store, user: user) }
 

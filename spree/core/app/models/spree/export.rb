@@ -244,14 +244,12 @@ module Spree
       params = decoded_search_params
 
       # `cf_*` custom-field predicates aren't Ransack attributes — resolve them
-      # first so an export of a filtered list matches what the admin sees.
-      filtered_scope, params = if scope.respond_to?(:with_custom_field_filters)
-                                scope.with_custom_field_filters(
-                                  params, schema: Spree::SearchProvider::CustomFieldSchema.new(store)
-                                )
-                              else
-                                [scope, params]
-                              end
+      # first so an export of a filtered list matches what the admin sees. A
+      # seller filters only on the fields their columns carry, or which rows
+      # land in the file would read back a hidden value.
+      schema = Spree::SearchProvider::CustomFieldSchema.new(store, audience: seller_id.present? ? :store : nil)
+      filtered_scope = scope
+      filtered_scope, params = scope.with_custom_field_filters(params, schema: schema) if scope.respond_to?(:with_custom_field_filters)
 
       # A seller's export filters as the seller's own listings do, so a
       # condition on data the seller cannot read (the buyer's email) is ignored.

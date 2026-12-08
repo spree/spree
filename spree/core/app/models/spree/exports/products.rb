@@ -36,7 +36,7 @@ module Spree
 
       # A seller's own location, never the marketplace's warehouse.
       def default_stock_location
-        Spree::StockLocation.owned_by(store_id: store.id, seller_id: seller&.id).active.order_default.first ||
+        store.stock_locations.where(seller_id: seller&.id).active.order_default.first ||
           (store.default_stock_location if seller.blank?)
       end
 

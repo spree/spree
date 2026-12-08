@@ -289,6 +289,13 @@ RSpec.describe Spree::Imports::RowProcessors::ProductVariant, 'for a seller-owne
 
       before { import.mappings.find_by(schema_field: 'stock_location').update!(file_column: 'stock_location') }
 
+      it 'refuses a location the seller has deactivated' do
+        seller_location.update!(active: false)
+
+        expect { described_class.new(row) }.
+          to raise_error(ArgumentError, "You have no stock location named #{seller_location.name}.")
+      end
+
       it "resolves it among the seller's own, never the marketplace's namesake" do
         variant = subject.process!
 

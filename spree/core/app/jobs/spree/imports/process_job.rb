@@ -115,7 +115,7 @@ module Spree
 
         # Only a finishing group completes an import, so one with no rows
         # (a file holding just its header line) completes here.
-        return unless @import.processing_groups_count.zero? && @import.status == 'processing'
+        return unless @import.processing_groups_count.zero? && @import.status == 'processing' && @import.rows.in_flight.none?
 
         Spree.import_complete_workflow.call(import: @import)
       end
