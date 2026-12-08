@@ -34,7 +34,8 @@ module Spree
       # fails with the item's name when it is not. A customer can only send
       # back what reached them, so self-service refuses an item whose
       # fulfillment has not shipped; staff may still open one on goods in the
-      # warehouse.
+      # warehouse. The including workflow must expose `order` and
+      # `created_by` readers (nil `created_by` means customer self-service).
       #
       # @param items [Array<Hash>] `[{ fulfillment_item:, quantity: }]`
       # @param action [String] 'returned' or 'exchanged', for the message

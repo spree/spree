@@ -57,6 +57,7 @@ RSpec.describe Spree::Api::V3::Store::Orders::ReturnsController, type: :controll
       end.not_to change(Spree::Return, :count)
 
       expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include('has not shipped yet')
     end
 
     # Return eligibility is store policy, enforced through the hook rather
