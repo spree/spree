@@ -1,5 +1,12 @@
 import { expect, type Page, test } from '@playwright/test'
-import { expandCustomFieldsCard, gotoIndex, login, openRowMenu, rowButton } from './helpers'
+import {
+  type E2ELoginSession,
+  expandCustomFieldsCard,
+  gotoIndex,
+  login,
+  openRowMenu,
+  rowButton,
+} from './helpers'
 
 const PATH = (storeId: string) => `/${storeId}/settings/custom-field-definitions`
 const CTA = /add custom field/i
@@ -21,6 +28,23 @@ async function createDefinition(
   }
   await page.getByLabel(/^key$/i).fill(attrs.key)
   await page.getByRole('button', { name: /create custom field/i }).click()
+}
+
+// Removes a definition by key through the Admin API.
+async function deleteDefinition(page: Page, creds: E2ELoginSession, key: string) {
+  const headers = {
+    'X-Spree-Store-Id': creds.store_id,
+    Authorization: `Bearer ${creds.accessToken}`,
+  }
+  const res = await page.request.get('/api/v3/admin/custom_field_definitions?limit=100', {
+    headers,
+  })
+  const { data } = (await res.json()) as { data: { id: string; key: string }[] }
+  const definition = data.find((d) => d.key === key)
+  if (definition)
+    await page.request.delete(`/api/v3/admin/custom_field_definitions/${definition.id}`, {
+      headers,
+    })
 }
 
 test.describe('custom field definitions', () => {
@@ -182,28 +206,34 @@ test.describe('custom field definitions', () => {
     await page.getByRole('button', { name: /create custom field/i }).click()
     await expect(rowButton(page, label)).toBeVisible({ timeout: 15_000 })
 
-    const name = `E2E Required CF Category ${suffix}`
-    await page.goto(`/${creds.store_id}/products/categories/new`)
-    await page.locator('#category-name').fill(name)
-    await page.getByRole('button', { name: /^save$/i }).click()
-    await expect(page).toHaveURL(/\/products\/categories\/(?!new(?:\?|$))/, { timeout: 15_000 })
+    // A required category field left behind blocks every later category save,
+    // in this file's retries and in other spec files, so it goes either way.
+    try {
+      const name = `E2E Required CF Category ${suffix}`
+      await page.goto(`/${creds.store_id}/products/categories/new`)
+      await page.locator('#category-name').fill(name)
+      await page.getByRole('button', { name: /^save$/i }).click()
+      await expect(page).toHaveURL(/\/products\/categories\/(?!new(?:\?|$))/, { timeout: 15_000 })
 
-    await page.locator('#category-name').fill(`${name} (renamed)`)
-    await page.getByRole('button', { name: /^save$/i }).click()
-    await expect(page.getByText(/fix these custom fields before saving/i)).toBeVisible()
+      await page.locator('#category-name').fill(`${name} (renamed)`)
+      await page.getByRole('button', { name: /^save$/i }).click()
+      await expect(page.getByText(/fix these custom fields before saving/i)).toBeVisible()
 
-    const customFields = page
-      .locator('[data-slot="card"]')
-      .filter({ has: page.locator('[data-slot="card-title"]', { hasText: /^custom fields$/i }) })
-    await expect(customFields.getByText(/^enter a value$/i)).toBeVisible()
-    await customFields.getByLabel(new RegExp(`^${label}`, 'i')).fill('Aisle 9')
-    await page.getByRole('button', { name: /^save$/i }).click()
-    await expect(page.getByRole('button', { name: /^save$/i })).toBeDisabled({ timeout: 15_000 })
+      const customFields = page
+        .locator('[data-slot="card"]')
+        .filter({ has: page.locator('[data-slot="card-title"]', { hasText: /^custom fields$/i }) })
+      await expect(customFields.getByText(/^enter a value$/i)).toBeVisible()
+      await customFields.getByLabel(new RegExp(`^${label}`, 'i')).fill('Aisle 9')
+      await page.getByRole('button', { name: /^save$/i }).click()
+      await expect(page.getByRole('button', { name: /^save$/i })).toBeDisabled({ timeout: 15_000 })
 
-    await page.reload()
-    await expect(customFields.getByLabel(new RegExp(`^${label}`, 'i'))).toHaveValue('Aisle 9', {
-      timeout: 15_000,
-    })
+      await page.reload()
+      await expect(customFields.getByLabel(new RegExp(`^${label}`, 'i'))).toHaveValue('Aisle 9', {
+        timeout: 15_000,
+      })
+    } finally {
+      await deleteDefinition(page, creds, `required_aisle_${suffix}`)
+    }
   })
 
   test('a definition for customers is offered on a customer and keeps its value', async ({
