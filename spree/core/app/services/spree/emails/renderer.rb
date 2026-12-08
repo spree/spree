@@ -13,6 +13,9 @@ module Spree
         render_length_limit: 2_000_000,
         render_score_limit: 200_000,
         assign_score_limit: 50_000,
+        # Every `{% render %}` partial starts the two above from zero again.
+        cumulative_render_score_limit: 1_000_000,
+        cumulative_assign_score_limit: 250_000,
         filter_score_limit: 20_000_000
       }.freeze
 
