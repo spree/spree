@@ -36,6 +36,12 @@ RSpec.describe Spree::AssociationPermissions do
       expect(search.sorts.select(&:valid?)).to be_empty
     end
 
+    it "drops a condition through a gift card's deprecated customers association" do
+      search = Spree::GiftCard.ransack({ users_email_start: 'a' }, auth_object: permissions)
+
+      expect(search.base.conditions.select(&:valid?)).to be_empty
+    end
+
     it 'keeps a condition through an unguarded association' do
       search = Spree::StockReservation.ransack({ stock_level_stock_location_id_eq: 1 }, auth_object: permissions)
 
@@ -52,6 +58,12 @@ RSpec.describe Spree::AssociationPermissions do
 
     it 'drops a group holding a guarded condition' do
       params = { 'g' => [{ 'm' => 'or', 'number_eq' => 'R1', 'customer_email_start' => 'a' }] }
+
+      expect(permissions.permitted_search_params(Spree::Order, params)).to eq({})
+    end
+
+    it 'drops a raw condition naming a guarded attribute among others' do
+      params = { 'c' => [{ 'a' => %w[number customer_email], 'p' => 'eq', 'm' => 'or', 'v' => ['R1'] }] }
 
       expect(permissions.permitted_search_params(Spree::Order, params)).to eq({})
     end
