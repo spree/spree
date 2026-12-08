@@ -303,7 +303,8 @@ jobs:
     # Each shard is a full isolated stack (own Rails + SQLite + Vite), so
     # shards can't interfere through shared server state the way parallel
     # workers against one backend would. e2e/shard.mjs distributes spec files
-    # across shards by size; within a shard the suite stays serial (workers: 1).
+    # across shards by their recorded CI times; within a shard the suite stays
+    # serial (workers: 1).
     strategy:
       fail-fast: false
       matrix:
@@ -432,6 +433,17 @@ jobs:
         if: ${{ !cancelled() }}
         working-directory: packages/dashboard
         run: node e2e/spec-timings.mjs test-results/report.json
+
+      # e2e/shard.mjs balances the shards by e2e/spec-timings.json; these
+      # reports are what refreshes it (see e2e/spec-timings.mjs).
+      - name: Upload spec timings
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-timings-shard-${{ matrix.shard }}
+          path: packages/dashboard/test-results/report.json
+          if-no-files-found: ignore
+          retention-days: 14
 
       # First-run setup needs a stack with no admin, which the main suite's
       # never has — it brings up its own Rails and database. One shard is

@@ -57,6 +57,7 @@ import {
 import {
   ASYNC_JOBS_INITIALIZER,
   CREDENTIALS_FILE,
+  QUIET_SERVER_INITIALIZER,
   RAILS_PID_FILE,
   SLOT_PROBES_INITIALIZER,
   TEST_INTEGRATION_INITIALIZER,
@@ -304,6 +305,25 @@ export default async function globalSetup() {
       '',
       '      model.additional_permitted_attributes += [{ metadata: {} }]',
       '    end',
+      '  end',
+      'end',
+      '',
+    ].join('\n'),
+  )
+
+  // The test environment logs every SQL statement and has the N+1 scanner
+  // (Prosopite) fingerprint every query, which here only writes to a log that
+  // nobody reads: together they took over a quarter of the server's time.
+  // E2E_RAILS_LOG_LEVEL=debug brings the statements back; setting
+  // SPREE_N_PLUS_ONE_GUARD keeps the scanner on.
+  writeFileSync(
+    QUIET_SERVER_INITIALIZER,
+    [
+      '# Written by packages/dashboard/e2e/global-setup.ts — safe to delete.',
+      "if ENV['DASHBOARD_E2E'] == '1'",
+      '  Rails.application.config.after_initialize do',
+      "    Rails.logger.level = ENV.fetch('E2E_RAILS_LOG_LEVEL', 'info').to_sym",
+      "    Prosopite.enabled = false if defined?(Prosopite) && !ENV.key?('SPREE_N_PLUS_ONE_GUARD')",
       '  end',
       'end',
       '',
