@@ -196,7 +196,9 @@ module Spree
           [Spree::WebhookEndpoint, Spree::WebhookDelivery]
         })
         # Separate from settings: a template writes what every customer receives,
-        # links included, so managing store settings does not grant it.
+        # links included, so managing store settings does not grant it. It never
+        # reads the tokens in those links (Spree::Emails::Secret), so holding it
+        # does not reach customer accounts.
         catalog.register_scope(:email_templates, group: :settings, resources: -> {
           [Spree::EmailTemplate, Spree::EmailTemplateDraft, Spree::EmailTemplateRevision]
         })

@@ -6,7 +6,7 @@ module Spree
       class GiftCard < Base
         def variables
           {
-            gift_card: data(sample_gift_card, Spree::Emails::GiftCardSerializer),
+            gift_card: Spree::Emails::Secret.wrap_field(data(sample_gift_card, Spree::Emails::GiftCardSerializer), 'code'),
             recipient_name: 'Alex',
             message: 'Happy birthday! Treat yourself.',
             sender_name: 'Sam Taylor'

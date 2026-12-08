@@ -12,7 +12,8 @@ module Spree
       RESOURCE_LIMITS = {
         render_length_limit: 2_000_000,
         render_score_limit: 200_000,
-        assign_score_limit: 50_000
+        assign_score_limit: 50_000,
+        filter_score_limit: 20_000_000
       }.freeze
 
       class << self
@@ -49,13 +50,17 @@ module Spree
       # @param template [Spree::Emails::Template] a Liquid template
       # @param assigns [Hash] the template's variables
       # @return [Spree::Emails::RenderedEmail]
+      # @raise [Spree::Emails::Secrets::Misused] when the template uses a secret
+      #   value anywhere but a link's address or visible text
       def render(template, assigns = {})
-        assigns = variables(assigns)
+        secrets = Spree::Emails::Secrets.new
+        assigns = secrets.conceal(variables(assigns))
         subject = subject_for(template, assigns)
         body = render_liquid(template.body, assigns)
-        html = render_layout(body, assigns.merge('subject' => subject))
+        html = secrets.reveal(render_layout(body, assigns.merge('subject' => subject)))
 
-        Spree::Emails::RenderedEmail.new(subject: subject, html: html, text: render_text(template, assigns, html))
+        Spree::Emails::RenderedEmail.new(subject: secrets.reveal_text(subject), html: html,
+                                         text: render_text(template, assigns, html, secrets))
       end
 
       # Wraps HTML a mailer rendered some other way — its own ERB views — in
@@ -92,11 +97,11 @@ module Spree
         render_liquid(template.subject.to_s, assigns, escape: false).squish
       end
 
-      def render_text(template, assigns, html)
+      def render_text(template, assigns, html, secrets)
         text_template = @resolver.find_text(template.key)
         return Spree::Emails::TextConverter.call(html) unless text_template
 
-        render_liquid(text_template.body, assigns, escape: false)
+        secrets.reveal_text(render_liquid(text_template.body, assigns, escape: false))
       end
 
       def render_liquid(source, assigns, escape: true)
@@ -105,7 +110,7 @@ module Spree
           environments: [assigns],
           registers: { store: @store, currency: @currency, escape_output: escape,
                        file_system: Spree::Emails::FileSystem.new(@resolver) },
-          resource_limits: Liquid::ResourceLimits.new(RESOURCE_LIMITS),
+          resource_limits: Spree::Emails::ResourceLimits.new(RESOURCE_LIMITS),
           rethrow_errors: true
         )
         context.strict_variables = @strict
