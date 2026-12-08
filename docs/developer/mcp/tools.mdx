@@ -136,7 +136,7 @@ Every Admin API action that is not a plain create, update or delete is a tool, n
 
 | Tool | Permission |
 | --- | --- |
-| `deliveries_mark_delivered` | `write_orders` |
+| `deliveries_mark_delivered` | `write_fulfillments` |
 
 ### Fulfillments
 
@@ -170,7 +170,7 @@ Every Admin API action that is not a plain create, update or delete is a tool, n
 | `orders_complete` | `write_orders` |
 | `orders_resend_confirmation` | `write_orders` |
 | `orders_resend_digital_links` | `write_orders` |
-| `return_labels_refund` | `write_orders` |
+| `return_labels_refund` | `write_fulfillments` |
 | `returns_approve` | `write_orders` |
 | `returns_cancel` | `write_orders` |
 | `returns_receive` | `write_orders` |
@@ -245,8 +245,8 @@ Every Admin API action that is not a plain create, update or delete is a tool, n
 
 | Tool | Permission |
 | --- | --- |
-| `shipping_labels_purchase` | `write_orders` |
-| `shipping_labels_refund` | `write_orders` |
+| `shipping_labels_purchase` | `write_fulfillments` |
+| `shipping_labels_refund` | `write_fulfillments` |
 
 ### Stock Transfers
 

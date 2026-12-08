@@ -41,12 +41,21 @@ RSpec.describe Spree::AgentTools::LegacyTools do
       expect(faults).to be_empty
     end
 
-    it 'keeps the permission each tool had in 6.0.0' do
+    # Narrowed on purpose since 6.0.0: shipping labels are fulfillment data,
+    # and buying one spends the carrier account, so `write_orders` alone no
+    # longer reaches them.
+    narrowed = {
+      'shipping_labels_purchase' => 'write_fulfillments',
+      'shipping_labels_refund' => 'write_fulfillments'
+    }
+
+    it 'keeps the permission each tool had in 6.0.0, unless narrowed on purpose' do
       changed = permissions_in_6_0_0.filter_map do |name, permission|
         entry = catalog.find(name)
         next if entry.nil? # deliveries_update_tracking, withdrawn on purpose
 
-        "#{name}: #{permission} -> #{entry.permission}" unless entry.permission == permission
+        expected = narrowed.fetch(name, permission)
+        "#{name}: #{expected} -> #{entry.permission}" unless entry.permission == expected
       end
 
       expect(changed).to be_empty

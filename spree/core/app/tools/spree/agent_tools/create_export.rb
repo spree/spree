@@ -62,6 +62,9 @@ module Spree
           format: 'csv',
           search_params: filters.presence
         )
+        # Filters through records the caller may not read are dropped, as
+        # search_resources drops them.
+        export.restrict_search_params_to(Spree::AssociationPermissions.new { |key| context.holds?(key) })
 
         refusal = unauthorized(:create, export)
         return refusal if refusal

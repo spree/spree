@@ -50,7 +50,7 @@ module Spree
             # the store owes.
             # Without the sort key: the subquery only supplies ids, so carrying
             # the page's ORDER BY (and any join it needs) buys nothing.
-            filtered = base.ransack(ransack_params.except('s')).result.select(:id)
+            filtered = base.ransack(ransack_params.except('s'), auth_object: ransack_search_auth_object).result.select(:id)
             rows = base.where(id: filtered).
                    reorder(nil).
                    order(:currency).

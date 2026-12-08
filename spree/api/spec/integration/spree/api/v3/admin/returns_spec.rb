@@ -291,7 +291,7 @@ RSpec.describe 'Admin Returns API', type: :request, swagger_doc: 'api-reference/
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
       description 'The shipping labels issued for sending one return back to the store.'
-      admin_scope :read, :orders
+      admin_scope :read, :fulfillments
 
       admin_sdk_example 'order-returns/labels-list'
 
@@ -325,7 +325,7 @@ RSpec.describe 'Admin Returns API', type: :request, swagger_doc: 'api-reference/
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
       description 'Asks the carrier to refund a purchased return label the customer never used, such as when the return is canceled. An uploaded label has nothing to refund.'
-      admin_scope :write, :orders
+      admin_scope :write, :fulfillments
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
       parameter name: :Authorization, in: :header, type: :string, required: true

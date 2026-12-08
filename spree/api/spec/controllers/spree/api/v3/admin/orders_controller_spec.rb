@@ -299,6 +299,13 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
         expect(json_response).not_to have_key('customer')
         expect(json_response).not_to have_key('payments')
       end
+
+      it 'does not expand the fulfillments or payment methods' do
+        get :show, params: { id: order.prefixed_id, expand: 'fulfillments,payment_methods' }, as: :json
+
+        expect(json_response).not_to have_key('fulfillments')
+        expect(json_response).not_to have_key('payment_methods')
+      end
     end
 
     it 'shows the full gift card code to a caller who can read gift cards' do

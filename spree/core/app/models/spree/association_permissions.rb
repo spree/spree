@@ -1,0 +1,92 @@
+module Spree
+  # Keeps a caller who holds one permission from reaching records another
+  # permission guards through an association.
+  #
+  # An endpoint is gated on its own resource's key, but an association pulls
+  # in records of another kind: a customer's orders, an order's payments, a
+  # gift card's customers. Expanding one renders those records, and filtering
+  # or sorting through one answers yes or no about them, which is enough to
+  # read a customer's email one letter at a time. Both are checked here, by
+  # association name, against the catalog key the association needs.
+  #
+  # Also a Ransack auth object: {Spree::RansackableAttributes} offers only the
+  # associations {#ransackable_association?} allows, so a condition or sort
+  # through any other one is ignored.
+  #
+  # @example
+  #   permissions = Spree::AssociationPermissions.new { |key| api_key.has_scope?(key) }
+  #   Spree::StockReservation.ransack(params, auth_object: permissions)
+  class AssociationPermissions
+    # Association name => the catalog key it needs. A list needs any one of
+    # its keys.
+    KEYS = {
+      'order' => 'read_orders',
+      'orders' => 'read_orders',
+      'payment' => 'read_payments',
+      'payments' => 'read_payments',
+      'payment_splits' => 'read_payments',
+      'fulfillment' => 'read_fulfillments',
+      'fulfillments' => 'read_fulfillments',
+      'shipments' => 'read_fulfillments',
+      'refund' => 'read_refunds',
+      'refunds' => 'read_refunds',
+      'customer' => 'read_customers',
+      'customers' => 'read_customers',
+      'gift_card' => 'read_gift_cards',
+      'gift_cards' => 'read_gift_cards',
+      'store_credit' => 'read_store_credits',
+      'store_credits' => 'read_store_credits',
+      # A payment method's record is settings, also read alongside the
+      # payments made through it; a key for customers alone, whose saved
+      # cards name one, must not read it through them.
+      'payment_method' => %w[read_settings read_payments],
+      'payment_methods' => %w[read_settings read_payments],
+      # The admin user serializer is nested in gift cards, task runs and
+      # tokens; its sessions carry IP addresses and its inviter is
+      # another staff member.
+      'sessions' => 'read_staff',
+      'inviter' => 'read_staff'
+    }.freeze
+
+    # @yieldparam key [String] a catalog key, such as `read_orders`
+    # @yieldreturn [Boolean] whether the caller holds it
+    def initialize(&holds)
+      @holds = holds
+    end
+
+    # @param name [String, Symbol] an association name
+    # @return [Boolean] whether the caller may reach records through it
+    def permitted?(name)
+      keys = Array(KEYS[name.to_s])
+      keys.empty? || keys.any? { |key| @holds.call(key) }
+    end
+    alias ransackable_association? permitted?
+
+    # The part of a Ransack query this caller may run against `model`: every
+    # top-level condition, group and sort that loses nothing to
+    # {#ransackable_association?}. For a query stored now and run later
+    # without the caller, such as an export's filters.
+    #
+    # @param model [Class] the model the query runs against
+    # @param params [Hash, nil] Ransack params
+    # @return [Hash, nil]
+    def permitted_search_params(model, params)
+      return params unless params.is_a?(Hash) && model.respond_to?(:ransack)
+
+      params.select do |key, value|
+        query = { key => value }
+        reach(model.ransack(query, auth_object: self)) >= reach(model.ransack(query))
+      end
+    end
+
+    private
+
+    def reach(search)
+      conditions_in(search.base) + search.sorts.count(&:valid?)
+    end
+
+    def conditions_in(grouping)
+      grouping.conditions.count(&:valid?) + grouping.groupings.sum { |group| conditions_in(group) }
+    end
+  end
+end

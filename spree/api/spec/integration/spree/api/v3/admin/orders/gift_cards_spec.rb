@@ -19,7 +19,7 @@ RSpec.describe 'Admin Order Gift Cards API', type: :request, swagger_doc: 'api-r
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
       description 'Applies a gift card by code to the order. Returns the gift card.'
-      admin_scope :write, :gift_cards
+      admin_scope_note '`write_gift_cards` and `write_orders`'
 
       admin_sdk_example 'order-gift-cards/apply'
 
@@ -50,7 +50,7 @@ RSpec.describe 'Admin Order Gift Cards API', type: :request, swagger_doc: 'api-r
       tags 'Orders'
       security [api_key: [], bearer_auth: []]
       description 'Removes the gift card from the order.'
-      admin_scope :write, :gift_cards
+      admin_scope_note '`write_gift_cards` and `write_orders`'
 
       admin_sdk_example 'order-gift-cards/remove'
 

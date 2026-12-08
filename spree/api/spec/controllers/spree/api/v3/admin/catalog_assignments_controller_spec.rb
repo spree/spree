@@ -10,6 +10,32 @@ RSpec.describe Spree::Api::V3::Admin::CatalogAssignmentsController, type: :contr
 
   before { request.headers.merge!(headers) }
 
+  describe 'GET #show' do
+    let(:headers) { { 'x-spree-api-key' => create(:api_key, :secret, store: store, scopes: scopes).plaintext_token } }
+
+    context 'with a key that may read products but not customers' do
+      let(:scopes) { %w[read_products] }
+
+      it 'leaves out the audience name' do
+        get :show, params: { id: assignment.prefixed_id }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response['assignable_id']).to eq(assignment.assignable.prefixed_id)
+        expect(json_response['assignable_name']).to be_nil
+      end
+    end
+
+    context 'with a key that may read products and customers' do
+      let(:scopes) { %w[read_products read_customers] }
+
+      it 'names the audience' do
+        get :show, params: { id: assignment.prefixed_id }, as: :json
+
+        expect(json_response['assignable_name']).to eq(assignment.assignable.name)
+      end
+    end
+  end
+
   describe 'DELETE #destroy' do
     it 'withdraws the catalog from the audience' do
       delete :destroy, params: { id: assignment.prefixed_id }, as: :json

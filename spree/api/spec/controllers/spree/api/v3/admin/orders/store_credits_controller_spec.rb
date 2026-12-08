@@ -141,14 +141,40 @@ RSpec.describe Spree::Api::V3::Admin::Orders::StoreCreditsController, type: :con
       end
     end
 
-    context 'with a key holding write_orders' do
+    context 'with a key holding only write_orders' do
       let(:api_key) { create(:api_key, :secret, store: store, scopes: ['write_orders']) }
+
+      it 'forbids spending the customer\'s store credit' do
+        post :create, params: { order_id: order.prefixed_id }, as: :json
+
+        expect(response).to have_http_status(:forbidden)
+        expect(json_response['error']['details']['required_scope']).to eq('write_store_credits')
+      end
+    end
+
+    context 'with a key holding write_orders and write_store_credits' do
+      let(:api_key) { create(:api_key, :secret, store: store, scopes: %w[write_orders write_store_credits]) }
 
       it 'allows applying store credit to the order' do
         post :create, params: { order_id: order.prefixed_id }, as: :json
 
         expect(response).to have_http_status(:created)
       end
+    end
+  end
+
+  describe 'staff permission enforcement' do
+    let(:role) { create(:role, name: 'order_desk', permissions: %w[write_orders]) }
+    let(:staff) { create(:admin_user, :without_admin_role).tap { |user| create(:role_user, user: user, role: role) } }
+    let(:headers) do
+      { 'Authorization' => "Bearer #{Spree::Api::V3::TestingSupport.generate_jwt(staff, audience: Spree::Api::V3::JwtAuthentication::JWT_AUDIENCE_ADMIN)}" }
+    end
+
+    it 'forbids a staff member who may edit orders but not store credits' do
+      post :create, params: { order_id: order.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:forbidden)
+      expect(json_response['error']['details']['required_permission']).to eq('write_store_credits')
     end
   end
 end

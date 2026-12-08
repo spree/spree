@@ -377,6 +377,7 @@ RSpec.describe Spree::Api::V3::Admin::CatalogsController, type: :controller do
       company = create(:company, store: store)
       allow_any_instance_of(described_class).to receive(:current_ability).
         and_return(Spree::Ability.new(nil))
+      allow_any_instance_of(described_class).to receive(:holds_permission?).and_return(true)
 
       post :assign, params: { id: catalog.prefixed_id, assignable_type: 'company', assignable_id: company.prefixed_id }, as: :json
 
@@ -396,6 +397,48 @@ RSpec.describe Spree::Api::V3::Admin::CatalogsController, type: :controller do
       post :assign, params: { id: catalog.prefixed_id, assignable_type: 'company', assignable_id: company.prefixed_id }, as: :json
 
       expect(response).to have_http_status(:unprocessable_content)
+    end
+  end
+
+  describe 'with a key that may manage products but not read customers' do
+    let(:headers) { { 'x-spree-api-key' => create(:api_key, :secret, store: store, scopes: scopes).plaintext_token } }
+    let(:scopes) { %w[write_products] }
+    let!(:company) { create(:company, store: store, name: 'Acme Wholesale') }
+
+    it 'refuses to assign the catalog to a company' do
+      post :assign, params: { id: catalog.prefixed_id, assignable_type: 'company', assignable_id: company.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:forbidden)
+      expect(catalog.catalog_assignments.reload).to be_empty
+    end
+
+    it 'refuses to replace the audience on update' do
+      patch :update, params: {
+        id: catalog.prefixed_id, assignments: [{ assignable_type: 'company', assignable_id: company.prefixed_id }]
+      }, as: :json
+
+      expect(response).to have_http_status(:forbidden)
+      expect(catalog.catalog_assignments.reload).to be_empty
+    end
+
+    it 'leaves the audience out of the catalog' do
+      create(:catalog_assignment, catalog: catalog, assignable: company)
+
+      get :show, params: { id: catalog.prefixed_id, expand: 'assignments' }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response).not_to have_key('assignments')
+    end
+
+    context 'when the key may also read customers' do
+      let(:scopes) { %w[write_products read_customers] }
+
+      it 'assigns the catalog and names the company' do
+        post :assign, params: { id: catalog.prefixed_id, assignable_type: 'company', assignable_id: company.prefixed_id }, as: :json
+
+        expect(response).to have_http_status(:created)
+        expect(json_response['assignable_name']).to eq('Acme Wholesale')
+      end
     end
   end
 
