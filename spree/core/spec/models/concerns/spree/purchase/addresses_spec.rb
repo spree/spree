@@ -388,8 +388,8 @@ RSpec.shared_examples 'an addresses host' do
       end
 
       it 'ignores a canceled fulfillment that would have shipped' do
-        allow(record).to receive(:fulfillments)
-          .and_return([fulfillment_with(pickup_method), fulfillment_with(shipping_method, canceled: true)])
+        fulfillments = [fulfillment_with(pickup_method), fulfillment_with(shipping_method, canceled: true)]
+        allow(record).to receive(:fulfillments).and_return(fulfillments)
 
         expect(record.shipping_address_required?).to be false
       end
