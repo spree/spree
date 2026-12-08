@@ -40,6 +40,27 @@ RSpec.describe 'Store MCP endpoint', type: :request do
     expect(response.body).to be_empty
   end
 
+  # The admin server serves export, invoice and order document files. This
+  # one is reached with a public key, so it offers none and reads none.
+  describe 'files' do
+    let(:invoice) do
+      order = create(:completed_order_with_totals, store: store)
+      create(:invoice, order: order, file: { io: StringIO.new('%PDF-1.4'), filename: 'FV-1.pdf', content_type: 'application/pdf' })
+    end
+
+    it 'lists no files and no file addresses' do
+      expect(post_rpc('resources/list').dig('result', 'resources')).to be_empty
+      expect(post_rpc('resources/templates/list').dig('result', 'resourceTemplates')).to be_empty
+    end
+
+    it 'does not read an invoice by its address' do
+      body = post_rpc('resources/read', { uri: "spree+invoice://#{invoice.prefixed_id}" })
+
+      expect(body.dig('result', 'contents')).to be_blank
+      expect(body.to_json).not_to include('FV-1.pdf', Base64.strict_encode64('%PDF-1.4'))
+    end
+  end
+
   describe 'tools/list' do
     let(:tools) { post_rpc('tools/list').dig('result', 'tools') }
 
