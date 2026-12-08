@@ -32,7 +32,7 @@ module Spree
             @resource = model_class.new(zone_params)
             authorize_resource!(@resource, :create)
 
-            build_members(@resource) if params.key?(:members)
+            sync_members(@resource) if params.key?(:members)
 
             if @resource.save
               render json: serialize_resource(@resource), status: :created
@@ -45,10 +45,7 @@ module Spree
             @resource.assign_attributes(zone_params)
 
             model_class.transaction do
-              if params.key?(:members)
-                @resource.members.destroy_all
-                build_members(@resource)
-              end
+              sync_members(@resource) if params.key?(:members)
 
               if @resource.save
                 render json: serialize_resource(@resource)
@@ -92,25 +89,50 @@ module Spree
             attributes
           end
 
+          # Brings the zone's members to what the payload asks for, touching
+          # only the difference: a member the payload still names is left
+          # alone, keeping its id and its history.
+          def sync_members(zone)
+            wanted = Array(permitted_params[:members]).map { |member| build_member(member) }
+            wanted_identities = wanted.map { |member| identity_of(member) }.to_set
+
+            zone.members.to_a.each do |member|
+              member.destroy if wanted_identities.exclude?(identity_of(member))
+            end
+            zone.members.reset
+
+            held = zone.members.map { |member| identity_of(member) }.to_set
+            wanted.each do |member|
+              zone.members.build(member.attributes) if held.exclude?(identity_of(member))
+            end
+          end
+
+          # What makes two members the same place. A member carries no name of
+          # its own, so this is its whole identity.
+          MEMBER_IDENTITY = %w[member_type country_code state_code
+                               postal_code_prefix postal_code_from postal_code_to].freeze
+
+          def identity_of(member)
+            member.attributes.values_at(*MEMBER_IDENTITY)
+          end
+
           # Members are stored as codes. A subdivision may be given by code or
           # by name, and a state member without a country has its country
           # inferred — a code alone is ambiguous ("CA" is California and
           # several other places), so an inference matching more than one
           # country is rejected rather than guessed at.
-          def build_members(zone)
-            Array(permitted_params[:members]).each do |member|
-              attributes = member.to_h.symbolize_keys
-              country_code = attributes[:country_code].presence&.to_s&.upcase
-              state_value = attributes[:state_code].presence
+          def build_member(member)
+            attributes = member.to_h.symbolize_keys
+            country_code = attributes[:country_code].presence&.to_s&.upcase
+            state_value = attributes[:state_code].presence
 
-              if state_value.present?
-                country_code ||= infer_country_code_for_state(state_value)
-                attributes[:state_code] = Spree::IsoData.subdivision_code(country_code, state_value) if country_code
-              end
-
-              attributes[:country_code] = country_code
-              zone.members.build(attributes)
+            if state_value.present?
+              country_code ||= infer_country_code_for_state(state_value)
+              attributes[:state_code] = Spree::IsoData.subdivision_code(country_code, state_value) if country_code
             end
+
+            attributes[:country_code] = country_code
+            Spree::DeliveryZoneMember.new(attributes)
           end
 
           # Returns nil when the code is ambiguous, which leaves the member
