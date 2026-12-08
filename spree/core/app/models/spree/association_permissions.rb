@@ -32,6 +32,8 @@ module Spree
       'refunds' => 'read_refunds',
       'customer' => 'read_customers',
       'customers' => 'read_customers',
+      # The deprecated name of a gift card's and a price rule's customers.
+      'users' => 'read_customers',
       'gift_card' => 'read_gift_cards',
       'gift_cards' => 'read_gift_cards',
       'store_credit' => 'read_store_credits',
@@ -64,7 +66,9 @@ module Spree
 
     # The part of a Ransack query this caller may run against `model`: every
     # top-level condition, group and sort that loses nothing to
-    # {#ransackable_association?}. For a query stored now and run later
+    # {#ransackable_association?}. Attributes are counted, not conditions:
+    # Ransack drops a refused attribute from a condition naming several and
+    # keeps the condition, which a later run without the caller restores. For a query stored now and run later
     # without the caller, such as an export's filters.
     #
     # @param model [Class] the model the query runs against
@@ -82,11 +86,12 @@ module Spree
     private
 
     def reach(search)
-      conditions_in(search.base) + search.sorts.count(&:valid?)
+      attributes_in(search.base) + search.sorts.count(&:valid?)
     end
 
-    def conditions_in(grouping)
-      grouping.conditions.count(&:valid?) + grouping.groupings.sum { |group| conditions_in(group) }
+    def attributes_in(grouping)
+      grouping.conditions.sum { |condition| condition.attributes.count(&:valid?) } +
+        grouping.groupings.sum { |group| attributes_in(group) }
     end
   end
 end

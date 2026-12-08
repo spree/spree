@@ -169,10 +169,13 @@ module Spree
             # Resolved here rather than in the workflow: each audience goes
             # through the store AND through what this caller may see, so a
             # nested write cannot reach one the dedicated endpoint could not.
-            if permitted.key?(:assignments)
+            # A caller who may not read customers is sent no audience, so the
+            # empty one its form saves back leaves the audience alone rather
+            # than clearing it.
+            if permitted.key?(:assignments) && (params[:assignments].present? || holds_permission?('read_customers'))
               permitted[:assignables] = requested_assignables
-              permitted.delete(:assignments)
             end
+            permitted.delete(:assignments)
 
             permitted
           end

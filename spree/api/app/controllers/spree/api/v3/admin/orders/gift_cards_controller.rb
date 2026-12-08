@@ -16,6 +16,10 @@ module Spree
 
             # POST /api/v3/admin/orders/:order_id/gift_cards
             def create
+              # Before the lookup, so a refused caller cannot tell a live code
+              # from an expired, redeemed or unknown one.
+              authorize!(:update, Spree::GiftCard)
+
               with_order_lock do
                 gift_card = find_gift_card!
                 return unless gift_card

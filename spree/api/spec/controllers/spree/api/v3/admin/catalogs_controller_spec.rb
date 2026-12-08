@@ -421,6 +421,16 @@ RSpec.describe Spree::Api::V3::Admin::CatalogsController, type: :controller do
       expect(catalog.catalog_assignments.reload).to be_empty
     end
 
+    it 'leaves the audience alone when saving back the empty one it was shown' do
+      create(:catalog_assignment, catalog: catalog, assignable: company)
+
+      patch :update, params: { id: catalog.prefixed_id, name: 'Renamed', assignments: [] }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(catalog.reload.name).to eq('Renamed')
+      expect(catalog.catalog_assignments.count).to eq(1)
+    end
+
     it 'leaves the audience out of the catalog' do
       create(:catalog_assignment, catalog: catalog, assignable: company)
 
