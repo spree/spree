@@ -35,7 +35,11 @@ module Spree
 
         # Only the promotion's store's customers can be named.
         def customer_ids=(ids)
-          super((promotion&.store || Spree::Current.store).customers.where(id: decode_customer_ids(ids)).ids)
+          super(store_customer_ids(ids))
+        end
+
+        def user_ids=(ids)
+          super(store_customer_ids(ids))
         end
 
         def eligible_user_ids
@@ -64,8 +68,9 @@ module Spree
 
         private
 
-        def decode_customer_ids(ids)
-          Array(ids).compact_blank.map { |id| Spree::PrefixedId.prefixed_id?(id) ? Spree.customer_class.decode_prefixed_id(id) : id }
+        def store_customer_ids(ids)
+          decoded = Array(ids).compact_blank.map { |id| Spree::PrefixedId.prefixed_id?(id) ? Spree.customer_class.decode_prefixed_id(id) : id }
+          (promotion&.store || Spree::Current.store).customers.where(id: decoded).ids
         end
 
         def add_users

@@ -85,8 +85,9 @@ steps:
 
       Each customer gets the store of their latest order, or the default store
       when they have none, and their OAuth identities and tags get the same
-      store. A customer whose email that store already holds is left without
-      a store and counted as skipped, so you can decide which account to keep.
+      store. A customer whose email or social account that store already holds
+      is left without a store and counted as skipped, so you can decide which
+      account to keep.
       Spree 6.4 makes the store required.
 
       Idempotent, and supports a dry run.

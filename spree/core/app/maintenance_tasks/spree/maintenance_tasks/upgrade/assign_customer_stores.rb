@@ -8,9 +8,10 @@ module Spree
       # they have none, and stamps that store on their OAuth identities and
       # tags.
       #
-      # A customer whose email that store already holds (an account opened
-      # there after the upgrade was deployed) is left without a store and
-      # counted, never merged: which account to keep is the merchant's call.
+      # A customer whose email or social account that store already holds (an
+      # account opened there after the upgrade was deployed) is left without a
+      # store and counted, never merged: which account to keep is the
+      # merchant's call.
       #
       # Walks the customers still without a store, so a run that stops is
       # started again and carries on with what is left.
@@ -26,6 +27,7 @@ module Spree
           store_id = store_id_for(customer)
           return tally(:skipped_without_store) if store_id.nil?
           return tally(:skipped_email_taken) if email_taken?(customer, store_id)
+          return tally(:skipped_identity_taken) if identity_taken?(customer, store_id)
           return tally(:would_assign) if dry_run?
 
           customer.transaction do
@@ -58,6 +60,14 @@ module Spree
           customers.where(store_id: store_id).
             where(Spree.customer_class.arel_table[:email].lower.eq(customer.email.to_s.downcase)).
             exists?
+        end
+
+        def identity_taken?(customer, store_id)
+          identities = Spree::UserIdentity.where(user_type: customer.class.name, user_id: customer.id, store_id: nil)
+
+          identities.pluck(:provider, :uid).any? do |provider, uid|
+            Spree::UserIdentity.exists?(provider: provider, uid: uid, user_type: customer.class.name, store_id: store_id)
+          end
         end
       end
     end

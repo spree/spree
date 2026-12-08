@@ -85,7 +85,7 @@ module Spree
       def adopt_existing_customer
         return unless order
 
-        existing_customer = store.customers.find_by(email: order.email)
+        existing_customer = store.customers.lookup_by_email(order.email)
         return unless existing_customer
 
         assign_order_to(existing_customer)

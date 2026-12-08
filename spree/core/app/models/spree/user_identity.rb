@@ -94,8 +94,8 @@ module Spree
       end
     end
 
-    # @return [Spree::Store, nil] the store a customer of +user_class+ belongs
-    #   to, or nil for a class whose rows have no store (staff)
+    # The store a customer of +user_class+ belongs to, or nil for a class
+    # whose rows have no store (staff).
     def self.store_for(user_class, store)
       return unless user_class == Spree.customer_class
 
