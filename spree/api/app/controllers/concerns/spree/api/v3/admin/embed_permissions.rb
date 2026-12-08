@@ -46,6 +46,7 @@ module Spree
             super.merge(gift_card_codes: holds_permission?('read_gift_cards'),
                         customer_records: holds_permission?('read_customers'),
                         payment_records: holds_permission?('read_payments'),
+                        product_records: holds_permission?('read_products'),
                         seller_records: holds_permission?('read_sellers'),
                         staff_records: holds_permission?('read_staff'))
           end
