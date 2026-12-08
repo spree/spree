@@ -9,7 +9,7 @@ Klaviyo is a marketing automation platform for email and SMS. Connecting your st
 Two parts work together:
 
 - **Spree's server** sends what only it knows: profiles, newsletter sign-ups and removals, purchases, cancellations, shipments and refunds.
-- **Your storefront** sends browsing events and Started Checkout, and tells Klaviyo who is shopping, through Klaviyo's script, which you load from Google Tag Manager once the shopper consents.
+- **Your storefront** sends browsing events and Started Checkout, and tells Klaviyo who is shopping, through Klaviyo's script.
 
 <Info>
   You need an existing Klaviyo account to connect this integration.
@@ -145,17 +145,11 @@ See the [upgrade guide](/developer/upgrades/5.6-to-6.0#klaviyo) for everything e
 
 ## Storefront tracking
 
-The Next.js storefront sends Klaviyo's onsite events through Klaviyo's script, which you load from Google Tag Manager so that the shopper's cookie consent decides whether it runs. Set `GTM_ID` in the storefront to your container's id, then in Tag Manager:
+The Next.js storefront sends Klaviyo's onsite events through Klaviyo's script. Set `KLAVIYO_COMPANY_ID` in the storefront to your account's six-character public API key, shown under **Settings → Account → API keys** in Klaviyo, and the storefront loads the script on every page.
 
-1. Add a **Custom HTML** tag with Klaviyo's script, using your account's six-character public API key, shown under **Settings → Account → API keys** in Klaviyo:
-
-   ```html
-   <script async src="https://static.klaviyo.com/onsite/js/AbC123/klaviyo.js?company_id=AbC123"></script>
-   ```
-
-2. Fire it on every page, but only once the shopper has accepted marketing cookies: use your consent platform's trigger, or the tag's **Consent Settings**.
-3. Do not add the Viewed Product tag from [Klaviyo's Tag Manager guide](https://help.klaviyo.com/hc/en-us/articles/360015392131). The storefront sends that event, so a second tag would record every view twice.
-4. Publish the container.
+<Warning>
+  Klaviyo's script sets a tracking cookie on every page. Collecting the shopper's cookie consent for it is up to you.
+</Warning>
 
 With the script loaded, the storefront sends:
 
@@ -171,7 +165,7 @@ The reference storefront has no newsletter sign-up form. If yours adds one, call
 window.klaviyo?.identify({ email })
 ```
 
-A shopper who has not consented is not tracked. An event from before the tag loaded waits up to 10 seconds for it, and only while the shopper stays on that page: a shopper who lands on a product page still sends its view once the tag loads, and one who accepts cookies sends at most the last 10 seconds of the page they accepted on, nothing from earlier pages. Ad blockers stop the script as well, and with it some browsing events and abandoned-checkout emails. A custom storefront sends these events itself.
+Ad blockers stop the script, and with it some browsing events and abandoned-checkout emails. A custom storefront sends these events itself.
 
 ## Erasing a customer
 
