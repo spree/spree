@@ -37675,6 +37675,9 @@ paths:
 
         Set `notify_customer: true` to send the order confirmation email.
 
+        An order with goods to ship needs a shipping address first, and is
+        refused with `422` without one. Digital and pickup orders need none.
+
         On a marketplace, an order holding several sellers' goods becomes one
         order per seller, and the response is the order group they belong to
         with those orders nested inside it.

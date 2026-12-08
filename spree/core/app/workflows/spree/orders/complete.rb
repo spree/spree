@@ -89,9 +89,19 @@ module Spree
       # it waits for the outcome. Rejecting rolls the lock back before any
       # payment is processed.
       def validate_order
+        ensure_ship_address_present
         ensure_ships_inside_market
         ensure_available_in_market
         run_hooks :validate
+      end
+
+      # Checkout refuses a cart without one through the same rule; a staff
+      # draft reaches here without it, and would place a parcel nobody can
+      # send. Digital and pickup orders need none.
+      def ensure_ship_address_present
+        return if order.ship_address.present? || !order.shipping_address_required?
+
+        failure(order, I18n.t('spree.checkout_requirements.ship_address_required'))
       end
 
       # A cart refuses such an address when it is written. A staff draft takes

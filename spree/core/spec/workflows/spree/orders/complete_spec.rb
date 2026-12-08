@@ -340,6 +340,33 @@ module Spree
       end
     end
 
+    # Checkout's requirements refuse a cart with no shipping address; a staff
+    # draft reaches here without them.
+    describe 'shipping address' do
+      let(:draft) { create(:order_with_line_items, store: store, line_items_count: 1) }
+
+      it 'refuses to place a draft that ships with no shipping address' do
+        draft.update_columns(ship_address_id: nil)
+
+        result = described_class.call(order: draft, payment_pending: true)
+
+        expect(result).to be_failure
+        expect(result.error.to_s).to eq('Shipping address is required')
+        expect(draft.reload).to be_draft
+      end
+
+      it 'places a digital-only draft with no shipping address' do
+        product = create(:digital_product, store: store)
+        digital = Spree::Order.create!(store: store, email: 'test@example.com', status: 'draft')
+        create(:line_item, order: digital, variant: product.default_variant)
+
+        result = described_class.call(order: digital.reload, payment_pending: true)
+
+        expect(result).to be_success
+        expect(digital.reload).to be_placed
+      end
+    end
+
     describe 'the validate hook' do
       let(:order) { create(:order_with_line_items, store: store) }
 
