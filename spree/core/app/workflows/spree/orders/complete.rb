@@ -367,10 +367,11 @@ module Spree
 
       # Net of refunds on captured payments, as Payment#amount_owed_by_order
       # counts them: money given back is owed again, except what a return
-      # refunded, since those goods came back too.
+      # refunded, since those goods came back too. A payment Spree is
+      # returning covers nothing.
       def paid_amount(statuses)
         order.payments.reset
-        live = order.payments.valid.where(status: statuses - ['requested'])
+        live = order.payments.valid.where(status: statuses - ['requested']).reject(&:unapplied?)
         # A requested payment counts only through the captures it awaits, as in
         # Payment#sibling_amounts: one waiting on a void has none and pays nothing.
         awaiting = if statuses.include?('requested')
@@ -379,9 +380,9 @@ module Spree
                    else
                      0
                    end
-        refunded = Spree::Refund.where(payment_id: order.payments.where(status: 'completed').select(:id)).sum(:amount) -
-                   order.returned_items_refund_total
-        live.sum(:amount) + awaiting - refunded
+        captured = order.payments.where(status: 'completed').reject(&:unapplied?).map(&:id)
+        refunded = Spree::Refund.where(payment_id: captured).sum(:amount) - order.returned_items_refund_total
+        live.sum(BigDecimal('0'), &:amount) + awaiting - refunded
       end
     end
   end

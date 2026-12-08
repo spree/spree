@@ -176,11 +176,14 @@ module SpreeAdyen
 
       # Refused while the session's amount differs from what the cart owes, so
       # a submit that overtook a failed or superseded amount update never pays
-      # the old figure.
+      # the old figure, and while the cart could not complete once paid.
       def submit_payment_session(payment_session)
         raise Spree::Core::GatewayError, I18n.t('spree.adyen.payment_session_errors.not_open') unless payment_session.pending?
         if payment_session.amount != payment_session.owner.amount_due
           raise Spree::Core::GatewayError, I18n.t('spree.adyen.payment_session_errors.amount_stale')
+        end
+        if payment_session.cart && (requirement = unmet_before_payment(payment_session.cart).first)
+          raise Spree::Core::GatewayError, requirement[:message]
         end
         return payment_session if payment_session.payable?
 
@@ -197,6 +200,12 @@ module SpreeAdyen
           external_data: payment_session.external_data.merge('session_data' => session['sessionData'], 'payable' => true)
         )
         payment_session
+      end
+
+      # Completion's checks without the payment one, which the cart is about to meet.
+      def unmet_before_payment(cart)
+        requirements = Spree::Checkout::Requirements.new(cart).call(completion: true)
+        requirements.reject { |requirement| requirement[:code] == 'payment_required' }
       end
 
       def apply_result(payment_session, result, redirect:)
