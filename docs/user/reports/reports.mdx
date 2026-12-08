@@ -14,7 +14,7 @@ Every store comes with a set of ready-made reports. They cover the questions mos
 | Area | Reports |
 |---|---|
 | Sales | Sales over time · Net sales over time · Sales by channel · Sales by market · Sales by country · Top products · Top categories · Top customers · Top companies · Product margin · Returns over time · First-time vs returning · Orders by payment status · Orders by fulfillment status |
-| Payments | Payments over time · Payments by method · Failed payments |
+| Payments | Payments over time · Payments by method · Failed payments · Failed payments by reason |
 | Stock | Stock movement over time · Sell-through by variant |
 | Marketplace | Seller payouts |
 
@@ -35,7 +35,7 @@ Switch **Compare with previous period** on to see each figure against the same s
 Click **New report** and choose:
 
 - **Metrics** — at least one. Pick from the same vocabulary the built-in reports use: total sales, orders, average order value, net sales, units sold, gross profit, payments received, units shipped and so on.
-- **Group by** — the axis: a time interval, or a dimension such as product, category, channel, market, country, customer, company, seller or payment method. Or none, for totals only.
+- **Group by** — the axis: a time interval, or a dimension such as product, category, channel, market, country, customer, company, seller, payment method or failure reason. Or none, for totals only.
 - **Time range** — a preset, or a custom range.
 - **Filters** — narrow the rows, for instance to one channel or one market.
 - **Sort** and **Rows** — order the list and cap how many rows come back.
@@ -58,6 +58,20 @@ The built-in sales reports follow one chain, so a figure means what the same wor
 - Net sales + shipping + duties + fees + taxes = **Total sales**
 
 **Returns** counts money refunded in the period the refund was issued, not the period of the original sale.
+
+## Why payments fail
+
+**Failed payments by reason** groups failed charges by what the payment provider said:
+
+| Reason | What it means |
+|---|---|
+| Declined | The bank refused this attempt. A later attempt may go through. |
+| Needs customer authentication | The bank wants the customer to confirm the payment, for example with 3D Secure. |
+| Payment method can't be used | The card or account can no longer be charged: it expired, was blocked or was removed. |
+
+It counts charges your store made, such as a saved card charged from the admin. A customer's declined attempt during checkout is not counted: the customer picks another card or tries again, and no failed payment is recorded. A provider that gives no reason is counted as declined. Payments that failed when the money was captured, or before reasons were recorded, appear as **Unassigned**.
+
+The provider's own message for a single payment is shown on the payment in the order.
 
 ## Exporting
 

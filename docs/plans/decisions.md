@@ -1,3 +1,17 @@
+## 2026-12-08: Reports break failed charges down by the gateway's reason
+
+**Context:** Merchants ask why payments fail, in the Reports page and through the MCP server. Step 1 of `6.2-subscriptions.md` gave each payment a `failure_kind` (`declined`, `action_required`, `source_invalid`) for subscription renewals, but nothing reported it, the Admin API did not return it, and Adyen never set it, so every Adyen failure read as `declined`.
+
+**Decision:** Reporting gains a `failure_kind` dimension on the `:payments` base, and a built-in "Failed payments by reason" report narrowed to failed payments. The MCP reporting tools read the same registry, so they offer it with no tool of their own. The Admin API returns `failure_kind` on payments, as the closed list `PaymentFailureKind`, and payment lists filter on it. Adyen's saved-card charge maps refusal codes 11 and 38 and answers asking for the shopper to `action_required`; codes 5, 6, 8, 25, 26, 46 and 50, error 803 and a card not saved for the order's customer to `source_invalid`; everything else to `declined`.
+
+The list stays at three kinds. The gateway's own message, kept in the payment's `gateway_processing_errors` metadata, is the detail for a single payment. A failure whose reason the gateway did not give, including a lost connection, stays `declined`, as step 1 settled.
+
+Rejected: counting declines inside checkout sessions and payments on abandoned carts. Both would need a reason stored on payment sessions and a reporting base of their own. Also rejected: a fourth kind for an unknown reason, to revisit if the `declined` group proves inflated; a column for the gateway's raw decline code; and a backfill, which is impossible since past failures kept no reason.
+
+**Consequences:** The breakdown counts charges Spree made: admin saved-card charges, sessionless charges, refusals Adyen reports after receiving a payment and, from 6.2, renewals. A shopper's declined attempt at checkout is not in it, and the dimension's description says so. Payments that failed before this change, or failed at capture, group as Unassigned. Existing stores get the built-in report only when the seeds run again. An Adyen refusal reported by webhook stays `declined`, because Adyen's documentation promises the refusal code only on CAPTURE_FAILED and REFUND_FAILED notifications. PayPal is unchanged: its authorize and purchase only read back what the buyer approved, and its declines happen inside PayPal's own flow. Adyen code 11 now gets the message code 38 already had.
+
+**Plans amended:** `6.0-analytics-semantic-layer.md` (the payments family), `6.2-subscriptions.md` (Failure kinds, and Adyen's row in the gateway table). Amends the Consequences of the 2026-12-04 entry "A payment records who initiated it and why it failed": Adyen now reports failure kinds.
+
 ## 2026-12-06: Adyen charges a saved card with no shopper present; one flag says which methods can
 
 **Context:** Staff add a payment with a customer's saved card on a draft or an unpaid order. Stripe charges it off-session (2026-11-23 entry, amended 2026-12-05). Adyen refused it, by Key Decision 24 of its plan, because the 6.0 gem takes payments only through a session. The Add payment dialog offered saved cards for every method that needs a source, PayPal included, which cannot charge one. `6.2-subscriptions.md` had already named a capability for this, `unattended_payments_supported?`, to be added in 6.2.
