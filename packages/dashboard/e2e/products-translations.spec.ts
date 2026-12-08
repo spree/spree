@@ -123,7 +123,7 @@ test.describe('product translations', () => {
     // otherwise still change the cell.
     const toolbar = dialog
       .locator('[data-slot="rich-text-editor"]')
-      .filter({ has: richCell })
+      .filter({ has: page.getByLabel('description de', { exact: true }) })
       .locator('[data-slot="rich-text-editor-toolbar"]')
     await expect(toolbar).toHaveAttribute('inert', '')
 
