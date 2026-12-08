@@ -217,12 +217,35 @@ module Spree
     #   of {Spree::PaymentResponse::FAILURE_KINDS}; anything else is +declined+
     # @param reason [String, nil] the provider's own message, which staff see
     #   on the failed payment
+    # @param reference [String, nil] the provider's reference for the declined
+    #   attempt, so the same refusal reported again is not kept twice
     # @return [Boolean] whether the session was failed
-    def fail(failure_kind: nil, reason: nil)
+    def fail(failure_kind: nil, reason: nil, reference: nil)
       return false unless super()
 
-      record_failed_payment(failure_kind, reason)
+      record_failed_payment(failure_kind, reason, reference)
       true
+    end
+
+    # The provider's reference for an attempt a +:refused+ webhook reports
+    # that is not this session's payment: one refused at checkout. Providers
+    # that report such refusals override it; nil keeps the refusal unrecorded.
+    #
+    # @param _metadata [Hash] the webhook's metadata
+    # @return [String, nil]
+    def refused_attempt_reference(_metadata)
+      nil
+    end
+
+    # Keeps an attempt refused at checkout as a failed payment, leaving the
+    # session alone since the buyer may still pay in it.
+    #
+    # @param reference [String] the provider's reference for the attempt
+    # @param failure_kind [Symbol, String, nil] see #fail
+    # @param reason [String, nil] see #fail
+    # @return [void]
+    def record_refused_attempt(reference, failure_kind: nil, reason: nil)
+      record_failed_payment(failure_kind, reason, reference)
     end
 
     # Cancels a session whose payment Spree returned, from any status but
@@ -308,18 +331,25 @@ module Spree
     #
     # Built apart from the owner's +payments+ collection: a row that fails to
     # save must not linger there for the owner's next save to autosave.
-    def record_failed_payment(failure_kind, reason)
+    def record_failed_payment(failure_kind, reason, reference = nil)
       return if owner.nil?
 
       owner_key = owner.is_a?(Spree::Cart) ? :cart_id : :order_id
 
       Rails.error.handle(StandardError, context: { payment_session_id: id }, source: 'spree.payments') do
         Spree::Payment.transaction(requires_new: true) do
+          # Under the owner's lock, so a redelivery racing this one sees its payment.
+          if reference.present?
+            owner.class.lock.where(id: owner.id).pick(:id)
+            next if Spree::Payment.unscoped.exists?(payment_method_id: payment_method_id, status: 'failed', response_code: reference)
+          end
+
           payment = Spree::Payment.new(
             owner_key => owner.id,
             payment_method: payment_method,
             amount: amount,
             status: 'failed',
+            response_code: reference.presence,
             failure_kind: Spree::PaymentResponse.normalize_failure_kind(failure_kind).to_s,
             skip_source_requirement: true
           )

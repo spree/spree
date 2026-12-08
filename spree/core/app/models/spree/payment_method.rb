@@ -230,7 +230,9 @@ module Spree
     #   +:failed+ fails the session and records the declined attempt as a
     #   failed payment. +:refused+ fails the session's uncaptured payment when
     #   the session's +refused_payment?+ agrees: a refusal that came after
-    #   settlement. For either, metadata may name a Spree::PaymentResponse
+    #   settlement. Otherwise it keeps the attempt the session's
+    #   +refused_attempt_reference+ names as a failed payment, once per
+    #   reference, and leaves the session alone. For either, metadata may name a Spree::PaymentResponse
     #   failure kind under 'failure_kind', which the payment records as
     #   +declined+ otherwise, and the provider's message under 'reason',
     #   which staff see on the failed payment.

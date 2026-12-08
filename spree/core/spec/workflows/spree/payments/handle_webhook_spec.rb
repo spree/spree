@@ -225,6 +225,53 @@ RSpec.describe Spree::Payments::HandleWebhook do
       end
     end
 
+    # A shopper can be refused and pay again in the same session; the session
+    # names the refused attempt by the provider's reference.
+    context 'with :refused action for an attempt refused at checkout' do
+      let(:refused) { { 'psp_reference' => 'PSP-ATTEMPT-1', 'failure_kind' => 'source_invalid', 'reason' => 'Expired Card' } }
+
+      before do
+        allow(payment_session).to receive(:refused_attempt_reference).and_return('PSP-ATTEMPT-1')
+      end
+
+      def refuse
+        subject.call(payment_method: payment_method, action: :refused, payment_session: payment_session, metadata: refused)
+      end
+
+      it "keeps the attempt as a failed payment with the provider's reason, leaving the session open" do
+        expect(refuse).to be_success
+
+        failed = order.payments.failed.sole
+        expect(failed).to have_attributes(response_code: 'PSP-ATTEMPT-1', failure_kind: 'source_invalid')
+        expect(failed.gateway_processing_error_messages).to eq(['Expired Card'])
+        expect(payment_session.reload).to be_pending
+      end
+
+      it 'keeps a redelivered refusal once' do
+        2.times { refuse }
+
+        expect(order.payments.failed.count).to eq(1)
+      end
+
+      it 'keeps the attempt after the shopper paid in the same session' do
+        subject.call(payment_method: payment_method, action: :captured, payment_session: payment_session)
+
+        refuse
+
+        expect(order.payments.failed.sole.response_code).to eq('PSP-ATTEMPT-1')
+        expect(order.payments.completed.count).to eq(1)
+        expect(payment_session.reload).to be_completed
+      end
+
+      it 'keeps nothing when the session names no attempt' do
+        allow(payment_session).to receive(:refused_attempt_reference).and_return(nil)
+
+        refuse
+
+        expect(order.payments.failed).to be_empty
+      end
+    end
+
     # A provider can settle a payment before the money moves and refuse it
     # later; the session says whether a refusal names its payment.
     context 'with :refused action after the session settled a payment without the money' do
