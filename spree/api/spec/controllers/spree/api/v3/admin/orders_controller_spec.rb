@@ -903,6 +903,17 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
           expect(order.reload.customer).to eq(new_customer)
         end
 
+        it "accepts the order's own customer from staff who cannot see that customer" do
+          restricted = Spree::Ability.new(admin_user)
+          restricted.cannot :show, Spree.customer_class, id: original_customer.id
+          allow_any_instance_of(described_class).to receive(:current_ability).and_return(restricted)
+
+          patch :update, params: { id: order.prefixed_id, customer_id: original_customer.prefixed_id, customer_note: 'Ring twice' }, as: :json
+
+          expect(response).to have_http_status(:ok)
+          expect(order.reload.customer).to eq(original_customer)
+        end
+
         it "accepts the order's own customer sent back unchanged" do
           patch :update, params: { id: order.prefixed_id, customer_id: original_customer.prefixed_id, customer_note: 'Ring twice' }, as: :json
 

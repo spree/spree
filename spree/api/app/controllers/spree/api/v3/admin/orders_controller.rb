@@ -399,7 +399,11 @@ module Spree
           # update from the create action.
           def order_update_params
             permitted = resolve_company_param(normalize_params(params.permit(*request_params_schema.permit_list(:update))))
-            permitted[:customer_id] = resolve_customer&.id if permitted.key?(:customer_id)
+            # The order's own customer sent back unchanged is kept as it is,
+            # without the lookup a caller who cannot see customers would fail.
+            if permitted.key?(:customer_id)
+              permitted[:customer_id] = names_another_customer? ? resolve_customer&.id : params[:customer_id].presence && @resource.customer_id
+            end
             permitted
           end
 

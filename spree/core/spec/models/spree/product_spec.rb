@@ -2483,6 +2483,7 @@ describe Spree::Product, type: :model do
 
       product.store = other_store
       product.valid?
+      product.tax_category
       product.store = store
       product.valid?
 

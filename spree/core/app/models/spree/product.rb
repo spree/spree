@@ -1144,6 +1144,7 @@ module Spree
 
       self.tax_category = Spree::TaxCategory.default(assignable_store)
       @assigned_default_tax_category_id = self[:tax_category_id]
+      @tax_category = nil
     end
 
     def reassign_default_tax_category
@@ -1151,6 +1152,7 @@ module Spree
 
       self.tax_category = Spree::TaxCategory.default(assignable_store)
       @assigned_default_tax_category_id = self[:tax_category_id]
+      @tax_category = nil
     end
 
     def stamp_template_delivery_profile

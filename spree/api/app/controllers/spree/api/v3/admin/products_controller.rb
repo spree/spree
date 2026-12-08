@@ -395,10 +395,25 @@ module Spree
 
               attrs[key] = current_store.public_send(association).find_by_param!(attrs[key]).id
             end
-            # One lookup per distinct category, however many variants name it.
-            tax_category_ids = Hash.new { |ids, param| ids[param] = current_store.tax_categories.find_by_param!(param).id }
-            Array(attrs[:variants]).each do |variant|
-              variant[:tax_category_id] = tax_category_ids[variant[:tax_category_id]] if variant[:tax_category_id].present?
+            scope_variant_tax_categories(Array(attrs[:variants]))
+          end
+
+          # Every category the nested variants name, resolved through the store
+          # in one query. One that is not the store's is a 404, as above.
+          def scope_variant_tax_categories(variants)
+            ids_by_param = variants.filter_map { |variant| variant[:tax_category_id].presence }.uniq.index_with do |param|
+              Spree::PrefixedId.prefixed_id?(param) ? Spree::TaxCategory.decode_prefixed_id(param) : Integer(param.to_s, 10, exception: false)
+            end
+            return if ids_by_param.empty?
+
+            found = current_store.tax_categories.where(id: ids_by_param.values.compact).pluck(:id).to_set
+            missing = ids_by_param.keys.reject { |param| found.include?(ids_by_param[param]) }
+            if missing.any?
+              raise ActiveRecord::RecordNotFound.new("Couldn't find Spree::TaxCategory with param=#{missing.first}", 'Spree::TaxCategory')
+            end
+
+            variants.each do |variant|
+              variant[:tax_category_id] = ids_by_param[variant[:tax_category_id]] if variant[:tax_category_id].present?
             end
           end
 

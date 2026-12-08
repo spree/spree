@@ -1039,6 +1039,25 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
       expect(variant.reload[:tax_category_id]).to be_nil
     end
 
+    it 'resolves the tax categories of several nested variants' do
+      first_variant = create(:variant, product: product)
+      second_variant = create(:variant, product: product)
+      reduced = create(:tax_category, store: store)
+      zero = create(:tax_category, store: store)
+
+      patch :update, params: {
+        id: product.prefixed_id,
+        variants: [
+          { id: first_variant.prefixed_id, tax_category_id: reduced.prefixed_id },
+          { id: second_variant.prefixed_id, tax_category_id: zero.prefixed_id }
+        ]
+      }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(first_variant.reload[:tax_category_id]).to eq(reduced.id)
+      expect(second_variant.reload[:tax_category_id]).to eq(zero.id)
+    end
+
     it 'refuses a product type from another store' do
       product_type = create(:product_type, store: create(:store))
 
