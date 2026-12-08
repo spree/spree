@@ -83,6 +83,30 @@ Assess against spree-starter on `main` with its production defaults. Say so when
 
 Least important: `spree/opentelemetry`, `packages/dashboard-plugin-example`, `packages/dashboard-sentry`.
 
+## What has gone wrong before
+
+Eight advisories are published at https://github.com/spree/spree/security/advisories. Some name code that Spree 6 removed (API v2, the Rails storefront). The mistakes behind them are not gone with that code, so look for each of them in the current Store, Admin and Seller APIs and in the MCP tools.
+
+| Advisory | What happened |
+| --- | --- |
+| GHSA-4825-p4xm-pcf2 (2026) | `PATCH /store/carts/:id/associate` took over any guest cart by id. It did its own lookup and skipped the cart-token check every sibling action makes. |
+| GHSA-xf4v-w5x5-pv79 (2026) | A customer's name or address starting with `=` ran as a formula when staff opened the customer export. |
+| GHSA-87fh-rc96-6fr6 (2026) | A guest attached any guest's address to their order through `bill_address_id`. Ownership was checked only for the nested `bill_address_attributes[id]` shape. |
+| GHSA-p6pv-q7rc-g4h9 (2026) | A completed guest order was shown to anyone who knew its number, with no order token. |
+| GHSA-g268-72p7-9j6j (2026) | A customer attached another customer's address to their order through `bill_address_attributes[id]`. |
+| GHSA-3ghg-3787-w2xr (2026) | Every guest address was readable without signing in. The ability rule `user_id: user.id` matched all of them, because a guest's `user.id` is nil. |
+| GHSA-m2jr-hmc3-qmpr (2020) | An empty string as the order token returned any completed order. |
+| GHSA-f8cm-364f-q9qh (2020) | An expired access token still authenticated API requests. |
+
+Six of the eight exposed another shopper's personal data through a missing ownership check, and four of those were about guests. The patterns, and what to check for each:
+
+1. **A record with no owner was treated as anyone's.** Guest carts, orders and addresses have no user. Past code said `return true if order.user_id.nil?`, compared `address.user_id == order.user_id` when both were nil, and scoped with `where(user: [nil, current_user])`. For every ownership comparison, scope and ability rule, ask what happens when the owner is nil on either side. A guest's record must be reachable only with its token. Ask the same of every other owner column: seller, company and store.
+2. **One action did its own lookup.** Shared finders and policies (`CartResolvable`, `Spree::Storefront::AccessPolicy`, `scoped_resource`, the resource controllers' `scope`) carry the checks. Look at every action that reaches a record another way: custom member actions, nested controllers, `only:` and `except:` lists on authentication callbacks, `skip_before_action`, and anything that overrides `scope` without calling `super`.
+3. **The same association was reachable through a second parameter shape.** One advisory was fixed for nested attributes, and the plain `_id` parameter stayed open for another month. Every id in a request body must be resolved through the caller's own scope: `*_id`, `*_ids`, an `id` inside nested attributes, items in an array, bulk operations. When you find one flaw, look for its siblings before you report: the other parameter shape, the same endpoint in the Admin and Seller APIs, the bulk endpoint, and the MCP tool.
+4. **An identifier was treated as a secret.** Prefixed ids (`cart_…`, `or_…`) are a reversible encoding of the sequential primary key, and order numbers are short. Knowing one must never be enough. Only tokens are secrets: check how each is generated, compared and expired.
+5. **A blank or stale credential was accepted.** Try every token and key lookup with an empty string, a missing header, and a JSON array, object or number in place of a string. Try expired, revoked and rotated tokens, a token of another audience or store, a revoked API key, and a deleted or deactivated account.
+6. **Text a shopper wrote reached a staff tool unescaped.** CSV rows now pass through `Spree::CSV::FormulaSanitizer` in `Spree::Export`. Look for a writer that does not use it (a new export, a report, a data feed, a personal-data export), and for the same text in other places staff open: emails, invoices and the dashboard.
+
 ## How to exercise it
 
 PostgreSQL does not start by itself. Run `spree-services-start` first. It is safe to run again.

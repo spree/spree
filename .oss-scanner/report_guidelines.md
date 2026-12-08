@@ -18,6 +18,7 @@ One root cause per report, in plain text or simple Markdown, about one page befo
 - The commit of `main` that was studied.
 - Whether the finding holds in a default spree-starter installation in production mode. Name any non-default setting, optional gem or decorator it needs.
 - Whether it needs a marketplace, B2B companies, more than one store, or a particular payment provider.
+- Whether it repeats a pattern from "What has gone wrong before" in the threat model, and which sibling endpoints and parameter shapes you checked.
 - Whether you ran the reproduction and saw it succeed. We do not act on a finding that was only read from the code, so say plainly when that is all it is.
 
 ## Reproduction
