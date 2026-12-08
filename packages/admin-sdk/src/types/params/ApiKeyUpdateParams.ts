@@ -7,7 +7,8 @@ export type ApiKeyUpdateParams = {
    * which may then send each shopper's IP address in the `X-Spree-Buyer-IP` header so rate limits
    * count shoppers separately. Defaults to `true` for a new publishable key. Set it to `false` for
    * a key shipped to a browser or app: anyone holding a server-side key can choose the address they
-   * are counted under. Turning it on emails every store admin.
+   * are counted under. Only a signed-in staff member can turn it on; a key created with an API key
+   * defaults to `false`. Turning it on emails every store admin.
    */
   server_side?: boolean
 }

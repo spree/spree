@@ -31,7 +31,8 @@ module Spree
                                         'which may then send each shopper\'s IP address in the `X-Spree-Buyer-IP` header so rate ' \
                                         'limits count shoppers separately. Defaults to `true` for a new publishable key. Set it to ' \
                                         '`false` for a key shipped to a browser or app: anyone holding a server-side key can choose ' \
-                                        'the address they are counted under. Turning it on emails every store admin.'
+                                        'the address they are counted under. Only a signed-in staff member can turn it on; a key ' \
+                                        'created with an API key defaults to `false`. Turning it on emails every store admin.'
           end
 
           # POST /api/v3/admin/api_keys
@@ -41,6 +42,8 @@ module Spree
           # keys (admin-role holders are unbounded). Scopes and role permissions
           # share the catalog vocabulary, so both compare as expanded key sets.
           def create
+            return render_server_side_denied if server_side_requested_by_api_key?
+
             if scope_limited_principal?
               excess = requested_scopes.reject { |s| current_api_key.has_scope?(s) }
             else
@@ -60,6 +63,8 @@ module Spree
           end
 
           def update
+            return render_server_side_denied if server_side_requested_by_api_key?
+
             @resource.changed_by = current_actor
             super
           end
@@ -127,10 +132,28 @@ module Spree
           # No extension union: an API key's scopes and type are the authorization
           # surface itself, not extensible resource data.
           def permitted_params
-            params.permit(*declared_permitted_attributes)
+            permitted = params.permit(*declared_permitted_attributes)
+            return permitted unless scope_limited_principal? && action_name == 'create'
+
+            permitted.with_defaults(server_side: false)
           end
 
           private
+
+          # An API key can mint publishable keys without limit, and each
+          # server-side one gets its own key-wide sign-in cap, so only a
+          # signed-in staff member may grant it.
+          def server_side_requested_by_api_key?
+            scope_limited_principal? && ActiveModel::Type::Boolean.new.cast(params[:server_side])
+          end
+
+          def render_server_side_denied
+            render_error(
+              code: ERROR_CODES[:access_denied],
+              message: I18n.t('spree.api.api_key_server_side_staff_only'),
+              status: :forbidden
+            )
+          end
 
           def requested_scopes
             Array(params[:scopes]).map(&:to_s).reject(&:blank?)

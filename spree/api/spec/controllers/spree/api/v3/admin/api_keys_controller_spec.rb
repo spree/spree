@@ -7,6 +7,43 @@ RSpec.describe Spree::Api::V3::Admin::ApiKeysController, type: :controller do
 
   before { request.headers.merge!(headers) }
 
+  describe 'server_side through an API key' do
+    let(:caller_key) { create(:api_key, :secret, store: store, scopes: ['write_api_keys']) }
+    let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }
+
+    it 'refuses to create a server-side key' do
+      expect {
+        post :create, params: { name: 'Storefront', key_type: 'publishable', server_side: true }, as: :json
+      }.not_to change(Spree::ApiKey, :count)
+
+      expect(response).to have_http_status(:forbidden)
+      expect(json_response['error']['code']).to eq('access_denied')
+    end
+
+    it 'creates a publishable key that is not server-side' do
+      post :create, params: { name: 'Storefront', key_type: 'publishable' }, as: :json
+
+      expect(response).to have_http_status(:created)
+      expect(json_response['server_side']).to be(false)
+    end
+
+    it 'refuses to make an existing key server-side' do
+      publishable = create(:api_key, :publishable, store: store)
+      patch :update, params: { id: publishable.prefixed_id, server_side: true }, as: :json
+
+      expect(response).to have_http_status(:forbidden)
+      expect(publishable.reload).not_to be_server_side
+    end
+
+    it 'can turn server-side off' do
+      publishable = create(:api_key, :publishable, :server_side, store: store)
+      patch :update, params: { id: publishable.prefixed_id, server_side: false }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(publishable.reload).not_to be_server_side
+    end
+  end
+
   describe 'POST #create — scope amplification guard' do
     # Authenticate as a secret key holding only `write_api_keys` so the
     # request passes the scope check for the `:api_keys`-scoped controller
