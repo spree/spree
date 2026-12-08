@@ -45,6 +45,16 @@ RSpec.describe Spree::Exports::Products, type: :model do
       expect(rows.map { |row| row.values_at('sku', 'inventory_count', 'stock_location') }).to eq [['SHED-MUG', '7', nil]]
     end
 
+    it "never reads the marketplace's warehouse when the seller has no active location" do
+      seller_location.update!(active: false)
+      export = described_class.new(store: store, seller: seller)
+      export.save!
+      export.generate
+
+      rows = CSV.parse(export.attachment.download, headers: true)
+      expect(rows.pluck('inventory_count')).not_to include('12')
+    end
+
     it "writes the product's gallery images so a re-import keeps them" do
       media = create(:media, viewable: product)
       export = described_class.new(store: store)

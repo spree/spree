@@ -313,6 +313,7 @@ module Spree
     # @return [Array<Hash>]
     def schema_fields
       base_fields = import_schema.fields
+      base_fields = base_fields.reject { |field| Array(row_processor_class.try(:seller_withheld_fields)).include?(field[:name]) } if seller.present?
 
       # Dynamically add custom_field definitions if the model supports custom_fields
       if model_class_supports_custom_fields?
@@ -374,9 +375,16 @@ module Spree
       return @csv_preview = nil unless attachment.attached?
 
       blob = attachment.blob
+      return @csv_preview = '' if blob.byte_size.to_i.zero?
+
       @csv_preview = Rails.cache.fetch(['spree/import_csv_preview', blob.key, CSV_PREVIEW_BYTES]) do
-        prefix = blob.download_chunk(0...CSV_PREVIEW_BYTES).force_encoding('UTF-8')
-        prefix.bytesize < CSV_PREVIEW_BYTES ? prefix : prefix.byteslice(0, prefix.rindex("\n").to_i + 1)
+        prefix = blob.download_chunk(0...CSV_PREVIEW_BYTES).b
+        next prefix.force_encoding('UTF-8') if prefix.bytesize < CSV_PREVIEW_BYTES
+
+        # Cut by byte offset, so a multibyte character is never split. A first
+        # line longer than the preview keeps what fits, minus a split character.
+        last_newline = prefix.rindex("\n")
+        last_newline ? prefix.byteslice(0, last_newline + 1).force_encoding('UTF-8') : prefix.force_encoding('UTF-8').scrub('')
       end
     end
 

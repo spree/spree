@@ -980,12 +980,14 @@ module Spree
       all_variants = variants.to_a
       default_currency = store.default_currency
       additional_currencies = store.supported_currencies_list.map(&:iso_code) - [default_currency]
-      default_stock_location ||= store.default_stock_location
+      # A seller's rows never read the marketplace's warehouse.
+      default_stock_location ||= store.default_stock_location unless seller
+      properties = properties_for_csv
 
       # Primary rows in the store's default currency
       all_variants.each_with_index do |variant, index|
-        csv_lines << Spree::CSV::ProductVariantPresenter.new(self, variant, index, properties_for_csv, categories_for_csv, store,
-                                                             custom_field_values, default_stock_location: default_stock_location).call
+        csv_lines << Spree::CSV::ProductVariantPresenter.new(self, variant, index, properties, categories_for_csv, store,
+                                                             custom_field_values, default_stock_location: default_stock_location || false).call
       end
 
       # Price-only rows for each additional currency

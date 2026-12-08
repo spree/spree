@@ -9,11 +9,11 @@ module Spree
         # Written as plain decimals ("16.50"): the models store text as sent,
         # and "1,599.99" or "16,50" would otherwise be saved as 1 or 16.
         DECIMAL_FIELDS = %w[price compare_at_price cost_price weight height width depth carton_weight].freeze
-        # Columns a seller's import drops, matching what the seller products
-        # endpoint refuses: the tax category is marketplace configuration,
-        # image URLs would make the server fetch an address the seller chose,
-        # and custom fields (dropped by prefix) are the operator's own.
-        SELLER_WITHHELD_FIELDS = %w[tax_category image1_src image2_src image3_src].freeze
+        # What the seller products endpoint refuses: a seller reaches `active`
+        # only through review; tags, categories and the tax category are the
+        # marketplace's; and image URLs would make the server fetch an address
+        # the seller chose. Custom fields are left out by prefix below.
+        self.seller_withheld_fields = (%w[status tags tax_category image1_src image2_src image3_src] + CATEGORY_FIELDS).freeze
 
         def initialize(row, **)
           super
@@ -21,7 +21,7 @@ module Spree
           @store = row.store
           @seller = import.seller
           if seller.present?
-            @attributes = attributes.except(*SELLER_WITHHELD_FIELDS).reject { |column, _| column.to_s.start_with?('custom_field.') }
+            @attributes = attributes.except(*seller_withheld_fields).reject { |column, _| column.to_s.start_with?('custom_field.') }
             ensure_seller_options_exist!
           end
           # Before the product is saved: rows are not wrapped in a transaction,

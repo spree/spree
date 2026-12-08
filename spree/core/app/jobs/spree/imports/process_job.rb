@@ -63,7 +63,12 @@ module Spree
           upsert_options[:unique_by] = :index_spree_import_rows_on_import_id_and_row_number
         end
 
-        return unless @import.attachment.attached?
+        # A missing file is a permanent failure too: returning quietly would
+        # dispatch no groups and leave the import processing forever.
+        unless @import.attachment.attached?
+          @import.update_columns(processing_errors: 'Import has no attached file', status: :failed, updated_at: Time.current)
+          return @csv_failed = true
+        end
 
         @import.attachment.open do |file|
           ::CSV.foreach(file.path, headers: true, col_sep: @import.preferred_delimiter, encoding: 'UTF-8') do |csv_row|
@@ -107,6 +112,12 @@ module Spree
         else
           dispatch_batched
         end
+
+        # Only a finishing group completes an import, so one with no rows
+        # (a file holding just its header line) completes here.
+        return unless @import.processing_groups_count.zero? && @import.status == 'processing'
+
+        Spree.import_complete_workflow.call(import: @import)
       end
 
       # Inline callers need the group finished before `perform` returns; the

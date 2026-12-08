@@ -47,7 +47,7 @@ module Spree
 
       # @param default_stock_location [Spree::StockLocation, nil] where the full row's
       #   inventory columns read from, blank when the variant has no stock
-      #   there; the store's default when nil
+      #   there; the store's default when nil, none when false
       # @param stock_level [Spree::StockLevel, nil] turns the row into a
       #   stock-only row for that level's location
       def initialize(product, variant, index = 0, properties = [], categories = [], store = nil, custom_fields = [], currency = nil,
@@ -201,7 +201,9 @@ module Spree
       def default_stock_level
         return @default_stock_level if defined?(@default_stock_level)
 
-        location = default_stock_location || store.default_stock_location
+        location = default_stock_location.nil? ? store.default_stock_location : default_stock_location
+        return @default_stock_level = nil unless location
+
         @default_stock_level = variant.stock_levels.find { |level| level.stock_location_id == location.id }
       end
 

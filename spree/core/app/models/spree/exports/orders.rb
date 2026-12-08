@@ -16,8 +16,16 @@ module Spree
       # for their own child order, so they ship to one and invoice against the
       # other, and the phone on the shipping address is how they reach a buyer
       # about a delivery.
-      SELLER_HEADERS = (Spree::CSV::OrderLineItemPresenter::HEADERS -
-                        ['Email', 'Discount Code', 'Store Credit amount', 'Payment Type Used', 'Cancelled by']).freeze
+      SELLER_HEADERS = [
+        'Number', 'Status', 'Currency', 'Subtotal', 'Shipping', 'Taxes', 'Taxes included', 'Discount Used',
+        'Free Shipping', 'Discount', 'Total', 'Shipping method', 'Total weight', 'Product ID', 'Item Quantity',
+        'Item SKU', 'Item Name', 'Item Price', 'Item Total Discount', 'Item Total Price', 'Item requires shipping',
+        'Item taxbale', 'Item Seller', 'Category lvl0', 'Category lvl1', 'Category lvl2', 'Category lvl3',
+        'Category lvl4', 'Billing Name', 'Billing Address 1', 'Billing Address 2', 'Billing Company', 'Billing City',
+        'Billing Zip', 'Billing State', 'Billing Country', 'Billing Phone', 'Shipping Name', 'Shipping Address 1',
+        'Shipping Address 2', 'Shipping Company', 'Shipping City', 'Shipping Zip', 'Shipping State',
+        'Shipping Country', 'Shipping Phone', 'Placed at', 'Shipped at', 'Cancelled at', 'Notes'
+      ].freeze
 
       SELLER_OMITTED_HEADERS = (Spree::CSV::OrderLineItemPresenter::HEADERS - SELLER_HEADERS).freeze
 

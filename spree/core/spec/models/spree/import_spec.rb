@@ -158,6 +158,29 @@ RSpec.describe Spree::Import, :job, type: :model do
         expect(big_import.csv_preview.bytesize).to be <= described_class::CSV_PREVIEW_BYTES
         expect(big_import.csv_preview).to end_with("\n")
       end
+
+      context 'when the rows hold multibyte characters' do
+        let(:line) { "kubek,KUBEK-1,Kubek,#{'€' * 100}\n" }
+
+        it 'cuts after a whole line' do
+          expect(big_import.csv_headers).to eq(%w[slug sku name price])
+          expect(big_import.csv_preview).to be_valid_encoding
+          expect(big_import.csv_preview).to end_with("\n")
+        end
+      end
+    end
+
+    context 'with an empty file' do
+      let(:empty_import) { create(:product_import, store: store, user: user) }
+
+      before do
+        empty_import.attachment.attach(io: StringIO.new(''), filename: 'empty.csv', content_type: 'text/csv')
+      end
+
+      it 'has no headers or example row' do
+        expect(empty_import.csv_headers).to eq([])
+        expect(empty_import.sample_row).to eq({})
+      end
     end
 
     context 'with custom delimiter' do
@@ -226,6 +249,11 @@ RSpec.describe Spree::Import, :job, type: :model do
         create(:custom_field_definition, resource_type: 'Spree::Product', store: store)
 
         expect(import.schema_fields.pluck(:name).grep(/\Acustom_field\./)).to be_empty
+      end
+
+      it 'offers none of the columns the import ignores' do
+        expect(import.schema_fields.pluck(:name)).not_to include('status', 'tags', 'tax_category', 'image1_src', 'category1')
+        expect(import.schema_fields.pluck(:name)).to include('slug', 'price', 'inventory_count', 'product_type')
       end
     end
 
