@@ -49,9 +49,9 @@ These are the emails your customers receive. Every one of their templates receiv
 `payment_url`, `reset_url`, `accept_url`, `confirmation_url`, `download_url`, each `downloads` item's `url` and the gift card email's `gift_card.code` give whoever holds them access to the customer's account, order, files or money. A template never receives their real value: it receives a placeholder, which Spree swaps for the value in the finished email only where the placeholder is:
 
 - the whole address of a link, `<a href="{{ reset_url }}">` or `<mj-button href="{{ reset_url }}">`
-- text the customer reads, `{{ reset_url }}` or `{{ gift_card.code }}`
+- text the customer reads, `{{ reset_url }}` or `{{ gift_card.code }}`, at the start of the text or after a space, a colon, an opening bracket or a quote, so a mail client cannot link it as part of another address
 
-Anywhere else (an image or stylesheet address, part of a longer link, changed by a filter) the email does not render: publishing the template is refused, and an email already being sent falls back to Spree's default. An email that carries a private link also may not have styles that select links by their address or load stylesheets from sites other than Google Fonts. A mailer of your own marks such a value with `Spree::Emails::Secret.wrap(url)`.
+Anywhere else (an image or stylesheet address, part of a longer link, changed by a filter) the email does not render: publishing the template is refused, and an email already being sent falls back to Spree's default. An email that carries a private link or code also may not have styles that select links by their address or load a font per character (`unicode-range`), or load stylesheets from sites other than Google Fonts. A mailer of your own marks such a value with `Spree::Emails::Secret.wrap(url)`.
 
 ## Objects
 

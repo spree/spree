@@ -83,9 +83,10 @@ module Spree
     self.whitelisted_ransackable_attributes = %w[tracking_number carrier status]
 
     # @param value [String, nil] a link to hand out as an href
-    # @return [String, nil] the value when it is an http(s) address with a host
+    # @return [String, nil] the value, trimmed, when it is an http(s) address with a host
     def self.http_url(value)
-      return if value.blank?
+      value = value.to_s.strip
+      return if value.empty?
 
       uri = URI.parse(value)
       value if %w[http https].include?(uri.scheme) && uri.host.present?
@@ -134,7 +135,7 @@ module Spree
     def provider_tracking_url
       return unless owner.respond_to?(:provider)
 
-      owner.provider.tracking_url(self)
+      self.class.http_url(owner.provider.tracking_url(self))
     end
 
     def carrier_tracking_url

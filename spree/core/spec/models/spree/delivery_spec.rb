@@ -127,6 +127,16 @@ RSpec.describe Spree::Delivery, type: :model do
       expect(delivery.resolved_tracking_url).to eq('https://provider.example/t/1')
     end
 
+    it 'drops a provider tracker page that is not an http address' do
+      delivery = create(:delivery, owner: fulfillment, tracking_number: 'RANDOM123')
+      allow(fulfillment).to receive(:provider).and_return(
+        instance_double(Spree::FulfillmentProvider::Manual, tracking_url: 'javascript:alert(1)')
+      )
+      delivery.owner = fulfillment
+
+      expect(delivery.resolved_tracking_url).not_to start_with('javascript:')
+    end
+
     it 'builds from the pinned carrier registry entry' do
       delivery = create(:delivery, owner: fulfillment, tracking_number: '421432', carrier: 'inpost')
 

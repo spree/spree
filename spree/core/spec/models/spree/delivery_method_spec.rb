@@ -156,6 +156,7 @@ describe Spree::DeliveryMethod, type: :model do
 
     it 'accepts an http(s) tracking URL template' do
       expect(build(:delivery_method, tracking_url: 'https://track.example/?n=:tracking')).to be_valid
+      expect(build(:delivery_method, tracking_url: ' https://track.example/?n=:tracking ')).to be_valid
     end
 
     it 'rejects a tracking URL template that is not an http(s) address' do
