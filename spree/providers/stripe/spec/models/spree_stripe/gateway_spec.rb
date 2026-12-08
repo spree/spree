@@ -9,6 +9,10 @@ RSpec.describe SpreeStripe::Gateway do
     expect(gateway.unattended_payments_supported?).to be(true)
   end
 
+  it 'records a declined session as its webhook arrives, since a retry can still pay it' do
+    expect(gateway.delay_session_failure_webhooks?).to be(false)
+  end
+
   describe '#can_void?' do
     it 'is false for a completed payment, which Stripe cannot cancel' do
       expect(gateway.can_void?(build_stubbed(:payment, status: 'completed'))).to be false

@@ -300,6 +300,13 @@ The webhook URL for your payment method is available via `payment_method.webhook
 | `:failed` | Payment failed. Marks the session as failed and records the declined attempt as a failed payment. Name why under `metadata['failure_kind']` (`declined`, `action_required` or `source_invalid`) and the provider's message under `metadata['reason']`, which staff see on the payment. |
 | `:canceled` | Payment was canceled. Marks the session as canceled. |
 
+Spree runs the job for a session outcome 30 seconds after the webhook arrives,
+so the checkout request it may race finishes first. If a failed session can
+still be paid by the buyer's next attempt, override
+`delay_session_failure_webhooks?` to return `false`: a `:failed` outcome is then
+recorded at once, rather than lost when a quick retry completes the session
+first.
+
 Return `metadata:` beside the action to hand provider data to the session's
 `apply_settlement_metadata`. It crosses a background job, so keep it JSON-safe
 with string keys.

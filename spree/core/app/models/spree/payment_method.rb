@@ -279,6 +279,17 @@ module Spree
       end
     end
 
+    # Whether a +:failed+ session outcome waits, like the others, for the
+    # checkout request it may race to finish. Answer false when a failed
+    # session can still be paid by the buyer's next attempt: waiting then
+    # only lets a quick retry complete the session first and drop the
+    # decline from Spree's records.
+    #
+    # @return [Boolean]
+    def delay_session_failure_webhooks?
+      true
+    end
+
     # Returns the webhook URL for this payment method.
     # @return [String, nil]
     def webhook_url

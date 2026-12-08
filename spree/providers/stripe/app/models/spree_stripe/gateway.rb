@@ -90,6 +90,12 @@ module SpreeStripe
       true
     end
 
+    # A declined intent stays open for the buyer's next attempt, which still
+    # settles a failed session, so a decline is recorded as it arrives.
+    def delay_session_failure_webhooks?
+      false
+    end
+
     # Whether this save changed the registration preferences and nothing else,
     # meaning it was registration storing its own result — which would
     # otherwise re-trigger it and enqueue a duplicate job. Read from the

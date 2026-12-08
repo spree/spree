@@ -1,3 +1,13 @@
+## 2026-12-08: Stripe records a checkout decline as its webhook arrives
+
+**Context:** Core's payment webhook endpoint runs every session outcome 30 seconds after it arrives, so the checkout request it may race finishes first. A Stripe buyer who retries a declined card within those 30 seconds completes the session, and the delayed `:failed` then finds nothing to fail: the decline never becomes a failed payment, so Failed payments by reason and the payment sheet miss it. Found while testing V-3875 by hand.
+
+**Decision:** `Spree::PaymentMethod#delay_session_failure_webhooks?`, true by default, says whether a `:failed` session outcome waits like the others. Stripe answers false: a declined intent stays open for the buyer's next attempt, and both its completion and a `:captured` webhook settle a failed session, so failing it at once strands no retry. The endpoint then queues `HandleWebhookJob` without the wait for `:failed` only; every other outcome keeps it.
+
+Rejected: dropping the wait for every gateway, because PayPal's accepted trade-off on `PAYMENT.CAPTURE.DECLINED` (`6.0-paypal-payment-provider.md`) relies on it, and an Adyen session refused at checkout fails synchronously anyway. Also rejected: recording the decline from the synchronous completion alone, which misses a buyer who retries before the storefront asks Spree to complete.
+
+**Consequences:** Every Stripe retry after a decline now meets a failed session rather than only one slower than 30 seconds. That state was already reachable and settles the same way; the session stays `failed` while its payment and order complete. Adyen and PayPal are unchanged.
+
 ## 2026-12-08: Reports break failed payments down by the gateway's reason
 
 **Context:** Merchants ask why payments fail, in the Reports page and through the MCP server. Step 1 of `6.2-subscriptions.md` gave each payment a `failure_kind` (`declined`, `action_required`, `source_invalid`) for subscription renewals, but nothing reported it, the Admin API did not return it, and Adyen never set it, so every Adyen failure read as `declined`. The same day, V-3864 made a declined checkout session record a failed payment with no reason, so checkout declines would have grouped as Unassigned.

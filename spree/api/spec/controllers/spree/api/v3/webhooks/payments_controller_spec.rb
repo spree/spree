@@ -157,6 +157,42 @@ RSpec.describe Spree::Api::V3::Webhooks::PaymentsController, type: :controller d
         end
       end
 
+      context 'when the session failed' do
+        before do
+          allow_any_instance_of(Spree::PaymentMethod).to receive(:parse_webhook_event).and_return(
+            { action: :failed, payment_session: payment_session, metadata: {} }
+          )
+        end
+
+        it 'waits for the checkout request it may race, by default' do
+          freeze_time do
+            expect {
+              post :create, params: { payment_method_id: payment_method.prefixed_id }
+            }.to have_enqueued_job(Spree::Payments::HandleWebhookJob).at(30.seconds.from_now)
+          end
+        end
+
+        it 'records the decline at once for a gateway whose failed sessions can still be paid' do
+          allow_any_instance_of(Spree::PaymentMethod).to receive(:delay_session_failure_webhooks?).and_return(false)
+
+          freeze_time do
+            expect {
+              post :create, params: { payment_method_id: payment_method.prefixed_id }
+            }.to have_enqueued_job(Spree::Payments::HandleWebhookJob).at(Time.current)
+          end
+        end
+      end
+
+      it 'still delays a settled session for a gateway that records declines at once' do
+        allow_any_instance_of(Spree::PaymentMethod).to receive(:delay_session_failure_webhooks?).and_return(false)
+
+        freeze_time do
+          expect {
+            post :create, params: { payment_method_id: payment_method.prefixed_id }
+          }.to have_enqueued_job(Spree::Payments::HandleWebhookJob).at(30.seconds.from_now)
+        end
+      end
+
       it "enqueues the parser's metadata" do
         allow_any_instance_of(Spree::PaymentMethod).to receive(:parse_webhook_event).and_return(
           { action: :captured, payment_session: payment_session, metadata: { 'psp_reference' => 'PSP123' } }
