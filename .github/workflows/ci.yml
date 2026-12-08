@@ -73,9 +73,10 @@ jobs:
               - ".github/workflows/ci.yml"
               - ".github/workflows/frontend.yml"
             # The part of the frontend suite the Dashboard E2E job tests: the
-            # packages the Dashboard and Seller Panel are built from, and the
-            # API they run against. A change only to the CLI, create-spree-app,
-            # the Store SDK or the docs doesn't need the browser suite.
+            # packages the Dashboard and Seller Panel are built from. An API
+            # change that matters to them also regenerates their types, so it
+            # lands here too. A change only to the CLI, create-spree-app, the
+            # Store SDK or the docs doesn't need the browser suite.
             dashboard-e2e:
               - "packages/core/**"
               - "packages/sdk-core/**"
@@ -87,9 +88,6 @@ jobs:
               - "packages/dashboard-plugin-example/**"
               - "packages/seller-dashboard/**"
               - "packages/seller-dashboard-starter/**"
-              - "spree/api/app/**"
-              - "spree/api/lib/typelizer/**"
-              - "spree/core/app/**"
               - "pnpm-lock.yaml"
               - "turbo.json"
               - "package.json"
