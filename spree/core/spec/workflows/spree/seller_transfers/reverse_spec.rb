@@ -270,6 +270,41 @@ RSpec.describe Spree::SellerTransfers::Reverse do
     end
   end
 
+  # A return, claim or exchange can give the money back as store credit,
+  # which writes no refund. The seller must give their share back all the same.
+  describe 'when the money went back as store credit' do
+    let(:credit) { create(:store_credit, refunded_order: order, amount: 30) }
+
+    it 'takes back the seller’s share, keyed on the credit' do
+      earn(80)
+
+      reversal = described_class.call(order: order, amount: 30, store_credit: credit).value
+
+      expect(reversal.amount).to eq(-24)
+      expect(reversal.store_credit).to eq(credit)
+      expect(seller.balance('USD')).to eq(56)
+    end
+
+    it 'takes it back once however often it is heard' do
+      earn(80)
+      first = described_class.call(order: order, amount: 30, store_credit: credit).value
+
+      expect { described_class.call(order: order, amount: 30, store_credit: credit) }.
+        not_to change { Spree::SellerTransfer.count }
+      expect(described_class.call(order: order, amount: 30, store_credit: credit).value).to eq(first)
+    end
+
+    it 'refuses a second row for one credit even when the read guard is bypassed' do
+      earning = earn(80)
+      attributes = { store: store, seller: seller, order: order, reversed_from: earning, store_credit: credit,
+                     amount: -24, currency: 'USD', kind: 'refund_reversal', provider: 'system', status: 'pending' }
+
+      expect do
+        2.times { Spree::SellerTransfer.create!(attributes) }
+      end.to raise_error(ActiveRecord::RecordNotUnique)
+    end
+  end
+
   describe 'when two different refunds land on one order' do
     it 'never takes back more than was credited between them' do
       earn(80)
