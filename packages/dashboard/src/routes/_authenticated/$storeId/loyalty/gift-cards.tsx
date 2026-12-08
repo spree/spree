@@ -4,6 +4,7 @@ import {
   Can,
   CurrencySelect,
   currencyParts,
+  isCurrencyCode,
   mapSpreeErrorsToForm,
   ResourceTable,
   resourceSearchSchema,
@@ -433,8 +434,9 @@ function AmountCurrencyRow<T extends GiftCardCreateFormValues | GiftCardEditForm
   const { t } = useTranslation()
   const errors = form.formState.errors as Record<string, { message?: string } | undefined>
   const moneyLocale = useMoneyLocale()
+  const watchedCurrency: unknown = form.watch('currency' as never)
   const { symbol: currencySymbol } = currencyParts(
-    (form.watch('currency' as never) as unknown as string) || 'USD',
+    isCurrencyCode(watchedCurrency) ? watchedCurrency : 'USD',
     moneyLocale,
   )
   return (
@@ -466,7 +468,7 @@ function AmountCurrencyRow<T extends GiftCardCreateFormValues | GiftCardEditForm
           render={({ field }) => (
             <CurrencySelect
               id="currency"
-              value={(field.value as string) || undefined}
+              value={isCurrencyCode(field.value) ? field.value : undefined}
               onChange={field.onChange}
               disabled={readOnly || currencyLocked}
             />

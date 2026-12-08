@@ -12,7 +12,7 @@ export const MarketSchema = z.object({
   tax_inclusive: z.boolean(),
   default: z.boolean(),
   country_codes: z.array(z.enum(Object.values(CountryCode) as [CountryCode, ...CountryCode[]])),
-  country_isos: z.array(z.string()),
+  country_isos: z.array(z.enum(Object.values(CountryCode) as [CountryCode, ...CountryCode[]])),
   supported_locales: z.array(z.enum(Object.values(LocaleCode) as [LocaleCode, ...LocaleCode[]])),
   get countries() { return z.array(CountrySchema).optional(); },
 }) as unknown as z.ZodObject<{

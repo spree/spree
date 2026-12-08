@@ -1,4 +1,5 @@
 import type { Country } from '@spree/admin-sdk'
+import { type CountryCode, type CurrencyCode, isCountryCode, type LocaleCode } from '@spree/core'
 // Barrel imports only. Deep imports here (`@spree/dashboard-ui/ui/select` and
 // friends) make Vite prebundle each subpath as its own dependency in an
 // installed app, which leaves Base UI's CommonJS shim unconverted and stops
@@ -52,9 +53,10 @@ function useCurrencyLabel() {
  * merchant had chosen it and quietly provision a US store. Undefined leaves
  * the field empty, and the form requires an answer.
  */
-function guessCountryCode(): string | undefined {
+function guessCountryCode(): CountryCode | undefined {
   try {
-    return new Intl.Locale(navigator.language).region ?? undefined
+    const region = new Intl.Locale(navigator.language).region
+    return isCountryCode(region) ? region : undefined
   } catch {
     return undefined
   }
@@ -63,9 +65,9 @@ function guessCountryCode(): string | undefined {
 /** The four answers that shape a store, whatever flow is asking for them. */
 export interface StoreSetupValues {
   store_name: string
-  country_code: string
-  locale: string
-  currency: string
+  country_code: CountryCode | ''
+  locale: LocaleCode | ''
+  currency: CurrencyCode | ''
 }
 
 export interface StoreSetupFieldsProps<Values extends StoreSetupValues> {
@@ -129,7 +131,7 @@ export function StoreSetupFields<Values extends StoreSetupValues>({
   // the answer. The country's own language and currency win, and both stay
   // editable — plenty of Polish merchants price in euros.
   const handleCountryChange = useCallback(
-    (code: string) => {
+    (code: CountryCode | '') => {
       setValue('country_code', code, { shouldValidate: true })
 
       const country = countries.find((candidate) => candidate.iso === code)
@@ -293,7 +295,7 @@ export function StoreSetupFields<Values extends StoreSetupValues>({
                   <ComboboxSearch placeholder={t('admin.fields.setup.currency.placeholder')} />
                   <ComboboxEmpty>{t('admin.common.no_results')}</ComboboxEmpty>
                   <ComboboxList>
-                    {(code: string) => (
+                    {(code: CurrencyCode) => (
                       <ComboboxItem key={code} value={code}>
                         <CurrencyLabel code={code} name={currencyName(code)} />
                       </ComboboxItem>

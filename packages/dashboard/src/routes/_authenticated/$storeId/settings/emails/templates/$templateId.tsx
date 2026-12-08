@@ -1,4 +1,5 @@
 import { type EmailTemplate, SpreeError } from '@spree/admin-sdk'
+import type { LocaleCode } from '@spree/core'
 import {
   PageHeader,
   Subject,
@@ -58,6 +59,7 @@ import {
 import { EmailTemplateProblemsAlert } from '../../../../../../components/spree/email-templates/problems-alert'
 import { EmailTemplateVariablesCard } from '../../../../../../components/spree/email-templates/variables-card'
 import {
+  type EmailTemplateLanguage,
   type EmailTemplateProblem,
   templateProblems,
   useDiscardEmailTemplateDraft,
@@ -87,8 +89,8 @@ function EmailTemplateEditorPage() {
   const { permissions } = usePermissions()
   const canRead = permissions.can('read', Subject.EmailTemplate)
   const { defaultLocale } = useStore()
-  // Plain text, not a locale code: a version can also cover every language.
-  const [language, setLanguage] = useState<string>(defaultLocale)
+  // A locale code, or `any` for a version that covers every language.
+  const [language, setLanguage] = useState<EmailTemplateLanguage>(defaultLocale)
   const [reloads, setReloads] = useState(0)
   const {
     data: template,
@@ -154,8 +156,8 @@ function EmailTemplateEditor({
   onFetchLatest,
 }: {
   template: EmailTemplate
-  language: string
-  onLanguageChange: (language: string) => void
+  language: EmailTemplateLanguage
+  onLanguageChange: (language: EmailTemplateLanguage) => void
   onReload: () => void
   onFetchLatest: () => Promise<EmailTemplate | undefined>
 }) {
@@ -582,8 +584,8 @@ function LanguageSelect({
   onChange,
   disabled,
 }: {
-  value: string
-  onChange: (value: string) => void
+  value: EmailTemplateLanguage
+  onChange: (value: LocaleCode) => void
   disabled: boolean
 }) {
   const { t } = useTranslation()
@@ -596,7 +598,10 @@ function LanguageSelect({
       items={options}
       value={value}
       disabled={disabled}
-      onValueChange={(next) => next && onChange(next as string)}
+      onValueChange={(next) => {
+        const code = locales.find((locale) => locale === next)
+        if (code) onChange(code)
+      }}
     >
       <SelectTrigger className="w-48" aria-label={t('admin.email_templates.editor.language')}>
         <SelectValue />
@@ -612,7 +617,7 @@ function LanguageSelect({
   )
 }
 
-function EveryLanguageNotice({ language }: { language: string }) {
+function EveryLanguageNotice({ language }: { language: EmailTemplateLanguage }) {
   const { t } = useTranslation()
   const languageName = useDisplayName('language')
 

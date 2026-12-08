@@ -25,6 +25,7 @@ export {
   isCurrencyCode,
   isLocaleCode,
   RETIRED_CURRENCY_CODES,
+  toCurrencyCode,
 } from './codes'
 // Money
 export { CURRENCY_EXPONENTS } from './currency-exponents'

@@ -340,7 +340,7 @@ function CertificateSheet({
   }, [open, form])
 
   const countryCode = form.watch('country_code')
-  const { states } = useCountryStates(countryCode)
+  const { states } = useCountryStates(countryCode || null)
 
   async function handleSubmit(values: TaxExemptionCertificateFormValues) {
     try {

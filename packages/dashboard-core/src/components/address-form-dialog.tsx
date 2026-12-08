@@ -156,7 +156,7 @@ export interface EditableAddress {
   address2?: string | null
   city?: string | null
   postal_code?: string | null
-  country_code?: string | null
+  country_code?: CountryCode | null
   state_code?: string | null
   phone?: string | null
   label?: string | null
@@ -171,7 +171,7 @@ export interface EditableAddress {
  */
 export function resolveAddressCountryCode(
   address: EditableAddress | null | undefined,
-  storeDefaultCountryCode?: string | null,
+  storeDefaultCountryCode?: CountryCode | null,
 ): CountryCode | undefined {
   const countryCode = address?.country_code || storeDefaultCountryCode
   return isCountryCode(countryCode) ? countryCode : undefined
@@ -179,7 +179,7 @@ export function resolveAddressCountryCode(
 
 function buildDefaults(
   address: EditableAddress | null | undefined,
-  storeDefaultCountryCode?: string | null,
+  storeDefaultCountryCode?: CountryCode | null,
 ): DefaultValues<AddressFormValues> {
   return {
     first_name: address?.first_name ?? '',

@@ -1,5 +1,5 @@
 import type { Order, Return, ReturnLineItem } from '@spree/admin-sdk'
-import { RETURN_STATUSES, subsetOf } from '@spree/core'
+import { type CurrencyCode, RETURN_STATUSES, subsetOf } from '@spree/core'
 import {
   currencyParts,
   formatAmount,
@@ -375,7 +375,7 @@ function RefundSummaryFooter({
   currency,
 }: {
   returnRecord: Return
-  currency: string
+  currency: CurrencyCode
 }) {
   const { t } = useTranslation()
   const moneyLocale = useMoneyLocale()
@@ -460,7 +460,7 @@ function RefundDialog({
   onSubmit,
 }: {
   returnRecord: Return
-  currency: string
+  currency: CurrencyCode
   onClose: () => void
   onSubmit: (params: { refundMethod: RefundMethod; amount?: string }) => void
 }) {

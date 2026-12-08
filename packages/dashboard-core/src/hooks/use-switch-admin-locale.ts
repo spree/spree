@@ -1,3 +1,4 @@
+import type { LocaleCode } from '@spree/core'
 import { toastManager } from '@spree/dashboard-ui'
 import { useTranslation } from 'react-i18next'
 import { getApiClient } from '../api-client'
@@ -33,7 +34,7 @@ export function useSwitchAdminLocale() {
   const { t } = useTranslation()
   const { user, updateUser } = useAuth()
 
-  return async (code: string): Promise<void> => {
+  return async (code: LocaleCode): Promise<void> => {
     // Already adopted on the account AND on screen — nothing to do.
     if (code === user?.selected_locale && code === i18n.language) return
     // Resolved OUTSIDE the try: `getApiClient` throws a named error when no

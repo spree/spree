@@ -248,7 +248,7 @@ export function PricesCard({
             onValueChange={(next) => setCurrency(currencies.find((code) => code === next) ?? null)}
           >
             <SelectTrigger size="sm" className="w-28">
-              <SelectValue>{(code: string) => <CurrencyLabel code={code} />}</SelectValue>
+              <SelectValue>{(code: CurrencyCode) => <CurrencyLabel code={code} />}</SelectValue>
             </SelectTrigger>
             <SelectContent>
               {currencies.map((c) => (

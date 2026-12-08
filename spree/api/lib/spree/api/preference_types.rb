@@ -26,6 +26,10 @@ module Spree
       # their owner, whose serializer types `calculator` with `Typed<Family>`.
       RESOURCES = (PreferenceFamilies::REGISTRIES.keys - %w[DeliveryCalculator PromotionCalculator]).freeze
 
+      # A string of one of these formats is a code from a closed list, typed
+      # with that list's name rather than `string`.
+      CODE_LISTS = { 'iso-country' => 'CountryCode', 'currency' => 'CurrencyCode', 'locale' => 'LocaleCode' }.freeze
+
       # @return [Hash{String => String}] file contents keyed by path under the monorepo root
       def render
         FILES.transform_values { |families| source(PreferenceFamilies.schemas(families)) }
@@ -67,8 +71,10 @@ module Spree
 
       def source(families)
         resources = families.keys & RESOURCES
-        imports = resources.map { |family| "import type #{family} from './generated/#{family}'\n" }.join
         parts = families.flat_map { |family, members| family_parts(family, members, resources.include?(family)) }
+        imports = resources.map { |family| "import type #{family} from './generated/#{family}'\n" }.join
+        code_lists = CODE_LISTS.values.select { |name| parts.join.match?(/\b#{name}\b/) }
+        imports = "import type { #{code_lists.join(', ')} } from '@spree/sdk-core'\n" + imports if code_lists.any?
         parts.unshift(NARROWED) if resources.any?
         parts.unshift(SCHEMA_EXPORT)
         parts.unshift(imports) if imports.present?
@@ -111,7 +117,7 @@ module Spree
         note = if property['x-spree-secret'] then 'Masked when read (`••••1234`); send it back unchanged to keep it, `null` to clear it.'
                elsif property.dig('items', 'x-spree-prefix') then "Prefixed `#{property.dig('items', 'x-spree-prefix')}_` ids."
                elsif property['format'] == 'money' then 'An amount, as an exact decimal string.'
-               elsif property['format'] then "Format: `#{property['format']}`."
+               elsif property['format'] && !CODE_LISTS.key?(property['format']) then "Format: `#{property['format']}`."
                end
         note ? "  /** #{note} */\n" : ''
       end
@@ -126,7 +132,7 @@ module Spree
         return schema['enum'].compact.map { |value| value.is_a?(String) ? "'#{value}'" : value.to_s }.join(' | ') if schema['enum']
 
         case type
-        when 'string' then 'string'
+        when 'string' then CODE_LISTS.fetch(schema['format'], 'string')
         when 'integer', 'number' then 'number'
         when 'boolean' then 'boolean'
         when 'array' then schema['items'] ? "Array<#{ts_type(schema['items'])}>" : 'Array<unknown>'

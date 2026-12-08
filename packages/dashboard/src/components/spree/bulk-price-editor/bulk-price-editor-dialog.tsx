@@ -1,4 +1,5 @@
 import type { PriceList } from '@spree/admin-sdk'
+import type { CurrencyCode } from '@spree/core'
 import { useStore } from '@spree/dashboard-core'
 import {
   Button,
@@ -160,7 +161,7 @@ export function BulkPriceEditorDialog({
           <div className="flex items-center gap-2">
             <Select value={currency} onValueChange={handleCurrencyChange}>
               <SelectTrigger size="sm" className="w-28">
-                <SelectValue>{(code: string) => <CurrencyLabel code={code} />}</SelectValue>
+                <SelectValue>{(code: CurrencyCode) => <CurrencyLabel code={code} />}</SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {currencies.map((c) => (

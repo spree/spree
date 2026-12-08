@@ -1,5 +1,5 @@
 import type { Payment } from '@spree/admin-sdk'
-import { compareMoney, isPositiveMoney } from '@spree/core'
+import { type CurrencyCode, compareMoney, isPositiveMoney } from '@spree/core'
 import {
   currencyParts,
   formatAmount,
@@ -52,7 +52,7 @@ export function PaymentRefundDialog({
   payment: Payment
   /** What is left to refund, as the order sees it. */
   refundable: string
-  currency: string
+  currency: CurrencyCode
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {

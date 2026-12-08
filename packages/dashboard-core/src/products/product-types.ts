@@ -43,7 +43,7 @@ export interface PanelVariant {
   barcode?: string | null
   options_text?: string
   position?: number
-  price?: { amount?: string | null; currency?: string | null } | null
+  price?: { amount?: string | null; currency?: CurrencyCode | null } | null
   prices?: Array<{
     amount?: string | null
     currency?: CurrencyCode | null
@@ -106,7 +106,7 @@ export interface PanelProduct {
   tags?: string[]
   metadata?: Record<string, unknown> | null
   default_variant_id?: string
-  price?: { amount?: string | null; currency?: string | null } | null
+  price?: { amount?: string | null; currency?: CurrencyCode | null } | null
   variants?: PanelVariant[]
   default_variant?: PanelVariant
   media?: PanelMedia[]

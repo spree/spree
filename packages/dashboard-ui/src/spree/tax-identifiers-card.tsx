@@ -1,3 +1,4 @@
+import { type CountryCode, isCountryCode } from '@spree/core'
 import { useEffect, useState } from 'react'
 import { Controller, type UseFormSetError, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -84,8 +85,9 @@ export const TAX_IDENTIFIER_KINDS = ['eu_vat', 'gb_vat', 'ch_vat', 'au_abn', 'us
  * (`eu_vat` → EU, `gb_vat` → GB), which also covers a plugin's kind named the
  * same way (`nz_gst`). A kind with no such prefix gets no flag.
  */
-export function taxIdentifierKindFlag(kind: string): string | null {
-  return /^([a-z]{2})_/.exec(kind)?.[1] ?? null
+export function taxIdentifierKindFlag(kind: string): CountryCode | null {
+  const code = /^([a-z]{2})_/.exec(kind)?.[1]?.toUpperCase()
+  return isCountryCode(code) ? code : null
 }
 
 /**

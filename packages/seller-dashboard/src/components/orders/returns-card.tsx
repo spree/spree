@@ -1,4 +1,4 @@
-import { RETURN_STATUSES, subsetOf } from '@spree/core'
+import { type CurrencyCode, RETURN_STATUSES, subsetOf } from '@spree/core'
 import {
   currencyParts,
   formatMoney,
@@ -185,7 +185,13 @@ export function ReturnsCard({ order }: { order: Order }) {
   )
 }
 
-function RefundSummary({ returnRecord, currency }: { returnRecord: Return; currency: string }) {
+function RefundSummary({
+  returnRecord,
+  currency,
+}: {
+  returnRecord: Return
+  currency: CurrencyCode
+}) {
   const { t } = useTranslation()
   const locale = useMoneyLocale()
   const summary = returnRefundSummary(returnRecord, currency, locale)

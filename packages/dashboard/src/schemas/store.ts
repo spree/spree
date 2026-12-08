@@ -5,6 +5,7 @@ import {
   UNIT_SYSTEMS,
   WeightUnit,
 } from '@spree/core'
+import { storedLocaleCodeSchema } from '@spree/dashboard-core'
 import { requiredMessage } from '@spree/dashboard-ui'
 import { z } from 'zod/v4'
 
@@ -29,7 +30,7 @@ export const storeSettingsFormSchema = z.object({
   logo_cleared: z.boolean(),
   // A language the server does not list is refused there, under this field,
   // rather than here, where a stored one would block every other setting.
-  admin_locale: z.string().nullable().optional(),
+  admin_locale: storedLocaleCodeSchema.or(z.literal('')).nullable().optional(),
   timezone: z.string().min(1, { error: requiredMessage('store.timezone') }),
   unit_system: z.enum(UNIT_SYSTEMS),
   weight_unit: z.enum(WeightUnit),
