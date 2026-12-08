@@ -1,5 +1,6 @@
 import type {
   AuthProvidersResponse,
+  CountryCode,
   ListParams,
   PaginatedResponse,
   PreferenceSchema,
@@ -1947,8 +1948,8 @@ export class SellerClient {
      */
     list: (
       options?: RequestOptions,
-    ): Promise<{ data: Array<{ id: string; name: string; country: string | null }> }> =>
-      this.request<{ data: Array<{ id: string; name: string; country: string | null }> }>(
+    ): Promise<{ data: Array<{ id: string; name: string; country: CountryCode | null }> }> =>
+      this.request<{ data: Array<{ id: string; name: string; country: CountryCode | null }> }>(
         'GET',
         '/tracking_carriers',
         options,

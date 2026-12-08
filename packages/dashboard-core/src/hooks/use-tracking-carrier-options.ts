@@ -1,3 +1,4 @@
+import type { CountryCode } from '@spree/core'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useDisplayName } from './use-display-name'
@@ -6,7 +7,7 @@ import { useDisplayName } from './use-display-name'
 export interface TrackingCarrierEntry {
   id: string
   name: string
-  country?: string | null
+  country?: CountryCode | null
 }
 
 /**
