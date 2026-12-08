@@ -1,5 +1,13 @@
 import { expect, type Page, test } from '@playwright/test'
-import { gotoIndex, login, openRowMenu, rowButton } from './helpers'
+import {
+  addTeammate,
+  adminRequest,
+  gotoIndex,
+  login,
+  openRowMenu,
+  rowButton,
+  TEAMMATE_PASSWORD,
+} from './helpers'
 
 const WEBHOOKS_PATH = (storeId: string) => `/${storeId}/settings/webhooks`
 const CTA = /new endpoint/i
@@ -200,5 +208,38 @@ test.describe('webhooks', () => {
       .click()
 
     await expect(rowButton(page, name)).toHaveCount(0, { timeout: 15_000 })
+  })
+
+  // Every delivery carries the full record, so a teammate who manages
+  // webhooks but cannot view orders cannot send order events to a URL.
+  test('refuses order events to a teammate who cannot view orders', async ({ page, browser }) => {
+    const session = await login(page)
+    const stamp = Date.now()
+    const email = `e2e-webhooks-only-${stamp}@example.com`
+    const role = await adminRequest<{ id: string }>(page, session, 'post', '/roles', {
+      name: `e2e-webhooks-only-${stamp}`,
+      permissions: ['write_webhooks'],
+    })
+    await addTeammate(page, session, email, role.id)
+
+    const context = await browser.newContext({ baseURL: new URL(page.url()).origin })
+    try {
+      const teammate = await context.newPage()
+      await login(teammate, { email, password: TEAMMATE_PASSWORD })
+      await gotoIndex(teammate, WEBHOOKS_PATH(session.store_id), CTA)
+
+      await createEndpoint(teammate, {
+        name: `E2E Refused ${stamp}`,
+        url: `https://refused-${stamp}.example.com/hook`,
+        pickEvents: ['order.placed'],
+      })
+
+      await expect(teammate.getByText(/requires the read_orders permission/i)).toBeVisible({
+        timeout: 15_000,
+      })
+      await expect(teammate.getByRole('heading', { name: /save your signing secret/i })).toHaveCount(0)
+    } finally {
+      await context.close()
+    }
   })
 })

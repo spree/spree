@@ -126,6 +126,36 @@ module Spree
       Spree::Events.catalog.credential_events(subscriptions.to_a)
     end
 
+    # The catalog keys a caller needs to point an endpoint at +subscriptions+.
+    #
+    # An endpoint receives the full record each event is about, so routing
+    # events to a URL is no wider than reading those records: each subscribed
+    # subject needs its read permission (the one the delivery log asks before
+    # showing a payload), and a credential event the permission it names. A
+    # pattern needs every key of the events it matches. When the subject itself
+    # is a wildcard, events nobody declared could match too, so it also needs
+    # customer access, the fallback for an unknown payload.
+    #
+    # @param subscriptions [Array<String>, nil] as given; normalized like the column
+    # @return [Array<String>]
+    def self.permissions_to_receive(subscriptions)
+      entries = normalize_value_for(:subscriptions, subscriptions)
+      entries = ['*'] if entries.empty?
+
+      keys = Spree::Events.catalog.credential_events(entries).map(&:credential_permission)
+      entries.each do |entry|
+        names = [entry]
+        if entry.include?('*')
+          names = Spree::Events.catalog.webhook_events.reject(&:credential?).map(&:name).
+                  select { |name| Spree::Event.matches?(name, entry) }
+          subject = entry.split('.').first
+          names << (subject.include?('*') ? 'customer' : subject)
+        end
+        keys.concat(names.map { |name| Spree::WebhookDelivery.payload_permission_key_for(name) })
+      end
+      keys.compact.uniq
+    end
+
     # Returns all events this endpoint is subscribed to
     #
     # @return [Array<String>]

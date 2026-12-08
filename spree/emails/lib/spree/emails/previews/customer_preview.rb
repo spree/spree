@@ -12,6 +12,10 @@ class Spree::CustomerPreview < ActionMailer::Preview
     )
   end
 
+  def email_changed_email
+    Spree::CustomerMailer.email_changed_email(Spree::PreviewData.customer, 'previous@example.com', Spree::PreviewData.store(locale))
+  end
+
   def data_request_confirmation_email
     data_request = Spree::DataRequest.new(
       store: Spree::PreviewData.store(locale), kind: Spree::DataRequest::ERASURE,

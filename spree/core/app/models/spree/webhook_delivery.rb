@@ -45,6 +45,14 @@ module Spree
     #
     # @return [String, nil] nil when anyone who can read the log may see it
     def payload_permission_key
+      self.class.payload_permission_key_for(event_name)
+    end
+
+    # The catalog key needed to read the payload of +event_name+.
+    #
+    # @param event_name [String]
+    # @return [String, nil]
+    def self.payload_permission_key_for(event_name)
       subject = event_name.to_s.split('.').first.to_s
       return if PUBLIC_PAYLOAD_SUBJECTS.include?(subject)
 

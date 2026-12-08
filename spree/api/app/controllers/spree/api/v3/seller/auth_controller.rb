@@ -11,6 +11,7 @@ module Spree
         class AuthController < Seller::BaseController
           include Spree::Api::V3::Seller::AuthCookies
           include Spree::Api::V3::AuthenticationStrategies
+          include Spree::Api::V3::TrustedOrigin
 
           skip_scope_check!
 

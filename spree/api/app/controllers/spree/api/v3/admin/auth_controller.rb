@@ -5,6 +5,7 @@ module Spree
         class AuthController < Admin::BaseController
           include Spree::Api::V3::Admin::AuthCookies
           include Spree::Api::V3::AuthenticationStrategies
+          include Spree::Api::V3::TrustedOrigin
 
           skip_scope_check!
 

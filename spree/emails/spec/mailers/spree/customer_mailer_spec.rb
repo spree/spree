@@ -32,6 +32,16 @@ describe Spree::CustomerMailer, type: :mailer do
     end
   end
 
+  describe '#email_changed_email' do
+    it 'tells the previous address which address the account now uses' do
+      message = described_class.email_changed_email(user, 'previous@example.com', store)
+
+      expect(message.to).to eq(['previous@example.com'])
+      expect(message.subject).to eq("#{store.name} #{I18n.t('spree.customer_mailer.email_changed_email.subject')}")
+      expect(message).to have_body_text('customer@example.com')
+    end
+  end
+
   describe '#data_request_confirmation_email' do
     let(:data_request) { create(:data_request, :awaiting_confirmation, store: store, customer: user) }
     let(:confirmation_token) { 'secret-confirmation-token' }

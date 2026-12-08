@@ -17,6 +17,21 @@ module Spree
       end
     end
 
+    # Tells the previous address that staff changed the account's email
+    # (`customer.email_changed`), so a customer who did not ask for it can
+    # contact the store before anyone resets the password at the new address.
+    def email_changed_email(user, previous_email, store)
+      @user = user
+      @current_store = store
+
+      with_store_locale(store) do
+        mail_template(
+          { customer: email_data(user, Spree::Emails::CustomerSerializer), previous_email: previous_email },
+          to: previous_email, store_url: store.storefront_url
+        )
+      end
+    end
+
     # Asks the person to confirm a data request raised from their account
     # (`data_request.confirmation_requested`). The link goes to the validated
     # redirect URL when the storefront supplied one, falling back to the store's

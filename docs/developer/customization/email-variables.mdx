@@ -21,6 +21,7 @@ These are the emails your customers receive. Every one of their templates receiv
 | `spree/digital_asset_mailer/files_ready_email` | `order`, `downloads`, `resend` |
 | `spree/gift_card_mailer/issued_email` | `gift_card`, `recipient_name`, `message`, `sender_name` |
 | `spree/customer_mailer/password_reset_email` | `customer`, `reset_url` |
+| `spree/customer_mailer/email_changed_email` | `customer`, `previous_email` |
 | `spree/customer_mailer/data_export_email` | `download_url`, `expires_at` |
 | `spree/customer_mailer/data_request_confirmation_email` | `kind`, `confirmation_url`, `expires_at` |
 | `spree/newsletter_mailer/email_confirmation` | `confirmation_url` |
@@ -34,6 +35,7 @@ These are the emails your customers receive. Every one of their templates receiv
 | `locale` | The language the email renders in, e.g. `en`. |
 | `payment_url` | Where the customer pays for the order. |
 | `reset_url` | The password reset link, carrying its token. |
+| `previous_email` | The address the account had before staff changed it. The email is sent there; `customer.email` holds the new one. |
 | `accept_url` | The link that accepts the invitation, carrying its token. |
 | `confirmation_url` | The link that confirms the subscription or data request, carrying its token. |
 | `kind` | What a data request asks for: `access` (a copy of the data) or `erasure`. |

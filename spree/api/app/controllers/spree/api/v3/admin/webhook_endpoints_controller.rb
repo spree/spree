@@ -20,8 +20,12 @@ module Spree
             body.attribute :active, :boolean,
               description: 'Defaults to true on create. Prefer the disable and enable endpoints to pause one.'
             body.attribute :subscriptions, :array, of: :string,
-              example: %w[order.placed order.canceled],
-              description: 'Event names this endpoint receives. An empty list or `["*"]` subscribes to every event; otherwise list exact names (`order.completed`) or patterns with `*` in place of a segment (`order.*`, `*.created`). At most 200 entries of up to 100 characters.'
+                                                   example: %w[order.placed order.canceled],
+                                                   description: 'Event names this endpoint receives. An empty list or `["*"]` subscribes ' \
+                                                                'to every event; otherwise list exact names (`order.completed`) or patterns ' \
+                                                                'with `*` in place of a segment (`order.*`, `*.created`). At most 200 entries ' \
+                                                                'of up to 100 characters. The caller needs the read permission for every ' \
+                                                                'subject the list reaches (`read_orders` for `order.*`), so `*` needs all of them.'
           end
 
           request_params 'WebhookEndpointDisableParams', action: :disable do |body|
@@ -30,7 +34,7 @@ module Spree
               description: 'Shown next to the disabled indicator. Defaults to "Manually disabled".'
           end
 
-          before_action :reject_unauthorized_credential_subscription!, only: [:create, :update]
+          before_action :reject_unauthorized_subscription!, only: [:create, :update]
 
           # POST /api/v3/admin/webhook_endpoints/:id/send_test
           #
@@ -95,35 +99,36 @@ module Spree
 
           private
 
-          # A customer's password reset token is an account credential, so the
-          # webhooks permission alone cannot subscribe an endpoint to it, or
-          # repoint an endpoint that already receives it: that needs the
-          # permission the event catalog names for it (`write_customers`).
-          def reject_unauthorized_credential_subscription!
-            events = requested_credential_events | repointed_credential_events
-            missing = events.reject { |entry| holds_permission?(entry.credential_permission) }
+          # An endpoint receives the full record each event is about, so the
+          # webhooks permission alone cannot route events to a URL: the caller
+          # must also be able to read what they subscribe to, and hold the
+          # permission a credential event names. Checked whenever the
+          # subscriptions or the destination change, against what the endpoint
+          # would receive afterwards.
+          def reject_unauthorized_subscription!
+            return unless action_name == 'create' || permitted_params.key?(:url) || permitted_params.key?(:subscriptions)
+
+            subscriptions = resulting_subscriptions
+            return if subscriptions.nil?
+
+            missing = Spree::WebhookEndpoint.permissions_to_receive(subscriptions).reject { |key| holds_permission?(key) }
             return if missing.empty?
 
             render_error(
               code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:access_denied],
-              message: "Receiving #{missing.map(&:name).to_sentence} requires the " \
-                       "#{missing.map(&:credential_permission).uniq.to_sentence} permission",
-              status: :forbidden
+              message: "Receiving these events requires the #{missing.to_sentence} permission",
+              status: :forbidden,
+              details: { required_permissions: missing }
             )
           end
 
-          # Checked after the model's normalization, so what the gate sees is
-          # exactly what would be stored.
-          def requested_credential_events
-            subscriptions = Spree::WebhookEndpoint.normalize_value_for(:subscriptions, permitted_params[:subscriptions])
-            Spree::Events.catalog.credential_events(subscriptions)
-          end
+          # Nil when the endpoint being updated does not exist, which the action
+          # itself answers with a 404.
+          def resulting_subscriptions
+            return permitted_params[:subscriptions].to_a if permitted_params.key?(:subscriptions)
+            return [] if action_name == 'create'
 
-          def repointed_credential_events
-            return [] unless action_name == 'update'
-            return [] unless permitted_params.key?(:url) || permitted_params.key?(:subscriptions)
-
-            current_store.webhook_endpoints.find_by_prefix_id(params[:id])&.credential_subscriptions || []
+            current_store.webhook_endpoints.find_by_prefix_id(params[:id])&.subscriptions
           end
         end
       end

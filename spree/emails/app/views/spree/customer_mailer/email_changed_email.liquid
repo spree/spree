@@ -1,0 +1,12 @@
+---
+subject: "{{ store.name }} {{ 'customer_mailer.email_changed_email.subject' | t }}"
+---
+{% assign name = customer.first_name | default: previous_email %}
+<mj-section>
+  <mj-column css-class="hero">
+    <mj-text mj-class="heading">{{ 'customer_mailer.email_changed_email.subject' | t }}</mj-text>
+    <mj-text mj-class="greeting">{{ 'customer_mailer.email_changed_email.greeting' | t: name: name }}</mj-text>
+    <mj-text mj-class="lead">{{ 'customer_mailer.email_changed_email.instructions' | t: email: customer.email }}</mj-text>
+    <mj-text mj-class="note" padding="16px 0 0">{{ 'customer_mailer.email_changed_email.unexpected_notice' | t }}</mj-text>
+  </mj-column>
+</mj-section>
