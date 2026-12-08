@@ -32,7 +32,7 @@ In rising order of what they hold:
 
    Neither kind is an access control. Every Store API endpoint must be safe against a caller who holds either one. What differs is rate limiting:
    - A browser key is limited per key and client address.
-   - A server-side key that names a shopper is limited per key and the address it names, so its holder chooses the address. Only the endpoints that declare `rate_limit_per_server_key` also cap the key across every address: sign-in, registration, password reset, newsletter, discount codes, gift cards and personal-data requests. Other endpoints, such as product reads, have no such cap.
+   - A server-side key that names a shopper is limited per key and the address it names, so its holder chooses the address. Only the actions that declare `rate_limit_per_server_key` also cap the key across every address, such as sign-in, registration, password reset, and applying a discount code or gift card. The cap covers the actions in each declaration's `only:` list and nothing else: removing a discount code is not capped, and neither are product reads.
    - A server-side key that names no shopper shares one bucket per key.
 
    `X-Spree-Buyer-IP` taking effect on a browser key, or outside the Store API, is a vulnerability.

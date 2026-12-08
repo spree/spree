@@ -22,7 +22,7 @@
 - Put it in the nearest existing spec file: API behaviour under `spree/api/spec/controllers` or `spree/api/spec/requests`, model and workflow behaviour under `spree/core/spec`. Use the existing factories.
 - Cover the neighbours too: when one endpoint missed a store or ownership check, test the sibling endpoints that share the code.
 - Name examples by behaviour ("returns 404 for another store's order"), not by the vulnerability.
-- TypeScript fixes come with a Vitest test next to the code.
+- TypeScript fixes come with a Vitest test where that package collects its tests: under `tests/` in some packages (`packages/cli`, `packages/sdk`), next to the code under `src/` in others (`packages/dashboard`). The `include` in the package's Vitest config decides, and a test outside it never runs.
 - We require a Playwright spec for every change a merchant or seller can see. The scan image has no browser, so do not write one. Say at the top of the patch description when the fix changes visible behaviour, and we add the spec.
 
 ## Branch and commit message
