@@ -163,6 +163,7 @@ export function DeliveryMethodFormCards({
 function DeliveryEstimateSection({ form }: { form: UseFormReturn<DeliveryMethodFormValues> }) {
   const { t } = useTranslation()
   const selectedRateProvider = useSelectedRateProvider(form)
+  const trackingUrlError = form.formState.errors.tracking_url
 
   if (selectedRateProvider?.uses_calculator === false) return null
 
@@ -200,8 +201,10 @@ function DeliveryEstimateSection({ form }: { form: UseFormReturn<DeliveryMethodF
         <Input
           id="tracking_url"
           placeholder="https://carrier.example/track?num=:tracking"
+          aria-invalid={!!trackingUrlError || undefined}
           {...form.register('tracking_url')}
         />
+        <FieldError errors={[trackingUrlError]} />
       </Field>
     </FormSection>
   )

@@ -154,6 +154,19 @@ describe Spree::DeliveryMethod, type: :model do
       expect(build(:delivery_method, name: 'Standard', seller: create(:seller))).to be_valid
     end
 
+    it 'accepts an http(s) tracking URL template' do
+      expect(build(:delivery_method, tracking_url: 'https://track.example/?n=:tracking')).to be_valid
+    end
+
+    it 'rejects a tracking URL template that is not an http(s) address' do
+      ['javascript:alert(":tracking")', 'data:text/html,:tracking', 'track.example/:tracking'].each do |template|
+        delivery_method = build(:delivery_method, tracking_url: template)
+
+        expect(delivery_method).not_to be_valid
+        expect(delivery_method.errors[:tracking_url]).to include('must be a valid http or https URL')
+      end
+    end
+
     context 'shipping method does not have a tracking URL mask on file' do
       let(:usps_tracking_number) { '1Z879E930346834440' }
 

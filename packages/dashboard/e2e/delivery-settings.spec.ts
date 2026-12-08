@@ -562,4 +562,35 @@ test.describe('delivery profiles', () => {
       await saveCustomFieldInSheet(page, url, label, 'Carrier contract 12')
     })
   })
+
+  // The template becomes a link in the storefront and the dispatch email, so
+  // only a web address is accepted.
+  test('refuses a tracking URL template that is not a web address', async ({ page }) => {
+    const creds = await login(page)
+    await gotoIndex(page, DELIVERY_PROFILES_PATH(creds.store_id), PROFILE_CTA)
+
+    const stamp = Date.now()
+    const methodName = `E2E Tracking ${stamp}`
+    await createProfile(page, `E2E Tracking Profile ${stamp}`)
+
+    await page
+      .getByRole('button', { name: /add method/i })
+      .first()
+      .click()
+    const sheet = page.getByRole('dialog')
+    await sheet.locator('#name').fill(methodName)
+    await sheet.locator('#tracking_url').fill('javascript:alert(":tracking")')
+    await page.getByRole('button', { name: /create delivery method/i }).click()
+
+    await expect(sheet.getByText('must be a valid http or https URL', { exact: true })).toBeVisible(
+      { timeout: 15_000 },
+    )
+
+    await sheet.locator('#tracking_url').fill('https://carrier.example/track?num=:tracking')
+    await page.getByRole('button', { name: /create delivery method/i }).click()
+    await expect(page.getByRole('heading', { name: /new delivery method/i })).toHaveCount(0, {
+      timeout: 15_000,
+    })
+    await expect(page.getByText(methodName)).toBeVisible({ timeout: 15_000 })
+  })
 })

@@ -141,6 +141,15 @@ RSpec.describe Spree::Delivery, type: :model do
       expect(delivery.resolved_tracking_url).to eq('https://method.example/ABC-1')
     end
 
+    # A template saved before the method validated its scheme must not reach
+    # a customer as a script link either.
+    it 'drops a delivery method format that is not an http address' do
+      fulfillment.delivery_method.update_column(:tracking_url, 'javascript:alert(":tracking")')
+      delivery = create(:delivery, owner: fulfillment, tracking_number: 'ABC-1')
+
+      expect(delivery.resolved_tracking_url).to be_nil
+    end
+
     # No method, no carrier, no provider — a recognisable number still yields
     # its carrier's page through the tracking_number gem.
     it 'falls back to detection from the number format' do
