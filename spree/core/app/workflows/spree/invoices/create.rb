@@ -31,11 +31,15 @@ module Spree
 
         ApplicationRecord.transaction do
           # Serializes with a buyer's invoice request and with order changes
-          # on the same order; totals taken from the order are read again
+          # on the same order, and with other credit notes on the same order
+          # or payout, so the credit note limit (Spree::Invoice.creditable_total)
+          # reads what they saved. Totals taken from the order are read again
           # from the locked row.
           if parent.is_a?(Spree::Order)
             parent.reload(lock: true)
             refresh_totals_from_order
+          else
+            parent.class.lock.find(parent.id)
           end
           step :save_invoice
           step :fulfil_open_request

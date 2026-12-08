@@ -84,9 +84,17 @@ RSpec.describe Spree::Invoices::Generate do
     generate(kind: 'invoice')
 
     expect(generate(kind: 'credit_note', amount: order.total - 10).value.total).to eq(-(order.total - 10))
-    expect(generate(kind: 'credit_note', amount: 10.01)).to be_failure
+    expect(generate(kind: 'credit_note', amount: '10.01'.to_d)).to be_failure
     expect(generate(kind: 'credit_note').value.total).to eq(-10)
     expect(generate(kind: 'credit_note').error.to_s).to include('already give back')
+  end
+
+  it 'counts uploaded credit notes, the same rule an upload meets' do
+    invoice = generate(kind: 'invoice').value
+    create(:invoice, :credit_note, order: order, original_invoice: invoice, total: -(order.total - 10), net_total: nil, tax_total: nil)
+
+    expect(generate(kind: 'credit_note', amount: '10.01'.to_d)).to be_failure
+    expect(generate(kind: 'credit_note').value.total).to eq(-10)
   end
 
   it 'corrects what the invoice charged, after the order changed' do

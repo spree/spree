@@ -62,6 +62,19 @@ RSpec.describe Spree::Invoices::Create do
     expect(result.value.errors[:total]).to be_present
   end
 
+  it 'refuses a credit note giving back more than is left of the invoice it corrects' do
+    receipt = described_class.call(parent: order, attributes: attributes.merge(kind: 'receipt', total: 100, net_total: 100, tax_total: 0)).value
+    note = attributes.merge(kind: 'credit_note', number: 'CN/1', total: -500, net_total: nil, tax_total: nil, original_invoice_id: receipt.id)
+
+    result = described_class.call(parent: order, attributes: note)
+
+    expect(result).to be_failure
+    expect(result.value.errors.full_messages).to include(match(/Total is more than what is left to credit/))
+    expect(described_class.call(parent: order, attributes: note.merge(total: -60))).to be_success
+    expect(described_class.call(parent: order, attributes: note.merge(number: 'CN/2', total: '-40.01'.to_d))).to be_failure
+    expect(described_class.call(parent: order, attributes: note.merge(number: 'CN/2', total: -40))).to be_success
+  end
+
   it 'fails with the validation errors' do
     result = described_class.call(parent: order, attributes: attributes.except(:number))
 

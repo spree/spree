@@ -182,7 +182,7 @@ Spree refuses to generate a document that holds characters the font cannot print
 
 Invoices are legal records, so **an invoice never changes once it exists**: its number, totals and file are fixed. A mistaken upload can be deleted only until the buyer has been sent it. After that, correct it by uploading a credit note that points at the original through `original_invoice_id`.
 
-A credit note corrects what its original charged, at the original's tax rates, even after the order has changed. It never gives back more than what is left of that original.
+A credit note corrects what its original charged, at the original's tax rates, even after the order has changed. It never gives back more than what is left of that original once its earlier credit notes are taken off, whether it is generated or uploaded; an upload that would is refused with a 422. A receipt that an invoice replaced has nothing left: correct the invoice instead. A credit note uploaded without an original never gives back more than the order's documents still charge.
 
 Gift cards and store credit are payments, so they change nothing on a document: an invoice paid partly by gift card shows the full sale and its tax. A line that sells a gift card carries no tax, because the tax is due when the card is spent.
 

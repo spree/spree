@@ -27181,8 +27181,9 @@ paths:
         send its `signed_id` with the document's kind and number. The dates and totals default from the order. The
         issuer is the order's seller of record: the seller for a seller's order, otherwise the business entity of
         the order's market. An invoice of kind `invoice` fulfils the buyer's open invoice request. Invoices are
-        never edited; correct one with a credit note. A draft order takes no new documents: an upload to one is
-        refused until it is placed.
+        never edited; correct one with a credit note, which never gives back more than is left to credit of the
+        invoice or receipt it corrects. A draft order takes no new documents: an upload to one is refused until it
+        is placed.
 
 
         **Required scope:** `write_orders` (for API-key authentication).
@@ -27259,13 +27260,13 @@ paths:
               schema:
                 "$ref": "#/components/schemas/Invoice"
         '422':
-          description: credit note pointing at another order's invoice
+          description: credit note giving back more than is left of its original
           content:
             application/json:
               example:
                 error:
                   code: validation_error
-                  message: Original invoice is invalid
+                  message: Total is more than what is left to credit ($100.00)
                   details:
                     number:
                     - value: FV/2026/11/42
@@ -27275,6 +27276,11 @@ paths:
                     original_invoice:
                     - code: invalid
                       message: is invalid
+                      specific: false
+                    total:
+                    - amount: "$100.00"
+                      code: invoice_credit_exceeds_remaining
+                      message: is more than what is left to credit ($100.00)
                       specific: false
               schema:
                 "$ref": "#/components/schemas/ErrorResponse"
