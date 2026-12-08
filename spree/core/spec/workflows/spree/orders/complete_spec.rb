@@ -335,6 +335,34 @@ module Spree
       end
     end
 
+    describe 'a staff draft holding a once-per-customer promotion' do
+      let(:customer) { create(:user) }
+      let(:draft) { create(:order_with_line_items, store: store, line_items_count: 1, customer: customer) }
+      let(:promotion) do
+        create(:promotion, :with_order_adjustment, kind: :automatic, store: store, name: 'Welcome').tap do |promotion|
+          promotion.rules << Spree::Promotion::Rules::OneUsePerUser.new
+        end
+      end
+
+      before do
+        promotion.activate(order: draft)
+        draft.recalculate_totals!
+        expect(draft.discounts.where(promotion_id: promotion.id)).to be_present
+      end
+
+      it "refuses it while the customer's checkout holding the promotion is being completed" do
+        checkout = create(:order_with_line_items, store: store, line_items_count: 1, customer: customer)
+        promotion.activate(order: checkout)
+        checkout.recalculate_totals!
+        checkout.update_columns(cart_id: create(:cart, store: store).id, status: 'draft', completed_at: nil)
+
+        result = described_class.call(order: draft, payment_pending: true)
+
+        expect(result).to be_failure
+        expect(result.error.to_s).to include('Welcome')
+      end
+    end
+
     describe 'market availability' do
       let(:draft) { create(:order_with_line_items, store: store, line_items_count: 1) }
       let(:market) { create(:market, store: store, name: 'Europe') }

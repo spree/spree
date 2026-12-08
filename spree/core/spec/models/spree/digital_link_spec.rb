@@ -175,6 +175,14 @@ describe Spree::DigitalLink, type: :model do
           expect(digital_link.reload.authorizable?).to be true
         end
 
+        it 'refuses a partial capture with the rest promised by check' do
+          order.payments.first.update_columns(amount: order.total - 1)
+          create(:payment, order: order, payment_method: check, source: nil, amount: 1, status: 'completed')
+          order.update_columns(payment_status: 'partially_paid')
+
+          expect(digital_link.reload.authorizable?).to be false
+        end
+
         it 'allows a card authorization' do
           create(:payment, order: order, amount: order.total, status: 'pending')
           expect(digital_link.reload.authorizable?).to be true

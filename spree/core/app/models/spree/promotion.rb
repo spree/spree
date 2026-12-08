@@ -384,8 +384,9 @@ module Spree
     #   checkout's orders excludes its siblings too, since they are one
     #   redemption between them rather than several.
     # @param including_checkouts [Boolean] also count checkouts still being
-    #   completed, as a cart asks: their orders hold the discount before they
-    #   are placed, and two carts completed at once must not both qualify
+    #   completed, as the per-customer rules ask: their orders hold the
+    #   discount before they are placed, and two completions at once, by
+    #   checkout or by staff, must not both qualify
     def used_by?(user, excluded_orders = [], including_checkouts: false)
       # A cart is not an order and has no siblings; it simply has nothing to
       # exclude, since its own discounts carry no order_id.
