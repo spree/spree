@@ -40,7 +40,13 @@ module Spree
 
           attribute :covered_by_store_credit, &:covered_by_store_credit?
 
-          many :payments, resource: proc { Spree.api.payment_serializer }
+          # Only payments that count toward the purchase. A declined attempt
+          # is kept as a failed payment for the merchant's reports, and a void
+          # or invalid one paid for nothing; none of them is the shopper's to
+          # see. The Admin API serializers declare their own payments.
+          many :payments,
+               proc { |payments| payments.reject { |payment| Spree::Payment::INVALID_STATUSES.include?(payment.status) } },
+               resource: proc { Spree.api.payment_serializer }
         end
       end
     end
