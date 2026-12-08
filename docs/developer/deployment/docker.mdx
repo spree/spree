@@ -126,6 +126,8 @@ If you need another distribution or a hardened vendor image, copy the definition
 
 Projects created before Spree 6.1 have a longer, self-contained `Dockerfile`. It keeps working. `spree upgrade` offers to replace it, and your development compose file, with the stock ones on the base image when you move to Spree 6.1 or later. It asks first, because changes you made to those files are not kept; answer no if you have some, and move by hand. With `--yes` it changes nothing.
 
+The move does not need a newer pnpm: the build stage installs your admin apps with the pnpm version their `package.json` pins. To move the project to pnpm 12 as well, see [Upgrading to Spree 6.1](/developer/upgrades/6.0-to-6.1#move-to-pnpm-12).
+
 To move by hand:
 
 1. Replace `server/Dockerfile` with the file above.
