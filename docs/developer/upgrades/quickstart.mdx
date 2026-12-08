@@ -11,7 +11,7 @@ We strongly advise upgrading Spree incrementally, rather than in one big go.
 
 ## How to upgrade
 
-An upgrade updates the server and the `@spree/*` packages of your dashboard apps, migrates the database, and runs the version's data backfills. Always read the guide for the version you're moving to first — it lists the behavior changes to review.
+An upgrade updates the server and the `@spree/*` packages of your dashboard apps, migrates the database, runs the version's data backfills, and adds the scheduled jobs the version needs to your `config/recurring.yml`. Commit that file with the rest of the upgrade. Always read the guide for the version you're moving to first — it lists the behavior changes to review.
 
 <Tabs>
   <Tab title="Spree CLI">
@@ -19,7 +19,7 @@ An upgrade updates the server and the `@spree/*` packages of your dashboard apps
     spree upgrade
     ```
 
-    One command for every project: it pulls the new image, or updates the Spree gems on an [ejected](/developer/cli/quickstart#spree-eject) project, then updates the packages and runs migrations and data backfills. See [`spree upgrade`](/developer/cli/quickstart#spree-upgrade) for its options.
+    One command for every project: it pulls the new image, or updates the Spree gems on an [ejected](/developer/cli/commands#spree-eject) project, then updates the packages and runs migrations and data backfills. See [`spree upgrade`](/developer/cli/commands#spree-upgrade) for its options.
   </Tab>
   <Tab title="Without CLI">
     Run from the project root:

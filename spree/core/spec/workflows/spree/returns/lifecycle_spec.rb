@@ -142,6 +142,26 @@ RSpec.describe 'Spree::Returns workflows' do
         to change { stock_level.reload.count_on_hand }.by(line.quantity)
     end
 
+    it 'records the restock as a confirmed change to the order' do
+      Spree::Returns::Receive.call(return_record: return_record)
+
+      order_change = return_record.order_changes.sole
+      expect(order_change).to be_confirmed
+      expect(order_change.actions.map(&:kind)).to eq(['receive_item'])
+      expect(order_change.actions.first.quantity).to eq(line.quantity)
+    end
+
+    # The restock rides an order change, and an order has one open at a time.
+    it 'refuses while another change to the order is open' do
+      Spree::OrderChanges::Begin.call(order: return_record.order)
+
+      result = Spree::Returns::Receive.call(return_record: return_record)
+
+      expect(result).to be_failure
+      expect(result.error.value).to eq(:order_change_in_progress)
+      expect(return_record.reload).to be_approved
+    end
+
     # The whole reason receiving is a workflow and not a state transition.
     it 'records a partial, non-resellable receipt without restocking' do
       variant = line.variant
@@ -165,6 +185,76 @@ RSpec.describe 'Spree::Returns workflows' do
       )
 
       expect(result).to be_failure
+    end
+
+    context 'when a line comes back in parts' do
+      let(:stock_level) { return_record.stock_location.stock_level_or_create(line.variant) }
+
+      before { line.update!(quantity: 3, pre_tax_amount: 75) }
+
+      it 'records part of a line as resellable and the rest as not, restocking only the resellable part' do
+        expect do
+          result = Spree::Returns::Receive.call(
+            return_record: return_record,
+            items: [
+              { return_line_item: line, quantity: 2, resellable: true },
+              { return_line_item: line, quantity: 1, resellable: false }
+            ]
+          )
+          expect(result).to be_success
+        end.to change { stock_level.reload.count_on_hand }.by(2).
+          and change { Spree::StockMovement.where(stock_level: stock_level).count }.by(1)
+
+        line.reload
+        expect(line.received_quantity).to eq(3)
+        expect(line.resellable_quantity).to eq(2)
+        expect(line.resellable).to be(false)
+        expect(return_record.reload.refund_total).to eq(75)
+      end
+
+      it 'receives the rest of a partly received return later' do
+        Spree::Returns::Receive.call(return_record: return_record, items: [{ return_line_item: line, quantity: 1 }])
+        on_hand_after_first = stock_level.reload.count_on_hand
+
+        result = Spree::Returns::Receive.call(
+          return_record: return_record.reload,
+          items: [{ return_line_item: line, quantity: 2, resellable: false }]
+        )
+
+        expect(result).to be_success
+        expect(result.value).to be_received
+        line.reload
+        expect(line.received_quantity).to eq(3)
+        expect(line.resellable_quantity).to eq(1)
+        expect(return_record.reload.refund_total).to eq(75)
+        expect(stock_level.reload.count_on_hand).to eq(on_hand_after_first)
+      end
+
+      it 'receives only what is still outstanding when no items are named' do
+        Spree::Returns::Receive.call(return_record: return_record, items: [{ return_line_item: line, quantity: 1 }])
+
+        expect { Spree::Returns::Receive.call(return_record: return_record.reload) }.
+          to change { stock_level.reload.count_on_hand }.by(2)
+        expect(line.reload.received_quantity).to eq(3)
+      end
+
+      it 'refuses to receive more than is still outstanding' do
+        Spree::Returns::Receive.call(return_record: return_record, items: [{ return_line_item: line, quantity: 2 }])
+
+        result = Spree::Returns::Receive.call(
+          return_record: return_record.reload,
+          items: [{ return_line_item: line, quantity: 1 }, { return_line_item: line, quantity: 1, resellable: false }]
+        )
+
+        expect(result).to be_failure
+        expect(line.reload.received_quantity).to eq(2)
+      end
+
+      it 'refuses a return whose every unit has been received' do
+        Spree::Returns::Receive.call(return_record: return_record)
+
+        expect(Spree::Returns::Receive.call(return_record: return_record.reload)).to be_failure
+      end
     end
 
     it 'refuses a return that has not been approved' do
@@ -267,6 +357,19 @@ RSpec.describe 'Spree::Returns workflows' do
         # Credit writes no refund row, so naming the order is the only way the
         # order can tell it gave anything back.
         expect(credit.refunded_order).to eq(return_record.order)
+      end
+
+      it 'cancels the unused gift cards a refunded line issued, and leaves a spent one alone' do
+        line = return_record.return_line_items.first
+        line_item = line.line_item
+        line_item.product.update_column(:gift_card, true)
+        unused = create_list(:gift_card, 2, line_item: line_item, store: store)
+        spent = create(:gift_card, line_item: line_item, store: store, amount: 50, amount_used: 5, status: 'partially_redeemed')
+
+        expect(Spree::Returns::Refund.call(return_record: return_record, refund_method: 'store_credit')).to be_success
+
+        expect(unused.map(&:reload).count(&:canceled?)).to eq(line.credited_quantity)
+        expect(spent.reload.status).to eq('partially_redeemed')
       end
 
       it 'credits only the lines that actually arrived' do
@@ -560,7 +663,9 @@ RSpec.describe 'Spree::Returns workflows' do
       allow_any_instance_of(Spree::Refund).to receive(:perform!).and_return(true)
       Spree::Returns::Refund.call(return_record: return_record.reload)
 
-      expect(return_record.refunds.sole).to have_attributes(amount: 55, tax_amount: 5)
+      expect(return_record.refunds.not_failed.sole).to have_attributes(amount: 55, tax_amount: 5)
+      # The refused attempt is kept, failed, and gave nothing back.
+      expect(return_record.refunds.where(status: 'failed').sole).to have_attributes(amount: 0.01, failure_reason: 'declined')
     end
   end
 

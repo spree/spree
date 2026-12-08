@@ -5,6 +5,7 @@ module Spree
   # Fallback chains ensure sensible defaults when attributes are not explicitly set.
   class Current < ::ActiveSupport::CurrentAttributes
     attribute :store, :channel, :market, :currency, :locale, :content_locale, :tax_country, :price_lists, :applicable_catalogs, :applicable_catalog_groups, :quantity_rules_resolvers, :standing_companies, :global_pricing_context, :provider_cache, :integrations
+    attribute :storefront_category_ids
     # Latch for the cross-store leak tripwire — see #store= below. Lives here
     # so it clears exactly when the store context does, which Rails does per
     # request and per job.
@@ -96,6 +97,25 @@ module Spree
       super.presence || I18n.default_locale.name
     end
 
+    # Runs the block with +content_locale+ assigned, for work outside a request
+    # that reads a store's content in that store's own locales — an export, a
+    # mailer, a search document builder. Nothing assigns the content locale
+    # there, so base columns would be read as the application's default locale
+    # instead of the store's. Restores what was assigned before, which outside
+    # a request is nothing.
+    #
+    # @param locale [String, Symbol, nil] locale code
+    # @return [Object] the block's result
+    def with_content_locale(locale)
+      previous = attributes[:content_locale]
+      # A code, not a locale object: the Mobility column fallback compares it
+      # to the string form of the locale being read.
+      self.content_locale = locale&.to_s
+      yield
+    ensure
+      self.content_locale = previous
+    end
+
     # The country whose tax applies while browsing, before any address exists.
     # Fallback: the market being browsed -> the store's own country. An order
     # in hand answers this better (Spree::Purchase::Taxation#tax_country reads
@@ -117,6 +137,14 @@ module Spree
     # @return [Array<Spree::Integration>]
     def integrations
       super || (self.integrations = store ? store.integrations.active.registered.to_a : [])
+    end
+
+    # Ids of the store's categories a shopper on the current channel may see
+    # (Spree::Category.published_on), loaded once per request: a product
+    # listing checks every product's categories against it.
+    # @return [Set<Integer>]
+    def storefront_category_ids
+      super || (self.storefront_category_ids = store ? store.categories.published_on(channel).ids.to_set : Set.new)
     end
 
     # Returns the standalone (rule-matched) price lists in effect for the

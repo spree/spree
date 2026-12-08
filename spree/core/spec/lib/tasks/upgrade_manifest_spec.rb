@@ -76,13 +76,24 @@ RSpec.describe 'the upgrade manifest' do
       expect(ids.index('migrate_rich_text_to_columns')).
         to be > ids.index('migrate_taxons_to_categories_and_collections')
     end
+
+    it 'backfills settlement statuses as a required step right after the PayPal steps' do
+      ids = manifest['steps'].pluck('id')
+      step = manifest['steps'].find { |entry| entry['id'] == 'backfill_settlement_statuses' }
+
+      expect(step['optional']).to be_falsey
+      expect(step['task_class']).to eq('Spree::MaintenanceTasks::Upgrade::BackfillSettlementStatuses')
+      expect(ids.index('backfill_settlement_statuses')).to eq(ids.index('register_paypal_webhooks') + 1)
+    end
   end
 
-  describe 'released manifests' do
+  describe 'manifests released before steps could be task classes' do
     # These names have shipped, so an operator may have scripted them; the
     # walker keeps running rake-backed steps for exactly that reason.
     it 'still name rake tasks' do
-      released = Spree::Upgrade.manifests.reject { |manifest| manifest['to'] == '6.0' }
+      released = Spree::Upgrade.manifests.select do |manifest|
+        Spree::Upgrade.compare(manifest['to'], Spree::Upgrade::FIRST_TRACKED_RELEASE).negative?
+      end
 
       expect(released).to be_present
       released.each do |manifest|

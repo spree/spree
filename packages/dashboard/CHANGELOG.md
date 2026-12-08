@@ -1,5 +1,108 @@
 # @spree/dashboard
 
+## 6.0.7
+
+### Patch Changes
+
+- [#15302](https://github.com/spree/spree/pull/15302) [`da22aa0`](https://github.com/spree/spree/commit/da22aa0e06bff9e47128119cc920adf780c1b911) Thanks [@ifizza](https://github.com/ifizza)! - The order page's Add payment dialog asks the cards list for the chosen payment method, so another gateway's cards are not offered.
+
+- [#15341](https://github.com/spree/spree/pull/15341) [`844f7fc`](https://github.com/spree/spree/commit/844f7fc4bd6bceee07013268d14a418cc68a0347) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The Create API key sheet lets an admin choose Full access (write_all) and Read all (read_all) again when the installation withholds some permissions from everyone, such as maintenance tasks turned off.
+
+- [#15307](https://github.com/spree/spree/pull/15307) [`b5f703f`](https://github.com/spree/spree/commit/b5f703f8743e4452a4020af934f4efe4d139f1c0) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Changing the customer of an open order now asks for confirmation first. The dialog says the order moves to the new customer, and, when the previous customer's store credit or gift card is applied, that it is removed and returned to them, so the amount due goes back up.
+
+- [#15245](https://github.com/spree/spree/pull/15245) [`26cf815`](https://github.com/spree/spree/commit/26cf8150d7ac4ad1753dc2f451303d108aa41b93) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The gift card row in an order's "Discounts & Credit" card no longer offers Apply or Remove once the order is placed, matching the discount code row. The API refuses both on a placed order.
+
+- [#15323](https://github.com/spree/spree/pull/15323) [`6edb91d`](https://github.com/spree/spree/commit/6edb91d19aba80d846983e09452dd6527662763f) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - A report grouped by a dimension that has no value for some group no longer fails to render. Discounts by coupon code is the common case: promotions applied without a code form a group with no code, which now shows with an empty label.
+
+- [#15239](https://github.com/spree/spree/pull/15239) [`275757a`](https://github.com/spree/spree/commit/275757add1e1954c6cabe2a9539fe82aa8a867fb) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Removing someone from staff, or clearing all their roles, now also refreshes the Staff page's pending invitations. The API revokes that person's other pending invitations for the store, so they leave the list together with the teammate.
+
+- [#15313](https://github.com/spree/spree/pull/15313) [`9c0c36d`](https://github.com/spree/spree/commit/9c0c36d8efc3231aac36ea0df2c9f5fd8816bd51) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `StoreSetupFields` takes its `countries` as `Country[]` from `@spree/admin-sdk`, the type `auth.setupCountries()` now returns, in place of the removed `SetupCountry`. A host app that builds this list itself passes `Country` objects and reads the country code from `iso` instead of `code`.
+
+## 6.0.6
+
+### Patch Changes
+
+- [#15236](https://github.com/spree/spree/pull/15236) [`321d9f0`](https://github.com/spree/spree/commit/321d9f0b0d00e71e0354a686b1dcf2a95d99bd54) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `@spree/dashboard` now ships its `CHANGELOG.md`, so what changed in the installed version can be read in `node_modules/@spree/dashboard/`.
+
+- [#15195](https://github.com/spree/spree/pull/15195) [`2999886`](https://github.com/spree/spree/commit/2999886a21188c5e0e701ea57907d5179b26e12b) Thanks [@mad-eel](https://github.com/mad-eel)! - Add discount, Add fee, Add payment, Split fulfillment and a customer group's Add member report a failed save instead of staying open without a word. A stock location's on-hand row and a company's Add member dialog show a rejected value under its field.
+
+- [#15265](https://github.com/spree/spree/pull/15265) [`d687295`](https://github.com/spree/spree/commit/d6872959314974a355fe6ad6e96ab929e69e838c) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - A payment's details dialog shows "Not available" instead of "Did not pass" when the address or security code check was not run — the issuer's system was unavailable, the card or its issuer does not support it, or the street line was not verified. The payments table's warning reads "Card checks not available" in that case. A result where the details did not match still shows "Did not pass" and "Failed card checks".
+
+- [#15271](https://github.com/spree/spree/pull/15271) [`d6f8de8`](https://github.com/spree/spree/commit/d6f8de8207db74e72c0ea23d247f51745946a36a) Thanks [@mad-eel](https://github.com/mad-eel)! - A payment whose provider accepted a capture or void and has not answered yet shows as "Capture requested" or "Void requested", with no payment actions until the provider answers. A payment's details list its refunds with each one's status and, for a failed refund, the provider's reason.
+
+- [#15195](https://github.com/spree/spree/pull/15195) [`2999886`](https://github.com/spree/spree/commit/2999886a21188c5e0e701ea57907d5179b26e12b) Thanks [@mad-eel](https://github.com/mad-eel)! - The purchase orders Columns picker offers Cancel by, Overdue and Past cancel-by, which could be filtered and sorted on but never shown.
+
+- [#15195](https://github.com/spree/spree/pull/15195) [`2999886`](https://github.com/spree/spree/commit/2999886a21188c5e0e701ea57907d5179b26e12b) Thanks [@mad-eel](https://github.com/mad-eel)! - A purchase order unit cost typed with a comma ("3,80") is read as 3.80 in every browser. It was a number input, which Safari in English read as 380, saving the draft at 100 times the cost; it is now read in the admin's own format, like the store credit and price editors.
+
+- [#15283](https://github.com/spree/spree/pull/15283) [`6f7cf35`](https://github.com/spree/spree/commit/6f7cf3571ca571cd2896580698794065ddd8c723) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The webhook endpoint form lists the new `store.updated` event under a Store group.
+
+- [#15195](https://github.com/spree/spree/pull/15195) [`2999886`](https://github.com/spree/spree/commit/2999886a21188c5e0e701ea57907d5179b26e12b) Thanks [@mad-eel](https://github.com/mad-eel)! - Saving a supplier under a name already in use, or with an invalid email, shows the reason under the field on the supplier sheet and page instead of doing nothing.
+
+- [#15195](https://github.com/spree/spree/pull/15195) [`2999886`](https://github.com/spree/spree/commit/2999886a21188c5e0e701ea57907d5179b26e12b) Thanks [@mad-eel](https://github.com/mad-eel)! - Create transfer from an Inventory row lets you choose where the stock leaves from. The line it adds no longer locks an empty From, which left Create draft disabled until the line was removed.
+  From no longer offers the warehouse the transfer is going to, so choosing it cannot leave To showing an id instead of a name.
+
+- [#14955](https://github.com/spree/spree/pull/14955) [`0e3f1b8`](https://github.com/spree/spree/commit/0e3f1b82817447b199f2df9bd57b5b813b7d3a69) Thanks [@mad-eel](https://github.com/mad-eel)! - Variant pickers wait for three characters before searching and say so, since a shorter variant search finds nothing. Searching for "1", "t" or "true" in a variant picker, or in the order and returns lists, no longer fails.
+
+## 6.0.5
+
+### Patch Changes
+
+- [#15220](https://github.com/spree/spree/pull/15220) [`f32acce`](https://github.com/spree/spree/commit/f32accecc5873d951cbd5d57a8410aeffd33d7f8) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The admin dashboard renders the new `app.root` slot and hands the errors its error screens catch to plugins' `errorReporters`, which `@spree/dashboard-sentry` uses to report them to Sentry.
+
+- [#15218](https://github.com/spree/spree/pull/15218) [`3336f17`](https://github.com/spree/spree/commit/3336f179583f8d17bcd8ae359e6a3d06ad273f91) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The products list's SKU column now shows each product's default variant SKU instead of "—" for every row. It requests the default variant only while the column is on.
+
+- [#15230](https://github.com/spree/spree/pull/15230) [`53d2936`](https://github.com/spree/spree/commit/53d2936a5750d9a3b806b97a45c7712393b35622) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Resource tables now sort by clicking a sortable column header: the first click sorts ascending, the next flips the direction, and the header shows the current direction.
+
+- [#15216](https://github.com/spree/spree/pull/15216) [`40fe3a3`](https://github.com/spree/spree/commit/40fe3a3640c3964ddcf78842f7af36f31be059b1) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Store settings gains a store logo upload, a meta keywords field in the search engine listing card and a Social media card for Facebook, X and Instagram.
+- Updated dependencies []:
+  - @spree/core@6.0.5
+
+## 6.0.4
+
+### Patch Changes
+
+- [#15136](https://github.com/spree/spree/pull/15136) [`688ae75`](https://github.com/spree/spree/commit/688ae75c9bf25439928fadd2e914035cfc4803c2) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Added supplier and customer group pages, picking products while creating a category, own and seller tabs on the stock locations list, and out of stock and low stock filters across all locations. One customer picker, with names, emails and Add new customer, is used everywhere a customer is chosen, and company members can be added from existing customers. The order page leads with its totals and next payment step and edits its customer in place; returns, exchanges and claims list their items like fulfillments. Currencies show their symbols, the markets table lists its regions, and Getting Started confirms each saved step.
+
+- [#15136](https://github.com/spree/spree/pull/15136) [`688ae75`](https://github.com/spree/spree/commit/688ae75c9bf25439928fadd2e914035cfc4803c2) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Refreshed the look of the admin dashboard and the seller panel: the Inter font, one 13px text size, a neutral palette with 12px corners and a near-black dark theme. Fields, cards, switches, tabs and alerts share one style, list tables lose their frame and gain a compact row density, and date filters use a range calendar. Records on detail pages sit under titled sections instead of cards nested in cards, and the settings nav sits beside the icon rail.
+  
+  For plugin authors, `@spree/dashboard-ui` adds `Section`, `StatItem`, `ProductIdentity`, `CurrencyLabel`, `DateRangePanel` and new icons, and `@spree/dashboard-core` adds `useTableDensity`. The card `variant` prop is deprecated and has no effect: group records under a `Section` instead.
+
+- [#15136](https://github.com/spree/spree/pull/15136) [`688ae75`](https://github.com/spree/spree/commit/688ae75c9bf25439928fadd2e914035cfc4803c2) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The media library opens as a large dialog with search, type and usage filters, upload, grid or list view and sorting, and the Media page gains the same views. Product media opens in a full-screen editor and can be removed in bulk, with files only deleted once the product saves, and each variant picks its images from the product's own.
+  
+  `MediaPickerSheet` is deprecated in favour of `MediaPickerDialog`, and `useFormDeleteProductMedia` in favour of marking files in `removed_media_ids` and saving with `useCommitRemovedProductMedia`. Both old names keep working until the next minor release.
+
+- [#15136](https://github.com/spree/spree/pull/15136) [`688ae75`](https://github.com/spree/spree/commit/688ae75c9bf25439928fadd2e914035cfc4803c2) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Payment methods became a Payments page: payment providers with their logos and status, manual payment methods, a Checkout order sheet for the order checkout offers them in, and the payment capture setting. Bogus is marked as a test gateway. Tax by shipping address moved to the Taxes page, and a new Storefront & checkout page holds the storefront URL, storefront access, checkout and address settings that used to be on the store page. Settings pages show a label beside its control on desktop, and the store timezone is a searchable picker.
+  
+  `@spree/dashboard-core` adds `SettingsContainer`, `SettingsFieldGroup`, `SettingsRow`, `SettingsSelectField`, `SettingsSwitchField` and `TimezoneCombobox`, and `SettingsSection` takes an `icon`. The payment methods list table (`payment-methods`) is gone, so columns a plugin added to it no longer show.
+
+- [#15176](https://github.com/spree/spree/pull/15176) [`8a1a876`](https://github.com/spree/spree/commit/8a1a8765c15209a60e4eb8bfc447fb90adfbebd9) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Added Settings → System info, which shows the anonymised diagnostics report for bug reports, and Send feedback in the account menu, also offered when the server answers with an error. The report includes the dashboard's own `@spree/*` package versions. Detail pages offer View as JSON, with Copy JSON and Copy as curl.
+
+- [#15181](https://github.com/spree/spree/pull/15181) [`9895bd8`](https://github.com/spree/spree/commit/9895bd8ce21f5201d52ed494cfa57d657b29bc50) Thanks [@dependabot](https://github.com/apps/dependabot)! - The dashboard packages accept i18next 27 and react-i18next 18 as peer dependencies, alongside i18next 26 and react-i18next 17.
+
+- [#15183](https://github.com/spree/spree/pull/15183) [`4fff674`](https://github.com/spree/spree/commit/4fff67489e2df29c93edcdf1726426522db24ee3) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The `@tanstack/react-router` peer range starts at 1.170.46, the oldest version the dashboards type check against. Apps on 1.170.45 already failed to type check, so no working setup is excluded.
+
+- [#15177](https://github.com/spree/spree/pull/15177) [`ab8f82f`](https://github.com/spree/spree/commit/ab8f82fc5d4f91beb42447f84df9106d79e7a39a) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The seller page shows the seller's last 30 days of net sales and commission, their orders with those still to fulfill, and their products, approving or sending back those in review in place. The onboarding checklist moves to the sidebar, and the products list can be filtered to products in review or sent back.
+
+- [#15190](https://github.com/spree/spree/pull/15190) [`f9db63d`](https://github.com/spree/spree/commit/f9db63d5f25d75938bd813d14e5edf57580c470c) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The seller form schema, `ReadRow` and `ResourceImageField` move to `@spree/dashboard-core`, so the seller page shares them with the seller panel. Upload fields hide their drop zone once a file is attached and offer Replace beside Remove.
+
+- [#15177](https://github.com/spree/spree/pull/15177) [`ab8f82f`](https://github.com/spree/spree/commit/ab8f82fc5d4f91beb42447f84df9106d79e7a39a) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Updating a seller takes `returns_address`, written inline like `billing_address`. It is saved onto the seller's returns stock location, or a new one for a seller who has none, so the seller page edits it in place instead of opening the stock location. `@spree/dashboard-core` exports `EditStockLocationSheet`, so a record page can open a location's editor without leaving the page.
+
+- [#15170](https://github.com/spree/spree/pull/15170) [`09b1cde`](https://github.com/spree/spree/commit/09b1cdefb6742aa9e293369b6f77e02bb5e6499b) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Added `sellers.invitations.create`, which invites someone to a seller's team without changing the seller's status. The seller page's team card uses it, so an approved seller can get its first user, and each pending invitation now has a Copy invitation link action.
+- Updated dependencies []:
+  - @spree/core@6.0.4
+
+## 6.0.3
+
+### Patch Changes
+
+- [#15111](https://github.com/spree/spree/pull/15111) [`b037880`](https://github.com/spree/spree/commit/b037880301f991a7386f0f83a6c98753fc1b08c9) Thanks [@mad-eel](https://github.com/mad-eel)! - Added a Category mapper preview to the Sellers section. It shows where the Spree Enterprise page for mapping each seller's own categories to your marketplace's categories will appear once installed.
+
+- [#15111](https://github.com/spree/spree/pull/15111) [`b037880`](https://github.com/spree/spree/commit/b037880301f991a7386f0f83a6c98753fc1b08c9) Thanks [@mad-eel](https://github.com/mad-eel)! - Saving a product no longer removes categories, collections or tags added after the page was opened, from another tab, a bulk action or an import. The product page now sends the product's categories, collections and tags only when you changed them.
+
+- [#15087](https://github.com/spree/spree/pull/15087) [`5de3074`](https://github.com/spree/spree/commit/5de3074693359ad16623f9d522a6d5ab64d4b5f6) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Fixed "crypto.randomUUID is not a function" when the dashboard is opened over plain HTTP at an address other than `localhost`, for example a server's IP address. Saving anything failed, starting with the store setup page; it now works.
+- Updated dependencies [[`5de3074`](https://github.com/spree/spree/commit/5de3074693359ad16623f9d522a6d5ab64d4b5f6)]:
+  - @spree/core@6.0.3
+
 ## 6.0.2
 
 ### Patch Changes

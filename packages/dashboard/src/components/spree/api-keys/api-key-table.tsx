@@ -29,8 +29,16 @@ import {
   useConfirm,
   useCopyToClipboard,
 } from '@spree/dashboard-ui'
-import { BanIcon, CheckIcon, CopyIcon, KeyRoundIcon, PencilIcon } from '@spree/dashboard-ui/icons'
-import type { ReactNode } from 'react'
+import {
+  BanIcon,
+  CheckIcon,
+  CopyIcon,
+  EyeIcon,
+  EyeOffIcon,
+  KeyRoundIcon,
+  PencilIcon,
+} from '@spree/dashboard-ui/icons'
+import { type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useDeleteApiKey, useRevokeApiKey } from '../../../hooks/use-api-keys'
 import { usePermissionCatalog } from '../../../hooks/use-roles'
@@ -114,7 +122,7 @@ function ApiKeyTableFrame({
     <Card>
       <CardHeader>
         <CardTitle>{title}</CardTitle>
-        <p className="text-sm text-muted-foreground">{description}</p>
+        <p className="text-base text-muted-foreground">{description}</p>
       </CardHeader>
       <CardContent className="p-0">
         {loading ? (
@@ -160,7 +168,7 @@ function ApiKeyTableFrame({
 function ChannelCell({ channelName }: { channelName: string | undefined }) {
   const { t } = useTranslation()
   return (
-    <TableCell className="text-sm whitespace-nowrap">
+    <TableCell className="text-base whitespace-nowrap">
       {/* The name may not have loaded yet (channels query pending) — fall back
           to the store-wide label rather than the raw ID. */}
       {channelName ?? (
@@ -239,6 +247,9 @@ function ApiKeyRow({
       <TableCell>
         <div className="flex items-center gap-2">
           <span className="font-medium">{apiKey.name}</span>
+          {apiKey.key_type === 'publishable' && apiKey.server_side && (
+            <Badge variant="outline">{t('admin.api_keys.badge.server_side')}</Badge>
+          )}
           {isRevoked && <StatusBadge status="revoked" label={t('admin.api_keys.badge.revoked')} />}
         </div>
       </TableCell>
@@ -258,7 +269,7 @@ function ApiKeyRow({
         </div>
       </TableCell>
       {children}
-      <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
+      <TableCell className="text-base text-muted-foreground whitespace-nowrap">
         {/* `last_used_at` is throttled to update at most hourly (see
             ApiKeyAuthentication#touch_api_key_if_needed), so the timestamp
             won't be perfectly fresh — but it's accurate enough for "is this
@@ -270,13 +281,14 @@ function ApiKeyRow({
           }
         />
       </TableCell>
-      <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
+      <TableCell className="text-base text-muted-foreground whitespace-nowrap">
         <RelativeTime iso={apiKey.created_at} />
         {apiKey.created_by_label && (
           <div className="text-xs">
             {t('admin.api_keys.created_by', { actor: apiKey.created_by_label })}
           </div>
         )}
+        {apiKey.created_by_ip_address && <CreatedFromIp ip={apiKey.created_by_ip_address} />}
       </TableCell>
       <TableCell className="text-right">
         <RowActions
@@ -339,7 +351,7 @@ export function ScopeList({
     return <Badge>{t('admin.pages.settings.api_keys.scope_badge.read_all')}</Badge>
   }
   if (scopes.length === 0) {
-    return <span className="text-sm text-muted-foreground">—</span>
+    return <span className="text-base text-muted-foreground">—</span>
   }
 
   const preview = scopes.slice(0, previewCount)
@@ -380,6 +392,34 @@ export function ScopeList({
           </PopoverContent>
         </Popover>
       )}
+    </div>
+  )
+}
+
+/** Keeps the first part of an IPv4 or IPv6 address: `196.********`. */
+function maskIp(ip: string) {
+  const [, head = '', separator = '.'] = ip.match(/^([^.:]*)([.:])/) ?? []
+  return `${head}${separator}********`
+}
+
+/** Where a key was created from, mostly hidden until the admin asks to see it. */
+function CreatedFromIp({ ip }: { ip: string }) {
+  const { t } = useTranslation()
+  const [revealed, setRevealed] = useState(false)
+
+  return (
+    <div className="flex items-center gap-1 text-xs">
+      <span>{t('admin.api_keys.created_from_ip', { ip: revealed ? ip : maskIp(ip) })}</span>
+      <Button
+        type="button"
+        size="icon-xs"
+        variant="ghost"
+        aria-label={revealed ? t('admin.actions.hide') : t('admin.actions.show')}
+        aria-pressed={revealed}
+        onClick={() => setRevealed((visible) => !visible)}
+      >
+        {revealed ? <EyeOffIcon /> : <EyeIcon />}
+      </Button>
     </div>
   )
 }

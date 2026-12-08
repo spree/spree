@@ -76,15 +76,26 @@ RSpec.describe Spree::Refunds::Create do
       described_class.call(payment: payment)
     end
 
-    it 'destroys the uncredited refund when the gateway declines' do
+    it 'keeps a refund the gateway declines, failed and with its reason, without holding the balance' do
       allow_any_instance_of(Spree::Refund).to receive(:perform!).
         and_raise(Spree::Core::GatewayError, 'declined')
+      expect_any_instance_of(Spree::Refund).to receive(:publish_event).with('refund.failed')
 
       result = described_class.call(payment: payment)
 
       expect(result).to be_failure
       expect(result.error.value).to eq('declined')
-      expect(payment.refunds.reload).to be_empty
+      expect(payment.refunds.reload.sole).to have_attributes(status: 'failed', failure_reason: 'declined')
+      expect(payment.reload.credit_allowed).to eq(45.75)
+    end
+
+    it 'destroys the uncredited refund when the outcome is unknown or the gateway was unreachable' do
+      [Spree::Core::AmbiguousGatewayError, Spree::Core::GatewayConnectionError].each do |error_class|
+        allow_any_instance_of(Spree::Refund).to receive(:perform!).and_raise(error_class, 'no answer')
+
+        expect(described_class.call(payment: payment.reload)).to be_failure
+        expect(payment.refunds.reload).to be_empty
+      end
     end
 
     it 'keeps a credited refund even when a later step fails' do
@@ -98,6 +109,38 @@ RSpec.describe Spree::Refunds::Create do
       expect(result).to be_failure
       expect(payment.refunds.reload.count).to eq(1)
       expect(payment.refunds.first.transaction_id).to eq('txn_123')
+    end
+  end
+
+  describe 'crediting at the gateway' do
+    before { allow_any_instance_of(Spree::Refund).to receive(:perform!).and_call_original }
+
+    context 'when the provider answers at once' do
+      it 'completes the refund and publishes payment.refunded' do
+        expect(payment).to receive(:publish_event).with('payment.refunded', nil, refund_id: kind_of(String))
+
+        refund = described_class.call(payment: payment, amount: 10).value
+
+        expect(refund.reload).to be_completed
+        expect(refund.read_attribute(:status)).to eq('completed')
+        expect(refund.transaction_id).to be_present
+      end
+    end
+
+    context 'when the provider answers later' do
+      before { payment.payment_method.update!(preferred_requested_mode: true) }
+
+      it 'leaves the refund requested with its transaction id and publishes refund.requested' do
+        expect(payment).not_to receive(:publish_event).with('payment.refunded', any_args)
+        expect_any_instance_of(Spree::Refund).to receive(:publish_event).with('refund.requested')
+
+        result = described_class.call(payment: payment, amount: 10)
+
+        expect(result).to be_success
+        refund = result.value.reload
+        expect(refund).to be_requested
+        expect(refund.transaction_id).to start_with('BGS-refund-')
+      end
     end
   end
 

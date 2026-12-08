@@ -72,7 +72,7 @@ import {
 } from '@spree/dashboard-ui'
 import {
   ImageIcon,
-  LanguagesIcon,
+  ListChecksIcon,
   PlusIcon,
   Trash2Icon,
   UploadCloudIcon,
@@ -90,7 +90,7 @@ import {
 } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod/v4'
-import { ResourceTranslationsDialog } from '../../../../components/spree/translations/resource-translations-dialog'
+import { ManageTranslationsButton } from '../../../../components/spree/translations/manage-translations-button'
 import {
   useCreateOptionType,
   useDeleteOptionType,
@@ -110,6 +110,7 @@ import {
   DraftCustomFieldsCard,
   useCustomFieldsDraft,
 } from '../../../../components/spree/custom-fields/custom-fields-inline'
+import { useCustomFieldsSheet } from '../../../../components/spree/custom-fields/custom-fields-sheet'
 
 const optionTypesSearchSchema = resourceSearchSchema.extend({
   edit: z.string().optional(),
@@ -254,7 +255,7 @@ function CreateOptionTypeSheet({
         <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
           <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-4">
             {form.formState.errors.root?.message && (
-              <p className="text-sm text-destructive" role="alert">
+              <p className="text-base text-destructive" role="alert">
                 {form.formState.errors.root.message}
               </p>
             )}
@@ -347,8 +348,6 @@ function EditOptionTypeSheet({
     }
   }
 
-  const [translationsOpen, setTranslationsOpen] = useState(false)
-
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="sm:max-w-2xl">
@@ -360,34 +359,16 @@ function EditOptionTypeSheet({
               </SheetTitle>
               <SheetDescription>{t('admin.products.options.edit_description')}</SheetDescription>
             </div>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => setTranslationsOpen(true)}
-            >
-              <LanguagesIcon className="size-4" />
-              {t('admin.translations.manage')}
-            </Button>
+            <ManageTranslationsButton resourceType="option_type" resourceId={id} />
           </div>
         </SheetHeader>
-        {/* Mounted only when opened so its translation fetch doesn't fire on
-            every option-type edit. */}
-        {translationsOpen && (
-          <ResourceTranslationsDialog
-            resourceType="option_type"
-            resourceId={id}
-            open={translationsOpen}
-            onOpenChange={setTranslationsOpen}
-          />
-        )}
         {isLoading ? (
-          <div className="p-4 text-sm text-muted-foreground">{t('admin.common.loading')}</div>
+          <div className="p-4 text-base text-muted-foreground">{t('admin.common.loading')}</div>
         ) : (
           <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
             <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-4">
               {form.formState.errors.root?.message && (
-                <p className="text-sm text-destructive" role="alert">
+                <p className="text-base text-destructive" role="alert">
                   {form.formState.errors.root.message}
                 </p>
               )}
@@ -530,6 +511,9 @@ function OptionValuesFieldArray({
     keyName: '_key',
   })
   const kind = form.watch('kind') as OptionTypeFormValues['kind']
+  // A value's custom fields are a record of their own, edited beside the
+  // sheet rather than saved with it. Only a saved value has an id to hold them.
+  const customFieldsSheet = useCustomFieldsSheet('option_value')
   const showColor = kind === 'color_swatch'
   const showImage = kind === 'color_swatch' || kind === 'buttons'
 
@@ -555,7 +539,7 @@ function OptionValuesFieldArray({
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
         <div className="flex flex-col">
-          <h3 className="text-sm font-medium">
+          <h3 className="text-base font-medium">
             {t('admin.pages.products.options.values_section')}
           </h3>
           <p className="text-xs text-muted-foreground">{t('admin.products.options.values_help')}</p>
@@ -573,7 +557,7 @@ function OptionValuesFieldArray({
             items={valuesArray.fields.map((f) => f._key)}
             strategy={verticalListSortingStrategy}
           >
-            <Table>
+            <Table roundedTop>
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-8" aria-label={t('admin.a11y.reorder')} />
@@ -591,7 +575,7 @@ function OptionValuesFieldArray({
                   <TableRow>
                     <TableCell
                       colSpan={totalColCount}
-                      className="py-6 text-center text-sm text-muted-foreground"
+                      className="py-6 text-center text-base text-muted-foreground"
                     >
                       {t('admin.pages.products.options.values_empty')}
                     </TableCell>
@@ -605,6 +589,12 @@ function OptionValuesFieldArray({
                     index={index}
                     showColor={showColor}
                     showImage={showImage}
+                    onEditCustomFields={
+                      customFieldsSheet.available && field.id
+                        ? () =>
+                            customFieldsSheet.show(field.id as string, field.label || field.name)
+                        : undefined
+                    }
                     onRemove={() => valuesArray.remove(index)}
                   />
                 ))}
@@ -622,7 +612,7 @@ function OptionValuesFieldArray({
                           image_cleared: false,
                         })
                       }
-                      className="flex w-full items-center justify-center gap-2 px-3 py-3 text-sm font-medium text-foreground transition-colors hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="flex w-full items-center justify-center gap-2 px-3 py-3 text-base font-medium text-foreground transition-colors hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <PlusIcon className="size-4" />
                       {t('admin.pages.products.options.add_value')}
@@ -634,6 +624,7 @@ function OptionValuesFieldArray({
           </SortableContext>
         </DndContext>
       </div>
+      {customFieldsSheet.sheet}
     </div>
   )
 }
@@ -644,6 +635,7 @@ function SortableOptionValueRow({
   index,
   showColor,
   showImage,
+  onEditCustomFields,
   onRemove,
 }: {
   sortableId: string
@@ -652,6 +644,7 @@ function SortableOptionValueRow({
   index: number
   showColor: boolean
   showImage: boolean
+  onEditCustomFields?: () => void
   onRemove: () => void
 }) {
   const { t } = useTranslation()
@@ -728,7 +721,24 @@ function SortableOptionValueRow({
         </TableCell>
       )}
 
-      <TableCell className="w-10 text-right">
+      <TableCell className="w-10 whitespace-nowrap text-right">
+        {onEditCustomFields && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t('admin.components.custom_fields.section_title')}
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={onEditCustomFields}
+              >
+                <ListChecksIcon className="size-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{t('admin.components.custom_fields.section_title')}</TooltipContent>
+          </Tooltip>
+        )}
         <Button
           type="button"
           variant="destructive-ghost"
@@ -876,13 +886,13 @@ function OptionValueImageField({
             showCloseButton={true}
             // Full-viewport popup with no chrome so the bare image floats
             // on the backdrop and the surrounding area is dismissable.
-            className="fixed inset-0 left-0 top-0 flex h-screen w-screen max-w-none translate-x-0 translate-y-0 items-center justify-center border-0 p-4 shadow-none sm:max-w-none"
-            style={{ maxHeight: '100vh' }}
+            className="fixed inset-0 left-0 top-0 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 items-center justify-center border-0 p-4 shadow-none sm:max-w-none"
+            style={{ maxHeight: '100dvh' }}
           >
             <img
               src={preview}
               alt=""
-              className="block max-h-[90vh] max-w-[90vw] rounded-lg object-contain"
+              className="block max-h-[90dvh] max-w-[90vw] rounded-lg object-contain"
             />
           </DialogContent>
         </Dialog>

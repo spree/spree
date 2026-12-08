@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { CLAIM_RESOLUTIONS } from '@spree/sdk-core';
 import type Claim from '../../types/generated/Claim';
 import { ActorSchema } from './Actor';
 import { ClaimLineItemSchema } from './ClaimLineItem';
@@ -12,7 +13,7 @@ export const ClaimSchema = z.object({
   id: z.string(),
   number: z.string(),
   status: z.string(),
-  resolution: z.string().nullable(),
+  resolution: z.enum(CLAIM_RESOLUTIONS).nullable(),
   order_id: z.string().nullable(),
   reason_id: z.string().nullable(),
   refund_total: z.string(),

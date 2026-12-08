@@ -539,6 +539,7 @@ describe '6.0 data migration tasks' do
       fee = Spree::Fee.find_by(order_id: order.id)
       expect(fee.amount).to eq(3)
       expect(fee.kind).to eq('surcharge')
+      expect(order.reload.fee_total).to eq(3)
 
       expect(order.reload.attributes.slice('total', 'discount_total', 'additional_tax_total')).to eq(totals_before)
       expect(order.metadata['typed_adjustments_frozen']).to be_nil
@@ -840,7 +841,7 @@ describe '6.0 data migration tasks' do
     let(:stock_location) { create(:stock_location) }
     let(:variant) { create(:variant) }
     let(:stock_level) { stock_location.stock_level_or_create(variant) }
-    # The legacy authorizations table survives to 6.1 and is reached the same
+    # The legacy authorizations table survives to 6.3 and is reached the same
     # way the task reaches it.
     let(:legacy_authorizations) { Class.new(ActiveRecord::Base) { self.table_name = 'spree_return_authorizations' } }
 

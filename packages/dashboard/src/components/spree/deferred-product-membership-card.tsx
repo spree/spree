@@ -64,31 +64,26 @@ export type ProductMembershipReorder = (productId: string, position: number) => 
  * Reordering persists on drop rather than on Save — replaying a drag
  * sequence against server-side positions is not reliable — so it is
  * disabled while any membership change is staged.
- *
- * Pass `readOnly` where membership is derived rather than curated (an
- * automatic collection materializes its members from rules): the list still
- * renders, but every control disappears.
  */
 export function DeferredProductMembershipCard<TMember extends ProductMembershipMember = Product>({
   parentId,
   storeId,
   canEdit = true,
-  readOnly = false,
   useProducts,
   listMembersPage,
   onReorder,
   translationNamespace,
   description,
+  isRemovable,
   extraColumns,
   renderSubRows,
   headerActions,
 }: {
-  parentId: string
+  /** Unset while the parent is being created: picks stage until it is saved. */
+  parentId?: string
   storeId: string
   /** False for a viewer without update permission on the parent. */
   canEdit?: boolean
-  /** True when membership is rule-derived and cannot be curated at all. */
-  readOnly?: boolean
   useProducts: ProductMembershipQuery<TMember>
   /** When set, every persisted member id is excluded from the picker, not just the current list page. */
   listMembersPage?: ProductMembershipListPage<TMember>
@@ -97,6 +92,11 @@ export function DeferredProductMembershipCard<TMember extends ProductMembershipM
   translationNamespace: string
   /** Rendered under the title while nothing is staged. */
   description?: string
+  /**
+   * False for a member the parent's remove leaves in place — a product a
+   * collection's rules matched. Its row offers no remove and no checkbox.
+   */
+  isRemovable?: (member: TMember) => boolean
   /**
    * Extra per-row columns, for a parent whose membership carries data of its
    * own — a catalog's quantity terms, or what its agreement charges.
@@ -145,7 +145,7 @@ export function DeferredProductMembershipCard<TMember extends ProductMembershipM
       const ids: string[] = []
       let memberPage = 1
       while (true) {
-        const response = await listMembersPage(parentId, memberPage)
+        const response = await listMembersPage(parentId as string, memberPage)
         ids.push(...response.data.map((product) => product.id))
         const pages = response.meta?.pages ?? memberPage
         if (!response.meta?.next || memberPage >= pages) break
@@ -153,7 +153,7 @@ export function DeferredProductMembershipCard<TMember extends ProductMembershipM
       }
       return ids
     },
-    enabled: pickerOpen && !!listMembersPage,
+    enabled: pickerOpen && !!listMembersPage && !!parentId,
     staleTime: 30_000,
   })
 
@@ -176,9 +176,10 @@ export function DeferredProductMembershipCard<TMember extends ProductMembershipM
         name: product.name,
         thumbnailUrl: product.thumbnail_url,
         pending: pendingRemoveSet.has(product.id) ? ('removed' as const) : undefined,
+        locked: isRemovable ? !isRemovable(product) : false,
       })),
     ],
-    [pendingAdds, serverProducts, pendingRemoveSet],
+    [pendingAdds, serverProducts, pendingRemoveSet, isRemovable],
   )
 
   // Drop stale selections when rows leave the list.
@@ -208,8 +209,6 @@ export function DeferredProductMembershipCard<TMember extends ProductMembershipM
     staging.setRemoves(pendingRemoves.filter((existing) => existing !== id))
   }
 
-  const curatable = canEdit && !readOnly
-
   const pickerSelectedIds = useMemo(() => {
     const ids = new Set(pendingAdds.map((product) => product.id))
     for (const id of persistedMemberIds) {
@@ -229,19 +228,16 @@ export function DeferredProductMembershipCard<TMember extends ProductMembershipM
           <CardTitle>
             {tr('title')}
             {count > 0 && (
-              <span className="ml-2 font-normal text-muted-foreground text-sm">{count}</span>
+              <span className="ml-2 font-normal text-muted-foreground text-base">{count}</span>
             )}
           </CardTitle>
-          {/* A read-only list explains itself first: it cannot be curated, so
-              its own description outranks any staging left over from before
-              the parent was switched to rule-driven membership. */}
-          {staging.dirty && curatable ? (
+          {staging.dirty && canEdit ? (
             <CardDescription>{tr('pending_changes_hint')}</CardDescription>
           ) : (
             description && <CardDescription>{description}</CardDescription>
           )}
         </div>
-        {curatable &&
+        {canEdit &&
           (selected.length > 0 ? (
             <Button
               type="button"
@@ -268,7 +264,7 @@ export function DeferredProductMembershipCard<TMember extends ProductMembershipM
           loading={isLoading}
           meta={meta}
           onPageChange={setPage}
-          readOnly={!curatable}
+          readOnly={!canEdit}
           selected={selected}
           onSelectedChange={setSelected}
           onRemove={(id) => stageRemove([id])}
@@ -276,27 +272,20 @@ export function DeferredProductMembershipCard<TMember extends ProductMembershipM
           // Reorder writes through on drop, so it would fight the staged
           // rows: positions are computed against a list that is about to
           // change. Disabled until the staged changes are saved.
-          reorderable={Boolean(onReorder) && curatable && !staging.dirty}
+          reorderable={Boolean(onReorder) && canEdit && !staging.dirty}
           onReorder={onReorder}
           extraColumns={
             typeof extraColumns === 'function' ? extraColumns(serverProducts) : extraColumns
           }
           renderSubRows={renderSubRows?.(serverProducts)}
-          renderTitle={(row) => (
-            <Link
-              to="/$storeId/products/$productId"
-              params={{ storeId, productId: row.id }}
-              className="truncate text-sm hover:underline"
-            >
-              {row.name}
-            </Link>
+          rowLink={(row) => (
+            <Link to="/$storeId/products/$productId" params={{ storeId, productId: row.id }} />
           )}
           labels={{
             filterPlaceholder: tr('filter_placeholder'),
             clearFilter: t('admin.common.clear'),
             noMatches: tr('no_matches'),
-            // `empty_automatic` only exists for parents that can be readOnly.
-            empty: tr(readOnly ? 'empty_automatic' : 'empty'),
+            empty: tr('empty'),
             loading: t('admin.common.loading'),
             columnProduct: tr('column_product'),
             selectAll: tr('select_all'),
@@ -308,11 +297,11 @@ export function DeferredProductMembershipCard<TMember extends ProductMembershipM
         />
       </CardContent>
 
-      {curatable && (
+      {canEdit && (
         <ResourcePickerSheet<Product>
           open={pickerOpen}
           onOpenChange={setPickerOpen}
-          queryKey={`${translationNamespace}-${parentId}-products-picker`}
+          queryKey={`${translationNamespace}-${parentId ?? 'new'}-products-picker`}
           // Pending removals are excluded: the picker locks its `selectedIds`
           // as "already in, not re-addable", so leaving them in would grey out
           // a product the merchant just removed and leave the row's restore

@@ -1,0 +1,333 @@
+---
+title: Invoices and Documents
+description: Show a buyer the invoices and documents on their order, let them download each file, ask for an invoice and add their own paperwork with the Spree SDK
+---
+
+import { Since } from '/snippets/since.mdx';
+
+<Since version="6.1" />
+
+An order carries two kinds of paperwork:
+
+- **Invoices** - The order's invoices, receipts and credit notes.
+- **Documents** - Any other file on the order, such as the buyer's purchase order or a specification.
+
+A storefront lists both on the buyer's order page, lets the buyer download each file, ask for an invoice, and add documents of their own. For what these records are and who issues them, see [Invoices & Order Documents](/developer/core-concepts/invoices).
+
+<Note>
+These clients are part of Spree 6.1. Use `@spree/sdk` 6.1.0 or later against a Spree 6.1 server: the SDK shares Spree's version number, and earlier releases have neither the clients nor the endpoints.
+</Note>
+
+Every call on this page takes the order's ID and the buyer's credentials: a customer's JWT in `token`, or a guest's order token in `spreeToken`. See [Guests](#guests).
+
+## Listing invoices
+
+<Tabs>
+  <Tab title="Store SDK">
+    ```typescript
+    const { data: invoices } = await client.orders.invoices.list('or_xxx', {}, { token: jwtToken })
+    ```
+  </Tab>
+  <Tab title="cURL">
+    ```bash
+    curl 'https://your-store.com/api/v3/store/orders/or_xxx/invoices' \
+      -H 'X-Spree-API-Key: pk_xxx' \
+      -H 'Authorization: Bearer <jwt>'
+    ```
+  </Tab>
+</Tabs>
+
+Each invoice has:
+
+| Field | What it holds |
+|---|---|
+| `kind` | `invoice`, `receipt` or `credit_note` |
+| `number` | The number its issuer gave it |
+| `issued_on`, `supplied_on` | Calendar dates with no time, such as `2026-11-02` |
+| `total`, `net_total`, `tax_total` | Amounts as decimal strings, in `currency`. A credit note's are zero or negative |
+| `issuer_type`, `issuer_name` | Who issued it: `business_entity` for the store's own company, `seller` for a marketplace seller |
+| `original_invoice_id` | The invoice a credit note corrects, or the receipt an invoice replaced |
+| `file_filename`, `file_content_type`, `file_byte_size` | The PDF's name, type and size |
+| `download_url` | Where to download the PDF. See [Downloading a file](#downloading-a-file) |
+
+`issued_on` is a date, not a moment. Format it as UTC so that no time zone shows the day before.
+
+On a marketplace, a checkout that reached several sellers produced one order per seller, and each order has its own invoices. List the paperwork of each order. A seller invoices their own order, unless the marketplace remits the tax on that seller's sales: then the store's company invoices it. `issuer_type` says which.
+
+## Listing documents
+
+The list holds the documents the store or the seller made visible to the buyer, and everything the buyer uploaded. Documents kept internal never appear.
+
+<Tabs>
+  <Tab title="Store SDK">
+    ```typescript
+    const { data: documents } = await client.orders.documents.list('or_xxx', {}, { token: jwtToken })
+    ```
+  </Tab>
+  <Tab title="cURL">
+    ```bash
+    curl 'https://your-store.com/api/v3/store/orders/or_xxx/documents' \
+      -H 'X-Spree-API-Key: pk_xxx' \
+      -H 'Authorization: Bearer <jwt>'
+    ```
+  </Tab>
+</Tabs>
+
+A document has a `label`, the same `file_*` fields and `download_url` as an invoice, and `uploaded_by_customer`, which is `true` for the buyer's own uploads.
+
+## Downloading a file
+
+`download_url` is a path on the Spree API, not a link to file storage:
+
+```
+/api/v3/store/orders/or_xxx/invoices/invc_xxx/download
+```
+
+Spree streams the file only to a request that carries your publishable key and the buyer's credentials, so that nobody else can fetch it. A plain link to that path does not work: a browser following a link sends neither header.
+
+Download the file on your server instead, and pass it on to the browser. The buyer's token then stays on the server, and the browser only ever talks to your storefront.
+
+<Tabs>
+  <Tab title="Next.js route handler">
+    ```typescript app/api/orders/[orderId]/files/[kind]/[id]/route.ts
+    import { type NextRequest, NextResponse } from 'next/server'
+
+    const KINDS = new Set(['invoices', 'documents'])
+    const PREFIXED_ID = /^[A-Za-z0-9_]+$/
+
+    export async function GET(
+      _request: NextRequest,
+      { params }: { params: Promise<{ orderId: string; kind: string; id: string }> },
+    ) {
+      const { orderId, kind, id } = await params
+      // Never build the upstream path from unchecked input.
+      if (!KINDS.has(kind) || !PREFIXED_ID.test(orderId) || !PREFIXED_ID.test(id)) {
+        return new NextResponse(null, { status: 404 })
+      }
+
+      const token = await getCustomerToken() // from your session, such as an httpOnly cookie
+      if (!token) return new NextResponse(null, { status: 401 })
+
+      const upstream = await fetch(
+        `${process.env.SPREE_API_URL}/api/v3/store/orders/${orderId}/${kind}/${id}/download`,
+        {
+          headers: {
+            'X-Spree-API-Key': process.env.SPREE_PUBLISHABLE_KEY!,
+            Authorization: `Bearer ${token}`,
+          },
+          cache: 'no-store',
+        },
+      )
+      if (!upstream.ok || !upstream.body) {
+        return new NextResponse(null, { status: upstream.ok ? 502 : upstream.status })
+      }
+
+      return new NextResponse(upstream.body, {
+        headers: {
+          'Content-Type': upstream.headers.get('Content-Type') ?? 'application/octet-stream',
+          'Content-Disposition': upstream.headers.get('Content-Disposition') ?? 'attachment',
+          'Cache-Control': 'private, no-store',
+        },
+      })
+    }
+    ```
+  </Tab>
+  <Tab title="cURL">
+    ```bash
+    curl 'https://your-store.com/api/v3/store/orders/or_xxx/invoices/invc_xxx/download' \
+      -H 'X-Spree-API-Key: pk_xxx' \
+      -H 'Authorization: Bearer <jwt>' \
+      -o invoice.pdf
+    ```
+  </Tab>
+</Tabs>
+
+The order page then links to your own route, such as `/api/orders/or_xxx/files/invoices/invc_xxx`, built from the order's and the file's `id`.
+
+Spree sends every file as an attachment, so it downloads rather than opening in the browser. Keep that header, and mark the response as private so that no shared cache stores it.
+
+Another buyer's order, or a document the buyer cannot see, answers `404`.
+
+## Requesting an invoice
+
+A buyer who received a receipt, or nothing yet, can ask for an invoice and give the company details to print on it. All three fields are optional:
+
+- `company_name` - The company to invoice.
+- `tax_id` - Its VAT or tax number.
+- `billing_address` - Where the invoice is addressed, when that is not the order's billing address. When you send one, it must be a complete address, including `first_name` and `last_name`.
+
+<Tabs>
+  <Tab title="Store SDK">
+    ```typescript
+    const invoiceRequest = await client.orders.invoiceRequests.create(
+      'or_xxx',
+      {
+        company_name: 'Acme GmbH',
+        tax_id: 'DE123456789',
+        billing_address: {
+          first_name: 'Anna',
+          last_name: 'Schmidt',
+          company: 'Acme GmbH',
+          address1: 'Friedrichstraße 12',
+          city: 'Berlin',
+          postal_code: '10117',
+          country_code: 'DE',
+        },
+      },
+      { token: jwtToken },
+    )
+    ```
+  </Tab>
+  <Tab title="cURL">
+    ```bash
+    curl -X POST 'https://your-store.com/api/v3/store/orders/or_xxx/invoice_requests' \
+      -H 'X-Spree-API-Key: pk_xxx' \
+      -H 'Authorization: Bearer <jwt>' \
+      -H 'Content-Type: application/json' \
+      -d '{"company_name":"Acme GmbH","tax_id":"DE123456789"}'
+    ```
+  </Tab>
+</Tabs>
+
+The request comes back with `status: 'open'`. Once whoever invoices the order adds an invoice, it becomes `fulfilled` and `invoice_id` names that invoice. A receipt or a credit note leaves it open.
+
+### When a buyer can ask
+
+Spree accepts a request only when all of these hold:
+
+- The order is placed and has not been canceled.
+- The order has no invoice yet. A receipt does not count, so a buyer with a receipt can still ask.
+- The order has no open request already.
+- The store's request window is still open. The window is a number of days counted from when the order's latest completed payment was created, which can be earlier than the day it was captured. An order with no completed payment counts from when it was placed. It is 90 days unless the merchant changed it, and a merchant who sets it to 0 turns requests off.
+
+Anything else is refused with `422` and a message that says why, such as "The time to request an invoice for this order has passed." The SDK throws it as a `SpreeError`.
+
+The API does not say in advance whether the window is open. Decide what to show from the two lists, and show the refusal message if the request fails:
+
+<Tabs>
+  <Tab title="Store SDK">
+    ```typescript
+    const options = { token: jwtToken }
+
+    const [{ data: invoices }, { data: requests }] = await Promise.all([
+      // Filtered, so a long list of receipts and credit notes cannot push the invoice off the page.
+      client.orders.invoices.list('or_xxx', { kind_eq: 'invoice', limit: 1 }, options),
+      client.orders.invoiceRequests.list('or_xxx', options),
+    ])
+
+    const hasInvoice = invoices.length > 0
+    const openRequest = requests.find((request) => request.status === 'open')
+
+    // hasInvoice: nothing to ask for
+    // openRequest: say the invoice is on its way
+    // neither: offer the request form
+    ```
+  </Tab>
+  <Tab title="cURL">
+    ```bash
+    # Does the order have an invoice?
+    curl -g 'https://your-store.com/api/v3/store/orders/or_xxx/invoices?q[kind_eq]=invoice&limit=1' \
+      -H 'X-Spree-API-Key: pk_xxx' \
+      -H 'Authorization: Bearer <jwt>'
+
+    # Is a request already open?
+    curl 'https://your-store.com/api/v3/store/orders/or_xxx/invoice_requests' \
+      -H 'X-Spree-API-Key: pk_xxx' \
+      -H 'Authorization: Bearer <jwt>'
+    ```
+  </Tab>
+</Tabs>
+
+## Uploading a document
+
+A buyer can add their own paperwork to the order, such as a purchase order. It takes two calls: `upload` stores the file privately and answers with a `signed_id`, and `create` attaches it to the order under a name.
+
+<Tabs>
+  <Tab title="Store SDK">
+    ```typescript
+    const upload = await client.orders.documents.upload('or_xxx', file, {}, { token: jwtToken })
+
+    const document = await client.orders.documents.create(
+      'or_xxx',
+      { label: 'Purchase order 4471', file_signed_id: upload.signed_id },
+      { token: jwtToken },
+    )
+    ```
+  </Tab>
+  <Tab title="cURL">
+    ```bash
+    # 1. Describe the file. The answer holds a signed_id and an upload target.
+    curl -X POST 'https://your-store.com/api/v3/store/orders/or_xxx/documents/upload' \
+      -H 'X-Spree-API-Key: pk_xxx' \
+      -H 'Authorization: Bearer <jwt>' \
+      -H 'Content-Type: application/json' \
+      -d '{
+            "filename": "purchase-order-4471.pdf",
+            "content_type": "application/pdf",
+            "byte_size": 48210,
+            "checksum": "BASE64_MD5"
+          }'
+
+    # 2. Send the bytes to upload.url with upload.method, and one -H for every entry of upload.headers.
+    curl -X PUT '<upload.url>' \
+      -H '<name>: <value>' \
+      --data-binary @purchase-order-4471.pdf
+
+    # 3. Attach the file to the order.
+    curl -X POST 'https://your-store.com/api/v3/store/orders/or_xxx/documents' \
+      -H 'X-Spree-API-Key: pk_xxx' \
+      -H 'Authorization: Bearer <jwt>' \
+      -H 'Content-Type: application/json' \
+      -d '{"label":"Purchase order 4471","file_signed_id":"<signed_id>"}'
+    ```
+  </Tab>
+</Tabs>
+
+`file` is a `Blob` or `File`. Pass `{ filename, contentType }` as the third argument of `upload` when the file does not carry its own. The API reference has every field of both calls: [Prepare a document upload](/api-reference/store-api/orders/prepare-a-document-upload) and [Add a document to the order](/api-reference/store-api/orders/add-a-document-to-the-order).
+
+The limits:
+
+- **File types** - PDF, JPEG, PNG, HEIC or WebP image, Word (`.doc`, `.docx`), Excel (`.xls`, `.xlsx`), OpenDocument spreadsheet (`.ods`) or CSV.
+- **Size** - Up to 10 MB per file.
+- **Count** - Up to 20 documents added by the buyer on one order.
+
+A file outside these limits is refused with `422`.
+
+What the buyer uploads is theirs: it always shows in their list, marked `uploaded_by_customer`, and the store cannot hide it from them. The store's staff see it on the order, and so does the seller on a marketplace order. The Store API has no call to rename or delete a document.
+
+<Tip>
+If you upload from a Next.js Server Action, raise `experimental.serverActions.bodySizeLimit` in `next.config.ts` above the 10 MB that Spree accepts. The default limit is 1 MB.
+</Tip>
+
+## Guests
+
+A buyer who checked out without an account has no JWT. They prove the order is theirs with the order token they got at checkout. Pass it as `spreeToken` in place of `token`, and the SDK sends it in the `x-spree-token` header:
+
+<Tabs>
+  <Tab title="Store SDK">
+    ```typescript
+    const options = { spreeToken: orderToken }
+
+    const { data: invoices } = await client.orders.invoices.list('or_xxx', {}, options)
+    const { data: documents } = await client.orders.documents.list('or_xxx', {}, options)
+
+    await client.orders.invoiceRequests.create('or_xxx', { company_name: 'Acme GmbH' }, options)
+    ```
+  </Tab>
+  <Tab title="cURL">
+    ```bash
+    curl 'https://your-store.com/api/v3/store/orders/or_xxx/invoices' \
+      -H 'X-Spree-API-Key: pk_xxx' \
+      -H 'X-Spree-Token: order_token_xxx'
+    ```
+  </Tab>
+</Tabs>
+
+Every call on this page accepts the order token, downloads included. In the download route, send `X-Spree-Token` where a customer's request sends `Authorization`. Treat the order token like a password and keep it on your server too: whoever holds it can read the order.
+
+## Related
+
+- [Invoices & Order Documents](/developer/core-concepts/invoices) - Who issues an invoice, kinds, corrections and invoice requests
+- [Orders](/developer/core-concepts/orders) - Reading an order as a customer or a guest
+- [Authentication](/developer/sdk/authentication) - Customer JWTs and guest tokens
+- [Invoices & Documents](/user/orders/invoices) - What the merchant sees and sets, including the request window

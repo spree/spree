@@ -110,6 +110,15 @@ describe Spree::Payment, type: :model do
     it 'does not return successful responses' do
       expect(subject.class.risky.to_a).to match_array([payment_3, payment_4])
     end
+
+    context 'when the postal code matched and the street was not checked' do
+      let!(:postal_code_only) { create(:payment, avs_response: 'P', cvv_response_code: 'M') }
+
+      it 'is not risky' do
+        expect(subject.class.risky).not_to include(postal_code_only)
+        expect(postal_code_only.is_avs_risky?).to be(false)
+      end
+    end
   end
 
   context '#captured_amount' do
@@ -200,7 +209,31 @@ describe Spree::Payment, type: :model do
 
           it { is_expected.to be(true) }
         end
+
+        # Money a gateway already took is recorded so it can be returned.
+        context 'when recording money a gateway already took' do
+          let(:payment_amount) { 101 }
+
+          it 'accepts more than the order owes' do
+            payment.skip_amount_limit = true
+
+            expect(payment).to be_valid
+          end
+        end
       end
+    end
+  end
+
+  describe '#mark_unapplied!' do
+    let(:payment) { create(:payment, order: order, amount: 10, metadata: { 'adyen_psp_reference' => 'PSP1' }) }
+
+    it 'marks the payment, keeping its other metadata' do
+      expect(payment).not_to be_unapplied
+
+      payment.mark_unapplied!
+
+      expect(payment.reload).to be_unapplied
+      expect(payment.metadata['adyen_psp_reference']).to eq('PSP1')
     end
   end
 
@@ -220,6 +253,30 @@ describe Spree::Payment, type: :model do
       context 'when voiding a payment' do
         it 'updates the order' do
           expect { payment.void! }.to change { order.reload.payment_total }.by(-payment.amount)
+        end
+      end
+    end
+
+    describe 'invalidating earlier payments' do
+      let(:check_method) { create(:check_payment_method, store: store) }
+
+      context 'on a cart' do
+        let(:cart) { create(:cart_with_line_items, store: store) }
+
+        it 'invalidates the payment the new one replaces' do
+          replaced = create(:payment, cart: cart, order: nil, payment_method: check_method, amount: 10)
+          create(:payment, cart: cart, order: nil, payment_method: check_method, amount: 10)
+
+          expect(replaced.reload.status).to eq('invalid')
+        end
+      end
+
+      context 'on an order' do
+        it "leaves the order's other unprocessed payments live" do
+          first = create(:payment, order: order, payment_method: check_method, amount: 40)
+          create(:payment, order: order, payment_method: check_method, amount: 10)
+
+          expect(first.reload.status).to eq('checkout')
         end
       end
     end
@@ -573,17 +630,21 @@ describe Spree::Payment, type: :model do
         context 'if successful' do
           it 'records the capture under the owner row lock' do
             expect(payment.payment_method).to receive(:capture).and_return(success_response)
-            expect(payment.owner).to receive(:with_lock).and_call_original
+            # Twice: the claim checks what is owed under the lock, then the
+            # capture is recorded under it.
+            expect(payment.owner).to receive(:with_lock).twice.and_call_original
 
             payment.capture!
             expect(Spree::Deprecation).to have_received(:warn).with(/Payment#capture! is deprecated/)
           end
 
           it 'records nothing when another caller already completed the payment' do
-            expect(payment.payment_method).to receive(:capture).and_return(success_response)
             # Simulates the concurrent winner committing between the gateway
             # call and the bookkeeping lock.
-            allow(Spree::Payment).to receive_message_chain(:where, :exists?).and_return(true)
+            expect(payment.payment_method).to receive(:capture) do
+              Spree::Payment.where(id: payment.id).update_all(status: 'completed')
+              success_response
+            end
 
             expect { payment.capture! }.not_to change { payment.capture_events.count }
           end
@@ -722,6 +783,171 @@ describe Spree::Payment, type: :model do
       allow(payment.payment_method).to receive(:can_capture?).with(payment).and_return(false)
 
       expect(payment.can_capture?).to be false
+    end
+  end
+
+  describe '#can_authorize? and #can_capture? on a saved-card payment' do
+    let(:saved_card) { create(:credit_card, payment_method: gateway) }
+    let(:failed_payment) { create(:payment, order: order, payment_method: gateway, source: saved_card, status: 'failed', response_code: nil) }
+
+    it 'offers both for a payment never authorized, declined or not charged yet' do
+      expect(failed_payment.can_authorize?).to be true
+      expect(failed_payment.can_capture?).to be true
+
+      failed_payment.status = 'checkout'
+      expect(failed_payment.can_authorize?).to be true
+    end
+
+    it 'offers only capture once the payment is authorized' do
+      failed_payment.status = 'pending'
+
+      expect(failed_payment.can_authorize?).to be false
+      expect(failed_payment.can_capture?).to be true
+    end
+
+    it 'offers only capture again when its capture failed' do
+      create(:payment_capture_event, :failed, payment: failed_payment)
+
+      expect(failed_payment.reload.can_authorize?).to be false
+      expect(failed_payment.can_capture?).to be true
+    end
+
+    it 'offers neither once the card was removed' do
+      saved_card.update_columns(deleted_at: Time.current)
+
+      expect(failed_payment.reload.can_authorize?).to be false
+      expect(failed_payment.can_capture?).to be false
+    end
+
+    it 'offers neither for a method that cannot charge a saved card with no buyer present' do
+      allow(gateway).to receive(:unattended_payments_supported?).and_return(false)
+
+      expect(failed_payment.can_authorize?).to be false
+      expect(failed_payment.can_capture?).to be false
+    end
+
+    it 'offers neither for a declined payment a checkout session backs, which the shopper pays again' do
+      session = create(:bogus_payment_session, order: order, payment_method: gateway)
+      failed_payment.update_columns(response_code: session.external_id)
+
+      expect(failed_payment.reload.can_authorize?).to be false
+      expect(failed_payment.can_capture?).to be false
+    end
+  end
+
+  describe 'a requested payment' do
+    let(:requested_payment) { create(:payment, order: order, status: 'requested') }
+
+    it 'cannot be claimed, voided or captured' do
+      expect { requested_payment.started_processing! }.to raise_error(Spree::Core::GatewayError, /requested/)
+      expect(requested_payment.can_void?).to be false
+      expect(requested_payment.can_capture?).to be false
+    end
+
+    describe '#requested_action' do
+      it 'is capture when a capture event waits on the provider' do
+        create(:payment_capture_event, :requested, payment: requested_payment)
+
+        expect(requested_payment.requested_action).to eq('capture')
+      end
+
+      it 'is void when no capture event waits' do
+        create(:payment_capture_event, payment: requested_payment)
+
+        expect(requested_payment.requested_action).to eq('void')
+      end
+
+      it 'reads preloaded capture events without a query' do
+        create(:payment_capture_event, :requested, payment: requested_payment)
+        loaded = Spree::Payment.includes(:capture_events).find(requested_payment.id)
+
+        expect(loaded.capture_events).not_to receive(:requested)
+        expect(loaded.requested_action).to eq('capture')
+      end
+
+      it 'is nil for a payment that is not requested' do
+        expect(build_stubbed(:payment, status: 'pending').requested_action).to be_nil
+      end
+    end
+  end
+
+  describe '#cancel!' do
+    let(:bogus) { create(:credit_card_payment_method, store: store) }
+    let(:uncaptured) { create(:payment, order: order, payment_method: bogus, status: 'pending') }
+    let(:captured) { create(:payment, order: order, payment_method: bogus, status: 'completed') }
+
+    context 'when the provider answers at once' do
+      it 'voids the payment' do
+        uncaptured.cancel!
+
+        expect(uncaptured.reload).to be_void
+      end
+    end
+
+    context 'when the provider answers later' do
+      before { bogus.update!(preferred_requested_mode: true) }
+
+      it 'leaves an uncaptured payment requested, waiting on the void' do
+        expect(uncaptured).to receive(:publish_event).with('payment.void_requested')
+
+        uncaptured.cancel!
+
+        expect(uncaptured.reload).to be_requested
+      end
+
+      # A provider answers this only after recording the refund its outcome settles.
+      it 'keeps a completed payment completed' do
+        allow(captured.payment_method).to receive(:cancel).and_return(Spree::PaymentResponse.new(true, 'Refund requested', {}, requested: true))
+
+        captured.cancel!
+
+        expect(captured.reload).to be_completed
+      end
+    end
+
+    it 'keeps why the gateway refused to settle the payment, and still raises' do
+      allow(captured.payment_method).to receive(:cancel).and_return(Spree::PaymentResponse.new(false, 'Charge already refunded'))
+
+      expect { captured.cancel! }.to raise_error(Spree::Core::GatewayError, 'Charge already refunded')
+      expect(captured.reload.gateway_processing_error_messages).to eq(['Charge already refunded'])
+    end
+  end
+
+  describe '#request_void!' do
+    it 'waits on the void of an authorized payment' do
+      payment = create(:payment, status: 'pending')
+      expect(payment).to receive(:publish_event).with('payment.void_requested')
+
+      expect(payment.request_void!).to be(true)
+      expect(payment.reload).to be_requested
+    end
+
+    it 'leaves a payment already void as it is, so a late answer cannot reopen it' do
+      payment = create(:payment, status: 'void')
+      expect(payment).not_to receive(:publish_event)
+
+      expect(payment.request_void!).to be(false)
+      expect(payment.reload).to be_void
+    end
+  end
+
+  describe 'money waiting on the provider' do
+    let(:settled) { create(:payment, order: order, amount: 100, status: 'completed') }
+
+    it 'counts completed and empty capture events as captured, not requested or failed ones' do
+      create(:payment_capture_event, payment: settled, amount: 40)
+      create(:payment_capture_event, payment: settled, amount: 10).update_column(:status, nil)
+      create(:payment_capture_event, :requested, payment: settled, amount: 30)
+      create(:payment_capture_event, :failed, payment: settled, amount: 20)
+
+      expect(settled.captured_amount).to eq(50)
+    end
+
+    it 'reserves the balance of a requested refund and releases a failed one' do
+      create(:refund, :requested, payment: settled, amount: 30)
+      create(:refund, :failed, payment: settled, amount: 20)
+
+      expect(settled.credit_allowed).to eq(70)
     end
   end
 
@@ -1007,6 +1233,27 @@ describe Spree::Payment, type: :model do
     end
   end
 
+  describe '#handle_response' do
+    let(:response_without_checks) { Spree::PaymentResponse.new(true, '', {}, authorization: '456') }
+
+    before do
+      payment.update!(avs_response: 'P', cvv_response_code: 'M', cvv_response_message: 'Match')
+      allow(payment).to receive(:complete!)
+    end
+
+    it 'keeps the earlier check results when the response has none, as a capture does' do
+      payment.handle_response(response_without_checks, :complete)
+
+      expect(payment.reload).to have_attributes(response_code: '456', avs_response: 'P', cvv_response_code: 'M', cvv_response_message: 'Match')
+    end
+
+    it 'records the check results a response carries' do
+      payment.handle_response(success_response, :complete)
+
+      expect(payment.reload).to have_attributes(avs_response: avs_code, cvv_response_code: cvv_code, cvv_response_message: nil)
+    end
+  end
+
   describe 'is_cvv_risky?' do
     it "returns false if cvv_response_code == 'M'" do
       payment.update_attribute(:cvv_response_code, 'M')
@@ -1165,26 +1412,58 @@ describe Spree::Payment, type: :model do
       end
     end
 
-    it 'adds a gateway processing error' do
+    it 'records the error in the payment metadata' do
+      payment.save!
       subject
-      expect(payment.get_custom_field('gateway.processing_errors').value).to eq([{ message: 'Insufficient balance on payment' }].to_json)
+
+      expect(payment.reload.metadata['gateway_processing_errors']).to eq([{ 'message' => 'Insufficient balance on payment' }])
+      expect(payment.custom_fields).to be_empty
     end
 
-    context 'when the custom_field already exists' do
-      before do
-        payment.set_custom_field('gateway.processing_errors', [{ message: 'Gateway processing error' }].to_json)
-      end
+    it 'keeps the errors recorded before it' do
+      payment.save!
+      payment.add_gateway_processing_error('Gateway processing error')
+      subject
 
-      it 'adds a gateway processing error' do
-        subject
+      expect(payment.reload.metadata['gateway_processing_errors']).to eq(
+        [{ 'message' => 'Gateway processing error' }, { 'message' => 'Insufficient balance on payment' }]
+      )
+    end
 
-        expect(payment.get_custom_field('gateway.processing_errors').value).to eq(
-          [
-            { message: 'Gateway processing error' },
-            { message: 'Insufficient balance on payment' }
-          ].to_json
-        )
-      end
+    it 'keeps the rest of the metadata' do
+      payment.update!(metadata: { 'reference' => 'abc' })
+      subject
+
+      expect(payment.reload.metadata).to include('reference' => 'abc')
+    end
+
+    # Another process, such as a provider's webhook, wrote to the payment
+    # after this copy of it was loaded.
+    it 'keeps what was written to the metadata since the payment was loaded' do
+      payment.save!
+      described_class.where(id: payment.id).update_all(metadata: { 'provider_reference' => 'psp_1' })
+      subject
+
+      expect(payment.reload.metadata).to include(
+        'provider_reference' => 'psp_1',
+        'gateway_processing_errors' => [{ 'message' => 'Insufficient balance on payment' }]
+      )
+    end
+
+    it 'keeps the error on a payment that is saved afterwards' do
+      subject
+      payment.save!
+
+      expect(payment.reload.gateway_processing_error_messages).to eq(['Insufficient balance on payment'])
+    end
+
+    # Metadata is free-form, so an integration may have used the key first.
+    it 'records and reads the error beside a value of another shape under the same key' do
+      payment.update!(metadata: { 'gateway_processing_errors' => { 'code' => '51' } })
+      subject
+
+      expect(payment.reload.metadata['gateway_processing_errors']).to eq([{ 'code' => '51' }, { 'message' => 'Insufficient balance on payment' }])
+      expect(payment.gateway_processing_error_messages).to eq(['Insufficient balance on payment'])
     end
   end
 
@@ -1219,6 +1498,19 @@ describe Spree::Payment, type: :model do
     it 'returns the gateway processing error messages' do
       expect(payment.gateway_processing_error_messages).to eq(['Gateway processing error', 'Another gateway processing error'])
     end
+
+    # A store that has not run the 6.1 upgrade step yet.
+    context 'with errors still in the pre-6.1 custom field' do
+      before { payment.set_custom_field('gateway.processing_errors', [{ message: 'Card declined' }].to_json) }
+
+      it 'reads them first, with a deprecation warning' do
+        expect(Spree::Deprecation).to receive(:warn).with(/gateway.processing_errors custom field is deprecated.*Spree 6.4/)
+
+        expect(payment.reload.gateway_processing_error_messages).to eq(
+          ['Card declined', 'Gateway processing error', 'Another gateway processing error']
+        )
+      end
+    end
   end
 
   describe 'events', events: true do
@@ -1244,6 +1536,105 @@ describe Spree::Payment, type: :model do
 
         payment.void!
       end
+    end
+  end
+
+  describe '#trim_remainder_to_amount_owed!' do
+    let(:remainder) do
+      create(:payment, order: order, payment_method: gateway, source: card, status: 'pending', amount: 50)
+    end
+
+    before { create(:payment, order: order, payment_method: gateway, source: card, status: 'completed', amount: 170) }
+
+    it 'shrinks a remainder to what the order still owes' do
+      expect(remainder.trim_remainder_to_amount_owed!).to be(true)
+      expect(remainder.reload.amount).to eq(30)
+    end
+
+    it 'leaves a remainder another run claimed at the amount it was claimed at' do
+      remainder.update_column(:status, 'processing')
+
+      expect(remainder.trim_remainder_to_amount_owed!).to be(false)
+      expect(remainder.reload.amount).to eq(50)
+    end
+
+    it 'voids a remainder when the order owes nothing' do
+      order.update_columns(total: 170)
+
+      expect(remainder.trim_remainder_to_amount_owed!).to be(false)
+      expect(remainder.reload).to be_void
+    end
+
+    it 'leaves a remainder another run claimed alone when the order owes nothing' do
+      order.update_columns(total: 170)
+      remainder.update_column(:status, 'processing')
+
+      expect(remainder.trim_remainder_to_amount_owed!).to be(false)
+      expect(remainder.reload).to be_processing
+    end
+  end
+
+  describe '#amount_owed_by_order' do
+    let(:payment) { create(:payment, order: order, payment_method: gateway, source: card, status: 'pending', amount: 50) }
+
+    it 'counts a sibling waiting on its provider by what it asked to capture, once' do
+      sibling = create(:payment, order: order, payment_method: gateway, source: card, status: 'requested', amount: 100)
+      sibling.capture_events.create!(amount: 40, status: 'requested')
+      create(:payment, order: order, payment_method: gateway, source: card, status: 'completed', amount: 20)
+
+      expect(payment.amount_owed_by_order(including_in_flight: true)).to eq(140)
+    end
+
+    # A sibling's capture moves it from processing to requested, with its
+    # requested capture event, in one transaction. A read that sums statuses
+    # and capture events in separate statements can land between them and
+    # count the sibling twice; one statement sees it once.
+    it 'counts a sibling once when its capture is requested while the balance is read' do
+      sibling = create(:payment, order: order, payment_method: gateway, source: card, status: 'processing', amount: 40)
+      create(:payment, order: order, payment_method: gateway, source: card, status: 'completed', amount: 20)
+
+      moved = false
+      move_sibling = lambda do |*, payload|
+        # The read of the siblings by status; the move lands right after it.
+        next if moved || payload[:sql] !~ /\ASELECT .*FROM [`"]?spree_payments[`"]? WHERE .*status[`"]? IN \(/im
+
+        moved = true
+        sibling.update_column(:status, 'requested')
+        sibling.capture_events.create!(amount: 40, status: 'requested')
+      end
+
+      owed = ActiveSupport::Notifications.subscribed(move_sibling, 'sql.active_record') do
+        payment.amount_owed_by_order(including_in_flight: true)
+      end
+
+      expect(moved).to be(true)
+      expect(owed).to eq(140)
+    end
+
+    it 'leaves order payment processing charging a payment still owed when a sibling capture is requested meanwhile' do
+      # Its own order, without the payment the outer setup adds.
+      other_order = create(:order, store: store, total: 80)
+      sibling = create(:payment, order: other_order, payment_method: gateway, source: card, status: 'processing', amount: 40)
+      needed = create(:payment, order: other_order, payment_method: gateway, source: card, status: 'checkout', amount: 40)
+      processed = []
+      allow(Spree.payment_process_workflow).to receive(:call) do |payment:, **|
+        processed << payment
+        Spree::ServiceModule::Result.new(true, payment, nil)
+      end
+
+      moved = false
+      move_sibling = lambda do |*, payload|
+        next if moved || payload[:sql] !~ /\ASELECT .*FROM [`"]?spree_payments[`"]? WHERE .*status[`"]? IN \(/im
+
+        moved = true
+        sibling.update_column(:status, 'requested')
+        sibling.capture_events.create!(amount: 40, status: 'requested')
+      end
+
+      ActiveSupport::Notifications.subscribed(move_sibling, 'sql.active_record') { other_order.process_payments! }
+
+      expect(moved).to be(true)
+      expect(processed).to eq([needed])
     end
   end
 end

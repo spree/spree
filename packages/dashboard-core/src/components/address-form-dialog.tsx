@@ -16,6 +16,7 @@ import {
   SheetFooter,
   SheetHeader,
   SheetTitle,
+  useConfirm,
 } from '@spree/dashboard-ui'
 import { useEffect, useRef } from 'react'
 import { Controller, type DefaultValues, useForm } from 'react-hook-form'
@@ -53,10 +54,7 @@ const addressFormFields = {
     .string()
     .trim()
     .min(1, { error: requiredMessage('city') }),
-  postal_code: z
-    .string()
-    .trim()
-    .min(1, { error: requiredMessage('address.postal_code') }),
+  postal_code: z.string(),
   country_code: countryCodeSchema,
   state_code: z.string(),
   phone: z.string(),
@@ -97,7 +95,43 @@ const businessSchema = z.object({
     .min(1, { error: requiredMessage('company') }),
 })
 
+// An address edited beside its owner's own name field: nobody is named on it
+// and the owner supplies the company line, so neither is asked for.
+const ownerNamedSchema = z.object({
+  ...addressFormFields,
+  first_name: z.string(),
+  last_name: z.string(),
+  company: z.string(),
+})
+
 type AddressFormValues = z.infer<typeof personalSchema>
+
+/**
+ * The fields whose requirement depends on the chosen country. Checked in the
+ * schema rather than on submit, so they report alongside every other missing
+ * field instead of on a second attempt.
+ */
+function withCountryRules(
+  schema: typeof personalSchema | typeof businessSchema | typeof ownerNamedSchema,
+  rules: { statesRequired: boolean; postalCodeRequired: boolean },
+) {
+  return schema.superRefine((values, ctx) => {
+    if (rules.statesRequired && !values.state_code.trim()) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['state_code'],
+        message: requiredMessage('state_code')(),
+      })
+    }
+    if (rules.postalCodeRequired && !values.postal_code.trim()) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['postal_code'],
+        message: requiredMessage('address.postal_code')(),
+      })
+    }
+  })
+}
 
 /** Address rows validate on `state`; every address form binds `state_code`. */
 const ADDRESS_SERVER_FIELD_ALIASES = { state: 'state_code' } as const satisfies Partial<
@@ -175,6 +209,7 @@ export function AddressFormDialog({
   showDefaultFlags = false,
   business = false,
   companyReadOnly = false,
+  companyHidden = false,
   description,
 }: {
   address: EditableAddress | null | undefined
@@ -193,6 +228,12 @@ export function AddressFormDialog({
    * there is nothing for the merchant to type.
    */
   companyReadOnly?: boolean
+  /**
+   * Leave the company line out. For a business address edited beside its
+   * owner's own name field (a business entity's legal name), where a second
+   * copy of the name would only be something to keep in step.
+   */
+  companyHidden?: boolean
   /** Overrides the standard "update the address details" blurb. */
   description?: string
 }) {
@@ -200,15 +241,46 @@ export function AddressFormDialog({
   const resolvedTitle = title ?? t('admin.components.address_form_dialog.edit_title')
   // Optional: the seller panel has no store context, so a new address there
   // stays country-empty rather than refusing to render.
-  const storeDefaultCountryCode = useOptionalStore()?.defaultCountry
+  const storeContext = useOptionalStore()
+  const storeDefaultCountryCode = storeContext?.defaultCountry
+  // Left unmarked rather than marked optional when the store asks for a
+  // phone: a stock location never requires one, so "required" would be wrong
+  // there.
+  const phoneOptional = !storeContext?.store?.address_requires_phone
   const form = useForm<AddressFormValues>({
     defaultValues: buildDefaults(address, storeDefaultCountryCode),
-    resolver: zodResolver(business ? businessSchema : personalSchema),
+    resolver: (values, context, options) =>
+      zodResolver(
+        withCountryRules(
+          business ? (companyHidden ? ownerNamedSchema : businessSchema) : personalSchema,
+          countryRules.current,
+        ),
+      )(values, context, options),
   })
-  const { errors } = form.formState
+  const { errors, isDirty } = form.formState
+  const confirm = useConfirm()
+  // Saving a filled-in address waits for a change. A blank one stays
+  // saveable, so pressing Save shows what is still missing.
+  const saveNeedsChange = Boolean(address?.address1)
+
+  // Closing with an edit asks first, whichever way the sheet is closed.
+  async function requestClose() {
+    if (isDirty && !isPending) {
+      const ok = await confirm({
+        title: t('admin.actions.discard_changes'),
+        message: t('admin.common.unsaved_changes'),
+        variant: 'destructive',
+        confirmLabel: t('admin.actions.discard'),
+      })
+      if (!ok) return
+    }
+    onOpenChange(false)
+  }
 
   const countryCode = form.watch('country_code')
-  const { states, statesRequired } = useCountryStates(countryCode)
+  const { states, statesRequired, postalCodeRequired } = useCountryStates(countryCode)
+  const countryRules = useRef({ statesRequired, postalCodeRequired })
+  countryRules.current = { statesRequired, postalCodeRequired }
 
   // The parent keys the dialog on the address id so a fresh instance mounts
   // for each open, but `address` can also stream in async (loaded after the
@@ -239,14 +311,6 @@ export function AddressFormDialog({
   const useStateCombobox = states.length > 0
 
   async function onSubmit(values: AddressFormValues) {
-    if (statesRequired && !values.state_code.trim()) {
-      form.setError('state_code', {
-        type: 'manual',
-        message: requiredMessage('state_code')(),
-      })
-      return
-    }
-
     try {
       await onSave({
         first_name: values.first_name,
@@ -285,7 +349,7 @@ export function AddressFormDialog({
   }
 
   return (
-    <Sheet open={open} onOpenChange={(o) => onOpenChange(o as boolean)}>
+    <Sheet open={open} onOpenChange={(o) => (o ? onOpenChange(true) : requestClose())}>
       <SheetContent side="right">
         <SheetHeader>
           <SheetTitle>{resolvedTitle}</SheetTitle>
@@ -294,20 +358,25 @@ export function AddressFormDialog({
           </SheetDescription>
         </SheetHeader>
         <form
-          onSubmit={form.handleSubmit(onSubmit)}
+          onSubmit={(event) => {
+            // This sheet can be opened from inside another form; stopping the
+            // bubbled submit keeps that form from submitting too.
+            form.handleSubmit(onSubmit)(event)
+            event.stopPropagation()
+          }}
           onKeyDown={handleKeyDown}
           className="flex flex-col flex-1 overflow-hidden"
         >
           <div className="flex-1 overflow-y-auto p-4">
             {errors.root?.message && (
-              <p className="mb-4 text-sm text-destructive" role="alert">
+              <p className="mb-4 text-base text-destructive" role="alert">
                 {errors.root.message}
               </p>
             )}
             <FieldGroup>
               {showLabel && (
                 <Field>
-                  <FieldLabel htmlFor="addr-label">
+                  <FieldLabel htmlFor="addr-label" optional>
                     {t('admin.fields.address.label.label')}
                   </FieldLabel>
                   <Input
@@ -317,7 +386,7 @@ export function AddressFormDialog({
                   />
                 </Field>
               )}
-              {business ? (
+              {business && companyHidden ? null : business ? (
                 <Field>
                   <FieldLabel htmlFor="addr-co">{t('admin.fields.company.label')}</FieldLabel>
                   <Input
@@ -366,7 +435,7 @@ export function AddressFormDialog({
                 <FieldError errors={[errors.address1]} />
               </Field>
               <Field>
-                <FieldLabel htmlFor="addr-a2">
+                <FieldLabel htmlFor="addr-a2" optional>
                   {t('admin.fields.address.address2.label')}
                 </FieldLabel>
                 <Input
@@ -410,7 +479,7 @@ export function AddressFormDialog({
                 </Field>
                 {useStateCombobox ? (
                   <Field>
-                    <FieldLabel htmlFor="addr-state">
+                    <FieldLabel htmlFor="addr-state" optional={!statesRequired}>
                       {t('admin.fields.state_code.label')}
                     </FieldLabel>
                     <Controller
@@ -432,7 +501,7 @@ export function AddressFormDialog({
                   </Field>
                 ) : (
                   <Field>
-                    <FieldLabel htmlFor="addr-state-abbr">
+                    <FieldLabel htmlFor="addr-state-abbr" optional={!statesRequired}>
                       {t('admin.fields.state_code.label')}
                     </FieldLabel>
                     <Input
@@ -445,7 +514,7 @@ export function AddressFormDialog({
                 )}
               </div>
               <Field>
-                <FieldLabel htmlFor="addr-zip">
+                <FieldLabel htmlFor="addr-zip" optional={!postalCodeRequired}>
                   {t('admin.fields.address.postal_code.label')}
                 </FieldLabel>
                 <Input
@@ -456,7 +525,9 @@ export function AddressFormDialog({
                 <FieldError errors={[errors.postal_code]} />
               </Field>
               <Field>
-                <FieldLabel htmlFor="addr-phone">{t('admin.fields.phone.label')}</FieldLabel>
+                <FieldLabel htmlFor="addr-phone" optional={phoneOptional}>
+                  {t('admin.fields.phone.label')}
+                </FieldLabel>
                 <Input
                   id="addr-phone"
                   aria-invalid={!!errors.phone || undefined}
@@ -473,7 +544,7 @@ export function AddressFormDialog({
                       render={({ field }) => (
                         <label
                           htmlFor="addr-default-billing"
-                          className="flex cursor-pointer items-center gap-2 text-sm"
+                          className="flex cursor-pointer items-center gap-2 text-base"
                         >
                           <Checkbox
                             id="addr-default-billing"
@@ -492,7 +563,7 @@ export function AddressFormDialog({
                       render={({ field }) => (
                         <label
                           htmlFor="addr-default-shipping"
-                          className="flex cursor-pointer items-center gap-2 text-sm"
+                          className="flex cursor-pointer items-center gap-2 text-base"
                         >
                           <Checkbox
                             id="addr-default-shipping"
@@ -509,10 +580,10 @@ export function AddressFormDialog({
             </FieldGroup>
           </div>
           <SheetFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button type="button" variant="outline" onClick={requestClose}>
               {t('admin.actions.cancel')}
             </Button>
-            <Button type="submit" disabled={isPending}>
+            <Button type="submit" disabled={isPending || (saveNeedsChange && !isDirty)}>
               {isPending ? t('admin.actions.saving') : t('admin.actions.save')}
             </Button>
           </SheetFooter>

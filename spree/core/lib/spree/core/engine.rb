@@ -25,6 +25,7 @@ module Spree
                                :stock_splitters,
                                :commission_rules,
                                :delivery_method_rules,
+                               :payment_method_rules,
                                :seller_requirements,
                                :delivery_rate_providers,
                                :digital_asset_providers,
@@ -77,7 +78,7 @@ module Spree
         # Registries are seeded before application initializers so extensions
         # and host apps can append their own entries from initializer files.
         # Core's defaults are concatenated in after_initialize below.
-        %i[subscribers actor_classes commission_rules delivery_method_rules seller_requirements
+        %i[subscribers actor_classes commission_rules delivery_method_rules payment_method_rules seller_requirements
            delivery_rate_providers tax_providers pricing_providers inventory_providers
            payout_providers digital_asset_providers delivery_profile_types pickup_point_providers
            maintenance_tasks cart_copiers].each do |registry|
@@ -99,6 +100,7 @@ module Spree
       # wins over the environment — is never rejected for a stale env var.
       config.after_initialize do
         Spree::Core::Configuration.validate_env!(Spree::Config)
+        Rails.error.subscribe(Spree::RemovedApis::ErrorSubscriber.new)
       end
 
       # I18n's config lives in fiber/thread-local storage that survives across
@@ -239,6 +241,7 @@ module Spree
         # Engines a market can select. Concatenated, not assigned: provider gems
         # and host apps append theirs from initializer files, which run first.
         Rails.application.config.spree.tax_providers.concat [Spree::TaxProvider::Internal]
+        Rails.application.config.spree.cart_copiers.push(Spree::GiftCardRecipients::CopyFromCart)
 
         # Pricing and inventory sources. Internal is Spree's own catalog and
         # stock records; connector gems append theirs so a merchant picks from
@@ -364,6 +367,15 @@ module Spree
           Spree::DeliveryMethodRules::CompanyRule
         ]
 
+        # Payment-method eligibility rule kinds (docs/plans/6.1-payment-method-rules.md).
+        Rails.application.config.spree.payment_method_rules.push(
+          Spree::PaymentMethodRules::ChannelRule,
+          Spree::PaymentMethodRules::MarketRule,
+          Spree::PaymentMethodRules::OrderTotalRule,
+          Spree::PaymentMethodRules::CustomerGroupRule,
+          Spree::PaymentMethodRules::CompanyRule
+        )
+
         Rails.application.config.spree.calculators.promotion_actions_create_adjustments = [
           Spree::Calculator::FlatPercentItemTotal,
           Spree::Calculator::FlatRate,
@@ -378,7 +390,7 @@ module Spree
           Spree::Calculator::FlexiRate
         ]
 
-        Rails.application.config.spree.promotions.rules.concat [
+        Rails.application.config.spree.promotions.rules.push(
           Spree::Promotion::Rules::Currency,
           Spree::Promotion::Rules::Country,
           Spree::Promotion::Rules::Channel,
@@ -391,8 +403,9 @@ module Spree
           Spree::Promotion::Rules::UserLoggedIn,
           Spree::Promotion::Rules::OneUsePerUser,
           Spree::Promotion::Rules::Category,
-          Spree::Promotion::Rules::OptionValue,
-        ]
+          Spree::Promotion::Rules::Collection,
+          Spree::Promotion::Rules::OptionValue
+        )
 
         # Default registry. MarketRule is the only geography rule: price
         # lists that were zone-scoped before 6.0 are converted onto it by
@@ -427,6 +440,7 @@ module Spree
           Spree::Exports::CouponCodes,
           Spree::Exports::PriceListPrices,
           Spree::Exports::PurchaseOrders,
+          Spree::Exports::Invoices,
           Spree::Exports::Report
         ]
 
@@ -451,6 +465,13 @@ module Spree
           Spree::CollectionRules::Tag,
           Spree::CollectionRules::AvailableOn,
           Spree::CollectionRules::Sale,
+          Spree::CollectionRules::Category,
+          Spree::CollectionRules::ProductType,
+          Spree::CollectionRules::Price,
+          Spree::CollectionRules::InStock,
+          Spree::CollectionRules::Title,
+          Spree::CollectionRules::Seller,
+          Spree::CollectionRules::CustomField
         ]
 
         # Net-new (no taxon_rules equivalent — taxons ship no scheduled refresh).
@@ -468,7 +489,10 @@ module Spree
           Spree::Category,
           Spree::Store,
           Spree::Policy,
-          Spree::Seller
+          Spree::Seller,
+          Spree::CustomFieldDefinition,
+          Spree::CustomFieldChoice,
+          Spree::CustomField
         ]
 
         # Resources that expose tags via `acts_as_taggable_on :tags`. The
@@ -502,38 +526,44 @@ module Spree
           Spree::CustomFields::RichText,
           Spree::CustomFields::Number,
           Spree::CustomFields::Boolean,
-          Spree::CustomFields::Json
+          Spree::CustomFields::Json,
+          Spree::CustomFields::Date,
+          Spree::CustomFields::DateTime,
+          Spree::CustomFields::Choice
         ]
 
-        Rails.application.config.spree.custom_fields.enabled_resources = [
-          Spree::Address,
+        # What a merchant can define a custom field on. A type belongs here
+        # only when the Admin API can write its fields (a `custom_fieldable`
+        # route), the dashboard has an editor for them and
+        # `expand=custom_fields` returns them. A host application registers a
+        # type of its own, or one that left the list in 6.1, with
+        #   Rails.application.config.spree.custom_fields.enabled_resources << Spree::Payment
+        #
+        # Unioned rather than assigned, so what an initializer registered
+        # before this runs survives.
+        Rails.application.config.spree.custom_fields.enabled_resources |= [
           Spree::Claim,
           Spree::Collection,
           Spree::Company,
-          Spree::CreditCard,
           Spree::Exchange,
           Spree::GiftCard,
           Spree::LineItem,
           Spree::Media,
-          Spree::NewsletterSubscriber,
           Spree::OptionType,
           Spree::OptionValue,
           Spree::Order,
-          Spree::Payment,
           Spree::PaymentMethod,
-          Spree::PaymentSource,
           Spree::Product,
           Spree::ProductType,
           Spree::Promotion,
           Spree::PurchaseOrder,
-          Spree::Refund,
           Spree::Return,
           Spree::Fulfillment,
           Spree::DeliveryMethod,
-          Spree::StockLevel,
           Spree::StockTransfer,
           Spree::Store,
           Spree::StoreCredit,
+          Spree::Supplier,
           Spree::TaxRate,
           Spree::Category,
           Spree::Variant,
@@ -558,9 +588,10 @@ module Spree
         # Other engines add their subscribers in their own after_initialize blocks
         # Note: Spree::EventLogSubscriber is attached in to_prepare (below) so it
         # survives Zeitwerk code reloads in development.
-        Spree.subscribers.concat [
+        Spree.subscribers.push(
           Spree::OrderPlacedSubscriber,
           Spree::OrderCommissionSubscriber,
+          Spree::GiftCardIssuanceSubscriber,
           Spree::OrderStatusSubscriber,
           Spree::PaymentSplitSubscriber,
           Spree::SellerTransferSubscriber,
@@ -572,8 +603,9 @@ module Spree
           Spree::AdminUserEmailSubscriber,
           Spree::SellerUserEmailSubscriber,
           Spree::ProductMetricsSubscriber,
-          Spree::TaxIdentifierValidationSubscriber
-        ]
+          Spree::TaxIdentifierValidationSubscriber,
+          Spree::InvoiceIssuingSubscriber
+        )
 
         # Pre-load authentication strategy classes to avoid reflection at request time
         Rails.application.config.spree.store_authentication_strategies = Spree::Authentication::StrategyRegistry.new(
@@ -596,7 +628,10 @@ module Spree
         app/models/spree/classification.rb
         app/models/spree/promotion/rules/taxon.rb
         app/models/spree/promotion_rule_taxon.rb
+        app/models/spree/prototype.rb
         app/models/spree/return_authorization_reason.rb
+        app/models/spree/shipment.rb
+        app/models/spree/shipping_method.rb
         app/models/spree/taxon.rb
         app/services/spree/checkout/add_store_credit.rb
         app/services/spree/checkout/remove_store_credit.rb
@@ -604,6 +639,16 @@ module Spree
 
       initializer 'spree.deprecated_aliases.skip_eager_load' do
         Rails.autoloaders.main.do_not_eager_load(*DEPRECATED_ALIAS_FILES.map { |path| root.join(path) })
+      end
+
+      # Hands reported errors to the diagnostics error log, resolving the
+      # class per call so a development reload picks up the new one.
+      module DiagnosticsErrorSubscriber
+        def self.report(...) = Spree::Diagnostics::ErrorLog.new.report(...)
+      end
+
+      initializer 'spree.diagnostics.error_log' do
+        Rails.error.subscribe(DiagnosticsErrorSubscriber)
       end
 
       # filter sensitive information during logging

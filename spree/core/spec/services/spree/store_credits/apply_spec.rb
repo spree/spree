@@ -13,6 +13,33 @@ describe Spree::StoreCredits::Apply, type: :service do
       create(:store_credit_payment_method)
     end
 
+    context 'when another store has the first available payment method' do
+      let(:store) { create(:store) }
+      let(:store_credit) { create(:store_credit, amount: order_total, store: store) }
+      let(:order) { create(:order, customer: store_credit.customer, total: order_total, store: store) }
+      let!(:payment_method) { create(:store_credit_payment_method, store: store, position: 100) }
+
+      it 'uses the payment method belonging to the order store' do
+        expect(subject).to be_success
+        expect(order.reload.payments.store_credits.first.payment_method).to eq(payment_method)
+      end
+
+      it 'does not require an available payment method when nothing is outstanding' do
+        payment_method.update!(active: false)
+        order.update_columns(total: 10, item_total: 10, payment_total: 10)
+
+        expect(subject).not_to be_success
+        expect(order.reload.payments).to be_empty
+      end
+
+      it 'does not fall back to a foreign method when the store has none available' do
+        payment_method.update!(active: false)
+
+        expect { subject }.to raise_error('Store credit payment method could not be found')
+        expect(order.reload.payments).to be_empty
+      end
+    end
+
     context 'there is no store credit' do
       let(:order) { create(:store_credits_order_without_user, total: order_total) }
 
@@ -192,6 +219,22 @@ describe Spree::StoreCredits::Apply, type: :service do
       it 'refuses, since a gift card and store credit are not combined on one order' do
         expect(subject).not_to be_success
         expect(subject.error.to_s).to eq("You can't apply store credit after you applied a gift card.")
+        expect(order.reload.payments.store_credits).to be_empty
+      end
+    end
+
+    context 'when the order buys a gift card' do
+      let(:store_credit) { create(:store_credit, amount: 500, store: store) }
+      let(:order) { create(:order, customer: store_credit.customer, store: store) }
+
+      before do
+        create(:line_item, order: order, product: create(:gift_card_product, store: store))
+        order.update_column(:total, 50)
+      end
+
+      it 'refuses, so one balance cannot buy another' do
+        expect(subject).not_to be_success
+        expect(subject.error.to_s).to eq("A gift card can't be paid for with a gift card or store credit.")
         expect(order.reload.payments.store_credits).to be_empty
       end
     end

@@ -51,9 +51,9 @@ git clone --filter=blob:none https://github.com/spree/spree.git
 ### Prerequisites
 
 - Docker (eg. [Docker Desktop for MacOS](https://www.docker.com/products/docker-desktop/))
-- Node 24 ([Install instructions](https://nodejs.org/en/download))
+- Node 26 ([Install instructions](https://nodejs.org/en/download))
 
-`pnpm` is provisioned automatically via [Corepack](https://nodejs.org/api/corepack.html) (bundled with Node) — the repository pins its version in `package.json`, and the first `pnpm` command will fetch the matching release. If Corepack is disabled in your environment, run `corepack enable` once.
+The repository pins pnpm 12 in `package.json` (`packageManager`). Any recent pnpm reads that pin and switches itself to the matching release, so the version you install doesn't matter. Node.js 26 ships no Corepack, so install pnpm once with `npx get-pnpm` or `curl -fsSL https://get.pnpm.io/install.sh | sh -` (see [pnpm installation](https://pnpm.io/installation)). On an older Node.js, `corepack enable` also works.
 
 ### Spree codebase
 
@@ -420,7 +420,7 @@ pnpm changeset    # from the repo root; select the affected package(s)
 
 This creates a changeset file describing your changes. Commit it with your PR. The packages that talk to the Spree API (`@spree/sdk`, `@spree/admin-sdk`, `@spree/seller-sdk`, `@spree/core`, `@spree/dashboard`, `@spree/dashboard-core`, `@spree/dashboard-ui`, `@spree/seller-dashboard`) are a fixed group: they always release together, under the version of the Spree gems. See `.changeset/README.md`.
 
-Releasing is a two-step flow: a maintainer bumps `Spree::VERSION` and runs `pnpm version:packages`, which consumes the pending changesets (writes the CHANGELOGs and bumps `package.json`), and merges that bump to `main`. Pushing a tag then publishes from `.github/workflows/release.yml`: `v<Spree version>` releases the gems and the packages that share the Spree version, and `@spree/cli@<version>` or `create-spree-app@<version>` releases that tool. `pnpm version:tools` versions the tools alone, for a release between Spree releases. Dist-tags follow the version: prerelease versions publish under `beta`, stable versions as `latest`.
+Releasing is a two-step flow: a maintainer bumps `Spree::VERSION` and runs `pnpm version:packages`, which consumes the pending changesets (writes the CHANGELOGs and bumps `package.json`), adds the release's section to the root `CHANGELOG.md`, and merges that bump to `main`. Pushing a tag then publishes from `.github/workflows/release.yml`: `v<Spree version>` releases the gems and the packages that share the Spree version, and `@spree/cli@<version>` or `create-spree-app@<version>` releases that tool. `pnpm version:tools` versions the tools alone, for a release between Spree releases. Dist-tags follow the version: prerelease versions publish under `beta`, stable versions as `latest`.
 
 Private packages (`@spree/dashboard-starter`, `@spree/dashboard-plugin-example`, `@spree/sdk-core`) are never published and don't need changesets.
 

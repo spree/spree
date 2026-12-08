@@ -69,9 +69,28 @@ module Spree
       # fees, and an association loaded earlier in the same request (empty at
       # order creation, typically) would leave those rows untaxed.
       #
+      # A line whose product tax does not apply to (Spree::Product#taxable?,
+      # a gift card) is left out here, so every provider skips it.
+      #
       # @return [Array<Spree::LineItem, Spree::Fulfillment, Spree::Fee>]
       def taxable_items
-        line_items.reload.to_a + fulfillments.reload.to_a + fees.where.not(kind: 'duty').to_a
+        tax_line_items.select(&:taxable?) + fulfillments.reload.to_a + fees.where.not(kind: 'duty').to_a
+      end
+
+      # The lines tax does not apply to. A provider sends none of them to its
+      # engine and records each one's whole price as pre-tax.
+      #
+      # @return [Array<Spree::LineItem>]
+      def untaxed_items
+        tax_line_items.reject(&:taxable?)
+      end
+
+      # Read fresh for the reason given on #taxable_items, with the products
+      # #taxable? asks loaded in one query.
+      def tax_line_items
+        line_items.reload.to_a.tap do |lines|
+          ActiveRecord::Associations::Preloader.new(records: lines, associations: { variant: :product }).call
+        end
       end
 
       # The buyer's tax registration to compute against: a checkout-time

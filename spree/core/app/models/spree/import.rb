@@ -12,9 +12,10 @@ module Spree
     # Pinned to the installed version's tag rather than `main`: whether a type
     # *has* an example is answered by the local `db/sample_data`, so pointing
     # elsewhere would let a released install link to a newer, incompatible
-    # schema (or a file that has since been removed).
+    # schema (or a file that has since been removed). A development version is
+    # never tagged, so it reads `main`, the code it tracks.
     SAMPLE_DATA_BASE_URL_TEMPLATE =
-      'https://raw.githubusercontent.com/spree/spree/refs/tags/v%<version>s/spree/core/db/sample_data'.freeze
+      'https://raw.githubusercontent.com/spree/spree/%{ref}/spree/core/db/sample_data'.freeze
 
     publishes_lifecycle_events
     publishes_events :completed, :progress
@@ -157,41 +158,49 @@ module Spree
       nil
     end
 
-    # @deprecated Call the Spree::Imports workflows — removed in 6.1.
+    # @deprecated Call the Spree::Imports workflows — removed in 6.3.
     def start_mapping!
-      Spree::Deprecation.warn('Spree::Import#start_mapping! is deprecated and will be removed in Spree 6.1. Call Spree.import_start_mapping_workflow instead.')
+      Spree::Deprecation.warn(
+        'Spree::Import#start_mapping! is deprecated and will be removed in Spree 6.3. Call Spree.import_start_mapping_workflow instead.'
+      )
       run_pipeline_workflow(Spree.import_start_mapping_workflow)
     end
 
-    # @deprecated Call Spree.import_complete_mapping_workflow — removed in 6.1.
+    # @deprecated Call Spree.import_complete_mapping_workflow — removed in 6.3.
     def complete_mapping!
-      Spree::Deprecation.warn('Spree::Import#complete_mapping! is deprecated and will be removed in Spree 6.1. Call Spree.import_complete_mapping_workflow instead.')
+      Spree::Deprecation.warn(
+        'Spree::Import#complete_mapping! is deprecated and will be removed in Spree 6.3. Call Spree.import_complete_mapping_workflow instead.'
+      )
       run_pipeline_workflow(Spree.import_complete_mapping_workflow)
     end
 
-    # @deprecated Call Spree.import_start_processing_workflow — removed in 6.1.
+    # @deprecated Call Spree.import_start_processing_workflow — removed in 6.3.
     def start_processing!
-      Spree::Deprecation.warn('Spree::Import#start_processing! is deprecated and will be removed in Spree 6.1. Call Spree.import_start_processing_workflow instead.')
+      Spree::Deprecation.warn(
+        'Spree::Import#start_processing! is deprecated and will be removed in Spree 6.3. Call Spree.import_start_processing_workflow instead.'
+      )
       run_pipeline_workflow(Spree.import_start_processing_workflow)
     end
 
-    # @deprecated Call Spree.import_complete_workflow — removed in 6.1.
+    # @deprecated Call Spree.import_complete_workflow — removed in 6.3.
     def complete!
-      Spree::Deprecation.warn('Spree::Import#complete! is deprecated and will be removed in Spree 6.1. Call Spree.import_complete_workflow instead.')
+      Spree::Deprecation.warn('Spree::Import#complete! is deprecated and will be removed in Spree 6.3. Call Spree.import_complete_workflow instead.')
       run_pipeline_workflow(Spree.import_complete_workflow)
     end
 
-    # @deprecated Set the status — removed in 6.1. Failure was never a step of
+    # @deprecated Set the status — removed in 6.3. Failure was never a step of
     #   its own; the controller records the parse error directly.
     def fail!
-      Spree::Deprecation.warn('Spree::Import#fail! is deprecated and will be removed in Spree 6.1. Write the status instead.')
+      Spree::Deprecation.warn('Spree::Import#fail! is deprecated and will be removed in Spree 6.3. Write the status instead.')
       update!(status: 'failed')
     end
 
-    # @deprecated Call Spree.import_retry_failed_rows_workflow — removed in 6.1.
+    # @deprecated Call Spree.import_retry_failed_rows_workflow — removed in 6.3.
     #   Returns false when there is nothing to retry, as the guarded event did.
     def retry_failed_rows
-      Spree::Deprecation.warn('Spree::Import#retry_failed_rows is deprecated and will be removed in Spree 6.1. Call Spree.import_retry_failed_rows_workflow instead.')
+      Spree::Deprecation.warn(
+        'Spree::Import#retry_failed_rows is deprecated and will be removed in Spree 6.3. Call Spree.import_retry_failed_rows_workflow instead.'
+      )
       Spree.import_retry_failed_rows_workflow.call(import: self).success?
     end
 
@@ -363,7 +372,7 @@ module Spree
 
     # Who ran this import — the seller when one did, otherwise the store.
     #
-    # @deprecated Read `seller` and `store` — removed in 6.1. Kept because the
+    # @deprecated Read `seller` and `store` — removed in 6.3. Kept because the
     #   polymorphic `owner` shipped in 5.6 and the v3 serializer still emits
     #   `owner_type`/`owner_id` from it.
     # @return [Spree::Seller, Spree::Store]
@@ -371,9 +380,9 @@ module Spree
       seller || store
     end
 
-    # @deprecated Assign `seller:` or `store:` — removed in 6.1.
+    # @deprecated Assign `seller:` or `store:` — removed in 6.3.
     def owner=(record)
-      Spree::Deprecation.warn('Spree::Import#owner= is deprecated and will be removed in Spree 6.1. Assign seller: or store: instead.')
+      Spree::Deprecation.warn('Spree::Import#owner= is deprecated and will be removed in Spree 6.3. Assign seller: or store: instead.')
 
       case record
       when Spree::Seller
@@ -465,7 +474,8 @@ module Spree
 
       # @return [String]
       def sample_data_base_url
-        format(SAMPLE_DATA_BASE_URL_TEMPLATE, version: Spree.version)
+        ref = Spree.version.end_with?('.dev') ? 'refs/heads/main' : "refs/tags/v#{Spree.version}"
+        format(SAMPLE_DATA_BASE_URL_TEMPLATE, ref: ref)
       end
 
       # eg. Spree::Imports::ProductTranslations => "product_translations.csv"
@@ -531,8 +541,11 @@ module Spree
       errors.add(:attachment, :content_type) unless attachment.content_type.in?(%w[text/csv])
     end
 
+    # Offered only where the row processor writes them, so a template never
+    # holds columns the import would drop.
     def model_class_supports_custom_fields?
       return false unless model_class.present?
+      return false unless row_processor_class.try(:writes_custom_fields)
 
       model_class.included_modules.include?(Spree::HasCustomFields)
     end

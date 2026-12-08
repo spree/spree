@@ -50,6 +50,11 @@ module Spree
             schema.attribute :billing_address, :object, shape: CART_ADDRESS, description: 'A new billing address.'
             schema.attribute :metadata, :hash,
               description: 'Write-only key-value metadata, merged with what the cart has.'
+            schema.attribute :custom_fields, :array, of: Spree::Api::V3::Store::CustomFieldValueRequestSchema, description: <<~TEXT.squish
+              Values for the order fields shoppers fill in, listed by `GET /store/custom_field_definitions?q[resource_type_eq]=order`.
+              Each is checked against its field's rules; an unknown key is refused. Fields not named keep their values.
+              The values move to the order when checkout completes.
+            TEXT
             schema.attribute :items, :array,
               as: 'LineItemInputParams',
               description: 'Items to upsert: sets the quantity of a variant already in the cart, adds the others.' do |item|
@@ -57,6 +62,11 @@ module Spree
               item.attribute :quantity, :integer, example: 2, description: 'Defaults to 1.'
               item.attribute :metadata, :hash, description: 'Key-value metadata, merged with what the line item has.'
               item.attribute :options, :hash
+              item.attribute :custom_fields, :array, of: Spree::Api::V3::Store::CustomFieldValueRequestSchema, description: <<~TEXT.squish
+                Values for the fields customers fill in when buying this product, listed on the product with
+                `expand=line_item_fields`. The item sets the quantity of the variant's line holding the same values,
+                or adds a line of its own. A key the product does not take is refused.
+              TEXT
             end
           end
 
@@ -73,11 +83,20 @@ module Spree
 
             # Never under a live completion claim — the advance mutates under
             # with_order_lock, and a read must not 409 against the fence.
-            if @cart.ship_address_id.present? && @cart.fulfillments.empty? && !@cart.completion_claimed?
-              ActiveRecord::Base.connected_to(role: :writing) do
-                with_order_lock { Spree.checkout_advance_service.call(order: @cart) }
+            unless @cart.completion_claimed?
+              if @cart.ship_address_id.present? && @cart.fulfillments.empty?
+                ActiveRecord::Base.connected_to(role: :writing) do
+                  with_order_lock { Spree.checkout_advance_service.call(order: @cart) }
+                end
+              elsif @cart.delivery_rates_stale?
+                # A delivery method changed since the options were quoted.
+                ActiveRecord::Base.connected_to(role: :writing) do
+                  with_order_lock { @cart.refresh_stale_delivery_rates! }
+                end
               end
             end
+            # A completion claimed the cart between the check above and the lock.
+            return if performed?
 
             # The customer is returning to a cart that may have sat for days.
             sweep_unbuyable_lines!
@@ -103,7 +122,9 @@ module Spree
               @cart = result.value
               render_cart(status: :created)
             else
-              render_service_error(result.error.to_s)
+              # A refused field is a validation error, as it is on update.
+              invalid = result.error.value.is_a?(ActiveModel::Errors)
+              render_result_failure(result, code: ERROR_CODES[invalid ? :validation_error : :processing_error])
             end
           end
 
@@ -129,17 +150,20 @@ module Spree
             end
           end
 
-          # DELETE /api/v3/store/carts/:id
-          # Deletes/abandons the cart
+          # Abandons a cart after checking its completion claim under the row lock.
+          #
+          # @return [void]
           def destroy
             find_cart!
 
-            result = Spree.cart_destroy_service.call(cart: @cart)
+            with_order_lock do
+              result = Spree.cart_destroy_service.call(cart: @cart)
 
-            if result.success?
-              head :no_content
-            else
-              render_service_error(result.error.to_s)
+              if result.success?
+                head :no_content
+              else
+                render_service_error(result.error.to_s)
+              end
             end
           end
 
@@ -182,6 +206,8 @@ module Spree
             if result.success?
               @cart = result.value
               render_order
+            elsif payment_returned?(result)
+              render_error(code: ERROR_CODES[:payment_returned], message: I18n.t('spree.payment_returned'), status: :unprocessable_content)
             elsif result.error.to_s.present?
               render_result_failure(result, code: ERROR_CODES[:cart_cannot_complete])
             else
@@ -201,6 +227,23 @@ module Spree
 
           protected
 
+          # A paid cart that no retry can complete gets its money back now,
+          # while the buyer is here to pay again, rather than when the
+          # gateway's webhook arrives.
+          #
+          # @return [Boolean] whether any payment is being returned
+          def payment_returned?(result)
+            failure = Spree::Carts::CompletionFailure.new(result)
+            return false unless failure.blocked?
+
+            @cart.payment_sessions_holding_money.map do |payment_session|
+              Spree.payment_session_return_payment_workflow.call(
+                payment_session: payment_session,
+                reason: "its cart cannot be completed (#{failure.code})"
+              )
+            end.any?(&:success?)
+          end
+
           # The completed result behind an id the client is retrying with —
           # either the single order a plain checkout produced, or the group a
           # split one did.
@@ -213,7 +256,7 @@ module Spree
           end
 
           def model_class
-            Spree::Order
+            Spree::Cart
           end
 
           def serializer_class

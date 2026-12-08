@@ -11,7 +11,7 @@ import {
   UPGRADE,
   updatePackagesCommand,
 } from '../backend.js'
-import { detectProject, hasMonorepoSpreePath, isEjectedProject } from '../context.js'
+import { detectProject, findApiDir, hasMonorepoSpreePath, isEjectedProject } from '../context.js'
 import {
   dockerCompose,
   dockerComposeCapture,
@@ -21,7 +21,21 @@ import {
   primeBundleVolume,
   restartAppServices,
 } from '../docker.js'
-import { RELEASE_LINE, type ReleaseLine, releaseLineFor } from '../lib/release-line.js'
+import {
+  hasSpreeAgentSkills,
+  installAgentSkills,
+  installSkillsArgs,
+  obsoleteSkillsMessage,
+  resolveAgentSkillsRef,
+  skillsFailureMessage,
+} from '../lib/ai.js'
+import { baseImageLine, planBaseImageMove } from '../lib/base-image.js'
+import {
+  isOlderVersion,
+  RELEASE_LINE,
+  type ReleaseLine,
+  releaseLineFor,
+} from '../lib/release-line.js'
 import { APP_DIRS, detectPackageManager, generateRouteTree } from './add.js'
 
 interface UpgradeFlags {
@@ -37,14 +51,18 @@ interface UpgradeFlags {
 // bumps the Spree gems and migrates itself. The @spree/* packages of the root
 // and the admin apps are bumped right after the server, before migrations and
 // the spree:upgrade rake backfills, so a failing backfill can't leave the
-// dashboards on the old release. Flags map to env vars on the rake task:
+// dashboards on the old release. The agent skills, when the project has them,
+// move to the spree/agent-skills release for the server's Spree version right
+// after the packages, for the same reason. Flags map to env vars on the rake task:
 // --plan → DRY_RUN, --step → STEP, --to → TO. --plan and --step run the rake
 // task alone.
 export function registerUpgradeCommand(program: Command): void {
   withUpgradeOptions(
     program
       .command('upgrade')
-      .description('Upgrade Spree: the server, @spree/* packages, migrations and data backfills'),
+      .description(
+        'Upgrade Spree: the server, @spree/* packages, agent skills, migrations and data backfills',
+      ),
   ).action(upgrade)
 
   // `update` predates the merge and only pulled the image. Kept one release
@@ -87,7 +105,9 @@ async function upgrade(flags: UpgradeFlags): Promise<void> {
   if (isEjectedProject(ctx.projectDir)) {
     const gemsUpdated = await runBundleUpdate(ctx.projectDir, flags)
     line = await serverReleaseLine(ctx.projectDir, { fromNewImage: false })
+    await moveToBaseImage(ctx.projectDir, flags, line)
     await updateSpreePackages(ctx.projectDir, flags, line)
+    await updateSpreeAgentSkills(ctx.projectDir, flags, line)
     await runMigrate(ctx.projectDir, flags)
     await runRakeUpgrade(ctx.projectDir, flags)
     // Puma loaded the old gems at boot; the rake steps ran in fresh processes.
@@ -99,7 +119,9 @@ async function upgrade(flags: UpgradeFlags): Promise<void> {
   } else {
     const imagePulled = await pullImage(ctx.projectDir, flags)
     line = await serverReleaseLine(ctx.projectDir, { fromNewImage: imagePulled })
+    await moveToBaseImage(ctx.projectDir, flags, line)
     await updateSpreePackages(ctx.projectDir, flags, line)
+    await updateSpreeAgentSkills(ctx.projectDir, flags, line)
     if (imagePulled) await recreateContainers(ctx.projectDir)
     await runRakeUpgrade(ctx.projectDir, flags)
   }
@@ -147,6 +169,55 @@ async function confirmStep(message: string, flags: UpgradeFlags): Promise<boolea
     process.exit(0)
   }
   return confirmed
+}
+
+/**
+ * Moves the project's Docker build onto the Spree base image, from the first
+ * Spree release that has one: the Dockerfile and the development compose file
+ * are replaced with the stock ones. It asks first, with "no" as the default,
+ * because changes the project made to those files are not kept, and `--yes`
+ * never replaces them. A project already on the base image is left alone.
+ */
+export async function moveToBaseImage(
+  projectDir: string,
+  flags: UpgradeFlags,
+  line: ReleaseLine,
+): Promise<void> {
+  const baseLine = baseImageLine(line.version)
+  if (!baseLine) return
+
+  const move = planBaseImageMove(projectDir, findApiDir(projectDir), baseLine)
+  if (move.writes.length === 0) return
+
+  const files = move.writes.map(({ file }) => path.relative(projectDir, file)).join(', ')
+  const guide = pc.cyan('https://spreecommerce.org/docs/developer/deployment/docker')
+  if (flags.yes) {
+    p.log.info(
+      `Your Docker build can move onto the Spree base image, which gets security fixes by rebuilding. ` +
+        `${pc.bold('--yes')} does not replace your files: run ${pc.bold('spree upgrade')} without it, or see ${guide}.`,
+    )
+    return
+  }
+  const replace = await p.confirm({
+    message: `Replace ${files} with the stock ones on the Spree base image, so your image gets security fixes by rebuilding? Changes you made to them are not kept.`,
+    initialValue: false,
+  })
+  if (p.isCancel(replace)) {
+    p.cancel('Upgrade aborted.')
+    process.exit(0)
+  }
+  if (!replace) {
+    p.log.info(`Leaving the Docker build as it is. To move it by hand, see ${guide}.`)
+    return
+  }
+
+  for (const { file, content } of move.writes) fs.writeFileSync(file, content)
+  p.log.success(`The Docker build is now on ghcr.io/spree/spree-base:${baseLine} (${files}).`)
+  if (isEjectedProject(projectDir)) {
+    p.log.info(
+      `The running containers still use the old image. Run ${pc.bold('spree stop')} and ${pc.bold('spree dev')} to switch.`,
+    )
+  }
 }
 
 async function pullImage(projectDir: string, flags: UpgradeFlags): Promise<boolean> {
@@ -350,8 +421,11 @@ function isOlderLine(spec: string, line: ReleaseLine): boolean {
  * - a release candidate pin, once the server is on a final version: pnpm 11's
  *   `update` writes a prerelease back as an exact version, so the pin is
  *   pnpm's rather than the operator's, and `6.0.0-rc.7` becomes `^6.0.0`
+ * - `latest`, which follows npm rather than the server: projects created
+ *   before `@spree/docs` carried the Spree version depend on
+ *   `"@spree/docs": "latest"` (`next` is left as the operator's choice)
  *
- * Both become a `^` range on the server's version, which a locked prerelease
+ * Each becomes a `^` range on the server's version, which a locked prerelease
  * never satisfies, so the update installs it. Other exact versions are left
  * for the upgrade to install by name, so they stay exact. The file is edited
  * as text so its formatting is kept.
@@ -378,7 +452,9 @@ export function moveToReleaseLine(
   const moved = Object.entries({ ...pkg.dependencies, ...pkg.devDependencies })
     .filter(([name, spec]) => line.packages.includes(name) && REGISTRY_SPEC.test(spec))
     .filter(([, spec]) =>
-      isExactVersion(spec) ? isReleasedPin(spec, line) : isOlderLine(spec, line),
+      isExactVersion(spec)
+        ? isReleasedPin(spec, line)
+        : spec === 'latest' || isOlderLine(spec, line),
     )
     .map(([name, from]) => ({ name, from, to }))
 
@@ -443,42 +519,6 @@ function isYarnBerry(projectDir: string, dir: string): boolean {
   })
 }
 
-function compareIdentifiers(left: string, right: string): number {
-  const leftNumeric = /^\d+$/.test(left)
-  const rightNumeric = /^\d+$/.test(right)
-  if (leftNumeric && rightNumeric) return Number(left) - Number(right)
-  if (leftNumeric !== rightNumeric) return leftNumeric ? -1 : 1
-  return left < right ? -1 : left > right ? 1 : 0
-}
-
-/**
- * Whether one exact version sorts before another under semver precedence: the
- * release numbers first, then a prerelease (`6.0.0-rc.7`) before its release,
- * then prerelease identifiers one by one.
- */
-export function isOlderVersion(version: string, than: string): boolean {
-  const [leftRelease, leftPrerelease] = splitVersion(version)
-  const [rightRelease, rightPrerelease] = splitVersion(than)
-  for (let index = 0; index < 3; index++) {
-    const difference = leftRelease[index] - rightRelease[index]
-    if (difference !== 0) return difference < 0
-  }
-  if (leftPrerelease.length === 0 || rightPrerelease.length === 0) {
-    return leftPrerelease.length > rightPrerelease.length
-  }
-  for (let index = 0; index < Math.min(leftPrerelease.length, rightPrerelease.length); index++) {
-    const difference = compareIdentifiers(leftPrerelease[index], rightPrerelease[index])
-    if (difference !== 0) return difference < 0
-  }
-  return leftPrerelease.length < rightPrerelease.length
-}
-
-function splitVersion(version: string): [number[], string[]] {
-  const [release, ...prerelease] = version.split('-')
-  const identifiers = prerelease.join('-')
-  return [release.split('.').map(Number), identifiers ? identifiers.split('.') : []]
-}
-
 // `update` leaves an exact version where it is, so a pinned app would stay on
 // the old release while the server moves on. A pin on a package released with
 // Spree that is older than the server's Spree version moves to it. A newer pin
@@ -541,6 +581,38 @@ async function updateSpreePackages(
   }
 }
 
+// The skills move to the release tagged for the Spree version the server now
+// runs (the newest tag on its minor line), or to the main branch when that
+// line has none yet. Every Spree skill of that release is installed, so skills
+// it adds are picked up (skills the developer removed come back too). Projects
+// whose skills-lock.json lists no Spree skills are not asked. A failed
+// download only warns, since the server and packages are already done.
+async function updateSpreeAgentSkills(
+  projectDir: string,
+  flags: UpgradeFlags,
+  line: ReleaseLine,
+): Promise<void> {
+  if (!hasSpreeAgentSkills(projectDir)) return
+  const ref = await resolveAgentSkillsRef(line.version)
+  const target = ref ? `${ref}, the release for Spree ${line.version}` : 'the latest version'
+  if (!(await confirmStep(`Update the Spree agent skills to ${target}?`, flags))) {
+    p.log.info('Skipping the agent skills.')
+    return
+  }
+
+  const packageManager = detectPackageManager(projectDir, projectDir)
+  const s = p.spinner()
+  s.start('Updating the Spree agent skills...')
+  try {
+    const leftover = await installAgentSkills(projectDir, packageManager, ref)
+    s.stop(`Spree agent skills updated to ${ref ?? 'the main branch'}.`)
+    if (leftover.length > 0) p.log.warn(obsoleteSkillsMessage(packageManager, leftover))
+  } catch (err) {
+    s.stop(pc.yellow('Spree agent skills were not updated.'))
+    p.log.warn(skillsFailureMessage('updated', packageManager, installSkillsArgs(ref), err))
+  }
+}
+
 async function runPackageManager(
   pm: string,
   args: string[],
@@ -572,14 +644,30 @@ export function sdkAdvisory(projectDir: string, line: ReleaseLine = RELEASE_LINE
   }
 }
 
-function printPostUpgradeReminder(projectDir: string, line: ReleaseLine = RELEASE_LINE): void {
+// From Spree 6.1 the upgrade tasks add the scheduled jobs a release needs to
+// the schedule of an app running from its own source; the change is the
+// operator's to review and commit. An image carries its schedule with it.
+// Without the server's version (a single step was run), nothing is claimed.
+const SCHEDULES_JOBS_SINCE = '6.1.0-0'
+
+export function scheduledJobsAdvisory(projectDir: string, line?: ReleaseLine): string {
+  const added =
+    line !== undefined &&
+    isEjectedProject(projectDir) &&
+    !isOlderVersion(line.version, SCHEDULES_JOBS_SINCE)
+  return added
+    ? 'Review any scheduled jobs the upgrade added to your schedule (config/recurring.yml) and commit the file'
+    : 'Compare your scheduled jobs (config/recurring.yml) with the upgrade guide'
+}
+
+function printPostUpgradeReminder(projectDir: string, line?: ReleaseLine): void {
   p.note(
     [
       `The manifest only ran the ${pc.bold('automatable')} steps.`,
       '',
       "Don't forget the manual parts from the upgrade doc:",
-      `  ${pc.dim('- Compare your scheduled jobs (config/recurring.yml) with the upgrade guide')}`,
-      `  ${pc.dim(`- ${sdkAdvisory(projectDir, line)}`)}`,
+      `  ${pc.dim(`- ${scheduledJobsAdvisory(projectDir, line)}`)}`,
+      `  ${pc.dim(`- ${sdkAdvisory(projectDir, line ?? RELEASE_LINE)}`)}`,
       `  ${pc.dim('- Review the behavior changes listed in the upgrade guide')}`,
       `  ${pc.dim('- Audit custom decorators against renamed APIs')}`,
       '',

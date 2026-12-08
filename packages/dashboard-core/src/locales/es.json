@@ -88,7 +88,24 @@
         "placeholder": "Seleccionar una moneda",
         "search_placeholder": "Buscar monedas…"
       },
+      "custom_field_input": {
+        "choose": "Elegir…",
+        "no_choices": "No hay opciones que coincidan"
+      },
       "custom_fields": {
+        "errors": {
+          "after_max": "Debe ser el {{max}} o anterior",
+          "before_min": "Debe ser el {{min}} o posterior",
+          "choice_not_offered": "{{value}} no es una de las opciones",
+          "greater_than_max": "Debe ser como máximo {{max}}",
+          "invalid_date_time": "Introduce una fecha y hora válidas",
+          "invalid_number": "Introduce un número",
+          "less_than_min": "Debe ser al menos {{min}}",
+          "regex_mismatch": "No tiene el formato requerido",
+          "required": "Introduce un valor",
+          "too_long": "Usa como máximo {{count}} caracteres",
+          "too_short": "Usa al menos {{count}} caracteres"
+        },
         "json_placeholder": "{ \"example\": \"value\" }"
       },
       "date_range_picker": {
@@ -132,7 +149,8 @@
         "drop_label": "Arrastrá un archivo acá o hacé clic para buscarlo",
         "invalid_type": "Este tipo de archivo no está permitido (esperado: {{accept}})",
         "upload_failed": "Subida fallida: {{message}}",
-        "uploading": "Subiendo…"
+        "uploading": "Subiendo…",
+        "replace": "Reemplazar archivo"
       },
       "import_button": {
         "delimiter_label": "Separador de columnas",
@@ -155,7 +173,8 @@
       "json_preview_drawer": {
         "collapse_depth": "Profundidad de contracción",
         "copied": "Copiado",
-        "copy_all": "Copiar todo",
+        "copy_curl": "Copiar como curl",
+        "copy_json": "Copiar JSON",
         "depth": "Nivel {{level}}",
         "failed_to_load": "No se pudo cargar: {{message}}",
         "open_raw": "Abrir respuesta cruda",
@@ -250,11 +269,8 @@
           "this_month": "Este mes",
           "today": "Hoy"
         },
-        "date_range_end": "Fin",
-        "date_range_start": "Inicio",
         "descending": "Descendente",
         "filter_by": "Filtrar por…",
-        "filter_date_placeholder": "Elegir una fecha",
         "filter_select_placeholder": "Seleccionar…",
         "filter_text_placeholder": "Filtrar…",
         "filter_to_placeholder": "Filtrar hasta…",
@@ -287,8 +303,12 @@
         "search_placeholder": "Buscar…",
         "select_all": "Seleccionar todo",
         "sort_by": "Ordenar por",
+        "sort_by_column": "Ordenar por {{column}}",
         "sort_tooltip": "Ordenar",
-        "visible_columns": "Columnas visibles"
+        "visible_columns": "Columnas visibles",
+        "row_density": "Densidad de filas",
+        "density_comfortable": "Cómoda",
+        "density_compact": "Compacta"
       },
       "tag_combobox": {
         "create_option": "Crear «{{tag}}»",
@@ -300,6 +320,11 @@
         "label": "Tema",
         "light": "Claro",
         "system": "Sistema"
+      },
+      "timezone_combobox": {
+        "empty": "No se encontraron zonas horarias",
+        "placeholder": "Seleccionar una zona horaria",
+        "search_placeholder": "Buscar zonas horarias…"
       },
       "wizard": {
         "discard_cancel": "Seguir editando",
@@ -314,6 +339,40 @@
         "in_stock_short": "Con stock",
         "variants_one": "{{count}} variante",
         "variants_other": "{{count}} variantes"
+      },
+      "developer_inspector": {
+        "title": "Herramientas para desarrolladores",
+        "description": "Solicitudes a la Admin API desde esta pestaña, guardadas solo en memoria. Los tokens y las contraseñas están ocultos.",
+        "system_info": "Información del sistema",
+        "clear": "Limpiar",
+        "tabs": {
+          "requests": "Solicitudes",
+          "errors": "Errores"
+        },
+        "empty_requests": "Aún no hay solicitudes. Usa el panel y aparecerán aquí.",
+        "empty_errors": "No hay solicitudes fallidas.",
+        "select_request": "Selecciona una solicitud para ver sus detalles.",
+        "network_error": "Error de red",
+        "status": "Estado",
+        "duration": "Duración",
+        "duration_ms": "{{value}} ms",
+        "request_id": "ID de solicitud",
+        "error_code": "Código de error",
+        "query": "Parámetros de consulta",
+        "request_body": "Cuerpo de la solicitud",
+        "response_body": "Cuerpo de la respuesta",
+        "no_body": "Sin cuerpo",
+        "copy_curl": "Copiar como curl",
+        "copy_sdk": "Copiar como llamada del SDK",
+        "copy_response": "Copiar respuesta",
+        "copy_request_id": "Copiar ID de solicitud",
+        "copied": "Copiado",
+        "menu_open": "Herramientas para desarrolladores"
+      },
+      "server_error": {
+        "title": "Algo ha fallado en el servidor",
+        "request_id": "Solicitud {{id}}",
+        "report": "Informar"
       }
     },
     "currency_amounts": {
@@ -402,6 +461,9 @@
           "in_stock_short": "Con stock",
           "on_backorder": "En contrarreserva",
           "out_of_stock": "Sin stock"
+        },
+        "market_availability": {
+          "title": "Mercados"
         },
         "media_empty": "Todavía no hay multimedia.",
         "media_upload": "Subir multimedia",
@@ -611,6 +673,11 @@
       },
       "code": {
         "label": "Código"
+      },
+      "collection_rule": {
+        "value": {
+          "label": "Valor"
+        }
       },
       "company": {
         "label": "Empresa"
@@ -881,8 +948,31 @@
         "discontinue_on": {
           "label": "Descontinuar el"
         },
+        "gift_card": {
+          "label": "Tarjeta regalo",
+          "switch": "Este producto es una tarjeta regalo",
+          "help": "Cada variante es una denominación con un precio igual a su valor nominal. Un pedido pagado envía por correo una tarjeta por unidad al destinatario. No se aplican stock, impuestos, promociones ni envío.",
+          "locked": "Este producto ya se ha pedido, así que no se puede convertir en tarjeta regalo ni dejar de serlo."
+        },
         "make_active_at": {
           "label": "Activar el"
+        },
+        "market_availability": {
+          "help": {
+            "all": "Los clientes de todos los mercados pueden ver y comprar este producto.",
+            "all_except": "Oculto para los clientes de los mercados indicados abajo en todas partes, incluida su propia página.",
+            "only": "Solo los clientes de los mercados indicados abajo pueden ver y comprar este producto."
+          },
+          "label": "Se vende en",
+          "options": {
+            "all": "Todos los mercados",
+            "all_except": "Todos los mercados excepto…",
+            "only": "Solo en…"
+          }
+        },
+        "market_ids": {
+          "label": "Mercados",
+          "placeholder": "Elegir mercados"
         },
         "name": {
           "label": "Nombre",
@@ -998,6 +1088,29 @@
         },
         "digital_asset_authorized_days": {
           "label": "Días disponibles"
+        },
+        "gift_card_default_validity_days": {
+          "label": "Validez de las tarjetas regalo (días)",
+          "placeholder": "No caduca",
+          "help": "Cuánto tiempo se puede usar una tarjeta regalo comprada en la tienda. Déjalo vacío para que las tarjetas no caduquen."
+        }
+      },
+      "seller": {
+        "about": {
+          "label": "Acerca de",
+          "help": "Se muestra en el perfil del storefront del vendedor."
+        },
+        "holiday_mode_until": {
+          "label": "Ausente hasta",
+          "placeholder": "Elegir una fecha",
+          "help": "El catálogo sigue visible pero no se puede comprar nada hasta entonces."
+        },
+        "contact_email": {
+          "help": "A dónde van las invitaciones y avisos del marketplace."
+        },
+        "billing_email": {
+          "label": "Email de facturación",
+          "help": "A dónde van las facturas de comisiones y avisos de pago, si son diferentes."
         }
       }
     },
@@ -1034,12 +1147,18 @@
         "add_video_title": "Agregar un enlace de video",
         "assigned_variants_help": "Elegí las variantes que representa esta imagen. Dejala en blanco para aplicar a todas las variantes.",
         "assigned_variants_label": "Variantes asignadas",
-        "delete_confirm": "¿Eliminar esta multimedia? Esta acción no se puede deshacer.",
+        "delete_confirm": "¿Quitar este archivo? Se eliminará al guardar el producto.",
+        "delete_selected_confirm_one": "¿Quitar el archivo seleccionado? Se eliminará al guardar el producto.",
+        "delete_selected_confirm_other": "¿Quitar los {{count}} archivos seleccionados? Se eliminarán al guardar el producto.",
         "drop_hint": "Arrastrá y soltá multimedia acá, o hacé clic para buscar",
         "edit_title": "Editar multimedia",
         "file_types_hint": "Imágenes (PNG, JPG, WebP) y video (MP4, WebM, MOV)",
         "focal_point_help": "Hacé clic en la imagen para definir qué se mantiene en el encuadre al recortarla.",
         "focal_point_reset": "Restablecer",
+        "select_all": "Seleccionar todos los archivos",
+        "select_item": "Seleccionar {{name}}",
+        "selected_count_one": "{{count}} seleccionado",
+        "selected_count_other": "{{count}} seleccionados",
         "unsupported_file_one": "{{count}} archivo no se agregó: solo se admiten imágenes y video.",
         "unsupported_file_other": "{{count}} archivos no se agregaron: solo se admiten imágenes y video.",
         "upload_failed": "No se pudo subir {{name}}: {{message}}",
@@ -1150,6 +1269,10 @@
           "failed_to_create_option_type": "No se pudo crear el tipo de opción",
           "failed_to_create_value": "No se pudo crear el valor"
         },
+        "images_aria": "Imágenes de {{name}}",
+        "images_description": "Marca las imágenes del producto que muestran esta variante. Aparecen en el orden de la tarjeta Multimedia y la primera marcada será su miniatura; arrastra las imágenes en esa tarjeta para cambiarla.",
+        "images_title": "Imágenes de {{name}}",
+        "images_unsaved": "Guarda el producto para añadir imágenes a esta variante",
         "keep": "Conservar todas",
         "option_type_label": "Tipo de opción",
         "option_type_placeholder": "Elegir un tipo de opción",
@@ -1171,6 +1294,7 @@
           "carton_placeholder": "Sin caja",
           "pending_save": "Los cambios acá se guardan con el producto."
         },
+        "thumbnail_badge": "Miniatura",
         "title": "Variantes",
         "variant_label": "Variante"
       }
@@ -1234,6 +1358,34 @@
         "tag": {
           "name": "Etiqueta",
           "description": "Productos que llevan una etiqueta que coincide"
+        },
+        "category": {
+          "name": "Categoría",
+          "description": "Productos de una categoría, opcionalmente con sus subcategorías"
+        },
+        "product_type": {
+          "name": "Tipo de producto",
+          "description": "Productos de un tipo de producto"
+        },
+        "price": {
+          "name": "Precio",
+          "description": "Productos con una variante por encima o por debajo de un importe"
+        },
+        "in_stock": {
+          "name": "En stock",
+          "description": "Productos con una variante que se puede vender ya"
+        },
+        "title": {
+          "name": "Título",
+          "description": "Productos cuyo nombre coincide con un texto"
+        },
+        "seller": {
+          "name": "Vendedor",
+          "description": "Productos que publica un vendedor del marketplace"
+        },
+        "custom_field": {
+          "name": "Campo personalizado",
+          "description": "Productos cuyo campo personalizado coincide con un valor"
         }
       },
       "commission_rule": {
@@ -1292,6 +1444,28 @@
         "preferred_location": {
           "name": "Ubicación preferida",
           "description": "Cumplir desde la ubicación fijada en el pedido, cuando esté definida"
+        }
+      },
+      "payment_method_rule": {
+        "channel_rule": {
+          "description": "Ofrecer este método de pago solo en los canales de venta seleccionados",
+          "name": "Canal"
+        },
+        "company_rule": {
+          "description": "Ofrecer este método de pago solo a pedidos realizados para una empresa, o para las empresas seleccionadas y sus divisiones",
+          "name": "Empresa"
+        },
+        "customer_group_rule": {
+          "description": "Ofrecer este método de pago solo a clientes de los grupos seleccionados",
+          "name": "Grupo de clientes"
+        },
+        "market_rule": {
+          "description": "Ofrecer este método de pago solo en los mercados seleccionados; también es como una tienda usa una segunda cuenta de un proveedor",
+          "name": "Mercado"
+        },
+        "order_total_rule": {
+          "description": "Ofrecer este método de pago solo cuando el total del pedido esté dentro de un rango, definido por moneda",
+          "name": "Total del pedido"
         }
       },
       "price_rule": {
@@ -1390,6 +1564,10 @@
         "product": {
           "name": "Producto(s)",
           "description": "El pedido incluye los productos especificados"
+        },
+        "collection": {
+          "name": "Colecciones",
+          "description": "El pedido incluye productos de colecciones concretas"
         }
       },
       "seller_requirement": {
@@ -1706,6 +1884,8 @@
       "no_results": "Sin resultados",
       "combobox_more_results_one": "1 resultado más no se muestra. Escribí para buscar.",
       "combobox_more_results_other": "{{count}} resultados más no se muestran. Escribí para buscar.",
+      "search_min_length_one": "Escribí al menos 1 carácter para buscar.",
+      "search_min_length_other": "Escribí al menos {{count}} caracteres para buscar.",
       "none": "Ninguno",
       "optional": "Opcional",
       "or": "o",
@@ -1722,7 +1902,8 @@
       "unsaved_changes": "Tenés cambios sin guardar.",
       "yes": "Sí",
       "done": "Listo",
-      "error": "Algo salió mal."
+      "error": "Algo salió mal.",
+      "unsaved_label": "Cambios sin guardar"
     },
     "messages": {
       "address_removed": "Dirección eliminada",
@@ -1922,6 +2103,7 @@
       "failed_to_update_staff": "No se pudo actualizar el personal",
       "failed_to_update_store": "No se pudieron actualizar las configuraciones de la tienda",
       "generic": "Algo salió mal",
+      "download_failed": "No se pudo descargar el archivo",
       "label_download_failed": "No se pudo descargar la etiqueta",
       "network": "Error de red: volvé a intentar",
       "not_found": "No encontrado",
@@ -2008,7 +2190,6 @@
     },
     "account": {
       "community": "Comunidad",
-      "contact_support": "Contactar soporte",
       "documentation": "Documentación",
       "edit_profile": "Editar perfil",
       "language": {
@@ -2016,19 +2197,39 @@
         "update_failed": "No se pudo guardar tu preferencia de idioma. Volvé a intentar."
       },
       "log_out": "Cerrar sesión",
-      "preferences": "Preferencias",
-      "view_store": "Ver tienda"
+      "report_issue": "Informar de un problema",
+      "send_feedback": "Enviar comentarios"
     },
     "media_picker": {
+      "any": "Cualquiera",
       "confirm": "Agregar seleccionados",
       "description": "Elegí archivos de tu biblioteca o subí nuevos.",
+      "drop_hint_images": "O arrastra y suelta imágenes aquí",
+      "drop_hint_media": "O arrastra y suelta imágenes y vídeos aquí",
       "empty": "Tu biblioteca está vacía. Subí un archivo para empezar.",
+      "filter_type": "Tipo",
+      "filter_usage": "Uso",
       "no_results": "Ningún archivo coincide con tu búsqueda.",
       "search_placeholder": "Buscar por nombre…",
       "selected_count_one": "{{count}} seleccionado",
       "selected_count_other": "{{count}} seleccionados",
+      "sort_date_added": "Fecha de subida",
+      "sort_file_name": "Nombre del archivo",
+      "sort_file_size": "Tamaño del archivo",
       "title": "Biblioteca de multimedia",
-      "upload": "Subir"
+      "type_image": "Imágenes",
+      "type_video": "Vídeos",
+      "upload": "Subir",
+      "usage_unused": "Sin usar",
+      "usage_used": "En uso",
+      "view": "Vista",
+      "view_grid": "Vista de cuadrícula",
+      "view_list": "Vista de lista"
+    },
+    "media_editor": {
+      "information": "Información",
+      "details": "Detalles",
+      "added": "Añadido el {{date}}"
     },
     "custom_field_definitions": {
       "errors": {
@@ -2061,7 +2262,11 @@
       "default_shipping": "Envío predeterminado",
       "inherited_from": "Heredada de {{name}}",
       "set_default_billing": "Establecer como facturación predeterminada",
-      "set_default_shipping": "Establecer como envío predeterminado"
+      "set_default_shipping": "Establecer como envío predeterminado",
+      "columns": {
+        "address": "Dirección",
+        "defaults": "Predeterminada para"
+      }
     },
     "row_actions": {
       "clone": "Duplicar",
@@ -2092,7 +2297,8 @@
       "no_color": "Sin color"
     },
     "media_library": {
-      "download": "Descargar"
+      "download": "Descargar",
+      "choose_from_library": "Elegir de la biblioteca"
     },
     "digital_assets": {
       "add": "Agregar",
@@ -2125,6 +2331,90 @@
       "replace": "Reemplazar archivo",
       "replace_description": "\"{{name}}\" se elimina y todos los compradores descargan el archivo nuevo desde sus enlaces existentes. Tiene efecto inmediato.",
       "replace_title": "¿Reemplazar este archivo?"
+    },
+    "sellers": {
+      "images": {
+        "cover_photo_label": "Foto de portada",
+        "cover_photo_help": "Un banner ancho en la parte superior del perfil del vendedor.",
+        "logo_label": "Logo",
+        "logo_help": "Lo mejor es cuadrado. Se muestra al lado del vendedor dondequiera que aparezca.",
+        "square_logo_label": "Logo cuadrado",
+        "square_logo_help": "Se usa donde hace falta un cuadrado ajustado, como un avatar."
+      },
+      "not_provided": "No provisto"
+    },
+    "order_documents": {
+      "request_load_failed": "No se pudo cargar la solicitud de factura del comprador.",
+      "title": "Documentos",
+      "invoices": "Facturas",
+      "upload_invoice": "Subir factura",
+      "upload_document": "Subir documento",
+      "upload": "Subir",
+      "upload_invoice_description": "Registra una factura, recibo o nota de crédito emitida en tu software de facturación. Las facturas no se pueden editar una vez subidas.",
+      "upload_document_description": "Añade otros documentos al pedido. Son privados para tu equipo salvo que los muestres al cliente.",
+      "credit_note_title": "Generar nota de crédito",
+      "credit_note_description": "Una nota de crédito devuelve dinero sobre la factura del pedido. No se puede editar una vez creada.",
+      "more_details": "Más detalles",
+      "more_details_help": "La fecha de emisión es la de hoy en la zona horaria de la tienda, y la fecha de entrega es el día en que se realizó el pedido. Los totales de una factura o un recibo se toman del pedido. Cámbialos aquí, por ejemplo para una factura emitida un día anterior o que cubre parte de un pedido. Si cambias el total, introduce también el total neto y los impuestos.",
+      "more_details_help_no_order": "La fecha de emisión es la de hoy en la zona horaria de la tienda. Cámbiala aquí, por ejemplo para una factura emitida un día anterior.",
+      "no_invoices": "Aún no hay facturas.",
+      "no_documents": "No hay otros documentos.",
+      "request_open": "El cliente ha solicitado una factura",
+      "request_no_details": "No ha indicado datos de empresa.",
+      "generated": "Generada",
+      "sent": "Enviada",
+      "not_sent": "Aún no enviada",
+      "download": "Descargar",
+      "send_again": "Enviar de nuevo",
+      "visible": "Visible para el cliente",
+      "internal": "Interno",
+      "visibility": "Visibilidad",
+      "from_customer": "Del cliente",
+      "show_to_customer": "Mostrar al cliente",
+      "hide_from_customer": "Ocultar al cliente",
+      "invoice_uploaded": "Factura subida",
+      "invoice_resent": "Factura enviada",
+      "document_uploaded": "Documento subido",
+      "document_generated": "Documento generado",
+      "delete_invoice_title": "¿Eliminar factura?",
+      "delete_invoice_message": "¿Eliminar {{number}}? Solo se puede eliminar una factura que no se haya enviado al cliente.",
+      "delete_document_title": "¿Eliminar documento?",
+      "delete_document_message": "¿Eliminar {{label}}? Esta acción no se puede deshacer.",
+      "kinds": {
+        "invoice": "Factura",
+        "receipt": "Recibo",
+        "credit_note": "Nota de crédito"
+      },
+      "fields": {
+        "file": "PDF",
+        "kind": "Tipo",
+        "number": "Número",
+        "number_help": "El número que le asignó tu software de facturación. Cada número se puede usar una vez por tipo.",
+        "issued_on": "Fecha de emisión",
+        "replaced_receipt": "Sustituye al recibo",
+        "supplied_on": "Fecha de entrega",
+        "supplied_on_help": "Cuándo se entregaron los productos, si no coincide con la fecha de emisión.",
+        "total": "Total",
+        "total_help": "El total bruto. Introduce una nota de crédito como importe negativo.",
+        "net_total": "Total neto",
+        "tax_total": "Impuestos",
+        "original_invoice": "Corrige",
+        "amount": "Importe",
+        "amount_help": "El importe que se devuelve, impuestos incluidos.",
+        "label": "Nombre",
+        "customer_visible": "Visible para el cliente",
+        "customer_visible_help": "Se muestra en la página del pedido y en la cuenta del cliente."
+      },
+      "errors": {
+        "number_required": "Introduce el número de factura",
+        "total_invalid": "Introduce el total como número",
+        "amount_invalid": "Introduce el importe como número",
+        "amount_positive": "Introduce un importe mayor que cero",
+        "file_required": "Elige un archivo",
+        "label_required": "Introduce un nombre",
+        "credit_note_negative": "El total de una nota de crédito es cero o negativo",
+        "total_not_negative": "El total no puede ser negativo"
+      }
     }
   }
 }

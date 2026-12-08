@@ -8,8 +8,11 @@ module Spree
     class Update
       prepend Spree::ServiceModule::Base
 
-      def call(order:, params: {})
+      # @param requested_by [Object, nil] who made the edit, recorded on the
+      #   order change a placed order's item edits become
+      def call(order:, params: {}, requested_by: nil)
         @order = order
+        @requested_by = requested_by
         @params = params.to_h.deep_symbolize_keys
 
         items_param = @params.delete(:items)
@@ -27,10 +30,14 @@ module Spree
           # the transaction, leaving the address rows written above behind.
           raise ActiveRecord::RecordInvalid, @order unless @order.update(@params)
 
+          # An address row edited in place keeps its id, so an edit to the fields a quote reads counts too.
+          # Read before releasing the previous customer's balance: the removal
+          # services reload the order, which drops the address's saved changes.
+          destination_changed = @order.ship_address_id != ship_address_id_before || @order.ship_address&.saved_change_to_destination?
+
+          release_previous_customer_balance if @order.saved_change_to_customer_id? && !@order.completed?
           process_items(items_param) if items_param
 
-          # An address row edited in place keeps its id, so an edit to the fields a quote reads counts too.
-          destination_changed = @order.ship_address_id != ship_address_id_before || @order.ship_address&.saved_change_to_destination?
           build_fulfillments(keep_selection: !destination_changed) if items_param || destination_changed
 
           @order.recalculate_totals!
@@ -89,8 +96,97 @@ module Spree
       end
 
       def process_items(items)
+        return change_placed_items(items) if @order.completed?
+
         result = Spree::Orders::UpsertItems.call(order: @order, items: items)
         propagate_step_failure!(result, fallback: 'Failed to update items on order') if result.failure?
+      end
+
+      # A placed order's lines change only through an order change, so the
+      # edit is recorded, waits for any open change and runs its hooks, as
+      # the order edit screen's does.
+      def change_placed_items(items)
+        items = Array(items).map { |item| item.to_h.deep_symbolize_keys }
+        if items.any? { |item| item.key?(:price) }
+          @order.errors.add(:base, I18n.t('spree.cart_line_item.price_override_not_allowed'))
+          raise ActiveRecord::RecordInvalid, @order
+        end
+
+        actions = items.filter_map { |item| placed_item_action(item) }
+        if actions.any?
+          result = Spree.order_change_apply_service.call(order: @order, actions: actions, requested_by: @requested_by)
+          if result.failure?
+            # A refusal such as another open change is a symbol naming its message.
+            reason = result.error.respond_to?(:value) ? result.error.value : result.error
+            propagate_step_failure!(result, fallback: 'Failed to update items on order') unless reason.is_a?(Symbol)
+
+            @order.errors.add(:base, I18n.t("spree.#{reason}"))
+            raise ActiveRecord::RecordInvalid, @order
+          end
+          # The change wrote through its own copy of the order.
+          @order.reload
+        end
+
+        merge_line_metadata(items)
+      end
+
+      # The item's quantity is where its variant's line ends up: zero or less
+      # removes it, and a variant the order does not carry is added.
+      def placed_item_action(item)
+        quantity = (item[:quantity] || 1).to_i
+        line_item = @order.line_items.detect { |line| line.variant_id == variant_key(item) }
+
+        if line_item
+          return { kind: 'remove_item', line_item: line_item } unless quantity.positive?
+          return if line_item.quantity == quantity
+
+          { kind: 'update_item', line_item: line_item, quantity: quantity }
+        elsif quantity.positive?
+          { kind: 'add_item', variant: @order.store.variants.find_by_param!(item[:variant_id]), quantity: quantity }
+        end
+      end
+
+      # Line metadata is the merchant's own note, not part of what was sold,
+      # so it is written to the line as an item upsert writes it.
+      def merge_line_metadata(items)
+        lines = @order.line_items.reload.index_by(&:variant_id)
+        items.each do |item|
+          next if item[:metadata].blank?
+
+          line_item = lines[variant_key(item)] or next
+          line_item.update!(metadata: line_item.metadata.merge(item[:metadata].to_h.stringify_keys))
+        end
+      end
+
+      # Prefixed or raw, as the item upsert reads it.
+      def variant_key(item)
+        Spree::Variant.decode_prefixed_id(item[:variant_id]) || item[:variant_id].to_s.to_i
+      end
+
+      # Store credit and a named gift card pay only for their owner's orders,
+      # so a draft that changes hands gives back what the previous customer
+      # put on it. A gift card without a named owner is spendable by anyone
+      # holding its code, so it stays.
+      def release_previous_customer_balance
+        gift_card = @order.gift_card
+
+        if gift_card.nil?
+          # Nothing to give back: skip the service, which reloads the order.
+          return unless @order.payments.store_credits.valid.exists?
+
+          result = Spree.store_credit_remove_service.call(order: @order)
+          propagate_step_failure!(result, fallback: I18n.t('spree.store_credit_paid_by_previous_customer')) if result.failure?
+        elsif gift_card.customer_id.present? && gift_card.customer_id != @order.customer_id
+          # The remove workflow voids only checkout payments and would detach
+          # the card from one already captured, so refuse as store credit does.
+          if @order.payments.store_credits.valid.where.not(status: 'checkout').exists?
+            @order.errors.add(:base, I18n.t('spree.gift_card_paid_by_previous_customer'))
+            raise ActiveRecord::RecordInvalid, @order
+          end
+
+          result = Spree.gift_card_remove_workflow.call(order: @order)
+          propagate_step_failure!(result, fallback: 'Failed to remove gift card from order') if result.failure?
+        end
       end
 
       def build_fulfillments(keep_selection:)

@@ -17,6 +17,54 @@ RSpec.describe Spree::CustomField, type: :model do
     end
   end
 
+  describe 'typed subclass' do
+    let(:product) { create(:product) }
+    let(:definition) { create(:custom_field_definition, :number_field) }
+
+    it 'builds the definition type when the row is built from its definition' do
+      custom_field = product.custom_fields.find_or_initialize_by(custom_field_definition_id: definition.id)
+
+      expect(custom_field).to be_a(Spree::CustomFields::Number)
+    end
+
+    it 'builds the typed class from a prefixed definition id' do
+      custom_field = product.custom_fields.build(custom_field_definition_id: definition.prefixed_id)
+
+      expect(custom_field).to be_a(Spree::CustomFields::Number)
+    end
+
+    it 'applies the type validations on the first write' do
+      expect { product.set_custom_field(definition, 'abc') }.to raise_error(ActiveRecord::RecordInvalid)
+    end
+  end
+
+  describe 'validation rules' do
+    let(:product) { create(:product) }
+    let(:definition) { create(:custom_field_definition, :short_text_field, validations: { max: 5 }) }
+
+    it 'checks a value when it is written' do
+      expect { product.set_custom_field(definition, 'too long') }.to raise_error(ActiveRecord::RecordInvalid, /too long/)
+    end
+
+    it 'leaves a stored value readable after a rule tightens, and checks it again when rewritten' do
+      custom_field = product.set_custom_field(definition, 'short')
+      definition.update!(validations: { max: 2 })
+      custom_field.reload
+
+      expect(custom_field).to be_valid
+      custom_field.value = 'other'
+      expect(custom_field).not_to be_valid
+    end
+
+    it 'leaves required to the forms: a blank value removes the field' do
+      definition.update!(validations: { required: true })
+      product.set_custom_field(definition, 'abc')
+
+      expect(product.set_custom_field(definition, '')).to be_nil
+      expect(product.custom_fields.count).to eq(0)
+    end
+  end
+
   context 'Scopes' do
     describe '.with_key' do
       it 'returns the custom_fields with the given key' do
@@ -156,6 +204,195 @@ RSpec.describe Spree::CustomField, type: :model do
       custom_field = build(:custom_field, resource: customer, custom_field_definition: definition, value: 'x')
 
       expect(custom_field).to be_valid
+    end
+  end
+
+  describe 'translations' do
+    let(:store) { @default_store }
+    let(:product) { create(:product, store: store) }
+    let(:definition) { create(:custom_field_definition, :short_text_field, store: store) }
+    let(:custom_field) { product.set_custom_field(definition, 'Machine wash') }
+
+    before do
+      store.default_market.update!(supported_locales: 'en,de,fr')
+      store.reload
+      allow(Spree::Current).to receive(:store).and_return(store)
+    end
+
+    it 'reads the translation in its language and the default-language value everywhere else' do
+      custom_field.upsert_translations('de' => { 'value' => 'Maschinenwäsche' })
+      custom_field.reload
+
+      expect(custom_field.value).to eq('Machine wash')
+      expect(Mobility.with_locale(:de) { custom_field.value }).to eq('Maschinenwäsche')
+      expect(Mobility.with_locale(:fr) { custom_field.value }).to eq('Machine wash')
+      expect(custom_field[:value]).to eq('Machine wash')
+    end
+
+    # A shopper's storefront sends its own locale with every write.
+    it 'stores a plain write as the default-language value, whatever the locale' do
+      product
+      Mobility.with_locale(:fr) { product.set_custom_field(definition, 'Lavage en machine') }
+
+      written = product.custom_fields.reload.first
+      expect(written[:value]).to eq('Lavage en machine')
+      expect(written.translations).to be_empty
+    end
+
+    it 'checks a plain write against the rules under any locale' do
+      definition.update!(validations: { max: 5 })
+      custom_field = product.set_custom_field(definition, 'Short')
+
+      Mobility.with_locale(:fr) { custom_field.value = 'Much too long' }
+
+      expect(Mobility.with_locale(:fr) { custom_field.valid? }).to be(false)
+      expect(custom_field.errors.details[:value]).to include(a_hash_including(error: :too_long))
+    end
+
+    # The value read in the request's language may be a translation, which is not what is being written.
+    it 'checks a plain write, not the translation the request language reads' do
+      definition.update!(validations: { max: 20 })
+      custom_field.upsert_translations('fr' => { 'value' => 'Court' })
+
+      Mobility.with_locale(:fr) do
+        custom_field.value = 'Far too long to be a care label'
+        expect(custom_field).not_to be_valid
+        expect(custom_field.errors.details[:value]).to include(a_hash_including(error: :too_long))
+      end
+    end
+
+    it 'takes a plain write while an older translation breaks a rule set since' do
+      custom_field.upsert_translations('fr' => { 'value' => 'Lavage en machine à trente degrés' })
+      definition.update!(validations: { max: 20 })
+
+      expect(Mobility.with_locale(:fr) { custom_field.reload.update(value: 'Hand wash') }).to be(true)
+      expect(custom_field.reload[:value]).to eq('Hand wash')
+    end
+
+    it 'holds a translation to the rules of its definition' do
+      definition.update!(validations: { max: 12 })
+
+      expect { custom_field.upsert_translations('de' => { 'value' => 'Maschinenwäsche bei 30 Grad' }) }.
+        to raise_error(ActiveRecord::RecordInvalid, /too long/)
+      expect(custom_field.reload.translations).to be_empty
+    end
+
+    it 'removes a translation written as nil' do
+      custom_field.upsert_translations('de' => { 'value' => 'Maschinenwäsche' })
+      custom_field.upsert_translations('de' => { 'value' => nil })
+
+      expect(Mobility.with_locale(:de) { custom_field.reload.value(fallback: false) }).to be_nil
+      expect(custom_field.value).to eq('Machine wash')
+    end
+
+    it 'touches the record the value is on, so its caches expire' do
+      custom_field
+      product.update_column(:updated_at, 1.day.ago)
+
+      custom_field.upsert_translations('de' => { 'value' => 'Maschinenwäsche' })
+
+      expect(product.reload.updated_at).to be > 1.minute.ago
+    end
+
+    it 'sanitizes a rich text translation and leaves plain text as written' do
+      rich = product.set_custom_field(create(:custom_field_definition, :rich_text_field, store: store), '<p>Care</p>')
+      rich.upsert_translations('de' => { 'value' => '<p>Pflege</p><script>alert(1)</script>' })
+      custom_field.upsert_translations('de' => { 'value' => ' 30 °C < 40 °C ' })
+
+      Mobility.with_locale(:de) do
+        expect(rich.reload.value).to eq('<p>Pflege</p>')
+        expect(custom_field.reload.value).to eq('30 °C < 40 °C')
+      end
+    end
+
+    it 'refuses a translation for a value that is not text' do
+      number = product.set_custom_field(create(:custom_field_definition, :number_field, store: store), '5')
+
+      expect { number.upsert_translations('de' => { 'value' => '6' }) }.
+        to raise_error(ActiveRecord::RecordInvalid, /Priority cannot be translated/)
+    end
+
+    it 'reads a value that is not text without looking a translation up' do
+      number = product.set_custom_field(create(:custom_field_definition, :number_field, store: store), '5').reload
+
+      expect(Mobility.with_locale(:de) { number.value }).to eq('5')
+      expect(number.association(:translations)).not_to be_loaded
+    end
+
+    # Such a row is an instance of the base class until it is read again.
+    it 'translates a row built before its type was known, by the rules of its type' do
+      built = described_class.new
+      built.assign_attributes(resource: product, custom_field_definition: create(:custom_field_definition, :rich_text_field, store: store),
+                              value: '<p>Care</p>')
+      built.save!
+
+      built.upsert_translations('de' => { 'value' => '<p>Pflege</p><script>alert(1)</script>' })
+
+      expect(Mobility.with_locale(:de) { described_class.find(built.id).value }).to eq('<p>Pflege</p>')
+    end
+
+    # The cart-to-order copy, filters and sorting read the column in every language.
+    it 'queries the column, whatever the locale' do
+      custom_field.upsert_translations('fr' => { 'value' => 'Lavage en machine' })
+
+      Mobility.with_locale(:fr) do
+        expect(described_class.where(id: custom_field.id).pluck(:value)).to eq(['Machine wash'])
+        expect(described_class.where(value: 'Machine wash')).to include(custom_field)
+      end
+    end
+
+    it 'deletes its translations with it, a translation saved since it was read included' do
+      stale = described_class.find(custom_field.id)
+      stale.translations.load
+      custom_field.upsert_translations('de' => { 'value' => 'Wolle' })
+
+      stale.destroy!
+
+      expect(Spree::CustomField::Translation.where(spree_custom_field_id: custom_field.id)).to be_empty
+    end
+
+    # Erasing a customer deletes their values while staff may be translating one.
+    it 'refuses a translation of a value deleted meanwhile, leaving no row behind' do
+      described_class.where(id: custom_field.id).delete_all_with_translations
+
+      expect { custom_field.upsert_translations('de' => { 'value' => 'Wolle' }) }.to raise_error(ActiveRecord::RecordNotFound)
+      expect(Spree::CustomField::Translation.where(spree_custom_field_id: custom_field.id)).to be_empty
+    end
+
+    it 'is translated by whoever may update the record it is on, and reads as gone once that record is' do
+      expect(custom_field.translation_owner).to eq(product)
+
+      product.delete
+      batch = Spree::Translations::Batch.new(
+        [{ resource_type: 'custom_field', resource_id: custom_field.prefixed_id, values: { 'de' => { 'value' => 'x' } } }], store: store
+      )
+
+      expect(batch.required_scopes).to be_empty
+      expect { batch.process! }.to raise_error(Spree::Translations::Batch::EntryError, /Resource not found/)
+    end
+
+    it 'is written with the permission of the record it is on' do
+      note = create(:custom_field_definition, store: store, resource_type: 'Spree::TaxRate', key: 'note')
+      tax_note = create(:tax_rate).set_custom_field(note, 'Hi')
+
+      expect(custom_field.translation_write_permission).to eq('write_products')
+      expect(tax_note.translation_write_permission).to eq('write_settings')
+    end
+
+    it 'finds values through the store of their definition' do
+      other_store = create(:store)
+      foreign = create(:product, store: other_store).set_custom_field(create(:custom_field_definition, store: other_store), 'x')
+
+      expect(described_class.for_store(store)).to include(custom_field)
+      expect(described_class.for_store(store)).not_to include(foreign)
+    end
+
+    it 'lists the text shoppers see on a record for its translation editor' do
+      hidden = create(:custom_field_definition, :long_text_field, :admin_only, store: store)
+      product.set_custom_field(hidden, 'Internal note')
+      product.set_custom_field(create(:custom_field_definition, :number_field, store: store), '5')
+
+      expect(product.translatable_custom_fields).to contain_exactly(custom_field)
     end
   end
 

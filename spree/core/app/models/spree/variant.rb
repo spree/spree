@@ -43,7 +43,9 @@ module Spree
              :meta_description, :meta_keywords, :product_type, :store_id, to: :product
 
     normalizes :sku, with: ->(value) { value&.to_s&.strip }
-    normalizes :hs_code, with: ->(value) { value&.to_s&.gsub(/[^0-9]/, '') }
+    # Strips separators only: a value with letters must fail the format check,
+    # not normalize to blank and clear the saved code.
+    normalizes :hs_code, with: ->(value) { value&.to_s&.gsub(/[^[:alnum:]]/, '') }
     normalizes :country_of_origin, with: ->(value) { value&.to_s&.strip&.upcase }
 
     # we need to have this callback before any dependent: :destroy associations
@@ -132,6 +134,10 @@ module Spree
     # changes nothing, and the storefront never has to know which mode it is
     # in. Only a variant on a master product keeps what it is given.
     before_validation :blank_owned_product_overrides
+    # A gift card denomination is prepaid money, never stock, and is
+    # delivered the way its product is.
+    before_validation -> { assign_attributes(track_inventory: false, delivery_profile_id: nil) }, if: -> { product&.gift_card? }
+    validate -> { errors.add(:seller, :gift_card_not_allowed) }, if: -> { self[:seller_id].present? && product&.operator_only? }
 
     validates :dimensions_unit, inclusion: { in: DIMENSION_UNITS }, allow_blank: true
     validates :weight_unit, inclusion: { in: WEIGHT_UNITS }, allow_blank: true
@@ -161,7 +167,10 @@ module Spree
     # when it does. Carriers reject an HS code outside 6..13 digits, so the
     # format is checked here rather than at the label counter.
     validates :hs_code, format: { with: /\A\d{6,13}\z/ }, allow_blank: true
-    validates :country_of_origin, format: { with: /\A[A-Z]{2}\z/ }, allow_blank: true
+    # Checked only when it changes, so a code saved under the older two-letter
+    # rule (e.g. `UK`) does not block unrelated saves of the variant.
+    validates :country_of_origin, inclusion: { in: ->(_variant) { Spree::IsoData.country_codes } },
+                                  allow_blank: true, if: :country_of_origin_changed?
 
     after_create :create_stock_levels
     after_commit :clear_line_items_cache, on: :update
@@ -175,6 +184,28 @@ module Spree
     scope :in_stock, -> { left_joins(:stock_levels).where("#{Spree::Variant.table_name}.track_inventory = ? OR (#{Spree::StockLevel.table_name}.count_on_hand - #{Spree::StockLevel.table_name}.allocated_count) > ?", false, 0) }
     scope :backorderable, -> { left_joins(:stock_levels).where(Spree::StockLevel.table_name => { backorderable: true }) }
     scope :in_stock_or_backorderable, -> { in_stock.or(backorderable) }
+
+    # The variants a storefront option filter matches and counts. The rules
+    # +Product.available+ (a base price, unless the store lists products
+    # without one) and +Product.in_stock+ apply to a product as a whole, so a
+    # value carried only by an unpriced, sold-out or discontinued variant
+    # would otherwise offer the shopper a product they cannot buy in it.
+    #
+    # @param currency [String, nil] defaults to the current currency
+    # @param in_stock [Boolean] whether the shopper asked for in-stock products
+    # @param store [Spree::Store, nil] whose price setting applies
+    # @return [ActiveRecord::Relation<Spree::Variant>]
+    def self.for_option_filters(currency = nil, in_stock: false, store: Spree::Current.store)
+      scope = not_discontinued
+
+      unless Spree::StorePreferences.read(store, :show_products_without_price)
+        priced = for_currency_and_available_price_amount(currency || Spree::Current.currency)
+        scope = scope.where(id: priced.select(:id))
+      end
+
+      scope = scope.where(id: in_stock_or_backorderable.select(:id)) if in_stock
+      scope
+    end
 
     # Variants one warehouse could actually send: it holds a level for them
     # with something available on it. Written for the transfer form's picker,
@@ -546,21 +577,21 @@ module Spree
       update_column(:primary_media_id, first_media&.id)
     end
 
-    # @deprecated Read #gallery_media directly; removed in 6.1. Nothing in
+    # @deprecated Read #gallery_media directly; removed in 6.3. Nothing in
     #   Spree calls this — a hover image is a storefront presentation choice,
     #   not something core should name.
     # @return [Spree::Media, nil]
     def secondary_image
-      Spree::Deprecation.warn('Spree::Variant#secondary_image is deprecated and will be removed in Spree 6.1. Use #gallery_media instead.')
+      Spree::Deprecation.warn('Spree::Variant#secondary_image is deprecated and will be removed in Spree 6.3. Use #gallery_media instead.')
       gallery_media.second
     end
 
-    # @deprecated Read #gallery_media directly; removed in 6.1. Nothing in
+    # @deprecated Read #gallery_media directly; removed in 6.3. Nothing in
     #   Spree calls this, and which images to show beside the main one is a
     #   storefront presentation choice.
     # @return [Array<Spree::Media>]
     def additional_images
-      Spree::Deprecation.warn('Spree::Variant#additional_images is deprecated and will be removed in Spree 6.1. Use #gallery_media instead.')
+      Spree::Deprecation.warn('Spree::Variant#additional_images is deprecated and will be removed in Spree 6.3. Use #gallery_media instead.')
       gallery_media.reject { |media| media.id == primary_media&.id }
     end
 
@@ -752,15 +783,15 @@ module Spree
       stock_levels.where.not(stock_location_id: location_ids_in_payload).destroy_all if persisted?
     end
 
-    # @deprecated Use {#stock_levels}; removed in 6.1.
+    # @deprecated Use {#stock_levels}; removed in 6.3.
     def stock_items
-      Spree::Deprecation.warn('Spree::Variant#stock_items is deprecated and will be removed in Spree 6.1. Use #stock_levels instead.')
+      Spree::Deprecation.warn('Spree::Variant#stock_items is deprecated and will be removed in Spree 6.3. Use #stock_levels instead.')
       stock_levels
     end
 
-    # @deprecated Use {#stock_levels=}; removed in 6.1.
+    # @deprecated Use {#stock_levels=}; removed in 6.3.
     def stock_items=(value)
-      Spree::Deprecation.warn('Spree::Variant#stock_items= is deprecated and will be removed in Spree 6.1. Use #stock_levels= instead.')
+      Spree::Deprecation.warn('Spree::Variant#stock_items= is deprecated and will be removed in Spree 6.3. Use #stock_levels= instead.')
       self.stock_levels = value
     end
 
@@ -788,9 +819,11 @@ module Spree
       end
     end
 
-    # @deprecated Use +stock_levels_attributes=+; removed in 6.1.
+    # @deprecated Use +stock_levels_attributes=+; removed in 6.3.
     def stock_items_attributes=(value)
-      Spree::Deprecation.warn('Spree::Variant#stock_items_attributes= is deprecated and will be removed in Spree 6.1. Use #stock_levels_attributes= instead.')
+      Spree::Deprecation.warn(
+        'Spree::Variant#stock_items_attributes= is deprecated and will be removed in Spree 6.3. Use #stock_levels_attributes= instead.'
+      )
       self.stock_levels_attributes = value
     end
 
@@ -958,6 +991,17 @@ module Spree
       in_stock? || oversellable_now?
     end
 
+    # Whether a shopper could put this in a cart in the currency. Stock alone
+    # is not enough: the cart refuses a variant unless it has a base price
+    # there or a price list or pricing provider quoted one for the shopper.
+    #
+    # @param currency [String]
+    # @param quote [Spree::Price, nil] the price resolved for the shopper, when known
+    # @return [Boolean]
+    def purchasable_in?(currency, quote: nil)
+      purchasable? && (quote&.amount.present? || amount_in(currency).present?)
+    end
+
     # Whether the variant can currently be bought by overselling — via
     # backorder or pre-order. Unlimited when +backorder_limit+ is nil (empty =
     # no cap); with a limit, purchasable only while the oversell allowance
@@ -968,6 +1012,13 @@ module Spree
       return false unless backorderable? || preorder?
 
       backorder_limit.nil? || can_supply?(1)
+    end
+
+    # Whether this variant is a gift card denomination.
+    #
+    # @return [Boolean]
+    def gift_card?
+      product&.gift_card? || false
     end
 
     # Shortcut method to determine if inventory tracking is enabled for this variant

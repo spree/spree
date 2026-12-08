@@ -71,15 +71,22 @@ module Spree
       # one, because the scope belongs to the resource being imported or
       # exported — creating a product import is a product write, and reading
       # its rows exposes the uploaded data. A single static key cannot say
-      # that, so these are registered read-only under the broadest key the
-      # controller can demand, and the write path stays with the endpoint.
+      # that, so these open to a caller holding the scope of any one type,
+      # in the kind the controller asks for: `read_` for an export, `write_`
+      # for an import. The endpoint then keeps to the types that key covers.
+      #
+      # Creating one stays with create_import and create_export; reading,
+      # listing and deleting go to the endpoint.
       DYNAMIC_SCOPE_RESOURCES = {
-        'imports' => { model_name: 'Spree::Import', permission: 'read_settings',
+        'imports' => { model_name: 'Spree::Import', access_kind: 'write',
                        serializer_name: 'Spree::Api::V3::Admin::ImportSerializer',
                        dashboard_path: '/settings/imports' },
-        'exports' => { model_name: 'Spree::Export', permission: 'read_settings',
+        'exports' => { model_name: 'Spree::Export', access_kind: 'read',
                        serializer_name: 'Spree::Api::V3::Admin::ExportSerializer' }
       }.freeze
+
+      # The operations the generic tools reach on those resources.
+      DYNAMIC_SCOPE_ACTIONS = %i[index show destroy].freeze
 
       class << self
         # Registers this walk as how the core map fills itself, and marks the
@@ -102,7 +109,11 @@ module Spree
           registered = resolve_collisions(controllers.filter_map { |controller| derive(controller) })
           registered.each { |entry| map.register(**entry) }
 
-          DYNAMIC_SCOPE_RESOURCES.each { |key, attributes| map.register(key: key, **attributes) }
+          DYNAMIC_SCOPE_RESOURCES.each do |key, attributes|
+            map.register(key: key, permission: nil, **attributes.except(:access_kind),
+                         api_paths: dynamic_scope_paths(attributes[:model_name]),
+                         access_permissions: type_permissions(attributes[:model_name], attributes[:access_kind]))
+          end
 
           registered.size + DYNAMIC_SCOPE_RESOURCES.size
         end
@@ -183,6 +194,7 @@ module Spree
           create_workflow = workflow_key(instance, :create_workflow)
           update_workflow = workflow_key(instance, :update_workflow)
           writable = AgentWriteSchemas.attribute_names(key)
+          api_paths = api_paths_for(controller)
 
           {
             key: key,
@@ -190,7 +202,8 @@ module Spree
             permission: "read_#{scope}",
             serializer_name: serializer.name,
             dashboard_path: DASHBOARD_PATHS[key],
-            api_paths: api_paths_for(controller),
+            api_paths: api_paths,
+            index_paths: Array(api_paths[:index]),
             write_permission: write_permission_for(model, scope, create_workflow, update_workflow, writable, controller),
             writable_attributes: writable,
             create_workflow_key: create_workflow,
@@ -219,6 +232,25 @@ module Spree
 
         private
 
+        # The read and delete paths of the controller serving an import or
+        # export. Without them the generic tools refused every one, though
+        # create_export tells the agent to read the export with get_resource.
+        def dynamic_scope_paths(model_name)
+          controller = controllers.find { |candidate| model_for(candidate)&.name == model_name }
+          return {} if controller.nil?
+
+          api_paths_for(controller).slice(*DYNAMIC_SCOPE_ACTIONS)
+        end
+
+        # The catalog keys that open an import or export of each registered
+        # type. A type with no scope of its own needs `read_all` or
+        # `write_all`, which no catalog key stands for, so it adds none.
+        def type_permissions(model_name, kind)
+          model_name.constantize.available_types.
+            filter_map { |type| type.required_scope.presence && "#{kind}_#{type.required_scope}" }.
+            uniq.select { |key| Spree.permissions.key?(key) }
+        end
+
         # What the controller does with its own collection. A controller that
         # disables DISTINCT has a reason — Postgres refuses it beside an
         # ORDER BY the select list does not carry — and a search tool adding
@@ -238,15 +270,20 @@ module Spree
         # happened to sort last is not an answer: it would grant a key holding
         # `read_orders` the customers' records too.
         #
-        # So a collision resolves to the narrowest scope offered, and the
-        # resource stays read-only, because the two controllers do not agree
-        # on who may write it. A caller holding the wider scope reaches the
-        # record through the endpoint, as before.
+        # So a collision resolves to the scope of the top-level controller,
+        # when there is one: searches and reads are sent to its route, and
+        # that controller enforces its own scope, so any other key would
+        # offer a tool the endpoint then refuses. Without a top-level route
+        # it resolves to the narrowest scope offered. Either way the resource
+        # stays read-only, because the controllers do not agree on who may
+        # write it. A caller holding the wider scope reaches the record
+        # through the endpoint, as before.
         def resolve_collisions(entries)
           entries.group_by { |entry| entry[:key] }.map do |_key, candidates|
             next candidates.first if candidates.one?
 
-            narrowest = candidates.min_by { |entry| [scope_breadth(entry[:permission]), entry[:permission]] }
+            narrowest = (candidates.select { |entry| top_level?(entry) }.presence || candidates).
+                        min_by { |entry| [scope_breadth(entry[:permission]), entry[:permission]] }
             contested = candidates.map { |entry| entry[:permission] }.uniq.size > 1
 
             # A workflow declaration is not in dispute — whichever controller
@@ -273,9 +310,17 @@ module Spree
               # nothing about depth — so a resource served both at the top
               # level and under a parent kept whichever won on scope, and a
               # tool was handed a path with an unfillable `:parent_id` in it.
-              api_paths: shallowest_paths(candidates)
+              api_paths: shallowest_paths(candidates),
+              # Every collection path, not only the shallowest, so a search
+              # under a parent reaches the controller that lists its records.
+              index_paths: candidates.flat_map { |entry| entry[:index_paths] }.uniq
             )
           end
+        end
+
+        def top_level?(entry)
+          path = Array(entry[:api_paths]).to_h[:index]
+          path.present? && path.exclude?(':')
         end
 
         # How much a scope covers, so the narrowest wins a collision. Measured

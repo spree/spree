@@ -38,6 +38,11 @@ module Spree
     has_many :inventory_units, class_name: 'Spree::FulfillmentItem', inverse_of: :line_item, deprecated: true
     has_many :shipments, through: :fulfillment_items, source: :fulfillment, deprecated: true
     has_many :digital_links, dependent: :destroy
+    has_one :gift_card_recipient, class_name: 'Spree::GiftCardRecipient', inverse_of: :line_item, dependent: :destroy
+    # The cards a paid order issued for this line, one per unit. A line that
+    # issued cards is not removed, since that would orphan spendable cards;
+    # the order is canceled or the line returned instead.
+    has_many :gift_cards, class_name: 'Spree::GiftCard', inverse_of: :line_item, dependent: :restrict_with_error
     has_many :stock_reservations, class_name: 'Spree::StockReservation', inverse_of: :line_item, dependent: :destroy
 
     # Set by Spree::Carts::PriceItems when a workflow has already resolved
@@ -52,6 +57,9 @@ module Spree
     before_validation :copy_seller
 
     validate :exactly_one_owner
+    # Cards already issued are spendable, so the line cannot shrink below
+    # them; the order is canceled or the line returned instead.
+    validate :quantity_covers_issued_gift_cards, if: -> { persisted? && quantity_changed? && order_id.present? }
 
     DB_INTEGER_MAX = (2**31) - 1
 
@@ -89,7 +97,45 @@ module Spree
     after_create :update_tax_charge, unless: :skip_tax_estimation
 
     delegate :sku, :should_track_inventory?, :product, :options_text, :slug, :product_id, :dimensions_unit, :weight_unit, :option_values, to: :variant
-    delegate :name, :description, :brand, :category, to: :product
+    delegate :name, :description, to: :product
+    delegate :gift_card?, to: :variant
+
+    # Sets who a gift card line is for, replacing any recipient it had.
+    # Refused on any other line.
+    #
+    # @param attributes [Hash] email, name, message, send_at
+    # @return [Spree::GiftCardRecipient] carrying errors when refused
+    def assign_gift_card_recipient(attributes)
+      recipient = stage_gift_card_recipient(attributes)
+      recipient.save
+      recipient
+    end
+
+    # The recipient with the change applied but not saved, for a caller that
+    # has other checks to pass before writing it. A replacement: a field the
+    # caller leaves out is cleared, so a new recipient never inherits the old
+    # one's message or send date.
+    #
+    # @param attributes [Hash] email, name, message, send_at
+    # @return [Spree::GiftCardRecipient]
+    def stage_gift_card_recipient(attributes)
+      recipient = gift_card_recipient || build_gift_card_recipient
+      recipient.assign_attributes(Spree::GiftCardRecipient::ATTRIBUTES.index_with(nil).merge(Spree::GiftCardRecipient.permitted(attributes)))
+      recipient
+    end
+
+    # Whether two gift card lines are for the same person, which is when a
+    # merge or an add may fold them into one.
+    #
+    # @param other [Spree::LineItem]
+    # @return [Boolean]
+    def same_gift_card_recipient?(other)
+      mine = gift_card_recipient
+      theirs = other.gift_card_recipient
+      return mine.nil? && theirs.nil? if mine.nil? || theirs.nil?
+
+      mine.same_as?(theirs.attributes)
+    end
 
     # Returns the thumbnail image for this line item
     # Prefers variant primary media, falls back to product primary media
@@ -106,15 +152,15 @@ module Spree
     # (admin add-to-this-fulfillment flows).
     attr_accessor :target_fulfillment
 
-    # @deprecated Use {#target_fulfillment}; removed in 6.1.
+    # @deprecated Use {#target_fulfillment}; removed in 6.3.
     def target_shipment
-      Spree::Deprecation.warn('Spree::LineItem#target_shipment is deprecated and will be removed in Spree 6.1. Use #target_fulfillment instead.')
+      Spree::Deprecation.warn('Spree::LineItem#target_shipment is deprecated and will be removed in Spree 6.3. Use #target_fulfillment instead.')
       target_fulfillment
     end
 
-    # @deprecated Use {#target_fulfillment=}; removed in 6.1.
+    # @deprecated Use {#target_fulfillment=}; removed in 6.3.
     def target_shipment=(value)
-      Spree::Deprecation.warn('Spree::LineItem#target_shipment= is deprecated and will be removed in Spree 6.1. Use #target_fulfillment= instead.')
+      Spree::Deprecation.warn('Spree::LineItem#target_shipment= is deprecated and will be removed in Spree 6.3. Use #target_fulfillment= instead.')
       self.target_fulfillment = value
     end
 
@@ -266,6 +312,13 @@ module Spree
       Spree::Money::Rounding.to_currency([discounted_amount, 0].max * units.to_i / quantity, currency)
     end
 
+    # Whether tax applies to the line (Spree::Product#taxable?).
+    #
+    # @return [Boolean]
+    def taxable?
+      product.nil? || product.taxable?
+    end
+
     # Returns the amount this line item is taxed on. Whole-order promotions
     # are distributed to line-item Discount rows at application time, so the
     # discounted amount already carries the line's share. Never negative.
@@ -300,7 +353,83 @@ module Spree
     #
     # @return [Boolean]
     def sufficient_stock?
-      Spree::Stock::Quantifier.new(variant, excluded_order: owner).can_supply?(quantity)
+      Spree::Stock::Quantifier.new(variant, excluded_order: owner).can_supply?(quantity + sibling_variant_quantity)
+    end
+
+    # How many of this line's variant the cart's other lines hold. A cart keeps
+    # lines with different customer input apart, so stock is checked over the
+    # variant's lines together. An order's lines are checked on their own: a
+    # placed order's units are already allocated.
+    #
+    # @return [Integer]
+    def sibling_variant_quantity
+      return 0 unless cart_id.present? && order_id.nil? && cart
+
+      cart.variant_quantity(variant_id, except: self)
+    end
+
+    # The values written on this line, as `definition id => value`. Two lines
+    # of one variant are the same line only when these match, including a
+    # field since dropped from the product's type or no longer one customers
+    # fill in: what was written stays what sets the line apart.
+    #
+    # @return [Hash{Integer => String}]
+    def storefront_custom_field_signature
+      custom_fields.to_h { |field| [field.custom_field_definition_id, field.value] }
+    end
+
+    # Copies each line's custom field values onto the line copied from it.
+    #
+    # @param line_item_map [Hash{Spree::LineItem => Spree::LineItem}] source line → its copy
+    # @return [void]
+    def self.copy_custom_fields_onto_copies!(line_item_map)
+      copy_custom_fields!(self, line_item_map.to_h { |source, copy| [source.id, copy.id] })
+    end
+
+    # The fields a shopper sends for a line of +product+, as they would be
+    # stored, so they compare with {#storefront_custom_field_signature}. Keys
+    # the product does not take and blank values add nothing; writing them is
+    # refused or removes the field.
+    #
+    # @param product [Spree::Product]
+    # @param entries [Array<Hash>, nil] `[{ key:, value: }]`
+    # @return [Hash{Integer => String}]
+    def self.storefront_custom_field_signature_for(product, entries)
+      entries = Spree::HasCustomFields.storefront_entries(entries)
+      return {} if entries.empty? || product.nil?
+
+      definitions = product.line_item_custom_field_definitions.map(&:definition).index_by(&:full_key)
+      entries.each_with_object({}) do |entry, signature|
+        definition = definitions[entry[:key].to_s]
+        next if definition.nil? || Spree::HasCustomFields.storefront_value_missing?(entry[:value])
+
+        signature[definition.id] = Spree::HasCustomFields.storefront_value_probe(definition, entry[:value]).value
+      end
+    end
+
+    # The fields a shopper may fill in on this line: the ones its product's
+    # type lists, read when the value is written.
+    #
+    # @return [Array<Spree::CustomFieldDefinition>]
+    def storefront_writable_custom_field_definitions
+      line_item_field_definitions.map(&:definition)
+    end
+
+    # Required when the product's type or the field's own rule says so.
+    #
+    # @return [Array<Spree::CustomFieldDefinition::ForProductType>]
+    def required_storefront_writable_custom_field_definitions
+      @required_storefront_writable_custom_field_definitions ||= line_item_field_definitions.select(&:required?)
+    end
+
+    # What a shopper sees on this line: the fields they can fill in.
+    #
+    # @return [Array<Spree::CustomField>]
+    def storefront_writable_custom_fields
+      custom_fields.select do |field|
+        definition = field.custom_field_definition
+        definition&.storefront_writable? && definition.storefront_visible?
+      end
     end
 
     # Returns true if the line item has insufficient stock
@@ -347,15 +476,17 @@ module Spree
       end
     end
 
-    # @deprecated Use {#delivery_cost}; removed in 6.1.
+    # @deprecated Use {#delivery_cost}; removed in 6.3.
     def shipping_cost
-      Spree::Deprecation.warn('Spree::LineItem#shipping_cost is deprecated and will be removed in Spree 6.1. Use #delivery_cost instead.')
+      Spree::Deprecation.warn('Spree::LineItem#shipping_cost is deprecated and will be removed in Spree 6.3. Use #delivery_cost instead.')
       delivery_cost
     end
 
-    # @deprecated Use {#display_delivery_cost}; removed in 6.1.
+    # @deprecated Use {#display_delivery_cost}; removed in 6.3.
     def display_shipping_cost
-      Spree::Deprecation.warn('Spree::LineItem#display_shipping_cost is deprecated and will be removed in Spree 6.1. Use #display_delivery_cost instead.')
+      Spree::Deprecation.warn(
+        'Spree::LineItem#display_shipping_cost is deprecated and will be removed in Spree 6.3. Use #display_delivery_cost instead.'
+      )
       display_delivery_cost
     end
 
@@ -406,7 +537,38 @@ module Spree
       reprice(persist: true)
     end
 
+    # Returns true if the price should be updated when quantity changes
+    # Override this method to customize when prices should be recalculated
+    # By default, prices are not updated after an order is completed, and a
+    # negotiated (manual) price is never re-derived by a quantity change.
+    # @return [Boolean]
+    def should_update_price?
+      !owner.completed? && !manual_price?
+    end
+
     private
+
+    def line_item_field_definitions
+      @line_item_field_definitions ||= variant&.product&.line_item_custom_field_definitions || []
+    end
+
+    # A missing required field is a checkout requirement on the line, so the
+    # line can be added before the shopper fills it in.
+    def enforce_required_storefront_custom_fields?
+      false
+    end
+
+    # A field shoppers fill in on other products' lines is named, so the
+    # storefront can tell which input the product does not take.
+    def refuse_storefront_custom_field_key(index, key)
+      namespace, field_key = extract_namespace_and_key(key)
+      definition = custom_field_definition_store.line_item_custom_field_definitions.storefront_visible.
+                   find_by(namespace: namespace, key: field_key)
+      return refuse_unknown_storefront_custom_field_key(index) if definition.nil?
+
+      @storefront_custom_field_labels[definition.full_key] = definition.label
+      add_storefront_custom_field_error(definition, :not_taken_by_product, item: variant&.product&.name || name)
+    end
 
     def reprice(persist:)
       return if owner.blank?
@@ -469,15 +631,6 @@ module Spree
       end
     end
 
-    # Returns true if the price should be updated when quantity changes
-    # Override this method to customize when prices should be recalculated
-    # By default, prices are not updated after an order is completed, and a
-    # negotiated (manual) price is never re-derived by a quantity change.
-    # @return [Boolean]
-    def should_update_price?
-      !owner.completed? && !manual_price?
-    end
-
     def update_tax_charge
       return unless owner
 
@@ -488,6 +641,11 @@ module Spree
       unless currency == owner.currency
         errors.add(:currency, :must_match_order_currency)
       end
+    end
+
+    def quantity_covers_issued_gift_cards
+      issued = gift_cards.count
+      errors.add(:quantity, :below_issued_gift_cards, count: issued) if issued > quantity
     end
 
     def exactly_one_owner

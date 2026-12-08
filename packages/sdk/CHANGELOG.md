@@ -1,5 +1,51 @@
 # @spree/sdk
 
+## 6.0.7
+
+### Patch Changes
+
+- [#15326](https://github.com/spree/spree/pull/15326) [`ef3d2d5`](https://github.com/spree/spree/commit/ef3d2d5b865d222cc9f1b66d242e20794bd11b0e) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Added the `CartFilters` and `CartSort` types for the filters and sort fields `GET /carts` accepts: `email`, `token`, `id`, `completed_at`, `created_at` and `updated_at`. The API reference listed the order filters for this endpoint by mistake.
+  
+  `CreditCardFilters` and `CreditCardSort` now accept `payment_method_id`, so you can list a customer's saved cards for one payment method.
+
+- [#15313](https://github.com/spree/spree/pull/15313) [`727aa3f`](https://github.com/spree/spree/commit/727aa3fabc56a16dc43121a59e9f50350139b9b6) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `CompanyMembership` and `CompanyInvitation` can expand `company`. `companyInvitations.lookup()` takes `params` as its second argument, as other reads do, so pass `{ expand: ['company'] }` to get the company; request options move to the third argument. `company_name` and `store_name` on the lookup are deprecated and removed in 6.5: read `company.name` from the expand and the store's name from `store.get()`.
+
+- [#15309](https://github.com/spree/spree/pull/15309) [`0f0ed28`](https://github.com/spree/spree/commit/0f0ed28e0c76a7065f2e71f8160c10e1aeb9b43c) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `Fulfillment` now includes `pickup_location`: where the customer collects a pickup delivery. It is the counter chosen at checkout, which can differ from `stock_location` when the order ships there from a warehouse. It is `null` unless the delivery is a pickup.
+
+- [#15331](https://github.com/spree/spree/pull/15331) [`627f0f6`](https://github.com/spree/spree/commit/627f0f6e8c8802664abe2d41e86c9c454a8c3dba) Thanks [@bardrop](https://github.com/bardrop)! - A retried request now waits for a `Retry-After` header given as an HTTP date (`Retry-After: Wed, 21 Oct 2026 07:28:00 GMT`). Before, the SDK read the date as no delay and retried at once. A header it cannot read falls back to the usual backoff.
+
+## 6.0.6
+
+### Patch Changes
+
+- [#15236](https://github.com/spree/spree/pull/15236) [`321d9f0`](https://github.com/spree/spree/commit/321d9f0b0d00e71e0354a686b1dcf2a95d99bd54) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `@spree/sdk` now ships its `CHANGELOG.md`, so what changed in the installed version can be read in `node_modules/@spree/sdk/`.
+
+- [#15258](https://github.com/spree/spree/pull/15258) [`8713dcc`](https://github.com/spree/spree/commit/8713dcc64465193e16beb9cf5ee7a99b63b37237) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `CheckoutRequirement` now includes `code`, the machine-readable requirement code the API returns (for example `order_minimum_not_met`). The type is now derived from the generated `Cart` type, so it can no longer drift from the API.
+
+- [#15271](https://github.com/spree/spree/pull/15271) [`d6f8de8`](https://github.com/spree/spree/commit/d6f8de8207db74e72c0ea23d247f51745946a36a) Thanks [@mad-eel](https://github.com/mad-eel)! - Types the new `payment.capture_requested`, `payment.capture_failed`, `payment.void_requested`, `payment.void_failed`, `refund.requested` and `refund.failed` webhook events. A saved card (`CreditCard`) names the payment method it was saved with as `payment_method_id`, so a storefront offers it only for that method.
+
+- [#15283](https://github.com/spree/spree/pull/15283) [`6f7cf35`](https://github.com/spree/spree/commit/6f7cf3571ca571cd2896580698794065ddd8c723) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Webhook types include `store.updated`, which Spree sends each time the store's settings are saved in Spree Admin, including a translation or the logo. Its `data` is typed as `Store`, the shape `store.get()` returns, so a storefront can expire its cached store data when it arrives.
+
+## 6.0.5
+
+### Patch Changes
+
+- [#15216](https://github.com/spree/spree/pull/15216) [`40fe3a3`](https://github.com/spree/spree/commit/40fe3a3640c3964ddcf78842f7af36f31be059b1) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - `client.store.get()` now also returns the store's `meta_keywords`, `logo_url`, social accounts (`facebook`, `twitter`, `instagram`) and `customer_support_email`, so a storefront can read its logo and structured data from the Store API instead of environment variables.
+
+## 6.0.4
+
+### Patch Changes
+
+- [#15145](https://github.com/spree/spree/pull/15145) [`6bb42c3`](https://github.com/spree/spree/commit/6bb42c3aa3a8feab481996580e8566ffd3f9624f) Thanks [@beobungbu](https://github.com/beobungbu)! - Avoid reading browser location when an explicit base URL is configured, and support native environments where window exists without location.
+
+## 6.0.3
+
+### Patch Changes
+
+- [#15087](https://github.com/spree/spree/pull/15087) [`5de3074`](https://github.com/spree/spree/commit/5de3074693359ad16623f9d522a6d5ab64d4b5f6) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - The Store API client now works in browsers on pages served over plain HTTP at an address other than `localhost`, for example a server's IP address. It used `crypto.randomUUID` for the key that makes a retried write safe, and browsers only provide that on secure pages; it now uses `randomUUID()` from `@spree/core`.
+
+- [#15113](https://github.com/spree/spree/pull/15113) [`41bbba3`](https://github.com/spree/spree/commit/41bbba3272d9ebd8817842456670db0b72cd3b34) Thanks [@damianlegawiec](https://github.com/damianlegawiec)! - Added `client.extend()` and `defineStoreExtension`, so a package can add a typed namespace for an extension's own endpoints to the client, such as `client.loyaltyPoints`. The extension calls through the client's own request function, so it shares the client's publishable key, customer token, locale defaults and retries; `extend` returns a new client and refuses a name the client already has. An extension's `build` also gets `listParams` and `readParams`, which build list and read queries the way the built-in methods do, and the package now exports the `Extension` and `RequestFn` types its published declarations reference.
+
 ## 6.0.2
 
 Released with Spree 6.0.2, with no changes of its own.

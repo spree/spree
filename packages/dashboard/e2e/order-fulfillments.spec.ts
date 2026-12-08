@@ -1,5 +1,13 @@
 import { expect, type Page, test } from '@playwright/test'
-import { createPlacedOrder, FIXTURE_PROMO_PRODUCT, login } from './helpers'
+import {
+  addNewOrderItem,
+  adminRequest,
+  createPlacedOrder,
+  FIXTURE_PROMO_PRODUCT,
+  login,
+  saveCustomFieldInRecordSheet,
+  withCustomFieldDefinition,
+} from './helpers'
 
 const NEW_ORDER_PATH = (storeId: string) => `/${storeId}/orders/new`
 
@@ -13,26 +21,22 @@ async function createDraftOrder(page: Page, storeId: string) {
   await expect(page.getByRole('heading', { name: /new order/i })).toBeVisible({ timeout: 15_000 })
 
   await page.locator('#order-email').fill(`e2e-fulfillment-${Date.now()}@example.com`)
-  await page.getByPlaceholder(/search variant/i).fill(FIXTURE_PROMO_PRODUCT)
-  await page
-    .getByRole('option', { name: new RegExp(FIXTURE_PROMO_PRODUCT, 'i') })
-    .first()
-    .click()
+  await addNewOrderItem(page, FIXTURE_PROMO_PRODUCT)
 
   await page.locator('button[type="submit"]').click()
   await expect(page).toHaveURL(new RegExp(`/${storeId}/orders/or_[^/]+$`), { timeout: 15_000 })
 }
 
 /**
- * The Fulfillments card. Filtering `div` by contained text would match every
- * ancestor too, so anchor on the card element itself.
+ * The Fulfillments section. Filtering `div` by contained text would match every
+ * ancestor too, so anchor on the section element itself.
  */
 function fulfillmentsCard(page: Page) {
-  // The title holds an icon and a count badge beside the word, so match the
-  // text loosely; anchoring on the card element keeps sibling cards out.
-  return page.locator('[data-slot="card"]').filter({
-    has: page.locator('[data-slot="card-title"]', { hasText: /fulfillments/i }),
-  })
+  // The heading holds an icon and a count badge beside the word, so match
+  // the text loosely; anchoring on the section keeps sibling ones out.
+  return page
+    .locator('[data-slot="section"]')
+    .filter({ has: page.getByRole('heading', { name: /fulfillments/i }) })
 }
 
 test.describe('order fulfillments', () => {
@@ -117,5 +121,103 @@ test.describe('order fulfillments', () => {
     await expect(dialog).toBeHidden({ timeout: 15_000 })
     await expect(card.getByText(/^uploaded$/i)).toBeVisible({ timeout: 15_000 })
     await expect(card.getByRole('button', { name: /print label/i })).toBeVisible()
+  })
+
+  // A fulfillment has no page of its own, so its custom fields open from its menu.
+  test('records a custom field on a fulfillment', async ({ page }) => {
+    const creds = await login(page)
+    await withCustomFieldDefinition(page, creds, 'fulfillment', async (label) => {
+      const order = await createPlacedOrder(page, creds.accessToken, { ship: false })
+      await page.goto(`/${creds.store_id}/orders/${order.id}`)
+
+      await saveCustomFieldInRecordSheet(
+        page,
+        async () => {
+          await fulfillmentsCard(page)
+            .getByRole('button', { name: /^actions$/i })
+            .first()
+            .click({ timeout: 15_000 })
+          await page.getByRole('menuitem', { name: /^custom fields$/i }).click()
+        },
+        label,
+        'Pallet 7',
+      )
+    })
+  })
+
+  // Marking delivered emails the customer unless the merchant unticks it.
+  test('marks a shipped parcel delivered without emailing the customer', async ({ page }) => {
+    const creds = await login(page)
+    const order = await createPlacedOrder(page, creds.accessToken)
+    await page.goto(`/${creds.store_id}/orders/${order.id}`)
+
+    const card = fulfillmentsCard(page)
+    await card.getByRole('button', { name: /^mark as delivered$/i }).click({ timeout: 15_000 })
+
+    const dialog = page.getByRole('dialog')
+    const notify = dialog.getByRole('checkbox', { name: /email the customer/i })
+    await expect(notify).toBeChecked()
+
+    // Backing out forgets the choice: the next attempt asks afresh.
+    await notify.click()
+    await dialog.getByRole('button', { name: /^cancel$/i }).click()
+    await expect(dialog).toBeHidden()
+    await card.getByRole('button', { name: /^mark as delivered$/i }).click()
+    await expect(notify).toBeChecked()
+
+    await notify.click()
+    await expect(notify).not.toBeChecked()
+
+    const request = page.waitForRequest(
+      (req) => req.method() === 'PATCH' && req.url().endsWith('/mark_delivered'),
+    )
+    await dialog.getByRole('button', { name: /^mark as delivered$/i }).click()
+    expect((await request).postDataJSON()).toMatchObject({ notify_customer: false })
+
+    await expect(dialog).toBeHidden({ timeout: 15_000 })
+    await expect(card.getByRole('button', { name: /^mark as delivered$/i })).toHaveCount(0)
+    await expect(card.getByText(/^delivered$/i).first()).toBeVisible()
+  })
+
+  // The last consignment to arrive completes the parcel, so it asks too.
+  test('asks before the last tracked consignment marks the parcel delivered', async ({ page }) => {
+    const creds = await login(page)
+    const order = await createPlacedOrder(page, creds.accessToken)
+    const { data } = await adminRequest<{ data: { id: string }[] }>(
+      page,
+      creds,
+      'get',
+      `/orders/${order.id}/fulfillments`,
+    )
+    const tracking = `1Z${Date.now()}`
+    await adminRequest(
+      page,
+      creds,
+      'post',
+      `/orders/${order.id}/fulfillments/${data[0].id}/deliveries`,
+      { tracking_number: tracking },
+    )
+    await page.goto(`/${creds.store_id}/orders/${order.id}`)
+
+    // The consignment's own menu sits on its row, beside the tracking number.
+    const card = fulfillmentsCard(page)
+    await card
+      .getByText(tracking, { exact: true })
+      .locator('xpath=ancestor::div[2]')
+      .getByRole('button', { name: /^actions$/i })
+      .click({ timeout: 15_000 })
+    await page.getByRole('menuitem', { name: /^mark arrived$/i }).click()
+
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByRole('checkbox', { name: /email the customer/i })).toBeChecked()
+
+    const request = page.waitForRequest(
+      (req) => req.method() === 'PATCH' && /\/deliveries\/[^/]+\/mark_delivered$/.test(req.url()),
+    )
+    await dialog.getByRole('button', { name: /^mark as delivered$/i }).click()
+    expect((await request).postDataJSON()).toMatchObject({ notify_customer: true })
+
+    await expect(dialog).toBeHidden({ timeout: 15_000 })
+    await expect(card.getByRole('button', { name: /^mark as delivered$/i })).toHaveCount(0)
   })
 })

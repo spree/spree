@@ -37,7 +37,6 @@
     },
     "account": {
       "community": "コミュニティ",
-      "contact_support": "サポートに問い合わせる",
       "documentation": "ドキュメント",
       "edit_profile": "プロフィールを編集",
       "language": {
@@ -45,8 +44,8 @@
         "update_failed": "言語の設定を保存できませんでした。もう一度お試しください。"
       },
       "log_out": "ログアウト",
-      "preferences": "設定",
-      "view_store": "ストアを見る"
+      "report_issue": "問題を報告",
+      "send_feedback": "フィードバックを送信"
     },
     "actions": {
       "actions_menu": "操作",
@@ -102,7 +101,11 @@
       "default_shipping": "既定のお届け先",
       "inherited_from": "{{name}}から引き継ぎ",
       "set_default_billing": "既定の請求先にする",
-      "set_default_shipping": "既定のお届け先にする"
+      "set_default_shipping": "既定のお届け先にする",
+      "columns": {
+        "address": "住所",
+        "defaults": "既定の用途"
+      }
     },
     "auth": {
       "back_to_login": "ログインに戻る",
@@ -190,7 +193,8 @@
       "unsaved_changes": "保存していない変更があります。",
       "yes": "はい",
       "done": "完了",
-      "error": "問題が起きました。"
+      "error": "問題が起きました。",
+      "unsaved_label": "未保存の変更"
     },
     "components": {
       "address_block": {
@@ -277,7 +281,24 @@
         "placeholder": "通貨を選択",
         "search_placeholder": "通貨を検索…"
       },
+      "custom_field_input": {
+        "choose": "選択…",
+        "no_choices": "一致する選択肢がありません"
+      },
       "custom_fields": {
+        "errors": {
+          "after_max": "{{max}}以前である必要があります",
+          "before_min": "{{min}}以降である必要があります",
+          "choice_not_offered": "{{value}}は選択肢にありません",
+          "greater_than_max": "{{max}}以下である必要があります",
+          "invalid_date_time": "有効な日時を入力してください",
+          "invalid_number": "数値を入力してください",
+          "less_than_min": "{{min}}以上である必要があります",
+          "regex_mismatch": "必要な形式と一致しません",
+          "required": "値を入力してください",
+          "too_long": "{{count}}文字以内で入力してください",
+          "too_short": "{{count}}文字以上で入力してください"
+        },
         "json_placeholder": "{ \"example\": \"value\" }"
       },
       "date_range_picker": {
@@ -321,7 +342,8 @@
         "drop_label": "ファイルをここにドロップするか、クリックして選んでください",
         "invalid_type": "この種類のファイルは使えません（使えるもの: {{accept}}）",
         "upload_failed": "アップロードに失敗しました: {{message}}",
-        "uploading": "アップロード中…"
+        "uploading": "アップロード中…",
+        "replace": "ファイルを置き換える"
       },
       "import_button": {
         "delimiter_label": "列の区切り文字",
@@ -344,7 +366,8 @@
       "json_preview_drawer": {
         "collapse_depth": "折りたたむ深さ",
         "copied": "コピーしました",
-        "copy_all": "すべてコピー",
+        "copy_curl": "curl としてコピー",
+        "copy_json": "JSON をコピー",
         "depth": "深さ {{level}}",
         "failed_to_load": "読み込めませんでした: {{message}}",
         "open_raw": "生のレスポンスを開く",
@@ -439,11 +462,8 @@
           "this_month": "今月",
           "today": "今日"
         },
-        "date_range_end": "終了",
-        "date_range_start": "開始",
         "descending": "降順",
         "filter_by": "絞り込む項目…",
-        "filter_date_placeholder": "日付を選ぶ",
         "filter_select_placeholder": "選択…",
         "filter_text_placeholder": "絞り込み…",
         "filter_to_placeholder": "絞り込む…",
@@ -476,8 +496,12 @@
         "search_placeholder": "検索…",
         "select_all": "すべて選択",
         "sort_by": "並べ替え",
+        "sort_by_column": "{{column}}で並べ替え",
         "sort_tooltip": "並べ替え",
-        "visible_columns": "表示する列"
+        "visible_columns": "表示する列",
+        "row_density": "行の密度",
+        "density_comfortable": "標準",
+        "density_compact": "コンパクト"
       },
       "tag_combobox": {
         "create_option": "「{{tag}}」を作成",
@@ -489,6 +513,11 @@
         "label": "テーマ",
         "light": "ライト",
         "system": "システム"
+      },
+      "timezone_combobox": {
+        "empty": "タイムゾーンが見つかりません",
+        "placeholder": "タイムゾーンを選ぶ",
+        "search_placeholder": "タイムゾーンを検索…"
       },
       "wizard": {
         "discard_cancel": "編集を続ける",
@@ -503,6 +532,40 @@
         "in_stock_short": "在庫あり",
         "variants_one": "バリアント {{count}} 件",
         "variants_other": "バリアント {{count}} 件"
+      },
+      "developer_inspector": {
+        "title": "開発者ツール",
+        "description": "このタブからの Admin API リクエスト（メモリ内のみに保持）。トークンとパスワードは非表示です。",
+        "system_info": "システム情報",
+        "clear": "クリア",
+        "tabs": {
+          "requests": "リクエスト",
+          "errors": "エラー"
+        },
+        "empty_requests": "リクエストはまだありません。ダッシュボードを操作するとここに表示されます。",
+        "empty_errors": "失敗したリクエストはありません。",
+        "select_request": "リクエストを選択すると詳細が表示されます。",
+        "network_error": "ネットワークエラー",
+        "status": "ステータス",
+        "duration": "所要時間",
+        "duration_ms": "{{value}} ms",
+        "request_id": "リクエスト ID",
+        "error_code": "エラーコード",
+        "query": "クエリパラメータ",
+        "request_body": "リクエストボディ",
+        "response_body": "レスポンスボディ",
+        "no_body": "ボディなし",
+        "copy_curl": "curl としてコピー",
+        "copy_sdk": "SDK 呼び出しとしてコピー",
+        "copy_response": "レスポンスをコピー",
+        "copy_request_id": "リクエスト ID をコピー",
+        "copied": "コピーしました",
+        "menu_open": "開発者ツール"
+      },
+      "server_error": {
+        "title": "サーバーでエラーが発生しました",
+        "request_id": "リクエスト {{id}}",
+        "report": "報告"
       }
     },
     "currency_amounts": {
@@ -538,6 +601,7 @@
       "failed_to_update_staff": "スタッフを更新できませんでした",
       "failed_to_update_store": "ストアの設定を更新できませんでした",
       "generic": "問題が起きました",
+      "download_failed": "ファイルをダウンロードできませんでした",
       "label_download_failed": "ラベルをダウンロードできませんでした",
       "network": "ネットワークエラーです。もう一度お試しください",
       "not_found": "見つかりません",
@@ -585,6 +649,11 @@
       },
       "code": {
         "label": "コード"
+      },
+      "collection_rule": {
+        "value": {
+          "label": "値"
+        }
       },
       "company": {
         "label": "会社"
@@ -855,8 +924,31 @@
         "discontinue_on": {
           "label": "販売終了日"
         },
+        "gift_card": {
+          "label": "ギフトカード",
+          "switch": "この商品はギフトカードです",
+          "help": "各バリエーションは額面価格の金種です。支払い済みの注文では、1点につき1枚のカードが受取人にメールで送られます。在庫、税金、プロモーション、配送は適用されません。",
+          "locked": "この商品はすでに注文されているため、ギフトカードへの切り替えや解除はできません。"
+        },
         "make_active_at": {
           "label": "有効にする日時"
+        },
+        "market_availability": {
+          "help": {
+            "all": "すべてのマーケットの顧客がこの商品を閲覧・購入できます。",
+            "all_except": "下記のマーケットの顧客には、商品ページを含むすべての場所で非表示になります。",
+            "only": "下記のマーケットの顧客のみがこの商品を閲覧・購入できます。"
+          },
+          "label": "販売先",
+          "options": {
+            "all": "すべてのマーケット",
+            "all_except": "次を除くすべてのマーケット…",
+            "only": "次のマーケットのみ…"
+          }
+        },
+        "market_ids": {
+          "label": "マーケット",
+          "placeholder": "マーケットを選択"
         },
         "name": {
           "label": "名前",
@@ -972,6 +1064,29 @@
         },
         "digital_asset_authorized_days": {
           "label": "ダウンロードできる日数"
+        },
+        "gift_card_default_validity_days": {
+          "label": "ギフトカードの有効期間（日）",
+          "placeholder": "無期限",
+          "help": "ストアで購入したギフトカードを利用できる期間です。空欄にすると無期限になります。"
+        }
+      },
+      "seller": {
+        "about": {
+          "label": "紹介",
+          "help": "販売者のストアのプロフィールに表示します。"
+        },
+        "holiday_mode_until": {
+          "label": "休業の終了日",
+          "placeholder": "日付を選ぶ",
+          "help": "その日までカタログは表示されますが、何も購入できません。"
+        },
+        "contact_email": {
+          "help": "招待とマーケットプレイスの通知の送り先です。"
+        },
+        "billing_email": {
+          "label": "請求用のメールアドレス",
+          "help": "手数料の請求書と支払いの通知の送り先です（異なる場合）。"
         }
       }
     },
@@ -1077,15 +1192,35 @@
       "signed_in_as_invitee": "。{{email}}でログイン中です。"
     },
     "media_picker": {
+      "any": "すべて",
       "confirm": "選んだものを追加",
       "description": "ライブラリにあるファイルを選ぶか、新しくアップロードしてください。",
+      "drop_hint_images": "またはここに画像をドラッグ＆ドロップ",
+      "drop_hint_media": "またはここに画像や動画をドラッグ＆ドロップ",
       "empty": "ライブラリは空です。ファイルをアップロードして始めましょう。",
+      "filter_type": "種類",
+      "filter_usage": "使用状況",
       "no_results": "検索に一致するファイルはありません。",
       "search_placeholder": "名前で検索…",
       "selected_count_one": "{{count}} 件を選択中",
       "selected_count_other": "{{count}} 件を選択中",
+      "sort_date_added": "追加日",
+      "sort_file_name": "ファイル名",
+      "sort_file_size": "ファイルサイズ",
       "title": "メディアライブラリ",
-      "upload": "アップロード"
+      "type_image": "画像",
+      "type_video": "動画",
+      "upload": "アップロード",
+      "usage_unused": "未使用",
+      "usage_used": "使用中",
+      "view": "表示",
+      "view_grid": "グリッド表示",
+      "view_list": "リスト表示"
+    },
+    "media_editor": {
+      "information": "情報",
+      "details": "詳細",
+      "added": "{{date}} に追加"
     },
     "messages": {
       "address_removed": "住所を削除しました",
@@ -1237,6 +1372,9 @@
           "in_stock_short": "在庫あり",
           "on_backorder": "入荷待ち",
           "out_of_stock": "在庫切れ"
+        },
+        "market_availability": {
+          "title": "マーケット"
         },
         "media_empty": "メディアはまだありません。",
         "media_upload": "メディアをアップロード",
@@ -1578,12 +1716,18 @@
         "add_video_title": "動画のリンクを追加",
         "assigned_variants_help": "この画像が表すバリアントを選んでください。空欄ならすべてのバリアントに適用します。",
         "assigned_variants_label": "対象のバリアント",
-        "delete_confirm": "このメディアを削除しますか？元に戻すことはできません。",
+        "delete_confirm": "このメディアを削除しますか？商品の保存時に削除されます。",
+        "delete_selected_confirm_one": "選択したメディアを削除しますか？商品の保存時に削除されます。",
+        "delete_selected_confirm_other": "選択した {{count}} 件のメディアを削除しますか？商品の保存時に削除されます。",
         "drop_hint": "メディアをここにドラッグ＆ドロップするか、クリックして選んでください",
         "edit_title": "メディアを編集",
         "file_types_hint": "画像（PNG・JPG・WebP）と動画（MP4・WebM・MOV）",
         "focal_point_help": "画像をクリックして、切り抜いたときに残す部分を決めてください。",
         "focal_point_reset": "リセット",
+        "select_all": "すべてのメディアを選択",
+        "select_item": "{{name}} を選択",
+        "selected_count_one": "{{count}} 件選択中",
+        "selected_count_other": "{{count}} 件選択中",
         "unsupported_file_one": "{{count}} 個のファイルを追加できませんでした。使えるのは画像と動画だけです。",
         "unsupported_file_other": "{{count}} 個のファイルを追加できませんでした。使えるのは画像と動画だけです。",
         "upload_failed": "{{name}}をアップロードできませんでした: {{message}}",
@@ -1694,6 +1838,10 @@
           "failed_to_create_option_type": "オプションタイプを作成できませんでした",
           "failed_to_create_value": "値を作成できませんでした"
         },
+        "images_aria": "{{name}} の画像",
+        "images_description": "このバリエーションを表す商品画像を選択します。メディアカードの順に並び、最初に選択した画像がサムネイルになります。変更するにはメディアカードで画像をドラッグしてください。",
+        "images_title": "{{name}} の画像",
+        "images_unsaved": "このバリエーションに画像を追加するには商品を保存してください",
         "keep": "すべて残す",
         "option_type_label": "オプションタイプ",
         "option_type_placeholder": "オプションタイプを選ぶ",
@@ -1715,6 +1863,7 @@
           "carton_placeholder": "カートンなし",
           "pending_save": "ここでの変更は商品と一緒に保存されます。"
         },
+        "thumbnail_badge": "サムネイル",
         "title": "バリアント",
         "variant_label": "バリアント"
       }
@@ -1797,7 +1946,8 @@
       "value_count_other": "値 {{count}} 件"
     },
     "media_library": {
-      "download": "ダウンロード"
+      "download": "ダウンロード",
+      "choose_from_library": "ライブラリから選ぶ"
     },
     "catalogs": {
       "terms": {
@@ -1885,6 +2035,34 @@
         "tag": {
           "name": "タグ",
           "description": "一致するタグを持つ商品"
+        },
+        "category": {
+          "name": "カテゴリ",
+          "description": "カテゴリ内の商品（サブカテゴリも含められます）"
+        },
+        "product_type": {
+          "name": "商品タイプ",
+          "description": "特定の商品タイプの商品"
+        },
+        "price": {
+          "name": "価格",
+          "description": "価格が指定額より高い/低いバリアントを持つ商品"
+        },
+        "in_stock": {
+          "name": "在庫あり",
+          "description": "今すぐ販売できるバリアントを持つ商品"
+        },
+        "title": {
+          "name": "タイトル",
+          "description": "名前がテキストに一致する商品"
+        },
+        "seller": {
+          "name": "販売者",
+          "description": "マーケットプレイス販売者の商品"
+        },
+        "custom_field": {
+          "name": "カスタムフィールド",
+          "description": "カスタムフィールドが値に一致する商品"
         }
       },
       "commission_rule": {
@@ -1943,6 +2121,28 @@
         "preferred_location": {
           "name": "優先ロケーション",
           "description": "注文にロケーションが指定されていれば、そこから出荷します"
+        }
+      },
+      "payment_method_rule": {
+        "channel_rule": {
+          "description": "選択した販売チャネルでのみこの支払い方法を表示します",
+          "name": "チャネル"
+        },
+        "company_rule": {
+          "description": "会社として行う注文、または選択した会社とその部門の注文にのみこの支払い方法を表示します",
+          "name": "会社"
+        },
+        "customer_group_rule": {
+          "description": "選択したグループの顧客にのみこの支払い方法を表示します",
+          "name": "顧客グループ"
+        },
+        "market_rule": {
+          "description": "選択したマーケットでのみこの支払い方法を表示します。同じプロバイダーの2つ目のアカウントもこの方法で使い分けます",
+          "name": "マーケット"
+        },
+        "order_total_rule": {
+          "description": "注文合計が通貨ごとに設定した範囲内の場合にのみこの支払い方法を表示します",
+          "name": "注文合計"
         }
       },
       "price_rule": {
@@ -2041,6 +2241,10 @@
         "product": {
           "name": "商品",
           "description": "指定した商品が注文に含まれる"
+        },
+        "collection": {
+          "name": "コレクション",
+          "description": "指定したコレクションの商品を含む注文"
         }
       },
       "seller_requirement": {
@@ -2125,6 +2329,90 @@
       "replace": "ファイルを置き換え",
       "replace_description": "「{{name}}」は削除され、購入した人は今までのリンクから新しいファイルをダウンロードします。すぐに反映されます。",
       "replace_title": "このファイルを置き換えますか？"
+    },
+    "sellers": {
+      "images": {
+        "cover_photo_label": "カバー写真",
+        "cover_photo_help": "販売者のプロフィールの上部に表示する横長のバナーです。",
+        "logo_label": "ロゴ",
+        "logo_help": "正方形がおすすめです。販売者が表示されるすべての場所で横に出ます。",
+        "square_logo_label": "正方形のロゴ",
+        "square_logo_help": "アバターなど、小さな正方形が必要な場所で使います。"
+      },
+      "not_provided": "未提出"
+    },
+    "order_documents": {
+      "request_load_failed": "購入者の請求書リクエストを読み込めませんでした。",
+      "title": "書類",
+      "invoices": "請求書",
+      "upload_invoice": "請求書をアップロード",
+      "upload_document": "書類をアップロード",
+      "upload": "アップロード",
+      "upload_invoice_description": "請求書ソフトで発行した請求書、領収書、返金伝票を登録します。アップロード後は編集できません。",
+      "upload_document_description": "注文にその他の書類を追加します。顧客に表示するまではチーム内のみ閲覧できます。",
+      "credit_note_title": "返金伝票を生成",
+      "credit_note_description": "返金伝票は、注文の請求書から返金する金額を記録します。作成後は編集できません。",
+      "more_details": "その他の詳細",
+      "more_details_help": "発行日はストアのタイムゾーンでの本日、納品日は注文日になります。請求書と領収書の合計は注文から取得されます。発行日が異なる場合や、注文の一部だけを請求する場合などは、ここで変更してください。合計を変更する場合は、税抜合計と税額も入力してください。",
+      "more_details_help_no_order": "発行日はストアのタイムゾーンでの本日になります。発行日が異なる場合などは、ここで変更してください。",
+      "no_invoices": "請求書はまだありません。",
+      "no_documents": "その他の書類はありません。",
+      "request_open": "顧客が請求書を依頼しています",
+      "request_no_details": "会社情報はありません。",
+      "generated": "自動作成",
+      "sent": "送信済み",
+      "not_sent": "未送信",
+      "download": "ダウンロード",
+      "send_again": "再送信",
+      "visible": "顧客に表示",
+      "internal": "社内のみ",
+      "visibility": "公開範囲",
+      "from_customer": "顧客から",
+      "show_to_customer": "顧客に表示",
+      "hide_from_customer": "顧客に非表示",
+      "invoice_uploaded": "請求書をアップロードしました",
+      "invoice_resent": "請求書を送信しました",
+      "document_uploaded": "書類をアップロードしました",
+      "document_generated": "書類を生成しました",
+      "delete_invoice_title": "請求書を削除しますか？",
+      "delete_invoice_message": "{{number}}を削除しますか？顧客に送信していない請求書のみ削除できます。",
+      "delete_document_title": "書類を削除しますか？",
+      "delete_document_message": "{{label}}を削除しますか？元に戻せません。",
+      "kinds": {
+        "invoice": "請求書",
+        "receipt": "領収書",
+        "credit_note": "返金伝票"
+      },
+      "fields": {
+        "file": "PDF",
+        "kind": "種類",
+        "number": "番号",
+        "number_help": "請求書ソフトで付けられた番号です。種類ごとに一度だけ使用できます。",
+        "issued_on": "発行日",
+        "replaced_receipt": "置き換える領収書",
+        "supplied_on": "納品日",
+        "supplied_on_help": "発行日と異なる場合の納品日。",
+        "total": "合計",
+        "total_help": "税込合計。返金伝票はマイナスの金額で入力します。",
+        "net_total": "税抜合計",
+        "tax_total": "税額",
+        "original_invoice": "訂正対象",
+        "amount": "金額",
+        "amount_help": "返金する税込金額です。",
+        "label": "名前",
+        "customer_visible": "顧客に表示",
+        "customer_visible_help": "顧客の注文ページとアカウントに表示されます。"
+      },
+      "errors": {
+        "number_required": "請求書番号を入力してください",
+        "total_invalid": "合計を数値で入力してください",
+        "amount_invalid": "金額を数値で入力してください",
+        "amount_positive": "ゼロより大きい金額を入力してください",
+        "file_required": "ファイルを選択してください",
+        "label_required": "名前を入力してください",
+        "credit_note_negative": "返金伝票の合計はゼロまたはマイナスです",
+        "total_not_negative": "合計はマイナスにできません"
+      }
     }
   }
 }

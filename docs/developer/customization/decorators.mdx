@@ -247,7 +247,7 @@ Use the `self.prepended(base)` callback to add associations:
 module Spree
   module ProductDecorator
     def self.prepended(base)
-      base.belongs_to :brand, class_name: 'Spree::Brand', optional: true
+      base.belongs_to :size_guide, class_name: 'Spree::SizeGuide', optional: true
       base.has_many :videos, class_name: 'Spree::Video', dependent: :destroy
     end
   end
@@ -378,7 +378,9 @@ it — but you rarely need a decorator for that. Extensions append to the model'
 own list from an initializer:
 
 ```ruby server/config/initializers/spree.rb
-Spree::Product.additional_permitted_attributes += [:brand_id]
+Rails.application.config.to_prepare do
+  Spree::Product.additional_permitted_attributes += [:size_guide_id]
+end
 ```
 
 Always `+=`, never `=`, or you drop what another extension added.
@@ -448,7 +450,7 @@ If you have many customizations for a single class, consider splitting them into
 server/app/models/spree/
 ├── product_decorator.rb           # Main decorator (loads others)
 ├── product/
-│   ├── brand_decorator.rb         # Brand association
+│   ├── size_guide_decorator.rb    # Size guide association
 │   ├── inventory_decorator.rb     # Inventory customizations
 │   └── seo_decorator.rb           # SEO-related methods
 ```
@@ -456,7 +458,7 @@ server/app/models/spree/
 ```ruby server/app/models/spree/product_decorator.rb
 module Spree
   module ProductDecorator
-    include Product::BrandDecorator
+    include Product::SizeGuideDecorator
     include Product::InventoryDecorator
     include Product::SeoDecorator
   end

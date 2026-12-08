@@ -1,21 +1,27 @@
 import { FULFILLMENT_STATUSES, subsetOf } from '@spree/core'
-import { fulfillmentItemRows } from '@spree/dashboard-core'
+import {
+  type FulfillmentItemRow,
+  fulfillmentItemRows,
+  LineItemCustomFields,
+} from '@spree/dashboard-core'
 import {
   Badge,
   Button,
   Card,
-  CardAction,
   CardContent,
   CardFooter,
-  CardHeader,
-  CardTitle,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   FulfillmentItemList,
+  type FulfillmentItemRowData,
   FulfillmentPanel,
+  Section,
+  SectionActions,
+  SectionHeader,
+  SectionTitle,
   StatusBadge,
   useConfirm,
 } from '@spree/dashboard-ui'
@@ -33,6 +39,7 @@ import type { Delivery, Fulfillment, Order } from '@spree/seller-sdk'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useFulfillmentActions } from '../../hooks/use-fulfillments'
+import { useStoreTimezone } from '../../hooks/use-store-timezone'
 import { printPackingSlip } from '../../lib/packing-slip'
 import { FulfillmentDeliveries } from './fulfillment-deliveries'
 import { FulfillmentDeliveryDialog } from './fulfillment-delivery-dialog'
@@ -41,6 +48,7 @@ import { FulfillmentFulfillForm } from './fulfillment-fulfill-form'
 import { FulfillmentLabelUploadDialog } from './fulfillment-label-upload-dialog'
 import { FulfillmentSplitDialog } from './fulfillment-split-dialog'
 import { ShippingLabelRow } from './shipping-label-row'
+import { useProductLink } from './use-product-link'
 
 // A parcel that has not gone out is the only one still to ship or cancel.
 // Reading these off "not unfulfilled" once badged a canceled parcel as a
@@ -48,20 +56,39 @@ import { ShippingLabelRow } from './shipping-label-row'
 const CAN_SHIP = subsetOf(FULFILLMENT_STATUSES, ['unfulfilled'])
 const CAN_CANCEL = subsetOf(FULFILLMENT_STATUSES, ['unfulfilled'])
 
+/**
+ * What the buyer wrote on each line (an engraving, a gift note), under the
+ * line it belongs to, so the parcel is packed as ordered. Read-only.
+ */
+function withLineDetails(
+  rows: FulfillmentItemRow[],
+  order: Order,
+  timezone: string,
+): FulfillmentItemRowData[] {
+  const byId = new Map((order.items ?? []).map((item) => [item.id, item]))
+
+  return rows.map((row) => {
+    const fields = row.lineItem ? byId.get(row.lineItem.id)?.custom_fields : undefined
+    return fields?.length
+      ? { ...row, details: <LineItemCustomFields fields={fields} timezone={timezone} /> }
+      : row
+  })
+}
+
 /** Every parcel owed on this order, and what the seller can do with each. */
 export function FulfillmentsCard({ order }: { order: Order }) {
   const { t } = useTranslation()
   const fulfillments = order.fulfillments ?? []
 
   return (
-    <Card variant="container">
-      <CardHeader>
-        <CardTitle>
+    <Section>
+      <SectionHeader>
+        <SectionTitle>
           <TruckIcon className="size-4" />
           {t('orders.fulfillments.title')}
           {fulfillments.length > 0 && <Badge variant="outline">{fulfillments.length}</Badge>}
-        </CardTitle>
-        <CardAction>
+        </SectionTitle>
+        <SectionActions>
           {order.fulfillment_status && (
             <StatusBadge
               status={order.fulfillment_status}
@@ -70,25 +97,31 @@ export function FulfillmentsCard({ order }: { order: Order }) {
               })}
             />
           )}
-        </CardAction>
-      </CardHeader>
+        </SectionActions>
+      </SectionHeader>
 
       {fulfillments.length === 0 ? (
-        <CardContent>
-          <p className="py-8 text-center text-muted-foreground">{t('orders.fulfillments.empty')}</p>
-        </CardContent>
+        <Card>
+          <CardContent>
+            <p className="py-8 text-center text-muted-foreground">
+              {t('orders.fulfillments.empty')}
+            </p>
+          </CardContent>
+        </Card>
       ) : (
-        <CardContent className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4">
           {fulfillments.map((fulfillment) => (
             <FulfillmentRow key={fulfillment.id} order={order} fulfillment={fulfillment} />
           ))}
-        </CardContent>
+        </div>
       )}
-    </Card>
+    </Section>
   )
 }
 
 function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Fulfillment }) {
+  const productLink = useProductLink()
+  const timezone = useStoreTimezone()
   const orderId = order.id
   const { t } = useTranslation()
   const confirm = useConfirm()
@@ -150,7 +183,7 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
                 {t('orders.fulfillments.split')}
               </DropdownMenuItem>
             )}
-            <DropdownMenuItem onClick={() => printPackingSlip(order, fulfillment, t)}>
+            <DropdownMenuItem onClick={() => printPackingSlip(order, fulfillment, t, timezone)}>
               <PrinterIcon className="size-4" />
               {t('orders.fulfillments.print_packing_slip')}
             </DropdownMenuItem>
@@ -187,7 +220,7 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
       }
     >
       {fulfillment.delivery_method_name && (
-        <CardContent className="flex items-center justify-between border-border-subtle border-b py-3 text-sm">
+        <CardContent className="mx-4 px-0 flex items-center justify-between border-border-subtle border-b py-3.5 text-base">
           <span className="text-muted-foreground">{fulfillment.delivery_method_name}</span>
         </CardContent>
       )}
@@ -214,10 +247,17 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
         />
       ) : (
         <>
-          <FulfillmentItemList rows={fulfillmentItemRows(fulfillment, order.items ?? [])} />
+          <FulfillmentItemList
+            productLink={productLink}
+            rows={withLineDetails(
+              fulfillmentItemRows(fulfillment, order.items ?? []),
+              order,
+              timezone,
+            )}
+          />
 
           {shippable && (
-            <CardFooter className="justify-end gap-2 py-3">
+            <CardFooter className="justify-end gap-2 py-3.5">
               <Button type="button" size="sm" onClick={() => setFulfilling(true)}>
                 <TruckIcon data-icon="inline-start" />
                 {t('orders.fulfill')}
@@ -226,7 +266,7 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
           )}
 
           {!shippable && deliveries.length === 0 && (
-            <CardFooter className="justify-end gap-2 py-3">
+            <CardFooter className="justify-end gap-2 py-3.5">
               <Button
                 type="button"
                 size="sm"

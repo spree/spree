@@ -50,6 +50,18 @@ RSpec.describe Spree::CustomFieldDefinition, type: :model do
     end
   end
 
+  describe 'collection_condition validation' do
+    it 'allows product text, number and boolean fields' do
+      expect(build(:custom_field_definition, :number_field, collection_condition: true)).to be_valid
+      expect(build(:custom_field_definition, :boolean_field, collection_condition: true)).to be_valid
+    end
+
+    it 'refuses other field types and resources' do
+      expect(build(:custom_field_definition, :json_field, collection_condition: true)).not_to be_valid
+      expect(build(:custom_field_definition, resource_type: 'Spree::Customer', collection_condition: true)).not_to be_valid
+    end
+  end
+
   describe 'searchable / sortable validations' do
     it 'allows searchable on short_text' do
       definition = build(:custom_field_definition, :short_text_field, searchable: true)
@@ -132,8 +144,139 @@ RSpec.describe Spree::CustomFieldDefinition, type: :model do
 
   describe '.searchable_field_type_tokens / .sortable_field_type_tokens' do
     it 'derives tokens from custom_field type class capabilities' do
-      expect(described_class.searchable_field_type_tokens).to match_array(%w[short_text long_text number])
-      expect(described_class.sortable_field_type_tokens).to match_array(%w[short_text number])
+      expect(described_class.searchable_field_type_tokens).to match_array(%w[short_text long_text number date date_time choice])
+      expect(described_class.sortable_field_type_tokens).to match_array(%w[short_text number date date_time choice])
+    end
+
+    it 'refuses sortable on a choice field that allows several values' do
+      definition = build(:custom_field_definition, :multiple_choice_field, sortable: true)
+
+      expect(definition).not_to be_valid
+      expect(definition.errors[:sortable]).to be_present
+      expect(build(:custom_field_definition, :choice_field, sortable: true)).to be_valid
+    end
+  end
+
+  describe 'storefront_visible default' do
+    it 'is hidden from the storefront unless the merchant asks' do
+      expect(described_class.new.storefront_visible).to be(false)
+    end
+  end
+
+  describe 'storefront_writable' do
+    it 'defaults to false' do
+      expect(described_class.new.storefront_writable).to be(false)
+    end
+
+    it 'is allowed on order, customer and line item fields that shoppers can see' do
+      expect(build(:custom_field_definition, :for_order, storefront_writable: true)).to be_valid
+      expect(build(:custom_field_definition, :for_user, storefront_writable: true)).to be_valid
+      expect(build(:custom_field_definition, :for_line_item)).to be_valid
+      expect(described_class.enabled_resource_types).to include(a_hash_including(resource_type: 'line_item', storefront_writable: true))
+    end
+
+    it 'is refused on other resources' do
+      definition = build(:custom_field_definition, storefront_writable: true)
+
+      expect(definition).not_to be_valid
+      expect(definition.errors.details[:storefront_writable]).to include(error: :resource_not_storefront_writable)
+    end
+
+    it 'is refused on JSON and rich text fields' do
+      definition = build(:custom_field_definition, :for_order, :json_field, storefront_writable: true)
+
+      expect(definition).not_to be_valid
+      expect(definition.errors.details[:storefront_writable]).to include(error: :field_type_not_storefront_writable)
+    end
+
+    it 'is refused on an admin-only field' do
+      definition = build(:custom_field_definition, :for_order, :admin_only, storefront_writable: true)
+
+      expect(definition).not_to be_valid
+      expect(definition.errors.details[:storefront_writable]).to include(error: :requires_storefront_visible)
+    end
+  end
+
+  describe 'fixed types' do
+    let(:definition) { create(:custom_field_definition, :number_field) }
+
+    it 'rejects a field_type change on a saved definition' do
+      definition.field_type = 'short_text'
+
+      expect(definition).not_to be_valid
+      expect(definition.errors[:field_type]).to include(I18n.t('spree.errors.messages.custom_field_type_cannot_change'))
+    end
+
+    it 'rejects a resource_type change on a saved definition' do
+      definition.resource_type = 'order'
+
+      expect(definition).not_to be_valid
+      expect(definition.errors[:resource_type]).to be_present
+    end
+
+    it 'accepts the same types named by their API tokens' do
+      definition.field_type = 'number'
+      definition.resource_type = 'product'
+
+      expect(definition).to be_valid
+    end
+  end
+
+  describe 'validations' do
+    it 'stores bounds in the canonical form of the type' do
+      number = create(:custom_field_definition, :number_field, validations: { 'min' => '1', 'max' => '2.5' })
+      date_time = create(:custom_field_definition, :date_time_field, validations: { min: '2026-01-01T10:00:00+02:00' })
+
+      expect(number.validation_rules).to eq('min' => 1, 'max' => '2.5')
+      expect(date_time.validation_rules).to eq('min' => '2026-01-01T08:00:00Z')
+    end
+
+    it 'treats empty rules as none' do
+      definition = create(:custom_field_definition, validations: {})
+
+      expect(definition.validations).to be_nil
+      expect(definition.validation_rules).to eq({})
+      expect(definition).not_to be_required
+    end
+
+    it 'rejects rules that do not apply to the field type' do
+      definition = build(:custom_field_definition, :boolean_field, validations: { min: 1 })
+
+      expect(definition).not_to be_valid
+      expect(definition.errors[:validations].first).to include('min')
+    end
+
+    it 'rejects a bound the type cannot read, and min above max' do
+      expect(build(:custom_field_definition, :date_field, validations: { min: 'soon' })).not_to be_valid
+      expect(build(:custom_field_definition, :short_text_field, validations: { min: -1 })).not_to be_valid
+      expect(build(:custom_field_definition, :short_text_field, validations: { max: '010' }).tap(&:valid?).validation_rules['max']).to eq(10)
+      expect(build(:custom_field_definition, :short_text_field, validations: { min: 5, max: 2 })).not_to be_valid
+      expect(build(:custom_field_definition, :short_text_field, validations: { min: 2, max: 5, required: true })).to be_valid
+    end
+
+    it 'takes a regex on text fields only when it compiles and runs in linear time' do
+      expect(build(:custom_field_definition, :short_text_field, validations: { regex: '[A-Z]{3}-\\d{4}' })).to be_valid
+      expect(build(:custom_field_definition, :long_text_field, validations: { regex: '(?i)abc' })).to be_valid
+      expect(build(:custom_field_definition, :short_text_field, validations: { regex: '(a' })).not_to be_valid
+      expect(build(:custom_field_definition, :short_text_field, validations: { regex: 'a)|(b' })).not_to be_valid
+      expect(build(:custom_field_definition, :short_text_field, validations: { regex: '(a)\\1' })).not_to be_valid
+      expect(build(:custom_field_definition, :short_text_field, validations: { regex: 'a' * 256 })).not_to be_valid
+      expect(build(:custom_field_definition, :short_text_field, validations: { regex: 1 })).not_to be_valid
+      expect(build(:custom_field_definition, :number_field, validations: { regex: '\\d+' })).not_to be_valid
+      expect(build(:custom_field_definition, :number_field, validations: { regex: '' })).to be_valid
+    end
+
+    it 'rejects a non-boolean required or multiple' do
+      expect(build(:custom_field_definition, validations: { required: 'yes' })).not_to be_valid
+    end
+
+    it 'requires choices on a choice field, unique by value, labelled by value when unlabelled' do
+      expect(build(:custom_field_definition, :choice_field, validations: nil)).not_to be_valid
+      expect(build(:custom_field_definition, :choice_field, validations: { choices: [{ value: 'a' }, { value: 'a' }] })).not_to be_valid
+      expect(build(:custom_field_definition, :choice_field, validations: { choices: ['a'] })).not_to be_valid
+
+      definition = create(:custom_field_definition, :choice_field, validations: { choices: [{ value: ' a ' }] })
+      expect(definition.validation_rules['choices']).to eq([{ 'value' => 'a', 'label' => 'a' }])
     end
   end
 
@@ -235,6 +378,163 @@ RSpec.describe Spree::CustomFieldDefinition, type: :model do
       result = described_class.ransack(searchable_eq: true, sortable_eq: true).result
       expect(result).to include(matching)
       expect(result.map(&:key)).not_to include('ransack_other')
+    end
+  end
+
+  describe 'choices' do
+    let(:definition) { create(:custom_field_definition, :choice_field) }
+
+    it 'stores each choice as a row, in the order given' do
+      expect(definition.choices.map { |choice| [choice.value, choice.label, choice.position] }).
+        to eq([['a', 'Zone A', 0], ['b', 'Zone B', 1], ['c', 'Zone C', 2]])
+      expect(definition.validations).to be_nil
+    end
+
+    it 'keeps the row of a choice the new list still names, and removes the others' do
+      kept = definition.choices.find_by(value: 'b')
+
+      definition.update!(validations: { choices: [{ value: 'd', label: 'Zone D' }, { value: 'b', label: 'Zone B+' }] })
+
+      expect(definition.choices.reload.map { |choice| [choice.id == kept.id, choice.value, choice.label] }).
+        to eq([[false, 'd', 'Zone D'], [true, 'b', 'Zone B+']])
+    end
+
+    it 'leaves the choices alone when the rules are not written' do
+      expect { definition.update!(label: 'Warehouse zone') }.not_to(change { definition.choices.reload.map(&:id) })
+    end
+
+    it 'refuses rules that leave a choice field without choices' do
+      expect(definition.update(validations: { required: true })).to be(false)
+      expect(definition.reload.choices.size).to eq(3)
+    end
+
+    it 'refuses choices on a field of another type' do
+      text = build(:custom_field_definition, validations: { choices: [{ value: 'a' }] })
+
+      expect(text).not_to be_valid
+      expect(text.errors.details[:validations]).to include(a_hash_including(error: :validation_unknown_rule, rules: 'choices'))
+    end
+
+    it 'refuses a choice value too long to store' do
+      expect(build(:custom_field_definition, :choice_field, validations: { choices: [{ value: 'a' * 256 }] })).not_to be_valid
+    end
+
+    # Two saves at once can each add the same choice.
+    it 'removes a second row of a choice the list names once' do
+      definition.choices.create!(value: 'a', label: 'Duplicate', position: 9)
+
+      definition.update!(validations: definition.validation_rules)
+
+      expect(definition.choices.reload.map { |choice| [choice.value, choice.label] }).
+        to eq([['a', 'Zone A'], ['b', 'Zone B'], ['c', 'Zone C']])
+    end
+
+    it 'keeps a list whose save was rolled back for the next attempt' do
+      definition.transaction do
+        definition.update!(validations: { choices: [{ value: 'z', label: 'Zone Z' }] })
+        raise ActiveRecord::Rollback
+      end
+      expect(Spree::CustomFieldChoice.where(custom_field_definition_id: definition.id).pluck(:value)).to eq(%w[a b c])
+
+      definition.save!
+
+      expect(definition.choices.reload.map(&:value)).to eq(%w[z])
+    end
+
+    it 'forgets a list that was assigned and never saved once it is reloaded' do
+      definition.validations = { choices: [{ value: 'z', label: 'Zone Z' }] }
+      definition.reload
+      definition.update!(label: 'Warehouse zone')
+
+      expect(definition.choice_values).to eq(%w[a b c])
+    end
+
+    it 'marks the definition as changed when only a choice changes' do
+      definition.update_column(:updated_at, 1.day.ago)
+
+      definition.update!(validations: definition.validation_rules.merge('choices' => [{ 'value' => 'a', 'label' => 'North' }]))
+
+      expect(definition.reload.updated_at).to be > 1.minute.ago
+    end
+
+    it 'removes the choices with the definition' do
+      definition.destroy!
+
+      expect(Spree::CustomFieldChoice.where(custom_field_definition_id: definition.id)).to be_empty
+    end
+  end
+
+  describe 'translations' do
+    let(:store) { @default_store }
+    let(:definition) { create(:custom_field_definition, :choice_field, store: store) }
+    let(:choice) { definition.choices.find_by(value: 'a') }
+
+    before do
+      store.default_market.update!(supported_locales: 'en,de,fr')
+      store.reload
+      allow(Spree::Current).to receive(:store).and_return(store)
+      definition.upsert_translations('de' => { 'label' => 'Lagerzone' })
+      choice.upsert_translations('de' => { 'label' => 'Zone Nord' })
+    end
+
+    it 'reads the label in the language asked for, falling back to the default' do
+      expect(definition.reload.label).to eq('Zone')
+      expect(Mobility.with_locale(:de) { definition.label }).to eq('Lagerzone')
+      expect(Mobility.with_locale(:fr) { definition.label }).to eq('Zone')
+    end
+
+    it 'reads each choice label in the language asked for, falling back to the default' do
+      labels = ->(locale) { Mobility.with_locale(locale) { definition.reload.choices.map(&:label) } }
+
+      expect(labels.call(:de)).to eq(['Zone Nord', 'Zone B', 'Zone C'])
+      expect(labels.call(:fr)).to eq(['Zone A', 'Zone B', 'Zone C'])
+    end
+
+    it 'shows a chosen value by its translated label' do
+      custom_field = create(:product, store: store).set_custom_field(definition, 'a')
+
+      expect(Mobility.with_locale(:de) { custom_field.reload.display_value }).to eq('Zone Nord')
+      expect(custom_field.reload.display_value).to eq('Zone A')
+    end
+
+    it 'stores a plain label write as the default-language label, whatever the locale' do
+      Mobility.with_locale(:de) { definition.update!(label: 'Warehouse zone') }
+
+      expect(definition.reload[:label]).to eq('Warehouse zone')
+      expect(Mobility.with_locale(:de) { definition.label }).to eq('Lagerzone')
+    end
+
+    it 'keeps the translations of a choice that is relabelled, and drops those of one that is removed' do
+      definition.update!(validations: { choices: [{ value: 'a', label: 'North' }] })
+
+      expect(Mobility.with_locale(:de) { definition.choices.reload.map(&:label) }).to eq(['Zone Nord'])
+      expect(Spree::CustomFieldChoice::Translation.count).to eq(1)
+    end
+
+    it 'searches and filters by the default-language label, whatever the locale' do
+      Mobility.with_locale(:de) do
+        expect(described_class.ransack(label_cont: 'Zon').result).to include(definition)
+        expect(described_class.where(label: 'Zone')).to include(definition)
+      end
+    end
+
+    it 'refuses a translated label too long to store' do
+      [definition, choice].each do |record|
+        expect { record.upsert_translations('de' => { 'label' => 'x' * 256 }) }.to raise_error(ActiveRecord::RecordInvalid)
+      end
+    end
+
+    it 'translates choices alongside their definition' do
+      expect(Spree::Translations.children_of(definition)).to eq(definition.choices.to_a)
+      expect(described_class.translation_write_permission).to eq('write_settings')
+      expect(Spree::CustomFieldChoice.translation_write_permission).to eq('write_settings')
+    end
+
+    it 'finds choices through the store of their definition' do
+      foreign = create(:custom_field_definition, :choice_field, store: create(:store), key: 'foreign_zone')
+
+      expect(Spree::CustomFieldChoice.for_store(store)).to include(choice)
+      expect(Spree::CustomFieldChoice.for_store(store)).not_to include(*foreign.choices)
     end
   end
 

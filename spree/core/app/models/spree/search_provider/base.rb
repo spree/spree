@@ -7,6 +7,12 @@ module Spree
 
       attr_reader :store, :audience
 
+      # The customer searching, or nil for a guest. The Store API assigns it,
+      # so a provider that counts in its own index can keep those counts to
+      # the catalogs this buyer sees ({#narrowing_catalogs}).
+      # @return [Object, nil]
+      attr_accessor :customer
+
       # Whether this provider requires background indexing jobs.
       # Override in subclasses. Database provider returns false.
       def self.indexing_required?
@@ -27,9 +33,9 @@ module Spree
         @custom_field_schema ||= CustomFieldSchema.new(store, audience: audience)
       end
 
-      # Deprecated 6.0 name, removed in 6.1.
+      # Deprecated 6.0 name, removed in 6.3.
       def metafield_schema
-        Spree::Deprecation.warn('#metafield_schema is deprecated and will be removed in Spree 6.1. Use #custom_field_schema instead.')
+        Spree::Deprecation.warn('#metafield_schema is deprecated and will be removed in Spree 6.3. Use #custom_field_schema instead.')
         custom_field_schema
       end
 
@@ -101,12 +107,33 @@ module Spree
 
       private
 
+      # The catalogs that narrow what the buyer sees, resolved as the product
+      # listing resolves them. Empty for the back office and for a buyer who
+      # sees the whole channel range.
+      #
+      # @return [Array<Spree::Catalog>]
+      def narrowing_catalogs
+        return [] unless audience == :store
+
+        Spree::Catalog.narrowing(Spree::Catalog.for_buyer(store: store, customer: customer, channel: Spree::Current.channel))
+      end
+
       def locale
         Spree::Current.locale || store.default_market&.default_locale || I18n.locale.to_s
       end
 
       def currency
         Spree::Current.currency || store.default_market&.currency
+      end
+
+      def in_stock_filter?(filters)
+        ActiveModel::Type::Boolean.new.cast(filters['in_stock'] || filters[:in_stock]) == true
+      end
+
+      def option_filter_variants(filters)
+        return unless audience == :store
+
+        Spree::Variant.for_option_filters(currency, in_stock: in_stock_filter?(filters), store: store)
       end
     end
   end

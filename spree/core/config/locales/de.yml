@@ -449,6 +449,21 @@ de:
         subject: Anweisungen zum Zurücksetzen des Passworts
     all: Alles
     amount: Summe
+    api_key_mailer:
+      secret_key_created:
+        action: API-Schlüssel prüfen
+        created_at_label: Erstellt am
+        created_by_label: Erstellt von
+        greeting: Hallo %{name},
+        heading: Neuer Admin-API-Schlüssel in %{store_name}
+        ip_address_label: IP-Adresse
+        key_label: Schlüssel
+        message: '%{creator_name} hat in %{store_name} einen neuen Admin-API-Schlüssel namens "%{key_name}" erstellt.'
+        message_without_creator: In %{store_name} wurde ein neuer Admin-API-Schlüssel namens "%{key_name}" erstellt.
+        name_label: Name
+        scopes_label: Berechtigungen
+        subject: Neuer Admin-API-Schlüssel in %{store_name} erstellt
+        warning: Wenn Sie diesen Schlüssel nicht kennen, widerrufen Sie ihn sofort und sprechen Sie mit der Person, die ihn erstellt hat. Ihr Konto könnte kompromittiert sein.
     api_key_no_current_key: Kein API-Schlüssel hat diese Anfrage authentifiziert
     api_key_scopes_immutable: kann nach der Erstellung des Schlüssels nicht geändert werden; erstellen Sie einen neuen Schlüssel mit den benötigten Berechtigungen und widerrufen Sie diesen
     approver: Zustimmer
@@ -523,7 +538,6 @@ de:
     draft: Entwurf
     eligibility_errors:
       messages:
-        has_excluded_product: Der Warenkorb enthält Produkt/e, welche die Zuweisung des Gutschein-Codes verhindern.
         item_total_less_than: Für Bestellungen unter einem Gesamtwert von %{amount} kann dieser Gutschein-Code nicht verwendet werden.
         item_total_less_than_or_equal: Für Bestellungen von/unter einem Gesamtwert von %{amount} kann dieser Gutschein-Code nicht verwendet werden.
         item_total_more_than: Der Gutschein-Code ist nur für Bestellungen mit einer Gesamtsumme bis %{amount} gültig.
@@ -538,6 +552,7 @@ de:
         no_user_or_email_specified: Für das Hinzufügen des Gutschein-Codes müssen Sie angemeldet/eingeloggt sein.
         no_user_specified: Für das Hinzufügen des Gutschein-Codes müssen sie eingeloggt sein.
         not_first_order: Dieser Gutschein-Code ist nur für die Erstbestellung eines Benutzers gültig.
+        only_excluded_products: Dieser Gutscheincode gilt nicht für die Produkte in Ihrem Warenkorb.
         wrong_country: Dieser Gutscheincode ist in Ihrem Land nicht gültig
     email: E-Mail
     error: Fehler

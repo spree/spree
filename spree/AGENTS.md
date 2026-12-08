@@ -13,9 +13,12 @@ Rails 8.1 engines, everything namespaced under `Spree::`. Follow Rails conventio
 - Per-request context: `Spree::Current.store`, `.currency`, `.locale`.
 - Customers and staff: `Spree.customer_class` and `Spree.admin_user_class`, never a user model constant (`Spree.user_class` is deprecated).
 - Swappable classes are registered in `Spree::Dependencies` (`Spree::Dependencies.cart_add_item_workflow = 'MyApp::AddItem'`). The old `*_service` keys are deprecated, and some are no longer consulted at all.
+- What ships for a line item is the fulfilment item's own variant, never `line_item.variant`: a kit line will ship its components (`docs/plans/6.3-kits.md`).
+- Removing a public Ruby API (a class, a method or a scope, once its deprecation shim is gone) adds it to `Spree::RemovedApis::REMOVED` in `core/lib/spree/removed_apis.rb`, under the release that removed it, with what replaced it. The `NoMethodError` or `NameError` then names the replacement, so coding agents and upgraders working from old Spree knowledge are pointed to the current API. Then regenerate the docs page that lists them: `UPDATE_DOCS=1 pnpm test:rspec core spec/lib/spree/removed_apis_spec.rb`.
 - YARD comments (`@param`, `@return`) on classes and non-obvious public methods only; never on private helpers.
 - Descriptive variable names, no abbreviations.
 - Jobs that iterate over records use `ActiveJob::Continuable`.
+- Report errors with `Rails.error.report(error, source: 'spree.<area>')`, not `Rails.logger.error`, so they reach the diagnostics error log (`docs/plans/6.0-diagnostics-and-issue-reporting.md`).
 
 ## Models
 
@@ -42,6 +45,7 @@ end
 - Use `Model.table_name`, never a hardcoded table name. Bulk writes use `insert_all` / `upsert_all` (MySQL needs special handling).
 - Options and configuration are [model preferences](../docs/developer/customization/model-preferences.mdx).
 - Workflows and services write behaviour inline as named steps; they don't delegate to model business methods.
+- A write that changes what a collection rule reads about a product (its price, stock, tags, categories) calls `product.auto_match_collections(changed: [:prices])`, or `Spree::Product.bulk_auto_match_collections` when it skips callbacks. Rule types declare what they read with `reads`; never name a rule class at the write (`docs/plans/6.1-collections-merchandising.md`).
 
 ## Migrations
 
@@ -50,6 +54,7 @@ end
 - No defaults on string or status columns (the creating workflow sets them); integer, decimal and boolean columns do carry defaults.
 - Must run on PostgreSQL, MySQL and SQLite: guard JSON with `t.respond_to?(:jsonb) ? t.jsonb(...) : t.json(...)`. One `metadata` JSON column per table; `preferences` columns are JSON, secrets are `:password` preferences in an encrypted `secret_preferences` text column (`docs/plans/6.0-json-preferences.md`).
 - Data transformations go in rake tasks, never migrations. Soft delete is `paranoia` plus a `deleted_at` column.
+- Don't write specs for migrations. Check a migration by running it against the dummy app's database and reading the resulting schema.
 
 ## API controllers (`spree/api`)
 
@@ -59,6 +64,7 @@ end
 - **Scope every lookup to the store** — including incidental ones like a `reason_id` or `stock_location_id` from params. `current_store.<association>` turns a foreign id into a 404. `accessible_by` filters by role, not tenant, so it is no substitute.
 - Override `model_class`, `serializer_class` (`Spree.api.<name>_serializer`), `scope` (call `super`), `collection_includes`. A resource written through a workflow overrides `create_workflow` / `update_workflow` (and `*_workflow_arguments`) instead of re-implementing the action, so it keeps the base class's record-level authorization.
 - RESTful actions only; promote anything else to a nested controller.
+- Store API reads of categories and collections go through `Spree::Api::V3::Store::StorefrontVisibility` (`storefront_categories`, `storefront_collections`), never `current_store.categories` or `.collections` directly — it serves only those published on the request's channel, and a category's subtree hides with it. Code outside a controller checks `Spree::Current.storefront_category_ids` (`docs/plans/6.1-collections-merchandising.md`).
 - **Request bodies are flat and declared with `request_params`**, which drives permitting, OpenAPI and the SDK request types (`pnpm generate:params`). Never hand-write a request body in an rswag spec or a request type in an SDK. Money is `:decimal`, countries and currencies are `:country` / `:currency`. A shape used by two or more endpoints is a class in `app/request_schemas/`.
 - Extensions add writable attributes with `Spree::Product.additional_permitted_attributes += [...]` (always `+=`). Override `resource_permitted_attributes`, never `permitted_attributes`, or extension attributes are dropped. Seller controllers splat `additional_seller_permitted_attributes` instead.
 - `normalize_params` decodes anything shaped like a prefixed ID inside nested hashes — don't enable it on controllers that carry opaque provider values (see `Admin::PaymentMethodsController`).
@@ -82,7 +88,7 @@ Admin serializers extend Store serializers; every serializer an Admin one refere
 - Associations are their own serializers, never hand-built hashes. Keep serializers lean; logic goes on the model. Never use `typelize_from`.
 - An attribute block only reads: a method call, a format or a one-line fallback. Branching, lookups and queries go on the model (`user.status`, `user.invited_by(store)`), where they are tested once and reused outside the API.
 - Value lists: **closed** lists use `enum:` + `enum_type_name:` and are added to `Typelizer::OpenEnums::CLOSED_LIST_NAMES`; **open** lists (`has_status`, kinds extensions can add) use `enum_type_name:` alone; registry-driven `type` attributes stay `:string` with a `comment:` listing the built-ins. Both named kinds are generated into `@spree/core`.
-- Deprecated fields are marked (`deprecated: 'Use X. Removed in 6.1.'`), not just described.
+- Deprecated fields are marked (`deprecated: 'Use X. Removed in 6.5.'`), not just described.
 - After a serializer change run the type pipeline: `cd spree/api && bundle exec rake typelizer:generate`, then `pnpm generate:zod` from the root (the Lefthook pre-commit hook does both), then integration specs and `bundle exec rake rswag:specs:swaggerize`. Restart Rails — Alba caches definitions at boot.
 
 ## Events and webhooks
@@ -99,6 +105,16 @@ Admin serializers extend Store serializers; every serializer an Admin one refere
 - Leaving an action out takes `agent_tool false, reason: '…'` in its rswag spec. Irreversible, platform-wide or wizard-only steps qualify; "not done yet" doesn't. A custom GET is a tool only with `agent_tool true`. `spree/api/spec/lib/spree/api/agent_tools_contract_spec.rb` fails on an admin action with no operation, an opt-out with no reason, or two actions deriving one tool name; give one an `operationId`.
 - An operation's summary and description are how an agent learns the feature: say what it does and when to use it. Update `docs/developer/mcp/tools.mdx` with the new tool.
 
+## Invoices and receipts
+
+See `docs/plans/6.1-invoices-and-receipts.md`.
+
+- Every invoice, receipt and credit note is a `Spree::Invoice`, uploaded or generated — never an `OrderDocument` row or a loose attachment. Anonymization and seller deletion leave invoices untouched.
+- Invoices are never edited: corrections are credit notes, and an upload may be deleted only until it is sent.
+- An order, payment or other `HasNumber` value is never an invoice number. A generated number comes from `Spree::InvoiceSequence`, drawn inside the transaction that saves the invoice, never from `spree_number_sequences`.
+- The store's legal identity is a `Spree::BusinessEntity`, read through `Spree::Invoice.issuer_for(order)`; never add legal name or tax columns to the store. Core generates only for orders a business entity invoices, never in a seller's name.
+- A renderer takes a `Spree::Invoices::Document` of plain values, never records, and is replaced through `Spree::Dependencies.invoice_renderer`.
+
 ## Emails (Liquid + MJML)
 
 See `docs/plans/6.0-liquid-mjml-emails.md` and `docs/developer/customization/emails.mdx`.
@@ -112,7 +128,10 @@ See `docs/plans/6.0-liquid-mjml-emails.md` and `docs/developer/customization/ema
 
 ## Money, time and translations
 
+- A store's locale and currency come from its default market: `store.default_market.default_locale`, `store.default_market.currency`. The store's own `default_locale`, `supported_locales` and `default_currency` attributes are legacy — never read or set them in new code or specs; give a spec's store its locale by updating its default market.
 - Money: `BigDecimal` only — no `.to_f`, `Float()` or float literals on amounts. Use `Spree::Money::Rounding`: `to_currency` to round (only when persisting, serializing or calling a gateway), `to_minor_units` / `from_minor_units`, `parse_canonical` for request input (canonical decimal strings, no locale parsing), `format` for output. A third party that needs a JSON number gets `.to_f` once, with a comment.
+- A payment whose gateway answered `requested?` waits in `requested` for the provider's webhook (`docs/plans/6.0-adyen-payment-provider.md`). Code that moves money refuses it, settlement leaves it alone, and code that sums money counts it as authorized. Captured and refunded money counts completed capture events and refunds only (an empty, not yet backfilled status counts as completed); balance checks subtract every refund that has not failed.
+- A gateway's `authorize` and `purchase` must be able to charge a saved source with no buyer present, and no provider gem uses its provider's own subscription or billing product: Spree will own recurring payments (`docs/plans/6.2-subscriptions.md`). A gateway that can says so with `unattended_payments_supported?`; never branch on a gateway's class to find out.
 - Store dates use the store's zone: `Time.find_zone(store.preferred_timezone) || Time.zone`. Never `Time.zone.parse` operator input meant as a fixed instant — use `iso8601`.
 - `I18n.t('spree.<key>')` with the full key (`Spree.t` is deprecated). Keys live in `config/locales/en.yml`. Before removing a key `i18n-tasks unused` reports, check it isn't built dynamically.
 
@@ -126,4 +145,6 @@ Use the official gem when one exists, record tests with VCR (filter secrets), an
 - Controller specs (`render_views`) cover edge cases; rswag integration specs cover only the happy path and simple 422s that feed the OpenAPI examples.
 - Every API request in specs is checked for N+1 queries by Prosopite. Fix the query at the reported line (`collection_includes`, a loaded association, one grouped query) — never a per-record `count`, never disabling the guard. Every index spec includes `it_behaves_like 'a list without N+1 queries'` with at least two records.
 - Never update or save the shared `@default_store`; stub what the code reads or build another store. Registries and hooks a spec changes must be restored afterwards.
-- OpenAPI files in `docs/api-reference/` are generated (`bundle exec rake rswag:specs:swaggerize`) and deterministic: the clock is frozen, so a factory whose record must already be active needs a start in the past. Never edit them by hand; a diff means the API changed.
+- A response block needs no `schema` when the action renders its controller's serializer: `run_test!` documents it as that schema (`index` as the paginated list) and checks the response against it. Declare `schema` only for a response of another shape — in every response block of that status. `spec/lib/spree/api/testing_support/response_schema_spec.rb` fails on a JSON response the reference publishes without one.
+- Every operation in core's OpenAPI files gets an `operationId` from its path and controller action (`orders_cancel`, `products_list`) unless its spec declares one. Only a declared one names an agent tool, so never declare the generated id.
+- OpenAPI files in `docs/api-reference/` are generated (`bundle exec rake rswag:specs:swaggerize`) and deterministic: the clock is frozen, so a factory whose record must already be active needs a start in the past. Never edit them by hand; a diff means the API changed. Generate them on the default SQLite test app, which the checked-in files come from: PostgreSQL gives the same ids, but orders the keys of JSON columns and a few unordered lists differently.

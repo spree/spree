@@ -13,14 +13,21 @@ This guide walks you through the essential setup tasks, from configuring payment
 
 When you log into a fresh Spree Commerce instance, you’ll land on the Getting Started tab - a quick-launch checklist that helps you configure the essentials and go live faster.
 
-You’ll see four key onboarding tasks:
+You’ll see these onboarding tasks:
 
+- Add your company details
 - Setup payments
 - Add products
 - Set customer support email
 - Setup taxes collection
 
 Once all tasks are completed, the checklist will disappear from view. Let’s walk through each step below.
+
+### Add Your Company Details
+
+Invoices and receipts must show the company that issued them. Click **Add company details** to go to **Settings → Business entities**, and add your company's legal name, address and tax number. Spree issues no invoice or receipt until you do.
+
+For full instructions, see [Business Entities](/user/settings/business-entities).
 
 ### Setup Payment Method
 
@@ -32,11 +39,9 @@ Click **Setup Payment Method** to jump to **Settings → Payments**.
 
 ![Payments section of admin dashboard](/docs/images/user/quickstart/3-settings-payments.png)
 
-At the top, you’ll see your currently enabled methods (e.g., Store Credits, added by default). 
+**Payment providers** shows the outside providers you can take cards and wallets through, such as Stripe, Adyen or PayPal. Click **Connect** on one to set it up. **Manual payment methods** lists the ones your store handles itself, such as Store Credit, which is added by default.
 
-Below that is a list of available payment methods you can add, such as Stripe, Adyen or PayPal.
-
-<Note>Only payment methods that have been installed will appear in the Available Payment Methods list. If a method you’re expecting isn’t listed, ask your developer to confirm it has been added to the codebase.</Note>
+<Note>Only providers that have been installed appear under **Payment providers**. If one you're expecting isn't listed, ask your developer to confirm it has been added to the codebase.</Note>
 
 To add a method:
 

@@ -10,7 +10,9 @@ module SpreeStripe
     include SpreeStripe::Gateway::Webhooks
     include SpreeStripe::Gateway::Connect
 
-    preference :publishable_key, :password
+    # Public by design — Stripe.js is initialised with it in the browser — so
+    # it travels with the method to the storefront and is never masked.
+    preference :publishable_key, :string
     preference :secret_key, :password
 
     # Written by CreateGatewayWebhooks, never by an operator.
@@ -23,6 +25,29 @@ module SpreeStripe
 
     validates :preferred_secret_key, :preferred_publishable_key, presence: true
     validate :validate_secret_key, unless: -> { Rails.env.test? }, if: -> { preferred_secret_key.present? }
+    # Stripe Connect pays sellers from the account that took the charge, and a
+    # seller's connected account belongs to one platform account — so while
+    # the store pays sellers through Connect, it runs one Stripe account.
+    validate :single_account_while_paying_sellers,
+             if: -> { active? && (new_record? || will_save_change_to_active? || will_save_change_to_store_id?) }
+
+    before_save :move_publishable_key_out_of_secrets
+
+    # Stores before 6.1 kept the publishable key with the secrets. Read from
+    # there until the next save moves it across — through the stored value, so
+    # the admin form shows it as well as the reader. A key cleared through
+    # the preferences is left blank, so presence validation still refuses it.
+    def stored_preference(name)
+      return super unless name.to_sym == :publishable_key
+      return super if @publishable_key_assigned
+
+      super { nil }.presence || legacy_publishable_key || yield
+    end
+
+    def set_preference(name, value)
+      @publishable_key_assigned = true if name.to_sym == :publishable_key
+      super
+    end
 
     def self.logo_url
       'https://spreecommerce.org/docs/images/integrations/logos/stripe.png'
@@ -49,6 +74,10 @@ module SpreeStripe
     end
 
     def payment_profiles_supported?
+      true
+    end
+
+    def unattended_payments_supported?
       true
     end
 
@@ -86,22 +115,24 @@ module SpreeStripe
       "https://dashboard.stripe.com/#{mode_path}payments/#{payment.transaction_id}"
     end
 
-    # Called by core when a session-created payment moves to pending. The intent
-    # is already confirmed client-side in the session flow, so this reads back the
-    # intent rather than initiating a charge.
+    # Called by core when a payment moves to pending. A storefront session already
+    # confirmed the intent. An admin saved-card payment has none yet, so one is
+    # created and then confirmed off-session.
     #
     # @param money [Spree::Money]
     # @param payment_source [Spree::PaymentSource, Spree::CreditCard]
     # @param gateway_options [Hash] Spree::Payment::GatewayOptions#to_hash
     # @return [Spree::PaymentResponse]
     def authorize(money, payment_source, gateway_options = {})
-      handle_authorize_or_purchase(money, payment_source, gateway_options)
+      handle_authorize_or_purchase(money, payment_source, gateway_options, capture: false)
     end
 
-    # @see #authorize — capture vs authorize is decided by the intent's capture
-    #   method, so both resolve the same way.
+    # @see #authorize — a session's intent was confirmed by the shopper with
+    #   the method's capture setting, so both resolve the same way for it. An
+    #   admin saved-card charge holds the money for #authorize and takes it for
+    #   #purchase, whatever the method's setting, so Spree records what Stripe did.
     def purchase(money, payment_source, gateway_options = {})
-      handle_authorize_or_purchase(money, payment_source, gateway_options)
+      handle_authorize_or_purchase(money, payment_source, gateway_options, capture: true)
     end
 
     def capture(money, payment_intent_id, _gateway_options = {})
@@ -237,16 +268,32 @@ module SpreeStripe
       end
     end
 
-    # Stripe reports address and CVC checks as pass/fail/unchecked on the
-    # payment method; CreateSource stores them in the source's metadata. This
-    # translates them to the AVS/CVV response codes core's risk analysis reads.
+    # Stripe reports each card check as pass, fail, unavailable or unchecked,
+    # or null when it did not run (the default card form collects only the
+    # postal code, so its street check is null). CreateSource keeps them in
+    # the source's metadata; these tables turn them into the ActiveMerchant
+    # AVS and CVV codes core's risk analysis reads.
+    #
+    # unavailable, unchecked and null all mean the issuer gave no answer, and
+    # read as `nil` here. Rows are the street check, columns the postal code
+    # check:
+    #
+    #                 postal pass   postal fail   postal not checked
+    #   street pass       Y             A              B
+    #   street fail       Z             N              N
+    #   not checked       P             N              nil
+    #
+    # ActiveMerchant has no code for one part failing while the other was
+    # not checked, so that reads as `N`: it is risky either way.
+    # A, N and Z are risky; Y, B and P are not (`Spree::Payment::RISKY_AVS_CODES`).
     AVS_CODES = {
-      'pass' => { 'pass' => 'Y', 'fail' => 'A', 'unchecked' => 'B' },
-      'fail' => { 'pass' => 'Z', 'fail' => 'N' },
-      'unchecked' => { 'pass' => 'P', 'unchecked' => 'I' }
+      'pass' => { 'pass' => 'Y', 'fail' => 'A', nil => 'B' },
+      'fail' => { 'pass' => 'Z', 'fail' => 'N', nil => 'N' },
+      nil => { 'pass' => 'P', 'fail' => 'N', nil => nil }
     }.freeze
 
-    CVV_CODES = { 'pass' => 'M', 'fail' => 'N', 'unchecked' => 'P' }.freeze
+    # A security code that was not checked is `nil`, not risky.
+    CVV_CODES = { 'pass' => 'M', 'fail' => 'N' }.freeze
 
     # @param source [Spree::PaymentSource, Spree::CreditCard]
     # @return [Hash, nil]
@@ -257,16 +304,9 @@ module SpreeStripe
       return if checks.blank?
 
       {
-        avs_response: AVS_CODES.dig(checks[:address_line1_check], checks[:address_postal_code_check]),
+        avs_response: AVS_CODES.dig(check_outcome(checks[:address_line1_check]), check_outcome(checks[:address_postal_code_check])),
         cvv_response_code: CVV_CODES[checks[:cvc_check]]
       }
-    end
-
-    def create_profile(payment)
-      gateway_customer = fetch_or_create_customer(order: payment.order)
-      return if payment.source.blank? || gateway_customer.blank?
-
-      payment.source.update(gateway_customer_profile_id: gateway_customer.profile_id)
     end
 
     def api_options
@@ -279,7 +319,12 @@ module SpreeStripe
 
     private
 
-    def handle_authorize_or_purchase(_money, _payment_source, gateway_options)
+    # pass or fail; anything else (unavailable, unchecked, null) is nil.
+    def check_outcome(check)
+      check if check.in?(%w[pass fail])
+    end
+
+    def handle_authorize_or_purchase(money, payment_source, gateway_options, capture:)
       # Scoped through this gateway's own payments — a cart-owned payment
       # (checkout is still in flight) has no order to join through, and the
       # payment method already belongs to exactly one store. Found by the
@@ -296,20 +341,67 @@ module SpreeStripe
         payment = payments.find_by(number: payment_number)
       end
       return failure('Payment not found') if payment.blank?
-      return failure('Payment is missing a payment intent') if payment.response_code.blank?
 
       protect_from_error do
-        stripe_payment_intent = retrieve_payment_intent(payment.response_code)
+        # eg. payment created via admin
+        retry_of_intent = payment.response_code.present?
+        if !retry_of_intent && (refusal = saved_card_refusal(payment, payment_source))
+          return failure(refusal)
+        end
 
-        response = if payment_intent_accepted?(stripe_payment_intent)
-                     # already confirmed via the session flow
-                     stripe_payment_intent
-                   else
-                     confirm_payment_intent(stripe_payment_intent.id)
-                   end
+        payment = ensure_payment_intent_exists_for_payment(payment, money, payment_source, manual_capture: (true unless capture))
+        return failure('Payment is missing a payment intent') if payment.response_code.blank?
+
+        stripe_payment_intent = retrieve_payment_intent(payment.response_code)
+        if payment_intent_accepted?(stripe_payment_intent)
+          # A purchase of an admin charge Stripe only holds takes the money.
+          if capture && payment.payment_session.blank? && payment_intent_requires_capture?(stripe_payment_intent)
+            captured = capture_payment_intent(stripe_payment_intent.id, SpreeStripe::Units.to_stripe(money, money.currency))
+            return success(captured.id, captured)
+          end
+
+          # already confirmed via the session flow
+          return success(stripe_payment_intent.id, stripe_payment_intent)
+        end
+
+        # A declined charge keeps its intent, so a retry is checked here too.
+        if retry_of_intent && (refusal = saved_card_refusal(payment, payment_source))
+          return failure(refusal)
+        end
+
+        align_capture_method(stripe_payment_intent, capture) if payment.payment_session.blank?
+        response = confirm_payment_intent(stripe_payment_intent.id, **off_session_confirmation(payment, payment_source))
 
         success(response.id, response)
       end
+    rescue Spree::Core::GatewayError => error
+      failure(error.message)
+    end
+
+    def public_preference_keys
+      [:publishable_key]
+    end
+
+    def legacy_publishable_key
+      (secret_preferences || {})['publishable_key'].presence
+    end
+
+    def move_publishable_key_out_of_secrets
+      legacy = legacy_publishable_key
+      return if legacy.nil?
+
+      self.preferred_publishable_key = legacy if !@publishable_key_assigned && (preferences || {}).with_indifferent_access[:publishable_key].blank?
+      self.secret_preferences = secret_preferences.except('publishable_key')
+    end
+
+    def single_account_while_paying_sellers
+      return if store.nil? || store.payout_provider_class != SpreeStripe::PayoutProvider
+
+      other = SpreeStripe::PayoutProvider.active_gateways(store).where.not(id: id).first
+      return if other.nil?
+
+      errors.add(:base, :single_account_while_paying_sellers,
+                 message: I18n.t('spree.stripe.errors.single_account_while_paying_sellers', name: other.name))
     end
 
     def validate_secret_key
@@ -346,6 +438,44 @@ module SpreeStripe
       yield
     rescue Stripe::StripeError => e
       raise Spree::Core::GatewayError, e.message
+    end
+
+    # A saved card charged with no checkout session, as from the admin, is
+    # checked again when it is charged, not only when the payment was added:
+    # the order's customer can change, and the customer can remove the card,
+    # in between. A session payment was chosen by the shopper, so it is not.
+    # Without a session, a source with no saved Stripe payment method has
+    # nothing to charge.
+    def saved_card_refusal(payment, payment_source)
+      source = payment_source || payment.source
+      return if payment.payment_session.present?
+      return if source&.gateway_payment_profile_id.present? && source.gateway_customer_profile_id.present? &&
+                !source.try(:deleted?) && source.customer_id.present? &&
+                source.customer_id == payment.owner&.customer_id
+
+      I18n.t('spree.stripe.payment_errors.saved_payment_method_required')
+    end
+
+    # A declined admin charge keeps its intent, created for the verb of its
+    # first attempt. A retry asking for the other one changes it before the
+    # confirm, which Stripe allows until the intent is confirmed.
+    def align_capture_method(payment_intent, capture)
+      manual = payment_intent_manual_capture?(payment_intent)
+      return if manual != capture
+
+      send_request do |opts|
+        Stripe::PaymentIntent.update(payment_intent.id, { capture_method: capture ? 'automatic' : MANUAL_CAPTURE_METHOD }, opts)
+      end
+    end
+
+    # A saved card has no checkout session. Confirming it is the charge, and a
+    # decline keeps the intent id so the next attempt confirms that same intent.
+    # A session payment was confirmed by the shopper, so this sends nothing.
+    def off_session_confirmation(payment, payment_source)
+      profile_id = payment_source&.gateway_payment_profile_id
+      return {} if profile_id.blank? || payment.payment_session.present?
+
+      { payment_method_id: profile_id, off_session: true }
     end
   end
 end

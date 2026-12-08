@@ -36,6 +36,11 @@ RSpec.describe 'Customer email templates taken over by an integration' do
     end
   end
 
+  def issued_gift_card
+    line_item = create(:line_item, order: completed_order, product: create(:gift_card_product, store: store))
+    create(:gift_card, line_item: line_item, store: store)
+  end
+
   def refunded_return
     create(:received_return, store: store).tap { |record| create(:store_credit, originator: record, amount: 10) }
   end
@@ -63,7 +68,21 @@ RSpec.describe 'Customer email templates taken over by an integration' do
         'order_group.resend_confirmation_email' => -> { Spree::OrderGroupEmailSubscriber.new.send(:resend_confirmation_email, event('id' => create(:order_group, store: store).prefixed_id)) }
       },
       'spree/fulfillment_mailer/fulfilled_email' => {
-        'fulfillment.fulfilled' => -> { Spree::FulfillmentEmailSubscriber.new.handle(event('id' => completed_order.fulfillments.first.prefixed_id)) }
+        'fulfillment.fulfilled' => lambda {
+          Spree::FulfillmentEmailSubscriber.new.send(:send_fulfilled_email, event('id' => completed_order.fulfillments.first.prefixed_id))
+        }
+      },
+      'spree/fulfillment_mailer/delivered_email' => {
+        'fulfillment.delivered' => lambda {
+          Spree::FulfillmentEmailSubscriber.new.send(:send_delivered_email, event('id' => completed_order.fulfillments.first.prefixed_id))
+        }
+      },
+      'spree/gift_card_mailer/issued_email' => {
+        'gift_card.issued' => -> { Spree::GiftCardEmailSubscriber.new.handle(event('id' => issued_gift_card.prefixed_id)) }
+      },
+      'spree/invoice_mailer/invoice_email' => {
+        'invoice.created' => -> { Spree::InvoiceEmailSubscriber.new.deliver_new(event('id' => create(:invoice, order: completed_order).prefixed_id)) },
+        'invoice.delivery_requested' => -> { Spree::InvoiceEmailSubscriber.new.deliver_again(event('id' => create(:invoice, order: completed_order).prefixed_id)) }
       },
       'spree/return_mailer/refunded_email' => {
         'return.refunded' => -> { Spree::ReturnEmailSubscriber.new.handle(event('id' => refunded_return.prefixed_id)) }

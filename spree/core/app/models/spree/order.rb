@@ -12,13 +12,13 @@ module Spree
     # What Orders::UpdateStatuses derives — the only writer of the column.
     PAYMENT_STATUSES = %w(none authorized partially_paid paid partially_refunded refunded overcharged voided).freeze
     # @deprecated legacy machine vocabulary; rows carrying it stay valid until
-    #   the status migration rewrites them. Removed in 6.1.
+    #   the status migration rewrites them. Removed in 6.3.
     PAYMENT_STATES = %w(balance_due credit_owed failed paid void)
     FULFILLMENT_STATUSES = %w(backorder canceled partial unfulfilled fulfilled delivered pending ready shipped)
-    # @deprecated legacy name — remove in 6.1 together with the 'shipped' value
+    # @deprecated legacy name — remove in 6.3 together with the 'shipped' value
     SHIPMENT_STATES = FULFILLMENT_STATUSES
     # @deprecated legacy machine vocabulary — line-item removability is
-    #   completion-based since 6.0; removed in 6.1.
+    #   completion-based since 6.0; removed in 6.3.
     LINE_ITEM_REMOVABLE_STATES = %w(cart address delivery payment confirm resumed)
 
     extend Spree::DisplayMoney
@@ -32,6 +32,9 @@ module Spree
     include Spree::Purchase::QuantityRules
     include Spree::Purchase::PurchaseOrder
     include Spree::Purchase::Market
+    # The market the order was sold in, kept after that market is deleted:
+    # its withdrawal period and return window still apply to the order.
+    belongs_to :market, -> { with_deleted }, class_name: 'Spree::Market', inverse_of: :orders
     include Spree::Purchase::Currency
     include Spree::Purchase::Locale
     include Spree::Purchase::DigitalItems
@@ -46,6 +49,7 @@ module Spree
     include Spree::Purchase::Totals
     include Spree::Purchase::Lifecycle
     include Spree::Purchase::DeprecatedAliases
+    include Spree::Purchase::Warnings
     has_spree_number prefix: 'R'
 
     include Spree::NumberIdentifier
@@ -55,7 +59,11 @@ module Spree
                      :resend_confirmation_email, :resend_digital_links_email
     publishes_event :completed, deprecated_alias_of: 'order.placed'
     publishes_event :shipped, deprecated_alias_of: 'order.fulfilled'
+    self.event_payload_expands = %w[custom_fields items.custom_fields]
     include Spree::HasCustomFields
+    # What the shopper filled in at checkout: the fields a seller sees on their order.
+    has_many :storefront_writable_custom_fields, -> { includes(Spree::CustomField.display_includes).storefront_writable.storefront_visible },
+             as: :resource, class_name: 'Spree::CustomField', inverse_of: false, dependent: nil
     include Spree::Metadata
     include Spree::HasExternalReferences
     include Spree::Searchable
@@ -74,17 +82,15 @@ module Spree
                   :payment_total,       :amount_due,           :fee_total,
                   :commission_amount_total, :commission_tax_total, :commission_total
 
-
-    # Transient warnings populated by remove_out_of_stock_items! and ensure_available_delivery_rates
-    attribute :warnings, default: -> { [] }
-
     # Removes out-of-stock/discontinued items and populates warnings.
     # Returns self (reloaded if items were removed) with warnings set.
     # Captured before the call because removing items reloads the order, which
     # would drop warnings already recorded upstream.
     # @deprecated Only Carts can auto remove out of stock items
     def remove_out_of_stock_items!
-      Spree::Deprecation.warn('Spree::Order#remove_out_of_stock_items! is deprecated and will be removed in Spree 6.1. This method now works only on Spree::Cart objects')
+      Spree::Deprecation.warn(
+        'Spree::Order#remove_out_of_stock_items! is deprecated and will be removed in Spree 6.3. This method now works only on Spree::Cart objects'
+      )
 
       existing_warnings = warnings
       result = Spree.cart_remove_out_of_stock_items_service.call(cart: self)
@@ -105,41 +111,59 @@ module Spree
     # Where the checkout stands within that list is not, which is why the
     # readers below report a finished checkout.
 
-    # @deprecated Checkout steps belong to Spree::Cart; removed in 6.1.
+    # @deprecated Checkout steps belong to Spree::Cart; removed in 6.3.
     def checkout_steps
-      Spree::Deprecation.warn('Spree::Order#checkout_steps is deprecated and will be removed in Spree 6.1. Checkout steps belong to Spree::Cart — ask the cart before it is completed.')
+      Spree::Deprecation.warn(
+        'Spree::Order#checkout_steps is deprecated and will be removed in Spree 6.3. ' \
+        'Checkout steps belong to Spree::Cart — ask the cart before it is completed.'
+      )
       Spree::Checkout::Registry.step_names_for(self)
     end
 
-    # @deprecated See {#checkout_steps}; removed in 6.1.
+    # @deprecated See {#checkout_steps}; removed in 6.3.
     def has_checkout_step?(step)
-      Spree::Deprecation.warn('Spree::Order#has_checkout_step? is deprecated and will be removed in Spree 6.1. Checkout steps belong to Spree::Cart — ask the cart before it is completed.')
+      Spree::Deprecation.warn(
+        'Spree::Order#has_checkout_step? is deprecated and will be removed in Spree 6.3. ' \
+        'Checkout steps belong to Spree::Cart — ask the cart before it is completed.'
+      )
       step.present? && Spree::Checkout::Registry.step_names_for(self).include?(step.to_s)
     end
 
-    # @deprecated See {#checkout_steps}; removed in 6.1.
+    # @deprecated See {#checkout_steps}; removed in 6.3.
     def checkout_step_index(step)
-      Spree::Deprecation.warn('Spree::Order#checkout_step_index is deprecated and will be removed in Spree 6.1. Checkout steps belong to Spree::Cart — ask the cart before it is completed.')
+      Spree::Deprecation.warn(
+        'Spree::Order#checkout_step_index is deprecated and will be removed in Spree 6.3. ' \
+        'Checkout steps belong to Spree::Cart — ask the cart before it is completed.'
+      )
       Spree::Checkout::Registry.step_names_for(self).index(step).to_i
     end
 
-    # @deprecated See {#checkout_steps}; removed in 6.1. An order has no
+    # @deprecated See {#checkout_steps}; removed in 6.3. An order has no
     #   outstanding step, so this is always 'complete'.
     def current_checkout_step
-      Spree::Deprecation.warn("Spree::Order#current_checkout_step is deprecated and will be removed in Spree 6.1. An order is past checkout, so this is always 'complete'.")
+      Spree::Deprecation.warn(
+        'Spree::Order#current_checkout_step is deprecated and will be removed in Spree 6.3. ' \
+        "An order is past checkout, so this is always 'complete'."
+      )
       'complete'
     end
 
-    # @deprecated See {#checkout_steps}; removed in 6.1.
+    # @deprecated See {#checkout_steps}; removed in 6.3.
     def final_checkout_step
-      Spree::Deprecation.warn('Spree::Order#final_checkout_step is deprecated and will be removed in Spree 6.1. Checkout steps belong to Spree::Cart — ask the cart before it is completed.')
+      Spree::Deprecation.warn(
+        'Spree::Order#final_checkout_step is deprecated and will be removed in Spree 6.3. ' \
+        'Checkout steps belong to Spree::Cart — ask the cart before it is completed.'
+      )
       Spree::Checkout::Registry.step_names_for(self).reject { |step| step == 'complete' }.last || 'address'
     end
 
-    # @deprecated See {#checkout_steps}; removed in 6.1. Every step is behind
+    # @deprecated See {#checkout_steps}; removed in 6.3. Every step is behind
     #   an order, so this is the whole list bar 'complete'.
     def completed_checkout_steps
-      Spree::Deprecation.warn("Spree::Order#completed_checkout_steps is deprecated and will be removed in Spree 6.1. An order is past checkout, so every step bar 'complete' is behind it.")
+      Spree::Deprecation.warn(
+        'Spree::Order#completed_checkout_steps is deprecated and will be removed in Spree 6.3. ' \
+        "An order is past checkout, so every step bar 'complete' is behind it."
+      )
       Spree::Checkout::Registry.step_names_for(self).reject { |step| step == 'complete' }
     end
 
@@ -154,8 +178,15 @@ module Spree
       total item_total total_quantity considered_risky channel_id currency coupon_code customer_id seller_id
       order_group_id po_number market_id locale
     ]
-    self.whitelisted_ransackable_scopes = %w[complete incomplete refunded partially_refunded search]
-    self.ransackable_scope_types = %w[complete incomplete refunded partially_refunded].index_with('boolean')
+    self.whitelisted_ransackable_scopes = %w[complete incomplete refunded partially_refunded missing_invoice search]
+    self.ransackable_scope_types = %w[complete incomplete refunded partially_refunded missing_invoice].index_with('boolean')
+
+    # Two-state scope: see Spree::Base.ransack_flag for why the cast is done
+    # inside the scope.
+    def self.ransackable_scopes_skip_sanitize_args
+      super | %w[missing_invoice]
+    end
+
     # A seller never sees the buyer's email, and a company member filtering the
     # company's orders must not learn a colleague's; the risk flag and coupon
     # are back-office data. `search` matches on the email too.
@@ -219,6 +250,7 @@ module Spree
       has_many :returns, -> { order(:created_at) }, inverse_of: :order, class_name: 'Spree::Return'
       has_many :exchanges, -> { order(:created_at) }, inverse_of: :order, class_name: 'Spree::Exchange'
       has_many :claims, -> { order(:created_at) }, inverse_of: :order, class_name: 'Spree::Claim'
+      has_many :order_changes, -> { order(:created_at, :id) }, inverse_of: :order, class_name: 'Spree::OrderChange'
     end
     has_many :fulfillment_items, inverse_of: :order, class_name: 'Spree::FulfillmentItem'
     has_many :inventory_units, class_name: 'Spree::FulfillmentItem', inverse_of: :order, deprecated: true
@@ -255,6 +287,14 @@ module Spree
     # ledger the order merely hosts. See docs/plans/6.0-multi-vendor-marketplace.md.
     has_many :commission_lines, class_name: 'Spree::CommissionLine', dependent: :destroy, inverse_of: :order
 
+    # Invoices are records the law keeps for years, so an order holding one
+    # cannot be destroyed (docs/plans/6.1-invoices-and-receipts.md).
+    has_many :invoices, -> { order(:issued_on, :id) },
+             class_name: 'Spree::Invoice', dependent: :restrict_with_error, inverse_of: :order
+    has_many :invoice_requests, class_name: 'Spree::InvoiceRequest', dependent: :destroy, inverse_of: :order
+    has_many :order_documents, -> { order(:created_at, :id) },
+             class_name: 'Spree::OrderDocument', dependent: :destroy, inverse_of: :order
+
     # This order's share of the payments made against its group. Empty on an
     # ungrouped order, whose payments are its own (see #settlement_payments).
     has_many :payment_splits, class_name: 'Spree::PaymentSplit', dependent: :destroy, inverse_of: :order
@@ -274,11 +314,11 @@ module Spree
     has_many :fulfillment_discounts, through: :fulfillments, source: :discounts
 
     alias items line_items
-    # Legacy names — removed in 6.1 (real names: fulfillments, delivery_total,
+    # Legacy names — removed in 6.3 (real names: fulfillments, delivery_total,
     # fulfillment_status since 6.0)
     has_many :shipments, class_name: 'Spree::Fulfillment', inverse_of: :order, deprecated: true
     alias_attribute :shipment_state, :fulfillment_status
-    # Deprecated alias — the column is payment_status since 6.0; remove in 6.1.
+    # Deprecated alias — the column is payment_status since 6.0; remove in 6.3.
     alias_attribute :payment_state, :payment_status
 
     delegate :has_markets?, to: :store, prefix: true
@@ -286,7 +326,7 @@ module Spree
     accepts_nested_attributes_for :line_items
     accepts_nested_attributes_for :payments, reject_if: :credit_card_nil_payment?
     accepts_nested_attributes_for :fulfillments
-    # @deprecated legacy writer — removed in 6.1
+    # @deprecated legacy writer — removed in 6.3
     alias shipments_attributes= fulfillments_attributes=
 
     before_create :link_by_email
@@ -298,18 +338,21 @@ module Spree
 
     # Shared money/quantity validations live in Spree::Purchase::Validations;
     # only order-specific rules stay here.
-    validates :email, presence: true, length: { maximum: 254, allow_blank: true }, email: { allow_blank: true }, if: :require_email
+    validates :email, presence: true, unless: :draft?
+    # On change or placement only, so placed orders with an address an older pattern accepted stay saveable.
+    validates :email, length: { maximum: 254 }, email: true, allow_blank: true,
+                      if: -> { will_save_change_to_email? || will_save_change_to_status?(to: 'placed') }
     validates :payment_status,     inclusion: { in: PAYMENT_STATUSES | PAYMENT_STATES, allow_blank: true }
     validates :fulfillment_status, inclusion: { in: FULFILLMENT_STATUSES, allow_blank: true }
 
     # @deprecated Both warn and run the full recalculation; use
-    #   {#recalculate_totals!}. Removed in 6.1.
+    #   {#recalculate_totals!}. Removed in 6.3.
     delegate :update_totals, :persist_totals, to: :updater
     delegate :merge!, to: :merger
     delegate :first_name, :last_name, to: :bill_address, prefix: true, allow_nil: true
 
     # @deprecated The delegated names follow the renamed address columns since
-    #   6.0; removed in 6.1.
+    #   6.0; removed in 6.3.
     alias bill_address_firstname bill_address_first_name
     alias bill_address_lastname bill_address_last_name
 
@@ -330,6 +373,17 @@ module Spree
     scope :shipped, -> { where(fulfillment_status: %w[fulfilled delivered shipped]) }
     scope :refunded, -> { where(payment_status: 'refunded') }
     scope :partially_refunded, -> { where(payment_status: 'partially_refunded') }
+    # Placed and paid, with no invoice or receipt yet: what an operator chases
+    # sellers for. Derived rather than stored, so an upload clears it.
+    # As a filter it has two sides: `false` lists the orders that have one.
+    scope :missing_invoice, lambda { |*values|
+      invoiced = Spree::Invoice.sale_documents.where(Spree::Invoice.arel_table[:order_id].eq(arel_table[:id])).arel.exists
+      case Spree::Base.ransack_flag(*values)
+      when true then where(status: 'placed', payment_status: %w[paid partially_refunded overcharged]).where(invoiced.not)
+      when false then where(invoiced)
+      else all
+      end
+    }
     scope :with_deleted_bill_address, -> { joins(:bill_address).where.not(Address.table_name => { deleted_at: nil }) }
     scope :with_deleted_ship_address, -> { joins(:ship_address).where.not(Address.table_name => { deleted_at: nil }) }
 
@@ -360,7 +414,11 @@ module Spree
         conditions << search_condition(Spree::Address, :last_name, full_name.last)
       end
 
-      left_joins(:bill_address).where(arel_table[:email].lower.eq(query.downcase)).or(where(conditions.reduce(:or)))
+      # The exact match goes through the model, so it still finds an order in
+      # an app that encrypts email, where SQL only ever sees ciphertext.
+      left_joins(:bill_address).where(email: query).
+        or(left_joins(:bill_address).where(arel_table[:email].lower.eq(query.downcase))).
+        or(where(conditions.reduce(:or)))
     end
 
     # Find an order by prefixed ID first, falling back to number, then integer id for backwards compatibility
@@ -396,7 +454,7 @@ module Spree
     # Use this method in other gems that wish to register their own custom logic
     # that should be called after Order#update
     def self.register_update_hook(hook)
-      Spree::Deprecation.warn('Order.register_update_hook is deprecated and will be removed in Spree 6.1')
+      Spree::Deprecation.warn('Order.register_update_hook is deprecated and will be removed in Spree 6.3')
       update_hooks.add(hook)
     end
 
@@ -412,7 +470,7 @@ module Spree
 
     # Promotion actions of the given discount scope, covering both the 6.0
     # class names and the legacy STI names still present in the type column
-    # until the 6.1 data migration.
+    # until the 6.3 data migration.
     def promotion_actions_of_scope(scope)
       Spree::PromotionAction.where(type: Spree::PromotionAction.types_for_discount_scope(scope))
     end
@@ -441,7 +499,7 @@ module Spree
     end
 
     # @deprecated machine vocabulary — data-derived bridge for the 6.0
-    #   transition, removed in 6.1. An order is "cart-like" while a draft
+    #   transition, removed in 6.3. An order is "cart-like" while a draft
     #   with no checkout data.
     def cart?
       draft? && !completed? && email.blank? && ship_address_id.blank?
@@ -462,7 +520,9 @@ module Spree
     end
 
     def refunds_total
-      read_association_in_memory?(:refunds) ? refunds.sum(0.to_d, &:amount) : refunds.sum(:amount)
+      return refunds.select(&:completed?).sum(0.to_d, &:amount) if read_association_in_memory?(:refunds)
+
+      refunds.completed_or_unset.sum(:amount)
     end
 
     # Checks if the order is partially refunded
@@ -470,6 +530,8 @@ module Spree
     def partially_refunded?
       return false if total_quantity.zero?
       return false if payment_state.in?(%w[void failed]) || refunds.empty?
+      # A refund only requested or failed has given nothing back yet.
+      return false unless refunds_total.positive?
 
       refunds_total < total_minus_store_credits - additional_tax_total.abs
     end
@@ -577,9 +639,8 @@ module Spree
       line_items.exists?
     end
 
-
     def email_required?
-      require_email
+      !draft?
     end
 
 
@@ -605,7 +666,7 @@ module Spree
     end
 
     # @deprecated Use {#recalculate_totals!} for money and {#update_statuses!}
-    #   for payment/fulfillment statuses; removed in 6.1.
+    #   for payment/fulfillment statuses; removed in 6.3.
     def updater
       @updater ||= Spree.order_updater.new(self)
     end
@@ -624,7 +685,7 @@ module Spree
       Spree.order_update_statuses_service.call(order: self)
     end
 
-    # @deprecated Use {Spree::Carts::Merge}; removed in 6.1.
+    # @deprecated Use {Spree::Carts::Merge}; removed in 6.3.
     def merger
       @merger ||= Spree::OrderMerger.new(self)
     end
@@ -657,9 +718,9 @@ module Spree
       update!(nullified_attributes)
     end
 
-    # @deprecated Use {#disassociate_customer!}; removed in 6.1.
+    # @deprecated Use {#disassociate_customer!}; removed in 6.3.
     def disassociate_user!
-      Spree::Deprecation.warn('Spree::Order#disassociate_user! is deprecated and will be removed in Spree 6.1. Use #disassociate_customer! instead.')
+      Spree::Deprecation.warn('Spree::Order#disassociate_user! is deprecated and will be removed in Spree 6.3. Use #disassociate_customer! instead.')
       disassociate_customer!
     end
 
@@ -711,9 +772,11 @@ module Spree
     #
     # @return [BigDecimal]
     def returned_items_refund_total
-      return refunds.select(&:for_returned_items?).sum(0.to_d, &:amount) if read_association_in_memory?(:refunds)
+      if read_association_in_memory?(:refunds)
+        return refunds.select { |refund| refund.for_returned_items? && refund.completed? }.sum(0.to_d, &:amount)
+      end
 
-      refunds.for_returned_items.sum(:amount)
+      refunds.for_returned_items.completed_or_unset.sum(:amount)
     end
 
 
@@ -782,6 +845,20 @@ module Spree
       end
     end
 
+    # Whether completed payments, less what was refunded from them, cover the
+    # total. Read from the payment rows rather than +payment_total+, which the
+    # status subscriber writes only once the payment event is dispatched, so
+    # it lags a payment that settled moments ago.
+    #
+    # @return [Boolean]
+    def settled_in_full?
+      return false unless total.to_d.positive?
+
+      completed = payments.completed
+      settled = completed.sum(:amount) - Spree::Refund.completed_or_unset.where(payment_id: completed.select(:id)).sum(:amount)
+      settled >= total.to_d
+    end
+
     def full_name
       @full_name ||= if customer.present? && customer.name.present?
                        customer.full_name
@@ -826,9 +903,12 @@ module Spree
     # Finalizes an in progress order after checkout is complete.
     # Called after transition to complete state when payments will have been processed
     # @deprecated Completion lives in {Spree::Orders::Complete} (checkout
-    #   reaches it through +Spree.carts_complete_workflow+). Removed in 6.1.
+    #   reaches it through +Spree.carts_complete_workflow+). Removed in 6.3.
     def finalize!
-      Spree::Deprecation.warn('Spree::Order#finalize! is deprecated and will be removed in Spree 6.1. Completion runs through Spree.order_complete_workflow (Spree::Orders::Complete).')
+      Spree::Deprecation.warn(
+        'Spree::Order#finalize! is deprecated and will be removed in Spree 6.3. ' \
+        'Completion runs through Spree.order_complete_workflow (Spree::Orders::Complete).'
+      )
       Spree.order_complete_workflow.call(order: self, payment_pending: true, validated: true)
     end
 
@@ -848,9 +928,12 @@ module Spree
     # If so add error and restart checkout.
     # @deprecated Completion validation lives in
     #   {Spree::Checkout::DefaultRequirements} (the +discontinued+ stock
-    #   error). Removed in 6.1.
+    #   error). Removed in 6.3.
     def ensure_line_item_variants_are_not_discontinued
-      Spree::Deprecation.warn('Spree::Order#ensure_line_item_variants_are_not_discontinued is deprecated and will be removed in Spree 6.1. Completion validation lives in Spree::Checkout::Requirements.')
+      Spree::Deprecation.warn(
+        'Spree::Order#ensure_line_item_variants_are_not_discontinued is deprecated and will be removed in Spree 6.3. ' \
+        'Completion validation lives in Spree::Checkout::Requirements.'
+      )
       if line_items.any? { |li| !li.variant || li.variant.discontinued? }
         errors.add(:base, :discontinued_variants_present, message: I18n.t('spree.discontinued_variants_present'))
         false
@@ -861,9 +944,12 @@ module Spree
 
     # @deprecated Completion validation lives in
     #   {Spree::Checkout::DefaultRequirements} (the +out_of_stock+ stock
-    #   error). Removed in 6.1.
+    #   error). Removed in 6.3.
     def ensure_line_items_are_in_stock
-      Spree::Deprecation.warn('Spree::Order#ensure_line_items_are_in_stock is deprecated and will be removed in Spree 6.1. Completion validation lives in Spree::Checkout::Requirements.')
+      Spree::Deprecation.warn(
+        'Spree::Order#ensure_line_items_are_in_stock is deprecated and will be removed in Spree 6.3. ' \
+        'Completion validation lives in Spree::Checkout::Requirements.'
+      )
       if insufficient_stock_lines.present?
         errors.add(:base, :insufficient_stock_lines_present, message: I18n.t('spree.insufficient_stock_lines_present'))
         false
@@ -873,14 +959,18 @@ module Spree
     end
 
     def use_all_coupon_codes
-      Spree::Deprecation.warn('Spree::Order#use_all_coupon_codes is deprecated and will be removed in Spree 6.1. Use Spree::CouponCodes::CouponCodesHandler instead.')
+      Spree::Deprecation.warn(
+        'Spree::Order#use_all_coupon_codes is deprecated and will be removed in Spree 6.3. Use Spree::CouponCodes::CouponCodesHandler instead.'
+      )
       Spree::CouponCodes::CouponCodesHandler.new(order: self).use_all_codes
     end
 
     normalizes :coupon_code, with: ->(code) { code.to_s.strip.downcase.presence }
 
     def can_add_coupon?
-      Spree::Deprecation.warn('Spree::Order#can_add_coupon? is deprecated and will be removed in Spree 6.1. Use Spree::Promotion.order_activatable? instead.')
+      Spree::Deprecation.warn(
+        'Spree::Order#can_add_coupon? is deprecated and will be removed in Spree 6.3. Use Spree::Promotion.order_activatable? instead.'
+      )
       Spree::Promotion.order_activatable?(self)
     end
 
@@ -902,9 +992,9 @@ module Spree
       total.positive? && fulfillments.delivered.size == total
     end
 
-    # @deprecated Use {#fully_fulfilled?}; removed in 6.1.
+    # @deprecated Use {#fully_fulfilled?}; removed in 6.3.
     def fully_shipped?
-      Spree::Deprecation.warn('Spree::Order#fully_shipped? is deprecated and will be removed in Spree 6.1. Use #fully_fulfilled? instead.')
+      Spree::Deprecation.warn('Spree::Order#fully_shipped? is deprecated and will be removed in Spree 6.3. Use #fully_fulfilled? instead.')
       fully_fulfilled?
     end
 
@@ -987,9 +1077,12 @@ module Spree
       end.flatten.compact
     end
 
-    # @deprecated Use {#line_items_without_delivery_rates}; removed in 6.1.
+    # @deprecated Use {#line_items_without_delivery_rates}; removed in 6.3.
     def line_items_without_shipping_rates
-      Spree::Deprecation.warn('Spree::Order#line_items_without_shipping_rates is deprecated and will be removed in Spree 6.1. Use #line_items_without_delivery_rates instead.')
+      Spree::Deprecation.warn(
+        'Spree::Order#line_items_without_shipping_rates is deprecated and will be removed in Spree 6.3. ' \
+        'Use #line_items_without_delivery_rates instead.'
+      )
       line_items_without_delivery_rates
     end
 
@@ -1030,9 +1123,11 @@ module Spree
       fulfillments.map { |fulfillment| fulfillment.refresh_rates(audience) }
     end
 
-    # @deprecated Use {#refresh_delivery_rates}; removed in 6.1.
+    # @deprecated Use {#refresh_delivery_rates}; removed in 6.3.
     def refresh_shipment_rates(audience = DeliveryMethod::STOREFRONT)
-      Spree::Deprecation.warn('Spree::Order#refresh_shipment_rates is deprecated and will be removed in Spree 6.1. Use #refresh_delivery_rates instead.')
+      Spree::Deprecation.warn(
+        'Spree::Order#refresh_shipment_rates is deprecated and will be removed in Spree 6.3. Use #refresh_delivery_rates instead.'
+      )
       refresh_delivery_rates(audience)
     end
 
@@ -1042,7 +1137,7 @@ module Spree
     end
 
     def shipping_method
-      Spree::Deprecation.warn('Spree::Order#shipping_method is deprecated and will be removed in Spree 6.1. Please use Spree::Order#delivery_method')
+      Spree::Deprecation.warn('Spree::Order#shipping_method is deprecated and will be removed in Spree 6.3. Please use Spree::Order#delivery_method')
       delivery_method
     end
 
@@ -1072,7 +1167,9 @@ module Spree
     # @param canceled_at [Time, nil] the time of cancellation (defaults to current time)
     # @return [Spree::ServiceModule::Result]
     def canceled_by(user, canceled_at = nil)
-      Spree::Deprecation.warn('Spree::Order#canceled_by is deprecated and will be removed in Spree 6.1. Use Spree.order_cancel_workflow (Spree::Orders::Cancel) instead.')
+      Spree::Deprecation.warn(
+        'Spree::Order#canceled_by is deprecated and will be removed in Spree 6.3. Use Spree.order_cancel_workflow (Spree::Orders::Cancel) instead.'
+      )
       Spree.order_cancel_workflow.call(order: self, canceler: user, canceled_at: canceled_at)
     end
 
@@ -1168,7 +1265,9 @@ module Spree
     # without fulfillment discounts (eg. Free Shipping)
     # @return [BigDecimal]
     def cart_promo_total
-      Spree::Deprecation.warn('Spree::Order#cart_promo_total is deprecated and will be removed in Spree 6.1. Please use order.cart.discount_total instead')
+      Spree::Deprecation.warn(
+        'Spree::Order#cart_promo_total is deprecated and will be removed in Spree 6.3. Please use order.cart.discount_total instead'
+      )
       discounts.promotion.nonzero.for_line_items.sum(:amount)
     end
 
@@ -1236,10 +1335,12 @@ module Spree
       self.email = customer.email if customer
     end
 
-    # Determine if email is required (we don't want validation errors before we hit the checkout)
-    # we need to add delivery to the list for quick checkouts
+    # @deprecated Use {#email_required?} instead.
     def require_email
-      !new_record? && (completed? || placed?)
+      Spree::Deprecation.warn(
+        'Spree::Order#require_email is deprecated and will be removed in Spree 6.3. Use Spree::Order#email_required? instead.'
+      )
+      email_required?
     end
 
     def ensure_line_items_present
@@ -1268,7 +1369,7 @@ module Spree
               message: I18n.t('spree.cart_line_item.delivery_unavailable', li_name: line_item.name),
               line_item_id: line_item.prefixed_id,
               variant_id: line_item.variant&.prefixed_id
-            }
+            }.compact
           end
         else
           errors.add(:base, :items_cannot_be_shipped, message: I18n.t('spree.items_cannot_be_shipped'))

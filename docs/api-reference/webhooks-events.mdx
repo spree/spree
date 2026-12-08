@@ -30,14 +30,14 @@ Event payloads use the same [Store API V3 serializers](/api-reference/introducti
 For details on creating webhook endpoints and verifying signatures, see [Webhooks](/developer/core-concepts/webhooks). For the event system and the subscriber pattern, see [Events](/developer/core-concepts/events).
 
 <Info>
-Event payloads include the same top-level attributes and unconditional associations as API responses. Associations that the API only returns when you ask for them with `expand` (like product variants, media, or custom fields) are not included in event payloads.
+Event payloads include the same top-level attributes and unconditional associations as API responses. Associations that the API only returns when you ask for them with `expand` (like product variants or media) are not included in event payloads. The one exception is `custom_fields` on orders, their items and customers, described below.
 </Info>
 
 ## Renamed events
 
-Spree 6.0 renamed several events. For one release, Spree sends the old name as well as the new one, so existing endpoints keep receiving deliveries. The old names stop in Spree 6.1 — subscribe to the new names.
+Spree 6.0 renamed several events. Until 6.5, Spree sends the old name as well as the new one, so existing endpoints keep receiving deliveries. The old names stop in Spree 6.5 — subscribe to the new names.
 
-| Old name (sent until 6.1) | New name |
+| Old name (sent until 6.5) | New name |
 |---|---|
 | `order.completed` | `order.placed` |
 | `order.shipped` | `order.fulfilled` |
@@ -77,7 +77,7 @@ Events: `order.created`, `order.updated`, `order.deleted`, `order.placed`, `orde
 
 The `metadata` of `order.placed` and `order.canceled` contains a `notify_customer` boolean. It is `false` when whoever placed or canceled the order asked for the customer not to be emailed.
 
-Order payloads include nested `items`, `fulfillments`, `payments`, `discounts`, `fees`, `billing_address`, `shipping_address`, `gift_card`, and `market`.
+Order payloads include nested `items`, `fulfillments`, `payments`, `discounts`, `fees`, `billing_address`, `shipping_address`, `gift_card`, and `market`, plus `custom_fields`: the order's storefront-visible [custom fields](/developer/core-concepts/custom-fields#in-emails-and-webhooks), such as what the shopper filled in at checkout. Each of the `items` carries its own `custom_fields` too, such as an engraving the shopper wrote for that item. Admin-only fields are never included.
 
 ```json
 {
@@ -173,7 +173,7 @@ Carts publish their own events, separate from orders. Use them to follow carts t
 
 Events: `order_group.created`, `order_group.updated`, `order_group.deleted`, `order_group.completed`
 
-When one checkout creates several orders (for example, one per seller), they belong to an order group. `order_group.completed` fires once every order in the group is placed. The payload includes the group's `number`, `email`, `currency`, `total`, `item_total`, `fulfillment_status`, `payment_status`, `completed_at`, the addresses, and the nested `orders`. Its `metadata` contains `notify_customer`, as on `order.placed`.
+When one checkout creates several orders (for example, one per seller), they belong to an order group. `order_group.completed` fires once every order in the group is placed. The payload includes the group's `number`, `email`, `currency`, `total`, `item_total`, `fulfillment_status`, `payment_status`, `completed_at`, the addresses, and the nested `orders`, each with its `custom_fields` and its items' `custom_fields`. Its `metadata` contains `notify_customer`, as on `order.placed`.
 
 ## Line Item Events
 
@@ -471,6 +471,25 @@ Events: `price.created`, `price.updated`, `price.deleted`
 }
 ```
 
+## Price List Price Events
+
+Events: `price_list_price.created`, `price_list_price.updated`, `price_list_price.deleted`
+
+A price list publishes one event per variant, currency and quantity tier whose amount it sets, changes or clears. `min_quantity` is the tier's minimum quantity, `1` for the list's base price. `previous_amount` is `null` on `created`, and `amount` is `null` on `deleted`. `catalog_id` is set when a catalog owns the list.
+
+```json
+{
+  "price_list_id": "pl_7kPm2xQw",
+  "catalog_id": null,
+  "product_id": "prod_86Rf07xd4z",
+  "variant_id": "variant_k5nR8xLq",
+  "currency": "USD",
+  "min_quantity": 1,
+  "amount": "24.99",
+  "previous_amount": "26.99"
+}
+```
+
 ## Media Events
 
 Events: `media.created`, `media.updated`, `media.deleted`
@@ -542,7 +561,7 @@ Events: `stock_transfer.created`, `stock_transfer.updated`, `stock_transfer.dele
 
 Events: `user.created`, `user.updated`, `user.deleted`, `customer.anonymized`, `customer.password_reset_requested`, `customer.password_reset`
 
-Customer lifecycle events use the `user` prefix. Customer payloads include nested `addresses`, `default_billing_address`, `default_shipping_address`, `newsletter_subscriber`, and `customer_groups`.
+Customer lifecycle events use the `user` prefix. Customer payloads include nested `addresses`, `default_billing_address`, `default_shipping_address`, `newsletter_subscriber`, `customer_groups`, and the customer's storefront-visible `custom_fields` (empty on `user.deleted` and `customer.anonymized`, which erase them).
 
 `customer.password_reset_requested` carries what you need to send the reset email yourself, rather than the customer record:
 
@@ -596,7 +615,9 @@ Events: `promotion.created`, `promotion.updated`, `promotion.deleted`
 
 ## Gift Card Events
 
-Events: `gift_card.created`, `gift_card.updated`, `gift_card.deleted`, `gift_card.partially_redeemed`, `gift_card.redeemed`, `gift_card.canceled`
+Events: `gift_card.created`, `gift_card.updated`, `gift_card.deleted`, `gift_card.issued`, `gift_card.partially_redeemed`, `gift_card.redeemed`, `gift_card.canceled`
+
+`gift_card.issued` fires once for every card a paid order issues from a gift card product. Its payload adds `line_item_id`, `order_id` and the `recipient` the buyer named (null when the card goes to the order email), and its `code` is always masked. Read the card through the Admin API if your integration delivers it.
 
 ```json
 {
@@ -672,6 +693,49 @@ The returned items are not included. Fetch the return from the API with `expand=
   "received_at": "2025-01-20T10:00:00Z",
   "refunded_at": null,
   "canceled_at": null
+}
+```
+
+## Invoice Events
+
+Events: `invoice.created`, `invoice.updated`, `invoice.deleted`, `invoice.sent`
+
+`invoice.created` fires for every invoice, receipt or credit note added to an order or seller payout, whether it was uploaded or generated. `invoice.sent` fires when it was emailed to its recipient. `invoice.deleted` fires only for an upload removed before it was sent.
+
+```json
+{
+  "id": "inv_8mXz3wPq",
+  "kind": "invoice",
+  "number": "FV/2026/11/42",
+  "currency": "EUR",
+  "issued_on": "2026-11-01",
+  "supplied_on": null,
+  "total": "123.00",
+  "net_total": "100.00",
+  "tax_total": "23.00",
+  "original_invoice_id": null,
+  "issuer_type": "seller",
+  "issuer_name": "Acme GmbH",
+  "file_filename": "FV-2026-11-42.pdf",
+  "file_byte_size": 48210,
+  "download_url": "/api/v3/store/orders/or_m3Rp9wXz/invoices/inv_8mXz3wPq/download"
+}
+```
+
+## Invoice Request Events
+
+Events: `order.invoice_requested`
+
+A buyer asked for an invoice on their order. Whoever issues the order's invoices issues one and uploads it to the order, which fulfils the request.
+
+```json
+{
+  "id": "ireq_4xLq8nRt",
+  "status": "open",
+  "company_name": "Acme GmbH",
+  "tax_id": "DE123456789",
+  "order_id": "or_m3Rp9wXz",
+  "invoice_id": null
 }
 ```
 
@@ -767,6 +831,27 @@ Events: `newsletter_subscriber.created`, `newsletter_subscriber.updated`, `newsl
   "customer_id": "cust_k5nR8xLq",
   "created_at": "2025-01-01T00:00:00Z",
   "updated_at": "2025-01-02T10:00:00Z"
+}
+```
+
+## Store Events
+
+Events: `store.updated`
+
+Sent each time the store's settings are saved in Spree Admin, including a translation in any language or the logo alone. A save that changes nothing still sends it. The payload is the store as the Store API's `GET /store` returns it, in the store's default language. Headless storefronts use it to expire the store data they cache. There is no `store.created` or `store.deleted`: an installation runs one store.
+
+```json
+{
+  "id": "store_2wMn9xPq",
+  "name": "My Store",
+  "seo_title": "My Store | Sustainable fashion",
+  "meta_description": "Sustainable fashion, shipped worldwide.",
+  "meta_keywords": "fashion, sustainable",
+  "logo_url": "https://cdn.example.com/logo.png",
+  "facebook": "mystore",
+  "twitter": "mystore",
+  "instagram": "mystore",
+  "customer_support_email": "support@example.com"
 }
 ```
 
@@ -891,6 +976,7 @@ These resources publish events too. Back-office records (purchase orders, stock 
 | Delivery (a tracked parcel within a fulfillment) | `delivery.created`, `delivery.updated`, `delivery.deleted` |
 | Shipping label | `shipping_label.created`, `shipping_label.updated`, `shipping_label.deleted`, `shipping_label.purchased`, `shipping_label.refunded` |
 | Stock reservation | `stock_reservation.created`, `stock_reservation.updated`, `stock_reservation.deleted` |
+| Order change (a set of changes to a placed order) | `order_change.created`, `order_change.updated`, `order_change.deleted`, `order_change.requested`, `order_change.confirmed`, `order_change.canceled` |
 | Purchase order | `purchase_order.created`, `purchase_order.updated`, `purchase_order.deleted`, `purchase_order.draft`, `purchase_order.ordered`, `purchase_order.partially_received`, `purchase_order.received`, `purchase_order.over_received`, `purchase_order.canceled` |
 | Stock receipt | `stock_receipt.created`, `stock_receipt.updated`, `stock_receipt.deleted` |
 | Supplier | `supplier.created`, `supplier.updated`, `supplier.deleted` |

@@ -358,12 +358,92 @@ describe Spree::FulfillmentChanger do
     let(:current_shipment_inventory_unit_count) { 3 }
     let(:quantity) { 5 }
 
-    it 'adds the desired inventory units to the desired shipment' do
-      expect { subject }.to change { desired_shipment.inventory_units.sum(:quantity) }.by(current_shipment_inventory_unit_count)
+    it 'is not successful' do
+      expect(subject).to be false
     end
 
-    it 'removes the desired inventory units from the current shipment' do
-      expect { subject }.to change { current_shipment.inventory_units.sum(:quantity) }.by(-current_shipment_inventory_unit_count)
+    it 'has an activemodel error hash' do
+      subject
+      expect(shipment_splitter.errors.messages).to eq(quantity: ['is more than the 3 units of this variant the fulfillment holds'])
+    end
+
+    it 'moves nothing' do
+      expect { subject }.not_to change { current_shipment.inventory_units.sum(:quantity) }
+    end
+  end
+
+  # Units of other variants in the same fulfillment never count towards what
+  # can move (V-3870).
+  context 'when the current shipment holds several variants' do
+    let(:current_shipment_inventory_unit_count) { 1 }
+    let(:second_variant) { create(:variant) }
+    let(:desired_shipment) { order.shipments.build(stock_location: current_shipment.stock_location) }
+
+    let(:order) do
+      create(
+        :completed_order_with_totals,
+        without_line_items: true,
+        line_items_attributes: [
+          { quantity: 1, variant: variant },
+          { quantity: 1, variant: second_variant }
+        ]
+      )
+    end
+
+    context 'when the quantity is more than the fulfillment holds of the variant' do
+      let(:quantity) { 2 }
+
+      it 'is not successful and moves nothing' do
+        expect { expect(subject).to be false }.not_to change { Spree::FulfillmentItem.where(order: order).sum(:quantity) }
+        expect(shipment_splitter.errors.messages).to eq(quantity: ['is more than the 1 unit of this variant the fulfillment holds'])
+        expect(Spree::Fulfillment.where(order: order).count).to eq(1)
+      end
+    end
+
+    context 'when the quantity is what the fulfillment holds of the variant' do
+      let(:quantity) { 1 }
+
+      it 'moves only units of the requested variant' do
+        expect(subject).to be true
+
+        expect(desired_shipment.fulfillment_items.pluck(:variant_id, :quantity)).to eq([[variant.id, 1]])
+        expect(current_shipment.reload.fulfillment_items.pluck(:variant_id, :quantity)).to eq([[second_variant.id, 1]])
+      end
+    end
+
+    context 'when the fulfillment no longer holds the variant' do
+      let(:quantity) { 1 }
+
+      before do
+        elsewhere = order.fulfillments.create!(stock_location: current_shipment.stock_location)
+        current_shipment.fulfillment_items.where(variant: variant).update_all(fulfillment_id: elsewhere.id)
+      end
+
+      it 'is not successful' do
+        expect(subject).to be false
+        expect(shipment_splitter.errors.messages).to eq(variant: ['is not in this fulfillment'])
+      end
+    end
+  end
+
+  # A replacement unit sent for an exchange stays a replacement wherever it
+  # moves, and each unit keeps its own line item.
+  context 'when the variant is held by an original and a replacement unit' do
+    let(:current_shipment_inventory_unit_count) { 3 }
+    let(:quantity) { 2 }
+
+    before do
+      unit = current_shipment.fulfillment_items.first
+      unit.update!(quantity: 1)
+      unit.dup.update!(quantity: 2, replacement: true)
+    end
+
+    it 'moves each unit with its own flags' do
+      expect(subject).to be true
+
+      expect(desired_shipment.fulfillment_items.pluck(:replacement, :line_item_id, :quantity)).
+        to contain_exactly([true, order.line_items.first.id, 1], [false, order.line_items.first.id, 1])
+      expect(current_shipment.reload.fulfillment_items.pluck(:replacement, :quantity)).to eq([[true, 1]])
     end
   end
 

@@ -32,12 +32,14 @@
     "api_keys": {
       "badge": {
         "never_used": "Never",
-        "revoked": "Revoked"
+        "revoked": "Revoked",
+        "server_side": "Server-side"
       },
       "create_key_cta": "Create key",
       "create_sheet_description": "Choose a key type, then pick the scopes it can use.",
       "create_sheet_title": "Create API key",
       "created_by": "by {{actor}}",
+      "created_from_ip": "from IP {{ip}}",
       "delete_confirm": {
         "message": "This permanently removes the key. Prefer revoke if you might restore access later.",
         "title": "Delete key?"
@@ -77,6 +79,45 @@
         "scope_required": "Pick at least one scope"
       },
       "warning_treat_like_password": "Treat this key like a password. Store it in your secrets manager — we can't show it again."
+    },
+    "business_entities": {
+      "add_cta": "Add business entity",
+      "add_tax_number": "Add tax number",
+      "address_description": "Your registered address, as it should appear on invoices.",
+      "create_description": "Add a company you sell as. Its details are printed on the invoices it issues.",
+      "create_label": "Create business entity",
+      "delete_confirm": {
+        "message": "{{name}} will be removed. Its markets go back to the default business entity.",
+        "title": "Delete business entity?"
+      },
+      "edit_address": "Edit address",
+      "edit_description": "The legal details printed on this company's invoices, receipts and credit notes.",
+      "edit_sheet_title": "Edit business entity",
+      "empty": "No business entities yet",
+      "errors": {
+        "avalara_company_code_taken": "{{name}} already uses this company code",
+        "failed_to_create": "Failed to create business entity",
+        "failed_to_delete": "Failed to delete business entity",
+        "failed_to_update": "Failed to update business entity",
+        "number_format_invalid": "A number format needs {number}",
+        "tax_number_kind_taken": "Each kind can be used once"
+      },
+      "messages": {
+        "created": "Business entity created",
+        "deleted": "Business entity deleted",
+        "updated": "Business entity updated"
+      },
+      "no_address": "No address yet",
+      "number_formats": {
+        "help": "How invoices, receipts and credit notes are numbered. {number} is the counter, and every format needs it. {year} and {month} add the issue date, and the numbering starts again when they change.",
+        "title": "Number formats"
+      },
+      "remove_tax_number": "Remove tax number",
+      "search_placeholder": "Search by name…"
+    },
+    "business_entity_notice": {
+      "text": "Invoices need your company's details first.",
+      "link": "Add them in Business entities"
     },
     "catalogs": {
       "actions": {
@@ -314,6 +355,12 @@
       },
       "products_count_one": "{{count}} product",
       "products_count_other": "{{count}} products",
+      "publishing": {
+        "empty": "Not published on any sales channel yet.",
+        "hidden_by_parent": "A parent category is not published on this channel, so this one is hidden there too.",
+        "manage_description": "Pick the sales channels whose storefronts show this category. Unpublishing it hides its subcategories there too.",
+        "view_parent": "View parent category"
+      },
       "search_placeholder": "Search categories…",
       "seo": {
         "preview_slug_placeholder": "category-slug",
@@ -341,10 +388,24 @@
       },
       "delete_label": "Delete collection",
       "empty": "No collections yet.",
-      "fields": {
-        "automatic": {
-          "label": "Set members automatically from rules"
+      "exclusions": {
+        "confirm_message": "Exclude \"{{name}}\"? It leaves the collection now and stays out even when the rules match it.",
+        "confirm_title": "Exclude product",
+        "description": "Kept out of this collection whatever the rules match. Changes here apply immediately.",
+        "exclude": "Exclude",
+        "exclude_row": "Exclude {{name}}",
+        "exclude_tooltip": "Removes it from the collection now and keeps it out, even when the rules match it again. Undo from Excluded products.",
+        "messages": {
+          "excluded": "Product excluded",
+          "removed": "Exclusion removed"
         },
+        "remove": "Remove exclusion",
+        "remove_confirm_message": "Let \"{{name}}\" back in? It rejoins the collection if the rules match it.",
+        "remove_confirm_title": "Remove exclusion",
+        "remove_row": "Remove exclusion of {{name}}",
+        "title": "Excluded products"
+      },
+      "fields": {
         "rule_match_policy": {
           "label": "Condition"
         },
@@ -383,10 +444,8 @@
       "new_title": "New collection",
       "products": {
         "add_cta": "Add products",
-        "automatic_hint": "Members are set by the rules above and refresh automatically.",
         "column_product": "Product",
         "empty": "No products in this collection yet.",
-        "empty_automatic": "No products match the rules yet.",
         "filter_placeholder": "Filter products…",
         "no_matches": "No products match your filter.",
         "pending_added_badge": "New",
@@ -396,26 +455,48 @@
         "remove": "Remove from collection",
         "remove_selected": "Remove",
         "restore": "Restore",
+        "rules_hint": "Products the rules match can't be removed here. Exclude one to keep it out.",
         "search_placeholder": "Search products…",
         "select_all": "Select all",
         "select_row": "Select product",
         "title": "Products"
       },
+      "publishing": {
+        "empty": "Not published on any sales channel yet.",
+        "manage_description": "Pick the sales channels whose storefronts show this collection."
+      },
       "rule_match_policies": {
         "contains": "contains",
         "does_not_contain": "does not contain",
+        "ends_with": "ends with",
+        "greater_than": "is greater than",
         "is_equal_to": "is equal to",
-        "is_not_equal_to": "is not equal to"
+        "is_not_equal_to": "is not equal to",
+        "less_than": "is less than",
+        "starts_with": "starts with"
       },
       "rules": {
         "add": "Add rule",
-        "description": "Choose products by hand, or let rules keep the collection up to date.",
+        "amount_invalid": "Enter an amount like 49.99.",
+        "boolean_false": "No",
+        "boolean_true": "Yes",
+        "currency_label": "Currency",
+        "custom_field_empty": "No custom fields are marked for collection rules.",
+        "custom_field_label": "Custom field",
+        "custom_field_placeholder": "Pick a custom field…",
+        "description": "Rules pick products automatically. Products you add by hand stay alongside them.",
+        "include_descendants": "Include subcategories",
+        "inert_notice": "These rules are not applied yet. Save the collection to apply them.",
         "remove": "Remove rule",
-        "title": "Membership"
+        "title": "Membership",
+        "on_sale": "On sale",
+        "days": "days",
+        "days_label": "Published within",
+        "tags_placeholder": "Pick tags…"
       },
       "rules_match_policies": {
-        "all": "all conditions",
-        "any": "any condition"
+        "all": "All rules must match",
+        "any": "Any rule may match"
       },
       "search_placeholder": "Search collections…",
       "seo": {
@@ -553,7 +634,10 @@
       },
       "roles_enterprise_help": "Members you add here can buy for this company and manage its directory. Roles, approval workflows and spending limits come with Spree Enterprise.",
       "roles_enterprise_title": "Roles and approvals are an Enterprise feature",
-      "title": "Members"
+      "title": "Members",
+      "columns": {
+        "member": "Member"
+      }
     },
     "components": {
       "adjustment_action_editor": {
@@ -584,7 +668,18 @@
         "section_title": "Custom fields",
         "set_up": "Set up custom fields",
         "values_save_partial_failed": "Some custom fields could not be saved: {{fields}}",
-        "values_saved": "Custom fields saved"
+        "values_saved": "Custom fields saved",
+        "customer_input": "From customer",
+        "customer_input_hint": "The customer fills this in on the storefront",
+        "required_field_hint": "Required",
+        "values_invalid": "Fix these custom fields before saving: {{fields}}",
+        "definitions_check_failed": "Custom fields could not be checked. Try saving again."
+      },
+      "reason_field": {
+        "placeholder": "Choose or type a reason",
+        "search_placeholder": "Search or type a new reason",
+        "empty": "No reasons yet. Type one to add it.",
+        "create_option": "Add \"{{name}}\""
       }
     },
     "custom_field_definitions": {
@@ -625,14 +720,16 @@
         "delete_failed": "Failed to delete customer group",
         "deleted": "Customer group deleted",
         "update_failed": "Failed to update customer group",
-        "updated": "Customer group updated"
+        "updated": "Customer group updated",
+        "load_failed": "Could not load this customer group"
       }
     },
     "customers": {
       "autocomplete": {
         "empty": "No customers match",
         "empty_for_company": "No customers can buy for this company",
-        "placeholder": "Search customers…"
+        "placeholder": "Search customers…",
+        "add_new": "Add new customer"
       },
       "columns": {
         "companies": "Companies",
@@ -663,6 +760,15 @@
         "orders_table": {
           "date": "Date",
           "order": "Order"
+        },
+        "payment_methods": {
+          "default": "Default",
+          "empty": "No saved payment methods",
+          "expired": "Expired",
+          "expires": "Expires {{date}}",
+          "remove_confirm": "Remove {{name}} from this customer's saved payment methods? Payments already made with it are kept.",
+          "removed": "Payment method removed",
+          "title": "Saved payment methods"
         },
         "store_credit": {
           "add_description": "Issue store credit to this customer's account.",
@@ -717,7 +823,26 @@
           "search_placeholder": "Search by name…",
           "title": "Customer Groups"
         },
-        "view_members": "View members"
+        "view_members": "View members",
+        "detail": {
+          "details": "Details",
+          "members": "Members",
+          "customer": "Customer",
+          "add_member": "Add customer",
+          "add_member_title": "Add a customer to this group",
+          "add_member_description": "Pick an existing customer. They keep everything else; they just join this group.",
+          "members_empty": "No customers in this group yet",
+          "remove_member": "Remove from group",
+          "remove_confirm": {
+            "title": "Remove from this group?",
+            "message": "{{name}} stays a customer; they just leave this group."
+          },
+          "messages": {
+            "member_added": "Customer added to the group",
+            "member_removed": "Customer removed from the group",
+            "member_change_failed": "Couldn't update the group's members"
+          }
+        }
       },
       "new_sheet_description": "Customers created here have no password set. They'll get a magic link the first time they sign in.",
       "privacy": {
@@ -1230,6 +1355,62 @@
         },
         "scopes": {
           "label": "Scopes"
+        },
+        "server_side": {
+          "help": "For a storefront that calls Spree from its own server, such as the Next.js storefront. The key may then send each shopper's IP address in the X-Spree-Buyer-IP header, so rate limits count shoppers separately. Turn it off for a key used in a browser or mobile app: anyone holding a server-side key can choose the address Spree counts them under.",
+          "label": "Server-side key"
+        }
+      },
+      "business_entity": {
+        "address": {
+          "label": "Address"
+        },
+        "avalara_company_code": {
+          "help": "The code of this company in your Avalara account. Sales in markets that use this business entity are reported to Avalara under it. Leave blank to use the company code set on the Avalara integration.",
+          "label": "Avalara company code"
+        },
+        "consumer_document": {
+          "help": "What customers without a company or tax number get when documents are issued automatically. Business customers always get an invoice.",
+          "label": "Document for consumers",
+          "options": {
+            "invoice": "Invoice",
+            "none": "None (a fiscal system or nothing)",
+            "receipt": "Receipt"
+          }
+        },
+        "credit_note_number_format": {
+          "label": "Credit notes"
+        },
+        "default": {
+          "help": "Markets with no business entity chosen use this one. Turning it on replaces the current default.",
+          "help_locked": "Markets with no business entity chosen use this one. To change the default, open another business entity and turn on Default.",
+          "label": "Default"
+        },
+        "invoice_footer": {
+          "help": "Printed at the bottom of every invoice, receipt and credit note: bank details, payment terms, or the registry that holds your company.",
+          "label": "Footer"
+        },
+        "invoice_number_format": {
+          "label": "Invoices"
+        },
+        "invoice_title": {
+          "help": "What invoices are called at the top. Leave blank for \"Invoice\". Some countries expect \"VAT invoice\" or \"Tax invoice\".",
+          "label": "Invoice title",
+          "placeholder": "VAT invoice"
+        },
+        "name": {
+          "help": "Your company's registered name, exactly as it should appear on invoices.",
+          "label": "Legal name"
+        },
+        "receipt_number_format": {
+          "label": "Receipts"
+        },
+        "registration_number": {
+          "label": "Registration number"
+        },
+        "tax_identifiers": {
+          "help": "Your VAT or other tax registration numbers. Add one for each tax registration you hold.",
+          "label": "Tax numbers"
         }
       },
       "catalog": {
@@ -1405,7 +1586,8 @@
       },
       "company_membership": {
         "email": {
-          "help": "An existing customer joins immediately; anyone else gets an emailed invitation.",
+          "label": "Or invite by email",
+          "help": "Someone who is not a customer yet gets an emailed invitation.",
           "placeholder": "buyer@example.com"
         }
       },
@@ -1413,6 +1595,10 @@
         "label": "Country"
       },
       "custom_field_definition": {
+        "collection_condition": {
+          "help": "Lets automatic collections pick products by this field. Product text, number and yes/no fields only.",
+          "label": "Use in collection rules"
+        },
         "field_type": {
           "label": "Type",
           "options": {
@@ -1421,7 +1607,10 @@
             "long_text": "Long text",
             "number": "Number",
             "rich_text": "Rich text",
-            "short_text": "Short text"
+            "short_text": "Short text",
+            "date": "Date",
+            "date_time": "Date and time",
+            "choice": "Choice"
           },
           "read_only_help": "The type can't be changed once values exist — switching it would leave stored values misinterpreted."
         },
@@ -1460,22 +1649,73 @@
             "tax_rate": "Tax rates",
             "product_type": "Product types",
             "media": "Media",
-            "store": "Store"
+            "store": "Store",
+            "line_item": "Line items",
+            "return": "Returns",
+            "exchange": "Exchanges",
+            "claim": "Claims",
+            "fulfillment": "Fulfillments",
+            "option_value": "Option values",
+            "supplier": "Suppliers"
           },
           "read_only_help": "The owner can't be changed once values exist for this field.",
           "api_only_group": "Through the API only"
         },
         "searchable": {
-          "help": "Include values in storefront product text search (short text, long text, and number only). After enabling with Meilisearch, run rake spree:search:reindex so existing products are updated.",
+          "help": "Include values in storefront product text search. After enabling with Meilisearch, run rake spree:search:reindex so existing products are updated.",
           "label": "Searchable"
         },
         "sortable": {
-          "help": "Allow storefront product listings to sort by this field (short text and number only). After enabling with Meilisearch, run rake spree:search:reindex so existing products are updated.",
+          "help": "Allow storefront product listings to sort by this field. After enabling with Meilisearch, run rake spree:search:reindex so existing products are updated.",
           "label": "Sortable"
         },
         "storefront_visible": {
           "column_label": "Storefront",
           "label": "Visible on storefront"
+        },
+        "storefront_writable": {
+          "help_customer": "Asked at registration and in the customer's account. Requires the field to be visible on the storefront.",
+          "help_order": "Asked at checkout, and kept with the order. Requires the field to be visible on the storefront.",
+          "label": "Customers fill this in",
+          "help_line_item": "Asked when a product whose type lists this field is added to the cart, and kept with the order line. Requires the field to be visible on the storefront."
+        },
+        "validations": {
+          "title": "Validation",
+          "help": "Checked when a value is saved. Existing values stay as they are until they are edited.",
+          "required": {
+            "label": "Required",
+            "help": "Marks the field and stops this dashboard from saving it blank."
+          },
+          "min": {
+            "length": "Minimum characters",
+            "number": "Minimum",
+            "date": "Earliest date",
+            "date_time": "Earliest date and time"
+          },
+          "max": {
+            "length": "Maximum characters",
+            "number": "Maximum",
+            "date": "Latest date",
+            "date_time": "Latest date and time"
+          },
+          "regex": {
+            "label": "Pattern",
+            "help": "A regular expression the whole value must match, for example [A-Z]{3}-\\d{4}. Backreferences are not allowed."
+          },
+          "choices": {
+            "label": "Choices",
+            "value": "Value",
+            "choice_label": "Display label",
+            "add": "Add choice",
+            "remove": "Remove choice",
+            "required": "Add at least one choice",
+            "value_required": "Enter a value",
+            "duplicate": "Each value must be different"
+          },
+          "multiple": {
+            "label": "Allow several choices",
+            "help": "The value becomes a list. A field with several choices cannot be sortable."
+          }
         }
       },
       "customer": {
@@ -1620,6 +1860,12 @@
         "label": "Issuing authority"
       },
       "market": {
+        "business_entity_id": {
+          "help": "The company that sells in this market, shown on its invoices.",
+          "label": "Business entity",
+          "use_default": "Default business entity",
+          "use_default_named": "Default ({{name}})"
+        },
         "country_codes": {
           "help": "Pick the countries this market covers. Each country can belong to at most one market per store.",
           "label": "Countries"
@@ -1769,7 +2015,6 @@
         "name": {
           "placeholder": "e.g. Credit card (Stripe)"
         },
-        "provider_configuration": "Provider configuration",
         "storefront_visible": {
           "label": "Visible on storefront"
         },
@@ -1956,6 +2201,10 @@
         },
         "products_count": {
           "label": "Products"
+        },
+        "line_item_fields": {
+          "help": "Fields customers fill in when adding a product of this type to the cart, such as an engraving. Required ones must be filled in before checkout.",
+          "label": "Customers fill in when buying"
         }
       },
       "products_count": {
@@ -2037,22 +2286,8 @@
         "label": "Roles"
       },
       "seller": {
-        "about": {
-          "help": "Shown on the seller’s storefront profile.",
-          "label": "About"
-        },
-        "billing_email": {
-          "help": "Where commission invoices and payout notices go, if different.",
-          "label": "Billing email"
-        },
         "contact_email": {
-          "help": "Where invitations and marketplace notices go.",
           "placeholder": "hello@sparks.example"
-        },
-        "holiday_mode_until": {
-          "help": "The catalog stays visible but nothing can be bought until then.",
-          "label": "Away until",
-          "placeholder": "Pick a date"
         },
         "minimum_payout_amount": {
           "help": "Balances below this carry over to the next payout.",
@@ -2065,12 +2300,12 @@
           "help": "How often this seller is paid.",
           "label": "Payout schedule"
         },
-        "slug": {
-          "help": "Used in the seller’s storefront address. Derived from the name when left empty."
-        },
         "tax_remittance": {
           "help": "Who accounts for consumer tax on this seller’s sales.",
           "label": "Tax remitted by"
+        },
+        "slug": {
+          "help": "Used in the seller’s storefront address. Derived from the name when left empty."
         }
       },
       "state": {
@@ -2254,8 +2489,7 @@
           "label": "Send transactional emails to customers"
         },
         "timezone": {
-          "label": "Timezone",
-          "placeholder": "Select a timezone"
+          "label": "Timezone"
         },
         "unit_system": {
           "label": "Unit system"
@@ -2264,7 +2498,7 @@
           "label": "Weight unit"
         },
         "show_products_without_price": {
-          "help": "List products that have no price in the shopper’s currency.",
+          "help": "When off, products with no price in the shopper’s currency are hidden from the storefront.",
           "label": "Show products without a price"
         },
         "stock_reservations_enabled": {
@@ -2408,6 +2642,35 @@
         "meta_description": {
           "label": "Meta description",
           "help": "A short summary search engines show under the title."
+        },
+        "auto_issue_invoices": {
+          "help": "Issues receipts, invoices and credit notes as orders are paid and refunded. Leave it off if your own software issues invoices.",
+          "label": "Issue invoices automatically"
+        },
+        "send_invoice_email": {
+          "help": "Sends the customer the PDF when an invoice is added. Turn it off if your invoicing software already emails invoices.",
+          "label": "Email new invoices to customers"
+        },
+        "invoice_request_window_days": {
+          "help": "How many days after paying a customer can ask for an invoice. 0 turns requests off.",
+          "label": "Invoice requests",
+          "suffix": "days"
+        },
+        "meta_keywords": {
+          "label": "Meta keywords",
+          "help": "Comma-separated keywords for search engines."
+        },
+        "facebook": {
+          "label": "Facebook",
+          "placeholder": "https://facebook.com/yourstore"
+        },
+        "twitter": {
+          "label": "X (Twitter)",
+          "placeholder": "@yourstore"
+        },
+        "instagram": {
+          "label": "Instagram",
+          "placeholder": "@yourstore"
         }
       },
       "store_credit": {
@@ -2438,7 +2701,10 @@
         },
         "tax_code": {
           "label": "Tax code",
-          "placeholder": "External tax provider code (Avalara, etc.)"
+          "placeholder": "External tax provider code (Avalara, etc.)",
+          "search_placeholder": "Search codes or type one",
+          "empty": "No matching codes",
+          "typed": "Use this code"
         }
       },
       "tax_category_id": {
@@ -2717,7 +2983,38 @@
         "shipping": "Shipping",
         "tax": "Tax"
       },
-      "manage_payment_methods": "Manage payment methods",
+      "logs": {
+        "columns": {
+          "operation": "Operation",
+          "code": "HTTP status",
+          "duration": "Duration",
+          "time": "Time"
+        },
+        "copy_request": "Copy request",
+        "copy_response": "Copy response",
+        "detail_title": "Call",
+        "duration": "{{count}} ms",
+        "empty": "No calls recorded.",
+        "help": "Every call to the service while logging is on, newest first. Entries are deleted after 30 days by default.",
+        "load_failed": "Couldn't load the call log",
+        "bodies_hidden": "Your role can't see this call's request and response. They hold what the service was sent, such as order addresses.",
+        "call_load_failed": "Couldn't load this call",
+        "metric_calls": "Calls",
+        "metric_failure_rate": "Failure rate",
+        "no_answer": "No answer",
+        "operation_filter": "Search by operation",
+        "page_title": "{{name}} call log",
+        "recent_help": "The latest calls to the service while logging is on.",
+        "request": "Request",
+        "response": "Response",
+        "status": {
+          "succeeded": "Succeeded",
+          "failed": "Failed"
+        },
+        "title": "Call log",
+        "view_all": "View all calls"
+      },
+      "manage_payment_methods": "Manage payments",
       "messages": {
         "connected": "Integration connected",
         "disconnected": "Integration disconnected",
@@ -2831,10 +3128,13 @@
     "markets": {
       "add_cta": "Add market",
       "columns": {
-        "default": "Default"
+        "default": "Default",
+        "locale": "Locale",
+        "regions": "Regions"
       },
       "create_description": "Group countries into a single pricing region with its own currency and locales.",
       "create_label": "Create market",
+      "default_named": "Default ({{name}})",
       "delete_confirm": {
         "message": "{{name}} will be removed. Orders previously placed in this market remain intact.",
         "title": "Delete market?"
@@ -2851,12 +3151,14 @@
         "deleted": "Market deleted",
         "updated": "Market updated"
       },
+      "regions_count_one": "{{count}} region",
+      "regions_count_other": "{{count}} regions",
       "search_placeholder": "Search by name…",
+      "search_regions": "Search regions",
       "tax_exclusive": "Exclusive",
       "tax_inclusive": "Inclusive"
     },
     "media_library": {
-      "choose_from_library": "Choose from library",
       "delete_confirm": {
         "in_use_message_one": "Deleting “{{name}}” removes it from your library and from the {{count}} place using it. Descriptions that embed it will lose the image.",
         "in_use_message_other": "Deleting “{{name}}” removes it from your library and from all {{count}} places using it. Descriptions that embed it will lose the image.",
@@ -2945,7 +3247,8 @@
       "suppliers": "Suppliers",
       "loyalty": "Loyalty",
       "store_credits": "Store Credits",
-      "commission_rates": "Commission rates"
+      "commission_rates": "Commission rates",
+      "invoices": "Invoices"
     },
     "option_types": {
       "columns": {
@@ -2984,7 +3287,8 @@
         "payment": "Payment",
         "po_number": "PO number",
         "sku": "SKU",
-        "tags": "Tags"
+        "tags": "Tags",
+        "missing_invoice": "Missing invoice"
       },
       "detail": {
         "add_line_item": {
@@ -3080,6 +3384,7 @@
         "completed_prefix": "Completed",
         "confirm": {
           "approve_message": "Approve this order?",
+          "authorize_message": "Authorize this payment on the saved card? The amount is held on the card until it is captured.",
           "cancel_message": "Are you sure you want to cancel this order?",
           "cancel_shipment_confirm": "Cancel fulfillment",
           "cancel_shipment_dismiss": "Keep fulfillment",
@@ -3091,6 +3396,7 @@
           "remove_gift_card_message": "Remove this gift card from the order?",
           "remove_item_message": "Remove this item from the order?",
           "remove_store_credit_message": "Remove store credit from the order?",
+          "retry_capture_message": "Capture this payment again? Its previous capture was refused.",
           "ship_message": "Ship this fulfillment?",
           "void_message": "Void this payment?"
         },
@@ -3172,6 +3478,9 @@
           "label_title": "Shipping label",
           "label_uploaded": "Uploaded",
           "mark_delivered": "Mark as delivered",
+          "mark_delivered_description": "Use this when you know the parcel reached the customer.",
+          "mark_delivered_notify": "Email the customer that the order was delivered",
+          "mark_delivered_title": "Mark as delivered?",
           "mark_delivery_delivered": "Mark arrived",
           "move_and_requote": "Move and re-quote",
           "no_rates": "No delivery methods are quoted for this fulfillment.",
@@ -3236,6 +3545,33 @@
         "order_group_help": "This order was placed alongside others in one checkout.",
         "order_group_part_of": "Part of a larger purchase",
         "order_group_view_all": "View all orders in this purchase",
+        "order_changes": {
+          "title": "Order changes",
+          "empty": "No changes since the order was placed.",
+          "unknown_item": "An item no longer in the catalog",
+          "from_return": "from return {{number}}",
+          "from_exchange": "from exchange {{number}}",
+          "from_claim": "from claim {{number}}",
+          "statuses": {
+            "pending": "Pending",
+            "requested": "Requested",
+            "confirmed": "Applied",
+            "canceled": "Canceled",
+            "declined": "Declined"
+          },
+          "actions": {
+            "add_item": "Added {{quantity}} × {{name}}",
+            "update_item": "Changed {{name}} to a quantity of {{quantity}}",
+            "remove_item": "Removed {{name}}",
+            "receive_item": "Restocked {{quantity}} × {{name}}",
+            "add_fulfillment": "Shipped {{quantity}} × {{name}} as a replacement",
+            "add_discount": "Added the discount “{{label}}” ({{value}})",
+            "update_discount": "Changed a discount to “{{label}}”, {{amount}}",
+            "update_discount_label": "Renamed a discount to “{{label}}”",
+            "update_discount_amount": "Changed a discount to {{amount}}",
+            "remove_discount": "Removed the discount “{{label}}”"
+          }
+        },
         "payment_form": {
           "amount_help": "Leave blank to default to the outstanding balance.",
           "capture_immediately": "Capture immediately",
@@ -3250,14 +3586,19 @@
         },
         "payments_table": {
           "method": "Method",
-          "number": "Number",
           "state": "State",
           "this_order": "This order",
           "shared_help": "Paid once for a basket spanning several sellers. This order has a share of it.",
           "load_error": "Could not load the payments for this order.",
           "view_at_gateway": "View at {{gateway}}",
           "view_details": "View details",
-          "failed_card_checks": "Failed card checks"
+          "failed_card_checks": "Failed card checks",
+          "card_checks_unavailable": "Card checks not available",
+          "capture_requested": "Capture requested",
+          "void_requested": "Void requested",
+          "card": "Card",
+          "store_credit": "Store credit",
+          "open": "Open payment {{number}}"
         },
         "priced_by": "Priced by {{name}}",
         "purchase_order": {
@@ -3293,6 +3634,7 @@
         "variant_search": {
           "description": "Search for a product variant to add to this order.",
           "empty": "No variants found",
+          "no_permission": "Your role cannot view products, so it cannot search the catalog. Ask an admin to add View products to your role.",
           "label": "Search variant",
           "placeholder": "Type product name or SKU (min 3 chars)…",
           "sku_prefix": "SKU"
@@ -3310,7 +3652,7 @@
         },
         "payment_details": {
           "title": "Payment {{number}}",
-          "description": "What the card issuer reported, and each capture of the money.",
+          "description": "How it was paid, what the provider reported, and each capture and refund.",
           "transaction_id": "Transaction ID",
           "address_check": "Address check",
           "security_code_check": "Security code check",
@@ -3318,17 +3660,110 @@
           "check": {
             "passed": "Passed",
             "failed": "Did not pass",
+            "unavailable": "Not available",
             "not_checked": "Not checked"
           },
+          "security_code_detail": {
+            "M": "The code entered matches the card issuer's records.",
+            "N": "The code entered doesn't match the card issuer's records.",
+            "D": "The card issuer flagged this payment as suspicious.",
+            "I": "The code entered was not in a valid format.",
+            "S": "The card has a security code, but none was sent with the payment.",
+            "P": "The card issuer didn't process the code.",
+            "U": "The card issuer couldn't process the security code check.",
+            "X": "This card doesn't support security code checks.",
+            "passed": "The card issuer accepted the code.",
+            "failed": "The payment provider reported that the check failed, without a code saying why.",
+            "unavailable": "The card issuer couldn't check the code.",
+            "not_checked": "The provider didn't report one. Saved cards and wallets such as Apple Pay are often charged without the code."
+          },
+          "address_detail": {
+            "E": "The card issuer couldn't check the address it was sent, or doesn't allow address checks for this card.",
+            "G": "The card issuer is outside the US and doesn't take part in address checks.",
+            "I": "The card issuer didn't check the address.",
+            "R": "The card issuer's system was unavailable, so the address wasn't checked.",
+            "S": "The card issuer doesn't support address checks.",
+            "U": "The card issuer reported the address information as unavailable.",
+            "passed": "The billing address matches the card issuer's records.",
+            "failed": "The payment provider reported that the check failed, without saying which part of the address.",
+            "unavailable": "The card issuer couldn't check the billing address.",
+            "not_checked": "The provider didn't report one, usually because no billing address was sent with the card."
+          },
+          "address_parts": {
+            "street": {
+              "match": "Street address matched",
+              "no_match": "Street address didn't match",
+              "unverified": "Street address not checked"
+            },
+            "postal_code": {
+              "match": "Postal code matched",
+              "no_match": "Postal code didn't match",
+              "unverified": "Postal code not checked"
+            }
+          },
+          "next_step": {
+            "address_failed": "Confirm the order with the customer before you ship, especially if it ships somewhere other than the billing address.",
+            "security_code_failed": "Whoever paid may not have the card in hand. Confirm the order with the customer before you ship.",
+            "unavailable": "This check was not fully run, so it says little either way. If anything else about the order looks unusual, confirm it with the customer before you ship."
+          },
+          "date": "Date",
           "captures": "Captures",
           "captures_empty": "Nothing has been captured yet.",
-          "captured_at": "Captured"
+          "refunds": "Refunds",
+          "refunds_empty": "Nothing has been refunded yet.",
+          "settlement_statuses": {
+            "requested": "Requested",
+            "completed": "Completed",
+            "failed": "Failed"
+          },
+          "failure_reason": "Reason: {{reason}}",
+          "capture_amount": "Capture {{amount}}",
+          "card_expires": "Expires {{date}}",
+          "refused_by": "Refused by {{gateway}}",
+          "retry_capture_amount": "Retry capture {{amount}}",
+          "refused": "Refused by the payment provider",
+          "copy_transaction_id": "Copy transaction ID",
+          "created": "Created",
+          "wallet": "Wallet"
         },
         "customer_edit": {
           "title": "Edit customer",
           "customer_help": "Clear the customer to make this a guest order.",
           "confirm_detach": "This order will no longer appear in the customer's order history or account. Remove the customer?",
-          "detach": "Remove customer"
+          "detach": "Remove customer",
+          "confirm_change": "This order will move to the new customer.",
+          "confirm_change_to_guest": "This order will become a guest order and leave the customer's order history.",
+          "confirm_change_releases_balance": "Store credit and gift cards the previous customer applied will be removed and returned to them, so the amount due goes back up.",
+          "change": "Change customer"
+        },
+        "line_item_fields": {
+          "edit": "Edit details for {{name}}",
+          "save_failed": "Could not save the line details",
+          "saved": "Line details saved",
+          "title": "Line details"
+        },
+        "issued_gift_cards": {
+          "title": "Issued gift cards",
+          "never_expires": "Never",
+          "columns": {
+            "code": "Code",
+            "amount": "Amount",
+            "expires": "Expires",
+            "recipient": "Recipient"
+          }
+        },
+        "refund_form": {
+          "open": "Refund",
+          "title": "Refund payment {{number}}",
+          "description": "The money goes back the way the customer paid. This cannot be undone.",
+          "amount_help": "Up to {{amount}} can be refunded.",
+          "amount_positive": "Enter an amount greater than zero.",
+          "amount_too_large": "No more than {{amount}} can be refunded.",
+          "submit": "Refund",
+          "submit_amount": "Refund {{amount}}",
+          "submitting": "Refunding…",
+          "created": "Refund issued",
+          "failed": "The refund could not be issued."
         }
       },
       "edit": {
@@ -3350,6 +3785,9 @@
           "price_reverting": "Reverting to catalog price",
           "removed": "Removing"
         },
+        "balance_change": "Balance change",
+        "balance_owed_hint": "After saving, the customer has a balance to pay. Collect it from the order's payments.",
+        "balance_refund_hint": "After saving, the customer is owed money back. Refund it from the order's payments.",
         "catalog_price_unknown": "catalog price",
         "columns": {
           "line_total": "Line total",
@@ -3364,7 +3802,10 @@
         "title": "Edit order",
         "totals_hint": "Totals are recalculated by the server after you save.",
         "totals_preview_confirm_hint": "Confirmed by the server when you save.",
+        "totals_preview_failed": "These changes cannot be applied: {{message}}",
         "totals_preview_hint": "Shipping, tax and promotions are recalculated by the server after you save.",
+        "totals_preview_loading": "Updating totals…",
+        "totals_preview_server_hint": "Calculated by the store, including shipping, tax and promotions. Nothing is saved until you click Save.",
         "totals_title": "Totals",
         "validation": {
           "below_fulfilled_one": "Can't go below {{count}} fulfilled unit",
@@ -3404,10 +3845,8 @@
       "item_count_one": "{{count}} item",
       "item_count_other": "{{count}} items",
       "new": {
-        "add_variant": "Add a variant",
         "creates_draft_note": "Creates a draft order. Add payments and complete it after creation.",
         "items_table": {
-          "qty": "Qty",
           "sku": "SKU",
           "variant": "Variant"
         },
@@ -3436,6 +3875,10 @@
       "table": {
         "empty": "No orders found",
         "search_placeholder": "Search by number, PO, customer…"
+      },
+      "filters": {
+        "missing_invoice": "Missing an invoice",
+        "has_invoice": "Has an invoice"
       }
     },
     "pages": {
@@ -3502,6 +3945,10 @@
         "new_cta": "New Customer"
       },
       "getting_started": {
+        "completed": {
+          "description": "Every Getting Started step is done.",
+          "title": "Your store is set up"
+        },
         "description": "Finish these steps to launch your store.",
         "progress": "{{done}} of {{total}} completed",
         "storefront_sheet": {
@@ -3518,6 +3965,7 @@
           "save": "Save & finish setup",
           "saved": "Storefront URL saved: {{url}}",
           "see_online_demo": "See online demo",
+          "server_side_key_help": "This key is server-side, for a storefront that calls Spree from its own server. For a browser or mobile app, create a publishable key with Server-side key unticked in Settings → API keys.",
           "storefront_url_help": "The URL customers use to reach your storefront. It becomes the base for links in customer emails and is automatically added as an allowed origin so browser-based storefronts can call the Store API.",
           "storefront_url_label": "Storefront URL",
           "storefront_url_placeholder": "https://myshop.com",
@@ -3539,7 +3987,13 @@
             "cta": "Save address",
             "description": "Your shipping and returns address. Carriers use it to calculate delivery rates, and it is where customer returns are sent.",
             "no_location": "You have no stock location of your own yet — create one in Settings to add an address.",
+            "saved": "Shipping address saved",
             "title": "Add your shipping address"
+          },
+          "setup_business_entity": {
+            "title": "Add your company details",
+            "description": "Your company's legal name, address and tax number, printed on every invoice and receipt. Spree issues none until you add them.",
+            "cta": "Add company details"
           },
           "setup_payment_method": {
             "cta": "Set up payment methods",
@@ -3589,7 +4043,6 @@
           "previous": "Previous period"
         },
         "growth": {
-          "new": "New",
           "vs_previous": "vs previous period"
         },
         "operations": {
@@ -3601,8 +4054,11 @@
             "low_stock_items": {
               "label": "Low stock",
               "description_zero": "Turned off. Set a low stock threshold in store settings to use this.",
-              "description_one": "1 unit or fewer left to sell at a location.",
-              "description_other": "{{count}} units or fewer left to sell at a location."
+              "description_one": "1 unit or fewer left to sell across all locations.",
+              "description_other": "{{count}} units or fewer left to sell across all locations.",
+              "hint_zero": "Off",
+              "hint_one": "≤ {{count}}",
+              "hint_other": "≤ {{count}}"
             },
             "open_claims": {
               "label": "Open claims",
@@ -3622,12 +4078,19 @@
             },
             "out_of_stock_items": {
               "label": "Out of stock",
-              "description": "Nothing left to sell at a location."
+              "description": "Nothing left to sell at any location."
             },
             "payments_to_collect": {
               "label": "Payments to collect",
               "description": "Placed orders still owed money."
             }
+          },
+          "all_clear": "You're all caught up.",
+          "groups": {
+            "orders": "Orders",
+            "post_sale": "Returns and claims",
+            "inventory": "Inventory",
+            "other": "Other"
           }
         },
         "rankings": {
@@ -3658,16 +4121,19 @@
         },
         "currency": {
           "search": "Search currencies"
-        }
+        },
+        "chart_sparse": "Not enough data yet to show a trend"
       },
       "orders": {
         "detail": {
           "actions": {
             "approve": "Approve",
+            "authorize": "Authorize",
             "cancel": "Cancel order",
             "capture": "Capture",
             "mark_paid": "Mark as paid",
             "refund": "Refund",
+            "retry_capture": "Retry capture",
             "void": "Void"
           },
           "claims": {
@@ -3743,10 +4209,11 @@
             "memo": "Note",
             "no_label": "No return label yet.",
             "not_resellable": "Not resellable",
+            "not_resellable_count": "Not resellable: {{count}}",
             "reason": "Reason",
             "receive_title": "Receive returned items",
+            "units_to_receive": "To receive: {{count}}",
             "received_of": "{{received}} of {{requested}} received",
-            "received_quantity": "Received",
             "refund_amount": "Amount",
             "refund_includes_tax": "The full amount includes {{tax}} of tax. A smaller amount gives back tax in the same proportion.",
             "refund_method": "Refund to",
@@ -3790,13 +4257,16 @@
           "company_addresses": "Company addresses",
           "company_help": "Attach this order to a business. The customer list then shows only people who can buy for it.",
           "customer_addresses": "Customer addresses",
+          "items_empty": {
+            "description": "Add the products this order is for.",
+            "title": "No items yet"
+          },
           "reset_items": {
             "confirm": "Change and remove items",
             "message_one": "The {{count}} item you picked may not be sold, or may cost something else, for this buyer, market or channel. It will be removed.",
             "message_other": "The {{count}} items you picked may not be sold, or may cost something else, for this buyer, market or channel. They will be removed.",
             "title": "Remove the picked items?"
           },
-          "search_variant": "Search variant…",
           "section_billing": "Billing",
           "section_customer": "Customer",
           "section_items": "Items",
@@ -4034,6 +4504,8 @@
           "manage_cta": "Manage",
           "manage_description": "Pick which sales channels list this product. Toggle a channel off to unlist it everywhere.",
           "manage_title": "Manage sales channels",
+          "missing_price_description": "Shoppers only see products with a price in their currency. Add one under Prices and save, or turn on Show products without a price in Settings → Store.",
+          "missing_price_title": "Hidden from shoppers paying in {{currencies}}",
           "no_channels": "No sales channels available. Create one in Settings → Sales channels.",
           "status_hidden": "Hidden",
           "status_live": "Live",
@@ -4230,19 +4702,18 @@
         },
         "store": {
           "subtitle": "General configuration and store-wide defaults.",
-          "tab_addresses": "Addresses",
           "tab_catalog": "Catalog",
           "tab_general": "General",
           "tab_inventory": "Inventory",
           "tab_order_numbers": "Order numbers",
-          "tab_payments": "Payments",
           "tab_standards": "Standards and formats",
-          "tab_storefront_access": "Storefront access",
           "title": "Store settings",
           "tab_downloads": "Digital downloads",
           "downloads_help": "How long a download link works and how many times it can be used. Individual files can override these numbers.",
           "default_package_description": "The box you usually ship in. Carrier rate providers add its weight to every package and use its dimensions for dimensional-weight pricing.",
-          "tab_default_package": "Default package"
+          "tab_default_package": "Default package",
+          "tab_gift_cards": "Gift cards",
+          "tab_invoices": "Invoices"
         },
         "tax_categories": {
           "add_sheet_title": "Add tax category",
@@ -4315,7 +4786,10 @@
             "admin_user": "Staff member",
             "cart": "Cart",
             "catalog": "Catalog",
+            "catalog_product": "Catalog product",
+            "category": "Category",
             "claim": "Claim",
+            "collection": "Collection",
             "company": "Company",
             "company_invitation": "Company invitation",
             "custom": "Custom",
@@ -4334,17 +4808,24 @@
             "import": "Import",
             "import_row": "Import row",
             "invitation": "Invitation",
+            "invoice": "Invoice",
             "line_item": "Line item",
             "maintenance_task_run": "Maintenance task run",
             "media": "Media",
             "newsletter_subscriber": "Newsletter subscriber",
             "order": "Order",
+            "order_change": "Order change",
+            "order_document": "Order document",
             "order_group": "Order group",
             "payment": "Payment",
             "payment_session": "Payment session",
             "payment_setup_session": "Payment setup session",
             "price": "Price",
+            "price_list_price": "Price list price",
+            "price_list_product": "Price list product",
             "product": "Product",
+            "product_category": "Product category",
+            "product_collection": "Product collection",
             "product_submission": "Product submission",
             "promotion": "Promotion",
             "purchase_order": "Purchase order",
@@ -4363,6 +4844,7 @@
             "stock_receipt": "Stock receipt",
             "stock_reservation": "Stock reservation",
             "stock_transfer": "Stock transfer",
+            "store": "Store",
             "store_credit": "Store credit",
             "supplier": "Supplier",
             "tax_exemption_certificate": "Tax exemption certificate",
@@ -4474,6 +4956,51 @@
             "description": "Register an OAuth client so it can be connected to this store."
           },
           "copy_client_id": "Copy client ID"
+        },
+        "payments": {
+          "title": "Payments",
+          "description": "The payment providers and manual methods customers can pay with, and when payments are taken.",
+          "providers_title": "Payment providers",
+          "providers_empty": {
+            "title": "No payment providers available",
+            "description": "Install a payment provider extension to accept cards and wallets."
+          },
+          "manual_title": "Manual payment methods",
+          "add_another_account": "Add another {{provider}} account",
+          "add_manual": "Add manual method",
+          "manual_empty": {
+            "title": "No manual payment methods",
+            "description": "Take payments outside your store, such as checks, bank transfers or cash on delivery."
+          },
+          "capture_title": "Payment capture",
+          "checkout_order": {
+            "cta": "Checkout order",
+            "title": "Checkout order",
+            "description": "Drag to set the order customers see payment methods in at checkout. Only active methods shown on the storefront are listed.",
+            "empty": {
+              "title": "Nothing offered at checkout",
+              "description": "Activate a payment method and show it on the storefront to list it here."
+            }
+          },
+          "test_gateway": "Test gateway",
+          "availability_notice": {
+            "title": "Offer each method where it fits",
+            "description": "Limit a payment method to some markets, channels, customer groups or companies, or to a range of order totals, under Availability when you configure it. For example, run a separate Stripe account for each market, or offer pay on invoice to wholesale buyers only."
+          }
+        },
+        "storefront": {
+          "title": "Storefront & checkout",
+          "description": "Where your storefront lives, who can browse it, and what checkout asks customers for.",
+          "storefront_title": "Storefront",
+          "checkout_title": "Checkout",
+          "addresses_title": "Addresses",
+          "url": {
+            "label": "Storefront URL",
+            "not_connected": "Not connected yet",
+            "connect": "Connect",
+            "change": "Change",
+            "help": "Where customers shop. Spree links to it from emails and the dashboard, and allows it to call the Store API."
+          }
         }
       },
       "staff": {
@@ -4536,6 +5063,7 @@
         "resource_types": {
           "category": "Categories",
           "collection": "Collections",
+          "custom_field_definition": "Custom fields",
           "option_type": "Option types",
           "product": "Products"
         },
@@ -4558,9 +5086,21 @@
       }
     },
     "payment_methods": {
-      "add_cta": "Add payment method",
-      "columns": {
-        "storefront": "Storefront"
+      "conditions": {
+        "add": "Add condition",
+        "changed_elsewhere": "Someone else changed these conditions since you opened this payment method. Close it and open it again to see their changes.",
+        "description": "Offer this payment method at storefront checkout only when every condition is met. Payments taken in the dashboard ignore them.",
+        "empty": "No conditions — this payment method is offered at every checkout.",
+        "fields": {
+          "max_totals": "Maximum order total",
+          "min_totals": "Minimum order total"
+        },
+        "remove": "Remove the {{name}} condition",
+        "summary": {
+          "max_totals": "up to {{amount}}",
+          "min_totals": "from {{amount}}"
+        },
+        "title": "Availability"
       },
       "create_description": "Pick a provider and configure its credentials.",
       "create_label": "Create payment method",
@@ -4569,22 +5109,21 @@
         "title": "Delete payment method?"
       },
       "edit_description": "Update name, visibility, or status.",
-      "empty": "No payment methods configured",
       "messages": {
         "created": "Payment method created",
         "deleted": "Payment method deleted",
         "updated": "Payment method updated"
       },
       "provider_description": "Provider: {{provider}}",
-      "search_placeholder": "Search by name…",
+      "provider_installed": "{{provider}} · {{count}} installed",
+      "set_up_title": "Set up {{provider}}",
       "status": {
         "disabled": "Disabled"
       },
       "storefront": {
         "admin_only": "Admin only",
         "visible": "Visible"
-      },
-      "title": "Payment Methods"
+      }
     },
     "permissions": {
       "descriptions": {
@@ -4712,6 +5251,9 @@
       "amount": "Amount",
       "api_key": "API key",
       "api_key_description": "Found in your EasyPost dashboard. A test key and a live key behave differently — the key itself decides the mode.",
+      "merchant_account": "Merchant account",
+      "test_mode": "Test mode",
+      "live_url_prefix": "Live URL prefix",
       "base_amount": "Base Amount",
       "base_percent": "Base Percent",
       "company_orders_only": "Only for company orders",
@@ -4939,6 +5481,7 @@
         "reason_placeholder": "What should the seller change?",
         "reject": "Send back",
         "rejected": "Sent back to the seller",
+        "save_first": "Save your changes first. Approving or sending back does not save them.",
         "send_back": "Send back"
       },
       "save_label": "Save product",
@@ -5112,6 +5655,7 @@
       },
       "rule_summary": {
         "category_count": "{{count}} categories",
+        "collection_count": "{{count}} collections",
         "customer_count": "{{count}} customers",
         "product_count": "{{count}} products"
       },
@@ -5129,12 +5673,35 @@
             "any": {
               "description": "Order must contain a product in at least one.",
               "label": "Any of these categories"
+            },
+            "none": {
+              "description": "Products in these categories are never discounted. Other eligible products can still be.",
+              "label": "None of these categories"
             }
           },
           "search_placeholder": "Search categories…"
         },
         "channel": {
           "label": "Channels"
+        },
+        "collection": {
+          "empty": "No collections match",
+          "label": "Collections",
+          "match_policy": {
+            "all": {
+              "description": "Order must contain a product from every collection.",
+              "label": "All of these collections"
+            },
+            "any": {
+              "description": "Order must contain a product from at least one.",
+              "label": "Any of these collections"
+            },
+            "none": {
+              "description": "Products in these collections are never discounted. Other eligible products can still be.",
+              "label": "None of these collections"
+            }
+          },
+          "search_placeholder": "Search collections…"
         },
         "country": {
           "empty": "No countries match",
@@ -5172,7 +5739,7 @@
               "label": "Any of these products"
             },
             "none": {
-              "description": "Order must not contain any of them.",
+              "description": "These products are never discounted. Other eligible products can still be.",
               "label": "None of these products"
             }
           },
@@ -5378,8 +5945,6 @@
       "add_cta": "Add seller",
       "add_sheet_title": "New seller",
       "address": {
-        "filled": "Filled",
-        "not_filled": "Not filled",
         "not_provided_by_seller": "Not yet provided by the seller"
       },
       "approve_override_confirm": {
@@ -5398,29 +5963,21 @@
         "title": "Delete seller?"
       },
       "detail": {
-        "at_a_glance": "At a glance",
         "billing_address": "Billing address",
-        "contact": "Contact",
         "delete_label": "Delete seller",
-        "edit_profile": "Edit profile",
-        "edit_profile_description": "The seller maintains this from their own panel. Edits here apply on their behalf.",
         "edit_settlement": "Edit payouts and tax",
-        "edit_settlement_description": "Only you can see or change these. The seller never edits them.",
+        "joined": "Joined",
         "load_error": "Could not load this seller",
-        "no_about": "This seller has not written a description yet.",
         "returns_address": "Returns address",
         "settlement": "Payouts and tax",
-        "status": "Status"
+        "edit_cover": "Edit cover photo",
+        "edit_logo": "Edit logo",
+        "edit_profile": "Edit profile",
+        "no_about": "This seller has not written a description yet.",
+        "contact": "Contact",
+        "edit_contact": "Edit contact"
       },
       "empty": "No sellers yet",
-      "images": {
-        "cover_photo_help": "A wide banner across the top of the seller profile.",
-        "cover_photo_label": "Cover photo",
-        "logo_help": "Square works best. Shown beside the seller everywhere they appear.",
-        "logo_label": "Logo",
-        "square_logo_help": "Used where a tight square is needed, such as an avatar.",
-        "square_logo_label": "Square logo"
-      },
       "invite_sheet": {
         "description": "They join the seller team when they accept and can then sign in to their own panel.",
         "email_help": "The invitation goes to this address.",
@@ -5443,8 +6000,6 @@
         "update_failed": "Could not update the seller",
         "updated": "Seller updated"
       },
-      "not_provided": "Not provided",
-      "on_holiday_notice": "This seller is away. Their catalog stays visible but nothing can be bought from them.",
       "onboarding": {
         "actions": {
           "accept": "Accept",
@@ -5463,6 +6018,7 @@
         },
         "review_note": "Your note: {{note}}",
         "seller_note": "Seller: {{note}}",
+        "show_steps": "Show steps",
         "status": {
           "complete": "Done",
           "incomplete": "Pending",
@@ -5478,6 +6034,9 @@
         "waived": "Waived"
       },
       "onboarding_column": "Onboarding",
+      "orders": {
+        "to_fulfill": "To fulfill"
+      },
       "payout_interval": {
         "biweekly": "Every two weeks",
         "daily": "Daily",
@@ -5496,6 +6055,10 @@
         "title": "Send back to onboarding?"
       },
       "search_placeholder": "Search sellers",
+      "stats": {
+        "commission": "Commission (30 days)",
+        "net_sales": "Net sales (30 days)"
+      },
       "status": {
         "approved": "Approved",
         "canceled": "Canceled",
@@ -5527,6 +6090,10 @@
       "team": {
         "empty": "Nobody runs this seller yet.",
         "invite": "Invite",
+        "invite_sheet": {
+          "title": "Invite team member",
+          "description": "They join this seller's team when they accept. The seller's status does not change."
+        },
         "invited": "Invited",
         "messages": {
           "invitation_resent": "Invitation sent again",
@@ -5546,7 +6113,14 @@
         },
         "title": "Team"
       },
-      "team_column": "Team"
+      "team_column": "Team",
+      "holiday": {
+        "title": "Holiday mode",
+        "end": "End holiday mode",
+        "off": "Off. The seller is taking orders as usual."
+      },
+      "on_holiday_notice": "This seller is away. Their catalog stays visible but nothing can be bought from them.",
+      "missing_invoices": "Orders missing an invoice"
     },
     "settings": {
       "webhooks": {
@@ -5564,6 +6138,7 @@
       "descriptions": {
         "allowed_origins": "Domains permitted to call your storefront API",
         "api_keys": "Keys that authorize apps and integrations",
+        "business_entities": "The companies you sell as, shown on your invoices",
         "channels": "Sales channels and where your products are offered",
         "commission_rates": "What your marketplace charges sellers",
         "custom_field_definitions": "Extra fields on products, orders and customers",
@@ -5573,7 +6148,7 @@
         "integrations": "Connect shipping, tax and other providers",
         "maintenance_tasks": "Backfills, reindexes and upgrade steps, with a record of every run",
         "markets": "Countries you sell to and their currencies",
-        "payment_methods": "Payment gateways and how payments are captured",
+        "payment_methods": "Payment providers, manual methods and when payments are taken",
         "policies": "Terms, privacy, returns and shipping documents",
         "product_types": "Templates that pre-fill new products",
         "reasons": "Reasons offered for returns, refunds and claims",
@@ -5581,14 +6156,16 @@
         "seller_requirements": "Checklist sellers complete before approval",
         "staff": "People with access to this dashboard",
         "stock_locations": "Warehouses and pickup points that hold stock",
-        "store": "Store name, timezone, units and regional defaults",
+        "store": "Store name, SEO, timezone, units and order numbers",
         "webhooks": "Endpoints notified when events happen",
         "package_types": "Boxes, cartons, pallets and containers",
         "suppliers": "Who you buy stock from, and how to reach them",
         "marketplace": "Seller payouts, seller approval, seller emails and commission tax",
         "taxes": "Tax categories, rates and exemption reasons",
         "ai_agents": "AI agents with access to this store",
-        "oauth_clients": "Register and configure OAuth clients"
+        "oauth_clients": "Register and configure OAuth clients",
+        "storefront": "Storefront URL, who can browse, checkout and address fields",
+        "system_info": "Versions and setup to attach to a bug report"
       },
       "groups": {
         "audit": "Audit",
@@ -5603,6 +6180,7 @@
       "items": {
         "allowed_origins": "Allowed origins",
         "api_keys": "API keys",
+        "business_entities": "Business entities",
         "channels": "Sales channels",
         "commission_rates": "Commission rates",
         "custom_field_definitions": "Custom fields",
@@ -5612,7 +6190,7 @@
         "integrations": "Integrations",
         "maintenance_tasks": "Maintenance tasks",
         "markets": "Markets",
-        "payment_methods": "Payment methods",
+        "payment_methods": "Payments",
         "policies": "Policies",
         "product_types": "Product types",
         "profile": "Profile",
@@ -5630,7 +6208,9 @@
         "marketplace": "Settings",
         "taxes": "Taxes",
         "ai_agents": "AI Agents",
-        "oauth_clients": "OAuth clients"
+        "oauth_clients": "OAuth clients",
+        "storefront": "Storefront & checkout",
+        "system_info": "System info"
       },
       "breadcrumbs": {
         "marketplace": "Marketplace"
@@ -5720,7 +6300,9 @@
         "has_reserved": "Reserved",
         "in_stock": "In stock",
         "low_stock": "Low stock",
-        "out_of_stock": "Out of stock"
+        "out_of_stock": "Out of stock",
+        "low_stock_overall": "Low stock (all locations)",
+        "out_of_stock_overall": "Out of stock (all locations)"
       },
       "incoming": {
         "open_aria": "Add incoming stock",
@@ -5767,7 +6349,8 @@
       "badges": {
         "default": "Default",
         "enabled": "Enabled",
-        "inactive": "Inactive"
+        "inactive": "Inactive",
+        "seller_default": "Seller default"
       },
       "columns": {
         "default": "Default",
@@ -5812,6 +6395,10 @@
         "unknown_product": "Unknown product",
         "variant_count_one": "{{count}} variant",
         "variant_count_other": "{{count}} variants"
+      },
+      "views": {
+        "own": "Your locations",
+        "sellers": "Sellers' locations"
       }
     },
     "stock_transfers": {
@@ -5943,8 +6530,15 @@
         "oz": "Ounce (oz)"
       },
       "seo": {
-        "title": "Search engine listing",
-        "description": "The default title and description of your storefront. Translate them for each language your store supports."
+        "title": "Search engine listing"
+      },
+      "images": {
+        "logo_label": "Logo",
+        "logo_help": "Shown in the dashboard and used by your storefront, for example in search results. PNG, JPG or WebP."
+      },
+      "social": {
+        "title": "Social media",
+        "description": "Your storefront links to these accounts and lists them for search engines. Enter a handle or a full URL."
       }
     },
     "table_descriptions": {
@@ -5962,6 +6556,7 @@
       "suppliers": "Your supplier address book",
       "stock_levels": "What you have at each location: on hand, allocated to orders, held by checkouts, available to sell, and on its way.",
       "allowed_origins": "The web addresses allowed to call your store's API from a browser.",
+      "business_entities": "The companies you sell as. Each holds the legal details and the number formats printed on its invoices.",
       "channels": "Where you sell — each storefront, app or portal, with its own catalog and defaults.",
       "commission_rates": "What the marketplace charges on each sale, applied in list order.",
       "custom_field_definitions": "Extra fields you attach to products, orders, customers and other records.",
@@ -5971,7 +6566,6 @@
       "markets": "The regions you sell to, each with its own currency, tax and delivery setup.",
       "orders": "Every order placed with your store, and where each one stands.",
       "draft_orders": "Orders your team is building on a customer's behalf, not yet placed.",
-      "payment_methods": "How customers can pay, and the providers behind each option.",
       "policies": "Your terms, privacy, returns and shipping policies, published on the storefront.",
       "products": "Everything you sell, with its variants, prices and stock.",
       "promotions": "Discounts and offers, and the rules that decide when they apply.",
@@ -5983,7 +6577,8 @@
       "webhook_endpoints": "Where your other systems are notified when something happens in the store.",
       "returns": "Goods coming back, from request to refund.",
       "exchanges": "Purchases swapped for a different size, colour or product.",
-      "claims": "Deliveries that went wrong — damaged, missing or wrong items — and how each was resolved."
+      "claims": "Deliveries that went wrong — damaged, missing or wrong items — and how each was resolved.",
+      "invoices": "Every invoice, receipt and credit note in the store, across orders and seller payouts."
     },
     "tax_categories": {
       "add_cta": "Add tax category",
@@ -6037,7 +6632,11 @@
       },
       "title": "Exemption certificates",
       "verified_at": "Accepted on",
-      "verify_action": "Accept"
+      "verify_action": "Accept",
+      "columns": {
+        "certificate": "Certificate",
+        "document": "Document"
+      }
     },
     "tax_identifiers": {
       "add_cta": "Add registration",
@@ -6079,9 +6678,14 @@
     },
     "tax_providers": {
       "limitations_title": "{{name}} does not handle",
+      "setup_issues_title": "{{name}} cannot calculate tax until this is fixed",
+      "setup_warnings_title": "Check the setup of {{name}}",
       "unavailable_option": "{{name}} (not configured)",
       "use_default": "Use the default engine",
-      "use_default_named": "Default ({{name}})"
+      "use_default_named": "Default ({{name}})",
+      "alternative_hint": "{{name}} handles all of these.",
+      "use_alternative": "Use {{name}}",
+      "connect_alternative": "Connect {{name}}"
     },
     "tax_rates": {
       "add_cta": "Add tax rate",
@@ -6221,7 +6825,11 @@
         "title": "Settle this seller now?",
         "message": "Sweeps everything {{name}} is owed into a payout per currency. It does not send the money — mark the payout paid once the transfer goes out."
       },
-      "settle_failed": "Could not settle this seller."
+      "settle_failed": "Could not settle this seller.",
+      "invoices": {
+        "title": "Commission invoices",
+        "empty": "No commission invoices for this payout yet."
+      }
     },
     "inventory_lines": {
       "add_label": "Add a product",
@@ -6417,6 +7025,12 @@
       "delete_confirm": {
         "title": "Delete this supplier?",
         "message": "{{name}} will be removed from your supplier list."
+      },
+      "detail": {
+        "details": "Details",
+        "orders_empty": "No purchase orders from this supplier yet",
+        "load_error": "Could not load this supplier",
+        "address": "Address"
       }
     },
     "stock_receipts": {
@@ -6610,6 +7224,7 @@
         "order_mailer_payment_link_email": "Payment link",
         "order_group_mailer_confirm_email": "Multi-seller order confirmation",
         "fulfillment_mailer_fulfilled_email": "Order shipped",
+        "fulfillment_mailer_delivered_email": "Order delivered",
         "return_mailer_refunded_email": "Return refunded",
         "digital_asset_mailer_files_ready_email": "Downloads ready",
         "customer_mailer_password_reset_email": "Password reset",
@@ -6622,7 +7237,8 @@
         "shared_order_summary": "Order summary",
         "shared_purchase_totals": "Totals",
         "shared_fulfillment_group": "Shipment",
-        "shared_summary_row": "Summary row"
+        "shared_summary_row": "Summary row",
+        "shared_custom_fields": "Custom fields"
       },
       "badges": {
         "customized": "Customized",
@@ -6768,7 +7384,13 @@
       },
       "rates_unused_in": "These rates are not used in {{markets}}, which work out tax with an external service.",
       "rates_unused_everywhere": "None of your markets use these rates: {{markets}} work out tax with an external service.",
-      "rates_help": "The tax charged per category and region. Used only by markets on Spree tax rates: a connected service such as Avalara works out tax itself and ignores these rates."
+      "rates_help": "The tax charged per category and region. Used only by markets on Spree tax rates: a connected service such as Avalara works out tax itself and ignores these rates.",
+      "integration_promo": {
+        "title": "Calculate tax automatically with {{name}}",
+        "description": "Connect your account to work out tax at checkout, including local rates and business buyers.",
+        "unused_title": "{{name}} is connected",
+        "unused_description": "No market calculates tax through it yet. Choose it as the tax engine of a market to use it."
+      }
     },
     "mcp_connect": {
       "open_cta": "Connect an agent",
@@ -6805,6 +7427,52 @@
       "run_label": "Run this",
       "copy_command": "Copy command",
       "cli_then_sign_in": "It will open your browser to sign in and approve what the agent may do."
+    },
+    "system_info": {
+      "title": "System info",
+      "unavailable": "You need permission to manage the store to see system info.",
+      "load_failed": "The report could not be loaded.",
+      "copy": "Copy as Markdown",
+      "copied": "Copied",
+      "report_issue": "Report an issue on GitHub"
+    },
+    "feedback": {
+      "title": "Send feedback",
+      "description": "Goes to the Spree team on GitHub. Nothing is sent until you post it there.",
+      "kinds": {
+        "bug": "Report a bug",
+        "idea": "Suggest an idea",
+        "other": "Something else"
+      },
+      "message": {
+        "bug": "What happened?",
+        "idea": "What would you like Spree to do?",
+        "other": "Your feedback"
+      },
+      "placeholder": {
+        "bug": "What were you trying to do, and what went wrong?",
+        "idea": "What problem would it solve for you?",
+        "other": "Anything you'd like the Spree team to know"
+      },
+      "failed_requests": "Include recent failed requests ({{count}})",
+      "failed_requests_hint": "Method, path, status, error code and request ID only. Never the request or response bodies.",
+      "system_info_included": "Anonymised system info is included.",
+      "system_info_unavailable": "System info isn't included: it needs permission to manage the store.",
+      "review_system_info": "Review system info",
+      "open_issue": "Open issue on GitHub",
+      "open_discussion": "Open discussion on GitHub",
+      "copied_to_paste": "Too long for a link, so it was copied. Paste it on GitHub.",
+      "copy_failed": "Too long for a link, and copying it failed. Shorten the message, or copy the report from Settings → System info."
+    },
+    "invoices": {
+      "search_placeholder": "Search by number",
+      "empty": "No invoices yet. Upload them from each order or seller payout.",
+      "number": "Number",
+      "kind": "Type",
+      "issuer": "Issued by",
+      "total": "Total",
+      "issued_on": "Issue date",
+      "sent_at": "Sent"
     }
   }
 }

@@ -196,7 +196,7 @@ RSpec.describe 'Klaviyo jobs' do
 
   describe 'SpreeKlaviyo::BaseJob.tombstone?' do
     it 'matches the tombstone domain whatever its case' do
-      expect(SpreeKlaviyo::BaseJob.tombstone?('anonymized-1@INVALID')).to be(true)
+      expect(SpreeKlaviyo::BaseJob.tombstone?("anonymized-1@#{Spree::Customers::Anonymize::REDACTED_DOMAIN.upcase}")).to be(true)
       expect(SpreeKlaviyo::BaseJob.tombstone?('ada@example.com')).to be(false)
     end
   end

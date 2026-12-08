@@ -42,13 +42,20 @@ module Spree
             map { |export| descriptor(export) }
         end
 
+        # Every readable export is listed, so there is nothing to template.
+        #
+        # @return [Array]
+        def templates(_context)
+          []
+        end
+
         # @param context [Spree::AgentTools::Context]
         # @param uri [String]
         # @return [Array<Hash>, nil] contents, or nil when there is no such
         #   export this caller may read
         def read(context, uri)
-          id = uri.to_s.delete_prefix("#{URI_SCHEME}://")
-          return if id.blank?
+          scheme, _, id = uri.to_s.partition('://')
+          return unless scheme == URI_SCHEME && id.present?
 
           # The endpoint answers 404 for an export of another store and for
           # one this credential's scopes do not cover, so there is no second

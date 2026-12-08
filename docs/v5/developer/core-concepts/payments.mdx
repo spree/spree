@@ -1,7 +1,11 @@
 ---
 title: Payments
-canonical: "https://spreecommerce.org/docs/developer/core-concepts/payments"
+noindex: true
 ---
+
+<Warning>
+  This page documents **Spree 5**. Spree 6 is the current version: unless your project runs Spree 5, read [the Spree 6 page for this topic](/developer/core-concepts/payments).
+</Warning>
 
 ## Overview
 
@@ -226,7 +230,7 @@ sequenceDiagram
     </Info>
   </Step>
   <Step title="Customer pays on the frontend">
-    The frontend uses the gateway's JavaScript SDK (e.g., Stripe.js, Adyen Drop-in) with the `client_secret` to securely collect payment details. Card data never touches your server — it goes directly to the payment provider, ensuring [PCI compliance](/v5/developer/security/pci_compliance). If the payment requires **3D Secure** authentication or redirects to an offsite gateway (CashApp, Klarna, etc.), the gateway SDK handles it automatically.
+    The frontend uses the gateway's JavaScript SDK (e.g., Stripe.js, Adyen Drop-in) with the `client_secret` to securely collect payment details. Card data never touches your server — it goes directly to the payment provider, ensuring [PCI compliance](/developer/security/pci_compliance). If the payment requires **3D Secure** authentication or redirects to an offsite gateway (CashApp, Klarna, etc.), the gateway SDK handles it automatically.
   </Step>
   <Step title="Complete Payment Session">
     After the customer completes payment, the frontend calls the Complete Payment Session endpoint. Spree verifies the payment status with the gateway, creates a `Payment` record, creates the appropriate payment source (Credit Card, wallet, etc.), and marks the session as completed.
@@ -695,8 +699,8 @@ See [Events](/v5/developer/core-concepts/events) for more details on subscribing
 
 ## Related Documentation
 
-- [Payments (Store SDK)](/v5/developer/sdk/store/payments) - SDK how-to for payment sessions, payments, and setup sessions
-- [Build a Custom Payment Method](/v5/developer/how-to/custom-payment-method) - Step-by-step guide to creating your own payment gateway integration
+- [Payments (Store SDK)](/developer/sdk/store/payments) - SDK how-to for payment sessions, payments, and setup sessions
+- [Build a Custom Payment Method](/developer/how-to/custom-payment-method) - Step-by-step guide to creating your own payment gateway integration
 - [Orders](/v5/developer/core-concepts/orders) - Order management and state machine
 - [Checkout Customization](/v5/developer/customization/checkout) - Customizing the checkout flow
 - [Events](/v5/developer/core-concepts/events) - Subscribe to payment events

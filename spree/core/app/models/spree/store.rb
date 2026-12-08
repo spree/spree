@@ -32,6 +32,11 @@ module Spree
     acts_as_paranoid
     friendly_id :code, use: [:slugged], slug_column: :code, routes: :normal
 
+    # Headless storefronts cache the store's name, SEO fields and logo, and
+    # expire them on `store.updated`. An installation runs one store, which is
+    # never created or deleted while live, so those events are left out.
+    publishes_lifecycle_events only: [:update]
+
     #
     # Translations
     #
@@ -69,6 +74,16 @@ module Spree
     # be silenced — a marketplace fronting its own seller comms turns these off
     # without also stopping customer receipts.
     preference :send_seller_transactional_emails, :boolean, default: true
+    # Invoices (docs/plans/6.1-invoices-and-receipts.md): how long after
+    # payment a buyer may ask for an invoice, and whether a new invoice is
+    # emailed to them. A store whose own system already emails invoices turns
+    # the second off.
+    preference :invoice_request_window_days, :integer, default: 90
+    preference :send_invoice_email, :boolean, default: true
+    # Issues a receipt or an invoice when an order is paid, the invoice a
+    # buyer asks for, and a credit note on a refund. Off by default: a store
+    # fills in its business entity's legal details first.
+    preference :auto_issue_invoices, :boolean, default: false
     # Marketplace preferences
     #
     # VAT on the commission itself, as a fraction, when neither the rate nor
@@ -110,6 +125,10 @@ module Spree
     # ledger and no indication anywhere that their choice was ignored.
     validates :preferred_payout_provider,
               inclusion: { in: ->(_store) { Spree.payout_providers.map(&:to_s) } }, allow_blank: true
+    # A provider that cannot serve this store today (Stripe Connect with two
+    # Stripe accounts active) is refused when chosen, not discovered when the
+    # first seller is paid.
+    validate :payout_provider_must_be_available, if: :preferred_payout_provider_changed?
     # How often sellers are settled, unless one carries its own schedule.
     # Monthly by default because it is the interval that needs least of an
     # operator paying by hand, which is what the built-in provider expects.
@@ -187,6 +206,9 @@ module Spree
     preference :digital_asset_authorized_clicks, :integer, default: 5
     preference :digital_asset_authorized_days, :integer, default: 7
     preference :digital_asset_link_expire_time, :integer, default: 300
+    # How long a gift card bought on the storefront stays spendable, in days.
+    # Nil means it never expires, which is the law in several markets.
+    preference :gift_card_default_validity_days, :integer, default: nil, nullable: true
     # Class name of the Spree::OrderRouting::Strategy::Base subclass that
     # decides which StockLocation fulfills which items.
     preference :order_routing_strategy, :string, default: 'Spree::OrderRouting::Strategy::Rules',
@@ -214,15 +236,19 @@ module Spree
                         :review_seller_digital_asset_changes, :send_seller_transactional_emails, :default_commission_tax_rate, :document_number_format,
                         :order_number_prefix, :order_number_suffix, :order_number_sequence_start,
                         :limit_digital_download_count, :digital_asset_authorized_clicks,
-                        :limit_digital_download_days, :digital_asset_authorized_days,
+                        :limit_digital_download_days, :digital_asset_authorized_days, :gift_card_default_validity_days,
                         :send_consumer_transactional_emails, :email_accent_color, :email_background_color,
-                        :email_card_color, :email_text_color, :email_heading_color, :email_font
+                        :email_card_color, :email_text_color, :email_heading_color, :email_font,
+                        :invoice_request_window_days, :send_invoice_email, :auto_issue_invoices
 
     #
     # Associations
     #
     has_many :carts, class_name: 'Spree::Cart', inverse_of: :store, dependent: :destroy
     has_many :orders, class_name: 'Spree::Order'
+    has_many :invoices, class_name: 'Spree::Invoice', dependent: :restrict_with_error
+    has_many :invoice_requests, class_name: 'Spree::InvoiceRequest', dependent: :destroy
+    has_many :order_documents, class_name: 'Spree::OrderDocument', dependent: :destroy
     has_many :order_groups, class_name: 'Spree::OrderGroup'
     has_many :customers, through: :orders, source: :customer, class_name: "::#{Spree.customer_class}"
     has_many :saved_reports, class_name: 'Spree::SavedReport', dependent: :destroy
@@ -262,7 +288,7 @@ module Spree
     has_many :store_credits, class_name: 'Spree::StoreCredit'
     has_many :store_credit_events, through: :store_credits, class_name: 'Spree::StoreCreditEvent'
 
-    # @deprecated Taxonomy is data-only in 6.0 and dropped in 6.1; use #categories.
+    # @deprecated Taxonomy is data-only in 6.0 and dropped in 6.3; use #categories.
     has_many :taxonomies, class_name: 'Spree::Taxonomy', deprecated: true
     has_many :categories, class_name: 'Spree::Category'
     has_many :collections, class_name: 'Spree::Collection', dependent: :destroy_async
@@ -276,20 +302,20 @@ module Spree
     has_many :custom_field_definitions, class_name: 'Spree::CustomFieldDefinition',
              inverse_of: :store, dependent: :destroy_async
 
-    # @deprecated Use #categories; removed in 6.1.
+    # @deprecated Use #categories; removed in 6.3.
     def taxons
-      Spree::Deprecation.warn('Spree::Store#taxons is deprecated and will be removed in Spree 6.1. Use #categories instead.')
+      Spree::Deprecation.warn('Spree::Store#taxons is deprecated and will be removed in Spree 6.3. Use #categories instead.')
       categories
     end
 
     def taxons=(value)
-      Spree::Deprecation.warn('Spree::Store#taxons= is deprecated and will be removed in Spree 6.1. Use #categories= instead.')
+      Spree::Deprecation.warn('Spree::Store#taxons= is deprecated and will be removed in Spree 6.3. Use #categories= instead.')
       self.categories = value
     end
 
-    # @deprecated Use {#stock_levels}; removed in 6.1.
+    # @deprecated Use {#stock_levels}; removed in 6.3.
     def stock_items
-      Spree::Deprecation.warn('Spree::Store#stock_items is deprecated and will be removed in Spree 6.1. Use #stock_levels instead.')
+      Spree::Deprecation.warn('Spree::Store#stock_items is deprecated and will be removed in Spree 6.3. Use #stock_levels instead.')
       stock_levels
     end
 
@@ -382,12 +408,14 @@ module Spree
     end
     validates :preferred_digital_asset_authorized_clicks, numericality: { only_integer: true, greater_than: 0 }
     validates :preferred_digital_asset_authorized_days, numericality: { only_integer: true, greater_than: 0 }
+    validates :preferred_gift_card_default_validity_days, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
     # Sized for starting a transfer, not for keeping the file reachable — the
     # signed URL it governs is a bearer credential.
     validates :preferred_digital_asset_link_expire_time,
               numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: 1.hour.to_i }
     validates :preferred_stock_reservation_ttl_minutes, numericality: { only_integer: true, greater_than: 0 }
     validates :preferred_low_stock_threshold, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
+    validates :preferred_invoice_request_window_days, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
     validates :preferred_abandoned_cart_after_hours, numericality: { only_integer: true, greater_than: 0 }
     # A fraction, not a percentage: 0.21 is 21%. Bounded because the value is
     # multiplied straight into what a seller is charged, so a negative would
@@ -414,6 +442,26 @@ module Spree
     validate :order_number_sequence_start_unchanged_after_first_number, on: :update
     validates :mail_from_address, email: { allow_blank: false }
     validates :customer_support_email, email: { allow_blank: true }
+    # Storefronts render these as links, so only a handle, a scheme-less address
+    # or an http(s) URL is accepted, never another scheme, a space or an invisible
+    # character. Ruby's \s is ASCII-only, hence the Unicode classes.
+    # Checked only when the value changes, so a value saved before this rule
+    # does not block saving the store's other settings.
+    SOCIAL_FIELDS = %i[facebook twitter instagram].freeze
+    SOCIAL_FIELD_FORMAT = %r{
+      \A(?!(?:.*/)?\.\.(?:/|\z))                                   # no ".." path segment
+      (?:
+        https?://[\p{L}\p{N}.-]+(?::\d{1,5})?                      # a web address: a host (no userinfo) and an optional port
+        (?:[/?\#][^[:space:][:cntrl:]\p{Cf}]*)?                    # then a path, query or fragment
+      | (?://[\p{L}\p{N}.-]+(?::\d{1,5})?                          # a protocol-relative host, where a port is unambiguous
+        | @?[\p{L}\p{N}_.-]*[\p{L}\p{N}_][\p{L}\p{N}_.-]*)          # or a handle or bare host, never "name:"
+        (?:/[^[:space:][:cntrl:]\p{Cf}]*)?                         # and an optional path
+      )\z
+    }xi
+    normalizes(*SOCIAL_FIELDS, with: ->(value) { value.strip.presence })
+    SOCIAL_FIELDS.each do |field|
+      validates field, format: { with: SOCIAL_FIELD_FORMAT }, allow_blank: true, if: :"will_save_change_to_#{field}?"
+    end
     # FIXME: we should remove this condition in v5
     if !ENV['SPREE_DISABLE_DB_CONNECTION'] &&
        connected? &&
@@ -499,9 +547,11 @@ module Spree
       @default_country_for_market = country
     end
 
-    # @deprecated Use +default_country_code=+. Removed in 6.1.
+    # @deprecated Use +default_country_code=+. Removed in 6.3.
     def default_country_iso=(code)
-      Spree::Deprecation.warn('Spree::Store#default_country_iso= is deprecated, use #default_country_code= instead')
+      Spree::Deprecation.warn(
+        'Spree::Store#default_country_iso= is deprecated and will be removed in Spree 6.3. Use #default_country_code= instead.'
+      )
       self.default_country_code = code
     end
 
@@ -734,15 +784,15 @@ module Spree
       preferred_capture_method.presence || Spree::CaptureMethod::DEFAULT_CAPTURE_METHOD
     end
 
-    # @deprecated Use #preferred_capture_method; removed in 6.1.
+    # @deprecated Use #preferred_capture_method; removed in 6.3.
     def preferred_auto_capture
-      Spree::Deprecation.warn('Store#preferred_auto_capture is deprecated and will be removed in Spree 6.1. Use #preferred_capture_method instead.')
+      Spree::Deprecation.warn('Store#preferred_auto_capture is deprecated and will be removed in Spree 6.3. Use #preferred_capture_method instead.')
       capture_at_checkout?
     end
 
-    # @deprecated Use #preferred_capture_method=; removed in 6.1.
+    # @deprecated Use #preferred_capture_method=; removed in 6.3.
     def preferred_auto_capture=(value)
-      Spree::Deprecation.warn('Store#preferred_auto_capture= is deprecated and will be removed in Spree 6.1. Use #preferred_capture_method= instead.')
+      Spree::Deprecation.warn('Store#preferred_auto_capture= is deprecated and will be removed in Spree 6.3. Use #preferred_capture_method= instead.')
       # Turning it off only says "not at checkout" — it cannot distinguish
       # dispatch from manual, so an existing on_dispatch choice is preserved.
       self.preferred_capture_method = if value.to_b
@@ -754,15 +804,19 @@ module Spree
                                       end
     end
 
-    # @deprecated Use #preferred_capture_method; removed in 6.1.
+    # @deprecated Use #preferred_capture_method; removed in 6.3.
     def preferred_auto_capture_on_dispatch
-      Spree::Deprecation.warn('Store#preferred_auto_capture_on_dispatch is deprecated and will be removed in Spree 6.1. Use #preferred_capture_method instead.')
+      Spree::Deprecation.warn(
+        'Store#preferred_auto_capture_on_dispatch is deprecated and will be removed in Spree 6.3. Use #preferred_capture_method instead.'
+      )
       capture_on_dispatch?
     end
 
-    # @deprecated Use #preferred_capture_method=; removed in 6.1.
+    # @deprecated Use #preferred_capture_method=; removed in 6.3.
     def preferred_auto_capture_on_dispatch=(value)
-      Spree::Deprecation.warn('Store#preferred_auto_capture_on_dispatch= is deprecated and will be removed in Spree 6.1. Use #preferred_capture_method= instead.')
+      Spree::Deprecation.warn(
+        'Store#preferred_auto_capture_on_dispatch= is deprecated and will be removed in Spree 6.3. Use #preferred_capture_method= instead.'
+      )
       self.preferred_capture_method = if value.to_b
                                         'on_dispatch'
                                       elsif capture_on_dispatch?
@@ -772,7 +826,49 @@ module Spree
                                       end
     end
 
+    # The payload is the store in its default language, whichever language
+    # the change was written in: a translation saved under `de` still
+    # announces the store as storefronts show it by default.
+    def event_payload_for(event_name, **params)
+      Spree::Current.with_content_locale(default_locale) do
+        ::Mobility.with_locale(default_locale) { super }
+      end
+    end
+
+    # Whether customers fill in any field per item here (an engraving), which
+    # is the only way a cart comes to hold several lines of one variant. Not
+    # memoized: a store instance can outlive a merchant adding a field, and a
+    # request's query cache answers repeats.
+    #
+    # @return [Boolean]
+    def line_item_custom_fields_offered?
+      line_item_custom_field_definitions.exists?
+    end
+
+    # The fields customers fill in per item, whichever products' types list them.
+    #
+    # @return [ActiveRecord::Relation<Spree::CustomFieldDefinition>]
+    def line_item_custom_field_definitions
+      custom_field_definitions.storefront_writable.for_resource_type('Spree::LineItem')
+    end
+
     private
+
+    # A store's events belong to it, whichever store the caller is working in,
+    # so they reach this store's webhook endpoints.
+    def in_event_store(&block)
+      return block.call if Spree::Current.store == self
+
+      Spree::Current.with_store(self, &block)
+    end
+
+    def payout_provider_must_be_available
+      provider = Spree::ApiTyped.registered_class(Spree.payout_providers, preferred_payout_provider)
+      return if provider.nil? || provider.available_for_store?(self)
+
+      errors.add(:preferred_payout_provider, :unavailable,
+                 message: I18n.t('spree.errors.messages.payout_provider_unavailable', provider: provider.display_name))
+    end
 
     # Products without a profile fall back to this one, so it must exist
     # from the store's first moment.

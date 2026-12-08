@@ -199,7 +199,8 @@ RSpec.describe 'Seller Fulfillments API', type: :request, swagger_doc: 'api-refe
       description <<~DESC
         Moves part of what this parcel holds onto a new one, for goods leaving
         separately. Answers with every fulfillment on the order, since
-        splitting rewrites more than one.
+        splitting rewrites more than one. Answers 422 when the parcel does not
+        hold the variant, or holds fewer units of it than `quantity`.
       DESC
 
       seller_sdk_example 'order-fulfillments/split'
@@ -215,8 +216,25 @@ RSpec.describe 'Seller Fulfillments API', type: :request, swagger_doc: 'api-refe
         let(:id) { fulfillment.prefixed_id }
         let(:body) { { variant_id: fulfillment.fulfillment_items.first.variant.prefixed_id, quantity: 1 } }
 
+        schema SwaggerSchemaHelpers.list(SwaggerSchemaHelpers.ref('Fulfillment'))
+
         run_test! do |response|
           expect(JSON.parse(response.body)['data'].size).to eq(2)
+        end
+      end
+
+      response '422', 'quantity is more than the parcel holds of the variant' do
+        let(:Authorization) { "Bearer #{seller_jwt_token}" }
+        let(:'X-Spree-Seller-Id') { seller.prefixed_id }
+        let(:order_id) { order.prefixed_id }
+        let(:id) { fulfillment.prefixed_id }
+        let(:variant) { fulfillment.fulfillment_items.first.variant }
+        let(:body) { { variant_id: variant.prefixed_id, quantity: fulfillment.fulfillment_items.where(variant: variant).sum(:quantity) + 1 } }
+
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['error']['message']).to start_with('Quantity is more than')
         end
       end
     end

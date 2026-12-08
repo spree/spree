@@ -73,6 +73,7 @@ module Spree
         step :update_statuses
         step :publish_order_placed
         step :complete_sibling_orders
+        external_step :file_sale
 
         success(order_group || order)
       end
@@ -88,10 +89,37 @@ module Spree
       # it waits for the outcome. Rejecting rolls the lock back before any
       # payment is processed.
       def validate_order
+        ensure_ships_inside_market
+        ensure_available_in_market
         run_hooks :validate
       end
 
+      # A cart refuses such an address when it is written. A staff draft takes
+      # any address, and shipped outside its market it would deliver a product
+      # to a country that market's exclusions never looked at.
+      def ensure_ships_inside_market
+        return if order.market_serves_address?(order.ship_address)
+
+        failure(order, order.ship_address_outside_market_message)
+      end
+
+      # Checkout's requirements already refused these; a staff draft reaches
+      # here without them, and an exclusion binds staff too
+      # (docs/plans/6.1-product-market-availability.md).
+      def ensure_available_in_market
+        return if order.market.nil?
+
+        excluded = order.line_items.includes(variant: { product: :market_availability_entries }).find do |line_item|
+          product = line_item.variant&.product
+          product && !product.available_in_market?(order.market)
+        end
+        return unless excluded
+
+        failure(order, I18n.t('spree.cart_line_item.not_available_in_market', li_name: excluded.name, market: order.market.name))
+      end
+
       def process_payments
+        refuse_uncovered_order
         order.process_payments! unless payment_covered?
 
         failure(order, order.errors.full_messages.to_sentence) if order.errors.any?
@@ -276,6 +304,21 @@ module Spree
         order.publish_event('order.completed', payload, metadata.merge(deprecated_alias_of: 'order.placed'))
       end
 
+      # Files the sale with the tax engine once, from the run that placed it,
+      # after the caller's transaction commits so its lock is not held during
+      # the provider call.
+      def file_sale
+        ActiveRecord.after_all_transactions_commit { file_tax }
+      end
+
+      def file_tax
+        order.tax_provider.commit(order)
+      rescue Spree::Tax::ProviderError => e
+        # Not a failure: the order is placed and paid, and an unfiled sale is a
+        # reporting gap to chase rather than a reason to deny the sale.
+        Rails.error.report(e, context: { order_id: order.id }, source: 'spree.checkout')
+      end
+
       # Places the orders the division produced beside this one.
       #
       # They place without processing payments, because the money was taken
@@ -306,8 +349,40 @@ module Spree
       end
 
       def payment_covered?
+        paid_amount(%w[pending processing requested completed]) >= order.amount_due_at_checkout
+      end
+
+      # Refused before any payment is processed. A payment taken for an order
+      # then refused stays taken: the API commits it with the refusal, and a
+      # gateway never rolls a charge back. With nothing to process, nothing
+      # can be taken, and processing says no payment was found.
+      def refuse_uncovered_order
+        return unless order.payments.checkout.exists?
+
+        shortfall = order.amount_due_at_checkout - paid_amount(%w[checkout pending processing requested completed])
+        return unless shortfall.positive?
+
+        failure(order, I18n.t('spree.order_payments_short', amount: Spree::Money.new(shortfall, currency: order.currency).to_s))
+      end
+
+      # Net of refunds on captured payments, as Payment#amount_owed_by_order
+      # counts them: money given back is owed again, except what a return
+      # refunded, since those goods came back too. A payment Spree is
+      # returning covers nothing.
+      def paid_amount(statuses)
         order.payments.reset
-        order.payments.valid.where(status: %w[pending processing completed]).sum(:amount) >= order.amount_due_at_checkout
+        live = order.payments.valid.where(status: statuses - ['requested']).reject(&:unapplied?)
+        # A requested payment counts only through the captures it awaits, as in
+        # Payment#sibling_amounts: one waiting on a void has none and pays nothing.
+        awaiting = if statuses.include?('requested')
+                     Spree::PaymentCaptureEvent.requested.
+                       where(payment_id: order.payments.valid.where(status: 'requested').select(:id)).sum(:amount)
+                   else
+                     0
+                   end
+        captured = order.payments.where(status: 'completed').reject(&:unapplied?).map(&:id)
+        refunded = Spree::Refund.where(payment_id: captured).sum(:amount) - order.returned_items_refund_total
+        live.sum(BigDecimal('0'), &:amount) + awaiting - refunded
       end
     end
   end

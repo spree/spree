@@ -32,6 +32,30 @@ describe Spree::Order, type: :model do
         expect(order.errors[:email]).to be_present
       end
 
+      it 'keeps a placed order with a previously accepted email saveable' do
+        order = create(:order, store: store, email: 'buyer@example.com', status: 'placed', completed_at: Time.current)
+        order.update_column(:email, 'legacy..buyer@example.com')
+
+        expect(order.reload).to be_valid
+      end
+
+      it 'rejects a malformed email kept from the draft when the order is placed' do
+        order = create(:order, store: store, email: 'buyer@example.com')
+        order.update_column(:email, 'not-an-email')
+        order.assign_attributes(status: 'placed', completed_at: Time.current)
+
+        expect(order).not_to be_valid
+        expect(order.errors[:email]).to be_present
+      end
+
+      it 'deprecates require_email in favour of email_required?' do
+        order = build(:order, store: store, status: 'placed')
+
+        expect(Spree::Deprecation).to receive(:warn).with(/require_email is deprecated/)
+        expect(order.send(:require_email)).to be(true)
+        expect(build(:order, store: store).email_required?).to be(false)
+      end
+
       it 'rejects a malformed email when required' do
         order = create(:order, store: store, email: 'buyer@example.com')
         order.assign_attributes(email: 'not-an-email', status: 'placed', completed_at: Time.current)
@@ -97,6 +121,26 @@ describe Spree::Order, type: :model do
         expect(described_class.search('johndoe@example.com')).to eq([order_4])
         expect(described_class.search('john_doe@example.com')).to eq([order_5])
         expect(described_class.search('mary.moe@')).to eq([])
+      end
+
+      # An app may encrypt the column, deterministically so it can still be
+      # looked up. SQL then only ever sees ciphertext.
+      context 'when the app encrypts email' do
+        let(:order_class) do
+          stub_const('EncryptedEmailOrder', Class.new(described_class) do
+            self.table_name = Spree::Order.table_name
+            encrypts :email, deterministic: true, downcase: true
+          end)
+        end
+
+        before { order_class.find(order_1.id).update_columns(email: 'don.roe@example.com') }
+
+        it 'returns orders based on an email, whatever the case' do
+          stored = order_class.connection.select_value(order_class.unscoped.where(id: order_1.id).select(:email).to_sql)
+          expect(stored).not_to include('example.com')
+
+          expect(order_class.search('Don.Roe@Example.com').ids).to eq([order_1.id])
+        end
       end
 
       it 'returns orders based on the first name' do
@@ -238,9 +282,17 @@ describe Spree::Order, type: :model do
 
   describe '#after_cancel' do
     context 'when gift card is present' do
-      let(:gift_card) { create(:gift_card, amount: 110) }
+      let(:gift_card) { create(:gift_card, :redeemed, amount: 110) }
       let(:order) { create(:completed_order_with_totals, store: store, gift_card: gift_card, total: 110) }
-      let!(:payment) { create(:store_credit_payment, order: order, status: 'completed', amount: 110) }
+      let(:store_credit) { create(:store_credit, store: store, customer: nil, amount: 110, amount_used: 110, originator: gift_card) }
+      let!(:payment) do
+        create(:store_credit_payment, order: order, source: store_credit, status: 'completed', amount: 110, response_code: '1-SC-20141111111111')
+      end
+
+      before do
+        create(:store_credit_auth_event, store_credit: store_credit, action: Spree::StoreCredit::CAPTURE_ACTION,
+                                         amount: 110, authorization_code: payment.response_code)
+      end
 
       it 'handles additional actions' do
         order.cancel
@@ -249,6 +301,7 @@ describe Spree::Order, type: :model do
         expect(order.status).to eq('canceled')
         expect(order.shipments).to all(have_attributes(state: 'canceled'))
         expect(order.payments.store_credits).to all(have_attributes(status: 'void'))
+        expect(gift_card.reload.amount_used).to eq(0)
       end
     end
   end
@@ -411,6 +464,31 @@ describe Spree::Order, type: :model do
     end
   end
 
+  describe '#refunds_total' do
+    let(:order) { create(:shipped_order) }
+    let(:payment) { order.payments.completed.first }
+    let(:returned) { create(:return, order: order, store: order.store) }
+
+    before do
+      create(:refund, payment: payment, amount: 5, originator: returned)
+      create(:refund, payment: payment, amount: 3, originator: returned).update_column(:status, nil)
+      create(:refund, :requested, payment: payment, amount: 2, originator: returned)
+      create(:refund, :failed, payment: payment, amount: 1, originator: returned)
+    end
+
+    it 'counts completed and empty refunds only' do
+      expect(order.refunds_total).to eq(8)
+      expect(order.returned_items_refund_total).to eq(8)
+    end
+
+    it 'reads the same from refunds a list already loaded' do
+      loaded = Spree::Order.includes(:refunds).find(order.id)
+
+      expect(loaded.refunds_total).to eq(8)
+      expect(loaded.returned_items_refund_total).to eq(8)
+    end
+  end
+
   describe '#display_total' do
     it 'returns the value as a spree money' do
       order.total = 10.55
@@ -441,7 +519,7 @@ describe Spree::Order, type: :model do
   end
 
   # The deprecated twin of #payment_methods; it must keep matching its
-  # replacement until it is removed in 6.1.
+  # replacement until it is removed in 6.3.
   describe '#collect_payment_methods' do
     it 'includes an active storefront-visible method' do
       payment_method = store.payment_methods.create!(name: 'Fake', active: true, storefront_visible: true)
@@ -1639,6 +1717,16 @@ describe Spree::Order, type: :model do
 
         it 'returns true' do
           expect(subject).to be true
+        end
+      end
+
+      context 'when the only refund is still waiting on the provider' do
+        let(:amount) { 50 }
+
+        before { refund.update_column(:status, 'requested') }
+
+        it 'returns false, since nothing has been given back yet' do
+          expect(order.reload.partially_refunded?).to be false
         end
       end
 

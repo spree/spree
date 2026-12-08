@@ -15,6 +15,47 @@ describe Spree::Products::ForContext do
     expect(resolve).to contain_exactly(listed, also_listed)
   end
 
+  # Applied here rather than by each caller, so a new read surface cannot
+  # show a market what it may not buy by forgetting the scope.
+  context 'with a product a market may not buy' do
+    let(:europe) { create(:market, store: store, name: 'Europe') }
+
+    before { listed.update!(market_availability: 'all_except', market_ids: [europe.prefixed_id]) }
+
+    it 'leaves it out of that market' do
+      expect(resolve(market: europe)).to contain_exactly(also_listed)
+    end
+
+    it 'leaves it out of a listing the caller scoped already' do
+      expect(resolve(market: europe, base: store.products.where(id: listed.id))).to be_empty
+    end
+
+    it 'keeps it in every other market' do
+      expect(resolve(market: store.default_market)).to contain_exactly(listed, also_listed)
+    end
+
+    it "falls back to the request's market when none is given" do
+      Spree::Current.market = europe
+
+      expect(resolve).to contain_exactly(also_listed)
+    end
+
+    it 'applies no market when told there is none' do
+      Spree::Current.market = europe
+
+      expect(resolve(market: nil)).to contain_exactly(listed, also_listed)
+    end
+
+    it 'narrows a catalog the buyer resolves to' do
+      company = create(:company, store: store)
+      catalog = create(:catalog, store: store)
+      create(:catalog_assignment, catalog: catalog, assignable: company)
+      catalog.add_products([listed.id, also_listed.id])
+
+      expect(resolve(company: company, market: europe)).to contain_exactly(also_listed)
+    end
+  end
+
   context 'with a company catalog' do
     let(:company) { create(:company, store: store) }
     let(:catalog) { create(:catalog, store: store) }

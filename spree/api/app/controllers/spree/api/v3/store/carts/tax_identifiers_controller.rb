@@ -36,6 +36,10 @@ module Spree
             # asking what applies wants the answer the provider will get, not
             # whether an override happens to exist.
             def show
+              # Without an override the answer is read from the customer's
+              # profile or their company, which the cart token does not open.
+              return if @cart.tax_identifier.nil? && !authorize_cart_owner!
+
               resolved = @cart.resolved_tax_identifier
               return head :not_found if resolved.nil?
 

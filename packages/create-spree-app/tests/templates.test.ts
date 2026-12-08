@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { agentsMdContent, claudeMdContent } from '../src/templates/agents-md'
+import { PNPM_VERSION, SPREE_PACKAGES_RANGE } from '../src/constants'
+import { agentsMdContent } from '../src/templates/agents-md'
 import { dependabotContent } from '../src/templates/dependabot'
 import { envContent, storefrontEnvContent } from '../src/templates/env'
 import { gitignoreContent } from '../src/templates/gitignore'
@@ -88,9 +89,27 @@ describe('rootPackageJsonContent', () => {
       delete process.env.SPREE_CLI_VERSION
     }
     const pkg = JSON.parse(rootPackageJsonContent('my-store'))
-    // The floor must admit every CLI capability the scaffold calls — the
-    // seller-dashboard component landed in 3.0.
-    expect(pkg.dependencies['@spree/cli']).toBe('^3.4.0')
+    // The floor must admit every CLI capability the scaffold calls — agent
+    // skills matched to the Spree version landed in 3.8.
+    expect(pkg.dependencies['@spree/cli']).toBe('^3.8.0')
+  })
+
+  it('SPREE_DOCS_VERSION overrides the @spree/docs spec (unpublished-docs testing)', () => {
+    process.env.SPREE_DOCS_VERSION = 'file:/tmp/spree-docs-local.tgz'
+    try {
+      const pkg = JSON.parse(rootPackageJsonContent('my-store'))
+      expect(pkg.dependencies['@spree/docs']).toBe('file:/tmp/spree-docs-local.tgz')
+    } finally {
+      delete process.env.SPREE_DOCS_VERSION
+    }
+  })
+
+  // Agents read the local docs as the truth for this project, so they must
+  // describe the Spree the server runs, not whatever npm published last.
+  it('declares @spree/docs on the Spree major, like the dashboard packages', () => {
+    const pkg = JSON.parse(rootPackageJsonContent('my-store'))
+    expect(pkg.dependencies['@spree/docs']).toBe(SPREE_PACKAGES_RANGE)
+    expect(SPREE_PACKAGES_RANGE).toMatch(/^\^\d+\.0\.0-0$/)
   })
 
   it('includes convenience scripts using spree cli', () => {
@@ -120,9 +139,10 @@ describe('rootPackageJsonContent', () => {
     expect(pkg.private).toBe(true)
   })
 
-  it('pins pnpm via packageManager for pnpm scaffolds', () => {
+  it('pins pnpm via packageManager for pnpm scaffolds, with the tarball hash', () => {
     const pkg = JSON.parse(rootPackageJsonContent('my-store', 'pnpm'))
-    expect(pkg.packageManager).toMatch(/^pnpm@\d+\.\d+\.\d+$/)
+    expect(pkg.packageManager).toMatch(/^pnpm@\d+\.\d+\.\d+\+sha512\.[0-9a-f]{128}$/)
+    expect(pkg.packageManager).toBe(`pnpm@${PNPM_VERSION}+${pkg.packageManager.split('+')[1]}`)
   })
 
   it('omits packageManager for npm and yarn scaffolds', () => {
@@ -130,6 +150,15 @@ describe('rootPackageJsonContent', () => {
       const pkg = JSON.parse(rootPackageJsonContent('my-store', pm))
       expect(pkg.packageManager).toBeUndefined()
     }
+  })
+})
+
+describe('agentsMdContent npx fallback', () => {
+  it('tells agents to use npx pnpm@<pin> when pnpm is missing, on pnpm scaffolds only', () => {
+    expect(agentsMdContent(true, true, 'pnpm')).toContain(
+      `npx pnpm@${PNPM_VERSION} spree <command>`,
+    )
+    expect(agentsMdContent(true, true, 'npm')).not.toContain('npx pnpm@')
   })
 })
 
@@ -191,14 +220,32 @@ describe('readmeContent', () => {
     expect(content).toContain('pnpm spree dev')
     expect(content).toContain('pnpm run dev')
     expect(content).toContain('pnpm add -g @spree/cli')
-    expect(content).not.toContain('npx')
+    // npx appears only in the no-pnpm prerequisite, never as the runner.
+    expect(content).not.toMatch(/npx (?!pnpm@|get-pnpm)/)
     expect(content).not.toMatch(/\bnpm /)
+  })
+
+  it('names the npx fallback for the pinned pnpm, for machines without pnpm', () => {
+    const content = readmeContent('my-store', true, 3000, true, 'pnpm')
+    expect(content).toContain(`npx pnpm@${PNPM_VERSION} spree dev`)
+    expect(content).toContain('npx get-pnpm')
+    expect(content).toContain('curl -fsSL https://get.pnpm.io/install.sh | sh -')
+  })
+
+  it('leaves the pnpm prerequisite out of npm and yarn scaffolds', () => {
+    expect(readmeContent('my-store', true, 3000, true, 'npm')).not.toContain('pnpm')
+    expect(readmeContent('my-store', false, 3000, true, 'yarn')).not.toContain('npx pnpm@')
   })
 
   it('renders storefront commands with pnpm on yarn scaffolds (pnpm-pinned template)', () => {
     const content = readmeContent('my-store', true, 3000, true, 'yarn')
     expect(content).toContain('cd apps/storefront\npnpm run dev')
     expect(content).toContain('cd apps/dashboard\nyarn run dev')
+    // The storefront was installed with npx pnpm if pnpm was missing; say how to run it.
+    expect(content).toContain(`npx pnpm@${PNPM_VERSION} run dev`)
+    expect(content).toContain('npx get-pnpm')
+    expect(content).toContain('for the storefront only')
+    expect(content).toContain('yarn spree dev')
   })
 
   it('includes the Admin Dashboard section when included', () => {
@@ -219,6 +266,13 @@ describe('readmeContent', () => {
 })
 
 describe('agentsMdContent', () => {
+  // A bare image name resolves to Docker Hub, where Spree owns no namespace.
+  it('names the only registry Spree images are published to', () => {
+    const content = agentsMdContent(true)
+    expect(content).toContain('ghcr.io/spree/spree-base')
+    expect(content).toContain('Nothing on Docker Hub is official')
+  })
+
   it('lists apps/dashboard when the dashboard is included', () => {
     const content = agentsMdContent(true, true)
     expect(content).toContain('`apps/dashboard/`')
@@ -226,6 +280,13 @@ describe('agentsMdContent', () => {
     expect(content).toContain('server/AGENTS.md')
     expect(content).toContain('apps/dashboard/AGENTS.md')
     expect(content).toContain('apps/seller-dashboard/AGENTS.md')
+  })
+
+  // AGENTS.md is the only instruction file an app carries.
+  it('points at the storefront AGENTS.md when the storefront is included', () => {
+    expect(agentsMdContent(true)).toContain('apps/storefront/AGENTS.md')
+    expect(agentsMdContent(true, true)).not.toContain('CLAUDE.md')
+    expect(agentsMdContent(false)).not.toContain('apps/storefront')
   })
 
   it('renders CLI commands for the chosen package manager', () => {
@@ -252,11 +313,31 @@ describe('agentsMdContent', () => {
     expect(content).toContain('apps/dashboard/AGENTS.md')
     expect(content).not.toContain('apps/seller-dashboard')
   })
-})
+  // The CLI warns on these, so agents following the file would hit warnings.
+  it('recommends no deprecated CLI commands', () => {
+    const content = agentsMdContent(true, true, 'pnpm')
+    for (const command of ['rspec', 'routes', 'rails', 'rake', 'bundle']) {
+      expect(content).not.toContain(`pnpm spree ${command}`)
+    }
+    expect(content).toContain('pnpm spree test [path]')
+    expect(content).toContain('pnpm spree task <task>')
+    expect(content).toContain('pnpm spree exec bin/rails <args>')
+    expect(content).toContain('pnpm spree api endpoints')
+  })
 
-describe('claudeMdContent', () => {
-  it('imports AGENTS.md', () => {
-    expect(claudeMdContent()).toBe('@AGENTS.md\n')
+  it('points agents at the version-matched local docs and skills', () => {
+    const content = agentsMdContent(true, true, 'pnpm')
+    expect(content).toContain('node_modules/@spree/docs/dist/')
+    expect(content).toContain('`pnpm spree docs <words>` searches the Markdown pages')
+    expect(content).toContain('`pnpm spree api schema "POST /orders"`')
+    expect(content).toContain('for the Spree version this project runs')
+    expect(content).not.toMatch(/if `@spree\/docs` is installed/i)
+    expect(content).toContain('check `pnpm spree info` first')
+    expect(content).toContain("differs from the server's Spree version, the running server wins")
+    expect(content).toContain(
+      'read the\nversion from `pnpm spree exec bundle list` (the `spree_core` line)',
+    )
+    expect(content).toContain('`skills-lock.json` records; `pnpm spree upgrade` moves them')
   })
 })
 

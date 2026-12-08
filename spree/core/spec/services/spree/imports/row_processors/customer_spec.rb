@@ -159,11 +159,72 @@ RSpec.describe Spree::Imports::RowProcessors::Customer, type: :service do
     end
   end
 
+  context 'with custom field columns' do
+    let!(:tier_definition) do
+      create(:custom_field_definition, namespace: 'custom', key: 'loyalty_tier', label: 'Loyalty tier',
+                                       resource_type: Spree.customer_class.name, store: store)
+    end
+    let(:row_data) do
+      csv_row_hash('email' => 'tiered@example.com').merge(
+        'custom_field.custom.loyalty_tier' => ' Gold ',
+        'custom_field.custom.unknown' => 'ignored'
+      )
+    end
+
+    # Mapped again once the definition exists, and by hand: no file is attached.
+    before do
+      Spree.import_start_mapping_workflow.call(import: import)
+      import.mappings.find_by(schema_field: 'custom_field.custom.loyalty_tier').update!(file_column: 'custom_field.custom.loyalty_tier')
+    end
+
+    it 'writes the value on a new customer' do
+      user = subject.process!
+
+      expect(user.get_custom_field('custom.loyalty_tier').value).to eq('Gold')
+      expect(user.custom_fields.count).to eq(1)
+    end
+
+    it 'replaces the value an existing customer has' do
+      existing = create(:user, email: 'tiered@example.com')
+      existing.set_custom_field(tier_definition, 'Silver')
+
+      subject.process!
+
+      expect(existing.reload.get_custom_field('custom.loyalty_tier').value).to eq('Gold')
+    end
+
+    it 'leaves the value alone when the cell is empty, like the other columns' do
+      existing = create(:user, email: 'tiered@example.com')
+      existing.set_custom_field(tier_definition, 'Silver')
+      empty_row = create(:import_row, import: import, data: row_data.merge('custom_field.custom.loyalty_tier' => '').to_json)
+
+      described_class.new(empty_row).process!
+
+      expect(existing.reload.get_custom_field('custom.loyalty_tier').value).to eq('Silver')
+    end
+
+    it 'refuses a value that breaks the field\'s rules, and creates no customer' do
+      tier_definition.update!(validations: { max: 3 })
+
+      expect { subject.process! }.to raise_error(ActiveRecord::RecordInvalid)
+      expect(Spree.customer_class.find_by(email: 'tiered@example.com')).to be_nil
+    end
+  end
+
   context 'when email is blank' do
     let(:row_data) { csv_row_hash('email' => '') }
 
     it 'raises an error' do
       expect { subject.process! }.to raise_error(ArgumentError, 'Email is required')
+    end
+  end
+
+  context 'when email is malformed' do
+    let(:row_data) { csv_row_hash('email' => 'not-an-email') }
+
+    it 'raises a validation error without creating the customer' do
+      expect { subject.process! }.to raise_error(ActiveRecord::RecordInvalid, /Email is invalid/)
+      expect(Spree.customer_class.find_by(email: 'not-an-email')).to be_nil
     end
   end
 end

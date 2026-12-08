@@ -36,9 +36,9 @@ module Spree
       # like a real person called Anonymized.
       REDACTED_NAME = 'Redacted'.freeze
 
-      # A reserved TLD (RFC 2606), so an anonymized address can never be
-      # delivered to and can never collide with a real one.
-      REDACTED_DOMAIN = 'invalid'.freeze
+      # A domain under a reserved TLD (RFC 2606), so anonymized addresses pass
+      # email validation without being deliverable or colliding with real ones.
+      REDACTED_DOMAIN = 'example.invalid'.freeze
 
       # @param customer [Spree::Customer] the data subject
       # @param store [Spree::Store, nil] the store the request arrived at,
@@ -63,6 +63,7 @@ module Spree
         # run before the step that rewrites the email, since they match on it.
         step :remove_purchase_order_documents
         step :remove_carrier_documents
+        step :remove_buyer_order_documents
 
         committed = false
 
@@ -74,6 +75,7 @@ module Spree
           step :anonymize_account
           step :anonymize_address_book
           step :anonymize_order_addresses
+          step :anonymize_order_paperwork
           # Reads the purchases by email, so it runs before the step that
           # rewrites it.
           step :anonymize_payment_sources
@@ -248,7 +250,10 @@ module Spree
           # the order's ship address afterwards strands the old row: it is
           # still the street the parcel went to, and nothing else points at it.
           Spree::Fulfillment.where(order_id: owned_purchases(Spree::Order).select(:id)).
-            pluck(:address_id)
+            pluck(:address_id),
+          # Where the person asked for an invoice to be addressed.
+          Spree::InvoiceRequest.where(order_id: owned_purchases(Spree::Order).select(:id)).
+            pluck(:billing_address_id)
         ].flatten.compact.uniq
       end
 
@@ -258,6 +263,11 @@ module Spree
       # deleted, but scrubbing it keeps one rule for every purchase-shaped row
       # and leaves nothing for a later feature to resurrect.
       def anonymize_purchases
+        # Read before the rewrite below: a guest purchase matches only by the
+        # email it is about to lose.
+        bought_line_ids = Spree::LineItem.where(order_id: owned_purchases(Spree::Order).select(:id)).
+                          or(Spree::LineItem.where(cart_id: owned_purchases(Spree::Cart).select(:id))).pluck(:id)
+
         scrubbed = {
           email: customer.email,
           customer_note: nil,
@@ -266,6 +276,18 @@ module Spree
           updated_at: Time.current
         }
 
+        # Custom fields on their purchases go too: what the shopper typed at
+        # checkout is about them, and so can be what staff wrote beside it.
+        # Before the scrub, which changes the email a guest purchase is found by.
+        # Their lines stay, for the order history, but lose what was typed on
+        # them: an engraving is often a name.
+        { Spree::Order => :order_id, Spree::Cart => :cart_id }.each do |model, line_item_owner_column|
+          purchase_ids = owned_purchases(model).select(:id)
+          Spree::CustomField.where(resource_type: model.polymorphic_name, resource_id: purchase_ids).delete_all_with_translations
+          line_item_ids = Spree::LineItem.where(line_item_owner_column => purchase_ids).select(:id)
+          Spree::CustomField.where(resource_type: Spree::LineItem.polymorphic_name, resource_id: line_item_ids).delete_all_with_translations
+        end
+
         # Orders carry a staff-written note that carts have no column for, so
         # each is scrubbed to the columns it actually has.
         owned_purchases(Spree::Order).update_all(scrubbed.merge(internal_note: nil))
@@ -273,6 +295,11 @@ module Spree
 
         owned_purchases(Spree::OrderGroup).
           update_all(email: customer.email, metadata: {}, updated_at: Time.current)
+
+        # Someone the buyer named as a gift card recipient goes with the
+        # purchase. The card, a bearer instrument already delivered, stays.
+        Spree::GiftCardRecipient.where(line_item_id: bought_line_ids).
+          update_all(email: customer.email, name: nil, message: nil, updated_at: Time.current)
       end
 
       # Everything this person bought, however they were signed in at the time.
@@ -311,6 +338,27 @@ module Spree
                   record_id: owned_purchases(model).select(:id)).
             find_each { |attachment| purge_after_commit(attachment) }
         end
+      end
+
+      # What the buyer uploaded to their orders from their account. Staff and
+      # seller uploads stay: they are the merchant's paperwork. Invoices are
+      # never touched — the law keeps them, and Spree::Invoice is not here.
+      def remove_buyer_order_documents
+        Spree::OrderDocument.where(order_id: owned_purchases(Spree::Order).select(:id), uploaded_by_customer: true).
+          includes(file_attachment: :blob).find_each do |document|
+            @buyer_order_document_ids = (@buyer_order_document_ids || []) << document.id
+            purge_after_commit(document.file_attachment) if document.file_attachment
+          end
+      end
+
+      # The company name and tax number the buyer asked an invoice to carry —
+      # an invoice already issued keeps them, as the law requires; the request
+      # is only how they got there — and the rows of the documents whose files
+      # remove_buyer_order_documents collected.
+      def anonymize_order_paperwork
+        Spree::InvoiceRequest.where(order_id: owned_purchases(Spree::Order).select(:id)).
+          update_all(company_name: nil, tax_id: nil, updated_at: Time.current)
+        Spree::OrderDocument.where(id: @buyer_order_document_ids).delete_all if @buyer_order_document_ids.present?
       end
 
       # A carrier label is a picture of the parcel's address: the buyer's name

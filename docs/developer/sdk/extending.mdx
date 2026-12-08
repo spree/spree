@@ -15,17 +15,17 @@ const client = createClient({
   publishableKey: 'pk_YOUR_KEY',
 })
 
-interface Brand {
+interface SizeGuide {
   id: string
   name: string
-  slug: string | null
-  description: string | null
-  logo_url: string | null
+  slug: string
+  active: boolean
+  content: string
 }
 
 // Paths are relative to /api/v3/store
-const brands = await client.request<PaginatedResponse<Brand>>('GET', '/brands')
-const nike = await client.request<Brand>('GET', '/brands/nike')
+const sizeGuides = await client.request<PaginatedResponse<SizeGuide>>('GET', '/size_guides')
+const mensTops = await client.request<SizeGuide>('GET', '/size_guides/sg_UkLWZg9DAJ')
 ```
 
 `client.request` uses the same auth headers, retry logic, and locale/currency defaults as `client.products.list()` or any other built-in resource.
@@ -79,7 +79,7 @@ It runs the extension's `rake spree:openapi:generate` and `rake spree:sdk:serial
 | `filters.ts` | the list filters (`filter_parameters_for`) |
 | `types/`, `spree.ts` | the response types, from the serializers |
 
-`spree.ts` re-exports the SDK's types beside the package's own, so a `Quote` that nests an order uses the SDK's `Order` rather than a copy. Give the extension's serializers names the SDK does not use: an `OrderSerializer` would clash with the SDK's `Order`, and two serializers of one API ending in the same name are refused. A response with no schema in the document is typed by its resource's name (`quotes` → `Quote`). Two operations that would make one method are refused; give one an `operationId` to name it. Pass `--no-backend` to generate from the committed documents and types without running the rake tasks.
+`spree.ts` re-exports the SDK's types beside the package's own, so a `Quote` that nests an order uses the SDK's `Order` rather than a copy. Give the extension's serializers names the SDK does not use: an `OrderSerializer` would clash with the SDK's `Order`, and two serializers of one API ending in the same name are refused. A response with no schema in the document is typed by its resource's name (`quotes` → `Quote`); one whose schema is declared inline, such as `{ data: [...] }`, is typed from it as `<Namespace><Method>Response` (`QuotesStatusesResponse`). A method goes in the namespace of its path's first segment, so a path nested under one of the SDK's own resources, such as `/carts/{cart_id}/quote_attachments`, would make a `carts` namespace that `extend` refuses: put it in one of yours with `sdk_method :presign_attachment, namespace: :quotes` in the operation's rswag spec. `sdk_method` also renames a method; unlike an `operationId`, it leaves the operation's agent tool name alone. Two operations that would make one method are refused. Pass `--no-backend` to generate from the committed documents and types without running the rake tasks.
 
 Re-export what the package offers from its own entry point, and wrap or rename methods there if you want a different shape:
 

@@ -5,8 +5,8 @@ import {
   HandCoinsIcon,
   HomeIcon,
   PackageIcon,
+  ReceiptTextIcon,
   SettingsIcon,
-  StoreIcon,
   TagIcon,
 } from '@spree/dashboard-ui/icons'
 import { OnboardingNavBadge } from '../components/onboarding-nav-badge'
@@ -62,6 +62,15 @@ nav.add({
   subject: Subject.Order,
 })
 
+nav.add({
+  key: 'invoices',
+  label: i18n.t('nav.invoices'),
+  path: '/invoices',
+  icon: ReceiptTextIcon,
+  position: 125,
+  subject: Subject.Order,
+})
+
 // The seller's own books. Two entries rather than one because they answer
 // different questions: what an order earned, and whether last week's
 // settlement went out. Both gated on the ledger key, so a teammate given
@@ -82,15 +91,6 @@ nav.add({
   icon: HandCoinsIcon,
   position: 140,
   subject: 'seller_earnings',
-})
-
-nav.add({
-  key: 'profile',
-  label: i18n.t('nav.profile'),
-  path: '/profile',
-  icon: StoreIcon,
-  position: 150,
-  subject: 'seller_profile',
 })
 
 // Settings opens the landing page (and the secondary rail on wide viewports).

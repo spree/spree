@@ -19,8 +19,205 @@ describe Spree::Cart, type: :model do
         expect(cart.errors[:email]).to be_present
       end
 
+      it 'keeps a cart with a previously accepted email saveable' do
+        cart = create(:cart, store: store, email: 'buyer@example.com')
+        cart.update_column(:email, 'legacy..buyer@example.com')
+
+        expect(cart.reload).to be_valid
+      end
+
       it 'rejects an email longer than 254 characters' do
         expect(build(:cart, store: store, email: "#{'a' * 250}@x.com")).not_to be_valid
+      end
+    end
+  end
+
+  describe '#payment_sessions_holding_money' do
+    let(:cart) { create(:cart, store: store) }
+    let(:payment_method) { create(:bogus_payment_method, store: store) }
+
+    def session_with(status:, payment_status: nil)
+      session = create(:bogus_payment_session, cart: cart, payment_method: payment_method, amount: 10)
+      session.update_column(:status, status)
+      if payment_status
+        create(:payment, cart: cart, order: nil, payment_method: payment_method, response_code: session.external_id,
+                         amount: 10, status: payment_status, skip_amount_limit: true)
+      end
+      session
+    end
+
+    it 'lists settled sessions whose payment still counts' do
+      held = session_with(status: 'completed', payment_status: 'completed')
+      session_with(status: 'completed', payment_status: 'invalid')
+      session_with(status: 'processing')
+      session_with(status: 'pending', payment_status: 'checkout')
+
+      expect(cart.payment_sessions_holding_money).to eq([held])
+    end
+
+    # Replaced by another session and paid anyway, or returned with a void the
+    # provider refused.
+    it 'lists a canceled session whose payment still counts' do
+      held = session_with(status: 'canceled', payment_status: 'pending')
+      session_with(status: 'canceled', payment_status: 'void')
+      session_with(status: 'canceled')
+
+      expect(cart.payment_sessions_holding_money).to eq([held])
+    end
+
+    # A session Spree gave up on can still be paid; its payment fences the cart all the same.
+    it 'lists a failed or expired session whose payment still counts' do
+      failed = session_with(status: 'failed', payment_status: 'completed')
+      expired = session_with(status: 'expired', payment_status: 'pending')
+      session_with(status: 'failed')
+
+      expect(cart.payment_sessions_holding_money).to contain_exactly(failed, expired)
+    end
+  end
+
+  describe '#completion_claimed?' do
+    let(:cart) { create(:cart, store: store) }
+
+    it 'does not claim a cart that has not started completion' do
+      expect(cart).not_to be_completion_claimed
+    end
+
+    it 'blocks mutations while the completion claim is live' do
+      cart.update_column(:completing_at, Time.current)
+
+      expect(cart).to be_completion_claimed
+    end
+
+    it 'releases an expired claim when no completion result was retained' do
+      cart.update_column(:completing_at, 6.minutes.ago)
+
+      expect(cart).not_to be_completion_claimed
+    end
+
+    it 'does not extend an expired claim for an underpaid retained draft' do
+      cart.update_column(:completing_at, 6.minutes.ago)
+      draft = create(:order, store: store, cart: cart)
+      draft.update_column(:total, 10)
+      create(:payment, order: draft, amount: 4, status: 'completed')
+
+      expect(cart.reload).not_to be_completion_claimed
+    end
+
+    it 'keeps the claim while a retained draft has full payment coverage' do
+      cart.update_column(:completing_at, 6.minutes.ago)
+      draft = create(:order, store: store, cart: cart)
+      draft.update_column(:total, 10)
+      create(:payment, order: draft, amount: 10, status: 'pending')
+
+      expect(cart.reload).to be_completion_claimed
+    end
+
+    %i[order order_group].each do |result_type|
+      it "keeps a retained #{result_type} fenced after the claim expires" do
+        cart.update_column(:completing_at, 6.minutes.ago)
+        create(result_type, store: store, cart: cart)
+
+        expect(cart.reload).to be_completion_claimed
+      end
+    end
+
+    # The gateway took the buyer's money for this cart's contents; emptied or
+    # edited, the cart can no longer complete and the buyer stays charged
+    # without an order (SANDBOX-V2-1Y).
+    context 'when a payment session has settled' do
+      let(:payment_session) { create(:bogus_payment_session, cart: cart, amount: 10) }
+
+      # A payment may not exceed what the cart owes, and the cart has no
+      # priced items here.
+      before { cart.update_column(:total, 10) }
+
+      it 'fences a cart whose session the gateway completed' do
+        payment_session.update_column(:status, 'completed')
+
+        expect(cart.reload).to be_payment_session_settled
+        expect(cart).to be_completion_claimed
+      end
+
+      it 'fences a cart whose session the gateway accepted and is processing' do
+        payment_session.update_column(:status, 'processing')
+
+        expect(cart.reload).to be_completion_claimed
+      end
+
+      it 'fences a cart holding a live payment settled from a session' do
+        create(:payment, cart: cart, order: nil, payment_method: payment_session.payment_method,
+                         response_code: payment_session.external_id, amount: 10, status: 'pending')
+
+        expect(cart.reload).to be_completion_claimed
+      end
+
+      it 'leaves completion itself free to place the order' do
+        payment_session.update_column(:status, 'completed')
+
+        expect(cart.reload).not_to be_completion_attempt_claimed
+      end
+
+      %w[pending failed canceled expired].each do |status|
+        it "does not fence a cart whose only session is #{status}" do
+          payment_session.update_column(:status, status)
+
+          expect(cart.reload).not_to be_completion_claimed
+        end
+      end
+
+      # A completed session never moves again, so the payment settled from it
+      # is what says whether the money is still held.
+      %w[void failed].each do |payment_status|
+        it "releases a cart whose completed session's payment is #{payment_status}" do
+          payment_session.update_column(:status, 'completed')
+          create(:payment, cart: cart, order: nil, payment_method: payment_session.payment_method,
+                           response_code: payment_session.external_id, amount: 10, status: payment_status)
+
+          expect(cart.reload).not_to be_payment_session_settled
+          expect(cart).not_to be_completion_claimed
+        end
+      end
+
+      # Response codes are unique per payment method only, so the same
+      # identifier under another method is a different payment.
+      it 'keeps fencing a completed session when a payment under another method with its identifier is void' do
+        payment_session.update_column(:status, 'completed')
+        other_method = create(:credit_card_payment_method, store: store)
+        create(:payment, cart: cart, order: nil, payment_method: other_method,
+                         response_code: payment_session.external_id, amount: 10, status: 'void')
+
+        expect(cart.reload).to be_payment_session_settled
+        expect(cart).to be_completion_claimed
+      end
+
+      it 'does not fence a failed session for a live payment under another method with its identifier' do
+        payment_session.update_column(:status, 'failed')
+        other_method = create(:credit_card_payment_method, store: store)
+        create(:payment, cart: cart, order: nil, payment_method: other_method,
+                         response_code: payment_session.external_id, amount: 10, status: 'pending')
+
+        expect(cart.reload).not_to be_payment_session_settled
+      end
+
+      it 'keeps fencing a cart whose failed session still has a valid settled payment' do
+        payment_session.update_column(:status, 'failed')
+        create(:payment, cart: cart, order: nil, payment_method: payment_session.payment_method,
+                         response_code: payment_session.external_id, amount: 10, status: 'pending')
+
+        expect(cart.reload).to be_payment_session_settled
+      end
+
+      it 'keeps fencing a completed session when another payment without a response code failed' do
+        payment_session.update_column(:status, 'completed')
+        create(:payment, cart: cart, order: nil, amount: 10, status: 'failed', response_code: nil)
+
+        expect(cart.reload).to be_payment_session_settled
+      end
+
+      it 'does not fence a cart for an offline payment awaiting checkout' do
+        create(:payment, cart: cart, order: nil, amount: 10, status: 'checkout')
+
+        expect(cart.reload).not_to be_completion_claimed
       end
     end
   end
@@ -476,6 +673,110 @@ describe Spree::Cart, type: :model do
       end
     end
 
+    describe '#refresh_stale_delivery_rates!' do
+      before do
+        express.update!(storefront_visible: false)
+        cart.recalculate_for_address_change!
+        quoted_a_while_ago
+      end
+
+      # Backdated rather than travelled: only the order of the two moments matters.
+      def quoted_a_while_ago
+        Spree::DeliveryMethod.with_deleted.update_all(updated_at: 2.hours.ago)
+        Spree::DeliveryRate.where(fulfillment: cart.fulfillments).update_all(created_at: 1.hour.ago)
+      end
+
+      def offered_methods
+        cart.fulfillments.reload.flat_map(&:delivery_rates).map(&:delivery_method)
+      end
+
+      it 'leaves the delivery options alone while no delivery method changed' do
+        expect(cart).not_to be_delivery_rates_stale
+        expect(cart).not_to receive(:rebuild_fulfillments!)
+
+        expect(cart.refresh_stale_delivery_rates!).to be(false)
+      end
+
+      it 'offers a method shown again after the options were quoted' do
+        expect(offered_methods).to eq([shipping_method])
+
+        express.update!(storefront_visible: true)
+
+        expect(cart).to be_delivery_rates_stale
+        expect(cart.refresh_stale_delivery_rates!).to be(true)
+        expect(offered_methods).to contain_exactly(shipping_method, express)
+        expect(cart.fulfillments.first.selected_delivery_rate.delivery_method).to eq(shipping_method)
+        expect(cart).not_to be_delivery_rates_stale
+      end
+
+      it 'moves the choice to the default rate when the chosen method is hidden, and reprices the delivery' do
+        express.update!(storefront_visible: true)
+        cart.refresh_stale_delivery_rates!
+        choose(express)
+        quoted_a_while_ago
+
+        express.update!(storefront_visible: false)
+        cart.refresh_stale_delivery_rates!
+
+        expect(offered_methods).to eq([shipping_method])
+        expect(cart.fulfillments.first.selected_delivery_rate.delivery_method).to eq(shipping_method)
+        expect(cart.reload.delivery_total).to eq(5)
+      end
+
+      it 'keeps the pickup point chosen for a method that is still selected' do
+        point = { 'external_id' => 'locker-1', 'name' => 'Locker 1' }
+        cart.fulfillments.first.update_columns(pickup_point_data: point)
+
+        express.update!(storefront_visible: true)
+        cart.refresh_stale_delivery_rates!
+
+        expect(cart.fulfillments.reload.first.pickup_point_data).to eq(point)
+      end
+
+      it 'quotes again when a method is repriced or deleted' do
+        shipping_method.calculator.update!(preferred_amount: 7)
+        cart.refresh_stale_delivery_rates!
+        expect(cart.fulfillments.first.selected_delivery_rate.cost).to eq(7)
+
+        quoted_a_while_ago
+        express.update!(storefront_visible: true)
+        cart.refresh_stale_delivery_rates!
+        quoted_a_while_ago
+        express.destroy
+
+        expect(cart).to be_delivery_rates_stale
+      end
+
+      it 'keeps the quoted delivery while the buyer may be paying for it at the gateway' do
+        session = create(:bogus_payment_session, cart: cart, amount: cart.total)
+        shipping_method.calculator.update!(preferred_amount: 9)
+
+        expect(cart).not_to be_delivery_rates_stale
+        expect(cart.refresh_stale_delivery_rates!).to be(false)
+        expect(cart.fulfillments.first.selected_delivery_rate.cost).to eq(5)
+
+        session.update_columns(status: 'failed')
+        expect(cart).to be_delivery_rates_stale
+      end
+
+      it 'quotes again once the payment session has expired' do
+        create(:bogus_payment_session, :expired, cart: cart, amount: cart.total)
+        shipping_method.calculator.update!(preferred_amount: 9)
+
+        expect(cart).to be_delivery_rates_stale
+      end
+
+      it 'ignores delivery methods of other stores and completed carts' do
+        other_store = create(:store)
+        create(:delivery_method, store: other_store, delivery_profile: other_store.default_delivery_profile)
+        expect(cart).not_to be_delivery_rates_stale
+
+        express.update!(storefront_visible: true)
+        cart.update_columns(completed_at: Time.current)
+        expect(Spree::Cart.find(cart.id)).not_to be_delivery_rates_stale
+      end
+    end
+
     describe '#prune_undeliverable_fulfillments!' do
       it 'drops proposals with no delivery rates and records a warning per line item' do
         cart.rebuild_fulfillments!
@@ -485,6 +786,20 @@ describe Spree::Cart, type: :model do
 
         expect(cart.fulfillments.reload).to be_empty
         expect(cart.warnings.map { |warning| warning[:code] }).to include('delivery_unavailable')
+      end
+
+      # A free rate is still a rate: pruning is about having nothing to offer,
+      # never about what the offer costs.
+      it 'keeps a proposal whose only delivery rate is free' do
+        shipping_method.calculator.update!(preferred_amount: 0)
+
+        cart.rebuild_fulfillments!
+
+        fulfillment = cart.fulfillments.first
+        expect(fulfillment.selected_delivery_rate.cost).to eq(0)
+        expect(fulfillment).to be_free
+        expect(cart.warnings).to be_blank
+        expect(cart.ensure_available_delivery_rates).to be(true)
       end
     end
 

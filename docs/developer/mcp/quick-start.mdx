@@ -14,7 +14,10 @@ https://your-store.com/api/v3/admin/mcp
 ```
 
 <Note>
-  There is nothing to configure and nothing to set up first.
+  There is nothing to configure beyond
+  [`SPREE_HOST`](/developer/deployment/environment_variables#urls-and-hosts),
+  which assistants check your store's sign-in responses against. Set it to
+  the address they connect to.
 </Note>
 
 Upgrading an older store, or deliberately removed it? Add the gem back:
@@ -159,7 +162,7 @@ Just ask it. It can list everything it reaches, and your assistant's own setting
   <Card title="Custom tools" icon="puzzle-piece" href="/developer/mcp/custom-tools">
     For developers: teach an assistant something your store does.
   </Card>
-  <Card title="Admin API" icon="code" href="/api-reference/admin">
+  <Card title="Admin API" icon="code" href="/api-reference/admin-api/introduction">
     The same operations, for code rather than conversation.
   </Card>
 </CardGroup>

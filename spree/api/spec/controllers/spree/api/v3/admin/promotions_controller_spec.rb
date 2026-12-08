@@ -58,6 +58,25 @@ RSpec.describe Spree::Api::V3::Admin::PromotionsController, type: :controller do
       expect(json_response['actions'].first['calculator']).to include('type')
     end
 
+    # PostgreSQL moves an updated row to the end of its unordered results,
+    # which reordered the ids and the expanded rows on the next read.
+    it 'keeps rules and actions in creation order after the first one is updated' do
+      actions = [promotion.actions.first, promotion.actions.create!(type: 'Spree::Promotion::Actions::FreeShipping')]
+      rules = [
+        promotion.rules.create!(type: 'Spree::Promotion::Rules::FirstOrder'),
+        promotion.rules.create!(type: 'Spree::Promotion::Rules::ItemTotal')
+      ]
+      actions.first.touch
+      rules.first.touch
+
+      get :show, params: { id: promotion.prefixed_id, expand: 'rules,actions' }, as: :json
+
+      expect(json_response['action_ids']).to eq(actions.map(&:prefixed_id))
+      expect(json_response['rule_ids']).to eq(rules.map(&:prefixed_id))
+      expect(json_response['actions'].pluck('id')).to eq(json_response['action_ids'])
+      expect(json_response['rules'].pluck('id')).to eq(json_response['rule_ids'])
+    end
+
     # A promotion is readable under `read_promotions`; the customers a rule
     # targets are another resource's records and stay behind `read_customers`.
     context 'with a customer rule' do
@@ -180,6 +199,30 @@ RSpec.describe Spree::Api::V3::Admin::PromotionsController, type: :controller do
         rule = Spree::Promotion.find_by_prefix_id(json_response['id']).rules.first
         expect(rule).to be_a(Spree::Promotion::Rules::Category)
         expect(rule.category_ids).to eq([category.id])
+      end
+
+      it 'creates a Collection rule with prefixed collection_ids and renders them back' do
+        collection = create(:collection, store: store)
+
+        post :create,
+             params: base_params.merge(rules: [{ type: 'collection', collection_ids: [collection.prefixed_id] }], expand: 'rules'),
+             as: :json
+
+        expect(response).to have_http_status(:created)
+        rule = Spree::Promotion.find_by_prefix_id(json_response['id']).rules.first
+        expect(rule).to be_a(Spree::Promotion::Rules::Collection)
+        expect(rule.collection_ids).to eq([collection.id])
+      end
+
+      it "refuses a Collection rule naming another store's collection" do
+        foreign = create(:collection, store: create(:store))
+
+        post :create,
+             params: base_params.merge(rules: [{ type: 'collection', collection_ids: [foreign.prefixed_id] }]),
+             as: :json
+
+        expect(response.status).to be_in([404, 422])
+        expect(Spree::PromotionRuleCollection.count).to eq(0)
       end
 
       it 'creates multiple rules of different types in one request' do

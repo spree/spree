@@ -48,7 +48,10 @@ RSpec.describe 'Admin Order Payments API', type: :request, swagger_doc: 'api-ref
       consumes 'application/json'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
-      description 'Creates a new payment for the order.'
+      description 'Records a payment on the order, for the amount given or, by default, what the order still owes after the ' \
+                  'payments already recorded on it (failed, invalid and void payments don\'t count). The order\'s other payments ' \
+                  'are left as they are. The payment starts uncaptured (`checkout`) and counts towards the paid total once it is ' \
+                  'captured.'
       admin_scope :write, :payments
 
       admin_sdk_example 'order-payments/create'
@@ -106,6 +109,7 @@ RSpec.describe 'Admin Order Payments API', type: :request, swagger_doc: 'api-ref
         run_test! do |response|
           data = JSON.parse(response.body)
           expect(data['id']).to eq(payment.prefixed_id)
+          expect(data).to have_key('requested_action')
         end
       end
     end
@@ -117,7 +121,12 @@ RSpec.describe 'Admin Order Payments API', type: :request, swagger_doc: 'api-ref
       consumes 'application/json'
       produces 'application/json'
       security [api_key: [], bearer_auth: []]
-      description 'Captures a pending payment, in full or for part of the authorized amount.'
+      description 'Captures an authorized (`pending`) payment, in full or for part of its amount. An uncaptured (`checkout`) ' \
+                  'payment can be captured only when its payment method needs no authorization first. A capture may take at ' \
+                  'most what the order still owes after its other captured payments. A larger `amount` is refused. With no ' \
+                  '`amount`, the capture takes the authorized amount, or what is owed when that is less, and releases the ' \
+                  'rest of the authorization. Any capture is refused once nothing is owed. A captured payment counts ' \
+                  'towards the order\'s paid total.'
       admin_scope :write, :payments
 
       admin_sdk_example 'order-payments/capture'
@@ -166,6 +175,67 @@ RSpec.describe 'Admin Order Payments API', type: :request, swagger_doc: 'api-ref
           data = JSON.parse(response.body)
           expect(data['error']['message']).to eq('Bogus Gateway: Forced failure')
           expect(payment.reload.status).to eq('failed')
+        end
+      end
+    end
+  end
+
+  path '/api/v3/admin/orders/{order_id}/payments/{id}/authorize' do
+    patch 'Authorize a payment' do
+      tags 'Payments'
+      produces 'application/json'
+      security [api_key: [], bearer_auth: []]
+      description 'Authorizes a payment on its saved card, with no buyer present, so the amount is held on the card ' \
+                  'until the payment is captured. Use it for a payment staff added and have not charged yet, or after a ' \
+                  'decline, or when the provider never answered: a provider that keys its requests, such as Adyen, ' \
+                  'returns its first answer instead of charging twice. Only a payment whose `can_authorize` is true, ' \
+                  'one never authorized, can be authorized. To take the money, capture the payment; a capture also ' \
+                  'authorizes such a payment first, and retries a capture that failed.'
+      admin_scope :write, :payments
+
+      admin_sdk_example 'order-payments/authorize'
+
+      parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
+      parameter name: :Authorization, in: :header, type: :string, required: true,
+                description: 'Bearer token for admin authentication'
+      parameter name: :order_id, in: :path, type: :string, required: true,
+                description: 'Order ID'
+      parameter name: :id, in: :path, type: :string, required: true,
+                description: 'Payment ID'
+
+      let(:customer) { create(:user) }
+      let(:retried_order) { create(:completed_order_with_totals, store: store, customer: customer) }
+      let(:saved_card) do
+        create(:credit_card, customer: customer, payment_method: payment.payment_method, gateway_customer_profile_id: 'BGS-RETRY')
+      end
+      let(:failed_payment) do
+        create(:payment, order: retried_order, payment_method: payment.payment_method, source: saved_card,
+                         amount: retried_order.total, status: 'failed', response_code: nil)
+      end
+
+      response '200', 'payment authorized' do
+        let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+        let(:order_id) { retried_order.prefixed_id }
+        let(:id) { failed_payment.prefixed_id }
+
+        run_test! do |response|
+          data = JSON.parse(response.body)
+          expect(data['id']).to eq(failed_payment.prefixed_id)
+          expect(data['status']).to eq('pending')
+          expect(failed_payment.reload.status).to eq('pending')
+        end
+      end
+
+      response '422', 'payment cannot be authorized' do
+        let(:'x-spree-api-key') { secret_api_key.plaintext_token }
+        let(:order_id) { order.prefixed_id }
+        let(:id) { payment.prefixed_id }
+
+        schema '$ref' => '#/components/schemas/ErrorResponse'
+
+        run_test! do |response|
+          data = JSON.parse(response.body)
+          expect(data['error']['message']).to eq('Only a payment charged on a saved card and never authorized can be authorized.')
         end
       end
     end

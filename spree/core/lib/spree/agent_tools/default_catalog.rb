@@ -31,7 +31,7 @@ module Spree
 
       # @deprecated The 6.0.0 workflow allowlist, kept only so a reference to
       #   it does not break through 6.0.x. Nothing reads it: Admin API
-      #   operations are tools on their own. Removed in 6.1.
+      #   operations are tools on their own. Removed in 6.3.
       WORKFLOWS = {
         # Catalog
         product_activate_workflow: 'write_products',
@@ -99,7 +99,7 @@ module Spree
 
       # @deprecated The 6.0.0 exclusion list, kept like {WORKFLOWS}. Its
       #   reasons now travel as `agent_tool false, reason:` on the operation's
-      #   rswag spec. Removed in 6.1.
+      #   rswag spec. Removed in 6.3.
       # The email template editor is a draft-and-publish surface: its steps
       # move a draft through revisions against a live preview, and they mean
       # nothing outside that screen. Publishing one sends real mail in the
@@ -120,6 +120,7 @@ module Spree
         product_create_workflow: GENERIC_WRITE_REASON,
         product_update_workflow: GENERIC_WRITE_REASON,
         product_destroy_workflow: GENERIC_WRITE_REASON,
+        collection_create_workflow: GENERIC_WRITE_REASON,
         catalog_create_workflow: GENERIC_WRITE_REASON,
         catalog_update_workflow: GENERIC_WRITE_REASON,
         price_list_create_workflow: GENERIC_WRITE_REASON,
@@ -134,6 +135,10 @@ module Spree
         email_template_discard_draft_workflow: EMAIL_TEMPLATE_EDITOR_REASON,
         email_template_revert_workflow: EMAIL_TEMPLATE_EDITOR_REASON,
         email_template_restore_revision_workflow: EMAIL_TEMPLATE_EDITOR_REASON,
+        invoice_create_workflow:
+          'Records a legal document that can never be edited, and by default emails it to the buyer ' \
+          'at once, after which it cannot be withdrawn: a wrong invoice stays on the order until a ' \
+          'credit note corrects it. Agents can search, read and export invoices.',
         customer_anonymize_workflow:
           'Irreversible erasure of a person\'s data under GDPR Art. 17. A deletion no one can undo ' \
           'is not something to offer a model behind one confirmation prompt.',

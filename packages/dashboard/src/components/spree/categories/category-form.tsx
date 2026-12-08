@@ -10,8 +10,10 @@ import {
   FieldGroup,
   FieldLabel,
   Input,
+  Item,
   Textarea,
 } from '@spree/dashboard-ui'
+import { Link, useParams } from '@tanstack/react-router'
 import type { UseFormReturn } from 'react-hook-form'
 import { Controller } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -22,6 +24,7 @@ import {
   FormBackedCustomFieldsProvider,
 } from '../custom-fields/custom-fields-inline'
 import { MediaRichTextEditor } from '../media-rich-text-editor'
+import { PublishingCard } from '../publishing-card'
 import { ResourceImageField } from '../resource-image-field'
 import { ResourceTranslationsCard } from '../translations/resource-translations-card'
 import { CategoryProductsCard } from './category-products-card'
@@ -51,7 +54,7 @@ export function CategoryMain({
   return (
     <>
       <Card>
-        <CardContent className="pt-6">
+        <CardContent>
           <FieldGroup>
             <Field>
               <FieldLabel htmlFor="category-name">{t('admin.fields.name.label')}</FieldLabel>
@@ -85,9 +88,10 @@ export function CategoryMain({
         </CardContent>
       </Card>
 
+      <CategoryProductsCard categoryId={category?.id} />
+
       {category && (
         <>
-          <CategoryProductsCard categoryId={category.id} />
           <ResourceTranslationsCard resourceType="category" resourceId={category.id} />
           {/*
             Form-backed: custom field values ride along in the category form and
@@ -114,10 +118,40 @@ export function CategorySidebar({
   category?: Category
 }) {
   const { t } = useTranslation()
+  const { storeId } = useParams({ strict: false })
   const { errors } = form.formState
+  // A parent that is not live on a channel hides this category there, as saved.
+  const hidingParents = new Map(
+    (category?.publications ?? []).map((publication) => [
+      publication.channel_id,
+      publication.hidden_by_ancestor_id,
+    ]),
+  )
 
   return (
     <>
+      <PublishingCard
+        form={form}
+        name="publications"
+        seed={category ? undefined : 'active'}
+        translationNamespace="admin.categories"
+        hiddenReason={(channelId) => {
+          const parentId = hidingParents.get(channelId)
+          if (!parentId || !storeId) return null
+          return (
+            <>
+              {t('admin.categories.publishing.hidden_by_parent')}{' '}
+              <Link
+                to="/$storeId/products/categories/$categoryId"
+                params={{ storeId, categoryId: parentId }}
+                className="underline underline-offset-2 hover:text-foreground"
+              >
+                {t('admin.categories.publishing.view_parent')}
+              </Link>
+            </>
+          )
+        }}
+      />
       <Card>
         <CardHeader>
           <CardTitle>{t('admin.categories.images.title')}</CardTitle>
@@ -187,13 +221,13 @@ function CategorySEOCard({ form }: { form: UseFormReturn<CategoryFormValues> }) 
         <CardTitle>{t('admin.categories.seo.title')}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <div className="space-y-1 rounded-lg border border-border p-4">
-          <p className="truncate text-sm font-medium text-blue-700">{previewTitle}</p>
+        <Item variant="outline" className="flex-col items-stretch gap-1">
+          <p className="truncate text-base font-medium text-blue-700">{previewTitle}</p>
           <p className="truncate text-xs text-green-700">example.com/t/{previewSlug}</p>
           {metaDescription && (
             <p className="line-clamp-2 text-xs text-muted-foreground">{metaDescription}</p>
           )}
-        </div>
+        </Item>
 
         <Field>
           <FieldLabel htmlFor="category-permalink">{t('admin.fields.slug.label')}</FieldLabel>

@@ -269,7 +269,7 @@ test.describe('product edit', () => {
     })
 
     // Re-open Manage and toggle the same channel off — exercises the
-    // re-sync write path (POST product_publications without that channel)
+    // re-sync write path (publications sent without that channel)
     // and locks in the idempotent-channel + remove-missing behaviour
     // covered by the controller spec.
     await card.getByRole('button', { name: /^manage$/i }).click()

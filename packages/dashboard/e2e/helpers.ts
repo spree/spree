@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { expect, type Locator, type Page } from '@playwright/test'
+import { request as apiRequest, expect, type Locator, type Page } from '@playwright/test'
 import { CREDENTIALS_FILE } from './paths'
 
 /** A CSV to hand to a file input, one row per entry. */
@@ -169,6 +169,10 @@ export const FIXTURE_BULK_CHANNEL_NAME = 'E2E Bulk Channel'
  * screens have rows without a spec having to place and fulfil an order first.
  */
 export const FIXTURE_LEDGER_SELLER = 'E2E Ledger Seller'
+/** A product the ledger seller submitted, waiting on the operator's review. */
+export const FIXTURE_LEDGER_PRODUCT_IN_REVIEW = 'E2E Ledger Product In Review'
+/** The ledger seller's returns location, whose address the seller page shows. */
+export const FIXTURE_LEDGER_RETURNS_LOCATION = 'E2E Ledger Returns'
 /** The settled payout the read-only specs assert against. */
 export const FIXTURE_LEDGER_PAYOUT_AMOUNT = '120.0'
 /**
@@ -177,6 +181,13 @@ export const FIXTURE_LEDGER_PAYOUT_AMOUNT = '120.0'
  * the suite is serial, and CI splits it across shards.
  */
 export const FIXTURE_LEDGER_OWED_AMOUNT = '75.0'
+/** What the buyer engraved on the ledger order's one line, read by the seller under the line. */
+export const FIXTURE_LEDGER_ENGRAVING = 'E2E engraving Anna'
+export const FIXTURE_LEDGER_ENGRAVED_PRODUCT = 'E2E Ledger Engraved Ring'
+/** What the buyer wrote in a shopper-writable field on the ledger order. */
+export const FIXTURE_LEDGER_GIFT_MESSAGE = 'Happy birthday, Sam'
+/** An admin-only field on the ledger order, which its seller must never see. */
+export const FIXTURE_LEDGER_INTERNAL_NOTE = 'Cleared by the fraud team'
 
 /**
  * Seller panel accounts. `FIXTURE_SELLER_USER_EMAIL` runs the ledger seller, so
@@ -196,7 +207,9 @@ export const SELLER_PANEL = `http://localhost:${process.env.E2E_SELLER_VITE_PORT
 /** A placed order on the comma store, paid by a card the Bogus gateway charged. */
 export const FIXTURE_BOGUS_GATEWAY = 'E2E Bogus Gateway'
 export const FIXTURE_BOGUS_ORDER_EMAIL = 'e2e-gateway-link@example.com'
+export const FIXTURE_POSTAL_ONLY_ORDER_EMAIL = 'e2e-postal-only@example.com'
 export const FIXTURE_BOGUS_TRANSACTION_ID = 'BGS-E2E-PAYMENT'
+export const FIXTURE_BOGUS_CAPTURE_ID = 'BGS-E2E-CAPTURE'
 
 export const FIXTURE_PROMO_CUSTOMER_EMAIL = 'e2e-promo-customer@example.com'
 export const FIXTURE_PROMO_CUSTOMER_FIRST_NAME = 'Promo'
@@ -508,17 +521,26 @@ export async function expandCustomFieldsCard(page: Page) {
 /**
  * Sets a value through a custom fields card that edits and saves itself (a
  * detail page with no form of its own), and checks it survives a reload.
+ * `within` is where the card is when the page holds more than one, and
+ * `reopen` brings it back into view after the reload.
  */
-export async function saveCustomFieldOnCard(page: Page, label: string, value: string) {
-  const card = customFieldsCardOn(page)
-  await card.getByRole('button', { name: /^edit$/i }).click()
-  await card.getByLabel(label).fill(value)
-  await card.getByRole('button', { name: /^save$/i }).click()
-  await expect(card.getByText(value)).toBeVisible({ timeout: 15_000 })
+export async function saveCustomFieldOnCard(
+  page: Page,
+  label: string,
+  value: string,
+  {
+    within = customFieldsCardOn(page),
+    reopen = () => expandCustomFieldsCard(page),
+  }: { within?: Locator; reopen?: () => Promise<void> } = {},
+) {
+  await within.getByRole('button', { name: /^edit$/i }).click({ timeout: 15_000 })
+  await within.getByLabel(label).fill(value)
+  await within.getByRole('button', { name: /^save$/i }).click()
+  await expect(within.getByText(value)).toBeVisible({ timeout: 15_000 })
 
   await page.reload()
-  await expandCustomFieldsCard(page)
-  await expect(customFieldsCardOn(page).getByText(value)).toBeVisible({ timeout: 15_000 })
+  await reopen()
+  await expect(within.getByText(value)).toBeVisible({ timeout: 15_000 })
 }
 
 /**
@@ -554,6 +576,24 @@ export async function saveCustomFieldInSheet(
 
   await page.goto(url)
   await expect(page.getByRole('dialog').getByLabel(label)).toHaveValue(value, { timeout: 15_000 })
+}
+
+/**
+ * Sets a value on a record whose custom fields open in a sheet of their own
+ * (an order's fulfillments, returns, exchanges and claims, an option type's
+ * values), and checks it survives a reload. `open` opens that sheet.
+ */
+export async function saveCustomFieldInRecordSheet(
+  page: Page,
+  open: () => Promise<void>,
+  label: string,
+  value: string,
+) {
+  await open()
+  await saveCustomFieldOnCard(page, label, value, {
+    within: page.getByRole('dialog', { name: /^custom fields$/i }),
+    reopen: open,
+  })
 }
 
 /**
@@ -629,6 +669,74 @@ export async function invitationAcceptancePath(
   return acceptance_url.replace(/^https?:\/\/[^/]+/, '')
 }
 
+/** The password `addTeammate` gives the teammate it puts on the store. */
+export const TEAMMATE_PASSWORD = 'e2e-password-123'
+
+/**
+ * Puts a second teammate on the store through the API: an invitation, then
+ * its acceptance. Accepting signs the invitee in, so it happens in a request
+ * context of its own — sharing the page's would swap the admin's session
+ * cookie for the invitee's. Without `roleId` the teammate gets the first role
+ * listed.
+ */
+export async function addTeammate(
+  page: Page,
+  session: E2ELoginSession,
+  email: string,
+  roleId?: string,
+) {
+  const headers = { Authorization: `Bearer ${session.accessToken}` }
+  const roles = await page.request.get('/api/v3/admin/roles', { headers }).then((res) => res.json())
+  const created = await page.request.post('/api/v3/admin/invitations', {
+    headers,
+    data: { email, role_id: roleId ?? roles.data[0].id },
+  })
+  expect(created.status(), await created.text()).toBe(201)
+  const invitation = (await created.json()) as { id: string }
+
+  const acceptance = new URL(
+    await invitationAcceptancePath(page, session, `/api/v3/admin/invitations/${invitation.id}`),
+    'http://localhost',
+  )
+  const invitee = await apiRequest.newContext({ baseURL: new URL(page.url()).origin })
+  try {
+    const accepted = await invitee.post(`/api/v3/admin/auth/invitations/${invitation.id}/accept`, {
+      data: {
+        token: acceptance.searchParams.get('token'),
+        password: TEAMMATE_PASSWORD,
+        password_confirmation: TEAMMATE_PASSWORD,
+        first_name: 'Robin',
+        last_name: 'Teammate',
+      },
+    })
+    expect(accepted.ok(), await accepted.text()).toBeTruthy()
+  } finally {
+    await invitee.dispose()
+  }
+}
+
+/**
+ * Clicks Send invitation in the seller's invite dialog and returns the API path
+ * of the invitation it created. The page's own first read of the invitation
+ * list can still be in flight when Send is clicked, and it comes back empty, so
+ * this waits for the list that holds the invitation just sent.
+ */
+export async function sendSellerInvitation(page: Page): Promise<string> {
+  const [listResponse] = await Promise.all([
+    page.waitForResponse(
+      async (res) =>
+        /\/api\/v3\/admin\/sellers\/[^/]+\/invitations$/.test(res.url()) &&
+        res.request().method() === 'GET' &&
+        res.status() === 200 &&
+        ((await res.json()) as { data: unknown[] }).data.length > 0,
+      { timeout: 20_000 },
+    ),
+    page.getByRole('button', { name: /send invitation/i }).click(),
+  ])
+  const { data } = (await listResponse.json()) as { data: Array<{ id: string }> }
+  return `${new URL(listResponse.url()).pathname}/${data[0].id}`
+}
+
 /**
  * A placed, paid and shipped order for the fixture customer, built through the
  * API — returns and claims can only be raised against goods that left. Paid
@@ -643,7 +751,8 @@ export async function createShippedOrder(page: Page, accessToken: string, quanti
  * Places an order for the promo customer, paid by store credit, and ships it
  * unless `ship` is false. `firstName` / `lastName` set the billing name, so a
  * list test can tell its own orders apart from everyone else's. `locale`
- * places it in another of the store's languages.
+ * places it in another of the store's languages. `sku` orders another variant
+ * than the promo product.
  */
 export async function createPlacedOrder(
   page: Page,
@@ -654,12 +763,14 @@ export async function createPlacedOrder(
     firstName = 'Promo',
     lastName = 'Customer',
     locale,
+    sku = FIXTURE_PROMO_SKU,
   }: {
     quantity?: number
     ship?: boolean
     firstName?: string
     lastName?: string
     locale?: string
+    sku?: string
   } = {},
 ) {
   const headers = { Authorization: `Bearer ${accessToken}` }
@@ -674,7 +785,10 @@ export async function createPlacedOrder(
     `/api/v3/admin/customers?q[email_eq]=${encodeURIComponent(FIXTURE_PROMO_CUSTOMER_EMAIL)}`,
   )
   const customerId = customers.data[0].id
-  const variants = await request('get', `/api/v3/admin/variants?q[sku_eq]=${FIXTURE_PROMO_SKU}`)
+  const variants = await request(
+    'get',
+    `/api/v3/admin/variants?q[sku_eq]=${encodeURIComponent(sku)}`,
+  )
   const address = {
     first_name: firstName,
     last_name: lastName,
@@ -857,4 +971,64 @@ export async function deleteSeededRecords(page: Page) {
     await adminRequest(page, session, 'delete', path).catch(() => undefined)
   }
   seededRecords = []
+}
+
+/**
+ * The translations editor, told apart from the sheet or page it opens over
+ * (an edit sheet stays open underneath, so a page-level dialog is ambiguous).
+ */
+export function translationsEditor(page: Page) {
+  return page
+    .getByRole('dialog')
+    .filter({ has: page.getByRole('button', { name: /^save translations$/i }) })
+}
+
+/** A titled `Section` on a detail page, found by its heading. */
+export function section(page: Page, title: RegExp) {
+  return page
+    .locator('[data-slot="section"]')
+    .filter({ has: page.getByRole('heading', { name: title }) })
+}
+
+/** Creates a tax rate in the Default category from the tax rates page. */
+export async function createTaxRate(
+  page: Page,
+  attrs: { name: string; ratePercent: string; country?: string },
+) {
+  await page.getByRole('button', { name: /add tax rate/i }).click()
+  await expect(page.getByRole('heading', { name: /new tax rate/i })).toBeVisible()
+
+  await page.locator('#name').fill(attrs.name)
+  await page.locator('#rate_percent').fill(attrs.ratePercent)
+  // The seeded store always carries a `Default` tax category.
+  await page.locator('#tax_category_id').click()
+  await page.getByRole('option', { name: /^default$/i }).click()
+
+  if (attrs.country) {
+    await page.getByRole('combobox', { name: /^country$/i }).click()
+    await page.getByPlaceholder(/^search countries/i).fill(attrs.country)
+    await page.getByRole('option', { name: attrs.country }).first().click()
+  }
+
+  await page.getByRole('button', { name: /create tax rate/i }).click()
+}
+
+/**
+ * Adds one unit of a product on the New order form, through the same "Add
+ * product" sheet the order edit screen uses.
+ */
+export async function addNewOrderItem(page: Page, productName: string) {
+  await page
+    .getByRole('button', { name: /^add product$/i })
+    .first()
+    .click()
+  const sheet = page.getByRole('dialog', { name: /add line item/i })
+  await expect(sheet).toBeVisible()
+  await sheet.getByPlaceholder(/product name or sku/i).fill(productName)
+  await sheet
+    .getByRole('button', { name: new RegExp(escapeRegex(productName), 'i') })
+    .first()
+    .click()
+  await sheet.getByRole('button', { name: /^add$/i }).click()
+  await expect(sheet).toBeHidden()
 }

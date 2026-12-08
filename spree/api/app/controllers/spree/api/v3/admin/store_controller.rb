@@ -13,6 +13,14 @@ module Spree
             body.attribute :meta_description, :string,
               nullable: true,
               description: "The storefront's default meta description, in the store's default language."
+            body.attribute :meta_keywords, :string, nullable: true,
+                                                    description: "The storefront's default meta keywords, comma-separated, in the default language."
+            body.attribute :facebook, :string, nullable: true, example: 'https://facebook.com/mystore',
+                                               description: 'The Facebook page: a handle or a full URL.'
+            body.attribute :twitter, :string, nullable: true, example: 'mystore',
+                                              description: 'The X (Twitter) account: a handle or a full URL.'
+            body.attribute :instagram, :string, nullable: true, example: 'mystore',
+                                                description: 'The Instagram account: a handle or a full URL.'
             body.attribute :admin_locale, :locale, nullable: true, example: 'en',
               description: 'The language the dashboard opens in for every staff member; null lets each use their own.'
             body.attribute :timezone, :time_zone, example: 'Europe/Berlin'
@@ -102,6 +110,9 @@ module Spree
               description: 'Whether a digital download link expires after a number of days.'
             body.attribute :digital_asset_authorized_days, :integer,
               description: 'How many days a download link stays valid, unless the file sets its own.'
+            body.attribute :gift_card_default_validity_days, :integer,
+                           nullable: true,
+                           description: 'How many days a gift card bought on the storefront stays spendable. Null means it never expires.'
             body.attribute :mail_from_address, :string, description: 'Sender address of every transactional email.'
             body.attribute :customer_support_email, :string,
               nullable: true,
@@ -111,6 +122,14 @@ module Spree
               description: 'Recipient of "new order placed" staff notifications.'
             body.attribute :send_consumer_transactional_emails, :boolean,
               description: 'When false, transactional customer emails (order confirmation and so on) are not sent.'
+            body.attribute :send_invoice_email, :boolean,
+                           description: "Emails the buyer an invoice's PDF when it is added. " \
+                                        "Off when the store's own invoicing system sends invoices."
+            body.attribute :auto_issue_invoices, :boolean,
+                           description: 'Issues a receipt or an invoice when an order is paid, the invoice a buyer ' \
+                                        'asks for, and a credit note when a refund completes.'
+            body.attribute :invoice_request_window_days, :integer,
+                           description: 'How many days after paying a buyer may request an invoice; 0 turns requests off.'
             body.attribute :email_accent_color, :string,
               nullable: true,
               description: 'Customer email buttons and links, as `#RRGGBB`. Blank keeps the outlined buttons emails ship with.'
@@ -143,7 +162,7 @@ module Spree
           # all, so every signed-in staff member can read it regardless of
           # their permissions. Secret keys still need `read_settings`: a
           # scope-limited integration has no business reading operational
-          # settings (support/notification emails, routing) it wasn't granted.
+          # settings (notification emails, routing) it wasn't granted.
           # Writing always requires `write_settings`.
           skip_scope_check! only: :show, jwt_only: true
 

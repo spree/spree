@@ -2,8 +2,9 @@ module Spree
   module Mcp
     # Turns a {Spree::AgentTool} into an `MCP::Tool` the protocol can offer.
     #
-    # The whole adapter: a name, a description, the tool's parameter schema as
-    # JSON Schema, and a handler that runs the tool and shapes what comes back.
+    # The whole adapter: a name, a title, a description, the tool's parameter
+    # schema as JSON Schema, and a handler that runs the tool and shapes what
+    # comes back.
     # Nothing about a tool is written twice — a tool registered by an extension
     # is offered over MCP with no MCP code anywhere near it.
     module ToolAdapter
@@ -18,6 +19,7 @@ module Spree
 
           ::MCP::Tool.define(
             name: tool.tool_name,
+            title: tool.title,
             description: tool.description,
             input_schema: input_schema(tool),
             annotations: annotations(tool)

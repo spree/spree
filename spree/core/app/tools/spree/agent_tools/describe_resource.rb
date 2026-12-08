@@ -5,6 +5,7 @@ module Spree
     # producing errors the merchant has to read.
     class DescribeResource < Spree::AgentTool
       tool_name 'describe_resource'
+      title 'Describe resources'
       description 'List the store resources you can search, the fields each one can be ' \
                   'filtered and sorted by, and what a write accepts. Describe one resource ' \
                   'for the full detail: what fits inside each list-valued attribute, and the ' \
@@ -101,6 +102,9 @@ module Spree
           # product's variants when written — needs that record's id as
           # parent_id on the calls whose route runs under it.
           parent: %i[index create update].lazy.filter_map { |action| entry.parent_key(action) }.first,
+          # The records a search can list this resource under with parent_id
+          # — products under a category, collection or catalog.
+          listed_under: entry.index_parents.keys.sort.presence,
           filterable_fields: entry.filterable_fields,
           # What a generic write accepts, so the model learns the schema here
           # rather than by sending an invalid write and reading the refusal —

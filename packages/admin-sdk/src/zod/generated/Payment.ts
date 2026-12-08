@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { PAYMENT_SOURCE_TYPES } from '@spree/sdk-core';
 import type Payment from '../../types/generated/Payment';
 import { CreditCardSchema } from './CreditCard';
 import { CustomFieldSchema } from './CustomField';
@@ -18,7 +19,7 @@ export const PaymentSchema = z.object({
   number: z.string(),
   status: z.string(),
   amount: z.string(),
-  source_type: z.string().nullable(),
+  source_type: z.enum(PAYMENT_SOURCE_TYPES).nullable(),
   source_id: z.string().nullable(),
   get source() { return z.union([CreditCardSchema, StoreCreditSchema, PaymentSourceSchema]).nullable(); },
   payment_method: PaymentMethodSchema.optional(),
@@ -28,13 +29,16 @@ export const PaymentSchema = z.object({
   cvv_response_code: z.string().nullable(),
   cvv_response_message: z.string().nullable(),
   gateway_dashboard_payment_url: z.string().nullable(),
+  requested_action: z.string().nullable(),
   created_at: z.string(),
   updated_at: z.string(),
   avs_risky: z.boolean(),
   cvv_risky: z.boolean(),
   can_void: z.boolean(),
   can_capture: z.boolean(),
+  can_authorize: z.boolean(),
   captured_amount: z.string(),
+  refundable_amount: z.string(),
   order_id: z.string().nullable(),
   capture_events: z.array(PaymentCaptureEventSchema).optional(),
   get order() { return OrderSchema.optional(); },
@@ -57,13 +61,16 @@ export const PaymentSchema = z.object({
   cvv_response_code: z.ZodType<Payment['cvv_response_code']>;
   cvv_response_message: z.ZodType<Payment['cvv_response_message']>;
   gateway_dashboard_payment_url: z.ZodType<Payment['gateway_dashboard_payment_url']>;
+  requested_action: z.ZodType<Payment['requested_action']>;
   created_at: z.ZodType<Payment['created_at']>;
   updated_at: z.ZodType<Payment['updated_at']>;
   avs_risky: z.ZodType<Payment['avs_risky']>;
   cvv_risky: z.ZodType<Payment['cvv_risky']>;
   can_void: z.ZodType<Payment['can_void']>;
   can_capture: z.ZodType<Payment['can_capture']>;
+  can_authorize: z.ZodType<Payment['can_authorize']>;
   captured_amount: z.ZodType<Payment['captured_amount']>;
+  refundable_amount: z.ZodType<Payment['refundable_amount']>;
   order_id: z.ZodType<Payment['order_id']>;
   capture_events: z.ZodOptional<z.ZodType<Exclude<Payment['capture_events'], undefined>>>;
   order: z.ZodOptional<z.ZodType<Exclude<Payment['order'], undefined>>>;

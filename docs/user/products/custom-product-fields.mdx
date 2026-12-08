@@ -137,13 +137,22 @@ Examples:
 - Nutritional breakdown
 - Multi-attribute certification data
 
+### **Date**, **Date and time** and **Choice**
+
+- **Date** holds a calendar day, such as a launch date.
+- **Date and time** holds a moment, in your store's time zone.
+- **Choice** holds one value from a list you set, or several when you allow it.
+
+These types, and the **Validation** settings at the foot of the panel, are described in [<u>Custom Fields</u>](/user/settings/custom-fields).
+
 ## Display Settings
 
-Three switches at the foot of the panel decide where the field appears and what the storefront can do with it:
+Four switches decide where a product field appears and what the storefront and your collections can do with it. A switch the field's type does not support is greyed out.
 
 - **Visible on storefront** - off by default. Leave it off for internal use (e.g., supplier notes, internal margin classification); switch it on for values customers should see on product pages.
-- **Searchable** - *"Include values in storefront product text search (short text, long text, and number only)."*
-- **Sortable** - *"Allow storefront product listings to sort by this field (short text and number only)."*
+- **Searchable** - *"Include values in storefront product text search."* Available for short text, long text, number, date, date and time, and choice fields.
+- **Sortable** - *"Allow storefront product listings to sort by this field."* Available for short text, number, date, date and time, and choice fields. A choice field with **Allow several choices** switched on cannot be sortable.
+- **Use in collection rules** - *"Lets automatic collections pick products by this field. Product text, number and yes/no fields only."* That means short text, long text, number and boolean fields. Once it is on, the field can be picked in a **Custom field** rule of an [<u>automatic collection</u>](/user/products/collections#how-to-create-an-automatic-collection).
 
 If displayed on the storefront, custom fields can be used within your theme to enhance the Product Detail Page (PDP).
 
@@ -202,6 +211,29 @@ Please refer to the following support articles for more information about produc
 
 - [<u>Import & Export</u>](/user/products/import-and-export)
 - [<u>Import Template</u>](/user/products/import-template)
+
+## Custom Fields in the Google Merchant Center Feed
+
+The Google Merchant Center feed fills in optional product details from custom fields. A custom field is sent when it is **Visible on storefront** and its key is the name of a [Google product attribute](https://support.google.com/merchants/answer/7052112), such as `brand`, `mpn`, `color` or `material`. Its value goes to every variant of the product.
+
+The GTIN (the number under the barcode: UPC, EAN, JAN or ISBN-13) works differently, because Google needs a different one for each variant. For each variant the feed sends the first valid GTIN it finds in:
+
+1. The variant's **Barcode**.
+2. A custom field with the key `gtin` on the variant.
+3. A custom field with the key `gtin` on the product, but only when the feed holds a single variant of the product. A variant that is discontinued, or has no price in the store's currency, is not in the feed.
+
+A value counts as a GTIN when it has 8, 12, 13 or 14 digits and a correct check digit. Spaces and hyphens are ignored. In-store codes and coupon codes, which Google refuses, are skipped, including an 8-digit in-store code written with leading zeros. When no valid GTIN is found, the variant is sent without one.
+
+<Tip>For a product with several variants in the feed, fill in each variant's barcode. A product-level `gtin` field cannot tell the variants apart, so the feed leaves it out.</Tip>
+
+### Setting a Product's Brand
+
+Spree has no separate list of brands. A product's brand is a custom field:
+
+1. Create a custom field with the **Label** `Brand`, the **Key** `brand`, the **Type** **Short text**, **Applies to** set to **Products**, and **Visible on storefront** switched on.
+2. Fill it in on each product, or in bulk with a `custom_field.custom.brand` column in a product import.
+
+The feed then sends it to Google as the product's brand. Switch on **Searchable** so shoppers can find products by brand in search, and your storefront can filter by it. For a brand page, switch on **Use in collection rules** and create an [automatic collection](/user/products/collections#how-to-create-an-automatic-collection) with a **Custom field** rule: **Brand** is equal to the brand's name.
 
 ## Real-World Custom Product Field Examples
 

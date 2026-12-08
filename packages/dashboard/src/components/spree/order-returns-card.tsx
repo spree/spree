@@ -4,8 +4,11 @@ import {
   currencyParts,
   formatAmount,
   isPositiveMoney,
+  postSaleItemRow,
+  returnAwaitsGoods,
   returnOwesNothing,
   returnRefundSummary,
+  unitsToReceive,
   useMetadataSheet,
   useMoneyLocale,
   usePermissions,
@@ -25,10 +28,16 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  FulfillmentItemList,
   hasMetadata,
   type RefundMethod,
+  type ReturnReceiptItem,
   ReturnReceiveDialog,
   ReturnRefundDialog,
+  Section,
+  SectionActions,
+  SectionHeader,
+  SectionTitle,
   StatusBadge,
   useConfirm,
 } from '@spree/dashboard-ui'
@@ -47,14 +56,16 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useOrderReturns, useReturnActions } from '../../hooks/use-returns'
 import { variantLabel } from '../../lib/variant-label'
+import { CustomFieldsMenuItem, useCustomFieldsSheet } from './custom-fields/custom-fields-sheet'
 import { ShippingDocuments } from './orders/shipping-documents'
 import { ShippingLabelRow } from './orders/shipping-label-row'
 import { CreateReturnDialog, fulfilledUnits } from './post-sale-create-dialogs'
+import { useProductLink } from './variant-link'
 
 // Statuses that still offer an action; refunded and canceled are done and
 // would render a menu button that opens onto nothing.
 const RETURN_ACTIONABLE = subsetOf(RETURN_STATUSES, ['requested', 'approved', 'received'])
-// Once goods have arrived the return can only be refunded.
+// Once goods have arrived the return can no longer be canceled.
 const RETURN_CANCELABLE = subsetOf(RETURN_STATUSES, ['requested', 'approved'])
 const RETURN_RECEIVED = subsetOf(RETURN_STATUSES, ['received', 'refunded'])
 
@@ -65,6 +76,7 @@ const RETURN_RECEIVED = subsetOf(RETURN_STATUSES, ['received', 'refunded'])
  * goes.
  */
 export function OrderReturnsCard({ order }: { order: Order }) {
+  const productLink = useProductLink()
   const orderId = order.id
   const { t } = useTranslation()
   const confirm = useConfirm()
@@ -82,18 +94,19 @@ export function OrderReturnsCard({ order }: { order: Order }) {
   const metadataSheet = useMetadataSheet()
 
   const returns = data?.data ?? []
+  const customFieldsSheet = useCustomFieldsSheet('return', { enabled: returns.length > 0 })
   const canCreate = fulfilledUnits(order).length > 0
 
   return (
     <>
-      <Card variant="container">
-        <CardHeader>
-          <CardTitle>
+      <Section>
+        <SectionHeader>
+          <SectionTitle>
             <RotateCcwIcon className="size-4" />
             {t('admin.pages.orders.detail.section_returns')}
             {returns.length > 0 && <Badge variant="outline">{returns.length}</Badge>}
-          </CardTitle>
-          <CardAction>
+          </SectionTitle>
+          <SectionActions>
             <Button
               variant="outline"
               size="sm"
@@ -104,26 +117,27 @@ export function OrderReturnsCard({ order }: { order: Order }) {
               <PlusIcon className="size-4" />
               {t('admin.pages.orders.detail.returns.actions.create')}
             </Button>
-          </CardAction>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
+          </SectionActions>
+        </SectionHeader>
+        <div className="flex flex-col gap-4">
           {returns.length === 0 && (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-base text-muted-foreground">
               {canCreate
                 ? t('admin.pages.orders.detail.returns.empty')
                 : t('admin.pages.orders.detail.returns.empty_no_units')}
             </p>
           )}
           {returns.map((returnRecord) => (
-            <Card key={returnRecord.id} variant="nested">
+            <Card key={returnRecord.id}>
               <CardHeader>
-                <CardTitle className="text-sm font-medium">
+                <CardTitle className="text-base font-medium">
                   <StatusBadge status={returnRecord.status} />
-                  <span className="text-sm font-medium">{returnRecord.number}</span>
+                  <span className="text-base font-medium">{returnRecord.number}</span>
                 </CardTitle>
 
                 {(RETURN_ACTIONABLE.includes(returnRecord.status) ||
-                  hasMetadata(returnRecord.metadata)) && (
+                  hasMetadata(returnRecord.metadata) ||
+                  customFieldsSheet.available) && (
                   <CardAction>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
@@ -139,7 +153,7 @@ export function OrderReturnsCard({ order }: { order: Order }) {
                             {t('admin.pages.orders.detail.returns.actions.approve')}
                           </DropdownMenuItem>
                         )}
-                        {returnRecord.status === 'approved' && (
+                        {returnAwaitsGoods(returnRecord) && (
                           <DropdownMenuItem onClick={() => setReceiving(returnRecord)}>
                             <PackageCheckIcon className="size-4" />
                             {t('admin.pages.orders.detail.returns.actions.receive')}
@@ -160,6 +174,11 @@ export function OrderReturnsCard({ order }: { order: Order }) {
                             )}
                           </DropdownMenuItem>
                         )}
+                        <CustomFieldsMenuItem
+                          sheet={customFieldsSheet}
+                          id={returnRecord.id}
+                          name={returnRecord.number}
+                        />
                         <ViewMetadataMenuItem
                           metadata={returnRecord.metadata}
                           externalReferences={returnRecord.external_references}
@@ -213,24 +232,26 @@ export function OrderReturnsCard({ order }: { order: Order }) {
                 isRefunding={refundLabel.isPending}
               />
 
-              <CardContent className="flex flex-col gap-1.5">
-                {(returnRecord.return_line_items ?? []).map((line) => (
-                  <ReturnLineRow key={line.id} line={line} status={returnRecord.status} />
-                ))}
-                {returnRecord.stock_location?.name && (
-                  <p className="text-sm text-muted-foreground">
-                    {t('admin.pages.orders.detail.returns.returning_to', {
-                      name: returnRecord.stock_location.name,
-                    })}
-                  </p>
-                )}
-              </CardContent>
+              <FulfillmentItemList
+                productLink={productLink}
+                rows={(returnRecord.return_line_items ?? []).map((line) => ({
+                  ...postSaleItemRow(line.id, line, order.items ?? []),
+                  badges: <ReturnLineBadges line={line} status={returnRecord.status} />,
+                }))}
+              />
+              {returnRecord.stock_location?.name && (
+                <CardContent className="py-3 text-muted-foreground">
+                  {t('admin.pages.orders.detail.returns.returning_to', {
+                    name: returnRecord.stock_location.name,
+                  })}
+                </CardContent>
+              )}
 
               <RefundSummaryFooter returnRecord={returnRecord} currency={order.currency} />
             </Card>
           ))}
-        </CardContent>
-      </Card>
+        </div>
+      </Section>
 
       {creating && (
         <CreateReturnDialog
@@ -267,6 +288,7 @@ export function OrderReturnsCard({ order }: { order: Order }) {
       )}
 
       {metadataSheet.sheet}
+      {customFieldsSheet.sheet}
     </>
   )
 }
@@ -319,7 +341,7 @@ function ReturnLabel({
   if (!canBuy) return null
 
   return (
-    <CardContent className="flex items-center justify-between border-b border-border-subtle py-3 text-sm">
+    <CardContent className="mx-4 px-0 flex items-center justify-between border-b border-border-subtle py-3.5 text-base">
       <span className="text-muted-foreground">
         {t('admin.pages.orders.detail.returns.no_label')}
       </span>
@@ -360,7 +382,7 @@ function RefundSummaryFooter({
   const summary = returnRefundSummary(returnRecord, currency, moneyLocale)
 
   return (
-    <CardFooter className="justify-between text-sm">
+    <CardFooter className="justify-between text-base">
       <span className="text-muted-foreground">
         {summary.kind === 'owed'
           ? t('admin.pages.orders.detail.returns.refund_total')
@@ -378,36 +400,35 @@ function RefundSummaryFooter({
   )
 }
 
-function ReturnLineRow({ line, status }: { line: ReturnLineItem; status: string }) {
+/** What arrived back against a line, once the return has been received. */
+function ReturnLineBadges({ line, status }: { line: ReturnLineItem; status: string }) {
   const { t } = useTranslation()
-  const received = RETURN_RECEIVED.includes(status)
+  if (!RETURN_RECEIVED.includes(status)) return null
+
+  const unresellable = line.received_quantity - line.resellable_quantity
 
   return (
-    <div className="flex items-center justify-between text-sm">
-      <span className="truncate">{variantLabel(line.variant, line.variant_id)}</span>
-      <span className="flex items-center gap-2 text-muted-foreground">
-        {received && line.received_quantity !== line.quantity && (
-          <Badge variant="outline">
-            {t('admin.pages.orders.detail.returns.received_of', {
-              received: line.received_quantity,
-              requested: line.quantity,
-            })}
-          </Badge>
-        )}
-        {received && !line.resellable && (
-          <Badge variant="outline">{t('admin.pages.orders.detail.returns.not_resellable')}</Badge>
-        )}
-        <span>×{line.quantity}</span>
-      </span>
-    </div>
+    <>
+      <Badge variant="outline">
+        {t('admin.pages.orders.detail.returns.received_of', {
+          received: line.received_quantity,
+          requested: line.quantity,
+        })}
+      </Badge>
+      {unresellable > 0 && (
+        <Badge variant="outline">
+          {t('admin.pages.orders.detail.returns.not_resellable_count', { count: unresellable })}
+        </Badge>
+      )}
+    </>
   )
 }
 
 /**
  * Partial and damaged receipt is the normal case, so the dialog opens with
  * every line editable rather than hiding that behind an "advanced" toggle.
+ * Lines whose every unit has arrived are left out.
  */
-
 function ReceiveDialog({
   returnRecord,
   onClose,
@@ -415,17 +436,17 @@ function ReceiveDialog({
 }: {
   returnRecord: Return
   onClose: () => void
-  onSubmit: (
-    items: Array<{ return_line_item_id: string; quantity: number; resellable: boolean }>,
-  ) => void
+  onSubmit: (items: ReturnReceiptItem[]) => void
 }) {
   return (
     <ReturnReceiveDialog
-      lines={(returnRecord.return_line_items ?? []).map((line) => ({
-        id: line.id,
-        label: variantLabel(line.variant, line.variant_id),
-        quantity: line.quantity,
-      }))}
+      lines={(returnRecord.return_line_items ?? [])
+        .filter((line) => unitsToReceive(line) > 0)
+        .map((line) => ({
+          id: line.id,
+          label: variantLabel(line.variant, line.variant_id),
+          quantity: unitsToReceive(line),
+        }))}
       onClose={onClose}
       onSubmit={onSubmit}
     />

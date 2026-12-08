@@ -39,7 +39,7 @@ describe Spree::Address, type: :model do
     end
   end
 
-  describe 'clone (deprecated, becomes the standard Ruby clone in 6.1)' do
+  describe 'clone (deprecated, becomes the standard Ruby clone in 6.3)' do
     before { allow(Spree::Deprecation).to receive(:warn) }
 
     it 'warns and points at #snapshot' do
@@ -169,6 +169,14 @@ describe Spree::Address, type: :model do
       address.postal_code = Spree::TestingSupport::CountryPool.postal_code_for('PL')
       expect(address).to be_valid
       expect(address.state_abbr).to be_nil
+    end
+
+    it 'lets a state_name sent with a country change replace a code that is valid in both countries' do
+      address = create(:address, country_code: 'US', state_code: 'NY')
+      address.update!(country_code: 'HU', state_name: 'Budapest', postal_code: '1011')
+
+      expect(address.reload.state_code).to eq('BU')
+      expect(address.state_name).to be_nil
     end
 
     it 'both state and state_name are entered and country does contain the state' do
@@ -921,7 +929,7 @@ describe Spree::Address, type: :model do
     end
   end
 
-  # The pre-6.0 names stay callable for one release. Nothing in core calls
+  # The pre-6.0 names stay callable until 6.3. Nothing in core calls
   # them, so without these they could break unnoticed.
   describe 'deprecated postal-code helpers' do
     it 'normalizes through the class-level shell' do
@@ -939,7 +947,7 @@ describe Spree::Address, type: :model do
   end
 
   describe '#require_postal_code?' do
-    # The pre-6.0 name stays overridable for one release: a decorator's
+    # The pre-6.0 name stays overridable until 6.3: a decorator's
     # require_zipcode? sits ahead of Spree::Address in the ancestry, so it
     # still decides. Otherwise the override would stop being called silently.
     it 'honors a host app override of the pre-6.0 require_zipcode?' do

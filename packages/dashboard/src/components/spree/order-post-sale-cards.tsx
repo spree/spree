@@ -1,9 +1,12 @@
 import type { Claim, Exchange, Order } from '@spree/admin-sdk'
 import { CLAIM_STATUSES, EXCHANGE_STATUSES, subsetOf } from '@spree/core'
 import {
+  formatMoney,
   isPositiveMoney,
   Money,
+  postSaleItemRow,
   useMetadataSheet,
+  useMoneyLocale,
   usePermissions,
   ViewMetadataMenuItem,
 } from '@spree/dashboard-core'
@@ -12,7 +15,6 @@ import {
   Button,
   Card,
   CardAction,
-  CardContent,
   CardFooter,
   CardHeader,
   CardTitle,
@@ -21,7 +23,12 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  FulfillmentItemList,
   hasMetadata,
+  Section,
+  SectionActions,
+  SectionHeader,
+  SectionTitle,
   StatusBadge,
   useConfirm,
 } from '@spree/dashboard-ui'
@@ -46,12 +53,14 @@ import {
   useOrderExchanges,
 } from '../../hooks/use-post-sale'
 import { variantLabel } from '../../lib/variant-label'
+import { CustomFieldsMenuItem, useCustomFieldsSheet } from './custom-fields/custom-fields-sheet'
 import {
   CreateClaimDialog,
   CreateExchangeDialog,
   fulfilledUnits,
   ResolveClaimDialog,
 } from './post-sale-create-dialogs'
+import { useProductLink } from './variant-link'
 
 // Statuses that still offer an action. A terminal record would otherwise
 // show a menu button that opens onto nothing.
@@ -61,6 +70,8 @@ const EXCHANGE_CANCELABLE = subsetOf(EXCHANGE_STATUSES, ['requested', 'approved'
 
 /** Exchanges on an order, with the actions available at each status. */
 export function OrderExchangesCard({ order }: { order: Order }) {
+  const productLink = useProductLink()
+  const locale = useMoneyLocale()
   const orderId = order.id
   const { t } = useTranslation()
   const confirm = useConfirm()
@@ -74,18 +85,19 @@ export function OrderExchangesCard({ order }: { order: Order }) {
   const metadataSheet = useMetadataSheet()
 
   const exchanges = data?.data ?? []
+  const customFieldsSheet = useCustomFieldsSheet('exchange', { enabled: exchanges.length > 0 })
   const canCreate = fulfilledUnits(order).length > 0
 
   return (
     <>
-      <Card variant="container">
-        <CardHeader>
-          <CardTitle>
+      <Section>
+        <SectionHeader>
+          <SectionTitle>
             <RepeatIcon className="size-4" />
             {t('admin.pages.orders.detail.section_exchanges')}
             {exchanges.length > 0 && <Badge variant="outline">{exchanges.length}</Badge>}
-          </CardTitle>
-          <CardAction>
+          </SectionTitle>
+          <SectionActions>
             <Button
               variant="outline"
               size="sm"
@@ -96,26 +108,27 @@ export function OrderExchangesCard({ order }: { order: Order }) {
               <PlusIcon className="size-4" />
               {t('admin.pages.orders.detail.exchanges.actions.create')}
             </Button>
-          </CardAction>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
+          </SectionActions>
+        </SectionHeader>
+        <div className="flex flex-col gap-4">
           {exchanges.length === 0 && (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-base text-muted-foreground">
               {canCreate
                 ? t('admin.pages.orders.detail.exchanges.empty')
                 : t('admin.pages.orders.detail.returns.empty_no_units')}
             </p>
           )}
           {exchanges.map((exchange: Exchange) => (
-            <Card key={exchange.id} variant="nested">
+            <Card key={exchange.id}>
               <CardHeader>
-                <CardTitle className="text-sm font-medium">
+                <CardTitle className="text-base font-medium">
                   <StatusBadge status={exchange.status} />
-                  <span className="text-sm font-medium">{exchange.number}</span>
+                  <span className="text-base font-medium">{exchange.number}</span>
                 </CardTitle>
 
                 {(EXCHANGE_ACTIONABLE.includes(exchange.status) ||
-                  hasMetadata(exchange.metadata)) && (
+                  hasMetadata(exchange.metadata) ||
+                  customFieldsSheet.available) && (
                   <CardAction>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
@@ -164,6 +177,11 @@ export function OrderExchangesCard({ order }: { order: Order }) {
                             {t('admin.pages.orders.detail.exchanges.actions.fulfill')}
                           </DropdownMenuItem>
                         )}
+                        <CustomFieldsMenuItem
+                          sheet={customFieldsSheet}
+                          id={exchange.id}
+                          name={exchange.number}
+                        />
                         <ViewMetadataMenuItem
                           metadata={exchange.metadata}
                           onClick={() => metadataSheet.show(exchange.metadata, exchange.number)}
@@ -201,20 +219,39 @@ export function OrderExchangesCard({ order }: { order: Order }) {
                 )}
               </CardHeader>
 
-              <CardContent className="flex flex-col gap-1.5">
-                {(exchange.exchange_line_items ?? []).map((line) => (
-                  <div key={line.id} className="flex items-center justify-between text-sm">
-                    <span className="truncate">
-                      {variantLabel(line.original_variant, line.original_variant_id)}
-                      {' → '}
-                      {variantLabel(line.new_variant, line.new_variant_id)}
-                    </span>
-                    <span className="text-muted-foreground">×{line.quantity}</span>
-                  </div>
-                ))}
-              </CardContent>
+              <FulfillmentItemList
+                productLink={productLink}
+                rows={(exchange.exchange_line_items ?? []).map((line) => {
+                  const row = postSaleItemRow(
+                    line.id,
+                    {
+                      line_item_id: line.line_item_id,
+                      variant_id: line.original_variant_id,
+                      variant: line.original_variant,
+                      quantity: line.quantity,
+                    },
+                    order.items ?? [],
+                  )
+                  return {
+                    ...row,
+                    replacement: {
+                      name: variantLabel(
+                        line.new_variant && { product_name: line.new_variant.product_name },
+                        line.new_variant_id,
+                      ),
+                      optionsText: line.new_variant?.options_text,
+                      thumbnailUrl: line.new_variant?.thumbnail_url,
+                      productId: line.new_variant?.product_id,
+                      displayPrice: formatMoney(line.new_variant_price, order.currency, locale, {
+                        unitPrice: true,
+                      }),
+                      label: t('admin.pages.orders.detail.exchanges.replacement_variant'),
+                    },
+                  }
+                })}
+              />
 
-              <CardFooter className="justify-between text-sm">
+              <CardFooter className="justify-between text-base">
                 <span className="text-muted-foreground">
                   {t('admin.pages.orders.detail.exchanges.price_difference')}
                 </span>
@@ -224,8 +261,8 @@ export function OrderExchangesCard({ order }: { order: Order }) {
               </CardFooter>
             </Card>
           ))}
-        </CardContent>
-      </Card>
+        </div>
+      </Section>
 
       {creating && (
         <CreateExchangeDialog
@@ -239,12 +276,14 @@ export function OrderExchangesCard({ order }: { order: Order }) {
       )}
 
       {metadataSheet.sheet}
+      {customFieldsSheet.sheet}
     </>
   )
 }
 
 /** Claims on an order. Resolution is chosen at resolve time, not up front. */
 export function OrderClaimsCard({ order }: { order: Order }) {
+  const productLink = useProductLink()
   const orderId = order.id
   const { t } = useTranslation()
   const confirm = useConfirm()
@@ -259,19 +298,20 @@ export function OrderClaimsCard({ order }: { order: Order }) {
   const metadataSheet = useMetadataSheet()
 
   const claims = data?.data ?? []
+  const customFieldsSheet = useCustomFieldsSheet('claim', { enabled: claims.length > 0 })
   // A claim is about ordered items, so it never depends on anything shipping.
   const canCreate = (order.items ?? []).length > 0
 
   return (
     <>
-      <Card variant="container">
-        <CardHeader>
-          <CardTitle>
+      <Section>
+        <SectionHeader>
+          <SectionTitle>
             <ShieldAlertIcon className="size-4" />
             {t('admin.pages.orders.detail.section_claims')}
             {claims.length > 0 && <Badge variant="outline">{claims.length}</Badge>}
-          </CardTitle>
-          <CardAction>
+          </SectionTitle>
+          <SectionActions>
             <Button
               variant="outline"
               size="sm"
@@ -281,23 +321,25 @@ export function OrderClaimsCard({ order }: { order: Order }) {
               <PlusIcon className="size-4" />
               {t('admin.pages.orders.detail.claims.actions.create')}
             </Button>
-          </CardAction>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
+          </SectionActions>
+        </SectionHeader>
+        <div className="flex flex-col gap-4">
           {claims.length === 0 && (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-base text-muted-foreground">
               {t('admin.pages.orders.detail.claims.empty')}
             </p>
           )}
           {claims.map((claim: Claim) => (
-            <Card key={claim.id} variant="nested">
+            <Card key={claim.id}>
               <CardHeader>
-                <CardTitle className="text-sm font-medium">
+                <CardTitle className="text-base font-medium">
                   <StatusBadge status={claim.status} />
-                  <span className="text-sm font-medium">{claim.number}</span>
+                  <span className="text-base font-medium">{claim.number}</span>
                 </CardTitle>
 
-                {(CLAIM_ACTIONABLE.includes(claim.status) || hasMetadata(claim.metadata)) && (
+                {(CLAIM_ACTIONABLE.includes(claim.status) ||
+                  hasMetadata(claim.metadata) ||
+                  customFieldsSheet.available) && (
                   <CardAction>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
@@ -319,6 +361,11 @@ export function OrderClaimsCard({ order }: { order: Order }) {
                             {t('admin.pages.orders.detail.claims.actions.resolve')}
                           </DropdownMenuItem>
                         )}
+                        <CustomFieldsMenuItem
+                          sheet={customFieldsSheet}
+                          id={claim.id}
+                          name={claim.number}
+                        />
                         <ViewMetadataMenuItem
                           metadata={claim.metadata}
                           onClick={() => metadataSheet.show(claim.metadata, claim.number)}
@@ -373,21 +420,18 @@ export function OrderClaimsCard({ order }: { order: Order }) {
                 )}
               </CardHeader>
 
-              <CardContent className="flex flex-col gap-1.5">
-                {(claim.claim_line_items ?? []).map((line) => (
-                  <div key={line.id} className="flex items-center justify-between text-sm">
-                    <span className="truncate">
-                      {line.variant?.product_name ?? line.variant_id}
-                      {line.description && (
-                        <span className="text-muted-foreground"> — {line.description}</span>
-                      )}
-                    </span>
-                    <span className="text-muted-foreground">×{line.quantity}</span>
-                  </div>
-                ))}
-              </CardContent>
+              <FulfillmentItemList
+                productLink={productLink}
+                rows={(claim.claim_line_items ?? []).map((line) => {
+                  const row = postSaleItemRow(line.id, line, order.items ?? [])
+                  return {
+                    ...row,
+                    optionsText: [row.optionsText, line.description].filter(Boolean).join(' — '),
+                  }
+                })}
+              />
 
-              <CardFooter className="justify-between text-sm">
+              <CardFooter className="justify-between text-base">
                 <span className="text-muted-foreground">
                   {t('admin.pages.orders.detail.returns.refund_total')}
                 </span>
@@ -397,8 +441,8 @@ export function OrderClaimsCard({ order }: { order: Order }) {
               </CardFooter>
             </Card>
           ))}
-        </CardContent>
-      </Card>
+        </div>
+      </Section>
 
       {resolving && (
         <ResolveClaimDialog
@@ -429,6 +473,7 @@ export function OrderClaimsCard({ order }: { order: Order }) {
       )}
 
       {metadataSheet.sheet}
+      {customFieldsSheet.sheet}
     </>
   )
 }

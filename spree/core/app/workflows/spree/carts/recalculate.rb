@@ -13,7 +13,7 @@ module Spree
       #   for callers that are removing a promotion's effects
       def perform(cart: nil, order: nil, line_item: nil, line_item_created: false, options: {})
         if order
-          Spree::Deprecation.warn('Calling Spree::Carts::Recalculate with order: is deprecated and will be removed in Spree 6.1. Pass cart: instead.')
+          Spree::Deprecation.warn('Calling Spree::Carts::Recalculate with order: is deprecated and will be removed in Spree 6.3. Pass cart: instead.')
           cart ||= order
         end
         super(cart: cart, line_item: line_item, line_item_created: line_item_created, options: options)
@@ -33,9 +33,12 @@ module Spree
 
       private
 
+      # A gift card's payment stays, since RecalculateTotals resizes it to the
+      # new total; plain store credit is never resized, so it is dropped.
       def unapply_stale_payment_sources
-        cart.remove_gift_card if cart.gift_card.present?
-        cart.payments.store_credits.checkout.destroy_all if cart.payments.store_credits.checkout.any?
+        stale = cart.payments.store_credits.checkout
+        stale = stale.where.not(source: cart.gift_card.store_credits) if cart.gift_card.present?
+        stale.destroy_all
       end
 
       def rebuild_delivery_proposals

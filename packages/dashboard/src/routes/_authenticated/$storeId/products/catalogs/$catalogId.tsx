@@ -71,7 +71,6 @@ import {
   useDeleteCatalog,
   useSaveCatalog,
 } from '../../../../../hooks/use-catalogs'
-import { spreeJsonLinkResolver } from '../../../../../lib/json-link-resolver'
 import type { AssignmentEntry } from '../../../../../schemas/catalog'
 import {
   CATALOG_DEFAULTS,
@@ -277,7 +276,6 @@ function CatalogBody({ catalog }: { catalog: Catalog }) {
                       expand: ['assignments', 'price_list', 'price_list.price_rules'],
                     }),
                   endpoint: `/api/v3/admin/catalogs/${catalog.id}`,
-                  resolveLink: spreeJsonLinkResolver(storeId),
                 }}
                 onDelete={permissions.can('destroy', Subject.Catalog) ? handleDelete : undefined}
                 deleteLabel={t('admin.catalogs.detail.delete_label')}
@@ -416,7 +414,17 @@ function CatalogBody({ catalog }: { catalog: Catalog }) {
           />
         </form>
       </FormProvider>
-      <ImportWizardDialog importId={wizard.importId} onClose={wizard.close} />
+      {/* The rows land in the list this catalog owns, but that list is not a
+          page the merchant is sent to — it is left out of the price lists
+          index on purpose. "View" comes back here instead. */}
+      <ImportWizardDialog
+        importId={wizard.importId}
+        onClose={wizard.close}
+        destination={{
+          to: '/$storeId/products/catalogs/$catalogId',
+          params: { catalogId: catalog.id },
+        }}
+      />
     </ProductMembershipStagingProvider>
   )
 }

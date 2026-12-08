@@ -11,6 +11,24 @@ RSpec.describe Spree::Api::V3::Admin::Orders::PaymentsController, type: :control
   before { request.headers.merge!(headers) }
 
   describe 'GET #index' do
+    # Each saved-card payment answers can_authorize and can_capture from its
+    # capture events and its checkout session.
+    it_behaves_like 'a list without N+1 queries' do
+      let(:customer) { create(:user) }
+      let(:unpaid_order) { create(:completed_order_with_totals, store: store, customer: customer) }
+
+      before do
+        gateway = create(:credit_card_payment_method)
+        2.times do
+          card = create(:credit_card, customer: customer, payment_method: gateway, gateway_customer_profile_id: "BGS-#{SecureRandom.hex(3)}")
+          failed = create(:payment, order: unpaid_order, payment_method: gateway, source: card, amount: 1, status: 'failed', response_code: nil)
+          create(:payment_capture_event, :failed, payment: failed)
+        end
+      end
+
+      subject { get :index, params: { order_id: unpaid_order.prefixed_id }, as: :json }
+    end
+
     it 'returns payments for the order' do
       get :index, params: { order_id: order_with_payment.prefixed_id }, as: :json
 
@@ -64,8 +82,8 @@ RSpec.describe Spree::Api::V3::Admin::Orders::PaymentsController, type: :control
     end
 
     it 'reports whether the payment method allows voiding and capturing' do
-      allow_any_instance_of(Spree::PaymentMethod).to receive(:can_void?).and_return(false)
-      allow_any_instance_of(Spree::PaymentMethod).to receive(:can_capture?).and_return(false)
+      allow_any_instance_of(payment.payment_method.class).to receive(:can_void?).and_return(false)
+      allow_any_instance_of(payment.payment_method.class).to receive(:can_capture?).and_return(false)
       payment.update_columns(status: 'checkout')
 
       get :show, params: { order_id: order_with_payment.prefixed_id, id: payment.prefixed_id }, as: :json
@@ -74,8 +92,8 @@ RSpec.describe Spree::Api::V3::Admin::Orders::PaymentsController, type: :control
     end
 
     it 'reports true when the payment method allows voiding and capturing' do
-      allow_any_instance_of(Spree::PaymentMethod).to receive(:can_void?).and_return(true)
-      allow_any_instance_of(Spree::PaymentMethod).to receive(:can_capture?).and_return(true)
+      allow_any_instance_of(payment.payment_method.class).to receive(:can_void?).and_return(true)
+      allow_any_instance_of(payment.payment_method.class).to receive(:can_capture?).and_return(true)
       payment.update_columns(status: 'checkout')
 
       get :show, params: { order_id: order_with_payment.prefixed_id, id: payment.prefixed_id }, as: :json
@@ -103,6 +121,32 @@ RSpec.describe Spree::Api::V3::Admin::Orders::PaymentsController, type: :control
 
       expect(response).to have_http_status(:created)
       expect(json_response['status']).to be_present
+    end
+
+    context 'as a staffer with the Order manager permissions' do
+      let(:staffer) do
+        permissions = %w[write_orders write_payments write_fulfillments write_refunds write_gift_cards
+                         write_store_credits read_customers read_products]
+        create(:admin_user, :without_admin_role).tap do |user|
+          create(:role_user, user: user, role: create(:role, name: 'order manager', permissions: permissions, resource: store))
+        end
+      end
+      let(:headers) do
+        { 'Authorization' => "Bearer #{Spree::Api::V3::TestingSupport.generate_jwt(staffer, audience: Spree::Api::V3::JwtAuthentication::JWT_AUDIENCE_ADMIN)}" }
+      end
+
+      before { request.headers['X-Spree-Api-Key'] = nil }
+
+      it 'creates a payment' do
+        post :create, params: {
+          order_id: order.prefixed_id,
+          payment_method_id: payment_method.prefixed_id,
+          amount: order.total
+        }, as: :json
+
+        expect(response).to have_http_status(:created)
+        expect(order.reload.payments.pluck(:payment_method_id)).to eq([payment_method.id])
+      end
     end
 
     it 'returns 404 for unknown payment_method prefixed id' do
@@ -154,7 +198,7 @@ RSpec.describe Spree::Api::V3::Admin::Orders::PaymentsController, type: :control
       let(:credit_card_method) { create(:credit_card_payment_method) }
       let(:saved_card) { create(:credit_card, customer: customer, payment_method: credit_card_method) }
 
-      it 'attaches the saved card as the payment source' do
+      it 'attaches the saved card' do
         post :create, params: {
           order_id: order.prefixed_id,
           payment_method_id: credit_card_method.prefixed_id,
@@ -185,6 +229,23 @@ RSpec.describe Spree::Api::V3::Admin::Orders::PaymentsController, type: :control
         end
       end
 
+      context 'when the card was saved through another payment method' do
+        let(:other_method) { create(:credit_card_payment_method) }
+        let(:other_method_card) { create(:credit_card, customer: customer, payment_method: other_method) }
+
+        it 'returns 404 because this gateway cannot charge it' do
+          post :create, params: {
+            order_id: order.prefixed_id,
+            payment_method_id: credit_card_method.prefixed_id,
+            source_id: other_method_card.prefixed_id,
+            amount: order.total
+          }, as: :json
+
+          expect(response).to have_http_status(:not_found)
+          expect(order.reload.payments.count).to eq(0)
+        end
+      end
+
       context 'with invalid source prefix id' do
         it 'returns 404' do
           post :create, params: {
@@ -197,10 +258,29 @@ RSpec.describe Spree::Api::V3::Admin::Orders::PaymentsController, type: :control
           expect(response).to have_http_status(:not_found)
         end
       end
+
+      context 'when the payment method cannot charge a saved source with no buyer present' do
+        before { allow_any_instance_of(Spree::Gateway::Bogus).to receive(:unattended_payments_supported?).and_return(false) }
+
+        it 'refuses the saved card and adds no payment' do
+          post :create, params: {
+            order_id: order.prefixed_id,
+            payment_method_id: credit_card_method.prefixed_id,
+            source_id: saved_card.prefixed_id,
+            amount: order.total
+          }, as: :json
+
+          expect(response).to have_http_status(:unprocessable_content)
+          expect(json_response['error']['message']).to eq(
+            'This payment method cannot charge a saved card. The customer pays with it at checkout.'
+          )
+          expect(order.reload.payments.count).to eq(0)
+        end
+      end
     end
 
     context 'when amount is missing' do
-      it 'defaults to order total after store credit' do
+      it 'defaults to the outstanding balance' do
         post :create, params: {
           order_id: order.prefixed_id,
           payment_method_id: payment_method.prefixed_id
@@ -208,19 +288,42 @@ RSpec.describe Spree::Api::V3::Admin::Orders::PaymentsController, type: :control
 
         expect(response).to have_http_status(:created)
         payment = order.payments.find_by_prefix_id(json_response['id'])
-        expect(payment.amount).to eq(order.order_total_after_store_credit)
+        expect(payment.amount).to eq(order.outstanding_balance)
+      end
+
+      it 'defaults to what the payments already recorded leave unpaid' do
+        first = create(:payment, order: order, payment_method: payment_method, amount: 40, response_code: nil)
+
+        post :create, params: { order_id: order.prefixed_id, payment_method_id: payment_method.prefixed_id }, as: :json
+
+        expect(response).to have_http_status(:created)
+        payment = order.payments.find_by_prefix_id(json_response['id'])
+        expect(payment.amount).to eq(order.total - 40)
+        expect(first.reload.status).to eq('checkout')
+      end
+    end
+
+    context "when the order already has a payment that isn't processed" do
+      let!(:first) { create(:payment, order: order, payment_method: payment_method, amount: 40, response_code: nil) }
+
+      it 'leaves it live' do
+        post :create, params: { order_id: order.prefixed_id, payment_method_id: payment_method.prefixed_id, amount: '10' }, as: :json
+
+        expect(response).to have_http_status(:created)
+        expect(first.reload.status).to eq('checkout')
+        expect(first.can_capture?).to be(true)
       end
     end
 
     context 'when the order has nothing left to pay and no amount is given' do
       it 'refuses a zero payment' do
-        allow_any_instance_of(Spree::Order).to receive(:order_total_after_store_credit).and_return(BigDecimal('0'))
+        create(:payment, order: order, payment_method: payment_method, amount: order.total, response_code: nil)
 
         post :create, params: { order_id: order.prefixed_id, payment_method_id: payment_method.prefixed_id }, as: :json
 
         expect(response).to have_http_status(:unprocessable_content)
         expect(json_response['error']['code']).to eq('invalid_money_format')
-        expect(order.payments).to be_empty
+        expect(order.payments.count).to eq(1)
       end
     end
 
@@ -285,6 +388,40 @@ RSpec.describe Spree::Api::V3::Admin::Orders::PaymentsController, type: :control
       end
     end
 
+    context 'when the order total came down after the payment was authorized' do
+      let!(:order_with_payment) { create(:order_with_line_items, store: store, line_items_count: 2) }
+      let!(:payment) { create(:payment, order: order_with_payment, amount: order_with_payment.total, status: 'pending') }
+
+      before do
+        removed_item = order_with_payment.line_items.last
+        Spree.order_remove_line_item_service.call(order: order_with_payment, line_item: removed_item)
+        expect(order_with_payment.reload.total).to be < payment.amount
+      end
+
+      it 'captures only what the order still owes, and the order reads paid' do
+        patch :capture, params: { order_id: order_with_payment.prefixed_id, id: payment.prefixed_id }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(BigDecimal(json_response['amount'])).to eq(order_with_payment.total)
+        expect(payment.reload.captured_amount).to eq(order_with_payment.total)
+        expect(order_with_payment.payments.pending).to be_empty
+
+        Spree::Orders::UpdateStatuses.new.call(order: order_with_payment)
+        expect(order_with_payment.reload.payment_status).to eq('paid')
+      end
+
+      it 'refuses an amount above what the order still owes, capturing nothing' do
+        patch :capture, params: {
+          order_id: order_with_payment.prefixed_id, id: payment.prefixed_id, amount: payment.amount.to_s
+        }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['message']).to match(/cannot exceed the .+ the order still owes/)
+        expect(payment.reload).to be_pending
+        expect(payment.captured_amount).to eq(0)
+      end
+    end
+
     context 'when payment is already completed' do
       before { payment.update_column(:status, 'completed') }
 
@@ -315,6 +452,64 @@ RSpec.describe Spree::Api::V3::Admin::Orders::PaymentsController, type: :control
         expect(json_response['error']['message']).to eq('Bogus Gateway: Forced failure')
         expect(payment.reload.status).to eq('failed')
       end
+    end
+  end
+
+  describe 'PATCH #authorize' do
+    let(:customer) { create(:user) }
+    let(:order) { create(:completed_order_with_totals, store: store, customer: customer) }
+    let(:credit_card_method) { create(:credit_card_payment_method) }
+    let(:saved_card) do
+      create(:credit_card, customer: customer, payment_method: credit_card_method, gateway_customer_profile_id: 'BGS-RETRY')
+    end
+    let!(:failed_payment) do
+      create(:payment, order: order, payment_method: credit_card_method, source: saved_card, amount: order.total,
+                       status: 'failed', response_code: nil)
+    end
+
+    def authorize_payment(target = failed_payment)
+      patch :authorize, params: { order_id: order.prefixed_id, id: target.prefixed_id }, as: :json
+    end
+
+    it 'authorizes a declined saved-card payment again, whatever the capture setting' do
+      allow_any_instance_of(Spree::Gateway::Bogus).to receive(:capture_at_checkout?).and_return(true)
+
+      authorize_payment
+
+      expect(response).to have_http_status(:ok)
+      expect(json_response['status']).to eq('pending')
+      expect(json_response['can_capture']).to be(true)
+      expect(json_response['can_authorize']).to be(false)
+      expect(failed_payment.reload).to be_pending
+      expect(failed_payment.response_code).to be_present
+    end
+
+    it 'leaves it failed, with the reason, when the gateway refuses it again' do
+      saved_card.update_columns(gateway_customer_profile_id: 'DECLINED')
+
+      authorize_payment
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['message']).to eq('Bogus Gateway: Forced failure')
+      expect(failed_payment.reload).to be_failed
+    end
+
+    it 'refuses a payment already authorized, without calling the gateway' do
+      failed_payment.update_columns(status: 'pending')
+      expect_any_instance_of(Spree::Gateway::Bogus).not_to receive(:authorize)
+
+      authorize_payment
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['message']).to eq(
+        'Only a payment charged on a saved card and never authorized can be authorized.'
+      )
+    end
+
+    it 'is not found for a payment of another order' do
+      authorize_payment(payment)
+
+      expect(response).to have_http_status(:not_found)
     end
   end
 

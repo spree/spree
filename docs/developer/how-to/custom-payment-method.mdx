@@ -200,6 +200,10 @@ end
 If your provider lets each open session be paid on its own (as Stripe does with PaymentIntents), a customer with two open sessions can be charged twice — for example, with checkout open in two tabs. Have `create_payment_session` cancel the cart's open sessions for your gateway before opening a new one, and implement `cancel_payment_session`. Leave a session the provider has already accepted, and do not open another. The built-in Stripe gateway does both. If you leave out `cancel_payment_session`, sessions still pending when the order is placed stay open at your provider.
 </Warning>
 
+If a session is paid anyway for more than its cart or order still owes, or its cart can no longer become an order, Spree records the payment and returns it in full through your gateway's `void` (while only authorised) or `credit` (once captured), then cancels the session so the buyer can pay again.
+
+If your provider stores cards and offers them to the buyer itself, override `remove_payment_source(source)`. Spree calls it from a background job after a customer's saved card is removed, and retries it if it raises. Delete the card at your provider, and treat a card the provider no longer has as removed. The default does nothing, which suits providers whose saved cards the storefront lists from Spree, as with Stripe.
+
 ### How the Frontend Uses It
 
 The frontend creates a session, then uses the provider's SDK to collect payment:
@@ -295,6 +299,46 @@ The webhook URL for your payment method is available via `payment_method.webhook
 | `:authorized` | Payment was authorized (not yet captured). Creates payment and completes order. |
 | `:failed` | Payment failed. Marks the session as failed. |
 | `:canceled` | Payment was canceled. Marks the session as canceled. |
+
+Return `metadata:` beside the action to hand provider data to the session's
+`apply_settlement_metadata`. It crosses a background job, so keep it JSON-safe
+with string keys.
+
+### Providers that answer later
+
+If your provider accepts a capture, void or refund and reports the outcome
+later by webhook, answer those verbs with `requested: true`:
+
+```ruby app/models/my_gateway.rb
+def capture(amount, session_id, gateway_options)
+  result = MyProvider::Capture.create(payment_reference(gateway_options), amount)
+  Spree::PaymentResponse.new(true, 'Capture requested', {},
+                             requested: true, authorization: session_id, reference: result.id)
+end
+```
+
+Answer `requested?` only when the provider has accepted the request and will
+report its outcome by webhook. The payment or refund then waits as `requested`,
+and `parse_webhook_event` must return the outcome with the reference of the
+record it settles. Don't look the record up there: the outcome can arrive before
+Spree has written it, so Spree's job looks it up and waits for it.
+
+```ruby app/models/my_gateway.rb
+when 'capture.succeeded'
+  { action: :capture_succeeded, reference: data['id'] }
+when 'refund.failed'
+  { action: :refund_failed, reference: data['id'], metadata: { 'reason' => data['reason'] } }
+```
+
+The six actions are `:capture_succeeded`, `:capture_failed`, `:void_succeeded`,
+`:void_failed`, `:refund_succeeded` and `:refund_failed`. The default
+`modification_record(action, reference)` finds a capture event or refund by
+`transaction_id`, and a void's payment by its response code; override it if
+your provider names them otherwise. If your sessions settle as captured, override the session's
+`capture_reference_for_settlement(payment)` to return the provider's capture
+reference, so a capture failure reported later finds its capture event. See
+[Payments](/developer/core-concepts/payments#providers-that-answer-later) for
+what each outcome does.
 
 ## Step 5: Control Payment Method Visibility (Optional)
 

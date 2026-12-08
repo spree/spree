@@ -19,7 +19,45 @@ RSpec.describe Spree::Api::V3::VariantSerializer do
     end
 
     it 'does not include admin-only attributes' do
-      expect(subject.keys).not_to include('cost_price', 'cost_currency', 'total_on_hand', 'deleted_at', 'barcode')
+      expect(subject.keys).not_to include('cost_price', 'cost_currency', 'total_on_hand', 'deleted_at')
+    end
+
+    describe 'barcode' do
+      it 'returns the barcode' do
+        variant.update!(barcode: '0012345678905')
+
+        expect(subject['barcode']).to eq('0012345678905')
+      end
+
+      it 'is null when the variant has none' do
+        expect(subject).to include('barcode' => nil)
+      end
+    end
+
+    describe 'purchasable' do
+      before { variant.stock_levels.update_all(count_on_hand: 5, backorderable: false) }
+
+      it 'is true for a variant in stock with a price' do
+        expect(subject['purchasable']).to be true
+      end
+
+      # The cart refuses a variant with no price in its currency.
+      it 'is false for a variant in stock with no price in the currency' do
+        variant.prices.delete_all
+
+        expect(described_class.new(variant.reload, params: base_params).to_h['purchasable']).to be false
+      end
+
+      it 'is true for a variant priced only by a price list the shopper gets' do
+        price_list = create(:price_list, :active, store: store)
+        create(:price, variant: variant, currency: 'USD', amount: 50, price_list: price_list)
+        variant.prices.base_prices.delete_all
+
+        result = described_class.new(variant.reload, params: base_params.merge(price_list: price_list)).to_h
+
+        expect(result['price']['amount'].to_f).to eq(50.0)
+        expect(result['purchasable']).to be true
+      end
     end
 
     describe 'original_price' do

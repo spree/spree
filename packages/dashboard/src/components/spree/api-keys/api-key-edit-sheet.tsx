@@ -13,19 +13,20 @@ import {
   SheetTitle,
   toastManager,
 } from '@spree/dashboard-ui'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod/v4'
 import { useUpdateApiKey } from '../../../hooks/use-api-keys'
 import { useOnSheetOpen } from '../../../hooks/use-on-sheet-open'
-import { ApiKeyNameField, FormErrorBanner } from './api-key-form-fields'
+import { ApiKeyNameField, FormErrorBanner, ServerSideCheckbox } from './api-key-form-fields'
 import { ScopePicker } from './api-key-scope-picker'
 
-type EditFormValues = { name: string }
+type EditFormValues = { name: string; server_side: boolean }
 
 // Lifted dialog (one instance per page, driven by `apiKey`) — mirrors
-// TokenRevealDialog. Only `name` is editable; secret keys show their scopes
-// disabled since scopes are fixed for the life of a key.
+// TokenRevealDialog. The name is editable, and a publishable key can be made
+// server-side or not; secret keys show their scopes disabled since scopes are
+// fixed for the life of a key.
 export function EditApiKeyDialog({
   apiKey,
   onOpenChange,
@@ -38,9 +39,12 @@ export function EditApiKeyDialog({
 
   const form = useForm<EditFormValues>({
     resolver: zodResolver(
-      z.object({ name: z.string().min(1, t('admin.fields.api_key.name.required')) }),
+      z.object({
+        name: z.string().min(1, t('admin.fields.api_key.name.required')),
+        server_side: z.boolean(),
+      }),
     ),
-    defaultValues: { name: '' },
+    defaultValues: { name: '', server_side: false },
   })
 
   // Re-sync the form every time the sheet opens. `defaultValues` alone won't
@@ -48,13 +52,21 @@ export function EditApiKeyDialog({
   // the key object would skip a re-open of the same cached row, leaving the
   // previous unsaved name in the field.
   useOnSheetOpen(!!apiKey, () => {
-    if (apiKey) form.reset({ name: apiKey.name })
+    if (apiKey) form.reset({ name: apiKey.name, server_side: apiKey.server_side })
   })
 
   async function onSubmit(values: EditFormValues) {
     if (!apiKey) return
     try {
-      await updateMutation.mutateAsync({ id: apiKey.id, params: { name: values.name } })
+      await updateMutation.mutateAsync({
+        id: apiKey.id,
+        params: {
+          name: values.name,
+          // Sent only when ticked or unticked here, so saving a new name can't
+          // undo a change someone else made since this sheet opened.
+          server_side: form.formState.dirtyFields.server_side ? values.server_side : undefined,
+        },
+      })
       toastManager.add({ type: 'success', title: t('admin.messages.key_updated') })
       onOpenChange(false)
     } catch (err) {
@@ -82,6 +94,20 @@ export function EditApiKeyDialog({
               register={form.register}
               error={form.formState.errors.name}
             />
+
+            {apiKey?.key_type === 'publishable' && (
+              <Controller
+                name="server_side"
+                control={form.control}
+                render={({ field }) => (
+                  <ServerSideCheckbox
+                    id="edit-api-key-server-side"
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                  />
+                )}
+              />
+            )}
 
             {apiKey?.key_type === 'secret' && apiKey.scopes.length > 0 && (
               <Field>

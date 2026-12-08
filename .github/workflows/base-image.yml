@@ -1,0 +1,383 @@
+name: Base image
+
+# Builds ghcr.io/spree/spree-base (runtime and build variant) for the lines in
+# docker/base/lines.json, proves each build by booting a stock Spree image on
+# top of it, and publishes it. See docker/README.md.
+#
+#   edge   built from main: on every merge that changes the base, and weekly
+#   6, 7…  built from the newest Spree release of that major: when a release
+#          is published, and weekly
+#
+# A pull request builds and proves every line from its own definition, and
+# publishes nothing.
+
+on:
+  pull_request:
+    paths:
+      - "docker/**"
+      - ".github/workflows/base-image.yml"
+  push:
+    branches: [main]
+    paths:
+      - "docker/**"
+      - ".github/workflows/base-image.yml"
+  # A Spree release publishes its major's line. The release workflow runs on
+  # the release tag, and a tag made with a workflow token starts no workflow
+  # of its own, so the line follows the release workflow instead.
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  schedule:
+    # Weekly, so operating system, Ruby and Node security fixes reach projects
+    # that rebuild.
+    - cron: "23 3 * * 1"
+  workflow_dispatch:
+
+# One group per ref, whatever started the run: the weekly rebuild and a merge
+# both publish the same tags from main, so they must never run side by side.
+concurrency:
+  group: base-image-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/spree/spree-base
+
+jobs:
+  lines:
+    name: Read the lines to build
+    # Forks check their pull requests and publish nothing. A release run that
+    # failed publishes nothing either.
+    # A release run counts only when it succeeded in this repository; it is
+    # started by a release tag or by hand, never by a pull request.
+    if: >-
+      github.event_name == 'pull_request' ||
+      (github.repository == 'spree/spree' &&
+       (github.event_name != 'workflow_run' ||
+        (github.event.workflow_run.conclusion == 'success' &&
+         github.event.workflow_run.head_repository.full_name == github.repository &&
+         (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch'))))
+    runs-on: ubuntu-latest
+    outputs:
+      lines: ${{ steps.read.outputs.lines }}
+      date: ${{ steps.read.outputs.date }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Each ref is resolved to a commit once, here, so both architectures of
+      # a line build the same source even if a branch moves during the run.
+      - id: read
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          commit() { git ls-remote "$1" "$2" | head -n 1 | cut -f 1; }
+
+          # The commit of the newest release of a major (prereleases skipped)
+          # in a repository, or nothing when the major has no release.
+          newest_release() {
+            local tag peeled
+            tag=$(git ls-remote --tags --refs "$1" "v$2.*" | sed 's#.*refs/tags/##' \
+              | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)
+            [ -n "$tag" ] || return 0
+            # An annotated tag lists the commit it points at under ^{}.
+            peeled=$(commit "$1" "refs/tags/$tag^{}")
+            if [ -n "$peeled" ]; then echo "$peeled"; else commit "$1" "refs/tags/$tag"; fi
+          }
+
+          # Whether a commit of this repository holds the base image definition.
+          has_definition() {
+            git fetch --quiet --depth 1 origin "$1" && git cat-file -e FETCH_HEAD:docker/base/Dockerfile 2>/dev/null
+          }
+
+          # The stock Spree the gate boots: the newest starter release of the
+          # major, which is what the published stock image is built from. An
+          # unreleased commit on the starter's main must not stop a rebuild
+          # that delivers security fixes. edge boots the newest major's.
+          starter=https://github.com/spree/spree-starter.git
+          newest_major=$(jq -r '[.[].line | select(test("^[0-9]+$")) | tonumber] | max' docker/base/lines.json)
+          starter_commit() {
+            local found
+            found=$(newest_release "$starter" "$1")
+            if [ -n "$found" ]; then echo "$found"; else commit "$starter" refs/heads/main; fi
+          }
+
+          lines=$(jq -c '.[]' docker/base/lines.json | while read -r line; do
+            name=$(jq -r .line <<< "$line")
+            ref=$(jq -r '.ref // empty' <<< "$line")
+
+            if [ -n "$ref" ]; then
+              # A line built from a branch (edge): never on a release.
+              [ "$EVENT" != workflow_run ] || continue
+              if [ "refs/heads/$ref" = "$GITHUB_REF" ]; then sha=$GITHUB_SHA; else sha=$(commit origin "$ref"); fi
+              starter_sha=$(starter_commit "$newest_major")
+            else
+              # A release line: built from the newest release of its major, as
+              # this repository's tags say, never from what the triggering
+              # event names. A merge to main does not build it. After a
+              # release, a major whose newest release did not change is
+              # rebuilt as it would be weekly.
+              case "$EVENT" in
+                pull_request) sha=$GITHUB_SHA ;;
+                push) continue ;;
+                *) sha=$(newest_release origin "$name") ;;
+              esac
+              if [ "$EVENT" != pull_request ] && { [ -z "$sha" ] || ! has_definition "$sha"; }; then
+                # stdout is the line list; the notice is printed after it.
+                echo "spree-base:$name is not built: no Spree $name release holds the base image definition yet." >> "$RUNNER_TEMP/skipped"
+                continue
+              fi
+              starter_sha=$(starter_commit "$name")
+            fi
+
+            if [ -z "$sha" ] || [ -z "$starter_sha" ]; then
+              echo "::error::cannot resolve the refs of line $name" >&2
+              exit 1
+            fi
+            jq -c --arg sha "$sha" --arg starter "$starter_sha" '. + {sha: $sha, starter_sha: $starter}' <<< "$line"
+          done | jq -sc .)
+
+          if [ -f "$RUNNER_TEMP/skipped" ]; then
+            while read -r message; do echo "::notice::$message"; done < "$RUNNER_TEMP/skipped"
+          fi
+          echo "lines=$lines" >> "$GITHUB_OUTPUT"
+          echo "date=$(date -u +%Y%m%d%H%M)" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: "Build ${{ matrix.line.line }} (${{ matrix.platform.arch }})"
+    needs: lines
+    if: needs.lines.outputs.lines != '[]'
+    runs-on: ${{ matrix.platform.runner }}
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        line: ${{ fromJSON(needs.lines.outputs.lines) }}
+        platform:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    env:
+      LINE: ${{ matrix.line.line }}
+      ARCH: ${{ matrix.platform.arch }}
+      STAGED: ${{ matrix.line.line }}-${{ needs.lines.outputs.date }}
+      RUBY_VERSION: ${{ matrix.line.ruby }}
+      NODE_VERSION: ${{ matrix.line.node }}
+    steps:
+      # A run on main (a merge, a release, the weekly rebuild) builds each line
+      # from the commit it resolved to: main for edge, the release for a
+      # major. A pull request, or a manual run from another branch, proves its
+      # own definition.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref == 'refs/heads/main' && matrix.line.sha || github.sha }}
+          persist-credentials: false
+
+      - name: Build the runtime image and the build variant
+        run: |
+          # The pnpm the repository pins (packageManager, without the
+          # +sha512 suffix only Corepack reads), from the checked-out line.
+          # Without a pin the Dockerfile's own default applies.
+          PNPM_VERSION=$(node -p "(/^pnpm@([^+]+)/.exec(require('./package.json').packageManager || '') || [])[1] || ''")
+          pnpm_arg=()
+          if [ -n "$PNPM_VERSION" ]; then pnpm_arg=(--build-arg PNPM_VERSION="$PNPM_VERSION"); fi
+          for target in runtime build; do
+            tag="$IMAGE:$LINE"
+            [ "$target" = build ] && tag="$tag-build"
+            docker build docker/base --pull --target "$target" \
+              --build-arg RUBY_VERSION="$RUBY_VERSION" \
+              --build-arg NODE_VERSION="$NODE_VERSION" \
+              "${pnpm_arg[@]}" \
+              --build-arg SPREE_LINE="$LINE" \
+              --tag "$tag"
+          done
+
+      - name: Check what the images hold
+        run: |
+          docker run --rm "$IMAGE:$LINE" ruby --version
+          docker run --rm "$IMAGE:$LINE" node --version
+          test "$(docker run --rm "$IMAGE:$LINE" id -u)" = 1000
+          docker run --rm "$IMAGE:$LINE-build" pnpm --version
+          # Corepack is gone (Node.js 25+ has none): pnpm must still honor a
+          # project's own pin, as Corepack did.
+          docker run --rm -w /tmp "$IMAGE:$LINE-build" sh -c \
+            'echo "{\"packageManager\":\"pnpm@10.33.4\"}" > package.json && CI=1 pnpm --version' | tail -n 1 | grep -x 10.33.4
+          docker run --rm "$IMAGE:$LINE-build" psql --version
+
+          size() { docker image inspect "$1" --format '{{.Size}}' | awk '{ printf "%.0f MB", $1 / 1000000 }'; }
+          {
+            echo "### spree-base $LINE ($ARCH)"
+            echo "| Image | Size |"
+            echo "| --- | --- |"
+            echo "| runtime | $(size "$IMAGE:$LINE") |"
+            echo "| build variant | $(size "$IMAGE:$LINE-build") |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # edge follows main, which may already be on the next major.
+      - name: A project on a newer Spree major is refused
+        if: matrix.line.line != 'edge'
+        run: |
+          mkdir newer && touch newer/Gemfile
+          printf 'GEM\n  specs:\n    spree_core (99.0.0)\n' > newer/Gemfile.lock
+          if docker run --rm -v "$PWD/newer:/rails" "$IMAGE:$LINE-build" spree-image-build gems; then
+            echo "::error::spree-image-build accepted a project newer than the base"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7
+        with:
+          repository: spree/spree-starter
+          ref: ${{ matrix.line.starter_sha }}
+          path: starter
+          persist-credentials: false
+
+      # The gate: a stock Spree image built on this base must boot. The image is
+      # never pushed; spree/spree-starter publishes the stock image.
+      - name: Build a stock image on the base (bare-clone layout)
+        run: |
+          # The starter release is moved onto the base the way `spree upgrade`
+          # moves a project: the Dockerfile is replaced, and an exact Ruby pin
+          # is loosened to the minor, because the base decides the patch
+          # version. Nothing in the starter has to change for a base rebuild.
+          cp docker/project/Dockerfile starter/Dockerfile
+          sed -i -E "s/^ruby file: ['\"]\.ruby-version['\"][[:space:]]*$/ruby '~> ${RUBY_VERSION}.0'/" starter/Gemfile
+          grep -n '^ruby' starter/Gemfile
+          docker build starter --build-arg SPREE_BASE="$IMAGE:$LINE" --tag stock:standalone
+
+      - name: Build a stock image on the base (create-spree-app layout)
+        if: matrix.platform.arch == 'amd64'
+        run: |
+          mkdir project
+          cp -R starter project/server
+          printf '**/.git\n**/node_modules\n' > project/.dockerignore
+          docker build project --file project/server/Dockerfile \
+            --build-arg SPREE_BASE="$IMAGE:$LINE" --tag stock:project
+
+      - name: Boot the stock image
+        run: |
+          docker network create gate
+          docker run -d --name postgres --network gate \
+            -e POSTGRES_HOST_AUTH_METHOD=trust postgres:18-alpine
+          until docker exec postgres pg_isready -h 127.0.0.1 -U postgres; do sleep 2; done
+
+          docker run -d --name app --network gate -p 3000:3000 \
+            -e DATABASE_URL=postgres://postgres@postgres:5432/spree_production \
+            -e SECRET_KEY_BASE="$(openssl rand -hex 64)" \
+            -e RAILS_FORCE_SSL=false -e RAILS_ASSUME_SSL=false \
+            stock:standalone
+
+          for attempt in $(seq 1 120); do
+            if curl -fsS -o /dev/null http://localhost:3000/up; then break; fi
+            if [ "$attempt" = 120 ] || [ "$(docker inspect -f '{{.State.Running}}' app)" != true ]; then
+              docker logs app
+              echo "::error::the stock image did not become healthy"
+              exit 1
+            fi
+            sleep 5
+          done
+
+          # It must also stay up. A server can answer once and then exit,
+          # for example when the job supervisor it runs refuses to start.
+          for attempt in $(seq 1 6); do
+            sleep 5
+            if [ "$(docker inspect -f '{{.State.Running}}' app)" != true ] || ! curl -fsS -o /dev/null http://localhost:3000/up; then
+              docker logs app
+              echo "::error::the stock image stopped after it became healthy"
+              exit 1
+            fi
+          done
+
+          curl -fsSL -o /dev/null http://localhost:3000/dashboard/
+          curl -fsSL -o /dev/null http://localhost:3000/sellers/
+          docker exec app node --version
+
+      # A report, not a gate: a scan that fails must not stop the rebuild
+      # that delivers the fixes.
+      - name: Scan the runtime image for known vulnerabilities
+        continue-on-error: true
+        run: |
+          # The scanner reads an export of the image; it gets no Docker socket.
+          docker save "$IMAGE:$LINE" --output "$RUNNER_TEMP/runtime.tar"
+          {
+            echo "### Vulnerabilities with a fix available, $LINE ($ARCH)"
+            echo '```'
+            docker run --rm -v "$RUNNER_TEMP/runtime.tar:/runtime.tar:ro" \
+              ghcr.io/aquasecurity/trivy@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb \
+              image --quiet --ignore-unfixed --severity HIGH,CRITICAL --input /runtime.tar
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Only a run on main publishes. A manual run from another branch builds
+      # and proves that branch's definition and pushes nothing.
+      - uses: docker/login-action@v3
+        if: github.ref == 'refs/heads/main'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Each architecture is pushed under its own dated tag; the publish job
+      # joins them, so the line tag only moves once every build has passed.
+      - name: Push this architecture
+        if: github.ref == 'refs/heads/main'
+        run: |
+          docker tag "$IMAGE:$LINE" "$IMAGE:$STAGED-$ARCH"
+          docker tag "$IMAGE:$LINE-build" "$IMAGE:$STAGED-build-$ARCH"
+          docker push "$IMAGE:$STAGED-$ARCH"
+          docker push "$IMAGE:$STAGED-build-$ARCH"
+
+  publish:
+    name: "Publish ${{ matrix.line.line }}"
+    if: github.ref == 'refs/heads/main' && needs.lines.outputs.lines != '[]'
+    needs: [lines, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    strategy:
+      matrix:
+        line: ${{ fromJSON(needs.lines.outputs.lines) }}
+    env:
+      LINE: ${{ matrix.line.line }}
+      STAGED: ${{ matrix.line.line }}-${{ needs.lines.outputs.date }}
+    steps:
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Move the line tag and add the dated tag
+        id: tags
+        run: |
+          docker buildx imagetools create \
+            --tag "$IMAGE:$LINE" --tag "$IMAGE:$STAGED" \
+            "$IMAGE:$STAGED-amd64" "$IMAGE:$STAGED-arm64"
+          docker buildx imagetools create \
+            --tag "$IMAGE:$LINE-build" --tag "$IMAGE:$STAGED-build" \
+            "$IMAGE:$STAGED-build-amd64" "$IMAGE:$STAGED-build-arm64"
+
+          digest() { docker buildx imagetools inspect "$1" --format '{{json .Manifest}}' | jq -r .digest; }
+          echo "runtime=$(digest "$IMAGE:$LINE")" >> "$GITHUB_OUTPUT"
+          echo "build=$(digest "$IMAGE:$LINE-build")" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.tags.outputs.runtime }}
+          push-to-registry: true
+
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.tags.outputs.build }}
+          push-to-registry: true

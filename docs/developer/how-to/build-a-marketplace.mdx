@@ -14,6 +14,7 @@ So building a marketplace doesn't require weeks or months of development, it's j
 - **Commissions** — the platform's cut computed per seller, with EU commission taxation handled.
 - **Payouts** — a transfer and payout ledger, with Stripe Connect payouts (Express onboarding, on-fulfillment transfers) shipping in the open-source monorepo.
 - **Seller operations** — sellers work through their own dedicated API surface, scoped so a seller only ever sees their own trade.
+- **Storefront seller pages** — the [Next.js Storefront](/developer/storefront/nextjs/marketplace) ships a seller directory, seller profiles and "Sold by" links, switched on with one environment variable.
 
 ## Before you start
 
@@ -22,7 +23,8 @@ You need a running Spree 6 project and admin credentials. The marketplace surfac
 | Surface | Who uses it | Package |
 |---|---|---|
 | Admin dashboard | The marketplace operator | [`@spree/dashboard`](/developer/dashboard/overview) |
-| Seller panel | Each seller's own team | [`@spree/seller-dashboard`](#step-7-stand-up-the-seller-panel) |
+| Seller panel | Each seller's own team | [`@spree/seller-dashboard`](#stand-up-the-seller-panel) |
+| Storefront | Shoppers | [Next.js Storefront](#show-sellers-on-the-storefront) with `SPREE_MARKETPLACE_ENABLED=true` |
 | Admin API | Operator-side integrations | [`@spree/admin-sdk`](/api-reference/admin-api/introduction) |
 | Seller API | A signed-in seller only | [`@spree/seller-sdk`](/api-reference/seller-api/introduction) |
 
@@ -213,7 +215,7 @@ curl -X POST 'https://api.mystore.com/api/v3/admin/seller_requirements' \
 
 </CodeGroup>
 
-Each kind takes its own configuration through `preferences`. `accept_terms` carries `terms_body`, `terms_url` and `terms_effective_from` — setting that date is how you ask everyone again after rewriting the terms, since anyone who accepted before it falls back to unmet. `minimum_products` carries `minimum_count`. `complete_profile` carries `require_about`, `require_logo`, `require_cover_photo` and `require_contact_email`.
+Each kind takes its own configuration through `preferences`. `accept_terms` carries `terms_body`, `terms_url` and `terms_effective_from` — setting that date is how you ask everyone again after rewriting the terms, since anyone who accepted before it falls back to unmet. `minimum_products` carries `minimum_count`. `complete_profile` carries `require_about` and `require_logo` (both on by default), and `require_cover_photo` and `require_contact_email` (both off by default).
 
 Two flags govern every row regardless of kind. `required: false` makes a line advisory — it appears on the seller's checklist but does not gate approval. `active: false` retires it without deleting the submissions that answered it. Position is the order sellers work through, and the list is drag-ordered in the dashboard.
 
@@ -357,6 +359,8 @@ curl -X PATCH 'https://api.mystore.com/api/v3/admin/sellers/sel_xxx/approve' \
 </CodeGroup>
 
 Approval is refused while a required requirement is unmet, unless `override_requirements` says the operator means it. The override is recorded on the `seller.approved` event along with what was outstanding — the operator can step over the checklist, but not without saying so.
+
+The same flag admits a seller who never started onboarding — one you created and either never invited, or invited and nobody has accepted yet. Without it, a `pending` or `invited` seller cannot be approved.
 
 **Suspend and reject are not the same thing.** Reject turns away an applicant who never traded; it refuses an approved seller outright. Suspend halts a trading seller: their catalog stops selling, their record and history stay, and `approve` is the way back. A suspended seller being reinstated is not re-measured against the checklist, because they were admitted once already.
 
@@ -553,7 +557,36 @@ curl 'https://api.mystore.com/api/v3/admin/order_groups/ogrp_xxx?expand=orders' 
 
 </CodeGroup>
 
+The [Next.js Storefront](/developer/storefront/nextjs/quickstart) already does this: its order-placed page, order history and order detail pages accept either an order or an order group, and show a group as one purchase with each seller's part listed inside it.
+
 **Read more:** [One checkout, several sellers](/developer/core-concepts/sellers#one-checkout-several-sellers), [Orders](/developer/core-concepts/orders).
+
+## Show sellers on the storefront
+
+Checkout works on a marketplace without any storefront change. What a shopper doesn't get by default is a way to see *who* they are buying from. The [Next.js Storefront](/developer/storefront/nextjs/quickstart) ships seller pages for that, off by default so single-vendor stores never show them. Turn them on in the storefront's `.env.local` (or your host's environment settings):
+
+```env
+SPREE_MARKETPLACE_ENABLED=true
+```
+
+Redeploy the storefront (or restart `pnpm dev`) and it adds:
+
+- **`/sellers`** — a paginated directory of sellers
+- **`/sellers/[slug]`** — each seller's profile (cover photo, logo, about text, their own policies) and their products, with the usual filters and sorting
+- a **Sold by** link on product pages that belong to a seller
+- **Sellers** links in the header, mobile menu and footer, seller suggestions in the header search, and seller entries in `sitemap.xml` and `llms.txt`
+
+The pages read the public Store API, which only returns sellers a shopper can buy from: **approved** sellers that aren't on holiday. A seller still onboarding, suspended or on holiday has no profile page and is missing from the directory, and only their `active` products are listed.
+
+Building your own storefront? The same data is on any Store API client:
+
+```typescript
+const { data: sellers } = await client.sellers.list({ sort: 'name' })
+const seller = await client.sellers.get('acme-goods', { expand: ['policies'] })
+const { data: products } = await client.products.list({ seller_id_eq: seller.id })
+```
+
+**Read more:** [Marketplace seller pages](/developer/storefront/nextjs/marketplace), [Storefront environment variables](/developer/storefront/nextjs/environment-variables).
 
 ## Pay your sellers
 
@@ -795,7 +828,7 @@ The chosen seller travels as `X-Spree-Seller-Id`. The store is derived from the 
 | `balances`, `transfers`, `payouts` | Read-only — written by fulfilment and the sweep, never by the seller |
 | `deliveryMethods`, `packageTypes`, `stockLocations` | How and from where they ship |
 | `imports`, `exports`, `files` | Bulk listing by CSV, and CSV of what they sold |
-| `productTypes`, `deliveryProfiles`, `deliveryZones`, `returnReasons`, `claimReasons`, `trackingCarriers`, `countries` | Read-only marketplace vocabulary a seller picks from |
+| `productTypes`, `optionTypes`, `deliveryProfiles`, `deliveryZones`, `returnReasons`, `claimReasons`, `trackingCarriers`, `countries` | Read-only marketplace vocabulary a seller picks from |
 
 Two asymmetries are worth noticing, because both are deliberate:
 
@@ -819,6 +852,7 @@ What a seller's staff may do within all this is governed by [roles the seller ow
 - [Stripe Connect](/integrations/payments/stripe-connect) — the shipped payout provider
 - [Seller API](/api-reference/seller-api/introduction) — the full endpoint reference
 - [Dashboard overview](/developer/dashboard/overview) — customizing either panel
+- [Marketplace seller pages](/developer/storefront/nextjs/marketplace) — the storefront's seller directory and profiles
 - [Sellers (operator guide)](/user/sellers/sellers) — running a marketplace from the dashboard
 - [Seller requirements (operator guide)](/user/settings/seller-requirements) — building the checklist
 - [Payouts settings (operator guide)](/user/settings/marketplace) — who pays sellers and how often

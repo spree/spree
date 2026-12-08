@@ -1,5 +1,5 @@
 import { localeEndonym } from '@spree/core'
-import i18n from 'i18next'
+import i18n, { type Formatter, type FormatterModule } from 'i18next'
 import { initReactI18next } from 'react-i18next'
 // Relative path, not `@/...`: dashboard-core ships source; the consuming
 // project's `@/*` alias is theirs alone (see Phase 1's rationale).
@@ -227,32 +227,59 @@ export function switchLocale(code: string): void {
 //
 // `lng` is read from localStorage so a previously chosen language is the
 // initial language on first paint (no flash).
-i18n.use(initReactI18next).init({
-  // Every bundle is registered up front. Passing `lng` with only English
-  // loaded would resolve the language to the fallback and leave
-  // `resolvedLanguage` stuck on 'en' — which reads as "the stored language
-  // never took effect" and sends the store-default reconciler into a
-  // reload loop.
-  resources: {
-    en: { translation: en },
-    ...Object.fromEntries(
-      Object.entries(coreLocales).map(([path, mod]) => [
-        path.replace('../locales/', '').replace('.json', ''),
-        { translation: mod.default },
-      ]),
-    ),
+// Every `{{count}}` gets the locale's digit grouping ("15,000 in stock", not
+// "15000"). Everything else goes to i18next's own formatter, so `number`,
+// `currency`, `datetime`, `relativetime`, `list` and formats a plugin adds keep
+// working; ids and years passed under other names are never grouped. A
+// formatter module, because i18next replaces `interpolation.format` with its own.
+const builtinFormatter = (() => {
+  const instance = i18n.createInstance()
+  instance.init({ initAsync: false })
+  return instance.services.formatter as Formatter
+})()
+
+const countFormatter: FormatterModule = {
+  type: 'formatter',
+  init: (services, options) => builtinFormatter.init(services, options),
+  add: (name, fc) => builtinFormatter.add(name, fc),
+  addCached: (name, fc) => builtinFormatter.addCached(name, fc),
+  format(value, format, lng, options) {
+    return typeof value === 'number' && !format && options?.interpolationkey === 'count'
+      ? new Intl.NumberFormat(lng).format(value)
+      : builtinFormatter.format(value, format, lng, options)
   },
-  lng: readStoredLocale(),
-  fallbackLng: 'en',
-  interpolation: { escapeValue: false },
-  // Surface missing keys in dev so we notice gaps as we build pages; ship
-  // silently humanizing the attribute in prod (a missing key shouldn't blow
-  // up the UI).
-  saveMissing: import.meta.env.DEV,
-  missingKeyHandler: import.meta.env.DEV
-    ? (_lngs, _ns, key) => console.warn(`[i18n] Missing key: ${key}`)
-    : undefined,
-})
+}
+
+i18n
+  .use(initReactI18next)
+  .use(countFormatter)
+  .init({
+    // Every bundle is registered up front. Passing `lng` with only English
+    // loaded would resolve the language to the fallback and leave
+    // `resolvedLanguage` stuck on 'en' — which reads as "the stored language
+    // never took effect" and sends the store-default reconciler into a
+    // reload loop.
+    resources: {
+      en: { translation: en },
+      ...Object.fromEntries(
+        Object.entries(coreLocales).map(([path, mod]) => [
+          path.replace('../locales/', '').replace('.json', ''),
+          { translation: mod.default },
+        ]),
+      ),
+    },
+    lng: readStoredLocale(),
+    fallbackLng: 'en',
+    // `alwaysFormat` sends every value through `countFormatter` below.
+    interpolation: { escapeValue: false, alwaysFormat: true },
+    // Surface missing keys in dev so we notice gaps as we build pages; ship
+    // silently humanizing the attribute in prod (a missing key shouldn't blow
+    // up the UI).
+    saveMissing: import.meta.env.DEV,
+    missingKeyHandler: import.meta.env.DEV
+      ? (_lngs, _ns, key) => console.warn(`[i18n] Missing key: ${key}`)
+      : undefined,
+  })
 
 // Reflect the active language on the root <html> element so the document
 // advertises the right `lang` (a11y, spellcheck, font selection) and `dir`

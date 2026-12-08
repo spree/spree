@@ -21,6 +21,11 @@ export type MarketUpdateParams = {
    * the installation default.
    */
   tax_provider?: string | null
+  /**
+   * The company that sells in this market, printed on its invoices. Null uses the store's default
+   * business entity.
+   */
+  business_entity_id?: string | null
   /** Setting true demotes the previous default market of the store. */
   default?: boolean
   /** Sort order within the store; lower comes first. */

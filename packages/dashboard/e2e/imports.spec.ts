@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
-import { csvFile, login } from './helpers'
+import { csvFile, deleteSeededRecords, expandCustomFieldsCard, login, seedRecord } from './helpers'
 
 const PRODUCTS_PATH = (storeId: string) => `/${storeId}/products`
 
@@ -120,6 +120,80 @@ test.describe('csv import', () => {
 
     await page.getByRole('button', { name: /view products/i }).click()
     await expect(page.getByText(name)).toBeVisible({ timeout: 15_000 })
+  })
+
+  // Customers are validated on save, so a malformed email fails its row
+  // instead of creating an account nobody can email.
+  test('rejects a customer row with a malformed email', async ({ page }) => {
+    test.setTimeout(180_000)
+
+    const creds = await login(page)
+    const suffix = Date.now()
+    const goodEmail = `e2e-import-customer-${suffix}@example.com`
+
+    await page.goto(`/${creds.store_id}/customers`)
+    await page.getByRole('button', { name: /^import$/i }).click()
+    await expect(page.getByRole('heading', { name: /import from csv/i })).toBeVisible()
+
+    await page
+      .getByRole('dialog')
+      .locator('input[type="file"]')
+      .setInputFiles(
+        csvFile(['email,first_name', `${goodEmail},Valid`, `e2e-not-an-email-${suffix},Invalid`]),
+      )
+    await page.getByRole('button', { name: /^continue$/i }).click()
+
+    await expect(page.getByText('Map columns')).toBeVisible({ timeout: 15_000 })
+    await page.getByRole('button', { name: /start import/i }).click()
+
+    await expect(page.getByText(/import completed/i)).toBeVisible({ timeout: 120_000 })
+    await expect(page.getByText(/1 failed/i).first()).toBeVisible()
+    await expect(page.getByText(/email is invalid/i).first()).toBeVisible()
+
+    await page.getByRole('button', { name: /view customers/i }).click()
+    await expect(page.getByText(goodEmail)).toBeVisible({ timeout: 15_000 })
+  })
+
+  // The template offers one column per customer custom field; the import
+  // used to drop what was in them.
+  test('writes the custom field columns of a customer file', async ({ page }) => {
+    test.setTimeout(180_000)
+
+    const creds = await login(page)
+    const suffix = Date.now()
+    const email = `e2e-import-field-${suffix}@example.com`
+    const key = `tier_${suffix}`
+    await seedRecord(page, creds, '/custom_field_definitions', {
+      namespace: 'e2e',
+      key,
+      label: `E2E Tier ${suffix}`,
+      field_type: 'short_text',
+      resource_type: 'customer',
+    })
+
+    try {
+      await page.goto(`/${creds.store_id}/customers`)
+      await page.getByRole('button', { name: /^import$/i }).click()
+      await expect(page.getByRole('heading', { name: /import from csv/i })).toBeVisible()
+      await page
+        .getByRole('dialog')
+        .locator('input[type="file"]')
+        .setInputFiles(
+          csvFile([`email,first_name,custom_field.e2e.${key}`, `${email},Tiered,Gold ${suffix}`]),
+        )
+      await page.getByRole('button', { name: /^continue$/i }).click()
+
+      await expect(page.getByText('Map columns')).toBeVisible({ timeout: 15_000 })
+      await page.getByRole('button', { name: /start import/i }).click()
+      await expect(page.getByText(/import completed/i)).toBeVisible({ timeout: 120_000 })
+
+      await page.getByRole('button', { name: /view customers/i }).click()
+      await page.getByText(email).click({ timeout: 15_000 })
+      await expandCustomFieldsCard(page)
+      await expect(page.getByText(`Gold ${suffix}`)).toBeVisible({ timeout: 15_000 })
+    } finally {
+      await deleteSeededRecords(page)
+    }
   })
 
   test('blocks starting until required fields are mapped', async ({ page }) => {

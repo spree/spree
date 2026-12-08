@@ -247,13 +247,13 @@ export function ResourceTranslationsDialog({
         </DialogHeader>
         <DialogBody className="flex min-h-0 flex-1 flex-col overflow-auto p-0">
           {isError ? (
-            <p className="p-3 text-sm text-destructive" role="alert">
+            <p className="p-3 text-base text-destructive" role="alert">
               {t('admin.translations.load_error')}
             </p>
           ) : isLoading || !data ? (
             <Skeleton className="m-3 h-40" />
           ) : targetLocales.length === 0 ? (
-            <p className="p-3 text-sm text-muted-foreground">
+            <p className="p-3 text-base text-muted-foreground">
               {t('admin.translations.no_locales')}
             </p>
           ) : (
@@ -323,7 +323,7 @@ function TranslationGrid({
   )
 
   return (
-    <table className="w-full table-fixed border-collapse text-sm">
+    <table className="w-full table-fixed border-collapse text-base">
       <colgroup>
         <col className="w-56" />
         <col />
@@ -393,8 +393,9 @@ function TranslationGrid({
 }
 
 /** Flattens the matrix tree (root + nested children) into ordered rows.
- *  A child's left-column label is its own source value (e.g. "Small"), so the
- *  grid reads as a hierarchy; the root's rows use the field i18n labels. */
+ *  A child's left-column label is the label the server names it by, or its
+ *  own source value (e.g. "Small"), so the grid reads as a hierarchy; the
+ *  root's rows use the field i18n labels. */
 function flattenTree(data: ResourceTranslations, fields?: readonly string[]): TranslationRow[] {
   const rows: TranslationRow[] = []
 
@@ -407,8 +408,10 @@ function flattenTree(data: ResourceTranslations, fields?: readonly string[]): Tr
         indent === 0 && fields ? node.fields.filter((f) => fields.includes(f.key)) : node.fields,
       translations: node.translations,
       // Children typically have a single field; label the row by its source so
-      // the hierarchy reads naturally ("Size" → "Small", "Medium").
-      rowLabel: indent > 0 ? (node.fields[0]?.source ?? undefined) : undefined,
+      // the hierarchy reads naturally ("Size" → "Small", "Medium"). A custom
+      // field's value is named by its field instead ("Care instructions").
+      rowLabel:
+        indent > 0 ? (node.fields[0]?.label ?? node.fields[0]?.source ?? undefined) : undefined,
     })
     for (const child of node.children ?? []) pushNode(child, indent + 1)
   }

@@ -15,6 +15,9 @@ module Spree
     # Associations
     #
     belongs_to :store, class_name: 'Spree::Store', touch: true, inverse_of: :markets
+    # The company that sells in this market. A market with none uses the
+    # store's default (docs/plans/6.1-invoices-and-receipts.md, Decision 12).
+    belongs_to :business_entity, class_name: 'Spree::BusinessEntity', optional: true, inverse_of: :markets
     has_many :market_countries, class_name: 'Spree::MarketCountry', dependent: :destroy, autosave: true
 
     # Countries are reference data, so this reads the join rows' codes back
@@ -33,7 +36,12 @@ module Spree
     def countries=(values)
       self.country_codes = Array(values).map { |country| country.respond_to?(:iso) ? country.iso : country.to_s }
     end
-    has_many :orders, class_name: 'Spree::Order', dependent: :nullify
+    # Placed orders keep their market when it is deleted: it is only soft
+    # deleted, and an order reads it back for its withdrawal period and return
+    # window. Draft orders are still being priced, so they are released and
+    # pick a live market on their next save, as carts do.
+    has_many :orders, class_name: 'Spree::Order', dependent: nil, inverse_of: :market
+    has_many :draft_orders, -> { drafts }, class_name: 'Spree::Order', dependent: :nullify, inverse_of: :market
 
     #
     # Preferences
@@ -83,6 +91,8 @@ module Spree
     validates :countries, presence: true
 
     #
+    validate :business_entity_belongs_to_store
+
     # Callbacks
     #
     # Set by Stores::Markets#ensure_default_market — the store-creation
@@ -239,6 +249,12 @@ module Spree
         errors.add(:base, :cannot_destroy_last_market)
       end
       throw(:abort)
+    end
+
+    def business_entity_belongs_to_store
+      return if business_entity_id.nil? || business_entity&.store_id == store_id
+
+      errors.add(:business_entity, :invalid)
     end
   end
 end

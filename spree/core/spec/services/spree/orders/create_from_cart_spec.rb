@@ -72,6 +72,25 @@ module Spree
         expect(order.bill_address_id).not_to eq(cart.bill_address_id)
       end
 
+      it 'carries what the shopper filled in at checkout' do
+        definition = create(:custom_field_definition, :for_order, store: cart.store, key: 'gift_message', storefront_writable: true)
+        cart.set_custom_field(definition, 'Happy birthday')
+
+        order = described_class.call(cart: cart).value
+
+        expect(order.custom_fields.sole.value).to eq('Happy birthday')
+        expect(cart.custom_fields.count).to eq(1)
+      end
+
+      it 'carries what the shopper wrote on each line' do
+        definition = create(:custom_field_definition, :for_line_item, store: cart.store, namespace: 'custom')
+        cart.line_items.first.set_custom_field(definition, 'Anna')
+
+        order = described_class.call(cart: cart).value
+
+        expect(order.line_items.first.get_custom_field('custom.engraving').value).to eq('Anna')
+      end
+
       it 'stamps created_by and honors a customer override' do
         admin = create(:admin_user)
         other_customer = create(:user)
@@ -81,6 +100,43 @@ module Spree
         expect(order.created_by).to eq(admin)
         expect(order.customer).to eq(other_customer)
         expect(order.email).to eq(other_customer.email)
+      end
+
+      it "carries the buyer's purchase order number and document" do
+        cart.update!(po_number: 'PO-4471')
+        cart.po_document.attach(io: StringIO.new('%PDF-1.4 purchase order'), filename: 'po.pdf', content_type: 'application/pdf')
+
+        order = described_class.call(cart: cart).value
+
+        expect(order.po_number).to eq('PO-4471')
+        expect(order.po_document).to be_attached
+        expect(order.po_document.blob_id).to eq(cart.reload.po_document.blob_id)
+        expect(cart.po_document).to be_attached
+      end
+
+      it 'fails rather than silently dropping a document the order refuses' do
+        cart.po_document.attach(io: StringIO.new('%PDF-1.4 purchase order'), filename: 'po.pdf', content_type: 'application/pdf')
+        allow_any_instance_of(ActiveStorage::Attached::One).to receive(:attach).and_return(nil)
+
+        result = nil
+        expect { result = described_class.call(cart: cart) }.not_to change(Spree::Order, :count)
+
+        expect(result).to be_failure
+        expect(result.error.to_s).to be_present
+      end
+
+      # Without a node the draft would resolve to the buyer's remaining
+      # membership and tax the sale as a business the cart was not for.
+      it 'refuses a cart naming a company its buyer has left' do
+        company = create(:company, store: store)
+        membership = create(:company_membership, company: company, customer: customer)
+        cart.update!(company: company)
+        membership.destroy!
+
+        result = nil
+        expect { result = described_class.call(cart: cart.reload) }.not_to change(Spree::Order, :count)
+
+        expect(result).to be_failure
       end
 
       it 'fails without a cart' do

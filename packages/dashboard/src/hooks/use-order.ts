@@ -1,3 +1,4 @@
+import type { Refund, RefundCreateParams } from '@spree/admin-sdk'
 import {
   adminClient,
   useResourceKey,
@@ -14,6 +15,8 @@ export function useOrder(orderId: string) {
       adminClient.orders.get(orderId, {
         expand: [
           'items',
+          // What the buyer wrote on each line, shown under it.
+          'items.custom_fields',
           'fulfillments',
           'fulfillments.fulfillment_items',
           'fulfillments.delivery_method',
@@ -23,6 +26,7 @@ export function useOrder(orderId: string) {
           'payments',
           'payments.payment_method',
           'payments.capture_events',
+          'payments.refunds',
           // An order from a split checkout has no payments of its own; what
           // it has is a share of each payment made against its group.
           'payment_splits',
@@ -41,9 +45,11 @@ export function useOrder(orderId: string) {
 }
 
 /**
- * Generic factory for an order mutation that invalidates the order detail
- * query on success. Use this for operations that don't fit the toast-bundled
- * `useResourceMutation` (e.g., chained updates, custom error handling).
+ * Generic factory for an order mutation that refreshes the order detail query
+ * once it settles. Use this for operations that don't fit the toast-bundled
+ * `useResourceMutation` (e.g., chained updates, custom error handling). It
+ * refreshes after a failure too: a payment the gateway refuses is still
+ * recorded, as failed.
  */
 export function useOrderMutation<TParams>(
   orderId: string,
@@ -51,9 +57,14 @@ export function useOrderMutation<TParams>(
 ) {
   const queryClient = useQueryClient()
   const buildKey = useResourceKeyBuilder()
+  const refresh = () => queryClient.invalidateQueries({ queryKey: buildKey('orders', orderId) })
   return useMutation({
     mutationFn,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: buildKey('orders', orderId) }),
+    onSuccess: refresh,
+    // Not awaited, so the caller's error handling doesn't wait for the refetch.
+    onError: () => {
+      void refresh()
+    },
   })
 }
 
@@ -86,6 +97,44 @@ export function useDeleteOrder() {
   })
 }
 
+/**
+ * Refunds part or all of a captured payment, without a return. On an order
+ * from a split checkout the payment belongs to the group, so the group's
+ * payments are read again too.
+ */
+export function useRefundPayment(orderId: string, orderGroupId?: string | null) {
+  return useResourceMutation<Refund, Error, RefundCreateParams>({
+    mutationFn: (params) => adminClient.orders.refunds.create(orderId, params),
+    invalidate: [
+      orderQueryKey(orderId),
+      ...(orderGroupId ? [['order-groups', orderGroupId] as QueryKey] : []),
+    ],
+    successMessage: i18n.t('admin.orders.detail.refund_form.created'),
+    errorMessage: i18n.t('admin.orders.detail.refund_form.failed'),
+  })
+}
+
+/** A line's custom field values as staff correct them: blank removes one. */
+export type LineItemCustomFieldsUpdate = Array<{
+  custom_field_definition_id: string
+  value: unknown
+}>
+
+/**
+ * Corrects what is written on one line (an engraving, a gift note) with
+ * staff rules: any of the line's fields, `required` a marker only.
+ */
+export function useUpdateLineItemCustomFields(orderId: string, lineItemId: string) {
+  return useResourceMutation<unknown, Error, LineItemCustomFieldsUpdate>({
+    mutationFn: (customFields) =>
+      adminClient.orders.items.update(orderId, lineItemId, { custom_fields: customFields }),
+    invalidate: [orderQueryKey(orderId)],
+    successMessage: i18n.t('admin.orders.detail.line_item_fields.saved'),
+    errorMessage: i18n.t('admin.orders.detail.line_item_fields.save_failed'),
+    showValidationErrors: true,
+  })
+}
+
 export function useOrderTaxLines(orderId: string) {
   return useQuery({
     queryKey: useResourceKey('orders', orderId, 'tax_lines'),
@@ -106,6 +155,24 @@ export function useOrderFees(orderId: string) {
   return useQuery({
     queryKey: useResourceKey('orders', orderId, 'fees'),
     queryFn: () => adminClient.orders.fees.list(orderId),
+    enabled: !!orderId,
+  })
+}
+
+/**
+ * Keyed under the order, so anything that refreshes the order — saving an
+ * edit, receiving a return — refreshes its change history too.
+ */
+export function useOrderChanges(orderId: string, page: number) {
+  return useQuery({
+    queryKey: useResourceKey('orders', orderId, 'order_changes', page),
+    queryFn: () =>
+      adminClient.orders.orderChanges.list(orderId, {
+        page,
+        limit: 10,
+        sort: '-created_at',
+        expand: ['requested_by', 'actions.variant'],
+      }),
     enabled: !!orderId,
   })
 }

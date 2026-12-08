@@ -63,6 +63,7 @@ module Spree
           # Payment errors
           payment_failed: 'payment_failed',
           payment_processing_error: 'payment_processing_error',
+          payment_returned: 'payment_returned',
           gateway_error: 'gateway_error',
 
           # Gift card errors
@@ -92,6 +93,8 @@ module Spree
 
           # Request errors
           request_too_large: 'request_too_large',
+          # The path names an API version this release no longer serves (v1, v2).
+          api_version_removed: 'api_version_removed',
 
           # Tax engine errors — the same two codes the completion workflow
           # reports, so a client sees one vocabulary wherever tax failed.
@@ -128,6 +131,8 @@ module Spree
 
         # Main error rendering method with Stripe-style structure
         def render_error(code:, message:, status:, details: nil)
+          message = I18n.t('spree.api.errors.request_failed') if message.blank?
+
           error_response = {
             error: {
               code: code,
@@ -171,7 +176,13 @@ module Spree
 
         # Convenience method for service result errors
         def render_service_error(error, code: ERROR_CODES[:processing_error], status: :unprocessable_content)
-          if error.is_a?(ActiveModel::Errors)
+          if error.is_a?(Spree::ServiceModule::ResultError) && [Symbol, ActiveModel::Errors].any? { |type| error.value.is_a?(type) }
+            error = error.value
+          end
+
+          if error.is_a?(Spree::ServiceModule::ResultError) && error.value.is_a?(Hash)
+            render_failure_hash(error.value, code: code, status: status)
+          elsif error.is_a?(ActiveModel::Errors)
             render_validation_error(error, code: code)
           elsif error.is_a?(String)
             render_error(code: code, message: error, status: status)
@@ -183,6 +194,26 @@ module Spree
           else
             render_error(code: code, message: error.to_s, status: status)
           end
+        end
+
+        # A workflow failure that names its reason in a hash (`failure(cart, code:,
+        # errors:)`) reads as its messages; printed whole it reached clients as a
+        # Ruby hash. The endpoint's own code stays the response code, so clients
+        # keyed on it are unaffected, and the hash's reason goes in the details.
+        #
+        # @param failure [Hash]
+        def render_failure_hash(failure, code:, status:)
+          failure = failure.to_h.symbolize_keys
+          messages = Array(failure[:errors]).filter_map do |entry|
+            entry.is_a?(Hash) ? (entry[:message] || entry['message']).presence : entry.to_s.presence
+          end
+
+          # A failure naming only its reason reads as that reason, translated
+          # the way a bare symbol failure is.
+          message = failure[:message].presence || messages.join(', ').presence
+          message ||= I18n.t("spree.#{failure[:code]}", default: failure[:code].to_s.humanize) if failure[:code].present?
+
+          render_error(code: code, message: message, status: status, details: failure.except(:message))
         end
 
         # Renders a failed workflow or service result. A tax engine failure the
@@ -287,8 +318,13 @@ module Spree
           )
         end
 
+        # A missing parameter, a failed validation and an unparseable body are
+        # the request's fault, and the response already tells the client what
+        # to fix. They are not reported to the error tracker: that is the API
+        # working as designed, and reporting it buries real faults under every
+        # typo, rejected email or probe. Gateway and tax engine failures are
+        # still reported.
         def handle_parameter_missing(exception)
-          Rails.error.report(exception, context: error_context, source: 'spree.api.v3')
           render_error(
             code: ERROR_CODES[:parameter_missing],
             message: exception.message,
@@ -296,8 +332,8 @@ module Spree
           )
         end
 
+        # Not reported, like a missing parameter.
         def handle_record_invalid(exception)
-          Rails.error.report(exception, context: error_context, source: 'spree.api.v3')
           render_validation_error(exception.record.errors)
         end
 
@@ -340,8 +376,8 @@ module Spree
           )
         end
 
+        # Not reported: a body that is not valid JSON is the client's mistake.
         def handle_parse_error(exception)
-          Rails.error.report(exception, context: error_context, source: 'spree.api.v3')
           message = exception.respond_to?(:original_message) ? exception.original_message : exception.message
           render_error(
             code: ERROR_CODES[:invalid_request],
@@ -414,7 +450,17 @@ module Spree
                     model_name&.humanize || 'record'
                   end
 
-          I18n.t('spree.api.record_not_found', model: label)
+          key = raw_id_lookup?(exception) ? 'spree.api.record_not_found_raw_id' : 'spree.api.record_not_found'
+          I18n.t(key, model: label)
+        end
+
+        # Whether the caller sent a database number where a prefixed ID was
+        # expected. Spree's prefixed ID lookups record the value on the error
+        # as the caller sent it, a String; Rails' `find` records an Integer
+        # when it was decoded from a prefixed ID. Lookups by slug, code or
+        # number record nothing, so a numeric slug never gets the hint.
+        def raw_id_lookup?(exception)
+          exception.id.is_a?(String) && exception.id.match?(/\A\d+\z/)
         end
 
         # Extract clean model name from exception

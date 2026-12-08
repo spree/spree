@@ -9,9 +9,9 @@ module Spree
       # 1. The authenticated publishable key's channel binding
       #    (+Spree::ApiKey#channel+) — server-assigned, cannot be overridden;
       #    a +X-Spree-Channel+ header naming a different channel is a 422
-      # 2. +X-Spree-Channel+ header value matched against +channels.code+ —
-      #    or, if it looks like a prefixed ID (+ch_…+), against +channels.id+
-      #    — scoped to the current store
+      # 2. +X-Spree-Channel+ header value matched against the channel's
+      #    prefixed ID (+ch_…+), then against +channels.code+ — scoped to the
+      #    current store
       # 3. +current_store.default_channel+
       #
       # The concern is a no-op if no channel matches — callers fall back to
@@ -93,14 +93,10 @@ module Spree
           return nil unless current_store
 
           scope = current_store.channels.active
-          # Accept either a merchant-meaningful +code+ ("pos", "wholesale") or
-          # the opaque prefixed ID — mirrors how Store API endpoints accept
-          # either slug or prefixed ID (e.g. +products/{slug-or-id}+).
-          if Spree::PrefixedId.prefixed_id?(value)
-            scope.find_by_prefix_id(value)
-          else
-            scope.find_by(code: value)
-          end
+          # Accept either the prefixed ID or a merchant-meaningful +code+
+          # ("pos", "eu_wholesale"). Codes may contain underscores, so a value
+          # that is not a channel's prefixed ID is always tried as a code.
+          scope.find_by_prefix_id(value) || scope.find_by(code: value)
         end
       end
     end

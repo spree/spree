@@ -4,11 +4,12 @@ namespace :spree do
     task ensure_api_key: :environment do
       store = Spree::Store.default
       key = store.api_keys.active.publishable.first ||
-            store.api_keys.create!(name: 'Default', key_type: 'publishable')
+            store.api_keys.create!(name: 'Default', key_type: 'publishable', skip_admin_notification: true)
       print key.plaintext_token
     end
 
-    desc 'Create an API key (REPLACE=true revokes active keys of the same name first)'
+    desc 'Create an API key (REPLACE=true revokes active keys of the same name first, ' \
+         'SKIP_ADMIN_NOTIFICATION=true sends no email to store admins)'
     task create_api_key: :environment do
       name = ENV.fetch('NAME')
       key_type = ENV.fetch('KEY_TYPE')
@@ -20,7 +21,8 @@ namespace :spree do
       # with the old key revoked and no replacement.
       key = Spree::ApiKey.transaction do
         store.api_keys.active.where(name: name).find_each(&:revoke!) if ENV['REPLACE'] == 'true'
-        store.api_keys.create!(name: name, key_type: key_type, scopes: scopes)
+        store.api_keys.create!(name: name, key_type: key_type, scopes: scopes,
+                               skip_admin_notification: ENV['SKIP_ADMIN_NOTIFICATION'] == 'true')
       end
       print key.plaintext_token
     end
@@ -30,7 +32,9 @@ namespace :spree do
       Spree::Store.default.api_keys.order(created_at: :desc).each do |k|
         status = k.revoked_at ? 'revoked' : 'active'
         token = k.secret? ? k.token_prefix : k.token
-        puts [k.prefixed_id, k.name, k.key_type, token, k.created_at.strftime('%Y-%m-%d %H:%M'), status].join('|')
+        # A line break in a name would split the row in two.
+        name = k.name.gsub(/[\r\n]+/, ' ')
+        puts [k.prefixed_id, name, k.key_type, token, k.created_at.strftime('%Y-%m-%d %H:%M'), status].join('|')
       end
     end
 

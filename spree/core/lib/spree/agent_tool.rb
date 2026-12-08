@@ -20,12 +20,12 @@ module Spree
   #       # ...
   #     end
   #   end
-class AgentTool
+  class AgentTool
     # The parameter every generic resource tool takes for a resource that
     # lives under another record, such as an order's items.
     PARENT_ID_DESCRIPTION = 'For a resource reached through another record (describe_resource names ' \
-                            'it as parent, e.g. an order for its items, discounts and fees): that ' \
-                            'record\'s id as shown in search results'.freeze
+                            'it as parent or listed_under, e.g. an order for its items and claims, a ' \
+                            'category for its products): that record\'s id as shown in search results'.freeze
 
     # Declarations live in class attributes rather than plain class-level
     # instance variables so a subclass inherits them. Subclassing a tool to
@@ -34,6 +34,7 @@ class AgentTool
     # immediately, with no approval card, no permission gate and no argument
     # validation. Inheritance here is a safety property, not a convenience.
     class_attribute :declared_tool_name, instance_accessor: false
+    class_attribute :declared_title, instance_accessor: false
     class_attribute :declared_description, instance_accessor: false
     class_attribute :declared_permission, instance_accessor: false
     class_attribute :declared_mutating, instance_accessor: false, default: false
@@ -45,6 +46,15 @@ class AgentTool
       def tool_name(value = nil)
         self.declared_tool_name = value if value
         declared_tool_name
+      end
+
+      # A short name for people, shown by clients that list tools: "Approve
+      # an order" beside `orders_approve`.
+      #
+      # @return [String, nil]
+      def title(value = nil)
+        self.declared_title = value if value
+        declared_title
       end
 
       # @return [String] what the tool does, read by the model when choosing
@@ -115,9 +125,10 @@ class AgentTool
       # @param type [Symbol] JSON schema type
       # @param description [String]
       # @param required [Boolean]
-      # @param items [Symbol] what an array holds — a JSON Schema array without
-      #   it is ambiguous, and a client that validates arguments against the
-      #   schema rejects the call before the tool ever runs
+      # @param items [Symbol, Array<Symbol>] what an array holds — a JSON
+      #   Schema array without it is ambiguous, and a client that validates
+      #   arguments against the schema rejects the call before the tool ever
+      #   runs. Several types mean each element may be any one of them.
       # @return [void]
       def param(name, type: :string, description: nil, required: false, items: nil)
         # Reassigned rather than mutated, so declaring a param on a subclass
@@ -143,7 +154,7 @@ class AgentTool
           property['description'] = options[:description] if options[:description].present?
           # An array must say what it holds: a client validating arguments
           # against the schema refuses the call otherwise.
-          property['items'] = { 'type' => json_type(options[:items] || :string) } if property['type'] == 'array'
+          property['items'] = items_schema(options[:items]) if property['type'] == 'array'
 
           [name.to_s, property]
         end
@@ -156,6 +167,12 @@ class AgentTool
       end
 
       private
+
+      def items_schema(items)
+        types = (Array(items).presence || [:string]).map { |type| { 'type' => json_type(type) } }
+
+        types.one? ? types.first : { 'anyOf' => types }
+      end
 
       # A tool declares Ruby-ish types; JSON Schema wants its own names, and
       # anything unrecognised is a string, which every client can render.
@@ -179,7 +196,7 @@ class AgentTool
       @context = context
     end
 
-    delegate :tool_name, :description, :permission, :mutating?, :destructive?, :params, to: :class
+    delegate :tool_name, :title, :description, :permission, :mutating?, :destructive?, :params, to: :class
 
     # Runs the tool. Subclasses implement this with keyword arguments matching
     # their declared params.
@@ -257,7 +274,7 @@ class AgentTool
       sentences << "Pass the #{owner}'s id as parent_id to reach them under it." if reachable
       # Each suggested call is one this caller may actually make; a hint
       # that leads straight to a permission refusal is worse than none.
-      readable = parent_entry && context.permitted?(parent_entry.permission)
+      readable = parent_entry&.readable_by?(context)
       writable = parent_entry&.write_permission.present? && context.permitted?(parent_entry.write_permission)
       if attribute && writable
         sentences << "Write them in the #{attribute} attribute of #{parent} — describe_resource #{parent} shows the shape and the accepted types."

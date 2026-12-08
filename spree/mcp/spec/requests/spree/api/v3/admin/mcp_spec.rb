@@ -380,6 +380,45 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
       expect(Spree::Variant.where(sku: sku)).to exist
     end
 
+    # The envelope is not an Admin API payload: `price` here names the file
+    # column prices come from, not an amount.
+    it 'maps an import column onto price' do
+      import = Spree::Imports::Products.new(store: store, user: admin)
+      import.attachment.attach(io: StringIO.new("Name,Price\nBobble hat,29.00\n"),
+                               filename: 'hats.csv', content_type: 'text/csv')
+      import.save!
+      Spree.import_start_mapping_workflow.call(import: import)
+
+      body = post_rpc('tools/call',
+                      { name: 'propose_import_mapping',
+                        arguments: { 'id' => import.prefixed_id, 'mapping' => { 'name' => 'Name', 'price' => 'Price' } } },
+                      headers: { 'Authorization' => "Bearer #{token}" })
+
+      expect(body['error']).to be_nil
+      expect(body.dig('result', 'isError')).to be(false)
+      expect(body.dig('result', 'structuredContent', 'mapped')).to include('price' => 'Price')
+      expect(import.mappings.find_by(schema_field: 'price').file_column).to eq('Price')
+    end
+
+    # The envelope is not checked, but a write a tool dispatches is: an
+    # amount still has to be canonical when it reaches the Admin API.
+    it 'still refuses a malformed price on a dispatched write' do
+      product = create(:product, store: store)
+      variant = product.default_variant
+      price_before = variant.amount_in(store.default_currency)
+
+      body = post_rpc('tools/call',
+                      { name: 'update_resource',
+                        arguments: { 'resource' => 'variants', 'id' => variant.prefixed_id,
+                                     'parent_id' => product.prefixed_id,
+                                     'attributes' => { 'price' => '1,599.99' } } },
+                      headers: { 'Authorization' => "Bearer #{token}" })
+
+      expect(body.dig('result', 'isError')).to be(true)
+      expect(body.dig('result', 'content', 0, 'text')).to include('decimal string')
+      expect(variant.reload.amount_in(store.default_currency)).to eq(price_before)
+    end
+
     it 'carries the endpoint\'s own refusal back as a tool error' do
       body = post_rpc('tools/call',
                       { name: 'orders_cancel', arguments: { 'order' => 'order_nope' } },
@@ -399,6 +438,86 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
 
       expect(names).to include('search_resources')
       expect(names).not_to include('orders_cancel')
+    end
+  end
+
+  # The file of an invoice or an order document, read the way a client reads
+  # it: by address, with the person's own grant, through the endpoint that
+  # serves the dashboard's download.
+  describe 'reading a document file' do
+    let(:scopes) { 'read_orders' }
+    let(:order) { create(:completed_order_with_totals, store: store) }
+    let(:pdf) { "%PDF-1.4\n\xFF\xFE\x00 binary\n%%EOF\n".b }
+    let(:invoice) do
+      create(:invoice, order: order, file: { io: StringIO.new(pdf), filename: 'FV-1.pdf', content_type: 'application/pdf' })
+    end
+    let(:document) { create(:order_document, order: order) }
+
+    def rpc(method, params = nil, scopes: self.scopes)
+      post_rpc(method, params, headers: { 'Authorization' => "Bearer #{oauth_token(scopes: scopes)}" })
+    end
+
+    it 'offers the addresses as templates and lists no file' do
+      invoice
+
+      templates = rpc('resources/templates/list').dig('result', 'resourceTemplates')
+
+      expect(templates.pluck('uriTemplate')).to eq(%w[spree+invoice://{id} spree+order-document://{order_id}/{id}])
+      expect(rpc('resources/list').dig('result', 'resources')).to be_empty
+    end
+
+    it 'offers no template to a grant that cannot read orders' do
+      expect(rpc('resources/templates/list', scopes: 'read_products').dig('result', 'resourceTemplates')).to be_empty
+    end
+
+    it 'returns an invoice as a PDF blob' do
+      contents = rpc('resources/read', { uri: "spree+invoice://#{invoice.prefixed_id}" }).dig('result', 'contents')
+
+      expect(contents.first).to include('mimeType' => 'application/pdf')
+      expect(Base64.strict_decode64(contents.first['blob'])).to eq(pdf)
+    end
+
+    it 'returns an order document by its order and its own id' do
+      uri = "spree+order-document://#{order.prefixed_id}/#{document.prefixed_id}"
+
+      contents = rpc('resources/read', { uri: uri }).dig('result', 'contents')
+
+      expect(contents.first).to include('uri' => uri, 'mimeType' => 'application/pdf')
+      expect(contents.first['blob']).to be_present
+    end
+
+    # The same answer a file that does not exist gets, so a probe learns
+    # nothing about what another grant or another store holds.
+    it 'answers not found without the permission to read orders' do
+      body = rpc('resources/read', { uri: "spree+invoice://#{invoice.prefixed_id}" }, scopes: 'read_products')
+
+      expect(body['result']).to be_nil
+      expect(body.dig('error', 'message')).to include('Resource not found')
+    end
+
+    it 'answers not found for a commission invoice without the permission to read payouts' do
+      commission = create(:invoice, :commission, seller_payout: create(:seller_payout, store: store))
+
+      body = rpc('resources/read', { uri: "spree+invoice://#{commission.prefixed_id}" })
+
+      expect(body.dig('error', 'message')).to include('Resource not found')
+    end
+
+    it 'answers not found for another store\'s file' do
+      elsewhere = create(:invoice, order: create(:completed_order_with_totals, store: create(:store, code: "other-#{SecureRandom.hex(4)}")))
+
+      body = rpc('resources/read', { uri: "spree+invoice://#{elsewhere.prefixed_id}" }, scopes: 'read_all')
+
+      expect(body.dig('error', 'message')).to include('Resource not found')
+    end
+
+    it 'says a file is too large rather than returning it' do
+      stub_const('Spree::Mcp::Documents::MAX_BLOB_BYTES', 1)
+
+      contents = rpc('resources/read', { uri: "spree+invoice://#{invoice.prefixed_id}" }).dig('result', 'contents')
+
+      expect(contents.first['text']).to include('too large', 'dashboard')
+      expect(contents.first).not_to have_key('blob')
     end
   end
 end

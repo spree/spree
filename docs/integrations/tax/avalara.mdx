@@ -1,16 +1,16 @@
 ---
 title: "Connect Avalara AvaTax to Spree Commerce"
 sidebarTitle: Avalara AvaTax
-description: "Set up Spree's native Avalara AvaTax integration to automate sales tax, VAT, exemptions, and address validation on every checkout."
+description: "Set up Spree's native Avalara AvaTax integration to calculate sales tax, VAT and GST at checkout, file every order with Avalara, and handle exemptions and returns."
 ---
 
-Avalara AvaTax is an automated tax compliance platform that calculates accurate sales tax, VAT, and other indirect taxes in real time. Spree's native integration connects your store to AvaTax for transaction-level tax calculation on both products and shipping, handles tax exemptions for eligible customers, commits transactions to Avalara after order placement, and validates US and Canadian addresses at checkout.
+Avalara AvaTax works out sales tax, VAT and GST for each sale in real time. With the integration connected, Avalara calculates the tax on every line and delivery charge at checkout. Spree then files the placed order with Avalara, voids it if the order is cancelled, and files a credit when money goes back on a return, claim or exchange. It can also check US and Canadian addresses at checkout.
 
-<Info>You must have an existing Avalara account to connect this integration. A sandbox account can be used for testing before going live.</Info>
+<Info>You need an Avalara account. Use a sandbox account to try the integration before going live.</Info>
 
 ## Installation
 
-Before you can enable Avalara AvaTax, it must be installed. To do so, run the following command:
+Add the gem to your Spree application and restart the server:
 
 <CodeGroup>
 
@@ -18,103 +18,178 @@ Before you can enable Avalara AvaTax, it must be installed. To do so, run the fo
 spree add avatax
 ```
 
-```bash Without Spree CLI
-bundle add spree_avatax_official && bin/rails g spree_avatax_official:install && bin/rails db:migrate
+```ruby Without Spree CLI
+# server/Gemfile — use the same version requirement as your `spree` gem, then run `bundle install`
+gem 'spree_avalara', '>= 6.0.0'
 ```
 
 </CodeGroup>
 
-The Spree CLI also runs the migrations and restarts the server for you. Without it, restart the server yourself after the commands finish.
+The gem adds no database tables of its own. Its call log is kept in a table Spree core provides, so run your usual `bin/rails spree:install:migrations db:migrate` when you upgrade Spree. If you are moving from the 5.x extension (`spree_avatax_official`), see [Upgrading from Spree 5](#upgrading-from-spree-5).
 
 ## Connect Avalara
 
-Sign in to your Spree admin dashboard and navigate to the **Integrations** tab.
+In the Spree admin, go to **Settings → Integrations** and find the **Avalara AvaTax** tile.
 
-![The Integrations tab in the Spree admin showing the Avalara tile](/docs/images/integrations/avalara/1-integrations-tab.png)
+![The Integrations page in the Spree admin showing the Avalara AvaTax tile](/images/integrations/avalara/1-integrations-tab.png)
 
-Locate the Avalara tile and click **Connect Avalara** to open the setup form.
+Click **Connect** and fill in the form:
 
-![The Avalara connection form in Spree](/docs/images/integrations/avalara/2-connection-form.png)
+- **Account number** and **License key** — your AvaTax credentials, from your Avalara account.
+- **Company code** — the company in your Avalara account that orders are filed against. A store that sells as several companies sets one for each of them as well: see [Several companies](#several-companies).
+- **Endpoint** — **Sandbox** for testing (the default) or **Production** for your live store. It must match the account the credentials belong to.
 
-You'll need to enter the following credentials, which can be found in your Avalara account (or sandbox account for testing):
+You find the account number, license key and company code in the Avalara admin console: [admin.avalara.com](https://admin.avalara.com) for a production account, [sandbox.admin.avalara.com](https://sandbox.admin.avalara.com) for a sandbox one. The console is also where you manage your companies, nexus, exemption certificates and reports.
 
-- **Account Number** — Your unique Avalara account identifier.
-- **License Key** — The private key used to authenticate API requests.
-- **Company Code** — The code identifying the specific company in your Avalara account that transactions will be committed under.
-- **Environment** — Select **Sandbox** for testing or **Production** for your live store. Make sure this matches the account credentials you're using.
+![The Avalara connection form in Spree, with the account number, license key, company code and environment](/images/integrations/avalara/2-connection-form.png)
 
-Click **Create** to connect the integration.
+When you save, Spree tests the connection. It checks that the credentials are accepted and that your Avalara account holds the company code you entered. If either check fails, the integration stays off and the form tells you which: Avalara's own message for rejected credentials, or **Company code … was not found in this Avalara account** for a mistyped code.
 
-### Additional Settings
+To run the same checks again later, open the integration and click **Test connection**. It changes no settings; with **Logging** on, its calls appear in the call log.
 
-The following optional settings can be enabled on the Avalara integration page in the **Integrations** tab.
+### Settings
 
-![Additional settings on the Avalara integration page](/docs/images/integrations/avalara/7-additional-settings.png)
+These settings are on the same form.
 
-- **Enable Address Validation** — When enabled, US and Canadian addresses entered at checkout are verified against Avalara's address database before an order is placed. This reduces failed deliveries and improves the accuracy of origin-based tax calculation.
-- **Show Rate in Adjustment Label** — When enabled, the calculated tax rate is displayed in the tax adjustment label on the order, giving customers and admins visibility into the rate being applied.
-- **Commit Transactions to Avalara** — Controls whether completed orders are committed as transactions in Avalara. This is enabled by default and should remain on in production so that transactions appear in your Avalara reports and are available for returns and voids.
+![The Avalara settings in Spree](/images/integrations/avalara/7-additional-settings.png)
 
-## How Tax Calculation Works
+- **Document recording** — what happens to a placed order at Avalara:
+  - **Record and commit** (the default) files it as committed, so it appears in your Avalara reports and returns.
+  - **Record without committing** files it as saved. It stays out of your returns until you commit it in Avalara.
+  - **Don't record** files nothing. Spree still asks Avalara for the tax at checkout, but no order, cancellation or credit is sent. Choose this when another system, such as your ERP, records your sales with Avalara. Switching to it also stops cancellations and credits for orders recorded before the switch.
+- **Address validation** — when on, a checkout whose US or Canadian address Avalara cannot verify is refused before the order is placed.
+- **Logging** — when on, every call to Avalara is recorded in the integration's call log. See [Logging](#logging).
 
-Once connected, AvaTax calculates tax on both **line items** and **shipping charges** for each order. For US transactions in particular, the tax rate depends on both the origin and destination of the shipment.
+## Choose where Avalara calculates tax
 
-The origin address for each shipment is automatically set to the address of the **stock location** it ships from. Orders that ship from multiple stock locations will generate multiple origin addresses — one per shipment — ensuring accurate origin-based tax calculation across your entire fulfillment network.
+Each [<u>market</u>](/user/settings/markets) chooses who calculates its tax. Set a market's **Tax engine** to **Avalara AvaTax** and every sale in it is taxed by Avalara. Markets you leave alone keep using Spree's own tax rates, so you can move one region at a time.
 
-<Note>Stock location addresses can be configured at **Settings → Locations**.</Note>
+Avalara taxes a sale from where it ships to where it goes, so **your stock locations need full addresses**: street, city, state or region and postal code. Set them at **Settings → Stock locations**. If one is incomplete, the market's **Tax engine** field warns you and names it when you choose Avalara AvaTax; until it is fixed, checkout is refused for orders shipped from it. An order shipped from several locations is taxed and reported per location.
 
-### Tax Codes
+## Several companies
 
-To ensure products and shipping charges are taxed correctly, Spree sends an Avalara tax code with each line item. Tax codes tell Avalara what type of product or service is being sold, which affects the applicable rate.
+A store can sell as more than one company, for example one in the EU and one in the US. Each is a [<u>business entity</u>](/user/settings/business-entities), and each market chooses the one it sells as. Avalara keeps a company's tax registrations and filings under its own company code, so each sale has to be reported under the company that made it.
 
-Tax codes can be assigned in the admin at **Settings → Tax → Tax Categories**. Set the appropriate Avalara tax code on each tax category for your products.
+Enter each company's code at **Settings → Business entities**, in the entity's **Avalara company code** field. Spree checks the code against your Avalara account when you save, and saves it unchecked if Avalara can't be reached. From then on:
 
-![Setting an Avalara tax code on a tax category in Spree](/docs/images/integrations/avalara/3-tax-code.png)
+- A sale is reported under the code of its market's business entity, or of the default entity when the market names none.
+- An entity with no code uses the **Company code** of the integration. A store with one company can leave the entities alone.
+- A cancellation, a credit and an exchange's replacement go to the company the order was first reported under, even after a code or a market's entity changes. Orders placed before business entities had this field kept no company, and follow the integration's **Company code**, even after it changes.
+- On a marketplace, an order whose seller remits their own tax is not a sale by one of your companies. It is reported under the integration's **Company code**.
 
-For shipping charges, use tax codes listed under the **Freight** label in the Avalara tax code directory.
+Once the store has more than one business entity, the market's **Tax engine** field warns you about each market taxed by Avalara whose business entity has no code yet. Its sales would otherwise be reported under the integration's company.
 
-<Note>You can browse all available Avalara tax codes at [taxcode.avatax.avalara.com](https://taxcode.avatax.avalara.com/).</Note>
+Developers set the same code through the Admin API, as the `avalara` key of a business entity's `external_references`:
 
-## Tax Exemptions
+<Tabs>
+  <Tab title="SDK">
+    ```typescript
+    await client.businessEntities.update('bent_86Rf07xd4z', {
+      external_references: { avalara: 'NORTHWINDFR' },
+    })
+    ```
+  </Tab>
+  <Tab title="cURL">
+    ```bash
+    curl -X PATCH 'https://your-store.com/api/v3/admin/business_entities/bent_86Rf07xd4z' \
+      -H 'X-Spree-API-Key: sk_xxx' \
+      -H 'Content-Type: application/json' \
+      -d '{ "external_references": { "avalara": "NORTHWINDFR" } }'
+    ```
+  </Tab>
+</Tabs>
 
-Spree's Avalara integration supports several exemption methods for customers who qualify for full or partial tax exemption.
+## Tax codes
 
-### Entity Use Codes
+Each line is sent with an Avalara tax code, which tells Avalara what is being sold. Set the codes on your tax categories at **Settings → Taxes → Tax categories**.
 
-Entity use codes identify the reason a customer is exempt from tax — for example, a reseller, a government entity, or a non-profit organisation. Avalara uses these codes to apply the correct exemption treatment per jurisdiction automatically.
+When a market calculates through Avalara, the **Tax code** field searches Avalara's codes as you type. Type a word such as `clothing`, or the start of a code such as `PC04`, and pick a code from the list. You can still type a code that is not listed.
 
-To view the available codes, navigate to **Settings → Avalara Entity Use Codes** in the admin dashboard.
+![Searching Avalara's tax codes on a tax category in Spree](/images/integrations/avalara/3-tax-code.png)
 
-![The Avalara Entity Use Codes list in Spree admin settings](/docs/images/integrations/avalara/4-entity-use-codes.png)
+- A product is sent with its tax category's code. A product without one uses the store's default tax category, and then Avalara's general tangible goods code, `P0000000`.
+- A delivery is sent as its own line with the code of its delivery method's tax category, or Avalara's freight code, `FR`, when it has none. Set a delivery method's tax category at **Settings → Delivery profiles**: open the profile, then edit the delivery method.
 
-To assign a code to a customer, open the customer's profile, click the dropdown, and select **Avalara Tax Settings**.
+You can also browse every code at [taxcode.avatax.avalara.com](https://taxcode.avatax.avalara.com/).
 
-![The Avalara Tax Settings dropdown on a customer profile in Spree](/docs/images/integrations/avalara/5-customer-tax-settings.png)
+## Customers and exemptions
 
-From here you can assign:
+Avalara keys each sale to a customer code: the customer's ID, or the email address for a guest. Exemption certificates recorded in Avalara for that customer code are applied by Avalara automatically.
 
-- **Entity Use Code** — Applies a standard Avalara exemption reason to all transactions for this customer.
-- **VAT (Business) Identification Number** — Used for B2B transactions in VAT-registered regions. Supplying a valid VAT number allows Avalara to apply the correct zero-rated or reverse-charge treatment.
-- **Exemption Number** — A customer-specific exemption certificate number for jurisdictions that require documented exemption credentials.
+For business buyers, record exemptions in Spree on the company. Open the company at **Customers → Companies** and add its certificates on the **Exemption certificates** card. Each certificate names its states or countries, its certificate number and an exemption reason.
 
-<Note>Learn more about each exemption method in the Avalara developer docs: [Entity Use Codes](https://developer.avalara.com/ecommerce-integration-guide/sales-tax-badge/transactions/exemptions/entity-use-codes/) · [Exemption Numbers](https://developer.avalara.com/avatax/handling-tax-exempt-customers/) · [VAT Business Identification](https://developer.avalara.com/vat-erp/transactions/certification-requirements/business-identification-number/)</Note>
+![A company's exemption certificates in Spree](/images/integrations/avalara/4-exemption-certificates.png)
 
-## Transactions
+Avalara decides an exemption by its entity use code, so give each exemption reason the matching Avalara code at **Settings → Taxes → Exemption reasons**. Once a market uses Avalara, the reason form offers Avalara's codes. A reason with a code Avalara does not define is sent as `L` (other).
 
-After an order is placed, Spree commits a **sales invoice** transaction to Avalara. These transactions can be viewed in your Avalara account under **Transactions** and will appear in your Avalara reports.
+| Code | Exemption | Applies in |
+|---|---|---|
+| `A` | Federal government | United States |
+| `B` | State government | United States |
+| `C` | Tribe, Status Indian or Indian Band | United States and Canada |
+| `D` | Foreign diplomat | United States and Canada |
+| `E` | Charitable or benevolent organization | United States and Canada |
+| `F` | Religious organization | United States and Canada |
+| `G` | Resale | United States and Canada |
+| `H` | Commercial agricultural production | United States and Canada |
+| `I` | Industrial production or manufacturing | United States and Canada |
+| `J` | Direct pay permit | United States |
+| `K` | Direct mail | United States |
+| `L` | Other | United States and Canada |
+| `N` | Local government | United States |
+| `P` | Commercial aquaculture | Canada |
+| `Q` | Commercial fishery | Canada |
+| `R` | Non-resident | Canada |
 
-<Note>Transactions are only committed if **Commit Transactions to Avalara** is enabled on the integration settings page.</Note>
+A buyer who does not belong to a company has no exemption certificates in Spree. Record their certificate in the Avalara admin console instead, under their customer code: the customer's ID as Spree shows it, or their email address for a guest. Avalara applies it to their sales automatically.
 
-Subsequent order events are also committed automatically:
+A company's tax registration (its VAT number) is set on its **Tax registration** card and sent with each sale, so Avalara can zero-rate an intra-EU business sale or apply reverse charge.
 
-- **Refund (full or partial)** — commits a return invoice transaction to Avalara.
-- **Order cancellation** — voids the original sales invoice transaction.
+See [<u>Companies</u>](/user/customers/companies) and [<u>Taxes</u>](/user/settings/taxes) for how to manage these.
 
-![Transactions listed as sales invoices in the Avalara dashboard](/docs/images/integrations/avalara/6-transactions.png)
+## What Spree sends to Avalara
 
-## Managing Your Integration
+| When | What Spree files | Document code |
+|---|---|---|
+| An order is placed | A sales invoice | The order number |
+| An order is cancelled | A void of that sales invoice | The order number |
+| Money goes back on a return or claim | A return invoice crediting the lines and the tax the customer was refunded | The order number and the return or claim number, such as `R123456789-RET1001` |
+| An exchange is fulfilled | A return invoice for what came back, and a sales invoice for the replacement | The order and exchange numbers, with `-REPLACEMENT` on the sale |
 
-You can revisit the Avalara integration settings at any time from the **Integrations** tab to update your credentials, adjust additional settings, or remove the integration entirely.
+Each document is filed under the Avalara company of the business entity that made the sale (see [Several companies](#several-companies)). It carries the customer code, the ship-from, ship-to and bill-to addresses, the location it ships from as the reporting location (from the location's admin name), and the order's purchase order number when it has one. A credit is dated the day the money went back but taxed as of the original sale, and carries exactly the tax the customer was refunded.
 
-<Warning>Removing the integration will stop tax calculation for new orders. Transactions already committed to Avalara will not be affected.</Warning>
+With **Don't record** chosen, none of these documents is sent.
 
+To check a document, open **Transactions** in the Avalara admin console ([admin.avalara.com](https://admin.avalara.com), or [sandbox.admin.avalara.com](https://sandbox.admin.avalara.com) for a sandbox account) and search for its document code.
+
+![Transactions listed as sales invoices in the Avalara dashboard](/images/integrations/avalara/6-transactions.png)
+
+## Logging
+
+Turn on **Logging** to trace what Spree sends to Avalara. Every call is then recorded in the integration's call log: what was called, the HTTP status (or the network error when Avalara did not answer), how long it took, and the request and response. Your credentials are never recorded.
+
+To read it, go to **Settings → Integrations** and open **Avalara AvaTax**. Its **Call log** section shows the latest calls; click **View all calls** for the whole log. That page starts with how many calls were recorded and what share of them failed, then lists the calls, newest first. Search for an operation by name, such as `create_transaction`, or set **Status** to **Failed** to see the calls Avalara refused or never answered, and click a call to see its request and response. The request and response carry customer addresses, so they are shown only to staff whose role can also read orders; others see each call's outcome and timing. Developers can read the same entries through the Admin API: `GET /api/v3/admin/integrations/{id}/logs` lists the calls, and `GET /api/v3/admin/integrations/{id}/logs/{log_id}` returns one with its request and response.
+
+The requests contain customer addresses, and a guest's email address is their customer code, so entries are deleted after 30 days. Your developer can change the period with `SPREE_INTEGRATION_LOG_RETENTION_DAYS`; the deletion runs as a daily job (see [background jobs](/developer/deployment/background_jobs)). Turn logging on while you need it.
+
+## Upgrading from Spree 5
+
+If your store used the 5.x extension, `spree_avatax_official`, run the upgrade task once after installing the gem:
+
+```bash
+bin/rails spree_avalara:upgrade
+```
+
+It keeps your credentials and settings (a commit setting that was off becomes **Record without committing**), turns customers' VAT numbers into tax registrations, removes the tax rate the old extension created, points markets that named no tax calculation at Avalara, and adds an exemption reason for each Avalara entity use code. It can be run again safely.
+
+The old extension's schema stays in place until you remove it. Removing it deletes the old `vat_id` column, so first add by hand any VAT numbers the upgrade task listed as not valid, or export the column. A customer whose number is lost is charged tax as a consumer.
+
+```bash
+bin/rails spree_avalara:upgrade:drop_legacy_schema
+```
+
+## Managing your integration
+
+You can change the credentials and settings at any time from **Settings → Integrations**.
+
+<Warning>Turning the integration off does not break checkout, but markets that calculate through Avalara then charge no tax at all until it is reconnected. The misconfiguration is reported to your error tracker. Point those markets at Spree's own tax rates if Avalara will be off for long. Orders already filed with Avalara are not affected.</Warning>

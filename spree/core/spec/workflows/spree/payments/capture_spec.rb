@@ -25,6 +25,127 @@ RSpec.describe Spree::Payments::Capture do
   before { Spree.hooks.clear! }
   after { Spree.hooks.clear! }
 
+  # Staff added the payment with a saved card to an order already placed:
+  # nothing has sent it to the gateway yet.
+  describe 'capturing a payment the gateway has never seen' do
+    let(:gateway) { store.payment_methods.create!(type: 'Spree::Gateway::Bogus', active: true) }
+    let(:card) { create(:credit_card, payment_method: gateway, gateway_customer_profile_id: 'BGS-saved') }
+    let(:payment) do
+      create(:payment, order: order, payment_method: gateway, source: card, status: 'checkout', amount: 45.75,
+                       response_code: nil)
+    end
+
+    it 'charges it at the gateway first' do
+      result = described_class.call(payment: payment.reload)
+
+      expect(result).to be_success
+      expect(payment.reload).to be_completed
+      expect(payment.response_code).to start_with('BGS-')
+      expect(payment.capture_events.sum(:amount)).to eq(45.75)
+    end
+
+    it 'records a refused charge as failed, and lets it be retried' do
+      card.update_columns(gateway_customer_profile_id: 'declined')
+
+      # Reloaded, as a request loads it: a card's number is never stored.
+      result = described_class.call(payment: payment.reload)
+
+      expect(result).to be_failure
+      expect(payment.reload).to be_failed
+
+      card.update_columns(gateway_customer_profile_id: 'BGS-saved')
+      expect(described_class.call(payment: payment.reload)).to be_success
+      expect(payment.reload).to be_completed
+    end
+
+    it 'charges a declined payment again even when the gateway kept its own reference on it' do
+      payment.update_columns(status: 'failed', response_code: 'intent_declined')
+
+      expect(described_class.call(payment: payment.reload)).to be_success
+      expect(payment.reload).to be_completed
+      expect(payment.response_code).to start_with('BGS-')
+    end
+
+    it 'does not charge again a declined payment a method cannot charge with no buyer present' do
+      payment.update_columns(status: 'failed', response_code: 'intent_declined')
+      allow_any_instance_of(Spree::Gateway::Bogus).to receive(:unattended_payments_supported?).and_return(false)
+      expect_any_instance_of(Spree::Gateway::Bogus).not_to receive(:authorize)
+
+      described_class.call(payment: payment.reload)
+    end
+  end
+
+  describe 'a capture the gateway refuses' do
+    it 'records the refusal, so the next capture asks the same authorization again' do
+      allow(gateway).to receive(:capture).and_return(failed_response)
+
+      expect(described_class.call(payment: payment)).to be_failure
+      expect(payment.reload).to be_failed
+      expect(payment.capture_events.sole).to have_attributes(status: 'failed', amount: 45.75)
+      expect(payment.gateway_processing_error_messages).to eq(['card declined'])
+
+      allow_any_instance_of(Spree::Gateway::Bogus).to receive(:capture).and_return(success_response)
+      expect_any_instance_of(Spree::Gateway::Bogus).not_to receive(:authorize)
+
+      expect(described_class.call(payment: payment.reload)).to be_success
+      expect(payment.reload).to be_completed
+      expect(payment.capture_events.completed.sum(:amount)).to eq(45.75)
+    end
+
+    it 'records nothing when the outcome is unknown' do
+      allow(gateway).to receive(:capture).and_raise(Spree::Core::AmbiguousGatewayError, 'no answer')
+
+      expect(described_class.call(payment: payment)).to be_failure
+      expect(payment.capture_events).to be_empty
+      expect(payment.reload).to be_processing
+      expect(payment.gateway_processing_error_messages).to be_empty
+    end
+
+    it 'fails the payment when the gateway raises its refusal instead of answering it' do
+      allow(gateway).to receive(:capture).and_raise(Spree::Core::GatewayError, 'Original pspReference required')
+
+      expect(described_class.call(payment: payment)).to be_failure
+      expect(payment.reload).to be_failed
+      expect(payment.can_capture?).to be(true)
+      expect(payment.gateway_processing_error_messages).to eq(['Original pspReference required'])
+    end
+
+    it 'does not record an unreachable gateway as a refusal' do
+      allow(gateway).to receive(:capture).and_raise(Spree::PaymentConnectionError, 'timeout')
+
+      expect(described_class.call(payment: payment)).to be_failure
+      expect(payment.reload).to be_failed
+      expect(payment.gateway_processing_error_messages).to be_empty
+    end
+  end
+
+  describe 'capturing in full a payment never authorized, on a method that captures at checkout' do
+    let(:gateway) { store.payment_methods.create!(type: 'Spree::Gateway::Bogus', active: true) }
+    let(:card) { create(:credit_card, payment_method: gateway, gateway_customer_profile_id: 'BGS-saved') }
+    let(:payment) do
+      create(:payment, order: order, payment_method: gateway, source: card, status: 'failed', amount: 45.75, response_code: nil)
+    end
+
+    before { allow_any_instance_of(Spree::Gateway::Bogus).to receive(:capture_at_checkout?).and_return(true) }
+
+    it 'charges it in one call, as checkout would' do
+      expect_any_instance_of(Spree::Gateway::Bogus).to receive(:purchase).and_call_original
+      expect_any_instance_of(Spree::Gateway::Bogus).not_to receive(:capture)
+
+      expect(described_class.call(payment: payment.reload)).to be_success
+      expect(payment.reload).to be_completed
+      expect(payment.capture_events.completed.sum(:amount)).to eq(45.75)
+    end
+
+    it 'authorizes it first for a partial capture' do
+      expect_any_instance_of(Spree::Gateway::Bogus).not_to receive(:purchase)
+
+      expect(described_class.call(payment: payment.reload, amount: BigDecimal('20'))).to be_success
+      expect(payment.reload).to be_completed
+      expect(payment.capture_events.completed.sum(:amount)).to eq(20)
+    end
+  end
+
   describe 'capturing' do
     it 'captures at the gateway, records the capture event and publishes' do
       expect(gateway).to receive(:capture).with(money('45.75'), '123', anything).and_return(success_response)
@@ -71,6 +192,16 @@ RSpec.describe Spree::Payments::Capture do
       expect(result.error.value).to eq(:capture_amount_not_positive)
     end
 
+    it 'refuses a zero-amount payment captured with no amount' do
+      payment.update_columns(amount: 0)
+      expect(gateway).not_to receive(:capture)
+
+      result = described_class.call(payment: payment)
+
+      expect(result).to be_failure
+      expect(result.error.value).to eq(:capture_amount_not_positive)
+    end
+
     it 'refuses to capture more than the payment amount' do
       expect(gateway).not_to receive(:capture)
 
@@ -79,6 +210,43 @@ RSpec.describe Spree::Payments::Capture do
       expect(result).to be_failure
       expect(result.error.value).to eq(:capture_exceeds_payment_amount)
       expect(payment.reload).to be_pending
+    end
+
+    context 'when the order owes less than the payment authorized' do
+      # The payment was authorized at the old total; the order has since come down.
+      before do
+        payment
+        order.update_columns(total: BigDecimal('30.25'))
+      end
+
+      it 'carries only what is still owed to the remainder of a partial capture' do
+        expect(gateway).to receive(:capture).with(money('10'), '123', anything).and_return(success_response)
+        expect(gateway).to receive(:authorize).and_return(Spree::PaymentResponse.new(true, nil, {}, authorization: '456'))
+
+        described_class.call(payment: payment, amount: BigDecimal('10'))
+
+        expect(order.payments.pending.sole.amount).to eq(BigDecimal('20.25'))
+      end
+
+      it 'carries nothing another pending payment already holds' do
+        create(:payment, order: order, payment_method: gateway, source: card, status: 'pending', amount: BigDecimal('20.25'))
+        expect(gateway).to receive(:capture).with(money('10'), '123', anything).and_return(success_response)
+        expect(gateway).not_to receive(:authorize)
+
+        described_class.call(payment: payment, amount: BigDecimal('10'))
+
+        expect(order.payments.pending.sum(:amount)).to eq(BigDecimal('20.25'))
+      end
+
+      it 'counts a capture another payment is waiting on its provider to confirm as collected' do
+        other = create(:payment, order: order, payment_method: gateway, source: card, status: 'requested', amount: BigDecimal('10'))
+        other.capture_events.create!(amount: BigDecimal('10'), status: 'requested')
+        expect(gateway).to receive(:capture).with(money('20.25'), '123', anything).and_return(success_response)
+
+        described_class.call(payment: payment)
+
+        expect(payment.reload.captured_amount).to eq(BigDecimal('20.25'))
+      end
     end
 
     context 'with exact amounts' do
@@ -133,13 +301,24 @@ RSpec.describe Spree::Payments::Capture do
 
     it 'retries a failed capture — a failure can be a transient gateway outage' do
       payment.update_column(:status, 'failed')
+      create(:payment_capture_event, :failed, payment: payment)
       expect(gateway).to receive(:capture).with(money('45.75'), '123', anything).and_return(success_response)
 
       result = described_class.call(payment: payment)
 
       expect(result).to be_success
       expect(payment.reload).to be_completed
-      expect(payment.capture_events.sum(:amount)).to eq(45.75)
+      expect(payment.capture_events.completed.sum(:amount)).to eq(45.75)
+    end
+
+    it 'retries a failed capture on a method that only captures pending payments' do
+      payment.update_column(:status, 'failed')
+      create(:payment_capture_event, :failed, payment: payment)
+      allow(gateway).to receive(:can_capture?) { |captured| captured.pending? || captured.checkout? }
+      expect(gateway).to receive(:capture).and_return(success_response)
+
+      expect(described_class.call(payment: payment)).to be_success
+      expect(payment.reload).to be_completed
     end
 
     it 'fails without calling the gateway when the payment cannot be captured' do
@@ -152,6 +331,17 @@ RSpec.describe Spree::Payments::Capture do
       expect(result.error.value).to eq(:payment_not_capturable)
     end
 
+    it 'fails without calling the gateway when the payment method refuses the capture' do
+      allow(gateway).to receive(:can_capture?).with(payment).and_return(false)
+      expect(gateway).not_to receive(:capture)
+
+      result = described_class.call(payment: payment)
+
+      expect(result).to be_failure
+      expect(result.error.value).to eq(:payment_not_capturable)
+      expect(payment.reload).to be_pending
+    end
+
     it 'records the failure and surfaces a gateway decline as a failure result' do
       allow(gateway).to receive(:capture).and_return(failed_response)
 
@@ -160,7 +350,237 @@ RSpec.describe Spree::Payments::Capture do
       expect(result).to be_failure
       expect(result.error.value).to eq('card declined')
       expect(payment.reload).to be_failed
-      expect(payment.capture_events.count).to eq(0)
+      expect(payment.capture_events.sole).to be_failed
+    end
+  end
+
+  describe 'an order carrying other payments' do
+    let(:order) { create(:order, store: store, total: 49.99) }
+    let(:payment) do
+      create(:payment, order: order, payment_method: gateway, source: card, status: 'pending', amount: 40, response_code: '123')
+    end
+
+    before do
+      create(:payment, order: order, payment_method: gateway, source: create(:credit_card), status: 'completed', amount: 40)
+    end
+
+    it 'refuses an amount larger than the order still owes' do
+      expect(gateway).not_to receive(:capture)
+
+      result = described_class.call(payment: payment, amount: BigDecimal('40'))
+
+      expect(result).to be_failure
+      expect(result.error.value).to eq(I18n.t('spree.capture_exceeds_amount_owed', amount: money('9.99').to_s))
+      expect(payment.reload).to be_pending
+    end
+
+    it 'captures only what the order still owes when no amount is given, and releases the rest' do
+      expect(gateway).to receive(:capture).with(money('9.99'), '123', anything).and_return(success_response)
+
+      result = described_class.call(payment: payment)
+
+      expect(result).to be_success
+      expect(payment.reload).to be_completed
+      expect(payment.amount).to eq(BigDecimal('9.99'))
+      expect(payment.capture_events.sum(:amount)).to eq(BigDecimal('9.99'))
+      expect(order.payments.where(status: %w[pending completed]).sum(:amount)).to eq(BigDecimal('49.99'))
+    end
+
+    it 'captures what is owed and releases the rest' do
+      allow(gateway).to receive(:capture).and_return(success_response)
+
+      result = described_class.call(payment: payment, amount: BigDecimal('9.99'))
+
+      expect(result).to be_success
+      expect(payment.reload.amount).to eq(BigDecimal('9.99'))
+      expect(order.payments.where(status: %w[pending completed]).sum(:amount)).to eq(BigDecimal('49.99'))
+    end
+  end
+
+  describe 'racing another capture on the same order' do
+    let(:order) { create(:order, store: store, total: BigDecimal('49.99')) }
+    let(:payment) do
+      create(:payment, order: order, payment_method: gateway, source: card, status: 'pending', amount: 40, response_code: '123')
+    end
+    let!(:sibling) do
+      create(:payment, order: order, payment_method: gateway, source: create(:credit_card), status: 'pending', amount: 40,
+                       response_code: '456')
+    end
+
+    it 'refuses once the other has claimed between the first check and this claim' do
+      # The validate hook runs after the early owed check and before the
+      # claim — the window another request's claim can land in.
+      Spree.hooks.register('payments.capture.validate') { |_flow| sibling.update_columns(status: 'processing') }
+      expect(gateway).not_to receive(:capture)
+
+      result = described_class.call(payment: payment, amount: BigDecimal('40'))
+
+      expect(result).to be_failure
+      expect(result.error.value).to eq(I18n.t('spree.capture_exceeds_amount_owed', amount: money('9.99').to_s))
+      expect(payment.reload).to be_pending
+    end
+
+    it 'captures only what the other leaves owing when no amount is given' do
+      Spree.hooks.register('payments.capture.validate') { |_flow| sibling.update_columns(status: 'processing') }
+      expect(gateway).to receive(:capture).with(money('9.99'), '123', anything).and_return(success_response)
+
+      result = described_class.call(payment: payment)
+
+      expect(result).to be_success
+      expect(payment.reload.capture_events.sum(:amount)).to eq(BigDecimal('9.99'))
+    end
+  end
+
+  describe 'a payment changed by another run after this capture read it' do
+    let(:order) { create(:order, store: store, total: BigDecimal('49.99')) }
+    let(:payment) do
+      create(:payment, order: order, payment_method: gateway, source: card, status: 'pending', amount: 40, response_code: '123')
+    end
+
+    it 'captures the amount the row now holds when a processing run resized it' do
+      # The validate hook runs after the early checks and before the claim.
+      Spree.hooks.register('payments.capture.validate') { |_flow| Spree::Payment.find(payment.id).update_columns(amount: BigDecimal('9.99')) }
+      expect(gateway).to receive(:capture).with(money('9.99'), '123', anything).and_return(success_response)
+
+      result = described_class.call(payment: payment)
+
+      expect(result).to be_success
+      expect(payment.reload.amount).to eq(BigDecimal('9.99'))
+      expect(payment.capture_events.sum(:amount)).to eq(BigDecimal('9.99'))
+    end
+
+    it 'refuses an explicit amount larger than what the row now holds' do
+      Spree.hooks.register('payments.capture.validate') { |_flow| Spree::Payment.find(payment.id).update_columns(amount: BigDecimal('9.99')) }
+      expect(gateway).not_to receive(:capture)
+
+      result = described_class.call(payment: payment, amount: BigDecimal('40'))
+
+      expect(result).to be_failure
+      expect(result.error.value).to eq(I18n.t('spree.capture_exceeds_payment_amount'))
+      expect(payment.reload).to be_pending
+    end
+
+    it 'reports success for a payment another request already captured, even past what is owed' do
+      # The split-off rest of a partial capture, captured too: with this
+      # payment completed, only 29.99 is owed beside it.
+      create(:payment, order: order, payment_method: gateway, source: create(:credit_card), status: 'completed', amount: BigDecimal('20'))
+      Spree::Payment.find(payment.id).update_columns(status: 'completed')
+      expect(gateway).not_to receive(:capture)
+
+      result = described_class.call(payment: payment, amount: BigDecimal('40')) # stale: still reads pending
+
+      expect(result).to be_success
+      expect(payment.reload).to be_completed
+    end
+  end
+
+  describe 'an authorization larger than the order now owes' do
+    # Authorized for 100, then line items changed and the order total dropped
+    # to 80: the dashboard's capture sends no amount.
+    let(:order) { create(:order, store: store, total: BigDecimal('100')) }
+    let(:payment) do
+      create(:payment, order: order, payment_method: gateway, source: card, status: 'pending', amount: 100, response_code: '123')
+    end
+
+    before do
+      payment
+      order.update_columns(total: BigDecimal('80'))
+    end
+
+    it 'captures the 80 owed and releases the other 20' do
+      expect(gateway).to receive(:capture).with(money('80'), '123', anything).and_return(success_response)
+
+      result = described_class.call(payment: payment)
+
+      expect(result).to be_success
+      expect(payment.reload).to be_completed
+      expect(payment.capture_events.sum(:amount)).to eq(BigDecimal('80'))
+      remainder = order.payments.where.not(id: payment.id).sole
+      expect(remainder.amount).to eq(BigDecimal('20'))
+      expect(remainder).to be_void
+    end
+
+    it 'still refuses an explicit amount above what is owed' do
+      expect(gateway).not_to receive(:capture)
+
+      result = described_class.call(payment: payment, amount: BigDecimal('100'))
+
+      expect(result).to be_failure
+      expect(result.error.value).to eq(I18n.t('spree.capture_exceeds_amount_owed', amount: money('80').to_s))
+    end
+
+    it 'refuses when the order is already covered by another payment' do
+      create(:payment, order: order, payment_method: gateway, source: create(:credit_card), status: 'completed', amount: 80)
+      expect(gateway).not_to receive(:capture)
+
+      result = described_class.call(payment: payment)
+
+      expect(result).to be_failure
+      expect(result.error.value).to eq(I18n.t('spree.order_payment_already_covered'))
+      expect(payment.reload).to be_pending
+    end
+  end
+
+  describe 'a provider that answers later' do
+    let(:payment) do
+      create(:payment, order: order, payment_method: gateway, source: card,
+                       status: 'pending', amount: BigDecimal('45.75'), response_code: 'BGS-123')
+    end
+
+    before { gateway.update!(preferred_requested_mode: true) }
+
+    it 'records a requested capture event and leaves the payment requested' do
+      expect(payment).to receive(:publish_event).with('payment.capture_requested')
+      expect(payment).not_to receive(:publish_event).with('payment.captured')
+
+      result = described_class.call(payment: payment, amount: BigDecimal('10'))
+
+      expect(result).to be_success
+      expect(payment.reload).to be_requested
+      expect(payment.requested_action).to eq('capture')
+      event = payment.capture_events.sole
+      expect(event).to have_attributes(status: 'requested', amount: 10)
+      expect(event.transaction_id).to start_with('BGS-capture-')
+    end
+
+    it 'splits no remainder until the provider answers' do
+      payment
+      expect { described_class.call(payment: payment, amount: BigDecimal('10')) }.not_to(change { order.payments.count })
+      expect(payment.reload.amount).to eq(BigDecimal('45.75'))
+    end
+
+    it 'does not reopen a payment another path moved while the provider answered' do
+      allow(payment.payment_method).to receive(:capture).and_wrap_original do |original, *args|
+        original.call(*args).tap { payment.update_columns(status: 'failed') }
+      end
+
+      described_class.call(payment: payment, amount: BigDecimal('10'))
+
+      expect(payment.reload).to be_failed
+      expect(payment.capture_events).to be_empty
+    end
+
+    it 'refuses a payment already waiting on its provider' do
+      payment.update!(status: 'requested')
+
+      result = described_class.call(payment: payment)
+
+      expect(result).to be_failure
+      expect(result.error.value).to eq(I18n.t('spree.payment_requested_awaiting_provider'))
+    end
+  end
+
+  describe 'a provider that answers at once' do
+    let(:payment) do
+      create(:payment, order: order, payment_method: gateway, source: card,
+                       status: 'pending', amount: BigDecimal('45.75'), response_code: 'BGS-123')
+    end
+
+    it 'records a completed capture event' do
+      described_class.call(payment: payment)
+
+      expect(payment.reload).to be_completed
+      expect(payment.capture_events.sole.read_attribute(:status)).to eq('completed')
     end
   end
 

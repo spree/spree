@@ -15,41 +15,30 @@ module Spree
     # which is why this lives in `spree_api` rather than in any one gem that
     # happens to need it.
     module Oauth
-      # Whether a redirect URI points at the machine the client runs on, by IP
-      # literal (`127.0.0.1`, `[::1]`).
-      #
-      # Decided by parsing the host as an address, the same way Doorkeeper
-      # does when it ignores the port of a loopback redirect.
+      # Whether a redirect URI points at the machine the client runs on: an IP
+      # literal (`127.0.0.1`, `[::1]`) or `localhost`. Doorkeeper ignores the
+      # port of exactly these (RFC 8252 §7.3), and matches `localhost` only in
+      # lowercase.
       #
       # @param uri [URI, String]
       # @return [Boolean]
       def self.loopback_uri?(uri)
         host = uri.respond_to?(:host) ? uri.host : URI.parse(uri.to_s).host
         return false if host.blank?
+        return true if host == 'localhost'
 
         IPAddr.new(host).loopback?
       rescue StandardError
         false
       end
 
-      # Whether a redirect URI may use plain http: an IP-literal loopback, or
-      # `localhost` with an explicit port.
-      #
-      # Claude Code only ever calls back on `http://localhost:<port>`. Doorkeeper
-      # compares a `localhost` callback exactly, so the host must be lowercase
-      # and the port explicit: anything else could never match an
-      # authorization.
+      # Whether a redirect URI may use plain http: only a loopback one, which
+      # never leaves the machine.
       #
       # @param uri [URI, String]
       # @return [Boolean]
       def self.local_redirect_uri?(uri)
-        uri = URI.parse(uri.to_s) unless uri.respond_to?(:host)
-        return true if loopback_uri?(uri)
-
-        uri.host == 'localhost' &&
-          (1..65_535).cover?(uri.port) && uri.port != uri.default_port
-      rescue StandardError
-        false
+        loopback_uri?(uri)
       end
 
       # Protected resources, each registered by the surface that owns it as a
@@ -81,20 +70,6 @@ module Spree
         end
 
         # @param key [Symbol]
-        # @param path [String] absolute path this resource answers on
-        def register_resource(key, path)
-          resources[key.to_sym] = path
-        end
-
-        # @param origin [String, nil] scheme and host the client used
-        # @return [Array<String>] every resource identifier this installation
-        #   serves
-        def resource_identifiers(origin = nil)
-          base = origin.presence || application_origin
-          resources.values.map { |path| "#{base}#{path}" }
-        end
-
-        # @param key [Symbol]
         # @param origin [String, nil] scheme and host the client used
         # @return [String, nil]
         def resource_identifier(key, origin = nil)
@@ -109,12 +84,32 @@ module Spree
         #
         # @return [String]
         def application_origin
-          options = Rails.application.routes.default_url_options
-          host = options[:host]
-          return '' if host.blank?
+          options = Rails.application.routes.default_url_options.to_h.symbolize_keys.slice(:host, :protocol, :port)
+          return '' if options[:host].blank?
 
-          origin = "#{options[:protocol].presence || 'https'}://#{host}"
-          options[:port].present? ? "#{origin}:#{options[:port]}" : origin
+          # Built by Rails exactly as its URL helpers build it: no protocol
+          # means https under `force_ssl`, a port in the host or the options
+          # is read once, and the scheme's own port is left out. A client
+          # compares origins character for character, so the protocol is
+          # lowercased first.
+          options[:protocol] = options[:protocol].to_s.downcase if options[:protocol].present?
+          ActionDispatch::Http::URL.full_url_for(options.merge(path: ''))
+        end
+
+        # RFC 9207: names this server in every authorization response, so a
+        # client connected to several servers can tell which one answered.
+        # Without it, Codex derives a callback path per server, which never
+        # matches the loopback callback a store registered.
+        #
+        # Taken from configuration rather than from a request, whose Host
+        # header the sender chooses. Runs once host initializers have set the
+        # URL options, and leaves alone any issuer a host's own
+        # `doorkeeper.rb` set — `issuer nil` included, to opt out.
+        def assign_default_issuer!
+          return if ::Doorkeeper.config.instance_variable_defined?(:@issuer)
+
+          origin = application_origin
+          ::Doorkeeper.config.instance_variable_set(:@issuer, origin) if origin.present?
         end
 
         # The grantable scope list, re-read after host and extension

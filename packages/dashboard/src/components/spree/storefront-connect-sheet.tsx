@@ -5,6 +5,7 @@ import {
   CopyToClipboardButton,
   ExternalLink,
   Input,
+  Item,
   Label,
   Sheet,
   SheetContent,
@@ -15,10 +16,11 @@ import {
   toastManager,
 } from '@spree/dashboard-ui'
 import { EyeIcon, EyeOffIcon } from '@spree/dashboard-ui/icons'
-import { useRouter } from '@tanstack/react-router'
+import { Link, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useStorefrontPublishableKey } from '../../hooks/use-api-keys'
+import { useOnSheetOpen } from '../../hooks/use-on-sheet-open'
 import { useConnectStorefront } from '../../hooks/use-store-settings'
 
 const STOREFRONT_REPOSITORY_URL = 'https://github.com/spree/storefront'
@@ -110,6 +112,11 @@ export function StorefrontConnectSheet({
     refetch: refetchKey,
   } = useStorefrontPublishableKey({ enabled: open })
   const token = publishableKey?.plaintext_token ?? ''
+  // The cached key never goes stale by itself, and the warning below reads
+  // a setting another session may have changed.
+  useOnSheetOpen(open, () => {
+    if (publishableKey) refetchKey()
+  })
 
   const connect = useConnectStorefront()
 
@@ -170,7 +177,7 @@ export function StorefrontConnectSheet({
               <Skeleton className="h-9" />
             ) : keyError ? (
               <div className="flex items-center gap-3">
-                <p className="text-destructive text-sm">
+                <p className="text-destructive text-base">
                   {t('admin.pages.getting_started.storefront_sheet.key_error')}
                 </p>
                 <Button type="button" variant="outline" size="sm" onClick={() => refetchKey()}>
@@ -202,13 +209,25 @@ export function StorefrontConnectSheet({
                 />
               </div>
             )}
+            {publishableKey?.server_side && (
+              <p className="text-muted-foreground text-sm">
+                {t('admin.pages.getting_started.storefront_sheet.server_side_key_help')}{' '}
+                <Link
+                  to="/$storeId/settings/api-keys"
+                  params={{ storeId }}
+                  className="text-foreground underline"
+                >
+                  {t('admin.settings_nav.items.api_keys')}
+                </Link>
+              </p>
+            )}
           </div>
 
-          <div className="flex flex-col gap-2 rounded-lg border border-border-subtle p-4">
-            <p className="font-medium text-sm">
+          <Item variant="outline" className="flex-col items-stretch gap-2">
+            <p className="font-medium text-base">
               {t('admin.pages.getting_started.storefront_sheet.deploy_title')}
             </p>
-            <p className="text-muted-foreground text-sm">
+            <p className="text-muted-foreground text-base">
               {t('admin.pages.getting_started.storefront_sheet.deploy_copy')}
             </p>
             <div>
@@ -246,7 +265,7 @@ export function StorefrontConnectSheet({
                 {t('admin.pages.getting_started.storefront_sheet.local_installation_instructions')}
               </ExternalLink>
             </div>
-          </div>
+          </Item>
 
           <form
             className="flex flex-col gap-3"
@@ -268,7 +287,7 @@ export function StorefrontConnectSheet({
                 )}
                 spellCheck={false}
               />
-              <p className="text-muted-foreground text-sm">
+              <p className="text-muted-foreground text-base">
                 {t('admin.pages.getting_started.storefront_sheet.storefront_url_help')}
               </p>
             </div>

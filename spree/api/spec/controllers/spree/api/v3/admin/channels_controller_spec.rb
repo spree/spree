@@ -166,6 +166,45 @@ RSpec.describe Spree::Api::V3::Admin::ChannelsController, type: :controller do
     end
   end
 
+  { categories: :category, collections: :collection }.each do |records, factory|
+    describe "POST #add_#{records} and #remove_#{records}" do
+      let!(:record) { create(factory, :unpublished, store: store) }
+      let(:ids_param) { :"#{factory}_ids" }
+
+      it 'publishes the listed records on the channel, with a window when given, and takes them off again' do
+        opens = 1.day.from_now.change(usec: 0)
+
+        post :"add_#{records}", params: { id: channel.prefixed_id, ids_param => [record.prefixed_id], published_at: opens.iso8601 }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response).to eq('count' => 1)
+        expect(record.publication_for(channel).published_at).to eq(opens)
+
+        post :"remove_#{records}", params: { id: channel.prefixed_id, ids_param => [record.prefixed_id] }, as: :json
+
+        expect(json_response).to eq('count' => 1)
+        expect(record.reload.channels).to be_empty
+      end
+
+      it 'drops records of another store' do
+        foreign = create(factory, :unpublished, store: create(:store))
+
+        post :"add_#{records}", params: { id: channel.prefixed_id, ids_param => [foreign.prefixed_id] }, as: :json
+
+        expect(json_response).to eq('count' => 0)
+        expect(foreign.reload.channels).to be_empty
+      end
+
+      it '404s when the channel belongs to a different store' do
+        other_channel = create(:channel, store: create(:store), code: 'elsewhere')
+
+        post :"add_#{records}", params: { id: other_channel.prefixed_id, ids_param => [record.prefixed_id] }, as: :json
+
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+  end
+
   describe 'POST #create' do
     it 'creates a new channel and demotes the previous default when default=true' do
       previous_default = store.default_channel
