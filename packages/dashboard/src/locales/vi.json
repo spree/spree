@@ -32,7 +32,8 @@
     "api_keys": {
       "badge": {
         "never_used": "Không bao giờ",
-        "revoked": "Đã thu hồi"
+        "revoked": "Đã thu hồi",
+        "server_side": "Phía máy chủ"
       },
       "create_key_cta": "Tạo khóa",
       "create_sheet_description": "Chọn loại khóa, sau đó chọn phạm vi có thể sử dụng.",
@@ -1354,6 +1355,10 @@
         },
         "scopes": {
           "label": "Phạm vi"
+        },
+        "server_side": {
+          "help": "Dành cho cửa hàng gọi Spree từ máy chủ riêng của mình, chẳng hạn cửa hàng Next.js. Khóa này có thể gửi địa chỉ IP của từng khách hàng trong tiêu đề X-Spree-Buyer-IP, để giới hạn tần suất đếm riêng từng khách hàng. Hãy tắt tùy chọn này cho khóa dùng trong trình duyệt hay ứng dụng di động: bất kỳ ai có khóa phía máy chủ đều có thể chọn địa chỉ mà Spree dùng để đếm họ.",
+          "label": "Khóa phía máy chủ"
         }
       },
       "business_entity": {
@@ -3959,6 +3964,7 @@
           "save": "Lưu và hoàn tất thiết lập",
           "saved": "Đã lưu URL cửa hàng trực tuyến: {{url}}",
           "see_online_demo": "Xem bản demo trực tuyến",
+          "server_side_key_help": "Khóa này là khóa phía máy chủ, dành cho cửa hàng gọi Spree từ máy chủ riêng của nó. Với trình duyệt hoặc ứng dụng di động, hãy tạo một khóa công khai và bỏ chọn Khóa phía máy chủ trong Cài đặt → Khóa API.",
           "storefront_url_help": "URL mà khách hàng sử dụng để tiếp cận cửa hàng của bạn. Nó trở thành cơ sở cho các liên kết trong email của khách hàng và được tự động thêm làm nguồn gốc được phép để các cửa hàng dựa trên trình duyệt có thể gọi API Store.",
           "storefront_url_label": "URL cửa hàng trực tuyến",
           "storefront_url_placeholder": "https://myshop.com",

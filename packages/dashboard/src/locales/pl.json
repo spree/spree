@@ -32,7 +32,8 @@
     "api_keys": {
       "badge": {
         "never_used": "Nigdy",
-        "revoked": "Unieważniony"
+        "revoked": "Unieważniony",
+        "server_side": "Po stronie serwera"
       },
       "create_key_cta": "Utwórz klucz",
       "create_sheet_description": "Wybierz typ klucza, a następnie zakresy, których może używać.",
@@ -1372,6 +1373,10 @@
         },
         "scopes": {
           "label": "Zakresy"
+        },
+        "server_side": {
+          "help": "Dla sklepu, który wywołuje Spree z własnego serwera, np. sklepu Next.js. Klucz może wtedy wysyłać adres IP każdego klienta w nagłówku X-Spree-Buyer-IP, dzięki czemu limity zapytań liczą klientów osobno. Wyłącz to dla klucza używanego w przeglądarce lub aplikacji mobilnej: każdy, kto ma klucz serwerowy, może wybrać adres, pod którym Spree go liczy.",
+          "label": "Klucz po stronie serwera"
         }
       },
       "business_entity": {
@@ -3996,6 +4001,7 @@
           "save": "Zapisz i zakończ konfigurację",
           "saved": "Adres URL sklepu zapisany: {{url}}",
           "see_online_demo": "Zobacz demo online",
+          "server_side_key_help": "Ten klucz jest serwerowy, dla sklepu, który wywołuje Spree z własnego serwera. Dla przeglądarki lub aplikacji mobilnej utwórz klucz publiczny z odznaczoną opcją Klucz po stronie serwera w Ustawienia → Klucze API.",
           "storefront_url_help": "Adres URL, którego klienci używają, aby dotrzeć do Twojego sklepu. Staje się podstawą linków w wiadomościach e-mail i jest automatycznie dodawany jako dozwolone źródło, aby sklepy przeglądarkowe mogły korzystać ze Store API.",
           "storefront_url_label": "Adres URL sklepu",
           "storefront_url_placeholder": "https://myshop.com",

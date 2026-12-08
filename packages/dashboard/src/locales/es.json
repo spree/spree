@@ -169,6 +169,7 @@
           "save": "Guardar y finalizar la configuración",
           "saved": "URL del storefront guardada: {{url}}",
           "see_online_demo": "Ver demo online",
+          "server_side_key_help": "Esta clave es del lado del servidor, para una tienda que llama a Spree desde su propio servidor. Para un navegador o una app móvil, crea una clave publicable con Clave del lado del servidor desmarcada en Ajustes → Claves de API.",
           "storefront_url_help": "La URL que los clientes usan para llegar a tu storefront. Se vuelve la base de los enlaces en los emails a clientes y se agrega automáticamente como origen permitido para que los storefronts del navegador puedan llamar a la API de la tienda.",
           "storefront_url_label": "URL del storefront",
           "storefront_url_placeholder": "https://mitienda.com",
@@ -1313,6 +1314,10 @@
         },
         "scopes": {
           "label": "Alcances"
+        },
+        "server_side": {
+          "help": "Para una tienda que llama a Spree desde su propio servidor, como la tienda de Next.js. La clave puede enviar la dirección IP de cada cliente en el encabezado X-Spree-Buyer-IP, para que los límites de frecuencia cuenten a cada cliente por separado. Desactívala en una clave que se use en un navegador o en una app móvil: quien tenga una clave del lado del servidor puede elegir la dirección con la que Spree lo cuenta.",
+          "label": "Clave del lado del servidor"
         }
       },
       "business_entity": {
@@ -5730,7 +5735,8 @@
     "api_keys": {
       "badge": {
         "never_used": "Nunca",
-        "revoked": "Revocada"
+        "revoked": "Revocada",
+        "server_side": "Lado del servidor"
       },
       "create_key_cta": "Crear clave",
       "create_sheet_description": "Elegí un tipo de clave y después los alcances que puede usar.",

@@ -736,6 +736,18 @@ en:
         scopes_label: Permissions
         subject: New Admin API key created in %{store_name}
         warning: If you don't recognize this key, revoke it now and check with the person who created it. Their account may have been compromised.
+      server_side_key_created:
+        heading: New server-side Store API key in %{store_name}
+        message: '%{creator_name} created a new server-side Store API key named "%{key_name}" in %{store_name}.'
+        message_without_creator: A new server-side Store API key named "%{key_name}" was created in %{store_name}.
+        subject: New server-side Store API key created in %{store_name}
+        warning: A server-side key can choose the shopper IP address the Store API rate limits it under, including for sign-in attempts. If you don't recognize this key, revoke it now and check with the person who created it. Their account may have been compromised.
+      server_side_key_enabled:
+        changed_by_label: Changed by
+        heading: An API key in %{store_name} is now server-side
+        message: The Store API key named "%{key_name}" in %{store_name} was made server-side.
+        subject: Store API key made server-side in %{store_name}
+        warning: A server-side key can choose the shopper IP address the Store API rate limits it under, including for sign-in attempts. If you didn't expect this change, turn it off in your API key settings and check who made it.
     api_key_no_current_key: No API key authenticated this request
     api_key_scopes_immutable: cannot be changed after the key is created; create a new key with the scopes you need and revoke this one
     apply_gift_card_on_completed_order_error: You can't apply a gift card after the order was placed
