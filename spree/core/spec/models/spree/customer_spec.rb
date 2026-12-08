@@ -44,6 +44,14 @@ describe Spree::Customer, type: :model do
       expect(validator.options).to include(case_sensitive: false, scope: [:store_id, *described_class.spree_base_uniqueness_scope].uniq)
     end
 
+    # Until the upgrade step gives it a store, nobody can take its email first.
+    it 'refuses the email of a customer that has no store yet' do
+      create(:customer, email: 'ada@example.com').update_column(:store_id, nil)
+
+      expect(build(:customer, email: 'ADA@example.com')).not_to be_valid
+      expect(build(:customer, email: 'ada@example.com', store: create(:store))).not_to be_valid
+    end
+
     it 'may hold an account in each store' do
       create(:customer, email: 'ada@example.com')
       other_store = create(:store)

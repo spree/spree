@@ -23,13 +23,10 @@ class AddStoreIdToSpreeUserIdentities < ActiveRecord::Migration[8.1]
     add_index :spree_user_identities, %i[provider uid user_type store_id], **options
   end
 
+  # Irreversible: on a database stamped by the hosted multi-tenant gem the
+  # column and index were there before `up`, and removing them would discard
+  # which store every row belongs to.
   def down
-    remove_index :spree_user_identities, name: INDEX_NAME, if_exists: true
-    unless index_exists?(:spree_user_identities, %i[provider uid user_type])
-      add_index :spree_user_identities, %i[provider uid user_type],
-                name: 'index_spree_user_identities_on_provider_uid_user_type', unique: true
-    end
-    remove_index :spree_user_identities, :store_id, if_exists: true
-    remove_column :spree_user_identities, :store_id, if_exists: true
+    raise ActiveRecord::IrreversibleMigration
   end
 end

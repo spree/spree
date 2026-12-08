@@ -56,10 +56,11 @@ module Spree
           @default_store_id = Spree::Store.where(default: true).pick(:id) || Spree::Store.order(:id).pick(:id)
         end
 
+        # Exact matches through the (store_id, email) index, so the walk stays
+        # linear: a customer with a store can never hold another casing of a
+        # store-less customer's email, which Spree::Customer refuses.
         def email_taken?(customer, store_id)
-          customers.where(store_id: store_id).
-            where(Spree.customer_class.arel_table[:email].lower.eq(customer.email.to_s.downcase)).
-            exists?
+          customers.exists?(store_id: store_id, email: [customer.email, customer.email.to_s.downcase].uniq)
         end
 
         def identity_taken?(customer, store_id)
