@@ -120,6 +120,22 @@ RSpec.describe Spree::RansackableAttributes do
     end
   end
 
+  describe 'association aliases' do
+    it "filters a customer's orders through the store-scoped association" do
+      order = create(:completed_order_with_totals, store: @default_store)
+      create(:completed_order_with_totals, store: create(:store), customer: order.customer, number: 'R0THER')
+
+      expect(Spree.customer_class.ransack(orders_number_eq: 'R0THER').result).to be_empty
+      expect(Spree.customer_class.ransack(orders_number_eq: order.number).result).to eq([order.customer])
+    end
+
+    it 'keeps the association reachable from another table' do
+      order = create(:completed_order_with_totals, store: @default_store)
+
+      expect(Spree::Order.ransack(customer_orders_number_eq: order.number).result).to include(order)
+    end
+  end
+
   describe '.alias_associations' do
     let(:aliases) { { 'orders' => 'store_orders' } }
 

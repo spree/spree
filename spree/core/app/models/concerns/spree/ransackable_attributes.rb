@@ -53,8 +53,10 @@ module Spree::RansackableAttributes
         return storefront_ransackable_associations.map { |name| storefront_ransackable_association_aliases.fetch(name, name) }
       end
 
-      base = (whitelisted_ransackable_associations || []).map { |name| ransackable_association_aliases.fetch(name, name) }
-      base | Spree.ransack.custom_associations_for(self)
+      # The aliased names stay allowed too: a filter that reaches this model
+      # through another one (`customer_orders_number_eq`) is not rewritten.
+      base = whitelisted_ransackable_associations || []
+      base | ransackable_association_aliases.values_at(*base).compact | Spree.ransack.custom_associations_for(self)
     end
 
     def self.ransack(params = {}, options = {})
