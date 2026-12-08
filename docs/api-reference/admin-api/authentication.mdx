@@ -128,10 +128,10 @@ Each secret API key carries a list of **scopes** that grant access to specific r
 | `read_promotions` / `write_promotions` | `/promotions/*` — including nested rules, actions, and coupon codes |
 | `read_customers` / `write_customers` | `/customers/*`, `/customer_groups/*` — including nested addresses and credit cards |
 | `read_payments` / `write_payments` | `/orders/:id/payments` — including capture and void |
-| `read_fulfillments` / `write_fulfillments` | `/orders/:id/fulfillments` |
+| `read_fulfillments` / `write_fulfillments` | `/orders/:id/fulfillments` — including deliveries and shipping labels |
 | `read_refunds` / `write_refunds` | `/orders/:id/refunds` |
-| `read_gift_cards` / `write_gift_cards` | `/gift_cards/*`, `/gift_card_batches/*`, `/orders/:id/gift_cards` |
-| `read_store_credits` / `write_store_credits` | `/customers/:id/store_credits`, `/orders/:id/store_credits` |
+| `read_gift_cards` / `write_gift_cards` | `/gift_cards/*`, `/gift_card_batches/*`, `/orders/:id/gift_cards` (with `write_orders`) |
+| `read_store_credits` / `write_store_credits` | `/customers/:id/store_credits`, `/orders/:id/store_credits` (with `write_orders`) |
 | `read_stock` / `write_stock` | `/stock_locations/*`, `/stock_levels/*`, `/stock_movements/*`, `/stock_transfers/*`, `/stock_reservations/*`, `/stock_receipts/*` |
 | `read_purchasing` / `write_purchasing` | `/suppliers/*`, `/purchase_orders/*`, `/stock_receipts/*` |
 | `read_categories` / `write_categories` | `/categories/*` |
@@ -151,7 +151,9 @@ Each secret API key carries a list of **scopes** that grant access to specific r
 
 Custom field **values** are gated by the resource they're attached to: a `write_products` key can manage custom fields on products, variants, and option types; `write_orders` covers order custom fields, and so on. Custom field **definitions** (the schema) are part of `settings`.
 
-**Exports have no scope of their own.** An export is a bulk read, so each export type (`/exports/*`) is gated by the read scope of the resource it exports — `read_customers` lets a key create and download customer exports, `read_promotions` covers coupon-code exports, and so on. The exports list only shows the types the key can read, so a key can never export data it couldn't read through the API directly.
+**Exports have no scope of their own.** An export is a bulk read, so each export type (`/exports/*`) is gated by the read scope of the resource it exports — `read_customers` lets a key create and download customer exports, `read_promotions` covers coupon-code exports, and so on. The exports list only shows the types the key can read, so a key can never export data it couldn't read through the API directly. Deleting an export takes the write scope of the same resource.
+
+**Related records follow their own scope.** Records of another kind reached through an association — an order's customer, payments or fulfillments, a customer's orders, a gift card's customers — are left out of `expand` unless the key holds their read scope. Filters (`q`) and sorts that reach through such an association are ignored the same way, and so are those filters in a new export. Applying a gift card or store credit to an order needs both `write_orders` and the gift card or store credit scope. A catalog's audience (companies and customer groups) is customer data: assigning one needs `read_customers`, and without it the audience is left out of responses.
 
 Two scopes are deliberately separate from `settings` because they're security-sensitive:
 

@@ -265,6 +265,17 @@ RSpec.describe Spree::Api::V3::Admin::ExportsController, type: :controller do
       expect { subject }.to change(Spree::Export, :count).by(-1)
       expect(response).to have_http_status(:no_content)
     end
+
+    context 'with a key that may only read products' do
+      let(:headers) { { 'x-spree-api-key' => create(:api_key, :secret, store: store, scopes: %w[read_products]).plaintext_token } }
+
+      it 'refuses to delete the export' do
+        product_export
+        expect { subject }.not_to change(Spree::Export, :count)
+        expect(response).to have_http_status(:forbidden)
+        expect(json_response['error']['details']['required_scope']).to eq('write_products')
+      end
+    end
   end
 
   describe 'authentication' do
@@ -363,6 +374,20 @@ RSpec.describe Spree::Api::V3::Admin::ExportsController, type: :controller do
 
             expect(response).to have_http_status(:ok)
           end
+        end
+      end
+
+      context 'with an orders key filtering through the customer' do
+        let(:secret_api_key) { create(:api_key, :secret, store: store, scopes: ['read_orders']) }
+
+        it 'drops the filter the orders list would ignore' do
+          post :create, params: {
+            type: 'orders', search_params: { status_eq: 'complete', customer_email_start: 'a' }
+          }, as: :json
+
+          expect(response).to have_http_status(:created)
+          created = Spree::Export.find_by_prefix_id!(json_response['id'])
+          expect(JSON.parse(created.search_params.to_s)).to eq('status_eq' => 'complete')
         end
       end
 

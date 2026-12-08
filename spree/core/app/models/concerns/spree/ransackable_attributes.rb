@@ -48,8 +48,13 @@ module Spree::RansackableAttributes
         return storefront_ransackable_associations.map { |name| storefront_ransackable_association_aliases.fetch(name, name) }
       end
 
-      base = whitelisted_ransackable_associations || []
-      base | Spree.ransack.custom_associations_for(self)
+      base = (whitelisted_ransackable_associations || []) | Spree.ransack.custom_associations_for(self)
+      # A back-office caller's permissions (Spree::AssociationPermissions):
+      # an association into records another permission guards is not theirs
+      # to filter or sort through.
+      return base unless auth_object.respond_to?(:ransackable_association?)
+
+      base.select { |name| auth_object.ransackable_association?(name) }
     end
 
     def self.ransackable_attributes(auth_object = nil)

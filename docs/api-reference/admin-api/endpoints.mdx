@@ -6,7 +6,7 @@ description: "Every Spree Admin API v3 endpoint at a glance — method, path, re
 
 {/* Generated from docs/api-reference/admin.yaml by packages/cli/scripts/generate-endpoints-doc.mjs — do not edit by hand. */}
 
-All 553 Admin API operations, with the [scope](/api-reference/admin-api/authentication) a secret API key needs for each. JWT-authenticated admin users are governed by their roles instead of scopes. The same index is available offline via the CLI: `spree api endpoints`.
+All 618 Admin API operations, with the [scope](/api-reference/admin-api/authentication) a secret API key needs for each. JWT-authenticated admin users are governed by their roles instead of scopes. The same index is available offline via the CLI: `spree api endpoints`.
 
 Endpoints marked — are exempt from scope checks (authentication and session endpoints) or resolve their scope at request time.
 
@@ -61,6 +61,16 @@ Endpoints marked — are exempt from scope checks (authentication and session en
 | `POST` | `/auth/setup` | — | Complete first-run setup |
 | `GET` | `/auth/setup/countries` | — | List countries for first-run setup |
 
+## Business entities
+
+| Method | Path | Required scope | Summary |
+|---|---|---|---|
+| `GET` | `/business_entities` | `read_settings` | List business entities |
+| `POST` | `/business_entities` | `write_settings` | Create a business entity |
+| `GET` | `/business_entities/{id}` | `read_settings` | Get a business entity |
+| `PATCH` | `/business_entities/{id}` | `write_settings` | Update a business entity |
+| `DELETE` | `/business_entities/{id}` | `write_settings` | Delete a business entity |
+
 ## Catalogs
 
 | Method | Path | Required scope | Summary |
@@ -95,6 +105,10 @@ Endpoints marked — are exempt from scope checks (authentication and session en
 | `POST` | `/categories/{category_id}/products` | `write_categories` | Add products to a category |
 | `DELETE` | `/categories/{category_id}/products` | `write_categories` | Remove products from a category |
 | `PATCH` | `/categories/{category_id}/products/{id}/reposition` | `write_categories` | Reposition a category product |
+| `GET` | `/categories/{category_id}/publications` | `read_categories` | List category publications |
+| `POST` | `/categories/{category_id}/publications` | `write_categories` | Publish a category on a channel |
+| `PATCH` | `/categories/{category_id}/publications/{id}` | `write_categories` | Update a category publication |
+| `DELETE` | `/categories/{category_id}/publications/{id}` | `write_categories` | Unpublish a category from a channel |
 | `GET` | `/categories/{category_id}/custom_fields` | `read_categories` | List category custom fields |
 
 ## Channels
@@ -108,6 +122,10 @@ Endpoints marked — are exempt from scope checks (authentication and session en
 | `DELETE` | `/channels/{id}` | `write_settings` | Delete a channel |
 | `POST` | `/channels/{id}/add_products` | `write_products` | Publish products on a channel |
 | `POST` | `/channels/{id}/remove_products` | `write_products` | Unpublish products from a channel |
+| `POST` | `/channels/{id}/add_categories` | `write_settings` | Publish categories on a channel |
+| `POST` | `/channels/{id}/remove_categories` | `write_settings` | Unpublish categories from a channel |
+| `POST` | `/channels/{id}/add_collections` | `write_settings` | Publish collections on a channel |
+| `POST` | `/channels/{id}/remove_collections` | `write_settings` | Unpublish collections from a channel |
 | `GET` | `/channels/{channel_id}/order_routing_rules` | `read_settings` | List order routing rules for a channel |
 | `POST` | `/channels/{channel_id}/order_routing_rules` | `write_settings` | Create an order routing rule on a channel |
 | `PATCH` | `/channels/{channel_id}/order_routing_rules/{id}` | `write_settings` | Update an order routing rule |
@@ -128,6 +146,7 @@ Endpoints marked — are exempt from scope checks (authentication and session en
 | Method | Path | Required scope | Summary |
 |---|---|---|---|
 | `GET` | `/claims` | `read_orders` | List claims |
+| `GET` | `/claims/{claim_id}/custom_fields` | `read_orders` | List claim custom fields |
 
 ## Collection rules
 
@@ -148,6 +167,13 @@ Endpoints marked — are exempt from scope checks (authentication and session en
 | `POST` | `/collections/{collection_id}/products` | `write_collections` | Add products to a collection |
 | `DELETE` | `/collections/{collection_id}/products` | `write_collections` | Remove products from a collection |
 | `PATCH` | `/collections/{collection_id}/products/{id}/reposition` | `write_collections` | Reposition a collection product |
+| `GET` | `/collections/{collection_id}/publications` | `read_collections` | List collection publications |
+| `POST` | `/collections/{collection_id}/publications` | `write_collections` | Publish a collection on a channel |
+| `PATCH` | `/collections/{collection_id}/publications/{id}` | `write_collections` | Update a collection publication |
+| `DELETE` | `/collections/{collection_id}/publications/{id}` | `write_collections` | Unpublish a collection from a channel |
+| `GET` | `/collections/{collection_id}/exclusions` | `read_collections` | List collection exclusions |
+| `POST` | `/collections/{collection_id}/exclusions` | `write_collections` | Exclude a product from a collection |
+| `DELETE` | `/collections/{collection_id}/exclusions/{id}` | `write_collections` | Lift a collection exclusion |
 | `GET` | `/collections/{collection_id}/custom_fields` | `read_collections` | List collection custom fields |
 
 ## Commission lines
@@ -203,6 +229,7 @@ Endpoints marked — are exempt from scope checks (authentication and session en
 | Method | Path | Required scope | Summary |
 |---|---|---|---|
 | `GET` | `/custom_field_definitions/resource_types` | `read_settings` | List what custom fields can be attached to |
+| `GET` | `/custom_field_definitions/{custom_field_definition_id}/translations` | `read_settings` | List custom field definition translations |
 | `GET` | `/custom_field_definitions` | `read_settings` | List custom field definitions |
 | `POST` | `/custom_field_definitions` | `write_settings` | Create a custom field definition |
 | `GET` | `/custom_field_definitions/{id}` | `read_settings` | Show a custom field definition |
@@ -233,6 +260,9 @@ Endpoints marked — are exempt from scope checks (authentication and session en
 | `GET` | `/customers/{customer_id}/credit_cards` | `read_customers` | List customer credit cards |
 | `GET` | `/customers/{customer_id}/credit_cards/{id}` | `read_customers` | Show a customer credit card |
 | `DELETE` | `/customers/{customer_id}/credit_cards/{id}` | `write_customers` | Delete a customer credit card |
+| `GET` | `/customers/{customer_id}/payment_sources` | `read_customers` | List customer payment sources |
+| `GET` | `/customers/{customer_id}/payment_sources/{id}` | `read_customers` | Show a customer payment source |
+| `DELETE` | `/customers/{customer_id}/payment_sources/{id}` | `write_customers` | Delete a customer payment source |
 | `GET` | `/customers/{customer_id}/store_credits` | `read_store_credits` | List customer store credits |
 | `POST` | `/customers/{customer_id}/store_credits` | `write_store_credits` | Issue a store credit to a customer |
 | `PATCH` | `/customers/{customer_id}/store_credits/{id}` | `write_store_credits` | Update a store credit |
@@ -323,6 +353,7 @@ Endpoints marked — are exempt from scope checks (authentication and session en
 
 | Method | Path | Required scope | Summary |
 |---|---|---|---|
+| `GET` | `/exchanges/{exchange_id}/custom_fields` | `read_orders` | List exchange custom fields |
 | `GET` | `/exchanges` | `read_orders` | List exchanges |
 
 ## Exports
@@ -332,7 +363,7 @@ Endpoints marked — are exempt from scope checks (authentication and session en
 | `GET` | `/exports` | *the read scope of the exported resource* | List exports |
 | `POST` | `/exports` | *the read scope of the exported resource* | Create an export |
 | `GET` | `/exports/{id}` | *the read scope of the exported resource* | Show an export |
-| `DELETE` | `/exports/{id}` | *the read scope of the exported resource* | Delete an export |
+| `DELETE` | `/exports/{id}` | *the write scope of the exported resource* | Delete an export |
 | `GET` | `/exports/{id}/download` | *the read scope of the exported resource* | Download an export |
 
 ## Files
@@ -340,6 +371,12 @@ Endpoints marked — are exempt from scope checks (authentication and session en
 | Method | Path | Required scope | Summary |
 |---|---|---|---|
 | `POST` | `/files` | `write_products` | Upload a file |
+
+## Fulfillments
+
+| Method | Path | Required scope | Summary |
+|---|---|---|---|
+| `GET` | `/fulfillments/{fulfillment_id}/custom_fields` | `read_fulfillments` | List fulfillment custom fields |
 
 ## Gift card batches
 
@@ -379,6 +416,8 @@ Endpoints marked — are exempt from scope checks (authentication and session en
 
 | Method | Path | Required scope | Summary |
 |---|---|---|---|
+| `GET` | `/integrations/{integration_id}/logs` | `read_integrations` | List integration call logs |
+| `GET` | `/integrations/{integration_id}/logs/{id}` | `read_integrations` | Get an integration call log |
 | `GET` | `/integrations` | `read_integrations` | List integrations |
 | `POST` | `/integrations` | `write_integrations` | Connect integration |
 | `GET` | `/integrations/types` | `read_integrations` | List integration types |
@@ -394,6 +433,17 @@ Endpoints marked — are exempt from scope checks (authentication and session en
 | `DELETE` | `/invitations/{id}` | `write_staff` | Revoke an invitation |
 | `GET` | `/invitations/{invitation_id}/acceptance_link` | `write_staff` | Get an invitation acceptance link |
 | `PATCH` | `/invitations/{id}/resend` | `write_staff` | Resend an invitation |
+
+## Invoices
+
+| Method | Path | Required scope | Summary |
+|---|---|---|---|
+| `GET` | `/invoices` | `read_orders` | List invoices |
+| `GET` | `/invoices/{id}` | `read_orders` | Get an invoice |
+| `PATCH` | `/invoices/{id}` | `write_orders` | Record what an integration knows about an invoice |
+| `DELETE` | `/invoices/{id}` | `write_orders` | Delete an invoice |
+| `GET` | `/invoices/{id}/download` | `read_orders` | Download an invoice |
+| `POST` | `/invoices/{id}/resend` | `write_orders` | Send an invoice again |
 
 ## Locales
 
@@ -462,6 +512,12 @@ Endpoints marked — are exempt from scope checks (authentication and session en
 | `PATCH` | `/option_types/{id}` | `write_products` | Update an option type |
 | `DELETE` | `/option_types/{id}` | `write_products` | Delete an option type |
 
+## Option values
+
+| Method | Path | Required scope | Summary |
+|---|---|---|---|
+| `GET` | `/option_values/{option_value_id}/custom_fields` | `read_products` | List option value custom fields |
+
 ## Order cancellation reasons
 
 | Method | Path | Required scope | Summary |
@@ -501,6 +557,15 @@ Endpoints marked — are exempt from scope checks (authentication and session en
 | `PATCH` | `/orders/{order_id}/fulfillments/{id}/mark_delivered` | `write_fulfillments` | Mark a fulfillment delivered |
 | `PATCH` | `/orders/{order_id}/fulfillments/{id}/cancel` | `write_fulfillments` | Cancel a fulfillment |
 | `PATCH` | `/orders/{order_id}/fulfillments/{id}/split` | `write_fulfillments` | Split a fulfillment |
+| `GET` | `/orders/{order_id}/invoice_requests` | `read_orders` | List the buyer's invoice requests |
+| `GET` | `/orders/{order_id}/invoices` | `read_orders` | List an order's invoices |
+| `POST` | `/orders/{order_id}/invoices` | `write_orders` | Upload an invoice |
+| `POST` | `/orders/{order_id}/invoices/generate` | `write_orders` | Generate an invoice |
+| `GET` | `/orders/{order_id}/documents` | `read_orders` | List an order's documents |
+| `POST` | `/orders/{order_id}/documents` | `write_orders` | Upload an order document |
+| `PATCH` | `/orders/{order_id}/documents/{id}` | `write_orders` | Update an order document |
+| `DELETE` | `/orders/{order_id}/documents/{id}` | `write_orders` | Delete an order document |
+| `GET` | `/orders/{order_id}/documents/{id}/download` | `read_orders` | Download an order document |
 | `GET` | `/orders/{order_id}/claims` | `read_orders` | List order claims |
 | `POST` | `/orders/{order_id}/claims` | `write_orders` | Create a claim |
 | `PATCH` | `/orders/{order_id}/claims/{id}` | `write_orders` | Update a claim |
@@ -524,15 +589,20 @@ Endpoints marked — are exempt from scope checks (authentication and session en
 | `POST` | `/orders/{order_id}/fees` | `write_orders` | Create fee |
 | `PATCH` | `/orders/{order_id}/fees/{id}` | `write_orders` | Update fee |
 | `POST` | `/orders/{order_id}/discount_codes` | `write_orders` | Apply a discount code |
-| `POST` | `/orders/{order_id}/gift_cards` | `write_gift_cards` | Apply a gift card to an order |
-| `DELETE` | `/orders/{order_id}/gift_cards/{id}` | `write_gift_cards` | Remove a gift card from an order |
+| `POST` | `/orders/{order_id}/gift_cards` | *write_gift_cards and write_orders* | Apply a gift card to an order |
+| `DELETE` | `/orders/{order_id}/gift_cards/{id}` | *write_gift_cards and write_orders* | Remove a gift card from an order |
 | `GET` | `/orders/{order_id}/items` | `read_orders` | List order items |
 | `POST` | `/orders/{order_id}/items` | `write_orders` | Add an item |
 | `GET` | `/orders/{order_id}/items/{id}` | `read_orders` | Show an item |
 | `PATCH` | `/orders/{order_id}/items/{id}` | `write_orders` | Update an item |
 | `DELETE` | `/orders/{order_id}/items/{id}` | `write_orders` | Remove an item |
-| `POST` | `/orders/{order_id}/store_credits` | `write_store_credits` | Apply customer's store credit to an order |
-| `DELETE` | `/orders/{order_id}/store_credits` | `write_store_credits` | Remove store credit from an order |
+| `GET` | `/orders/{order_id}/order_changes` | `read_orders` | List order changes |
+| `POST` | `/orders/{order_id}/order_changes` | `write_orders` | Create an order change |
+| `POST` | `/orders/{order_id}/order_changes/preview` | `write_orders` | Preview an order change |
+| `PATCH` | `/orders/{order_id}/order_changes/{id}/confirm` | `write_orders` | Confirm an order change |
+| `PATCH` | `/orders/{order_id}/order_changes/{id}/cancel` | `write_orders` | Cancel an order change |
+| `POST` | `/orders/{order_id}/store_credits` | *write_store_credits and write_orders* | Apply customer's store credit to an order |
+| `DELETE` | `/orders/{order_id}/store_credits` | *write_store_credits and write_orders* | Remove store credit from an order |
 | `GET` | `/orders` | `read_orders` | List orders |
 | `POST` | `/orders` | `write_orders` | Create a draft order |
 | `GET` | `/orders/{id}` | `read_orders` | Show an order |
@@ -550,12 +620,13 @@ Endpoints marked — are exempt from scope checks (authentication and session en
 | `PATCH` | `/orders/{order_id}/returns/{id}/receive` | `write_orders` | Receive a return |
 | `PATCH` | `/orders/{order_id}/returns/{id}/refund` | *write_orders and write_refunds* | Refund a return |
 | `PATCH` | `/orders/{order_id}/returns/{id}/cancel` | `write_orders` | Cancel a return |
-| `GET` | `/orders/{order_id}/returns/{return_id}/labels` | `read_orders` | List return labels |
-| `PATCH` | `/orders/{order_id}/returns/{return_id}/labels/{id}/refund` | `write_orders` | Refund a return label |
+| `GET` | `/orders/{order_id}/returns/{return_id}/labels` | `read_fulfillments` | List return labels |
+| `PATCH` | `/orders/{order_id}/returns/{return_id}/labels/{id}/refund` | `write_fulfillments` | Refund a return label |
 | `GET` | `/orders/{order_id}/payments` | `read_payments` | List payments |
 | `POST` | `/orders/{order_id}/payments` | `write_payments` | Create a payment |
 | `GET` | `/orders/{order_id}/payments/{id}` | `read_payments` | Show a payment |
 | `PATCH` | `/orders/{order_id}/payments/{id}/capture` | `write_payments` | Capture a payment |
+| `PATCH` | `/orders/{order_id}/payments/{id}/authorize` | `write_payments` | Authorize a payment |
 | `PATCH` | `/orders/{order_id}/payments/{id}/void` | `write_payments` | Void a payment |
 | `GET` | `/orders/{order_id}/refunds` | `read_refunds` | List refunds |
 | `POST` | `/orders/{order_id}/refunds` | `write_refunds` | Create a refund |
@@ -575,6 +646,12 @@ Endpoints marked — are exempt from scope checks (authentication and session en
 | `PATCH` | `/package_types/{id}` | `write_package_types` | Update a package type |
 | `DELETE` | `/package_types/{id}` | `write_package_types` | Delete a package type |
 
+## Payment method rules
+
+| Method | Path | Required scope | Summary |
+|---|---|---|---|
+| `GET` | `/payment_method_rules/types` | `read_settings` | List available payment method rule types |
+
 ## Payment methods
 
 | Method | Path | Required scope | Summary |
@@ -585,6 +662,10 @@ Endpoints marked — are exempt from scope checks (authentication and session en
 | `GET` | `/payment_methods/types` | `read_settings` | List available payment provider types |
 | `GET` | `/payment_methods/{id}` | `read_settings` | Show a payment method |
 | `PATCH` | `/payment_methods/{id}` | `write_settings` | Update a payment method |
+| `GET` | `/payment_methods/{payment_method_id}/rules` | `read_settings` | List payment method rules |
+| `POST` | `/payment_methods/{payment_method_id}/rules` | `write_settings` | Create a payment method rule |
+| `PATCH` | `/payment_methods/{payment_method_id}/rules/{id}` | `write_settings` | Update a payment method rule |
+| `DELETE` | `/payment_methods/{payment_method_id}/rules/{id}` | `write_settings` | Delete a payment method rule |
 
 ## Permissions
 
@@ -679,6 +760,10 @@ Endpoints marked — are exempt from scope checks (authentication and session en
 | `PATCH` | `/products/{id}/activate` | `write_products` | Activate a product |
 | `PATCH` | `/products/{id}/archive` | `write_products` | Archive a product |
 | `PATCH` | `/products/{id}/draft` | `write_products` | Move a product back to draft |
+| `GET` | `/products/{product_id}/publications` | `read_products` | List product publications |
+| `POST` | `/products/{product_id}/publications` | `write_products` | Publish a product on a channel |
+| `PATCH` | `/products/{product_id}/publications/{id}` | `write_products` | Update a product publication |
+| `DELETE` | `/products/{product_id}/publications/{id}` | `write_products` | Unpublish a product from a channel |
 | `GET` | `/products/{product_id}/variants` | `read_products` | List product variants |
 | `POST` | `/products/{product_id}/variants` | `write_products` | Create a variant |
 | `GET` | `/products/{product_id}/variants/{id}` | `read_products` | Get a variant |
@@ -766,6 +851,7 @@ Endpoints marked — are exempt from scope checks (authentication and session en
 
 | Method | Path | Required scope | Summary |
 |---|---|---|---|
+| `GET` | `/returns/{return_id}/custom_fields` | `read_orders` | List return custom fields |
 | `GET` | `/returns` | `read_orders` | List returns |
 
 ## Roles
@@ -781,6 +867,8 @@ Endpoints marked — are exempt from scope checks (authentication and session en
 
 | Method | Path | Required scope | Summary |
 |---|---|---|---|
+| `GET` | `/seller_payouts/{seller_payout_id}/invoices` | `read_payouts` | List a payout's commission invoices |
+| `POST` | `/seller_payouts/{seller_payout_id}/invoices` | `write_payouts` | Upload a commission invoice |
 | `GET` | `/seller_payouts` | `read_payouts` | List seller payouts |
 | `PATCH` | `/seller_payouts/{id}/complete` | `write_payouts` | Mark a payout paid |
 
@@ -899,6 +987,7 @@ Endpoints marked — are exempt from scope checks (authentication and session en
 
 | Method | Path | Required scope | Summary |
 |---|---|---|---|
+| `GET` | `/suppliers/{supplier_id}/custom_fields` | `read_purchasing` | List supplier custom fields |
 | `GET` | `/suppliers` | `read_purchasing` | List suppliers |
 | `POST` | `/suppliers` | `write_purchasing` | Create a supplier |
 | `GET` | `/suppliers/{id}` | `read_purchasing` | Get a supplier |
@@ -928,6 +1017,12 @@ Endpoints marked — are exempt from scope checks (authentication and session en
 | `GET` | `/tax_exemption_reasons/{id}` | `read_settings` | Get a tax exemption reason |
 | `PATCH` | `/tax_exemption_reasons/{id}` | `write_settings` | Update a tax exemption reason |
 | `DELETE` | `/tax_exemption_reasons/{id}` | `write_settings` | Delete a tax exemption reason |
+
+## Tax providers
+
+| Method | Path | Required scope | Summary |
+|---|---|---|---|
+| `GET` | `/tax_providers/{id}/tax_codes` | `read_settings` | Search a tax provider's tax codes |
 
 ## Tax rates
 
