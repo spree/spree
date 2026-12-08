@@ -32,8 +32,9 @@ module Spree
         module EmbedPermissions
           extend ActiveSupport::Concern
 
-          # @deprecated Use Spree::AssociationPermissions::KEYS. Removed in 6.3.
+          # @deprecated Use Spree::AssociationPermissions::KEYS. Removed in 6.4.
           EXPANSION_PERMISSIONS = Spree::AssociationPermissions::KEYS
+          deprecate_constant :EXPANSION_PERMISSIONS
 
           # Ransack's auth object for a caller of the Admin API (see
           # Spree::RansackableAttributes). The model an endpoint lists is always

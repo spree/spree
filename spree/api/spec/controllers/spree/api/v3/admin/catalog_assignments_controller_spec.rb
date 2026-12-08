@@ -51,6 +51,17 @@ RSpec.describe Spree::Api::V3::Admin::CatalogAssignmentsController, type: :contr
       expect(catalog.catalog_assignments.reload).to be_empty
     end
 
+    context 'with a key that may manage products but not read customers' do
+      let(:headers) { { 'x-spree-api-key' => create(:api_key, :secret, store: store, scopes: %w[write_products]).plaintext_token } }
+
+      it 'refuses to withdraw the catalog' do
+        delete :destroy, params: { id: assignment.prefixed_id }, as: :json
+
+        expect(response).to have_http_status(:forbidden)
+        expect(catalog.catalog_assignments.reload).to eq([assignment])
+      end
+    end
+
     it '404s an assignment of another store catalog' do
       foreign = Spree::CatalogAssignment.create!(
         assignable: Spree::Company.create!(name: 'Acme Corp 2', store: spree_stores(:other)),
