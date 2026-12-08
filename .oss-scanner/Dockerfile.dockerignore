@@ -1,0 +1,8 @@
+# Used instead of the root .dockerignore when .oss-scanner/Dockerfile is built. The scanner
+# reads the whole repository, so packages/, docs/ and .git stay in the build context.
+**/node_modules
+**/spec/dummy
+**/coverage
+**/dist
+server/
+storefront/
