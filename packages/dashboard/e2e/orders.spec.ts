@@ -12,6 +12,7 @@ import {
   FIXTURE_BOGUS_GATEWAY,
   FIXTURE_BOGUS_ORDER_EMAIL,
   FIXTURE_BOGUS_TRANSACTION_ID,
+  FIXTURE_POSTAL_ONLY_ORDER_EMAIL,
   FIXTURE_PROMO_CUSTOMER_EMAIL,
   FIXTURE_PROMO_PRODUCT,
   FIXTURE_PROMO_SKU,
@@ -1239,8 +1240,41 @@ test.describe('order payments', () => {
     await expect(dialog.getByText(FIXTURE_BOGUS_TRANSACTION_ID)).toBeVisible()
     await expect(dialog.getByText('Did not pass')).toHaveCount(2)
     await expect(dialog.getByText('CVV does not match')).toBeVisible()
+    // Each check says what its code means and what to do, not just the code.
+    await expect(dialog.getByText("Street address didn't match")).toBeVisible()
+    await expect(dialog.getByText("Postal code didn't match")).toBeVisible()
+    await expect(
+      dialog.getByText("The code entered doesn't match the card issuer's records."),
+    ).toBeVisible()
+    await expect(
+      dialog.getByText(/^Confirm the order with the customer before you ship, especially/),
+    ).toBeVisible()
+    await expect(dialog.getByText(/^Whoever paid may not have the card in hand\./)).toBeVisible()
     await expect(dialog.getByTestId('payment-capture-row')).toContainText(FIXTURE_BOGUS_CAPTURE_ID)
     await expect(dialog.getByRole('row').filter({ hasText: '€10.00' })).toBeVisible()
+  })
+
+  test('does not warn about a card whose postal code matched and street was not checked', async ({
+    page,
+  }) => {
+    const creds = await login(page)
+    const orders = await adminRequest<{ data: { id: string }[] }>(
+      page,
+      { ...creds, store_id: creds.comma_store_id },
+      'get',
+      `/orders?q[email_eq]=${encodeURIComponent(FIXTURE_POSTAL_ONLY_ORDER_EMAIL)}`,
+    )
+    await page.goto(`/${creds.comma_store_id}/orders/${orders.data[0].id}`)
+
+    const row = page.getByTestId('payment-item').filter({ hasText: FIXTURE_BOGUS_GATEWAY })
+    await expect(row).toBeVisible({ timeout: 15_000 })
+    await expect(row.getByText('Failed card checks')).toHaveCount(0)
+    await expect(row.getByText('Card checks not available')).toHaveCount(0)
+
+    await row.getByRole('button', { name: /^open payment/i }).click()
+    const sheet = page.getByRole('dialog')
+    await expect(sheet.getByText('Passed')).toHaveCount(2)
+    await expect(sheet.getByText('Did not pass')).toHaveCount(0)
   })
 
   test('shows what a payment was made with and why the gateway refused it', async ({ page }) => {
@@ -1450,6 +1484,82 @@ test.describe('recording several payments on a draft order', () => {
       2,
     )
     await expect(payments.getByText(/^invalid$/i)).toHaveCount(0)
+  })
+
+  test('refuses to complete a draft its payments leave short, charging nothing', async ({
+    page,
+  }) => {
+    const creds = await login(page)
+    const methodName = `E2E Bank transfer ${Date.now()}`
+    const method = await seedRecord(page, creds, '/payment_methods', {
+      type: 'check',
+      name: methodName,
+      active: true,
+    })
+    const variants = await adminRequest<{ data: { id: string }[] }>(
+      page,
+      creds,
+      'get',
+      `/variants?q[sku_eq]=${FIXTURE_PROMO_SKU}`,
+    )
+    const address = {
+      first_name: 'Ada',
+      last_name: 'Lovelace',
+      address1: `${Date.now()} Main Street`,
+      city: 'Los Angeles',
+      country_code: 'US',
+      state_code: 'CA',
+      postal_code: '90001',
+      phone: '5555555555',
+    }
+    const order = await adminRequest<{ id: string; total: string; currency: string }>(
+      page,
+      creds,
+      'post',
+      '/orders',
+      {
+        email: `e2e-short-payment-${Date.now()}@example.com`,
+        items: [{ variant_id: variants.data[0].id, quantity: 1 }],
+        shipping_address: address,
+        billing_address: address,
+      },
+    )
+    const payment = await adminRequest<{ id: string }>(
+      page,
+      creds,
+      'post',
+      `/orders/${order.id}/payments`,
+      {
+        payment_method_id: method.id,
+        amount: subtractMoney(order.total, '5', order.currency),
+      },
+    )
+
+    await page.goto(`/${creds.store_id}/orders/${order.id}`)
+    const complete = page.getByRole('button', { name: /^complete order$/i })
+    await expect(complete).toBeVisible({ timeout: 15_000 })
+    await complete.click()
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^complete order$/i })
+      .click()
+
+    await expect(page.getByText(/payments fall .*5\.00 short/i)).toBeVisible({ timeout: 15_000 })
+    const after = await adminRequest<{ status: string; payment_total: string }>(
+      page,
+      creds,
+      'get',
+      `/orders/${order.id}`,
+    )
+    expect(after.status).toBe('draft')
+    expect(after.payment_total).toMatch(/^0(\.0+)?$/)
+    const payments = await adminRequest<{ data: { id: string; status: string }[] }>(
+      page,
+      creds,
+      'get',
+      `/orders/${order.id}/payments`,
+    )
+    expect(payments.data.find((row) => row.id === payment.id)?.status).toBe('checkout')
   })
 
   test('captures what is still owed after the order total dropped below the payment', async ({

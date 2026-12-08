@@ -94,6 +94,7 @@
       "edit_sheet_title": "Chỉnh sửa pháp nhân kinh doanh",
       "empty": "Chưa có pháp nhân kinh doanh",
       "errors": {
+        "avalara_company_code_taken": "{{name}} đã dùng mã công ty này",
         "failed_to_create": "Không tạo được pháp nhân kinh doanh",
         "failed_to_delete": "Không thể xóa pháp nhân kinh doanh",
         "failed_to_update": "Cập nhật pháp nhân kinh doanh không thành công",
@@ -1358,6 +1359,10 @@
       "business_entity": {
         "address": {
           "label": "Địa chỉ"
+        },
+        "avalara_company_code": {
+          "help": "Mã của công ty này trong tài khoản Avalara của bạn. Doanh số ở các thị trường dùng pháp nhân kinh doanh này được báo cáo cho Avalara theo mã này. Để trống để dùng mã công ty đã đặt trong tích hợp Avalara.",
+          "label": "Mã công ty Avalara"
         },
         "consumer_document": {
           "help": "Khách hàng không có công ty hoặc mã số thuế nhận được gì khi chứng từ được phát hành tự động. Khách hàng doanh nghiệp luôn nhận hóa đơn.",
@@ -3373,6 +3378,7 @@
         "completed_prefix": "Đã hoàn thành",
         "confirm": {
           "approve_message": "Phê duyệt đơn đặt hàng này?",
+          "authorize_message": "Ủy quyền khoản thanh toán này trên thẻ đã lưu? Số tiền được giữ trên thẻ cho đến khi được thu.",
           "cancel_message": "Bạn có chắc chắn muốn hủy đơn hàng này không?",
           "cancel_shipment_confirm": "Hủy xử lý đơn hàng",
           "cancel_shipment_dismiss": "Giữ phiếu xử lý đơn hàng",
@@ -3384,6 +3390,7 @@
           "remove_gift_card_message": "Xóa thẻ quà tặng này khỏi đơn đặt hàng?",
           "remove_item_message": "Xóa mặt hàng này khỏi đơn đặt hàng?",
           "remove_store_credit_message": "Xóa tín dụng cửa hàng khỏi đơn đặt hàng?",
+          "retry_capture_message": "Thu lại khoản thanh toán này? Lần thu trước đã bị từ chối.",
           "ship_message": "Gửi đơn hàng này?",
           "void_message": "Vô hiệu hóa khoản thanh toán này?"
         },
@@ -3650,6 +3657,49 @@
             "unavailable": "Không khả dụng",
             "not_checked": "Chưa được kiểm tra"
           },
+          "security_code_detail": {
+            "M": "Mã đã nhập khớp với hồ sơ của ngân hàng phát hành thẻ.",
+            "N": "Mã đã nhập không khớp với hồ sơ của ngân hàng phát hành thẻ.",
+            "D": "Ngân hàng phát hành thẻ đã gắn cờ khoản thanh toán này là đáng ngờ.",
+            "I": "Mã đã nhập không đúng định dạng.",
+            "S": "Thẻ có mã bảo mật, nhưng không có mã nào được gửi kèm thanh toán.",
+            "P": "Ngân hàng phát hành thẻ không xử lý mã.",
+            "U": "Ngân hàng phát hành thẻ không thể xử lý yêu cầu kiểm tra mã bảo mật.",
+            "X": "Thẻ này không hỗ trợ kiểm tra mã bảo mật.",
+            "passed": "Ngân hàng phát hành thẻ đã chấp nhận mã.",
+            "failed": "Nhà cung cấp thanh toán báo cáo kiểm tra không đạt, nhưng không có mã cho biết lý do.",
+            "unavailable": "Ngân hàng phát hành thẻ không thể kiểm tra mã.",
+            "not_checked": "Nhà cung cấp không báo cáo kết quả kiểm tra. Thẻ đã lưu và ví như Apple Pay thường được trừ tiền mà không cần mã."
+          },
+          "address_detail": {
+            "E": "Ngân hàng phát hành thẻ không thể kiểm tra địa chỉ được gửi, hoặc không cho phép kiểm tra địa chỉ với thẻ này.",
+            "G": "Ngân hàng phát hành thẻ ở ngoài Hoa Kỳ và không tham gia kiểm tra địa chỉ.",
+            "I": "Ngân hàng phát hành thẻ không kiểm tra địa chỉ.",
+            "R": "Hệ thống của ngân hàng phát hành thẻ không khả dụng nên địa chỉ chưa được kiểm tra.",
+            "S": "Ngân hàng phát hành thẻ không hỗ trợ kiểm tra địa chỉ.",
+            "U": "Ngân hàng phát hành thẻ báo cáo thông tin địa chỉ không khả dụng.",
+            "passed": "Địa chỉ thanh toán khớp với hồ sơ của ngân hàng phát hành thẻ.",
+            "failed": "Nhà cung cấp thanh toán báo cáo kiểm tra không đạt, nhưng không cho biết phần nào của địa chỉ.",
+            "unavailable": "Ngân hàng phát hành thẻ không thể kiểm tra địa chỉ thanh toán.",
+            "not_checked": "Nhà cung cấp không báo cáo kết quả kiểm tra, thường là do không có địa chỉ thanh toán được gửi kèm thẻ."
+          },
+          "address_parts": {
+            "street": {
+              "match": "Địa chỉ đường khớp",
+              "no_match": "Địa chỉ đường không khớp",
+              "unverified": "Địa chỉ đường chưa kiểm tra"
+            },
+            "postal_code": {
+              "match": "Mã bưu chính khớp",
+              "no_match": "Mã bưu chính không khớp",
+              "unverified": "Mã bưu chính chưa kiểm tra"
+            }
+          },
+          "next_step": {
+            "address_failed": "Hãy xác nhận đơn hàng với khách hàng trước khi giao, nhất là khi đơn được giao đến nơi khác với địa chỉ thanh toán.",
+            "security_code_failed": "Người thanh toán có thể không có thẻ trong tay. Hãy xác nhận đơn hàng với khách hàng trước khi giao.",
+            "unavailable": "Kiểm tra này chưa được thực hiện đầy đủ nên không nói lên nhiều điều. Nếu đơn hàng có điểm bất thường khác, hãy xác nhận với khách hàng trước khi giao."
+          },
           "date": "Ngày",
           "captures": "Ảnh chụp",
           "captures_empty": "Vẫn chưa có gì bị bắt.",
@@ -3664,6 +3714,7 @@
           "capture_amount": "Thu {{amount}}",
           "card_expires": "Hết hạn {{date}}",
           "refused_by": "Bị {{gateway}} từ chối",
+          "retry_capture_amount": "Thử thu lại {{amount}}",
           "refused": "Bị nhà cung cấp thanh toán từ chối",
           "copy_transaction_id": "Sao chép mã giao dịch",
           "created": "Đã tạo",
@@ -4070,10 +4121,12 @@
         "detail": {
           "actions": {
             "approve": "Chấp thuận",
+            "authorize": "Ủy quyền",
             "cancel": "Hủy đơn hàng",
             "capture": "Chụp",
             "mark_paid": "Đánh dấu là đã thanh toán",
             "refund": "Hoàn tiền",
+            "retry_capture": "Thử thu lại",
             "void": "Vô hiệu"
           },
           "claims": {
@@ -4761,6 +4814,7 @@
             "payment_session": "Phiên thanh toán",
             "payment_setup_session": "Phiên thiết lập thanh toán",
             "price": "Giá",
+            "price_list_price": "Giá bảng giá",
             "price_list_product": "Sản phẩm bảng giá",
             "product": "Sản phẩm",
             "product_category": "Danh mục sản phẩm",
@@ -6571,6 +6625,7 @@
     "tax_providers": {
       "limitations_title": "{{name}} không xử lý được",
       "setup_issues_title": "{{name}} không thể tính thuế cho đến khi khắc phục điều này",
+      "setup_warnings_title": "Kiểm tra thiết lập của {{name}}",
       "unavailable_option": "{{name}} (không được định cấu hình)",
       "use_default": "Sử dụng công cụ mặc định",
       "use_default_named": "Mặc định ({{name}})",

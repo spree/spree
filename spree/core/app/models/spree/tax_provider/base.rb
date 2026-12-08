@@ -25,9 +25,11 @@ module Spree
 
       # Problems in the store's own setup that stop this provider calculating,
       # so a merchant choosing it for a market is told before a shopper is.
-      # Each is `{ key:, label:, description:, highlights: }`, worked out from
-      # the store when asked; a description is optional, and highlights are the
-      # parts of the label the admin shows in bold, such as location names.
+      # Each is `{ key:, label:, description:, highlights:, blocking: }`, worked
+      # out from the store when asked; a description is optional, and highlights
+      # are the parts of the label the admin shows in bold, such as location
+      # names. `blocking: false` marks a problem the provider still calculates
+      # with, which the admin shows as something to review.
       #
       # @param store [Spree::Store]
       # @return [Array<Hash>]

@@ -110,6 +110,15 @@ describe Spree::Payment, type: :model do
     it 'does not return successful responses' do
       expect(subject.class.risky.to_a).to match_array([payment_3, payment_4])
     end
+
+    context 'when the postal code matched and the street was not checked' do
+      let!(:postal_code_only) { create(:payment, avs_response: 'P', cvv_response_code: 'M') }
+
+      it 'is not risky' do
+        expect(subject.class.risky).not_to include(postal_code_only)
+        expect(postal_code_only.is_avs_risky?).to be(false)
+      end
+    end
   end
 
   context '#captured_amount' do
@@ -777,6 +786,55 @@ describe Spree::Payment, type: :model do
     end
   end
 
+  describe '#can_authorize? and #can_capture? on a saved-card payment' do
+    let(:saved_card) { create(:credit_card, payment_method: gateway) }
+    let(:failed_payment) { create(:payment, order: order, payment_method: gateway, source: saved_card, status: 'failed', response_code: nil) }
+
+    it 'offers both for a payment never authorized, declined or not charged yet' do
+      expect(failed_payment.can_authorize?).to be true
+      expect(failed_payment.can_capture?).to be true
+
+      failed_payment.status = 'checkout'
+      expect(failed_payment.can_authorize?).to be true
+    end
+
+    it 'offers only capture once the payment is authorized' do
+      failed_payment.status = 'pending'
+
+      expect(failed_payment.can_authorize?).to be false
+      expect(failed_payment.can_capture?).to be true
+    end
+
+    it 'offers only capture again when its capture failed' do
+      create(:payment_capture_event, :failed, payment: failed_payment)
+
+      expect(failed_payment.reload.can_authorize?).to be false
+      expect(failed_payment.can_capture?).to be true
+    end
+
+    it 'offers neither once the card was removed' do
+      saved_card.update_columns(deleted_at: Time.current)
+
+      expect(failed_payment.reload.can_authorize?).to be false
+      expect(failed_payment.can_capture?).to be false
+    end
+
+    it 'offers neither for a method that cannot charge a saved card with no buyer present' do
+      allow(gateway).to receive(:unattended_payments_supported?).and_return(false)
+
+      expect(failed_payment.can_authorize?).to be false
+      expect(failed_payment.can_capture?).to be false
+    end
+
+    it 'offers neither for a declined payment a checkout session backs, which the shopper pays again' do
+      session = create(:bogus_payment_session, order: order, payment_method: gateway)
+      failed_payment.update_columns(response_code: session.external_id)
+
+      expect(failed_payment.reload.can_authorize?).to be false
+      expect(failed_payment.can_capture?).to be false
+    end
+  end
+
   describe 'a requested payment' do
     let(:requested_payment) { create(:payment, order: order, status: 'requested') }
 
@@ -845,6 +903,13 @@ describe Spree::Payment, type: :model do
 
         expect(captured.reload).to be_completed
       end
+    end
+
+    it 'keeps why the gateway refused to settle the payment, and still raises' do
+      allow(captured.payment_method).to receive(:cancel).and_return(Spree::PaymentResponse.new(false, 'Charge already refunded'))
+
+      expect { captured.cancel! }.to raise_error(Spree::Core::GatewayError, 'Charge already refunded')
+      expect(captured.reload.gateway_processing_error_messages).to eq(['Charge already refunded'])
     end
   end
 
@@ -1165,6 +1230,27 @@ describe Spree::Payment, type: :model do
         payment.update_attribute(:avs_response, char)
         expect(payment.is_avs_risky?).to eq true
       end
+    end
+  end
+
+  describe '#handle_response' do
+    let(:response_without_checks) { Spree::PaymentResponse.new(true, '', {}, authorization: '456') }
+
+    before do
+      payment.update!(avs_response: 'P', cvv_response_code: 'M', cvv_response_message: 'Match')
+      allow(payment).to receive(:complete!)
+    end
+
+    it 'keeps the earlier check results when the response has none, as a capture does' do
+      payment.handle_response(response_without_checks, :complete)
+
+      expect(payment.reload).to have_attributes(response_code: '456', avs_response: 'P', cvv_response_code: 'M', cvv_response_message: 'Match')
+    end
+
+    it 'records the check results a response carries' do
+      payment.handle_response(success_response, :complete)
+
+      expect(payment.reload).to have_attributes(avs_response: avs_code, cvv_response_code: cvv_code, cvv_response_message: nil)
     end
   end
 

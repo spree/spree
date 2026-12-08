@@ -36,6 +36,7 @@ module Spree
     def find_or_create_payment!(metadata = {})
       payment = super
       result = SpreeAdyen::Result.from_h(metadata)
+      record_card_checks(payment, result)
       return payment unless payment&.metadata&.key?(AWAITING_AUTHORISATION) && result.authorised?
 
       updated = payment.metadata.except(AWAITING_AUTHORISATION)
@@ -45,8 +46,8 @@ module Spree
       payment
     end
 
-    # Records the PSP reference and the variant, and attaches the source the
-    # report describes. Never merges the raw report.
+    # Records the PSP reference, the variant and the card checks, and attaches
+    # the source the report describes. Never merges the raw report.
     #
     # @param payment [Spree::Payment] unsaved
     # @param metadata [Hash] SpreeAdyen::Result#to_h
@@ -56,6 +57,7 @@ module Spree
         'adyen_psp_reference' => result.psp_reference, 'adyen_variant' => result.variant,
         AWAITING_AUTHORISATION => (true if result.pending? && !result.authorised?)
       ).compact
+      payment.assign_attributes(result.risk_codes)
       payment.source = settlement_source(result)
     end
 
@@ -73,6 +75,18 @@ module Spree
     end
 
     private
+
+    # The shopper's return can create the payment from a session result that
+    # carries no checks, before the authorisation webhook that does.
+    # Only blanks are filled, so a check already recorded is never replaced.
+    def record_card_checks(payment, result)
+      return if payment.nil? || payment.metadata['adyen_psp_reference'] != result.psp_reference
+
+      codes = result.risk_codes.compact
+      codes = codes.except(:avs_response) if payment.avs_response.present?
+      codes = codes.except(:cvv_response_code, :cvv_response_message) if payment.cvv_response_code.present?
+      payment.update!(codes) if codes.present?
+    end
 
     def settlement_source(result)
       return if result.psp_reference.blank?

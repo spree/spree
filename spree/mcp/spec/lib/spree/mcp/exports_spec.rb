@@ -81,6 +81,14 @@ RSpec.describe Spree::Mcp::Exports do
     expect(described_class.list(context_for(['read_all']))).to be_empty
   end
 
+  # The sources are asked in turn, so an address of another kind must not be
+  # sent to the exports endpoint as an id.
+  it 'leaves another scheme to its own source' do
+    expect(Spree::AgentTools::ApiDispatch).not_to receive(:new)
+
+    expect(described_class.read(context_for(['read_all']), 'spree+invoice://invc_UkLWZg9DAJ')).to be_nil
+  end
+
   # Past a point the body is not something a model can usefully read, and
   # returning it would push out the conversation that asked for it.
   it 'describes a file too large to return instead of returning it' do

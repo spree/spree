@@ -37,7 +37,7 @@ jobs:
 
       - uses: actions/setup-node@v7.1.0
         with:
-          node-version: 22
+          node-version: 26
 
       - name: The run is on a tag of a commit on main
         run: |
@@ -63,7 +63,7 @@ jobs:
 
       - uses: actions/setup-node@v7.1.0
         with:
-          node-version: 22
+          node-version: 26
 
       - name: npm accepts this workflow for every package to publish
         run: node scripts/publish-packages.mjs preflight "$GITHUB_REF_NAME"
@@ -124,21 +124,17 @@ jobs:
 
       - uses: actions/setup-node@v7.1.0
         with:
-          node-version: 22
+          node-version: 26
           cache: pnpm
           registry-url: https://registry.npmjs.org
 
       - run: pnpm install --frozen-lockfile
 
-      # Trusted Publishing requires npm >= 11.5.1, but the bundled npm
-      # on Node 22 is 10.9.7. A plain `npm install -g npm@latest` swaps
-      # npm's own files in place and the in-flight install can't find
-      # its own dependencies (MODULE_NOT_FOUND: promise-retry). Install
-      # to a separate prefix and prepend to PATH instead.
-      - name: Upgrade npm for Trusted Publishing support
+      # Trusted Publishing requires npm >= 11.5.1; Node 26 bundles npm 11,
+      # so the npm that ships with it publishes as it is.
+      - name: Check npm supports Trusted Publishing
         run: |
-          npm install -g npm@latest --prefix="$HOME/.npm-global"
-          echo "$HOME/.npm-global/bin" >> "$GITHUB_PATH"
+          node -e 'const [a,b,c]=process.argv[1].split(".").map(Number); if (a<11||(a===11&&(b<5||(b===5&&c<1)))) { console.error(`npm ${process.argv[1]} is older than 11.5.1, which Trusted Publishing needs`); process.exit(1) }' "$(npm --version)"
 
       - name: Build and publish
         run: node scripts/publish-packages.mjs publish "$GITHUB_REF_NAME"

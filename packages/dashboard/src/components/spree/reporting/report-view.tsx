@@ -480,7 +480,7 @@ function ResultTable({
   return (
     <Card>
       <CardContent className="p-0">
-        <Table data-testid="report-table" roundedBottom roundedTop>
+        <Table data-testid="report-table" stickyHeader roundedBottom roundedTop>
           <TableHeader>
             <TableHeaderRow>
               {ranked && <TableHead className="w-10">#</TableHead>}

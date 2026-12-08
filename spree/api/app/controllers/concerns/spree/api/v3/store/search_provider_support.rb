@@ -100,7 +100,11 @@ module Spree
           end
 
           def search_provider
-            @search_provider ||= Spree.search_provider.constantize.new(current_store)
+            # The provider is told who searches rather than handed their product
+            # ids: it resolves the buyer's catalogs the way the listing does.
+            @search_provider ||= Spree.search_provider.constantize.new(current_store).tap do |provider|
+              provider.customer = current_user if provider.respond_to?(:customer=)
+            end
           end
 
           def decode_prefixed_id_predicates(hash)

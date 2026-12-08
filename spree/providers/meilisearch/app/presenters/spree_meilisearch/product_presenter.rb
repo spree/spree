@@ -84,6 +84,9 @@ module SpreeMeilisearch
         preorder: product.preorder?,
         store_ids: Array(product.store_id).map(&:to_s),
         channel_ids: channel_ids_for_store,
+        # Every catalog listing the product, active or not: the query names
+        # the buyer's active ones, so switching a catalog on needs no reindex.
+        catalog_ids: product.catalog_products.map { |membership| Spree::Catalog.prefixed_id_for(membership.catalog_id) },
         market_availability: product.market_availability_mode,
         market_ids: market_ids_for_index,
         discontinue_on: product.discontinue_on&.to_i || 0,

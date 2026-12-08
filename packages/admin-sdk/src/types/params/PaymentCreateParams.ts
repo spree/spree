@@ -8,8 +8,9 @@ export type PaymentCreateParams = {
    */
   amount?: string
   /**
-   * A saved payment source of the order's customer (a credit card), for an off-session charge. Used
-   * only by payment methods that require a source.
+   * A saved payment source of the order's customer (a credit card), charged with no buyer present.
+   * Used only by payment methods that require a source, and refused for one that cannot charge it
+   * unattended (`unattended_payments_supported` is false).
    */
   source_id?: string
 }

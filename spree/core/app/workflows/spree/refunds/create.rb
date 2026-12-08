@@ -5,10 +5,13 @@ module Spree
     # In the workflow tier because the credit is network I/O. The refund row
     # commits first, then the gateway is called from an external_step — a row
     # with no transaction_id is recoverable, a gateway credit with no record
-    # is not. On a clean gateway failure the uncredited row is destroyed
-    # (credit_allowed sums every refund row, so a dangling one would block the
-    # retry); a crash between the two leaves the row for reconciliation.
+    # is not. A refund the gateway refuses stays, failed and with its reason,
+    # so staff see why (credit_allowed leaves failed rows out, so it does not
+    # block a retry). Any other failure destroys the uncredited row; a crash
+    # between the two leaves the row for reconciliation.
     class Create < Spree::Workflow
+      include Spree::InstrumentsGatewayCalls
+
       hooks :validate, :before_refund, :after_refund
 
       # The created refund — hook handlers read it (nil during :validate).
@@ -137,14 +140,19 @@ module Spree
       def credit_at_gateway
         refund.perform!
       rescue Spree::Core::GatewayError => error
+        if gateway_refusal?(error)
+          refund.update_columns(status: 'failed', failure_reason: error.message, updated_at: Time.current)
+          refund.publish_event('refund.failed')
+        end
         failure(refund, error.message)
       end
 
       # Runs when a step after create_refund fails. Only an uncredited row is
       # destroyed — a present transaction_id means the money moved, and the
-      # record must survive whatever failed afterwards.
+      # record must survive whatever failed afterwards. A refused refund stays
+      # as the record of why.
       def destroy_uncredited_refund
-        refund.destroy! if refund&.transaction_id.blank?
+        refund.destroy! if refund&.transaction_id.blank? && !refund.failed?
       end
     end
   end

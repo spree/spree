@@ -39,6 +39,53 @@ RSpec.describe Spree::Payments::Process do
       expect(payment.capture_events.sum(:amount)).to eq(45.75)
     end
 
+    it "records a purchase's capture under the provider's reference when it gives one" do
+      referenced = Spree::PaymentResponse.new(true, nil, {}, authorization: '123', reference: 'PSP123')
+      allow(gateway).to receive(:purchase).and_return(referenced)
+
+      described_class.call(payment: payment, action: :purchase)
+
+      expect(payment.capture_events.sole).to have_attributes(status: 'completed', transaction_id: 'PSP123')
+    end
+
+    it 'leaves a purchase the provider answers by webhook waiting, as a capture request does' do
+      requested = Spree::PaymentResponse.new(true, nil, {}, authorization: '123', requested: true, reference: 'CAP123')
+      allow(gateway).to receive(:purchase).and_return(requested)
+      expect(payment).to receive(:publish_event).with('payment.capture_requested')
+
+      expect(described_class.call(payment: payment, action: :purchase)).to be_success
+
+      expect(payment.reload).to be_requested
+      expect(payment.capture_events.sole).to have_attributes(status: 'requested', transaction_id: 'CAP123')
+    end
+
+    it "does not reopen a payment the provider's webhook settled before the purchase was answered" do
+      requested = Spree::PaymentResponse.new(true, nil, {}, authorization: '123', requested: true, reference: 'CAP123')
+      allow(gateway).to receive(:purchase) do
+        Spree::Payment.where(id: payment.id).update_all(status: 'completed')
+        requested
+      end
+      expect(payment).not_to receive(:publish_event).with('payment.capture_requested')
+
+      expect(described_class.call(payment: payment, action: :purchase)).to be_success
+
+      expect(payment.reload).to be_completed
+      expect(payment.capture_events).to be_empty
+    end
+
+    it "does not write a capture the provider's webhook already wrote while the purchase was being answered" do
+      requested = Spree::PaymentResponse.new(true, nil, {}, authorization: '123', requested: true, reference: 'CAP123')
+      allow(gateway).to receive(:purchase) do
+        payment.capture_events.create!(amount: payment.amount, status: 'requested', transaction_id: 'CAP123')
+        requested
+      end
+
+      expect(described_class.call(payment: payment, action: :purchase)).to be_success
+
+      expect(payment.capture_events.sole).to have_attributes(status: 'requested', transaction_id: 'CAP123')
+      expect(payment.reload).to be_processing
+    end
+
     it 'lets the caller force a verb over the capture timing' do
       allow(gateway).to receive(:capture_at_checkout?).and_return(true)
       expect(gateway).to receive(:authorize).and_return(success_response)
@@ -246,6 +293,62 @@ RSpec.describe Spree::Payments::Process do
       order.process_payments!
 
       expect(top_up.reload.status).to be_in(%w[pending completed])
+    end
+  end
+
+  describe "keeping the gateway's reason" do
+    it 'records why the gateway refused on the payment, each refusal in turn' do
+      allow(gateway).to receive(:authorize).and_return(
+        Spree::PaymentResponse.new(false, 'Insufficient funds'), Spree::PaymentResponse.new(false, 'Card expired')
+      )
+
+      2.times { described_class.call(payment: payment, action: :authorize) }
+
+      expect(payment.reload).to be_failed
+      expect(payment.gateway_processing_error_messages).to eq(['Insufficient funds', 'Card expired'])
+    end
+
+    it 'records the reason a gateway raises' do
+      allow(gateway).to receive(:authorize).and_raise(Spree::Core::GatewayError, 'Adyen refused the request: Invalid card (101)')
+
+      described_class.call(payment: payment, action: :authorize)
+
+      expect(payment.reload.gateway_processing_error_messages).to eq(['Adyen refused the request: Invalid card (101)'])
+    end
+
+    it 'records nothing when the outcome is unknown' do
+      allow(gateway).to receive(:authorize).and_raise(Spree::Core::AmbiguousGatewayError, 'Adyen did not answer')
+
+      described_class.call(payment: payment, action: :authorize)
+
+      expect(payment.reload.gateway_processing_error_messages).to be_empty
+      expect(payment).to be_processing
+    end
+
+    it 'records nothing for an answer that leaves the outcome unknown, though the payment fails' do
+      allow(gateway).to receive(:authorize).and_return(Spree::PaymentResponse.new(false, 'Adyen did not answer', {}, outcome_unknown: true))
+
+      described_class.call(payment: payment, action: :authorize)
+
+      expect(payment.reload).to be_failed
+      expect(payment.gateway_processing_error_messages).to be_empty
+    end
+
+    it 'fails the payment when the gateway raises its refusal' do
+      allow(gateway).to receive(:authorize).and_raise(Spree::Core::GatewayError, 'Refused')
+
+      described_class.call(payment: payment, action: :authorize)
+
+      expect(payment.reload).to be_failed
+    end
+
+    it 'does not record an unreachable gateway as a refusal' do
+      allow(gateway).to receive(:authorize).and_raise(Spree::PaymentConnectionError, 'timeout')
+
+      described_class.call(payment: payment, action: :authorize)
+
+      expect(payment.reload).to be_failed
+      expect(payment.gateway_processing_error_messages).to be_empty
     end
   end
 

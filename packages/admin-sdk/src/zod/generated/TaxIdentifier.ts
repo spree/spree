@@ -1,13 +1,14 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { TAX_IDENTIFIER_SOURCES, TAX_IDENTIFIER_VALIDATION_STATUSES } from '@spree/sdk-core';
 
 export const TaxIdentifierSchema = z.object({
   id: z.string(),
   kind: z.string(),
   value: z.string(),
-  validation_status: z.string().nullable(),
+  validation_status: z.enum(TAX_IDENTIFIER_VALIDATION_STATUSES).nullable(),
   validation_evidence: z.record(z.string(), z.unknown()).nullable(),
-  source: z.string().nullable(),
+  source: z.enum(TAX_IDENTIFIER_SOURCES).nullable(),
   validated_at: z.string().nullable(),
   created_at: z.string(),
   updated_at: z.string(),

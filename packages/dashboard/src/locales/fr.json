@@ -94,6 +94,7 @@
       "edit_sheet_title": "Modifier l'entité commerciale",
       "empty": "Aucune entité commerciale pour le moment",
       "errors": {
+        "avalara_company_code_taken": "{{name}} utilise déjà ce code d'entreprise",
         "failed_to_create": "Échec de la création de l'entité commerciale",
         "failed_to_delete": "Échec de la suppression de l'entité commerciale",
         "failed_to_update": "Échec de la mise à jour de l'entité commerciale",
@@ -1358,6 +1359,10 @@
       "business_entity": {
         "address": {
           "label": "Adresse"
+        },
+        "avalara_company_code": {
+          "help": "Le code de cette entreprise dans votre compte Avalara. Les ventes des marchés qui utilisent cette entité commerciale sont déclarées à Avalara sous ce code. Laissez vide pour utiliser le code d'entreprise de l'intégration Avalara.",
+          "label": "Code d'entreprise Avalara"
         },
         "consumer_document": {
           "help": "Ce que reçoivent les clients sans entreprise ni numéro fiscal lorsque les documents sont émis automatiquement. Les clients professionnels reçoivent toujours une facture.",
@@ -3375,6 +3380,7 @@
         "completed_prefix": "Terminée",
         "confirm": {
           "approve_message": "Approuver cette commande ?",
+          "authorize_message": "Autoriser ce paiement sur la carte enregistrée ? Le montant est bloqué sur la carte jusqu’à sa capture.",
           "cancel_message": "Voulez-vous vraiment annuler cette commande ?",
           "cancel_shipment_confirm": "Annuler l'envoi",
           "cancel_shipment_dismiss": "Conserver l'envoi",
@@ -3386,6 +3392,7 @@
           "remove_gift_card_message": "Retirer cette carte cadeau de la commande ?",
           "remove_item_message": "Retirer cet article de la commande ?",
           "remove_store_credit_message": "Retirer l'avoir de la commande ?",
+          "retry_capture_message": "Capturer de nouveau ce paiement ? La capture précédente a été refusée.",
           "ship_message": "Expédier cet envoi ?",
           "void_message": "Annuler ce paiement ?"
         },
@@ -3652,6 +3659,49 @@
             "unavailable": "Non disponible",
             "not_checked": "Non vérifiée"
           },
+          "security_code_detail": {
+            "M": "Le code saisi correspond aux données de l'émetteur de la carte.",
+            "N": "Le code saisi ne correspond pas aux données de l'émetteur de la carte.",
+            "D": "L'émetteur de la carte a signalé ce paiement comme suspect.",
+            "I": "Le code saisi n'avait pas un format valide.",
+            "S": "La carte a un code de sécurité, mais aucun n'a été envoyé avec le paiement.",
+            "P": "L'émetteur de la carte n'a pas traité le code.",
+            "U": "L'émetteur de la carte n'a pas pu traiter la vérification du code de sécurité.",
+            "X": "Cette carte ne prend pas en charge la vérification du code de sécurité.",
+            "passed": "L'émetteur de la carte a accepté le code.",
+            "failed": "Le prestataire de paiement a signalé l'échec de la vérification, sans code indiquant pourquoi.",
+            "unavailable": "L'émetteur de la carte n'a pas pu vérifier le code.",
+            "not_checked": "Le prestataire n'a signalé aucune vérification. Les cartes enregistrées et les portefeuilles comme Apple Pay sont souvent débités sans le code."
+          },
+          "address_detail": {
+            "E": "L'émetteur de la carte n'a pas pu vérifier l'adresse envoyée, ou n'autorise pas la vérification d'adresse pour cette carte.",
+            "G": "L'émetteur de la carte est situé hors des États-Unis et ne participe pas à la vérification d'adresse.",
+            "I": "L'émetteur de la carte n'a pas vérifié l'adresse.",
+            "R": "Le système de l'émetteur de la carte était indisponible, l'adresse n'a donc pas été vérifiée.",
+            "S": "L'émetteur de la carte ne prend pas en charge la vérification d'adresse.",
+            "U": "L'émetteur de la carte a signalé que les informations d'adresse n'étaient pas disponibles.",
+            "passed": "L'adresse de facturation correspond aux données de l'émetteur de la carte.",
+            "failed": "Le prestataire de paiement a signalé l'échec de la vérification, sans préciser quelle partie de l'adresse.",
+            "unavailable": "L'émetteur de la carte n'a pas pu vérifier l'adresse de facturation.",
+            "not_checked": "Le prestataire n'a signalé aucune vérification, généralement parce qu'aucune adresse de facturation n'a été envoyée avec la carte."
+          },
+          "address_parts": {
+            "street": {
+              "match": "La rue correspond",
+              "no_match": "La rue ne correspond pas",
+              "unverified": "Rue non vérifiée"
+            },
+            "postal_code": {
+              "match": "Le code postal correspond",
+              "no_match": "Le code postal ne correspond pas",
+              "unverified": "Code postal non vérifié"
+            }
+          },
+          "next_step": {
+            "address_failed": "Confirmez la commande avec le client avant l'expédition, surtout si elle est livrée ailleurs qu'à l'adresse de facturation.",
+            "security_code_failed": "La personne qui a payé n'a peut-être pas la carte en main. Confirmez la commande avec le client avant l'expédition.",
+            "unavailable": "Cette vérification n'a pas été entièrement effectuée et n'indique donc pas grand-chose. Si un autre élément de la commande semble inhabituel, confirmez-la avec le client avant l'expédition."
+          },
           "date": "Date",
           "captures": "Captures",
           "captures_empty": "Rien n'a encore été capturé.",
@@ -3666,6 +3716,7 @@
           "capture_amount": "Capturer {{amount}}",
           "card_expires": "Expire le {{date}}",
           "refused_by": "Refusé par {{gateway}}",
+          "retry_capture_amount": "Réessayer la capture de {{amount}}",
           "refused": "Refusé par le prestataire de paiement",
           "copy_transaction_id": "Copier l'identifiant de transaction",
           "created": "Créé",
@@ -4072,10 +4123,12 @@
         "detail": {
           "actions": {
             "approve": "Approuver",
+            "authorize": "Autoriser",
             "cancel": "Annuler la commande",
             "capture": "Capturer",
             "mark_paid": "Marquer comme payée",
             "refund": "Rembourser",
+            "retry_capture": "Réessayer la capture",
             "void": "Annuler"
           },
           "claims": {
@@ -4764,6 +4817,7 @@
             "payment_session": "Session de paiement",
             "payment_setup_session": "Session de configuration de paiement",
             "price": "Prix",
+            "price_list_price": "Prix de liste de prix",
             "price_list_product": "Produit de liste de prix",
             "product": "Produit",
             "product_category": "Catégorie de produit",
@@ -6607,6 +6661,7 @@
     "tax_providers": {
       "limitations_title": "{{name}} ne prend pas en charge",
       "setup_issues_title": "{{name}} ne peut pas calculer les taxes tant que ce n'est pas corrigé",
+      "setup_warnings_title": "Vérifiez la configuration de {{name}}",
       "unavailable_option": "{{name}} (non configuré)",
       "use_default": "Utiliser le moteur par défaut",
       "use_default_named": "Par défaut ({{name}})",

@@ -98,7 +98,7 @@ module Spree
       def process_at_gateway
         verb = action || (payment.payment_method&.capture_at_checkout? ? :purchase : :authorize)
 
-        response = payment.protect_from_connection_error do
+        response = @response = payment.protect_from_connection_error do
           instrument_gateway_call(verb, payment.payment_method) do
             payment.payment_method.public_send(
               verb, payment.payment_method.gateway_amount(payment.amount, payment.currency), payment.source, payment.gateway_options
@@ -106,12 +106,40 @@ module Spree
           end
         end
 
+        return record_requested_capture(response) if verb == :purchase && response.success? && response.requested?
+
         payment.handle_response(response, verb == :purchase ? :complete : :pend)
         # Only reached when handle_response accepted the response — a
-        # purchase moved the funds, so the capture is recorded.
-        payment.capture_events.create!(amount: payment.amount, status: 'completed') if verb == :purchase
+        # purchase moved the funds, so the capture is recorded, under the
+        # provider's reference when it gave one, so a failure it reports
+        # later finds the capture.
+        payment.capture_events.create!(amount: payment.amount, status: 'completed', transaction_id: response.reference) if verb == :purchase
       rescue Spree::Core::GatewayError => error
+        # An unknown outcome leaves the payment claimed.
+        fail_refused_payment(payment, error)
+        record_gateway_refusal(payment, error, @response)
         failure(payment, error.message)
+      end
+
+      # The provider accepted a purchase's capture and answers by webhook, so
+      # the payment waits for it as it does after a capture request.
+      #
+      # Locked, with the row read again, as the capture workflow does: a
+      # payment no longer processing was settled meanwhile, by the provider's
+      # webhook for one, and is not reopened. The payment's own row is locked
+      # too, as the webhook job locks it to write the capture of a request
+      # that got no answer, so that capture is never written twice.
+      def record_requested_capture(response)
+        recorded = with_order_lock do
+          status = Spree::Payment.where(id: payment.id).lock.pick(:status)
+          next false if status != 'processing'
+          next false if response.reference.present? && payment.capture_events.exists?(transaction_id: response.reference)
+
+          payment.handle_response(response, :keep)
+          payment.capture_events.create!(amount: payment.amount, status: 'requested', transaction_id: response.reference)
+          payment.update!(status: 'requested')
+        end
+        payment.publish_event('payment.capture_requested') if recorded
       end
     end
   end

@@ -58,6 +58,7 @@ module Spree
     validate :issuer_matches_parent, on: :create
     validate :sign_matches_kind
     validate :original_invoice_fits_kind
+    validate :credit_note_within_creditable_total, on: :create
     validate :unchanged_once_created, on: :update
 
     before_destroy :ensure_deletable, prepend: true
@@ -127,6 +128,29 @@ module Spree
     # @return [BigDecimal]
     def remaining_total
       total + credit_notes.select(&:credit_note?).sum(0.to_d, &:total)
+    end
+
+    # What a credit note may still give back, read from the database so a
+    # credit note saved since the documents were loaded counts. Of an
+    # original: what its credit notes have not yet given back, or nothing once
+    # an invoice replaced it (it is corrected through that invoice). Without an
+    # original: what the order's documents still charge, less earlier credit
+    # notes that corrected no document.
+    #
+    # @param parent [Spree::Order, Spree::SellerPayout]
+    # @param original [Spree::Invoice, nil] the invoice or receipt corrected
+    # @return [BigDecimal]
+    def self.creditable_total(parent, original: nil)
+      documents = where(parent.is_a?(Spree::Order) ? { order_id: parent.id } : { seller_payout_id: parent.id }).to_a
+      credited = documents.select(&:credit_note?).group_by(&:original_invoice_id).transform_values { |notes| notes.sum(0.to_d, &:total) }
+      replaced = documents.reject(&:credit_note?).filter_map(&:original_invoice_id)
+      left = lambda do |document|
+        replaced.include?(document.id) ? 0.to_d : [document.total + credited.fetch(document.id, 0.to_d), 0.to_d].max
+      end
+      return left.call(original) if original
+
+      charged = documents.select { |document| ORIGINAL_KINDS['credit_note'].include?(document.kind) }.sum(0.to_d, &left)
+      [charged + credited.fetch(nil, 0.to_d), 0.to_d].max
     end
 
     # The net, tax and gross per tax rate the document charged, when Spree
@@ -294,6 +318,20 @@ module Spree
               ORIGINAL_KINDS.fetch(kind, []).include?(original_invoice.kind) &&
               original_invoice.order_id == order_id && original_invoice.seller_payout_id == seller_payout_id
       errors.add(:original_invoice, :invalid) unless valid
+    end
+
+    # A credit note never gives back more than is left to credit
+    # (Spree::Invoice.creditable_total), uploaded or generated.
+    def credit_note_within_creditable_total
+      return unless credit_note? && total&.negative?
+
+      parent = order || seller_payout
+      return if parent.nil? || errors.include?(:original_invoice)
+
+      limit = self.class.creditable_total(parent, original: original_invoice)
+      return if -total <= limit
+
+      errors.add(:total, :invoice_credit_exceeds_remaining, amount: Spree::Money.new(limit, currency: currency).to_s)
     end
 
     # An invoice is a legal record: once written, only metadata and the sent

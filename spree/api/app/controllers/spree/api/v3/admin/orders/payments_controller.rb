@@ -12,7 +12,9 @@ module Spree
                              description: 'Defaults to what the order still owes after the payments already recorded on it ' \
                                           '(failed, invalid and void payments are not counted).'
               body.attribute :source_id, :id,
-                description: "A saved payment source of the order's customer (a credit card), for an off-session charge. Used only by payment methods that require a source."
+                             description: "A saved payment source of the order's customer (a credit card), charged with no " \
+                                          'buyer present. Used only by payment methods that require a source, and refused ' \
+                                          'for one that cannot charge it unattended (`unattended_payments_supported` is false).'
             end
 
             request_params 'PaymentCaptureParams', action: :capture do |body|
@@ -22,7 +24,7 @@ module Spree
                                           'payment is waiting on its provider to confirm counts as paid.'
             end
 
-            before_action :set_resource, only: [:show, :capture, :void]
+            before_action :set_resource, only: [:show, :capture, :void, :authorize]
 
             # POST /api/v3/admin/orders/:order_id/payments
             #
@@ -48,6 +50,11 @@ module Spree
                 @resource = @parent.payments.build(amount: amount, payment_method: payment_method)
 
                 if params[:source_id].present? && payment_method.source_required?
+                  unless payment_method.unattended_payments_supported?
+                    @resource.errors.add(:base, I18n.t('spree.payment_method_cannot_charge_saved_source'))
+                    next render_validation_error(@resource.errors)
+                  end
+
                   @resource.source = find_source!(payment_method, params[:source_id])
                 end
 
@@ -95,10 +102,27 @@ module Spree
               render_result(result)
             end
 
+            # PATCH /api/v3/admin/orders/:order_id/payments/:id/authorize
+            #
+            # Asks the gateway to authorize a payment on its saved source, with no
+            # buyer present: one not charged yet, or declined or unanswered. Outside
+            # the order lock, as capture is: the workflow takes its own.
+            def authorize
+              return render_service_error(I18n.t('spree.payment_not_authorizable')) unless @resource.can_authorize?
+
+              render_result(Spree.payment_process_workflow.call(payment: @resource, action: :authorize))
+            end
+
             protected
 
             def model_class
               Spree::Payment
+            end
+
+            # Read by can_authorize, can_capture, captured_amount and the
+            # number, which counts the order's earlier payments.
+            def collection_includes
+              [:payment_method, :capture_events, :payment_session, :source, { order: :payments }]
             end
 
             def serializer_class

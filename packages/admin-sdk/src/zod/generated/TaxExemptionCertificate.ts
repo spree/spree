@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { CountryCode } from '@spree/sdk-core';
 import { TaxExemptionReasonSchema } from './TaxExemptionReason';
 
 export const TaxExemptionCertificateSchema = z.object({
@@ -16,7 +17,7 @@ export const TaxExemptionCertificateSchema = z.object({
   company_id: z.string(),
   tax_exemption_reason_id: z.string(),
   tax_exemption_reason: TaxExemptionReasonSchema.optional(),
-  country_code: z.string().nullable(),
+  country_code: z.enum(Object.values(CountryCode) as [CountryCode, ...CountryCode[]]).nullable(),
   state_code: z.string().nullable(),
   active: z.boolean(),
   lapsed: z.boolean(),

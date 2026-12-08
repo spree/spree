@@ -43,7 +43,8 @@ module SpreeAvalara
     def call
       payload = {
         type: 'ReturnInvoice',
-        companyCode: integration.preferred_company_code,
+        # The company the sale was filed under, which the credit reverses.
+        companyCode: SpreeAvalara.company_code(order, integration),
         code: code,
         commit: integration.commits_documents?,
         # Filed on the day the money went back, so the credit lands in the

@@ -1,20 +1,22 @@
-import { PNPM_VERSION, SPREE_PACKAGES_RANGE } from '../constants.js'
+import { PNPM_PACKAGE_MANAGER, SPREE_PACKAGES_RANGE } from '../constants.js'
 import type { PackageManager } from '../types.js'
 
 /**
  * Root package.json for a generated project: the `spree` convenience scripts
  * plus `@spree/cli` / `@spree/docs` as dependencies. On pnpm scaffolds (the
- * default, matching detection) it also pins `packageManager: pnpm@…`; omitted
+ * default) it also pins `packageManager: pnpm@<version>+sha512.<hash>`; omitted
  * for npm/yarn, which don't read it and corepack would misfire on.
  */
 export function rootPackageJsonContent(name: string, pm: PackageManager = 'pnpm'): string {
   const pkg = {
     name,
     private: true,
-    // Steers corepack and doubles as the pnpm/action-setup fallback when a
-    // workflow runs from the root. Omitted for npm/yarn scaffolds — they
-    // don't read it, and a pnpm pin would make corepack block yarn outright.
-    ...(pm === 'pnpm' ? { packageManager: `pnpm@${PNPM_VERSION}` } : {}),
+    // One pin for every way pnpm arrives: an installed pnpm switches itself
+    // to it, Corepack fetches and verifies it, pnpm/action-setup reads it in
+    // CI, and the README's `npx pnpm@<version>` fallback names the same
+    // release. Omitted for npm/yarn scaffolds — they don't read it, and a
+    // pnpm pin would make corepack block yarn outright.
+    ...(pm === 'pnpm' ? { packageManager: PNPM_PACKAGE_MANAGER } : {}),
     scripts: {
       dev: 'spree dev',
       stop: 'spree stop',

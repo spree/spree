@@ -78,10 +78,11 @@ module SpreeAvalara
 
     # @param transaction_code [String] the document code to void
     # @param code [String] AvaTax's void reason
+    # @param company_code [String] the company the document was filed under
     # @return [Hash] the voided transaction
-    def void_transaction(transaction_code, code: 'DocVoided')
+    def void_transaction(transaction_code, code: 'DocVoided', company_code: self.company_code)
       model = { code: code }
-      request(:void_transaction, model.merge(transaction_code: transaction_code)) do
+      request(:void_transaction, model.merge(transaction_code: transaction_code, company_code: company_code)) do
         avatax_client.void_transaction(company_code, transaction_code, model)
       end
     end

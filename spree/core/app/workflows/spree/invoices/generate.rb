@@ -26,7 +26,8 @@ module Spree
                   issued_by: nil)
         super
         @issuer = Spree::Invoice.issuer_for(order)
-        @kind = kind.presence || (refund ? 'credit_note' : issuer.try(:document_kind_for, order))
+        @kind_argument = kind
+        @kind = resolve_kind
         # Text that is not a number becomes zero, which the amount check refuses.
         @amount = amount.presence && (BigDecimal(amount.to_s, exception: false) || 0.to_d)
 
@@ -39,15 +40,27 @@ module Spree
         # download holds up no other order's number.
         @logo = Spree::Invoices::BuildDocument.logo_for(order.store)
 
-        invoice = ApplicationRecord.transaction do
-          # Two requests for one order wait here, so the second sees what the
-          # first issued.
-          order.class.lock.find(order.id)
-          step :ensure_not_issued
-          step :resolve_original
-          step :ensure_issuer_complete
-          step :resolve_amount
-          step :create_invoice
+        # Uncached: a job or request runs with the query cache on, which would
+        # answer the checks below with the reads made before the lock, and
+        # miss what another worker issued while this one waited.
+        invoice = ApplicationRecord.uncached do
+          ApplicationRecord.transaction do
+            # Two requests for one order wait here, so the second sees what
+            # the first issued. Reloaded, so the total read below is the one
+            # a change confirmed while this one waited left behind.
+            order.reload(lock: true)
+            # The reload reads the market afresh, and the invoice is saved
+            # with the issuer it names now, so number and render as that one,
+            # and issue the kind that one gives when the caller named none.
+            @issuer = Spree::Invoice.issuer_for(order)
+            @kind = resolve_kind
+            step :ensure_issuable
+            step :ensure_not_issued
+            step :resolve_original
+            step :ensure_issuer_complete
+            step :resolve_amount
+            step :create_invoice
+          end
         end
 
         success(invoice)
@@ -59,7 +72,13 @@ module Spree
 
       private
 
-      attr_reader :issuer
+      attr_reader :issuer, :kind_argument
+
+      # The kind asked for, or a credit note for a refund, or what the issuer
+      # gives this buyer.
+      def resolve_kind
+        kind_argument.presence || (refund ? 'credit_note' : issuer.try(:document_kind_for, order))
+      end
 
       # The buyer's request, open or answered: an invoice issued again after
       # its predecessor was credited still names the company the buyer gave.
@@ -135,15 +154,16 @@ module Spree
         refuse(:business_entity_incomplete, name: issuer.name, details: details.to_sentence)
       end
 
-      # A credit note gives back what the original's earlier credit notes
-      # have not: all of it unless an amount is given.
+      # A credit note gives back what is left to credit, the same rule an
+      # upload meets (Spree::Invoice.creditable_total): all of it unless an
+      # amount is given.
       def resolve_amount
         return unless kind == 'credit_note'
 
-        left = @original.remaining_total
+        left = Spree::Invoice.creditable_total(order, original: @original)
         refuse(:nothing_left_to_credit) unless left.positive?
 
-        @amount = refund_amount if refund
+        @amount = refund_amount(left) if refund
         @amount = amount ? Spree::Money::Rounding.to_currency(amount, order.currency) : left
         refuse(:amount_invalid) unless amount.finite? && amount.positive? && amount <= left
       end
@@ -152,18 +172,18 @@ module Spree
       # should charge the order's total, or what the buyer kept paid when
       # that is less; a refund that settles an order change already
       # corrected credits nothing more.
-      def refund_amount
+      def refund_amount(left)
         captured, _authorized, refunded = Spree.order_update_statuses_service.new.money_for(order)
         charged = standing.sum(0.to_d, &:remaining_total)
         excess = charged - [order.total, captured - refunded].min
         refuse(:refund_already_credited) unless excess.positive?
 
-        [refund.amount, excess, @original.remaining_total].min
+        [refund.amount, excess, left].min
       end
 
       def create_invoice
         result = Spree.invoice_create_workflow.call(
-          parent: order, attributes: attributes, uploaded_by: issued_by, source: 'generated'
+          parent: order, attributes: attributes, uploaded_by: issued_by, source: 'generated', issuer: issuer
         )
         failure(result.value, result.error) if result.failure?
 
