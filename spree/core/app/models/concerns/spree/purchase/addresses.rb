@@ -58,11 +58,12 @@ module Spree
       # providers decide (digital and pickup deliveries need none). Before
       # any selection, falls back to the record's merchant-pickup intent and
       # the items' possible fulfillment types, matched against the store's
-      # configured address-requiring delivery methods.
+      # configured address-requiring delivery methods. A canceled fulfillment
+      # ships nothing, so its method has no say.
       #
       # @return [Boolean]
       def shipping_address_required?
-        candidates = fulfillments.to_a
+        candidates = fulfillments.to_a.reject(&:canceled?)
         if candidates.many? && candidates.all?(ActiveRecord::Base)
           ActiveRecord::Associations::Preloader.new(records: candidates, associations: { selected_delivery_rate: :delivery_method }).call
         end

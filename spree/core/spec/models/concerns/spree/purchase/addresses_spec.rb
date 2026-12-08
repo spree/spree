@@ -369,8 +369,8 @@ RSpec.shared_examples 'an addresses host' do
     let(:shipping_method) { instance_double(Spree::DeliveryMethod, requires_address?: true) }
     let(:pickup_method) { instance_double(Spree::DeliveryMethod, requires_address?: false) }
 
-    def fulfillment_with(delivery_method)
-      instance_double(Spree::Fulfillment, delivery_method: delivery_method)
+    def fulfillment_with(delivery_method, canceled: false)
+      instance_double(Spree::Fulfillment, delivery_method: delivery_method, canceled?: canceled)
     end
 
     context 'with delivery methods selected' do
@@ -385,6 +385,13 @@ RSpec.shared_examples 'an addresses host' do
           .and_return([fulfillment_with(pickup_method), fulfillment_with(shipping_method)])
 
         expect(record.shipping_address_required?).to be true
+      end
+
+      it 'ignores a canceled fulfillment that would have shipped' do
+        allow(record).to receive(:fulfillments)
+          .and_return([fulfillment_with(pickup_method), fulfillment_with(shipping_method, canceled: true)])
+
+        expect(record.shipping_address_required?).to be false
       end
     end
 

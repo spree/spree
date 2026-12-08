@@ -365,6 +365,17 @@ module Spree
         expect(result).to be_success
         expect(digital.reload).to be_placed
       end
+
+      it 'places a pickup draft with no shipping address' do
+        pickup = Spree::Order.create!(store: store, email: 'test@example.com', status: 'draft',
+                                      preferred_stock_location: create(:stock_location, pickup_enabled: true))
+        create(:line_item, order: pickup, variant: create(:product, store: store).default_variant)
+
+        result = described_class.call(order: pickup.reload, payment_pending: true)
+
+        expect(result).to be_success
+        expect(pickup.reload).to be_placed
+      end
     end
 
     describe 'the validate hook' do

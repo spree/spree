@@ -207,7 +207,10 @@ module Spree
 
         stock_location = fulfillment.stock_location
         # Lowest id first, as StockLocation#stock_level reads.
-        stock_levels = stock_location.stock_levels.where(variant_id: items.map { |item| item.variant.id }).order(:id).
+        # The movement asks each level whether its variant tracks inventory,
+        # which reads the variant and its product, so both load with the levels.
+        stock_levels = stock_location.stock_levels.where(variant_id: items.map { |item| item.variant.id }).
+                       includes(variant: :product).order(:id).
                        group_by(&:variant_id).transform_values(&:first)
 
         items.each do |item|
