@@ -982,11 +982,10 @@ module Spree
       additional_currencies = store.supported_currencies_list.map(&:iso_code) - [default_currency]
       # A seller's rows never read the marketplace's warehouse.
       default_stock_location ||= store.default_stock_location unless seller
-      properties = properties_for_csv
 
       # Primary rows in the store's default currency
       all_variants.each_with_index do |variant, index|
-        csv_lines << Spree::CSV::ProductVariantPresenter.new(self, variant, index, properties, categories_for_csv, store,
+        csv_lines << Spree::CSV::ProductVariantPresenter.new(self, variant, index, [], categories_for_csv, store,
                                                              custom_field_values, default_stock_location: default_stock_location || false).call
       end
 
@@ -1037,18 +1036,6 @@ module Spree
     end
 
     private
-
-    def properties_for_csv
-      return [] unless respond_to?(:product_properties) && Spree::Config.respond_to?(:product_properties_enabled)
-      return [] unless Spree::Config[:product_properties_enabled]
-
-      Spree::Property.order(:position).flat_map do |property|
-        [
-          property.name,
-          product_properties.find { |pp| pp.property_id == property.id }&.value
-        ]
-      end
-    end
 
     # Stock-only rows for every other location the importer can name back. A
     # row the import cannot route to its variant is left out: with no SKU it
