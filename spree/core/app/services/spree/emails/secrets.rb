@@ -29,8 +29,15 @@ module Spree
       BREAKS = (Spree::Emails::TextConverter::BLOCK_ELEMENTS + %w[td th br]).freeze
       # Stands in for what a style may hide or show, which never sets a secret apart.
       UNSEEN = "\u0001".freeze
-      # Styles that run a block into the text beside it, or paint text of their own.
-      MOVES_TEXT = /(?<![-\w])(?:display\s*:\s*(?:inline|contents|run-in|ruby)|float\s*:|position\s*:|content\s*:)/i
+      # Styles that may run a block into the text beside it, or paint text of
+      # their own: any `display` but one that always starts a block (so
+      # `initial` or `var(--d)` count too), and any `float`, `position`,
+      # `content` or `all`.
+      MOVES_TEXT = /
+        (?<![-\w])
+        (?:display\s*:\s*+(?!(?:block|flex|grid|table|table-row|table-cell|list-item|flow-root|none)\s*(?:!\s*important\s*)?(?:[;}"']|\z))
+          |float\s*:|position\s*:|content\s*:|all\s*:)
+      /ix
       CSS_COMMENT = %r{/\*.*?\*/}m
       # What may come before a secret in text: nothing, a space, or an
       # opening bracket after a space, as in "Reset (https://…)".
@@ -43,7 +50,9 @@ module Spree
       IMPORT = /@import\s*(?:url\(\s*)?["']?([^"')\s;]*)/i
       TEXT_READERS = Regexp.union(/unicode-range|\\/i, MOVES_TEXT)
       LINK_READERS = /href|unicode-range|\\/i
-      CONDITIONAL_STYLESHEET = %r{<style[^>]*>(.*?)</style>}im
+      # An Outlook conditional comment and what it holds: Outlook shows it
+      # unless the condition is negated, as in `<!--[if !mso]><!-->`.
+      CONDITIONAL = /<!--\[if([^\]]*)\]>(?:<!-->)?(.*?)(?:<!--)?<!\[endif\]-->/m
 
       def initialize
         @values = {}
@@ -70,11 +79,11 @@ module Spree
         refuse_changed(html)
         return html unless placeholder?(html)
 
+        check(parse(outlook_view(html))) if html.match?(CONDITIONAL)
         document = parse(html)
-        linked = reveal_links(document)
-        refuse_base(document) if linked
-        shown = reveal_text_nodes(document)
-        refuse_readers(document, linked: linked, shown: shown) if linked || shown
+        links, shown = check(document)
+        reveal_links(links)
+        shown.each { |node| node.content = swap(node.content) }
 
         document.to_html.tap { |result| refuse_leftovers(result) }
       end
@@ -134,14 +143,27 @@ module Spree
         raise Misused, "An email with a private link or code could not be checked: #{e.message}."
       end
 
-      def reveal_links(document)
+      # Outlook reads what its conditional comments hold as markup, so the
+      # email is checked a second time as Outlook reads it.
+      def outlook_view(html)
+        html.gsub(CONDITIONAL) { Regexp.last_match(1).include?('!') ? '' : Regexp.last_match(2) }
+      end
+
+      # @return [Array] the links to a secret and the text nodes showing one
+      def check(document)
         links = document.xpath('//*[local-name()="a"][@href]').select { |link| @values.key?(link['href']) }
+        shown = shown_text(document)
+        refuse_base(document) if links.any?
+        refuse_readers(document, linked: links.any?, shown: shown.any?) if links.any? || shown.any?
+        [links, shown]
+      end
+
+      def reveal_links(links)
         links.each do |link|
           link['href'] = @values.fetch(link['href'])
           # A ping is a request the client makes on click, naming the link's address.
           link.remove_attribute('ping')
         end
-        links.any?
       end
 
       # Text a secret sits in must set it apart, or a mail client links
@@ -150,7 +172,7 @@ module Spree
       # (an image's alt text, Outlook's conditional comments), so only the
       # text of the elements the secret sits in, and the line breaks of
       # those that are blocks, count as setting it apart.
-      def reveal_text_nodes(document)
+      def shown_text(document)
         stream = +''
         segments = []
         read_text(document.root, stream, segments)
@@ -159,9 +181,8 @@ module Spree
         shown.each do |node, start|
           around = node.ancestors.to_a
           refuse_joined_placeholders(node.content, start) { |from, to| seen(stream, segments, around, from, to) }
-          node.content = swap(node.content)
         end
-        shown.any?
+        shown.map(&:first)
       end
 
       # Collects the email's text in reading order, with where each node
@@ -244,13 +265,11 @@ module Spree
       # and load a different background image for each match; a font limited
       # to one character is loaded only when the text holds it; a block run
       # inline joins a secret shown as text to the text beside it. With a
-      # secret in the email, its styles (Outlook's conditional ones too) may
-      # not do any of these or use escapes that could spell them, and load
-      # nothing from other sites.
+      # secret in the email, its styles may not do any of these or use
+      # escapes that could spell them, and load nothing from other sites.
       def refuse_readers(document, linked:, shown:)
         readers = Regexp.union([(LINK_READERS if linked), (TEXT_READERS if shown)].compact)
-        stylesheets = document.xpath('//*[local-name()="style"]').map(&:content) +
-                      document.xpath('//comment()').flat_map { |comment| comment.content.scan(CONDITIONAL_STYLESHEET).flatten }
+        stylesheets = document.xpath('//*[local-name()="style"]').map(&:content)
         imports = stylesheets.flat_map { |css| css.scan(IMPORT).flatten }
         links = document.xpath('//*[local-name()="link"]').filter_map { |link| link['href'].to_s }
         escaped = shown && document.xpath('//*[@style]').any? { |element| element['style'].include?('\\') }
