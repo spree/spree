@@ -1881,6 +1881,7 @@ en:
     response_code: Response Code
     return: return
     return_errors:
+      not_shipped: "%{name} has not shipped yet"
       outside_window: This order is outside the %{days}-day return window
     returned: Returned
     returns_policy: Returns Policy

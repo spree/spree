@@ -162,6 +162,12 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
     expect(Spree::Order.complete.count).to be >= 2
   end
 
+  # Customers may only return shipped goods, so the sample return needs a
+  # parcel that has gone out.
+  it 'opens a sample return' do
+    expect(Spree::Return.where(store: @store).count).to eq(1)
+  end
+
   it 'derives payment and fulfillment statuses for the sample orders' do
     statuses = Spree::Order.complete.pluck(:payment_status, :fulfillment_status).flatten
     expect(statuses).to all(be_present)

@@ -81,6 +81,24 @@ RSpec.describe 'Spree::Returns workflows' do
       expect(result.error.value).to include('can be returned')
     end
 
+    # A customer can only send back what reached them. Staff may still open
+    # a return on goods in the warehouse.
+    context 'when the fulfillment has not shipped' do
+      let(:order) { create(:order_ready_to_ship, store: store) }
+
+      it 'refuses a customer return' do
+        result = create_return
+
+        expect(result).to be_failure
+        expect(result.error.value).to include('has not shipped yet')
+        expect(order.reload.returns).to be_empty
+      end
+
+      it 'lets staff open one' do
+        expect(create_return(created_by: create(:admin_user))).to be_success
+      end
+    end
+
     # Units already covered by an open return must not come back twice.
     it 'counts quantities already requested on another return' do
       create_return

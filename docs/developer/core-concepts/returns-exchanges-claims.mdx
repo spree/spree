@@ -305,6 +305,8 @@ curl 'https://api.mystore.com/api/v3/admin/claims?q[created_at_gt]=2026-08-01' \
 
 Spree ships one built-in rule: a return window, counted from when the order was placed and set per market (30 days by default). Whether a customer may open a return is store policy, and it's checked when the return is created — so you can hold customers to that window while letting staff make an exception for a good customer, and vary the rule by market where local law requires it.
 
+Separately, a customer can only return or exchange items that have shipped. A request for an item whose fulfillment has not shipped yet is refused. Staff can still open a return on goods that are still in the warehouse.
+
 Set the return window per market, or express a more specific rule in your own application. See [Configuration](/developer/customization/configuration) and [Services & Workflows](/developer/customization/workflows).
 
 ## Events
