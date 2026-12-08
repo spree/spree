@@ -91,6 +91,10 @@ module Spree
     # read-only key), which is not news to anyone. Never persisted.
     attr_accessor :skip_admin_notification
 
+    # Who is changing the key in this request, named in the email sent when
+    # it is made server-side. Never persisted.
+    attr_accessor :changed_by
+
     scope :active, -> { where(revoked_at: nil) }
     scope :revoked, -> { where.not(revoked_at: nil) }
     scope :publishable, -> { where(key_type: 'publishable') }

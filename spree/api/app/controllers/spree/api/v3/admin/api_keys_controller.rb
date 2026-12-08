@@ -59,6 +59,11 @@ module Spree
             super
           end
 
+          def update
+            @resource.changed_by = current_actor
+            super
+          end
+
           # PATCH /api/v3/admin/api_keys/:id/revoke
           # Marks the key revoked rather than deleting it — the row stays so
           # audit logs and `created_by`/`revoked_by` remain queryable. Hard

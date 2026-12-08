@@ -55,7 +55,7 @@ Keys created before this setting existed are not server-side, because one might 
 1. In the admin dashboard, go to **Settings → API keys**, edit the storefront's publishable key and tick **Server-side key**. Through the Admin API, update the key with `"server_side": true`. The key's token does not change.
 2. Deploy a storefront version that sends `X-Spree-Buyer-IP`.
 
-You can do these in either order. Until the storefront sends the header, its requests share the key's server limit of 600 requests a minute.
+You can do these in either order. Until the storefront sends the header, its requests share the key's server limit of 600 requests a minute, and the sign-in, sign-up and password reset limits still count every shopper under the server's address, as they did before.
 
 ### Keys used in a browser or an app
 

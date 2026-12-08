@@ -174,6 +174,15 @@ RSpec.describe Spree::Api::V3::Admin::ApiKeysController, type: :controller do
       expect(publishable.reload).to be_server_side
     end
 
+    it 'names who made a key server-side in the email' do
+      publishable = create(:api_key, :publishable, store: store)
+
+      expect {
+        patch :update, params: { id: publishable.prefixed_id, server_side: true }, as: :json
+      }.to have_enqueued_mail(Spree::ApiKeyMailer, :server_side_key_enabled).
+        with(store, hash_including('changed_by_name' => admin_user.actor_label), anything)
+    end
+
     it 'sends no server-side email when a secret key gets the flag' do
       expect {
         patch :update, params: { id: key.prefixed_id, name: key.name, server_side: true }, as: :json

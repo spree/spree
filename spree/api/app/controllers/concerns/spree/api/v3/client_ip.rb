@@ -44,10 +44,13 @@ module Spree
 
         # The shopper's address from X-Spree-Buyer-IP when a server-side key
         # sent one, otherwise the address Rails resolved for the connection.
-        #
-        # @return [String]
         def client_ip
           @client_ip ||= buyer_ip || request.remote_ip
+        end
+
+        # Where a refresh token was issued from, recorded on the token.
+        def request_env_for_token
+          { ip_address: client_ip, user_agent: request.user_agent&.truncate(255) }
         end
 
         # True for a server-side key's request that names no shopper: a cached

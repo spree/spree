@@ -67,7 +67,7 @@ describe Spree::ApiKeyMailer, type: :mailer do
       expect(message.subject).to eq("New server-side Store API key created in #{store.name}")
       expect(body).to include('Damian Smith created a new server-side Store API key named &quot;Storefront&quot;')
       expect(body).to include('rate limits it under')
-      expect(body).to include("#{api_key.token_prefix}…", '203.0.113.7')
+      expect(body).to include('203.0.113.7')
       expect(body).not_to include(api_key.plaintext_token)
     end
   end
@@ -79,6 +79,11 @@ describe Spree::ApiKeyMailer, type: :mailer do
     it 'names the key and says it was made server-side' do
       expect(message.subject).to eq("Store API key made server-side in #{store.name}")
       expect(email_body(message)).to include('The Store API key named &quot;Storefront&quot;', 'was made server-side')
+    end
+
+    it 'names who made the change' do
+      api_key.changed_by = admin_user
+      expect(email_body(message)).to include('Changed by', admin_user.actor_label)
     end
   end
 end

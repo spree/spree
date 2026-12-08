@@ -2,7 +2,6 @@
 subject: "{{ 'api_key_mailer.server_side_key_created.subject' | t: store_name: store.name }}"
 ---
 {% assign created_at = api_key.created_at | date: '%Y-%m-%d %H:%M %Z' %}
-{% assign key_preview = api_key.token_prefix | append: '…' %}
 <mj-section>
   <mj-column css-class="hero">
     <mj-text mj-class="heading">{{ 'api_key_mailer.server_side_key_created.heading' | t: store_name: store.name }}</mj-text>
@@ -20,7 +19,6 @@ subject: "{{ 'api_key_mailer.server_side_key_created.subject' | t: store_name: s
   <mj-column>
     <mj-table css-class="summary">
       {% render 'spree/shared/summary_row', label: 'api_key_mailer.secret_key_created.name_label', value: api_key.name, translate: true %}
-      {% render 'spree/shared/summary_row', label: 'api_key_mailer.secret_key_created.key_label', value: key_preview, translate: true %}
       {% if api_key.created_by_name != blank %}{% render 'spree/shared/summary_row', label: 'api_key_mailer.secret_key_created.created_by_label', value: api_key.created_by_name, translate: true %}{% endif %}
       {% render 'spree/shared/summary_row', label: 'api_key_mailer.secret_key_created.created_at_label', value: created_at, translate: true %}
       {% if api_key.created_by_ip_address != blank %}{% render 'spree/shared/summary_row', label: 'api_key_mailer.secret_key_created.ip_address_label', value: api_key.created_by_ip_address, translate: true %}{% endif %}

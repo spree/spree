@@ -11,12 +11,12 @@ module Spree
     end
 
     def server_side_key_created
-      key = example_key(name: 'Storefront', key_type: 'publishable', token_prefix: 'pk_4Fs9mWcT', scopes: [], server_side: true)
+      key = example_server_side_key
       Spree::ApiKeyMailer.server_side_key_created(key.store, Spree::ApiKeyMailer.notice_for(key), Spree::PreviewData.admin_user)
     end
 
     def server_side_key_enabled
-      key = example_key(name: 'Storefront', key_type: 'publishable', token_prefix: 'pk_4Fs9mWcT', scopes: [], server_side: true)
+      key = example_server_side_key.tap { |k| k.changed_by = Spree::PreviewData.admin_user }
       Spree::ApiKeyMailer.server_side_key_enabled(key.store, Spree::ApiKeyMailer.notice_for(key), Spree::PreviewData.admin_user)
     end
 
@@ -35,6 +35,11 @@ module Spree
         created_at: Time.current,
         **attributes
       )
+    end
+
+    # Publishable keys have no token prefix.
+    def example_server_side_key
+      example_key(name: 'Storefront', key_type: 'publishable', token_prefix: nil, scopes: [], server_side: true)
     end
   end
 end

@@ -11,6 +11,10 @@ module Spree
       attribute :created_by_name do |api_key|
         api_key.created_by.try(:actor_label)
       end
+
+      attribute :changed_by_name do |api_key|
+        api_key.changed_by.try(:actor_label)
+      end
     end
   end
 end

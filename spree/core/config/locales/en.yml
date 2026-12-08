@@ -742,6 +742,7 @@ en:
         subject: New server-side Store API key created in %{store_name}
         warning: A server-side key can choose the shopper IP address the Store API rate limits it under, including for sign-in attempts. If you don't recognize this key, revoke it now and check with the person who created it. Their account may have been compromised.
       server_side_key_enabled:
+        changed_by_label: Changed by
         heading: An API key in %{store_name} is now server-side
         message: The Store API key named "%{key_name}" in %{store_name} was made server-side.
         subject: Store API key made server-side in %{store_name}

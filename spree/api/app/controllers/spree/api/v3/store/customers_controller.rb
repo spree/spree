@@ -72,10 +72,7 @@ module Spree
 
             if result.success?
               user = result.value
-              refresh_token = Spree::RefreshToken.create_for(user, audience: JWT_AUDIENCE_STORE, request_env: {
-                ip_address: client_ip,
-                user_agent: request.user_agent&.truncate(255)
-              })
+              refresh_token = Spree::RefreshToken.create_for(user, audience: JWT_AUDIENCE_STORE, request_env: request_env_for_token)
               render json: {
                 token: generate_jwt(user),
                 refresh_token: refresh_token.token,

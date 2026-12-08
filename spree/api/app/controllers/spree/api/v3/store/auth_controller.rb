@@ -133,13 +133,6 @@ module Spree
             }
           end
 
-          def request_env_for_token
-            {
-              ip_address: client_ip,
-              user_agent: request.user_agent&.truncate(255)
-            }
-          end
-
           def authentication_strategies
             Spree.store_authentication_strategies
           end
