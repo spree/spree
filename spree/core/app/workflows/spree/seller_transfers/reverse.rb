@@ -112,13 +112,13 @@ module Spree
       #
       # Nil when the refund names nothing, which sends the caller to the blend.
       def attributed_share(refunded)
-        amounts = cause&.refunded_line_amounts
+        amounts = attributable_lines(:refunded_line_amounts)
         return if amounts.blank?
 
         gross = amounts.values.sum.to_d
         return if gross <= 0
 
-        taxes = cause.refunded_line_taxes
+        taxes = attributable_lines(:refunded_line_taxes)
 
         # Nil from any line means the attribution cannot be trusted whole, so
         # the blend answers for the refund rather than part of it.
@@ -132,6 +132,13 @@ module Spree
         return if earnings.any?(&:nil?)
 
         quantize(earnings.sum * (refunded.to_d.abs / gross))
+      end
+
+      # Read off whatever asked for the money back — a return or a claim names
+      # its lines; a manual refund or an exchange does not.
+      def attributable_lines(reader)
+        source = cause&.originator
+        source.respond_to?(reader) ? source.public_send(reader) : {}
       end
 
       def blended_share(refunded)

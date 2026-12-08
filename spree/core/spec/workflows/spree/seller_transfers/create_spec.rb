@@ -154,6 +154,32 @@ RSpec.describe Spree::SellerTransfers::Create do
     end
   end
 
+  # The same gap for a return refunded to the card before the order finished
+  # shipping: the reversal found no earning then, so it is taken here.
+  describe 'when a return was already refunded to the card' do
+    let(:order) { shipped_order }
+    let(:payment) { create(:payment, order: order, amount: 100, status: 'completed') }
+
+    it 'takes the seller’s share of it off what they earned' do
+      refund = create(:refund, payment: payment, amount: 30, originator: create(:return, order: order, store: store))
+
+      described_class.call(order: order)
+
+      expect(seller.balance('USD')).to eq(61.6)
+      expect(Spree::SellerTransfer.reversals_only.sole.refund).to eq(refund)
+    end
+
+    # An order edit lowers the total the earning is worked out from, so its
+    # refund is already accounted for.
+    it 'leaves a refund that paid back no goods alone' do
+      create(:refund, payment: payment, amount: 30)
+
+      described_class.call(order: order)
+
+      expect(seller.balance('USD')).to eq(88)
+    end
+  end
+
   describe 'with the record-only provider' do
     it 'confirms the earning immediately, since nothing has to be sent' do
       result = described_class.call(order: shipped_order)
