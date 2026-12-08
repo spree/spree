@@ -26,6 +26,15 @@ RSpec.describe 'Spree::Exchanges workflows' do
       expect(result.value.exchange_line_items.count).to eq(1)
     end
 
+    it 'refuses a customer exchange for an item whose fulfillment has not shipped' do
+      fulfillment_item.fulfillment.update_columns(status: 'unfulfilled')
+
+      result = create_exchange
+
+      expect(result).to be_failure
+      expect(order.reload.exchanges).to be_empty
+    end
+
     # The credit an exchange pays is priced on its quantity, so a quantity
     # above what shipped would pay for goods nobody bought.
     it 'refuses more units than were shipped' do

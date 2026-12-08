@@ -46,6 +46,19 @@ RSpec.describe Spree::Api::V3::Store::Orders::ReturnsController, type: :controll
       expect(response).to have_http_status(:unprocessable_content)
     end
 
+    it 'refuses to return an item that has not shipped' do
+      unshipped_order = create(:order_ready_to_ship, customer: user, store: store)
+
+      expect do
+        post :create, params: {
+          order_id: unshipped_order.to_param,
+          items: [{ fulfillment_item_id: unshipped_order.fulfillment_items.first.prefixed_id, quantity: 1 }]
+        }, as: :json
+      end.not_to change(Spree::Return, :count)
+
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+
     # Return eligibility is store policy, enforced through the hook rather
     # than in core.
     it 'surfaces a validate hook rejection' do
