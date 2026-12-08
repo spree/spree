@@ -27,6 +27,9 @@ module Spree
       # where they are evaluated, and every filter call is charged its input's
       # size times its largest argument against the render's filter budget.
       MAX_RANGE_SIZE = 10_000
+      # Filters that look up translations, time zones or currencies do the
+      # same work however small their input, so each call costs this much.
+      FILTER_CALL_COSTS = %w[date money money_with_currency t].index_with { 2_500 }.freeze
 
       def evaluate(object)
         value = super
@@ -49,7 +52,7 @@ module Spree
       # result stays marked safe, so `{{ greeting | upcase }}` is not escaped a
       # second time when printed. Any other filter's result is escaped again.
       def invoke(method, *args)
-        charge_filter(args)
+        charge_filter(method, args)
         input = args.first
         return super unless registers[:escape_output] && input.is_a?(ActiveSupport::SafeBuffer)
         return super(method, input.to_str, *args.drop(1)) unless MARKUP_PRESERVING_FILTERS.include?(method.to_s)
@@ -61,11 +64,12 @@ module Spree
 
       private
 
-      def charge_filter(args)
+      def charge_filter(method, args)
         return unless resource_limits.respond_to?(:increment_filter_score)
 
         input, *arguments = args
-        resource_limits.increment_filter_score(weight(input) * (1 + arguments.map { |argument| weight(argument) }.max.to_i))
+        work = weight(input) * (1 + arguments.map { |argument| weight(argument) }.max.to_i)
+        resource_limits.increment_filter_score(work + FILTER_CALL_COSTS.fetch(method.to_s, 0))
       end
 
       # Roughly how many characters or items a filter may produce from a

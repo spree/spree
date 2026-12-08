@@ -50,9 +50,12 @@ module Spree
       IMPORT = /@import\s*(?:url\(\s*)?["']?([^"')\s;]*)/i
       TEXT_READERS = Regexp.union(/unicode-range|\\/i, MOVES_TEXT)
       LINK_READERS = /href|unicode-range|\\/i
-      # An Outlook conditional comment and what it holds: Outlook shows it
-      # unless the condition is negated, as in `<!--[if !mso]><!-->`.
-      CONDITIONAL = /<!--\[if([^\]]*)\]>(?:<!-->)?(.*?)(?:<!--)?<!\[endif\]-->/m
+      # Outlook's conditional comments. Markup another client shows too,
+      # `<!--[if !mso]><!-->…<!--<![endif]-->`, and markup only some
+      # versions of Outlook show, `<!--[if mso]>…<![endif]-->`.
+      CONDITIONAL = /<!--\[if[^\]]*\]>/i
+      SHOWN_CONDITIONAL = /<!--\[if[^\]]*\]><!-->.*?<!--<!\[endif\]-->/im
+      HIDDEN_CONDITIONAL = /<!--\[if[^\]]*\]>(.*?)<!\[endif\]-->/im
 
       def initialize
         @values = {}
@@ -144,9 +147,11 @@ module Spree
       end
 
       # Outlook reads what its conditional comments hold as markup, so the
-      # email is checked a second time as Outlook reads it.
+      # email is checked a second time with every comment opened and every
+      # piece of markup other clients show removed. Whatever a condition
+      # says, each piece is then checked both shown and not.
       def outlook_view(html)
-        html.gsub(CONDITIONAL) { Regexp.last_match(1).include?('!') ? '' : Regexp.last_match(2) }
+        html.gsub(SHOWN_CONDITIONAL, '').gsub(HIDDEN_CONDITIONAL) { Regexp.last_match(1) }
       end
 
       # @return [Array] the links to a secret and the text nodes showing one
@@ -180,7 +185,9 @@ module Spree
         shown = segments.select { |node, _start| node.text? && placeholder?(node.content) }
         shown.each do |node, start|
           around = node.ancestors.to_a
-          refuse_joined_placeholders(node.content, start) { |from, to| seen(stream, segments, around, from, to) }
+          refuse_joined_placeholders(node.content, start) do |from, to|
+            [seen_before(stream, segments, around, from), seen_after(stream, segments, around, to)]
+          end
         end
         shown.map(&:first)
       end
@@ -214,22 +221,41 @@ module Spree
         BREAKS.include?(element.name) || (element.name == 'title' && element.parent&.name == 'head')
       end
 
-      # The text between two byte offsets of the stream as it may set a
-      # secret apart: the edges of an inline element `around` it read as
-      # nothing, a block's edges as a line break unless its style runs it
-      # inline, and anything outside the elements `around` it as UNSEEN.
-      def seen(stream, segments, around, from, to)
-        index = [(segments.bsearch_index { |_node, start| start > from } || segments.size) - 1, 0].max
+      # The text a reader sees before a byte offset of the stream, read back
+      # until it holds `count` characters or the stream starts. The edges of
+      # the inline elements `around` a secret read as nothing, so however
+      # many of them there are, the text past them is still read.
+      def seen_before(stream, segments, around, position, count = 8)
+        index = (segments.bsearch_index { |_node, start| start >= position } || segments.size) - 1
         text = +''
-        while index < segments.size && segments[index].last < to
+        while index >= 0 && text.length < count
           node, start = segments[index]
-          finish = segments[index + 1]&.last || stream.bytesize
-          piece = stream.byteslice([start, from].max...[finish, to].min).scrub
-          text << seen_piece(node, piece, around)
+          finish = [segments[index + 1]&.last || stream.bytesize, position].min
+          text.prepend(seen_piece(node, stream.byteslice([start, finish - (count * 4)].max...finish).scrub, around))
+          index -= 1
+        end
+        text
+      end
+
+      # The text a reader sees after a byte offset, read on until it holds
+      # `count` characters or the stream ends.
+      def seen_after(stream, segments, around, position, count = 16)
+        index = [(segments.bsearch_index { |_node, start| start > position } || segments.size) - 1, 0].max
+        text = +''
+        while index < segments.size && text.length < count
+          node, start = segments[index]
+          from = [start, position].max
+          finish = [segments[index + 1]&.last || stream.bytesize, from + (count * 4)].min
+          text << seen_piece(node, stream.byteslice(from...finish).scrub, around)
           index += 1
         end
         text
       end
+
+      # How a piece of the stream may set a secret apart: the edges of an
+      # inline element `around` it read as nothing, a block's edges as a
+      # line break unless its style runs it inline, and anything outside the
+      # elements `around` it as UNSEEN.
 
       def seen_piece(node, piece, around)
         return piece if node.text? && around.include?(node.parent)
@@ -246,15 +272,14 @@ module Spree
       end
 
       # Checks each placeholder in `part`, which starts `offset` bytes into
-      # the text `read` returns slices of. Offsets are in bytes, and only a
-      # few characters either side are read, so a long email with many
-      # secrets is checked in linear time.
-      def refuse_joined_placeholders(part, offset = 0, &read)
-        read ||= ->(from, to) { part.byteslice(from...to).scrub }
+      # the text `beside` reads the text before and after a placeholder of.
+      # Offsets are in bytes, and only a few characters either side are
+      # read, so a long email with many secrets is checked in linear time.
+      def refuse_joined_placeholders(part, offset = 0, &beside)
+        beside ||= ->(from, to) { [part.byteslice([from - 8, 0].max...from).scrub, part.byteslice(to, 16).scrub] }
         part.scan(pattern) do |placeholder|
           start, finish = Regexp.last_match.byteoffset(0).map { |position| position + offset }
-          before = read.call([start - 8, 0].max, start)
-          after = read.call(finish, finish + 16)
+          before, after = beside.call(start, finish)
           next if before.match?(BEFORE) && after.match?(AFTER)
 
           raise Misused, "#{@names[placeholder]} must be set apart from the text around it, so it cannot be read as part of another address."
