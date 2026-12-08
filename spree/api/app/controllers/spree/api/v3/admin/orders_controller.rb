@@ -119,6 +119,8 @@ module Spree
 
           # PATCH /api/v3/admin/orders/:id
           def update
+            return if performed?
+
             with_order_lock do
               result = Spree.order_update_service.call(
                 order: @resource,
@@ -338,9 +340,10 @@ module Spree
           # Naming a customer or copying their saved addresses reads their
           # record, which the order then embeds, so it needs `read_customers`
           # on top of `write_orders`. Sending back the order's own customer
-          # unchanged reads nothing new.
+          # unchanged reads nothing new. Addresses are copied only when an order
+          # is created, so the flag is ignored on an update or an upsert.
           def require_customer_read_permission!
-            copies_addresses = params.fetch(:use_customer_default_address, false).to_b
+            copies_addresses = @resource.nil? && params.fetch(:use_customer_default_address, false).to_b
             return unless copies_addresses || names_another_customer?
             return if holds_permission?('read_customers')
 
@@ -369,6 +372,9 @@ module Spree
             # update runs under with_order_lock, which reads @order — normally
             # set by set_resource, which the create path never runs.
             @order = @resource
+            # The upsert runs before this controller's own before_actions, so
+            # the customer check would otherwise never see the matched order.
+            require_customer_read_permission!
           end
 
           def order_create_params

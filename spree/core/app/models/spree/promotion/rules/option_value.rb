@@ -53,7 +53,7 @@ module Spree
         private
 
         def eligible_option_value_ids
-          @eligible_option_value_ids ||= preferred_eligible_values.map(&:to_s)
+          @eligible_option_value_ids ||= option_values.pluck(:id).map(&:to_s)
         end
       end
     end

@@ -57,6 +57,17 @@ describe Spree::Promotion::Rules::OptionValue do
       it { is_expected.to be true }
     end
 
+    context "when a stored id names another store's option value" do
+      before do
+        foreign_value = create(:option_value, option_type: create(:option_type, store: create(:store)))
+        variant.option_values << foreign_value
+        # Written around the preference writer, as a row saved before it checked the store.
+        rule.preferences = { 'eligible_values' => [foreign_value.id.to_s] }
+      end
+
+      it { is_expected.to be false }
+    end
+
     context 'when there are no applicable line items' do
       let(:other_option_value) { create(:option_value) }
 

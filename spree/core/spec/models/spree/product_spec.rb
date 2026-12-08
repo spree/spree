@@ -2447,11 +2447,32 @@ describe Spree::Product, type: :model do
       expect(product.reload.tax_category).to eq(custom_tc)
     end
 
+    it "refuses a move to another store while a variant keeps the old store's tax category" do
+      product = create(:product, store: store)
+      create(:variant, product: product, tax_category: product.tax_category)
+      other_store = create(:store)
+
+      product.assign_attributes(store: other_store, tax_category: nil)
+
+      expect(product).not_to be_valid
+      expect(product.errors[:tax_category]).to be_present
+    end
+
     it 'refuses a tax category from another store' do
       product = build(:product, store: store, tax_category: create(:tax_category, store: create(:store)))
 
       expect(product).not_to be_valid
       expect(product.errors[:tax_category]).to be_present
+    end
+
+    it "takes the store's default when the store is set after the product is built" do
+      other_store = create(:store)
+      other_default = create(:tax_category, store: other_store, is_default: true)
+      product = Spree::Product.new(name: 'Test')
+      product.store = other_store
+      product.save!
+
+      expect(product.reload.tax_category).to eq(other_default)
     end
   end
 

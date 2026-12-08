@@ -246,6 +246,7 @@ module Spree
     # linking another store's profile.
     validate :delivery_profile_must_belong_to_store, if: :delivery_profile_id_changed?
     validate :tax_category_must_belong_to_store, if: -> { tax_category_id_changed? || store_id_changed? }
+    validate :variant_tax_categories_must_belong_to_store, if: -> { persisted? && store.present? && store_id_changed? }
     # Either side moving breaks the pair, and a product's store is not frozen
     # after create, so watching only the seller would let a move carry the old
     # store's seller along.
@@ -286,6 +287,9 @@ module Spree
     has_many :digitals, through: :variants, class_name: 'Spree::DigitalAsset', source: :digital_assets, deprecated: true
 
     after_initialize :assign_default_tax_category
+    # Again once the store is known: a product built before its store was set
+    # took the default of whichever store was current then.
+    before_validation :reassign_default_tax_category, on: :create
     # The type's profile is a creation-time template: stamped here, never
     # synced afterwards — reassigning the type later leaves the product's
     # profile alone. Falls back to the store's default profile, keeping the
@@ -1136,7 +1140,16 @@ module Spree
     end
 
     def assign_default_tax_category
-      self.tax_category = Spree::TaxCategory.default(assignable_store) if new_record? && self[:tax_category_id].blank?
+      return unless new_record? && self[:tax_category_id].blank?
+
+      self.tax_category = Spree::TaxCategory.default(assignable_store)
+      @assigned_default_tax_category_id = self[:tax_category_id]
+    end
+
+    def reassign_default_tax_category
+      return if @assigned_default_tax_category_id.nil? || self[:tax_category_id] != @assigned_default_tax_category_id
+
+      self.tax_category = Spree::TaxCategory.default(assignable_store)
     end
 
     def stamp_template_delivery_profile
@@ -1193,6 +1206,14 @@ module Spree
       return if tax_category.store_id == store_id
 
       errors.add(:tax_category, :invalid)
+    end
+
+    # A variant's own category is checked when it is written, so moving the
+    # product to another store is the one way it could end up foreign.
+    def variant_tax_categories_must_belong_to_store
+      foreign = Spree::Variant.where(product_id: id).where.not(tax_category_id: nil).
+                where.not(tax_category_id: Spree::TaxCategory.for_store(store).select(:id))
+      errors.add(:tax_category, :invalid) if foreign.exists?
     end
 
     # A seller from another store would put one store's catalog inside another
