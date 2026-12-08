@@ -87,11 +87,12 @@ module Spree
     after_create_commit :notify_store_admins, if: -> { (secret? || server_side?) && !skip_admin_notification }
     # Noted on the save that makes the change, since a later save in the same
     # transaction hides it from the commit callback. A key created in that
-    # transaction gets the creation email instead.
-    after_create { @created_in_transaction = true }
+    # transaction gets the creation email instead. A rolled-back savepoint
+    # leaves the note for the outer transaction, which checks the stored value.
     after_update { @server_side_enabled = true if saved_change_to_server_side?(to: true) }
-    after_rollback { @server_side_enabled = @created_in_transaction = nil }
-    after_commit :notify_server_side_enabled, on: %i[create update]
+    after_rollback { @server_side_enabled = nil unless self.class.connection.transaction_open? }
+    after_create_commit { @server_side_enabled = nil }
+    after_update_commit :notify_server_side_enabled
 
     # Set when a key is minted as part of setting up a store (the CLI's own
     # read-only key), which is not news to anyone. Never persisted.
@@ -219,11 +220,11 @@ module Spree
     end
 
     def notify_server_side_enabled
-      enabled = @server_side_enabled && !@created_in_transaction
-      @server_side_enabled = @created_in_transaction = nil
-      return if !enabled || skip_admin_notification
+      enabled = @server_side_enabled
+      @server_side_enabled = nil
+      return if !enabled || skip_admin_notification || !publishable? || !active?
 
-      notify_store_admins(:server_side_key_enabled) if publishable? && active? && server_side?
+      notify_store_admins(:server_side_key_enabled) if self.class.exists?(id: id, server_side: true)
     end
 
     def channel_immutable

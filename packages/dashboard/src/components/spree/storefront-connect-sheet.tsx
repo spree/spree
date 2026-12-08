@@ -16,10 +16,11 @@ import {
   toastManager,
 } from '@spree/dashboard-ui'
 import { EyeIcon, EyeOffIcon } from '@spree/dashboard-ui/icons'
-import { useRouter } from '@tanstack/react-router'
+import { Link, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useStorefrontPublishableKey } from '../../hooks/use-api-keys'
+import { useOnSheetOpen } from '../../hooks/use-on-sheet-open'
 import { useConnectStorefront } from '../../hooks/use-store-settings'
 
 const STOREFRONT_REPOSITORY_URL = 'https://github.com/spree/storefront'
@@ -111,6 +112,11 @@ export function StorefrontConnectSheet({
     refetch: refetchKey,
   } = useStorefrontPublishableKey({ enabled: open })
   const token = publishableKey?.plaintext_token ?? ''
+  // The cached key never goes stale by itself, and the warning below reads
+  // a setting another session may have changed.
+  useOnSheetOpen(open, () => {
+    if (publishableKey) refetchKey()
+  })
 
   const connect = useConnectStorefront()
 
@@ -205,7 +211,14 @@ export function StorefrontConnectSheet({
             )}
             {publishableKey?.server_side && (
               <p className="text-muted-foreground text-sm">
-                {t('admin.pages.getting_started.storefront_sheet.server_side_key_help')}
+                {t('admin.pages.getting_started.storefront_sheet.server_side_key_help')}{' '}
+                <Link
+                  to="/$storeId/settings/api-keys"
+                  params={{ storeId }}
+                  className="text-foreground underline"
+                >
+                  {t('admin.settings_nav.items.api_keys')}
+                </Link>
               </p>
             )}
           </div>

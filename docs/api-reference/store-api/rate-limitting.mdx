@@ -142,7 +142,7 @@ const client = createClient({
 ```
 
 - It retries on `429`, `500`, `502`, `503` and `504` responses, and on network errors.
-- Writes (`POST`, `PATCH`, `PUT`, `DELETE`) carry an `Idempotency-Key`. When the request also carries a customer access token or a cart token, Spree answers a retry from the first response instead of running it again. A write with only the publishable key, such as a sign-in or a sign-up, is not cached, so a retry runs again. See [Idempotency](/api-reference/store-api/idempotency). Pass your own `idempotencyKey` to control the key.
+- Writes (`POST`, `PATCH`, `PUT`, `DELETE`) carry an `Idempotency-Key`. When the request also carries a customer access token or a cart token, Spree answers a retry from the first response instead of running it again, unless that response was a `5xx`: server errors are not cached, so the retry runs. A write with only the publishable key, such as a sign-in or a sign-up, is never cached, so a retry runs again. See [Idempotency](/api-reference/store-api/idempotency). Pass your own `idempotencyKey` to control the key.
 - On a `429`, it waits for the time in `Retry-After` (seconds or an HTTP date), up to `maxDelay`.
 
 Pass `retry: false` to turn retries off.

@@ -293,6 +293,44 @@ RSpec.describe Spree::ApiKey, type: :model do
       }.not_to have_enqueued_mail(Spree::ApiKeyMailer, :server_side_key_enabled)
     end
 
+    it 'sends no enable email for a key created and switched on through another instance' do
+      expect {
+        described_class.transaction do
+          key = create(:api_key, store: store, server_side: false)
+          described_class.find(key.id).update!(server_side: true)
+        end
+      }.not_to have_enqueued_mail(Spree::ApiKeyMailer, :server_side_key_enabled)
+    end
+
+    it 'still emails when a later savepoint on the key rolls back' do
+      key = create(:api_key, store: store, name: 'Storefront')
+
+      expect {
+        described_class.transaction do
+          key.update!(server_side: true)
+          begin
+            described_class.transaction(requires_new: true) { key.update!(name: '') }
+          rescue ActiveRecord::RecordInvalid
+            key.name = 'Storefront'
+          end
+        end
+      }.to have_enqueued_mail(Spree::ApiKeyMailer, :server_side_key_enabled).with(store, anything, admin)
+    end
+
+    it 'sends nothing when the change itself is rolled back in a savepoint' do
+      key = create(:api_key, store: store)
+
+      expect {
+        described_class.transaction do
+          described_class.transaction(requires_new: true) do
+            key.update!(server_side: true)
+            raise ActiveRecord::Rollback
+          end
+          key.update!(name: 'Renamed')
+        end
+      }.not_to have_enqueued_mail(Spree::ApiKeyMailer)
+    end
+
     it 'sends nothing when a revoked key is made server-side' do
       key = create(:api_key, :revoked, store: store)
 
