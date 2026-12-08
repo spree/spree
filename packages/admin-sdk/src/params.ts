@@ -1,7 +1,7 @@
 // Request parameter types for Admin API endpoints
 // Based on the Admin API OpenAPI specification
 
-import type { PaginationMeta, PreferenceSchema } from '@spree/sdk-core'
+import type { CountryCode, PaginationMeta, PreferenceSchema } from '@spree/sdk-core'
 import type { CUSTOM_FIELD_OWNER_PATHS } from './admin-client'
 import type { Country, SellerRequirementStatus, StoreCredit } from './types'
 import type {
@@ -109,8 +109,14 @@ export interface StoreDataSources {
 export interface TrackingCarrierOption {
   /** Registry slug — what `tracking_carrier` stores */
   id: string
-  /** Carrier display name */
+  /** The brand, as a shopper reads it */
   name: string
+  /**
+   * ISO 3166-1 alpha-2 code of the one country this entry's tracking site
+   * serves; `null` when it works everywhere. A brand with several sites has an
+   * entry per country under the same `name`.
+   */
+  country: CountryCode | null
 }
 
 /** @deprecated Renamed to `ShippingLabelCreateParams`. */

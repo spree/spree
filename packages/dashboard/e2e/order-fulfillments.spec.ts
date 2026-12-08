@@ -91,6 +91,64 @@ test.describe('order fulfillments', () => {
     await expect(card.getByRole('button', { name: /print label/i })).toHaveCount(0)
   })
 
+  test('adds tracking for an InPost UK parcel', async ({ page }) => {
+    const creds = await login(page)
+    const order = await createPlacedOrder(page, creds.accessToken, { ship: false })
+    await page.goto(`/${creds.store_id}/orders/${order.id}`)
+
+    const card = fulfillmentsCard(page)
+    await card
+      .getByRole('button', { name: /^actions$/i })
+      .first()
+      .click({ timeout: 15_000 })
+    await page.getByRole('menuitem', { name: /^add tracking$/i }).click()
+
+    const dialog = page.getByRole('dialog', { name: 'Add tracking', exact: true })
+    const trackingNumber = `CS${Date.now()}`
+    await dialog.getByLabel('Tracking number', { exact: true }).fill(trackingNumber)
+    await dialog.locator('#delivery-carrier').click()
+    await expect(page.getByRole('option', { name: 'InPost (Poland)', exact: true })).toBeVisible()
+    await page.getByRole('option', { name: 'InPost (United Kingdom)', exact: true }).click()
+    await dialog.getByRole('button', { name: /^save$/i }).click()
+
+    await expect(dialog).toBeHidden({ timeout: 15_000 })
+    await expect(card.getByRole('link', { name: trackingNumber, exact: true })).toHaveAttribute(
+      'href',
+      `https://inpost.co.uk/tracking/result?parcel_code=${trackingNumber}`,
+    )
+    // The country tells the two picker entries apart; the parcel itself is
+    // labelled with the brand a shopper reads.
+    await expect(card).toContainText('InPost:')
+    await expect(card).not.toContainText('InPost (')
+  })
+
+  // An international postal number names the country that issued it, so a
+  // carrier left on "Detect automatically" lands on that country's operator.
+  test('detects the postal operator of an international postal number', async ({ page }) => {
+    const creds = await login(page)
+    const order = await createPlacedOrder(page, creds.accessToken, { ship: false })
+    await page.goto(`/${creds.store_id}/orders/${order.id}`)
+
+    const card = fulfillmentsCard(page)
+    await card
+      .getByRole('button', { name: /^actions$/i })
+      .first()
+      .click({ timeout: 15_000 })
+    await page.getByRole('menuitem', { name: /^add tracking$/i }).click()
+
+    const dialog = page.getByRole('dialog', { name: 'Add tracking', exact: true })
+    const trackingNumber = 'RR123456785PL'
+    await dialog.getByLabel('Tracking number', { exact: true }).fill(trackingNumber)
+    await dialog.getByRole('button', { name: /^save$/i }).click()
+
+    await expect(dialog).toBeHidden({ timeout: 15_000 })
+    await expect(card.getByRole('link', { name: trackingNumber, exact: true })).toHaveAttribute(
+      'href',
+      `https://emonitoring.poczta-polska.pl/?numer=${trackingNumber}`,
+    )
+    await expect(card).toContainText('Poczta Polska:')
+  })
+
   // A label bought elsewhere goes to private storage, under the
   // `file_signed_id` name the label endpoint now requires.
   test('uploads a label bought elsewhere onto a placed order', async ({ page }) => {

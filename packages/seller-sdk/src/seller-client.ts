@@ -1,5 +1,6 @@
 import type {
   AuthProvidersResponse,
+  CountryCode,
   ListParams,
   PaginatedResponse,
   PreferenceSchema,
@@ -1945,8 +1946,10 @@ export class SellerClient {
      * ```
      * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/fulfillments/list-tracking-carriers | API reference}
      */
-    list: (options?: RequestOptions): Promise<{ data: Array<{ id: string; name: string }> }> =>
-      this.request<{ data: Array<{ id: string; name: string }> }>(
+    list: (
+      options?: RequestOptions,
+    ): Promise<{ data: Array<{ id: string; name: string; country: CountryCode | null }> }> =>
+      this.request<{ data: Array<{ id: string; name: string; country: CountryCode | null }> }>(
         'GET',
         '/tracking_carriers',
         options,
