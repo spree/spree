@@ -933,6 +933,78 @@ test.describe('order addresses', () => {
       timeout: 15_000,
     })
   })
+
+  // Goods that ship need somewhere to go: a draft with no shipping address
+  // stays a draft until one is added.
+  test('refuses to complete a draft that ships with no shipping address', async ({ page }) => {
+    const creds = await login(page)
+    const locations = await adminRequest<{ data: { id: string }[] }>(
+      page,
+      creds,
+      'get',
+      '/stock_locations',
+    )
+    const channels = await adminRequest<{ data: { id: string; default: boolean }[] }>(
+      page,
+      creds,
+      'get',
+      '/channels',
+    )
+    const stamp = Date.now()
+    const sku = `E2E-NO-ADDRESS-${stamp}`
+    // A profile of its own that ships to an address, so the store's default
+    // profile (which delivers nothing) stays as other specs expect it.
+    const profile = await adminRequest<{ id: string }>(page, creds, 'post', '/delivery_profiles', {
+      name: `Ships to an address ${stamp}`,
+      kind: 'shipping',
+    })
+    await adminRequest(page, creds, 'post', '/delivery_methods', {
+      name: `Courier ${stamp}`,
+      delivery_profile_id: profile.id,
+    })
+    await seedRecord(page, creds, '/products', {
+      name: `Unaddressed line ${stamp}`,
+      status: 'active',
+      delivery_profile_id: profile.id,
+      prices: [{ amount: '12.00', currency: 'USD' }],
+      publications: [{ channel_id: channels.data.find((channel) => channel.default)?.id }],
+      variants: [
+        {
+          options: [],
+          sku,
+          track_inventory: true,
+          stock_levels: [{ stock_location_id: locations.data[0].id, count_on_hand: 10 }],
+        },
+      ],
+    })
+    const variants = await adminRequest<{ data: { id: string }[] }>(
+      page,
+      creds,
+      'get',
+      `/variants?q[sku_eq]=${sku}`,
+    )
+    const order = await adminRequest<{ id: string }>(page, creds, 'post', '/orders', {
+      email: `e2e-order-no-address-${stamp}@example.com`,
+      items: [{ variant_id: variants.data[0].id, quantity: 1 }],
+    })
+
+    await page.goto(`${ORDERS_PATH(creds.store_id)}/${order.id}`)
+    const complete = page.getByRole('button', { name: /^complete order$/i })
+    await expect(complete).toBeVisible({ timeout: 15_000 })
+    await complete.click()
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^complete order$/i })
+      .click()
+
+    await expect(page.getByText(/shipping address is required/i)).toBeVisible({
+      timeout: 15_000,
+    })
+    await page.reload()
+    await expect(page.getByRole('button', { name: /^complete order$/i })).toBeVisible({
+      timeout: 15_000,
+    })
+  })
 })
 
 test.describe('order customer', () => {

@@ -59,7 +59,9 @@ module Spree
       # any selection, falls back to the record's merchant-pickup intent and
       # the items' possible fulfillment types, matched against the store's
       # configured address-requiring delivery methods. A canceled fulfillment
-      # ships nothing, so its method has no say.
+      # ships nothing, so its method has no say. Only a pickup-enabled
+      # preferred location is pickup intent: a staff draft may name a shipping
+      # warehouse there as a routing preference.
       #
       # @return [Boolean]
       def shipping_address_required?
@@ -70,7 +72,7 @@ module Spree
         selected_methods = candidates.filter_map(&:delivery_method)
         return selected_methods.any?(&:requires_address?) if selected_methods.any?
 
-        return false if preferred_stock_location_id.present?
+        return false if preferred_stock_location&.pickup_enabled?
 
         items_require_shipping_address?
       end

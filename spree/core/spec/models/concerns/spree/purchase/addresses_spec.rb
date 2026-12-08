@@ -415,6 +415,14 @@ RSpec.shared_examples 'an addresses host' do
         expect(record.shipping_address_required?).to be false
       end
 
+      # Staff drafts may name a shipping warehouse as a routing preference.
+      it 'is true when the preferred location does not offer pickup' do
+        create(:line_item, "#{record.model_name.element}": record)
+        record.reload.preferred_stock_location_id = create(:stock_location, pickup_enabled: false).id
+
+        expect(record.shipping_address_required?).to be true
+      end
+
       it 'is false when every item belongs to an address-free profile' do
         product = create(:digital_product, store: store)
         create(:line_item, "#{record.model_name.element}": record, variant: product.default_variant)
