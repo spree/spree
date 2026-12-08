@@ -7,6 +7,11 @@ module Spree
     # store credit and gift cards are how the customer paid, which is the
     # platform's funding concern. The seller is owed their cut either way.
     #
+    # Store credit a return, claim or exchange already gave back on the order
+    # is taken off as a reversal the moment the earning is written, the same
+    # row the credit would have written had the earning existed. Keyed on the
+    # credit, so a later delivery of its event cannot take it twice.
+    #
     # Idempotent by the unique index on `(order_id) WHERE kind = 'earning'` —
     # the fulfillment event can fire more than once (it is dual-emitted under a
     # legacy name until 6.5), and a re-fired event must find the earning
@@ -27,6 +32,7 @@ module Spree
         run_hooks :validate
 
         step :build_transfer
+        step :reverse_credit_already_issued
         external_step :execute_transfer
         run_hooks :after_create
 
@@ -47,7 +53,11 @@ module Spree
 
       def replay_existing
         existing = Spree::SellerTransfer.earnings.find_by(order_id: order.id)
-        halt!(existing) if existing
+        return unless existing
+
+        # A run that stopped after the earning was written still owes these.
+        reverse_credit_already_issued
+        halt!(existing)
       end
 
       def build_transfer
@@ -65,6 +75,14 @@ module Spree
         # Another delivery of the same event got there first; the unique index
         # is what makes that safe, and its winner is the answer.
         halt!(Spree::SellerTransfer.earnings.find_by!(order_id: order.id))
+      end
+
+      # Before the earning is sent, so the reversal waits for it at a provider
+      # that moves money and is sent after it.
+      def reverse_credit_already_issued
+        order.store_credit_refunds.order(:id).each do |credit|
+          Spree.seller_transfer_reverse_workflow.call(order: order, amount: credit.amount, store_credit: credit)
+        end
       end
 
       # Outside any transaction: a provider that moves money makes a network

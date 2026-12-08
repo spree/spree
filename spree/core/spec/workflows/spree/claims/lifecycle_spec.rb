@@ -265,6 +265,29 @@ RSpec.describe 'Spree::Claims workflows' do
       expect(second.reload.send_replacement).to be(false)
     end
 
+    # Store credit writes no refund, and the seller's clawback used to hang off
+    # refunds alone — so a seller could credit their own order and keep the
+    # earning.
+    context 'on a seller order that has already earned', events: true do
+      include ActiveJob::TestHelper
+
+      let(:seller) { create(:seller, :approved, store: store) }
+      let(:order) { create(:shipped_order, store: store, seller: seller, line_items_count: 2) }
+
+      before { Spree::SellerTransfers::Create.call(order: order) }
+
+      it 'takes the credit back from the seller' do
+        earned = seller.balance(order.currency)
+
+        perform_enqueued_jobs { Spree::Claims::Resolve.call(claim: claim, resolution: 'refund') }
+
+        credit = Spree::StoreCredit.find_by!(originator: claim)
+        reversal = Spree::SellerTransfer.reversals_only.find_by!(store_credit: credit)
+        expect(reversal.amount).to be_negative
+        expect(seller.balance(order.currency)).to eq(earned + reversal.amount)
+      end
+    end
+
     it 'ships a replacement' do
       claim = create(:approved_claim, store: store, order: order, send_replacement: true)
       claim.claim_line_items.each { |line| line.variant.stock_levels.first&.set_count_on_hand(10) }
