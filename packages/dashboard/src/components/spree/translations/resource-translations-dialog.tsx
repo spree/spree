@@ -178,8 +178,8 @@ export function ResourceTranslationsDialog({
     try {
       await adminClient.translations.batch(Array.from(byResource.values()))
       toastManager.add({ type: 'success', title: t('admin.translations.saved') })
-      // Clear only what was sent: an edit made while saving, or one whose row
-      // is gone, stays pending rather than being dropped as if saved.
+      // Clear only what was sent: an edit whose row is gone stays pending
+      // rather than being dropped as if saved.
       setEdits((prev) => {
         const out = new Map(prev)
         for (const edit of sent) {
@@ -292,6 +292,7 @@ export function ResourceTranslationsDialog({
                 fieldLabel={(rt, field) => fieldLabel(t, rt, field)}
                 edits={edits}
                 setEdits={setEdits}
+                saving={saving}
               />
             )
           )}
@@ -308,6 +309,7 @@ function TranslationGrid({
   fieldLabel,
   edits,
   setEdits,
+  saving,
 }: {
   rows: TranslationRow[]
   locale: LocaleCode
@@ -315,6 +317,8 @@ function TranslationGrid({
   fieldLabel: (resourceType: string, field: TranslatableField) => string
   edits: EditMap
   setEdits: React.Dispatch<React.SetStateAction<EditMap>>
+  /** Cells are locked while a save is in flight, so no edit races the request. */
+  saving: boolean
 }) {
   const { t } = useTranslation()
 
@@ -399,6 +403,7 @@ function TranslationGrid({
                       ariaLabel={`${cellName} ${locale}`}
                       className="rounded-none border-0 bg-transparent shadow-none focus-within:border-0 focus-within:shadow-none [&_.tiptap]:min-h-20"
                       value={cellValue(row, field.key)}
+                      disabled={saving}
                       onChange={(next: string) => handleChange(row, field, next)}
                     />
                   ) : (
@@ -407,6 +412,7 @@ function TranslationGrid({
                       rows={1}
                       className="min-h-0 resize-none rounded-none border-0 bg-transparent px-3 py-2 shadow-none focus:border-transparent focus:shadow-none focus-visible:ring-0"
                       value={cellValue(row, field.key)}
+                      disabled={saving}
                       onChange={(e) => handleChange(row, field, e.target.value)}
                     />
                   )}
