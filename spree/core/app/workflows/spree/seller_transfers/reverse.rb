@@ -114,8 +114,8 @@ module Spree
       # Money going back is charged at the lines' own rate up to what they are
       # worth, which also absorbs a restocking fee. One settlement can be paid
       # in several rows — a return refunded once per payment it draws on — and
-      # every row names the same lines, so each takes the part of the lines its
-      # earlier siblings left. Money beyond the lines is charged at the order's
+      # every row names the same lines, so each takes the part of the lines the
+      # siblings already clawed back left. Money beyond the lines is charged at the order's
       # ratio: the line amounts are entered by whoever settles the claim, often
       # the seller, and would otherwise pick the rate the excess is charged at.
       def named_lines
@@ -141,13 +141,15 @@ module Spree
         [gross, earnings.sum]
       end
 
-      # What the same settlement gave back in rows written before this one.
-      # Ordered by id rather than by arrival, so the split is the same however
-      # the rows' events are delivered.
+      # What the same settlement has already been clawed back for. Only rows
+      # with a reversal count: a refund the provider has not answered yet, or
+      # one that failed, reserves none of the named lines. Read under the
+      # earning's lock, so however the rows arrive their parts add up to the
+      # lines once.
       def given_back_before
-        siblings = cause.class.where(originator: cause.originator).where(id: ...cause.id)
-        siblings = siblings.not_failed if cause.is_a?(Spree::Refund)
-        siblings.sum(:amount).to_d
+        key = cause.is_a?(Spree::Refund) ? :refund_id : :store_credit_id
+        cause.class.where(originator: cause.originator).where.not(id: cause.id).
+          where(id: @earning.reversals.select(key)).sum(:amount).to_d
       end
 
       # Read off whatever asked for the money back — a return or a claim names

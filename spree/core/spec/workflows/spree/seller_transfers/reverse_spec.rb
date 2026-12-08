@@ -135,6 +135,15 @@ RSpec.describe Spree::SellerTransfers::Reverse do
 
         expect(Spree::SellerTransfer.reversals_only.sum(:amount)).to eq(-(16.2 + (22 * ratio).round(2)))
       end
+
+      # A sibling still waiting on the provider, or one that then failed,
+      # gave nothing back, so it must not use up the named lines.
+      it 'ignores a sibling refund that has not been clawed back' do
+        create(:refund, :requested, amount: 20, originator: return_record)
+        completed = create(:refund, amount: 18, originator: return_record)
+
+        expect(described_class.call(order: order, amount: 18, refund: completed).value.amount).to eq(-16.2)
+      end
     end
 
     it 'scales when the operator refunded something other than what the units are worth' do
