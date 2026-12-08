@@ -9,8 +9,11 @@ module Spree
       # Secret keys (sk_*) are single server-to-server callers, so each key
       # gets one bucket across the whole API. Publishable keys (pk_*) are
       # shared by every storefront visitor, so their bucket includes the
-      # client IP — the limit is per visitor, never per storefront. Requests
-      # without an API key (admin JWT traffic) fall back to the client IP.
+      # client IP — the limit is per visitor, never per storefront. A
+      # server-side publishable key names the visitor in X-Spree-Buyer-IP
+      # (see ClientIp); its requests that name no one are the storefront's
+      # own and share one bucket per key. Requests without an API key (admin
+      # JWT traffic) fall back to the client IP.
       module RateLimitHeaders
         extend ActiveSupport::Concern
 
@@ -28,6 +31,8 @@ module Spree
         def rate_limit_ceiling
           if secret_key_request?
             Spree::Api::Config[:rate_limit_per_secret_key]
+          elsif server_side_request_without_buyer?
+            Spree::Api::Config[:rate_limit_per_server_key]
           else
             Spree::Api::Config[:rate_limit_per_key]
           end
@@ -41,8 +46,10 @@ module Spree
 
           if secret_key_request?
             Spree::ApiKey.compute_token_digest(api_key)
+          elsif server_side_request_without_buyer?
+            "#{api_key}:server"
           elsif api_key
-            "#{api_key}:#{request.remote_ip}"
+            "#{api_key}:#{client_ip}"
           else
             request.remote_ip
           end

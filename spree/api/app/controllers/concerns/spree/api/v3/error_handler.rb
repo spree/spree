@@ -63,6 +63,7 @@ module Spree
           # Payment errors
           payment_failed: 'payment_failed',
           payment_processing_error: 'payment_processing_error',
+          payment_returned: 'payment_returned',
           gateway_error: 'gateway_error',
 
           # Gift card errors

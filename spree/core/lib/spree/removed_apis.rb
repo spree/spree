@@ -27,7 +27,8 @@ module Spree
   # it (see spree/AGENTS.md).
   module RemovedApis
     UPGRADE_GUIDES = {
-      '6.0' => 'https://spreecommerce.org/docs/developer/upgrades/5.6-to-6.0'
+      '6.0' => 'https://spreecommerce.org/docs/developer/upgrades/5.6-to-6.0',
+      '6.1' => 'https://spreecommerce.org/docs/developer/upgrades/6.0-to-6.1'
     }.freeze
     REFERENCE = 'https://spreecommerce.org/docs/developer/upgrades/removed-apis'.freeze
 
@@ -100,6 +101,11 @@ module Spree
                                 TaxonsController].freeze
     ADMIN = 'The Rails admin is gone. The back office is the React Admin Dashboard on the Admin API (/api/v3/admin); ' \
             'extend it with dashboard plugins.'.freeze
+
+    NO_CUSTOM_FIELDS = 'This model takes no custom fields: no definition could be created for it. Keep integration data in metadata, ' \
+                       'or include Spree::HasCustomFields in the model and register it in Spree.custom_fields.enabled_resources.'.freeze
+    NO_CUSTOM_FIELDS_MODELS = %w[Spree::Catalog Spree::Channel Spree::PaymentSession Spree::PaymentSetupSession
+                                 Spree::TaxExemptionCertificate].freeze
 
     # Removed APIs by the release that removed them.
     REMOVED = {
@@ -180,6 +186,9 @@ module Spree
                          'and sign in through the Store API and Admin API auth endpoints.',
         'Spree::Api::V1' => 'API v1 is gone. Use the Store API (/api/v3/store) or the Admin API (/api/v3/admin).',
         'Spree::Api::V2' => 'API v2 is gone. Use the Store API (/api/v3/store) or the Admin API (/api/v3/admin).'
+      }.freeze,
+      '6.1' => {
+        **expand(NO_CUSTOM_FIELDS_MODELS, '#', %w[custom_fields set_custom_field get_custom_field has_custom_field?].index_with(NO_CUSTOM_FIELDS))
       }.freeze
     }.freeze
 

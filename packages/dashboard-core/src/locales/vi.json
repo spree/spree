@@ -281,7 +281,24 @@
         "placeholder": "Chọn một loại tiền tệ",
         "search_placeholder": "Tìm kiếm tiền tệ…"
       },
+      "custom_field_input": {
+        "choose": "Chọn…",
+        "no_choices": "Không có lựa chọn phù hợp"
+      },
       "custom_fields": {
+        "errors": {
+          "after_max": "Phải vào hoặc trước {{max}}",
+          "before_min": "Phải vào hoặc sau {{min}}",
+          "choice_not_offered": "{{value}} không phải là một lựa chọn",
+          "greater_than_max": "Phải tối đa là {{max}}",
+          "invalid_date_time": "Nhập ngày giờ hợp lệ",
+          "invalid_number": "Nhập một số",
+          "less_than_min": "Phải ít nhất là {{min}}",
+          "regex_mismatch": "Không khớp với định dạng yêu cầu",
+          "required": "Nhập giá trị",
+          "too_long": "Dùng tối đa {{count}} ký tự",
+          "too_short": "Dùng ít nhất {{count}} ký tự"
+        },
         "json_placeholder": "{ \"ví dụ\": \"giá trị\" }"
       },
       "date_range_picker": {
@@ -2336,7 +2353,8 @@
       "credit_note_title": "Tạo phiếu điều chỉnh giảm",
       "credit_note_description": "Phiếu điều chỉnh giảm hoàn lại tiền trên hóa đơn của đơn hàng. Sau khi tạo không thể chỉnh sửa.",
       "more_details": "Chi tiết khác",
-      "more_details_help": "Ngày phát hành và các tổng được lấy từ đơn hàng. Thay đổi tại đây, ví dụ với hóa đơn chỉ cho một phần đơn hàng.",
+      "more_details_help": "Ngày phát hành là hôm nay theo múi giờ của cửa hàng, và ngày giao hàng là ngày đặt đơn hàng. Các tổng của hóa đơn hoặc biên nhận được lấy từ đơn hàng. Thay đổi tại đây, ví dụ với hóa đơn đã phát hành từ trước hoặc hóa đơn chỉ cho một phần đơn hàng. Nếu bạn thay đổi tổng cộng, hãy nhập cả tổng trước thuế và thuế.",
+      "more_details_help_no_order": "Ngày phát hành là hôm nay theo múi giờ của cửa hàng. Thay đổi tại đây, ví dụ với hóa đơn đã phát hành từ trước.",
       "no_invoices": "Chưa có hóa đơn.",
       "no_documents": "Không có tài liệu khác.",
       "request_open": "Khách hàng đã yêu cầu hóa đơn",

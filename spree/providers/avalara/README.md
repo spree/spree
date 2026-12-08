@@ -50,7 +50,8 @@ For more information, support and guidance on how to implement the Spree Avalara
 8. Cancelling (voiding) orders
 9. Refunding orders (full and partial) — returns, claims and exchanges file a credit with the tax the sale charged
 10. Per-market setup — move one region at a time while the others keep Spree's built-in tax engine
-11. Client-side logging
+11. A company code per business entity — a store that sells as several companies reports each sale under the right Avalara company
+12. Client-side logging
 
 ## Installation
 
@@ -83,6 +84,17 @@ host; switch `endpoint` to `https://rest.avatax.com` when you go live.
 
 Activating the integration verifies the credentials with a ping. A rejected key blocks activation and
 shows Avalara's own message.
+
+**Several companies.** A store that sells as more than one company records each company's Avalara
+company code on its business entity, under **Settings → Business entities** or as the `avalara` key of
+the entity's `external_references` in the Admin API. A sale is filed under the code of its market's
+business entity (the default entity when the market names none), and under `company_code` above when
+that entity has no code, so a store with one company changes nothing. A code is checked against the
+Avalara account when it is saved. The company a sale is filed under is kept on the order, as
+`avalara_company_code` in its metadata, and its void, credits and exchange replacements are filed
+under that company whatever the settings say by then. An order placed before this was recorded stays
+with `company_code`. An order whose seller remits their own tax is
+filed under `company_code`.
 
 **Logging.** With `logging_enabled` on, every call to Avalara is recorded in the integration's log: the
 operation, the HTTP status (or the network error), how long it took, and the request and response bodies.

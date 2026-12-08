@@ -400,9 +400,10 @@ test.describe('custom field definitions', () => {
     await expect(page.getByText(/custom fields saved/i)).toBeVisible({ timeout: 15_000 })
   })
 
-  // Types no dashboard screen edits stay definable for integrations, but the
-  // picker says so instead of implying a merchant can fill them in.
-  test('lists types without an edit screen apart, under their own heading', async ({ page }) => {
+  // Every record type Spree offers has a screen that edits its fields, so the
+  // picker lists them together. "Through the API only" is kept for types an
+  // application registers itself.
+  test('offers only record types a screen can edit', async ({ page }) => {
     const creds = await login(page)
     await gotoIndex(page, PATH(creds.store_id), CTA)
 
@@ -411,14 +412,11 @@ test.describe('custom field definitions', () => {
 
     const listbox = page.getByRole('listbox')
     await expect(listbox.getByRole('option', { name: /^stock transfers$/i })).toBeVisible()
-    await expect(listbox.getByText(/^through the api only$/i)).toBeVisible()
-    await expect(
-      listbox
-        .getByRole('group')
-        .filter({ hasText: /^through the api only/i })
-        .getByRole('option', {
-          name: /^line items$/i,
-        }),
-    ).toBeVisible()
+    await expect(listbox.getByRole('option', { name: /^line items$/i })).toBeVisible()
+    await expect(listbox.getByRole('option', { name: /^returns$/i })).toBeVisible()
+    await expect(listbox.getByRole('option', { name: /^suppliers$/i })).toBeVisible()
+    await expect(listbox.getByText(/^through the api only$/i)).toHaveCount(0)
+    await expect(listbox.getByRole('option', { name: /^payments$/i })).toHaveCount(0)
+    await expect(listbox.getByRole('option', { name: /^addresses$/i })).toHaveCount(0)
   })
 })

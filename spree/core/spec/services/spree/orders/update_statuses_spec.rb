@@ -32,6 +32,19 @@ RSpec.describe Spree::Orders::UpdateStatuses do
 
       expect(order.reload.payment_status).to eq('partially_refunded')
     end
+
+    # A second payment Spree returned rather than keep: neither it nor its
+    # refund is the order's money.
+    it 'counts no refund of a payment that no longer counts' do
+      create(:payment, order: order, amount: order.total, status: 'completed')
+      returned = create(:payment, order: order, amount: order.total, status: 'completed')
+      create(:refund, payment: returned, amount: order.total)
+      returned.update_column(:status, 'invalid')
+
+      described_class.call(order: order)
+
+      expect(order.reload.payment_status).to eq('paid')
+    end
   end
 
   describe 'fulfillment status' do

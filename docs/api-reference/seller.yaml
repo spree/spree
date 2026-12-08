@@ -15749,7 +15749,8 @@ paths:
       description: |
         Moves part of what this parcel holds onto a new one, for goods leaving
         separately. Answers with every fulfillment on the order, since
-        splitting rewrites more than one.
+        splitting rewrites more than one. Answers 422 when the parcel does not
+        hold the variant, or holds fewer units of it than `quantity`.
       x-codeSamples:
       - lang: javascript
         label: Spree Seller SDK
@@ -15873,6 +15874,20 @@ paths:
                       "$ref": "#/components/schemas/Fulfillment"
                 required:
                 - data
+        '422':
+          description: quantity is more than the parcel holds of the variant
+          content:
+            application/json:
+              example:
+                error:
+                  code: validation_error
+                  message: Quantity is more than the 1 unit of this variant the fulfillment
+                    holds
+                  details:
+                    quantity:
+                    - is more than the 1 unit of this variant the fulfillment holds
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
       requestBody:
         content:
           application/json:
@@ -27515,6 +27530,60 @@ components:
       - states_required
       - zipcode_required
       x-typelizer: true
+    CustomFieldChoice:
+      type: object
+      properties:
+        value:
+          type: string
+        label:
+          type: string
+      required:
+      - value
+      - label
+      x-typelizer: true
+    CustomFieldValidations:
+      type: object
+      properties:
+        required:
+          type: boolean
+        min:
+          anyOf:
+          - type: number
+          - type: string
+          - type: object
+            nullable: true
+            enum:
+            -
+          description: Characters for text fields, a value for number fields, an ISO
+            8601 date or date-time for date fields.
+        max:
+          anyOf:
+          - type: number
+          - type: string
+          - type: object
+            nullable: true
+            enum:
+            -
+          description: Characters for text fields, a value for number fields, an ISO
+            8601 date or date-time for date fields.
+        regex:
+          type: string
+          nullable: true
+          description: 'For text fields: a pattern the whole value must match.'
+        multiple:
+          type: boolean
+        choices:
+          type: array
+          items:
+            "$ref": "#/components/schemas/CustomFieldChoice"
+      required:
+      - required
+      - min
+      - max
+      - regex
+      - multiple
+      - choices
+      x-typelizer: true
     DeliveryMethodRule:
       type: object
       properties:
@@ -27909,6 +27978,10 @@ components:
           type: array
           items:
             "$ref": "#/components/schemas/ExchangeLineItem"
+        custom_fields:
+          type: array
+          items:
+            "$ref": "#/components/schemas/CustomField"
         memo:
           type: string
           nullable: true
@@ -32183,12 +32256,15 @@ components:
           - date
           - date_time
           - choice
+        validations:
+          "$ref": "#/components/schemas/CustomFieldValidations"
         value: {}
       required:
       - id
       - key
       - label
       - field_type
+      - validations
       - value
       x-typelizer: true
     RequirementStatus:

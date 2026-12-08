@@ -6,6 +6,14 @@ RSpec.describe Spree::Api::V3::Admin::PaymentMethodSerializer do
   let(:store) { @default_store }
   let(:base_params) { { store: store, currency: 'USD' } }
 
+  it 'says whether the method can charge a saved source with no buyer present' do
+    bogus = described_class.new(create(:bogus_payment_method), params: base_params).to_h
+    check = described_class.new(create(:check_payment_method), params: base_params).to_h
+
+    expect(bogus['unattended_payments_supported']).to be(true)
+    expect(check['unattended_payments_supported']).to be(false)
+  end
+
   describe 'preferences masking' do
     let(:payment_method) do
       pm = create(:bogus_payment_method)

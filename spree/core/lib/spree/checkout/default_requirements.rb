@@ -52,6 +52,7 @@ module Spree
           r << req('payment', 'payment', I18n.t('spree.checkout_requirements.payment_required')) if payment_required? && !payment_satisfied?
           r << gift_card_paid_with_balance_requirement if gift_card_paid_with_balance?
           r << req('address', 'po_number', I18n.t('spree.checkout_requirements.po_number_required')) if po_number_missing?
+          r << company_unavailable_requirement if @cart.company_standing_lost?
           r.concat(missing_custom_field_requirements)
           r.concat(missing_line_item_custom_field_requirements)
           r << order_minimum_requirement if below_order_minimum?
@@ -222,6 +223,14 @@ module Spree
              code: 'payment_method_unavailable')]
       end
 
+      # Advisory, so a buyer removed from the company their cart names reads
+      # it while they can still choose another or remove it.
+      # Placing it as a consumer sale instead would leave the draft order to
+      # resolve to their remaining membership, which this purchase was not for.
+      def company_unavailable_requirement
+        req('address', 'company', I18n.t('spree.checkout_requirements.company_unavailable'), code: 'company_unavailable')
+      end
+
       def delivery_step_required?
         @cart.delivery_step_required?
       end
@@ -236,12 +245,14 @@ module Spree
 
       # What checkout has to collect, which is the whole total unless an
       # arrangement collects only part of it up front.
+      # A payment Spree is returning pays for nothing.
       def payment_satisfied?
-        paid = if @cart.read_association_in_memory?(:payments)
-                 @cart.payments.reject(&:has_invalid_status?).sum(BigDecimal('0'), &:amount)
-               else
-                 @cart.payments.valid.sum(:amount)
-               end
+        payments = if @cart.read_association_in_memory?(:payments)
+                     @cart.payments.reject(&:has_invalid_status?)
+                   else
+                     @cart.payments.valid
+                   end
+        paid = payments.reject(&:unapplied?).sum(BigDecimal('0'), &:amount)
 
         paid >= @cart.amount_due_at_checkout
       end

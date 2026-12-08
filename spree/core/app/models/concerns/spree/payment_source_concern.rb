@@ -4,6 +4,22 @@ module Spree
 
     included do
       before_destroy :cleanup_payments_on_incomplete_orders
+      after_destroy_commit :remove_from_payment_provider
+    end
+
+    # Takes the source off its customer's saved payment methods. A card is soft
+    # deleted; any other source is kept and loses its customer, so the payments
+    # made with it still say what they were paid with. Either way the payments
+    # on unplaced orders are invalidated or voided at once, and the payment
+    # method is asked to remove it at the provider in the background.
+    def remove_from_customer!
+      return destroy! if self.class.paranoid?
+
+      transaction do
+        cleanup_payments_on_incomplete_orders
+        update!(customer: nil)
+      end
+      remove_from_payment_provider
     end
 
     # Available actions for the payment source.
@@ -42,10 +58,9 @@ module Spree
 
     private
 
-    # Cleans up payments on incomplete orders before the source is destroyed.
-    # Invalidates checkout-state payments and voids non-checkout payments.
-    # Skips payments whose payment_method was already nullified (e.g. when
-    # the payment method itself is being destroyed).
+    # Invalidates checkout-state payments and voids the others on orders not
+    # yet placed. Skips payments whose payment_method was already nullified
+    # (e.g. when the payment method itself is being destroyed).
     def cleanup_payments_on_incomplete_orders
       incomplete_payments = Spree::Payment.valid
                                           .where(source: self)
@@ -53,8 +68,12 @@ module Spree
                                           .joins(:order)
                                           .merge(Spree::Order.incomplete)
 
-      incomplete_payments.checkout.each(&:invalidate!)
-      incomplete_payments.where.not(status: :checkout).each(&:void!)
+      incomplete_payments.checkout.find_each(&:invalidate!)
+      incomplete_payments.where.not(status: :checkout).find_each(&:void!)
+    end
+
+    def remove_from_payment_provider
+      Spree::Payments::RemoveSavedCardJob.perform_later(id, self.class.base_class.name) if has_payment_profile?
     end
   end
 end

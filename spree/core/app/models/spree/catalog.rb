@@ -24,7 +24,6 @@ module Spree
 
     include Spree::SingleStoreResource
     include Spree::HasListPosition
-    include Spree::HasCustomFields
     include Spree::Metadata
 
     publishes_lifecycle_events
@@ -242,6 +241,23 @@ module Spree
       end
     end
 
+    # The catalogs that narrow what their buyer sees. An empty assortment
+    # means the whole channel range: such a catalog is a pricing-only overlay
+    # (its price list applies, nothing is hidden), so one in the set lifts the
+    # restriction entirely. Only a set of curated catalogs narrows.
+    #
+    # The one answer for the product listing ({Spree::Products::ForContext})
+    # and for a search index that filters on catalog membership.
+    #
+    # @param catalogs [Array<Spree::Catalog>] a buyer's catalogs, as {.for_buyer} returns them
+    # @return [Array<Spree::Catalog>] all of them, or none when the buyer sees the whole range
+    def self.narrowing(catalogs)
+      return [] if catalogs.empty?
+
+      curated_ids = Spree::CatalogProduct.where(catalog_id: catalogs.map(&:id)).distinct.pluck(:catalog_id)
+      catalogs.all? { |catalog| curated_ids.include?(catalog.id) } ? catalogs : []
+    end
+
     # How this agreement prices, as one word. The same three the dashboard
     # offers when setting it up: `base` is no list at all — the buyer pays the
     # shop price and the catalog only decides what they see — while
@@ -322,6 +338,7 @@ module Spree
       end
 
       publish_membership_events('created') { Spree::CatalogProduct.where(catalog_id: id, product_id: new_ids).to_a }
+      reindex_products(new_ids)
 
       new_ids.size
     end
@@ -352,6 +369,7 @@ module Spree
       end
 
       publish_membership_events('deleted') { removed_rows }
+      reindex_products(removed_rows.map(&:product_id))
 
       removed_rows.size
     end
@@ -378,6 +396,16 @@ module Spree
 
       ActiveRecord.after_all_transactions_commit do
         rows.call.each { |row| row.publish_event(name) }
+      end
+    end
+
+    # A product's search document lists the catalogs it is in, and the bulk
+    # writes above skip the callbacks that would refresh it.
+    def reindex_products(product_ids)
+      return if product_ids.empty? || !Spree.search_provider.constantize.indexing_required?
+
+      ActiveRecord.after_all_transactions_commit do
+        store.products.where(id: product_ids).find_each(&:enqueue_search_index)
       end
     end
 

@@ -23,7 +23,7 @@ module Spree
           rate_limit to: Spree::Api::Config[:rate_limit_password_reset],
                      within: Spree::Api::Config[:rate_limit_window].seconds,
                      store: Rails.cache,
-                     with: RATE_LIMIT_RESPONSE
+                     with: -> { render_rate_limited(limit: Spree::Api::Config[:rate_limit_password_reset]) }
 
           request_params :password_reset do |body|
             body.attribute :email, :string, required: true, only: :create, example: 'seller@acme.test'

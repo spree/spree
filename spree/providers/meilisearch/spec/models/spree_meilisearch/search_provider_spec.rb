@@ -10,6 +10,24 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
   let!(:product_1) { create(:product, name: 'Blue Shirt') }
   let!(:product_2) { create(:product, name: 'Red Pants') }
 
+  let(:company) { create(:company, store: store) }
+  let(:catalog) { create(:catalog, store: store) }
+
+  # A company buyer whose catalog holds product_1 alone, unless told otherwise.
+  def catalog_buyer(products = [product_1])
+    create(:catalog_assignment, catalog: catalog, assignable: company)
+    catalog.add_products(products.map(&:id))
+    create(:user).tap { |buyer| create(:company_membership, company: company, customer: buyer) }
+  end
+
+  def provider_for(customer, **options)
+    described_class.new(store, **options).tap { |provider| provider.customer = customer }
+  end
+
+  def catalog_conditions(params)
+    params[:filter].grep(/\Acatalog_ids/)
+  end
+
   before do
     allow(::Meilisearch::Client).to receive(:new).and_return(mock_client)
     allow(mock_client).to receive(:index).and_return(mock_index)
@@ -116,6 +134,80 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
         expect(result.products).to include(product_1, product_2)
         expect(result.total_count).to eq(2)
       end
+    end
+
+    # Totals and pages come from the index, so the buyer's catalogs have to be
+    # a condition on it: every document lists the catalogs its product is in.
+    context 'for a buyer narrowed to a catalog' do
+      it 'asks only for the documents that list the catalog' do
+        buyer = catalog_buyer
+        expect(mock_index).to receive(:search).
+          with('', satisfy { |params| catalog_conditions(params) == ["catalog_ids IN ['#{catalog.prefixed_id}']"] }).
+          and_return(ms_response.merge('hits' => [{ 'product_id' => product_1.prefixed_id }], 'totalHits' => 1))
+
+        result = provider_for(buyer).search_and_filter(scope: store.products, limit: 1)
+
+        expect(result.products).to eq([product_1])
+        expect(result.total_count).to eq(1)
+        expect(result.pagy.pages).to eq(1)
+      end
+
+      it 'sends the catalogs, never the products they hold' do
+        buyer = catalog_buyer([product_1, product_2])
+        expect(mock_index).to receive(:search).
+          with('', satisfy { |params| params[:filter].none? { |condition| condition.include?('prod_') } }).
+          and_return(ms_response)
+
+        provider_for(buyer).search_and_filter(scope: store.products)
+      end
+
+      it 'names every catalog when several narrow the buyer' do
+        buyer = catalog_buyer
+        other = create(:catalog, store: store)
+        create(:catalog_assignment, catalog: other, assignable: company)
+        other.add_products([product_2.id])
+
+        expect(mock_index).to receive(:search).with('', satisfy { |params|
+          catalog_conditions(params).first.scan(/'([^']+)'/).flatten.sort == [catalog.prefixed_id, other.prefixed_id].sort
+        }).and_return(ms_response)
+
+        provider_for(buyer).search_and_filter(scope: store.products)
+      end
+    end
+
+    it 'narrows a guest to the default catalog of the channel' do
+      catalog.add_products([product_1.id])
+      Spree::Current.channel.update!(default_catalog: catalog)
+
+      expect(mock_index).to receive(:search).
+        with('', satisfy { |params| catalog_conditions(params) == ["catalog_ids IN ['#{catalog.prefixed_id}']"] }).
+        and_return(ms_response)
+
+      provider.search_and_filter(scope: store.products)
+    end
+
+    # A catalog with no products only prices: it hides nothing, so a buyer
+    # holding one sees the whole range.
+    it 'leaves the catalogs out for a buyer whose catalog only prices' do
+      buyer = catalog_buyer([])
+
+      expect(mock_index).to receive(:search).with('', satisfy { |params| catalog_conditions(params).empty? }).and_return(ms_response)
+
+      provider_for(buyer).search_and_filter(scope: store.products)
+    end
+
+    it 'leaves the catalogs out for a buyer no catalog narrows' do
+      expect(mock_index).to receive(:search).with('', satisfy { |params| catalog_conditions(params).empty? }).and_return(ms_response)
+
+      provider.search_and_filter(scope: store.products)
+    end
+
+    it 'leaves the catalogs out for the back office' do
+      buyer = catalog_buyer
+
+      expect(mock_index).to receive(:search).with('', satisfy { |params| catalog_conditions(params).empty? }).and_return(ms_response)
+
+      provider_for(buyer, audience: nil).search_and_filter(scope: store.products)
     end
 
     context 'with no results' do
@@ -450,6 +542,75 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
     it 'requests facets from Meilisearch' do
       expect(mock_index).to receive(:search).with(anything, hash_including(:facets))
       provider.filters(scope: store.products, query: 'shirt')
+    end
+
+    # A catalog buyer must not learn how many products outside their catalog
+    # match a filter, nor what those products cost.
+    context 'for a buyer narrowed to a catalog' do
+      it 'counts, facets and prices only the documents that list the catalog' do
+        buyer = catalog_buyer
+        expect(mock_index).to receive(:search).with('', satisfy { |params|
+          params[:filter].include?("catalog_ids IN ['#{catalog.prefixed_id}']") && params[:filter].include?('price >= 10')
+        }).and_return(ms_response)
+
+        provider_for(buyer).filters(scope: store.products, filters: { 'price_gte' => '10' })
+      end
+
+      it 'narrows every query of a disjunctive option facet' do
+        color = create(:option_type, :color_swatch, filterable: true)
+        size = create(:option_type, filterable: true)
+        red = create(:option_value, option_type: color)
+        small = create(:option_value, option_type: size)
+        allow(mock_client).to receive(:multi_search).and_return(
+          'results' => Array.new(3) { { 'hits' => [], 'totalHits' => 0, 'facetDistribution' => {} } }
+        )
+
+        provider_for(catalog_buyer).filters(scope: store.products,
+                                            filters: { 'with_option_value_ids' => [red.prefixed_id, small.prefixed_id] })
+
+        expect(mock_client).to have_received(:multi_search).with(satisfy { |queries|
+          queries.size == 3 && queries.all? { |query| query[:filter].include?("catalog_ids IN ['#{catalog.prefixed_id}']") }
+        })
+      end
+
+      it 'does not ask for a facet of the catalogs' do
+        expect(mock_index).to receive(:search).with('', satisfy { |params| params[:facets].exclude?('catalog_ids') }).and_return(ms_response)
+
+        provider_for(catalog_buyer).filters(scope: store.products)
+      end
+    end
+
+    it 'leaves the catalogs out for a buyer no catalog narrows' do
+      expect(mock_index).to receive(:search).with('', satisfy { |params| catalog_conditions(params).empty? }).and_return(ms_response)
+
+      provider.filters(scope: store.products)
+    end
+
+    # The filters endpoint names its page with a record, and the index has to
+    # count that page rather than the whole store.
+    it 'counts a category page' do
+      category = create(:category)
+
+      expect(mock_index).to receive(:search).
+        with('', satisfy { |params| params[:filter].include?("category_ids = '#{category.prefixed_id}'") }).and_return(ms_response)
+
+      provider.filters(scope: store.products, filters: { '_category' => category })
+    end
+
+    it 'counts a collection page' do
+      collection = create(:collection, store: store)
+
+      expect(mock_index).to receive(:search).
+        with('', satisfy { |params| params[:filter].include?("collection_ids = '#{collection.prefixed_id}'") }).and_return(ms_response)
+
+      provider.filters(scope: store.products, filters: { '_collection' => collection })
+    end
+
+    it 'ignores a page that is not a record' do
+      expect(mock_index).to receive(:search).
+        with('', satisfy { |params| params[:filter].none? { |condition| condition.include?('category_ids') } }).and_return(ms_response)
+
+      provider.filters(scope: store.products, filters: { '_category' => 'ctg_anything' })
     end
 
     context 'with option type facets' do

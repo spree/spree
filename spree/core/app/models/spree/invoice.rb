@@ -52,12 +52,13 @@ module Spree
     validates :source, inclusion: { in: SOURCES }
     validates :issuer_type, inclusion: { in: ISSUER_TYPES }
     validates :issuer_type, :issuer_id, :number, :issued_on, :currency, :total, presence: true
-    validates :number, uniqueness: { scope: [:issuer_type, :issuer_id, :kind] }
+    validates :number, uniqueness: { scope: [:issuer_type, :issuer_id, :kind, *spree_base_uniqueness_scope] }
     validates :total, :net_total, :tax_total, numericality: true, allow_nil: true
     validate :belongs_to_one_parent
     validate :issuer_matches_parent, on: :create
     validate :sign_matches_kind
     validate :original_invoice_fits_kind
+    validate :credit_note_within_creditable_total, on: :create
     validate :unchanged_once_created, on: :update
 
     before_destroy :ensure_deletable, prepend: true
@@ -101,19 +102,55 @@ module Spree
     # an invoice nor credited in full. Normally one; none before the order is
     # invoiced or once it is wholly corrected.
     #
+    # A document that charged nothing has nothing to credit, so it stands
+    # while the order charges nothing, and gives way for good once the order
+    # has a total or a later document.
+    #
     # @param order [Spree::Order]
     # @return [Array<Spree::Invoice>] oldest first
     def self.standing_for(order)
       documents = order.invoices.sale_documents.includes(:credit_notes).order(:issued_on, :id).to_a
       replaced = documents.map(&:original_invoice_id)
-      documents.reject { |document| replaced.include?(document.id) || !document.remaining_total.positive? }
+      # By when it was recorded: an upload may carry an earlier issue date.
+      newest = documents.max_by(&:id)
+      documents.select do |document|
+        next false if replaced.include?(document.id)
+
+        next document.remaining_total.positive? unless document.total.zero?
+
+        order.total.zero? && document == newest
+      end
     end
 
-    # What is left of the document once its credit notes are taken off.
+    # What is left of the document once its credit notes are taken off. The
+    # invoice that replaces a receipt points at it too, and corrects nothing.
     #
     # @return [BigDecimal]
     def remaining_total
-      total + credit_notes.sum(0.to_d, &:total)
+      total + credit_notes.select(&:credit_note?).sum(0.to_d, &:total)
+    end
+
+    # What a credit note may still give back, read from the database so a
+    # credit note saved since the documents were loaded counts. Of an
+    # original: what its credit notes have not yet given back, or nothing once
+    # an invoice replaced it (it is corrected through that invoice). Without an
+    # original: what the order's documents still charge, less earlier credit
+    # notes that corrected no document.
+    #
+    # @param parent [Spree::Order, Spree::SellerPayout]
+    # @param original [Spree::Invoice, nil] the invoice or receipt corrected
+    # @return [BigDecimal]
+    def self.creditable_total(parent, original: nil)
+      documents = where(parent.is_a?(Spree::Order) ? { order_id: parent.id } : { seller_payout_id: parent.id }).to_a
+      credited = documents.select(&:credit_note?).group_by(&:original_invoice_id).transform_values { |notes| notes.sum(0.to_d, &:total) }
+      replaced = documents.reject(&:credit_note?).filter_map(&:original_invoice_id)
+      left = lambda do |document|
+        replaced.include?(document.id) ? 0.to_d : [document.total + credited.fetch(document.id, 0.to_d), 0.to_d].max
+      end
+      return left.call(original) if original
+
+      charged = documents.select { |document| ORIGINAL_KINDS['credit_note'].include?(document.kind) }.sum(0.to_d, &left)
+      [charged + credited.fetch(nil, 0.to_d), 0.to_d].max
     end
 
     # The net, tax and gross per tax rate the document charged, when Spree
@@ -217,6 +254,14 @@ module Spree
       recipient_email.present? && audience_emails_enabled?
     end
 
+    # Whether its seller may send it again: only a document the seller
+    # issued on one of their orders.
+    #
+    # @return [Boolean]
+    def can_be_resent_by_seller?
+      issuer_type == 'Spree::Seller' && order_id.present? && can_be_resent?
+    end
+
     # Whether the store emails this invoice's audience: buyers for an order's
     # invoice, sellers for a commission invoice.
     #
@@ -273,6 +318,20 @@ module Spree
               ORIGINAL_KINDS.fetch(kind, []).include?(original_invoice.kind) &&
               original_invoice.order_id == order_id && original_invoice.seller_payout_id == seller_payout_id
       errors.add(:original_invoice, :invalid) unless valid
+    end
+
+    # A credit note never gives back more than is left to credit
+    # (Spree::Invoice.creditable_total), uploaded or generated.
+    def credit_note_within_creditable_total
+      return unless credit_note? && total&.negative?
+
+      parent = order || seller_payout
+      return if parent.nil? || errors.include?(:original_invoice)
+
+      limit = self.class.creditable_total(parent, original: original_invoice)
+      return if -total <= limit
+
+      errors.add(:total, :invoice_credit_exceeds_remaining, amount: Spree::Money.new(limit, currency: currency).to_s)
     end
 
     # An invoice is a legal record: once written, only metadata and the sent

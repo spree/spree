@@ -45,12 +45,15 @@ import { Controller, type UseFormReturn, useFieldArray, useForm } from 'react-ho
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod/v4'
 import {
+  useBusinessEntities,
   useBusinessEntity,
   useCreateBusinessEntity,
   useDeleteBusinessEntity,
   useUpdateBusinessEntity,
 } from '../../../../hooks/use-business-entities'
+import { useTaxProviders } from '../../../../hooks/use-tax-rates'
 import {
+  AVALARA_SYSTEM,
   BUSINESS_ENTITY_DEFAULTS,
   type BusinessEntityFormValues,
   businessEntityFormSchema,
@@ -158,12 +161,18 @@ function CreateBusinessEntitySheet({ onOpenChange }: { onOpenChange: (open: bool
     resolver: zodResolver(businessEntityFormSchema),
     defaultValues: BUSINESS_ENTITY_DEFAULTS,
   })
+  const avalaraCodeIsFree = useAvalaraCodeCheck(form)
 
   async function onSubmit(values: BusinessEntityFormValues) {
+    if (!(await avalaraCodeIsFree(values))) return
+
     try {
       await createMutation.mutateAsync({
         ...businessEntityValuesToParams(values),
         ...(values.address ? { address: values.address } : {}),
+        ...(values.external_references[AVALARA_SYSTEM]
+          ? { external_references: values.external_references }
+          : {}),
       })
       onOpenChange(false)
     } catch (err) {
@@ -217,6 +226,7 @@ function EditBusinessEntitySheet({
     resolver: zodResolver(businessEntityFormSchema),
     defaultValues: BUSINESS_ENTITY_DEFAULTS,
   })
+  const avalaraCodeIsFree = useAvalaraCodeCheck(form, id)
 
   useEffect(() => {
     if (!entity) return
@@ -243,17 +253,26 @@ function EditBusinessEntitySheet({
             phone: address.phone ?? '',
           }
         : null,
+      external_references: {
+        [AVALARA_SYSTEM]: entity.external_references[AVALARA_SYSTEM] ?? '',
+      },
       tax_identifiers: entity.tax_identifiers.map(({ kind, value }) => ({ kind, value })),
     })
   }, [entity, form])
 
   async function onSubmit(values: BusinessEntityFormValues) {
+    if (!(await avalaraCodeIsFree(values))) return
+
     try {
       await updateMutation.mutateAsync({
         ...businessEntityValuesToParams(values),
         // An address nobody touched is not rewritten.
         ...(values.address && form.formState.dirtyFields.address
           ? { address: values.address }
+          : {}),
+        // Nor is a company code: a blank one sent on purpose removes it.
+        ...(form.formState.dirtyFields.external_references
+          ? { external_references: values.external_references }
           : {}),
       })
       onOpenChange(false)
@@ -274,7 +293,11 @@ function EditBusinessEntitySheet({
         ) : (
           <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
             <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
-              <BusinessEntityFormFields form={form} isDefault={entity.default} />
+              <BusinessEntityFormFields
+                form={form}
+                isDefault={entity.default}
+                hasAvalaraCode={!!entity.external_references[AVALARA_SYSTEM]}
+              />
             </div>
             <SheetFooter>
               <Button
@@ -299,6 +322,42 @@ function EditBusinessEntitySheet({
   )
 }
 
+/**
+ * Refuses an Avalara company code another business entity already holds,
+ * naming that entity. A company code names one company, and the server
+ * refuses it too, without saying who has it.
+ */
+function useAvalaraCodeCheck(form: UseFormReturn<BusinessEntityFormValues>, currentId?: string) {
+  const { t } = useTranslation()
+  const { data: entities, refetch } = useBusinessEntities()
+
+  const holderOf = (code: string, list: typeof entities) =>
+    list?.data.find(
+      (entity) => entity.id !== currentId && entity.external_references[AVALARA_SYSTEM] === code,
+    )
+
+  return async (values: BusinessEntityFormValues) => {
+    const code = values.external_references[AVALARA_SYSTEM]
+    if (!code || !holderOf(code, entities)) return true
+
+    // The cached list may predate another session freeing the code.
+    const holder = holderOf(code, (await refetch()).data)
+    if (!holder) return true
+
+    form.setError(
+      `external_references.${AVALARA_SYSTEM}`,
+      {
+        type: 'validate',
+        message: t('admin.business_entities.errors.avalara_company_code_taken', {
+          name: holder.name,
+        }),
+      },
+      { shouldFocus: true },
+    )
+    return false
+  }
+}
+
 const NUMBER_FORMAT_FIELDS = [
   'invoice_number_format',
   'receipt_number_format',
@@ -308,16 +367,26 @@ const NUMBER_FORMAT_FIELDS = [
 function BusinessEntityFormFields({
   form,
   isDefault = false,
+  hasAvalaraCode = false,
 }: {
   form: UseFormReturn<BusinessEntityFormValues>
   /** The saved entity is the store's default, which only another entity can take over. */
   isDefault?: boolean
+  /** The saved entity has an Avalara company code, shown even after Avalara is disconnected. */
+  hasAvalaraCode?: boolean
 }) {
   const { t } = useTranslation()
   const { errors } = form.formState
   const [editingAddress, setEditingAddress] = useState(false)
   const address = form.watch('address')
   const taxIdentifiers = useFieldArray({ control: form.control, name: 'tax_identifiers' })
+  // Fresh, because Avalara may have been connected on the integrations page since the list was read.
+  const { data: taxProviders } = useTaxProviders({ fresh: true })
+  // Asked for only by a store that calculates tax through Avalara.
+  const showAvalaraCode =
+    hasAvalaraCode ||
+    !!taxProviders?.data.some((provider) => provider.id === AVALARA_SYSTEM && provider.available)
+  const avalaraCodeError = errors.external_references?.[AVALARA_SYSTEM]
 
   return (
     <FieldGroup>
@@ -436,6 +505,25 @@ function BusinessEntityFormFields({
           {t('admin.business_entities.add_tax_number')}
         </Button>
       </section>
+
+      {showAvalaraCode && (
+        <Field>
+          <FieldLabel htmlFor="business-entity-avalara-company-code" optional>
+            {t('admin.fields.business_entity.avalara_company_code.label')}
+          </FieldLabel>
+          <Input
+            id="business-entity-avalara-company-code"
+            className="font-mono"
+            autoComplete="off"
+            aria-invalid={!!avalaraCodeError || undefined}
+            {...form.register(`external_references.${AVALARA_SYSTEM}`)}
+          />
+          <FieldDescription>
+            {t('admin.fields.business_entity.avalara_company_code.help')}
+          </FieldDescription>
+          <FieldError errors={[avalaraCodeError]} />
+        </Field>
+      )}
 
       <Field>
         <FieldLabel htmlFor="business-entity-consumer-document">

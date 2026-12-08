@@ -533,35 +533,38 @@ module Spree
           Spree::CustomFields::Choice
         ]
 
-        Rails.application.config.spree.custom_fields.enabled_resources = [
-          Spree::Address,
+        # What a merchant can define a custom field on. A type belongs here
+        # only when the Admin API can write its fields (a `custom_fieldable`
+        # route), the dashboard has an editor for them and
+        # `expand=custom_fields` returns them. A host application registers a
+        # type of its own, or one that left the list in 6.1, with
+        #   Rails.application.config.spree.custom_fields.enabled_resources << Spree::Payment
+        #
+        # Unioned rather than assigned, so what an initializer registered
+        # before this runs survives.
+        Rails.application.config.spree.custom_fields.enabled_resources |= [
           Spree::Claim,
           Spree::Collection,
           Spree::Company,
-          Spree::CreditCard,
           Spree::Exchange,
           Spree::GiftCard,
           Spree::LineItem,
           Spree::Media,
-          Spree::NewsletterSubscriber,
           Spree::OptionType,
           Spree::OptionValue,
           Spree::Order,
-          Spree::Payment,
           Spree::PaymentMethod,
-          Spree::PaymentSource,
           Spree::Product,
           Spree::ProductType,
           Spree::Promotion,
           Spree::PurchaseOrder,
-          Spree::Refund,
           Spree::Return,
           Spree::Fulfillment,
           Spree::DeliveryMethod,
-          Spree::StockLevel,
           Spree::StockTransfer,
           Spree::Store,
           Spree::StoreCredit,
+          Spree::Supplier,
           Spree::TaxRate,
           Spree::Category,
           Spree::Variant,

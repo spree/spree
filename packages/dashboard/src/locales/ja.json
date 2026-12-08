@@ -32,7 +32,8 @@
     "api_keys": {
       "badge": {
         "never_used": "なし",
-        "revoked": "取り消し済み"
+        "revoked": "取り消し済み",
+        "server_side": "サーバーサイド"
       },
       "create_key_cta": "キーを作成",
       "create_sheet_description": "キーの種類を選び、使えるスコープを選んでください。",
@@ -94,6 +95,7 @@
       "edit_sheet_title": "事業体を編集",
       "empty": "事業体はまだありません",
       "errors": {
+        "avalara_company_code_taken": "{{name}} がすでにこの会社コードを使っています",
         "failed_to_create": "事業体を作成できませんでした",
         "failed_to_delete": "事業体を削除できませんでした",
         "failed_to_update": "事業体を更新できませんでした",
@@ -657,18 +659,7 @@
         "empty_title": "カスタムフィールドはまだありません",
         "errors": {
           "failed_to_save": "カスタムフィールドを保存できませんでした",
-          "failed_to_load": "カスタムフィールドを読み込めませんでした。ページを再読み込みしてお試しください。",
-          "required": "値を入力してください",
-          "too_short": "{{count}}文字以上で入力してください",
-          "too_long": "{{count}}文字以内で入力してください",
-          "regex_mismatch": "必要な形式と一致しません",
-          "less_than_min": "{{min}}以上である必要があります",
-          "greater_than_max": "{{max}}以下である必要があります",
-          "invalid_number": "数値を入力してください",
-          "before_min": "{{min}}以降である必要があります",
-          "after_max": "{{max}}以前である必要があります",
-          "invalid_date_time": "有効な日時を入力してください",
-          "choice_not_offered": "{{value}}は選択肢にありません"
+          "failed_to_load": "カスタムフィールドを読み込めませんでした。ページを再読み込みしてお試しください。"
         },
         "manage_in_settings": "設定で管理",
         "new_definition_description": "{{resource}}に型付きの構造化情報を保存するカスタムフィールドを定義します。",
@@ -682,9 +673,13 @@
         "customer_input_hint": "顧客がストアフロントで入力する項目です",
         "required_field_hint": "必須",
         "values_invalid": "保存する前に次のカスタムフィールドを修正してください: {{fields}}",
-        "definitions_check_failed": "カスタムフィールドを確認できませんでした。もう一度保存してください。",
-        "choose": "選択…",
-        "no_choices": "一致する選択肢がありません"
+        "definitions_check_failed": "カスタムフィールドを確認できませんでした。もう一度保存してください。"
+      },
+      "reason_field": {
+        "placeholder": "理由を選択または入力",
+        "search_placeholder": "検索するか新しい理由を入力",
+        "empty": "理由はまだありません。入力すると追加できます。",
+        "create_option": "「{{name}}」を追加"
       }
     },
     "custom_field_definitions": {
@@ -765,6 +760,15 @@
         "orders_table": {
           "date": "日付",
           "order": "注文"
+        },
+        "payment_methods": {
+          "default": "既定",
+          "empty": "保存済みの支払い方法はありません",
+          "expired": "期限切れ",
+          "expires": "有効期限 {{date}}",
+          "remove_confirm": "{{name}} をこの顧客の保存済みの支払い方法から削除しますか？これまでの支払いはそのまま残ります。",
+          "removed": "支払い方法を削除しました",
+          "title": "保存済みの支払い方法"
         },
         "store_credit": {
           "add_description": "この顧客のアカウントにストアクレジットを発行します。",
@@ -1351,11 +1355,19 @@
         },
         "scopes": {
           "label": "スコープ"
+        },
+        "server_side": {
+          "help": "Next.js ストアフロントのように、自社サーバーから Spree を呼び出すストアフロント向けです。このキーは各購入者の IP アドレスを X-Spree-Buyer-IP ヘッダーで送信でき、レート制限が購入者ごとに数えられます。ブラウザやモバイルアプリで使うキーではオフにしてください。サーバーサイドキーを持つ人は誰でも、Spree が自分を数えるアドレスを選べます。",
+          "label": "サーバーサイドキー"
         }
       },
       "business_entity": {
         "address": {
           "label": "住所"
+        },
+        "avalara_company_code": {
+          "help": "Avalaraアカウントでのこの会社のコードです。この事業体を使うマーケットの売上は、このコードでAvalaraに報告されます。空欄の場合は、Avalara連携に設定した会社コードを使います。",
+          "label": "Avalaraの会社コード"
         },
         "consumer_document": {
           "help": "書類を自動で発行するとき、会社名や税番号のない顧客に渡すもの。法人顧客には常に請求書を発行します。",
@@ -1637,7 +1649,14 @@
             "tax_rate": "税率",
             "product_type": "商品タイプ",
             "media": "メディア",
-            "store": "ストア"
+            "store": "ストア",
+            "line_item": "注文明細",
+            "return": "返品",
+            "exchange": "交換",
+            "claim": "クレーム",
+            "fulfillment": "フルフィルメント",
+            "option_value": "オプション値",
+            "supplier": "仕入れ先"
           },
           "read_only_help": "このフィールドに値が入った後は、持ち主を変更できません。",
           "api_only_group": "API からのみ"
@@ -3364,6 +3383,7 @@
         "completed_prefix": "完了",
         "confirm": {
           "approve_message": "この注文を承認しますか？",
+          "authorize_message": "保存済みのカードでこの支払いをオーソリしますか？金額は確定されるまでカードで保留されます。",
           "cancel_message": "この注文をキャンセルしてもよろしいですか？",
           "cancel_shipment_confirm": "フルフィルメントをキャンセル",
           "cancel_shipment_dismiss": "フルフィルメントを残す",
@@ -3375,6 +3395,7 @@
           "remove_gift_card_message": "このギフトカードを注文から外しますか？",
           "remove_item_message": "この品目を注文から削除しますか？",
           "remove_store_credit_message": "ストアクレジットを注文から外しますか？",
+          "retry_capture_message": "この支払いの売上確定をもう一度行いますか？前回の売上確定は拒否されました。",
           "ship_message": "このフルフィルメントを出荷しますか？",
           "void_message": "この支払いを無効にしますか？"
         },
@@ -3564,7 +3585,6 @@
         },
         "payments_table": {
           "method": "方法",
-          "number": "番号",
           "state": "状態",
           "this_order": "この注文",
           "shared_help": "複数の販売者にまたがるカートに 1 回で支払いました。この注文はその一部です。",
@@ -3574,7 +3594,10 @@
           "failed_card_checks": "カードの確認に失敗",
           "card_checks_unavailable": "カード確認は利用不可",
           "capture_requested": "キャプチャ依頼中",
-          "void_requested": "取消依頼中"
+          "void_requested": "取消依頼中",
+          "card": "カード",
+          "store_credit": "ストアクレジット",
+          "open": "支払い {{number}} を開く"
         },
         "priced_by": "{{name}}による価格",
         "purchase_order": {
@@ -3628,7 +3651,7 @@
         },
         "payment_details": {
           "title": "支払い {{number}}",
-          "description": "カード発行会社の報告と、代金の確定ごとの記録です。",
+          "description": "支払い方法、決済事業者からの報告、各キャプチャと返金。",
           "transaction_id": "取引 ID",
           "address_check": "住所の確認",
           "security_code_check": "セキュリティコードの確認",
@@ -3638,6 +3661,49 @@
             "failed": "不合格",
             "unavailable": "利用不可",
             "not_checked": "未確認"
+          },
+          "security_code_detail": {
+            "M": "入力されたコードはカード発行会社の記録と一致しています。",
+            "N": "入力されたコードはカード発行会社の記録と一致しません。",
+            "D": "カード発行会社がこの支払いを不審と判断しました。",
+            "I": "入力されたコードの形式が正しくありませんでした。",
+            "S": "カードにはセキュリティコードがありますが、支払い時に送信されませんでした。",
+            "P": "カード発行会社はコードを処理しませんでした。",
+            "U": "カード発行会社はセキュリティコードの確認を処理できませんでした。",
+            "X": "このカードはセキュリティコードの確認に対応していません。",
+            "passed": "カード発行会社がコードを承認しました。",
+            "failed": "決済プロバイダーは確認が通らなかったと報告しましたが、理由を示すコードはありません。",
+            "unavailable": "カード発行会社はコードを確認できませんでした。",
+            "not_checked": "決済プロバイダーから確認結果の報告がありません。保存済みカードや Apple Pay などのウォレットは、コードなしで請求されることがよくあります。"
+          },
+          "address_detail": {
+            "E": "カード発行会社は送信された住所を確認できなかったか、このカードでの住所確認を許可していません。",
+            "G": "カード発行会社は米国外にあり、住所確認に参加していません。",
+            "I": "カード発行会社は住所を確認しませんでした。",
+            "R": "カード発行会社のシステムが利用できなかったため、住所は確認されませんでした。",
+            "S": "カード発行会社は住所確認に対応していません。",
+            "U": "カード発行会社は住所情報を利用できないと報告しました。",
+            "passed": "請求先住所はカード発行会社の記録と一致しています。",
+            "failed": "決済プロバイダーは確認が通らなかったと報告しましたが、住所のどの部分かは示されていません。",
+            "unavailable": "カード発行会社は請求先住所を確認できませんでした。",
+            "not_checked": "決済プロバイダーから確認結果の報告がありません。通常、カードと一緒に請求先住所が送信されなかったためです。"
+          },
+          "address_parts": {
+            "street": {
+              "match": "番地は一致",
+              "no_match": "番地は不一致",
+              "unverified": "番地は未確認"
+            },
+            "postal_code": {
+              "match": "郵便番号は一致",
+              "no_match": "郵便番号は不一致",
+              "unverified": "郵便番号は未確認"
+            }
+          },
+          "next_step": {
+            "address_failed": "発送前に顧客に注文を確認してください。請求先住所以外に発送する場合は特に注意してください。",
+            "security_code_failed": "支払った人がカードを手元に持っていない可能性があります。発送前に顧客に注文を確認してください。",
+            "unavailable": "この確認は完全には行われていないため、判断材料としては弱いものです。注文に他にも不審な点があれば、発送前に顧客に確認してください。"
           },
           "date": "日付",
           "captures": "確定",
@@ -3649,7 +3715,15 @@
             "completed": "完了",
             "failed": "失敗"
           },
-          "failure_reason": "理由: {{reason}}"
+          "failure_reason": "理由: {{reason}}",
+          "capture_amount": "{{amount}} を確定",
+          "card_expires": "有効期限 {{date}}",
+          "refused_by": "{{gateway}} により拒否されました",
+          "retry_capture_amount": "{{amount}} の売上確定を再試行",
+          "refused": "決済事業者により拒否されました",
+          "copy_transaction_id": "取引IDをコピー",
+          "created": "作成日時",
+          "wallet": "ウォレット"
         },
         "customer_edit": {
           "title": "顧客を編集",
@@ -3676,6 +3750,19 @@
             "expires": "有効期限",
             "recipient": "受取人"
           }
+        },
+        "refund_form": {
+          "open": "返金",
+          "title": "支払い {{number}} を返金",
+          "description": "お客様が支払った方法で返金されます。この操作は取り消せません。",
+          "amount_help": "最大 {{amount}} まで返金できます。",
+          "amount_positive": "0 より大きい金額を入力してください。",
+          "amount_too_large": "返金できるのは {{amount}} までです。",
+          "submit": "返金",
+          "submit_amount": "{{amount}} を返金",
+          "submitting": "返金中…",
+          "created": "返金しました",
+          "failed": "返金できませんでした。"
         }
       },
       "edit": {
@@ -3877,6 +3964,7 @@
           "save": "保存して設定を終える",
           "saved": "ストアの URL を保存しました: {{url}}",
           "see_online_demo": "オンラインのデモを見る",
+          "server_side_key_help": "このキーはサーバーサイドキーで、自身のサーバーから Spree を呼び出すストアフロント用です。ブラウザーやモバイルアプリには、設定 → API キーで「サーバーサイドキー」のチェックを外した公開キーを作成してください。",
           "storefront_url_help": "顧客がストアにアクセスする URL です。顧客へのメールのリンクの基準になり、ブラウザで動くストアが Store API を呼べるように、許可するオリジンにも自動で追加されます。",
           "storefront_url_label": "ストアの URL",
           "storefront_url_placeholder": "https://myshop.com",
@@ -4039,10 +4127,12 @@
         "detail": {
           "actions": {
             "approve": "承認",
+            "authorize": "オーソリ",
             "cancel": "注文をキャンセル",
             "capture": "確定",
             "mark_paid": "支払い済みにする",
             "refund": "返金",
+            "retry_capture": "売上確定を再試行",
             "void": "無効にする"
           },
           "claims": {
@@ -4730,6 +4820,7 @@
             "payment_session": "支払いセッション",
             "payment_setup_session": "支払い設定のセッション",
             "price": "価格",
+            "price_list_price": "価格リストの価格",
             "price_list_product": "価格リストの商品",
             "product": "商品",
             "product_category": "商品カテゴリー",
@@ -6573,6 +6664,7 @@
     "tax_providers": {
       "limitations_title": "{{name}}では扱いません",
       "setup_issues_title": "これを修正するまで {{name}} は税金を計算できません",
+      "setup_warnings_title": "{{name}} の設定を確認してください",
       "unavailable_option": "{{name}}（未設定）",
       "use_default": "既定のエンジンを使う",
       "use_default_named": "既定（{{name}}）",

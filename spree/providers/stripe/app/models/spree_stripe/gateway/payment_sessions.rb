@@ -362,7 +362,10 @@ module SpreeStripe
       # An admin payment is saved with a card and no intent. Storefront
       # payments already have one from the session. The intent is not confirmed
       # here: the id is stored first, and the charge is a later confirm.
-      def ensure_payment_intent_exists_for_payment(payment, money, payment_source = nil)
+      #
+      # @param manual_capture [Boolean, nil] true holds the money whatever the
+      #   method's capture setting, as an authorization asks; nil follows it
+      def ensure_payment_intent_exists_for_payment(payment, money, payment_source = nil, manual_capture: nil)
         return payment if payment.response_code.present?
 
         payment_source ||= payment.source
@@ -372,7 +375,8 @@ module SpreeStripe
           SpreeStripe::Units.to_stripe(money || payment.amount, payment.currency),
           payment.owner,
           payment_method_id: payment_source.gateway_payment_profile_id,
-          customer_profile_id: payment_source.gateway_customer_profile_id
+          customer_profile_id: payment_source.gateway_customer_profile_id,
+          **{ manual_capture: manual_capture }.compact
         )
 
         payment.update_columns(response_code: response.authorization, updated_at: Time.current)
@@ -381,7 +385,7 @@ module SpreeStripe
 
       # @param order [Spree::Cart, Spree::Order]
       # @return [Spree::PaymentResponse]
-      def create_payment_intent(stripe_amount, order, payment_method_id: nil, customer_profile_id: nil)
+      def create_payment_intent(stripe_amount, order, payment_method_id: nil, customer_profile_id: nil, manual_capture: nil)
         payload = {
           amount: stripe_amount,
           currency: order.currency,
@@ -389,7 +393,7 @@ module SpreeStripe
           payment_method: payment_method_id,
           # Stripe knows only "charge now" or "authorize now, capture later",
           # so both on_dispatch and manual map to its manual capture.
-          capture_method: (MANUAL_CAPTURE_METHOD unless capture_at_checkout?),
+          capture_method: (MANUAL_CAPTURE_METHOD if manual_capture || !capture_at_checkout?),
           statement_descriptor_suffix: statement_descriptor_suffix_for(order),
           automatic_payment_methods: { enabled: true },
           transfer_group: order.number,

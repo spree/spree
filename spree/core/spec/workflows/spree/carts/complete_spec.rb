@@ -117,6 +117,36 @@ module Spree
         expect(ready_cart.reload.completed_at).to be_present
       end
 
+      # A return that failed leaves the payment on the cart, to be retried;
+      # placing the order with it would let the retry refund the order's money.
+      it 'does not place the order with a payment Spree is returning' do
+        ready_cart.payments.valid.each(&:mark_unapplied!)
+
+        result = subject
+
+        expect(result).to be_failure
+        expect(Spree::Order.where(cart_id: ready_cart.id)).to be_empty
+        expect(ready_cart.reload.completed_at).to be_nil
+        expect(ready_cart.payments.valid).to all(be_unapplied)
+      end
+
+      # The buyer pays again by other means while a failed return is retried.
+      it 'places the order with a replacement payment while one Spree is returning still stands' do
+        ready_cart.payments.each(&:destroy!)
+        returning = create(:payment, cart: ready_cart, order: nil, payment_method: Spree::PaymentMethod.first,
+                                     amount: ready_cart.total, status: 'completed')
+        returning.mark_unapplied!
+        ready_cart.refresh_payment_total!
+        replacement = create(:payment, cart: ready_cart.reload, order: nil, payment_method: Spree::PaymentMethod.first,
+                                       amount: ready_cart.total)
+
+        result = described_class.call(cart: ready_cart.reload)
+
+        expect(result).to be_success
+        expect(replacement.reload.status).to be_in(%w[pending completed])
+        expect(returning.reload).to be_unapplied
+      end
+
       it 'takes over a stale completion lock' do
         ready_cart.update_columns(completing_at: 10.minutes.ago)
 
@@ -395,6 +425,101 @@ module Spree
 
       it 'leaves a consumer order with no company' do
         expect(described_class.call(cart: ready_cart).value.company).to be_nil
+      end
+
+      # A cart keeps the node it named after the membership is gone. Neither
+      # that company nor the buyer's remaining one is what the sale was for,
+      # so the buyer has to choose again.
+      it 'refuses a buyer removed from the company the cart names' do
+        membership = create(:company_membership, company: company, customer: customer)
+        create(:company_membership, company: create(:company, store: store), customer: customer)
+        ready_cart.update!(company: company)
+        membership.destroy!
+
+        result = nil
+        expect { result = described_class.call(cart: ready_cart.reload) }.not_to change(Spree::Order, :count)
+
+        expect(result.error.value[:code]).to eq('validation_failed')
+        expect(result.error.value[:errors].pluck(:code)).to include('company_unavailable')
+      end
+
+      # A line keeps the figure it was added at, so the company catalog's
+      # price would otherwise survive the membership into the placed order.
+      context 'with a line the company catalog priced' do
+        let!(:membership) { create(:company_membership, company: company, customer: customer) }
+        let(:line_item) { ready_cart.line_items.first }
+        let!(:list_price) { line_item.price }
+
+        before do
+          # The cart's payment covers its total at the list price.
+          line_item.variant.prices.find_by!(currency: ready_cart.currency, price_list_id: nil).update!(amount: list_price)
+          price_list = create(:price_list, store: store, status: 'active')
+          create(:price, variant: line_item.variant, currency: ready_cart.currency, amount: list_price - 1, price_list: price_list)
+          create(:catalog_assignment, catalog: create(:catalog, store: store, price_list: price_list), assignable: company)
+          line_item.update_columns(price: list_price - 1, price_list_id: price_list.id)
+        end
+
+        it 'charges the list price once the buyer is removed from the company' do
+          membership.destroy!
+
+          result = described_class.call(cart: ready_cart.reload)
+
+          expect(result).to be_success
+          expect(result.value.line_items.find_by(variant_id: line_item.variant_id).price).to eq(list_price)
+        end
+
+        it 'keeps the catalog price while the buyer still belongs to it' do
+          result = described_class.call(cart: ready_cart.reload)
+
+          expect(result).to be_success
+          expect(result.value.line_items.find_by(variant_id: line_item.variant_id).price).to eq(list_price - 1)
+        end
+
+        # The buyer was charged at the price they saw, so nothing reprices it.
+        it 'keeps the price a settled payment session was paid at' do
+          create(:bogus_payment_session, cart: ready_cart, amount: ready_cart.total).update_column(:status, 'completed')
+          membership.destroy!
+
+          result = described_class.call(cart: ready_cart.reload)
+
+          expect(result).to be_success
+          expect(result.value.line_items.find_by(variant_id: line_item.variant_id).price).to eq(list_price - 1)
+        end
+
+        # A change landing after the quote's lines were read, but before
+        # anything else looked at the table, is still for different lines.
+        it 'refuses a quote for lines changed after they were read' do
+          membership.destroy!
+          cart = ready_cart.reload
+          changed = false
+          allow(cart).to receive(:resolved_company).and_wrap_original do |resolve|
+            line_item.update_columns(quantity: line_item.quantity + 1) unless changed
+            changed = true
+            resolve.call
+          end
+
+          result = described_class.call(cart: cart)
+
+          expect(result.error.value[:code]).to eq('cart_changed')
+        end
+
+        # The quote is taken outside the lock, so it may be for lines another
+        # request has since changed.
+        it 'refuses a quote for lines changed while it was asked' do
+          membership.destroy!
+          allow(Spree::Carts::PriceItems).to receive(:new).and_wrap_original do |build|
+            build.call.tap do |service|
+              allow(service).to receive(:call).and_wrap_original do |quote, **args|
+                quote.call(**args).tap { line_item.update_columns(quantity: line_item.quantity + 1) }
+              end
+            end
+          end
+
+          result = described_class.call(cart: ready_cart.reload)
+
+          expect(result.error.value[:code]).to eq('cart_changed')
+          expect(line_item.reload.price).to eq(list_price - 1)
+        end
       end
     end
 

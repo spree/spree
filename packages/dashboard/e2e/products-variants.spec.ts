@@ -122,6 +122,40 @@ test.describe('product variants', () => {
     await expect(reopened.locator('[id$="-dim-unit"]')).toHaveText('ft')
   })
 
+  test('refuses an HS code with letters and keeps the saved one', async ({ page }) => {
+    const creds = await login(page)
+
+    const colorLabel = await seedOptionType(page, creds.store_id, 'color', ['red'])
+
+    const productName = `E2E Variant HS Code ${Date.now()}`
+    await createProduct(page, creds.store_id, productName)
+    await addOptionToVariants(page, colorLabel, ['Red'])
+
+    const variantsCard = variantsCardLocator(page)
+    const saveButton = page.getByRole('button', { name: /save product/i })
+
+    const setHsCode = async (value: string) => {
+      await variantsCard.getByRole('button', { name: /^edit .*\bred$/i }).click()
+      const sheet = page.getByRole('dialog')
+      await sheet.getByLabel(/^hs code$/i).fill(value)
+      await sheet.getByRole('button', { name: /^done$/i }).click()
+      await expect(sheet).toBeHidden()
+      await saveButton.click()
+    }
+
+    await setHsCode('85101000')
+    await expect(saveButton).toBeDisabled({ timeout: 30_000 })
+
+    await setHsCode('ABCDEF')
+    await expect(page.getByRole('alert').filter({ hasText: /hs code/i })).toBeVisible({
+      timeout: 30_000,
+    })
+
+    await page.reload()
+    await variantsCard.getByRole('button', { name: /^edit .*\bred$/i }).click()
+    await expect(page.getByRole('dialog').getByLabel(/^hs code$/i)).toHaveValue('85101000')
+  })
+
   test('reads weights typed into the bulk editor with grouping and a decimal comma', async ({
     page,
   }) => {

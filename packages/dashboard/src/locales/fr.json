@@ -32,7 +32,8 @@
     "api_keys": {
       "badge": {
         "never_used": "Jamais",
-        "revoked": "Révoquée"
+        "revoked": "Révoquée",
+        "server_side": "Côté serveur"
       },
       "create_key_cta": "Créer la clé",
       "create_sheet_description": "Choisissez un type de clé, puis sélectionnez les portées qu'elle peut utiliser.",
@@ -94,6 +95,7 @@
       "edit_sheet_title": "Modifier l'entité commerciale",
       "empty": "Aucune entité commerciale pour le moment",
       "errors": {
+        "avalara_company_code_taken": "{{name}} utilise déjà ce code d'entreprise",
         "failed_to_create": "Échec de la création de l'entité commerciale",
         "failed_to_delete": "Échec de la suppression de l'entité commerciale",
         "failed_to_update": "Échec de la mise à jour de l'entité commerciale",
@@ -657,18 +659,7 @@
         "empty_title": "Aucun champ personnalisé pour le moment",
         "errors": {
           "failed_to_save": "Impossible d’enregistrer le champ personnalisé",
-          "failed_to_load": "Impossible de charger les champs personnalisés. Rechargez la page pour réessayer.",
-          "required": "Saisissez une valeur",
-          "too_short": "Utilisez au moins {{count}} caractères",
-          "too_long": "Utilisez au plus {{count}} caractères",
-          "regex_mismatch": "Ne respecte pas le format requis",
-          "less_than_min": "Doit être au moins {{min}}",
-          "greater_than_max": "Doit être au plus {{max}}",
-          "invalid_number": "Saisissez un nombre",
-          "before_min": "Doit être le {{min}} ou après",
-          "after_max": "Doit être le {{max}} ou avant",
-          "invalid_date_time": "Saisissez une date et une heure valides",
-          "choice_not_offered": "{{value}} ne fait pas partie des choix"
+          "failed_to_load": "Impossible de charger les champs personnalisés. Rechargez la page pour réessayer."
         },
         "manage_in_settings": "Gérer dans les paramètres",
         "new_definition_description": "Définissez un champ personnalisé pour stocker des informations typées et structurées sur vos {{resource}}.",
@@ -682,9 +673,13 @@
         "customer_input_hint": "Le client remplit ce champ sur la boutique",
         "required_field_hint": "Obligatoire",
         "values_invalid": "Corrigez ces champs personnalisés avant d'enregistrer : {{fields}}",
-        "definitions_check_failed": "Impossible de vérifier les champs personnalisés. Réessayez d’enregistrer.",
-        "choose": "Choisir…",
-        "no_choices": "Aucun choix correspondant"
+        "definitions_check_failed": "Impossible de vérifier les champs personnalisés. Réessayez d’enregistrer."
+      },
+      "reason_field": {
+        "placeholder": "Choisissez ou saisissez un motif",
+        "search_placeholder": "Recherchez ou saisissez un nouveau motif",
+        "empty": "Aucun motif pour le moment. Saisissez-en un pour l’ajouter.",
+        "create_option": "Ajouter « {{name}} »"
       }
     },
     "custom_field_definitions": {
@@ -765,6 +760,15 @@
         "orders_table": {
           "date": "Date",
           "order": "Commande"
+        },
+        "payment_methods": {
+          "default": "Par défaut",
+          "empty": "Aucun moyen de paiement enregistré",
+          "expired": "Expirée",
+          "expires": "Expire le {{date}}",
+          "remove_confirm": "Retirer {{name}} des moyens de paiement enregistrés de ce client ? Les paiements déjà effectués avec ce moyen sont conservés.",
+          "removed": "Moyen de paiement retiré",
+          "title": "Moyens de paiement enregistrés"
         },
         "store_credit": {
           "add_description": "Émettez un avoir en boutique sur le compte de ce client.",
@@ -1351,11 +1355,19 @@
         },
         "scopes": {
           "label": "Portées"
+        },
+        "server_side": {
+          "help": "Pour une boutique qui appelle Spree depuis son propre serveur, comme la boutique Next.js. La clé peut alors envoyer l'adresse IP de chaque client dans l'en-tête X-Spree-Buyer-IP, afin que les limites de débit comptent chaque client séparément. Désactivez-la pour une clé utilisée dans un navigateur ou une application mobile : quiconque détient une clé côté serveur peut choisir l'adresse sous laquelle Spree le compte.",
+          "label": "Clé côté serveur"
         }
       },
       "business_entity": {
         "address": {
           "label": "Adresse"
+        },
+        "avalara_company_code": {
+          "help": "Le code de cette entreprise dans votre compte Avalara. Les ventes des marchés qui utilisent cette entité commerciale sont déclarées à Avalara sous ce code. Laissez vide pour utiliser le code d'entreprise de l'intégration Avalara.",
+          "label": "Code d'entreprise Avalara"
         },
         "consumer_document": {
           "help": "Ce que reçoivent les clients sans entreprise ni numéro fiscal lorsque les documents sont émis automatiquement. Les clients professionnels reçoivent toujours une facture.",
@@ -1637,7 +1649,14 @@
             "tax_rate": "Taux de taxe",
             "product_type": "Types de produit",
             "media": "Médias",
-            "store": "Boutique"
+            "store": "Boutique",
+            "line_item": "Articles de commande",
+            "return": "Retours",
+            "exchange": "Échanges",
+            "claim": "Réclamations",
+            "fulfillment": "Traitements",
+            "option_value": "Valeurs d'option",
+            "supplier": "Fournisseurs"
           },
           "read_only_help": "Le propriétaire ne peut pas être modifié une fois que des valeurs existent pour ce champ.",
           "api_only_group": "Uniquement via l'API"
@@ -3366,6 +3385,7 @@
         "completed_prefix": "Terminée",
         "confirm": {
           "approve_message": "Approuver cette commande ?",
+          "authorize_message": "Autoriser ce paiement sur la carte enregistrée ? Le montant est bloqué sur la carte jusqu’à sa capture.",
           "cancel_message": "Voulez-vous vraiment annuler cette commande ?",
           "cancel_shipment_confirm": "Annuler l'envoi",
           "cancel_shipment_dismiss": "Conserver l'envoi",
@@ -3377,6 +3397,7 @@
           "remove_gift_card_message": "Retirer cette carte cadeau de la commande ?",
           "remove_item_message": "Retirer cet article de la commande ?",
           "remove_store_credit_message": "Retirer l'avoir de la commande ?",
+          "retry_capture_message": "Capturer de nouveau ce paiement ? La capture précédente a été refusée.",
           "ship_message": "Expédier cet envoi ?",
           "void_message": "Annuler ce paiement ?"
         },
@@ -3566,7 +3587,6 @@
         },
         "payments_table": {
           "method": "Méthode",
-          "number": "Numéro",
           "state": "État",
           "this_order": "Cette commande",
           "shared_help": "Payé en une fois pour un panier réparti entre plusieurs vendeurs. Cette commande en détient une part.",
@@ -3576,7 +3596,10 @@
           "failed_card_checks": "Vérifications de carte échouées",
           "card_checks_unavailable": "Vérifications de carte non disponibles",
           "capture_requested": "Capture demandée",
-          "void_requested": "Annulation demandée"
+          "void_requested": "Annulation demandée",
+          "card": "Carte",
+          "store_credit": "Crédit boutique",
+          "open": "Ouvrir le paiement {{number}}"
         },
         "priced_by": "Tarifé par {{name}}",
         "purchase_order": {
@@ -3630,7 +3653,7 @@
         },
         "payment_details": {
           "title": "Paiement {{number}}",
-          "description": "Ce que l'émetteur de la carte a signalé, et chaque capture du montant.",
+          "description": "Le moyen de paiement, ce que le prestataire a signalé, et chaque capture et remboursement.",
           "transaction_id": "ID de transaction",
           "address_check": "Vérification de l'adresse",
           "security_code_check": "Vérification du code de sécurité",
@@ -3640,6 +3663,49 @@
             "failed": "Échouée",
             "unavailable": "Non disponible",
             "not_checked": "Non vérifiée"
+          },
+          "security_code_detail": {
+            "M": "Le code saisi correspond aux données de l'émetteur de la carte.",
+            "N": "Le code saisi ne correspond pas aux données de l'émetteur de la carte.",
+            "D": "L'émetteur de la carte a signalé ce paiement comme suspect.",
+            "I": "Le code saisi n'avait pas un format valide.",
+            "S": "La carte a un code de sécurité, mais aucun n'a été envoyé avec le paiement.",
+            "P": "L'émetteur de la carte n'a pas traité le code.",
+            "U": "L'émetteur de la carte n'a pas pu traiter la vérification du code de sécurité.",
+            "X": "Cette carte ne prend pas en charge la vérification du code de sécurité.",
+            "passed": "L'émetteur de la carte a accepté le code.",
+            "failed": "Le prestataire de paiement a signalé l'échec de la vérification, sans code indiquant pourquoi.",
+            "unavailable": "L'émetteur de la carte n'a pas pu vérifier le code.",
+            "not_checked": "Le prestataire n'a signalé aucune vérification. Les cartes enregistrées et les portefeuilles comme Apple Pay sont souvent débités sans le code."
+          },
+          "address_detail": {
+            "E": "L'émetteur de la carte n'a pas pu vérifier l'adresse envoyée, ou n'autorise pas la vérification d'adresse pour cette carte.",
+            "G": "L'émetteur de la carte est situé hors des États-Unis et ne participe pas à la vérification d'adresse.",
+            "I": "L'émetteur de la carte n'a pas vérifié l'adresse.",
+            "R": "Le système de l'émetteur de la carte était indisponible, l'adresse n'a donc pas été vérifiée.",
+            "S": "L'émetteur de la carte ne prend pas en charge la vérification d'adresse.",
+            "U": "L'émetteur de la carte a signalé que les informations d'adresse n'étaient pas disponibles.",
+            "passed": "L'adresse de facturation correspond aux données de l'émetteur de la carte.",
+            "failed": "Le prestataire de paiement a signalé l'échec de la vérification, sans préciser quelle partie de l'adresse.",
+            "unavailable": "L'émetteur de la carte n'a pas pu vérifier l'adresse de facturation.",
+            "not_checked": "Le prestataire n'a signalé aucune vérification, généralement parce qu'aucune adresse de facturation n'a été envoyée avec la carte."
+          },
+          "address_parts": {
+            "street": {
+              "match": "La rue correspond",
+              "no_match": "La rue ne correspond pas",
+              "unverified": "Rue non vérifiée"
+            },
+            "postal_code": {
+              "match": "Le code postal correspond",
+              "no_match": "Le code postal ne correspond pas",
+              "unverified": "Code postal non vérifié"
+            }
+          },
+          "next_step": {
+            "address_failed": "Confirmez la commande avec le client avant l'expédition, surtout si elle est livrée ailleurs qu'à l'adresse de facturation.",
+            "security_code_failed": "La personne qui a payé n'a peut-être pas la carte en main. Confirmez la commande avec le client avant l'expédition.",
+            "unavailable": "Cette vérification n'a pas été entièrement effectuée et n'indique donc pas grand-chose. Si un autre élément de la commande semble inhabituel, confirmez-la avec le client avant l'expédition."
           },
           "date": "Date",
           "captures": "Captures",
@@ -3651,7 +3717,15 @@
             "completed": "Terminé",
             "failed": "Échoué"
           },
-          "failure_reason": "Motif : {{reason}}"
+          "failure_reason": "Motif : {{reason}}",
+          "capture_amount": "Capturer {{amount}}",
+          "card_expires": "Expire le {{date}}",
+          "refused_by": "Refusé par {{gateway}}",
+          "retry_capture_amount": "Réessayer la capture de {{amount}}",
+          "refused": "Refusé par le prestataire de paiement",
+          "copy_transaction_id": "Copier l'identifiant de transaction",
+          "created": "Créé",
+          "wallet": "Portefeuille"
         },
         "customer_edit": {
           "title": "Modifier le client",
@@ -3678,6 +3752,19 @@
             "expires": "Expire",
             "recipient": "Destinataire"
           }
+        },
+        "refund_form": {
+          "open": "Rembourser",
+          "title": "Rembourser le paiement {{number}}",
+          "description": "L'argent est rendu par le moyen de paiement utilisé par le client. Cette action est irréversible.",
+          "amount_help": "Jusqu'à {{amount}} peuvent être remboursés.",
+          "amount_positive": "Saisissez un montant supérieur à zéro.",
+          "amount_too_large": "Pas plus de {{amount}} ne peuvent être remboursés.",
+          "submit": "Rembourser",
+          "submit_amount": "Rembourser {{amount}}",
+          "submitting": "Remboursement…",
+          "created": "Remboursement effectué",
+          "failed": "Le remboursement n'a pas pu être effectué."
         }
       },
       "edit": {
@@ -3879,6 +3966,7 @@
           "save": "Enregistrer et terminer",
           "saved": "URL de la boutique enregistrée : {{url}}",
           "see_online_demo": "Voir la démo en ligne",
+          "server_side_key_help": "Cette clé est côté serveur, pour une vitrine qui appelle Spree depuis son propre serveur. Pour un navigateur ou une application mobile, créez une clé publique en décochant Clé côté serveur dans Paramètres → Clés API.",
           "storefront_url_help": "L'URL que vos clients utilisent pour accéder à votre boutique. Elle sert de base aux liens dans les e-mails clients et est automatiquement ajoutée comme origine autorisée pour que les boutiques web puissent appeler la Store API.",
           "storefront_url_label": "URL de la boutique",
           "storefront_url_placeholder": "https://myshop.com",
@@ -4041,10 +4129,12 @@
         "detail": {
           "actions": {
             "approve": "Approuver",
+            "authorize": "Autoriser",
             "cancel": "Annuler la commande",
             "capture": "Capturer",
             "mark_paid": "Marquer comme payée",
             "refund": "Rembourser",
+            "retry_capture": "Réessayer la capture",
             "void": "Annuler"
           },
           "claims": {
@@ -4733,6 +4823,7 @@
             "payment_session": "Session de paiement",
             "payment_setup_session": "Session de configuration de paiement",
             "price": "Prix",
+            "price_list_price": "Prix de liste de prix",
             "price_list_product": "Produit de liste de prix",
             "product": "Produit",
             "product_category": "Catégorie de produit",
@@ -6576,6 +6667,7 @@
     "tax_providers": {
       "limitations_title": "{{name}} ne prend pas en charge",
       "setup_issues_title": "{{name}} ne peut pas calculer les taxes tant que ce n'est pas corrigé",
+      "setup_warnings_title": "Vérifiez la configuration de {{name}}",
       "unavailable_option": "{{name}} (non configuré)",
       "use_default": "Utiliser le moteur par défaut",
       "use_default_named": "Par défaut ({{name}})",

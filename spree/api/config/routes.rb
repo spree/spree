@@ -460,6 +460,9 @@ Spree::Core::Engine.add_routes do
 
         # Option Types (with nested option_values in payload)
         resources :option_types, concerns: [:custom_fieldable, :translatable]
+        # Option values are written inside their option type; only their
+        # custom fields have a route of their own.
+        resources :option_values, only: [], concerns: :custom_fieldable
 
         # Store policies (terms of service, privacy, returns, shipping, …)
         resources :policies, concerns: [:translatable]
@@ -509,7 +512,7 @@ Spree::Core::Engine.add_routes do
         end
 
         # Purchasing
-        resources :suppliers
+        resources :suppliers, concerns: :custom_fieldable
         resources :purchase_orders, concerns: :custom_fieldable do
           member do
             patch :mark_ordered
@@ -591,6 +594,7 @@ Spree::Core::Engine.add_routes do
         resources :customers, concerns: :custom_fieldable do
           resources :addresses, controller: 'customers/addresses'
           resources :credit_cards, controller: 'customers/credit_cards', only: [:index, :show, :destroy]
+          resources :payment_sources, controller: 'customers/payment_sources', only: [:index, :show, :destroy]
           resources :store_credits, controller: 'customers/store_credits'
           resources :tax_identifiers, controller: 'customers/tax_identifiers' do
             post :validate, on: :member
@@ -795,9 +799,12 @@ Spree::Core::Engine.add_routes do
 
         # Post-sale, across all orders. Read-only — creating any of these
         # needs an order, so writes live under /orders/:order_id/...
-        resources :returns, only: [:index, :show]
-        resources :exchanges, only: [:index, :show]
-        resources :claims, only: [:index, :show]
+        resources :returns, only: [:index, :show], concerns: :custom_fieldable
+        resources :exchanges, only: [:index, :show], concerns: :custom_fieldable
+        resources :claims, only: [:index, :show], concerns: :custom_fieldable
+        # A fulfillment is read and written under its order. Its custom fields
+        # are addressed by its own id, like every other record's.
+        resources :fulfillments, only: [], concerns: :custom_fieldable
         # Every invoice in the store, for accountants. Created under the order
         # or seller payout it belongs to.
         resources :invoices, only: [:index, :show, :update, :destroy] do
@@ -899,6 +906,7 @@ Spree::Core::Engine.add_routes do
             member do
               patch :capture
               patch :void
+              patch :authorize
             end
           end
           resources :refunds, controller: 'orders/refunds', only: [:index, :create]

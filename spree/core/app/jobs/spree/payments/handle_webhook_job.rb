@@ -14,32 +14,20 @@ module Spree
       # skips a payment that is already completed.
       class SettlementFailed < StandardError; end
 
-      # Reported, not raised: the payment is settled on the cart, but the cart
-      # cannot become an order — see DETERMINISTIC_FAILURE_CODES.
+      # Reported, not raised: a settled session whose cart cannot become an
+      # order and has no payment recorded to return.
       class CompletionBlocked < StandardError; end
 
-      # Failures of Spree::Carts::Complete that no retry can change. The cart
-      # fails a checkout requirement (emptied, no delivery method selected;
-      # out of stock alone is retried, see RECOVERABLE_REQUIREMENT_CODES),
-      # lost a batch coupon code it was priced with, or its tax engine
-      # refused the sale — and a cart a gateway took
-      # money for is fenced (Spree::Cart#payment_session_settled?), so nobody
-      # can change it into one that completes. Retrying only repeats the
-      # failure; the payment stays recorded on the cart and the failure is
-      # reported once for staff to resolve.
-      DETERMINISTIC_FAILURE_CODES = %w[validation_failed coupon_code_unavailable tax_calculation_refused].freeze
+      # Returning the payment of a cart that cannot complete failed; retried,
+      # then left to the job's own error reporting.
+      class ReturnFailed < StandardError; end
 
-      # Checkout requirements a paid cart can meet later without being
-      # changed: stock held by another cart's reservation comes back when
-      # that reservation expires or the item is restocked.
-      RECOVERABLE_REQUIREMENT_CODES = %w[out_of_stock].freeze
-
-      # The cart failed only requirements in RECOVERABLE_REQUIREMENT_CODES.
-      # Retried until every reservation that could be holding the stock has
-      # expired: the store's reservation TTL
-      # (Spree::Store#preferred_stock_reservation_ttl_minutes, unbounded)
-      # plus STOCK_GRACE after settlement. Past that, it is reported like a
-      # blocked completion.
+      # The cart failed only on stock that may come back (see
+      # Spree::Carts::CompletionFailure#awaiting_stock?). Retried until every
+      # reservation that could be holding the stock has expired: the store's
+      # reservation TTL (Spree::Store#preferred_stock_reservation_ttl_minutes,
+      # unbounded) plus STOCK_GRACE after settlement. Past that, its payment
+      # is returned like any other blocked completion.
       class StockUnavailable < StandardError; end
 
       STOCK_RETRY_WAIT = 5.minutes
@@ -47,6 +35,7 @@ module Spree
       STOCK_GRACE = 10.minutes
 
       retry_on SettlementFailed, wait: :polynomially_longer, attempts: 5
+      retry_on ReturnFailed, wait: :polynomially_longer, attempts: 5
       # Bounded by #stock_retry_deadline, not an attempt count: a store's
       # reservation TTL can outlast any fixed number of attempts.
       retry_on StockUnavailable, wait: STOCK_RETRY_WAIT, attempts: :unlimited
@@ -65,34 +54,18 @@ module Spree
         )
         return unless result&.failure?
 
-        if awaiting_stock?(result) && Time.current < stock_retry_deadline(payment_session)
+        failure = Spree::Carts::CompletionFailure.new(result)
+        if failure.awaiting_stock? && Time.current < stock_retry_deadline(payment_session)
           raise StockUnavailable,
                 "Payment session #{payment_session.id} settled, but its cart is out of stock (#{result.error}); " \
                 'the buyer was charged without an order'
         end
-        return report_blocked_completion(payment_session, result) if completion_blocked?(result)
+        return return_blocked_payment(payment_session, failure) if failure.deterministic?
 
         raise SettlementFailed, "Payment session #{payment_session.id}: #{result.error}"
       end
 
       private
-
-      # A workflow can fail with a bare message rather than a coded
-      # ResultError; that reads as a retryable settlement failure.
-      def failure_code(result)
-        result.error.code if result.error.respond_to?(:code)
-      end
-
-      def completion_blocked?(result)
-        failure_code(result).in?(DETERMINISTIC_FAILURE_CODES)
-      end
-
-      def awaiting_stock?(result)
-        return false unless failure_code(result) == 'validation_failed'
-
-        codes = requirement_codes(result)
-        codes.any? && (codes - RECOVERABLE_REQUIREMENT_CODES).empty?
-      end
 
       # Measured from when the payment was settled, which a replay of the
       # webhook does not move. The workflow settles the session through
@@ -104,21 +77,32 @@ module Spree
         settled_at + Spree::StockReservation.ttl_for(session.cart || session.order) + STOCK_GRACE
       end
 
-      def requirement_codes(result)
-        requirements = result.error.value.is_a?(Hash) ? Array(result.error.value[:errors]) : []
-        requirements.filter_map { |requirement| requirement[:code]&.to_s if requirement.is_a?(Hash) }
+      # No retry can place the order, so the money goes back and the buyer
+      # can pay again (see Spree::PaymentSessions::ReturnPayment, which
+      # reports it).
+      def return_blocked_payment(payment_session, failure)
+        return report_blocked_completion(payment_session, failure) if payment_session.own_payment.nil?
+
+        returned = Spree.payment_session_return_payment_workflow.call(
+          payment_session: payment_session,
+          reason: "its cart cannot be completed (#{failure.code})"
+        )
+        # A completion that got there first placed the order with this payment.
+        return if returned.success? || Spree::Carts::CompletionFailure.new(returned).code == 'payment_applied'
+
+        raise ReturnFailed,
+              "Payment session #{payment_session.id} settled, but its cart cannot be completed (#{failure.code}), " \
+              "and returning the payment failed: #{returned.error}"
       end
 
-      # Charged without an order is the outcome to make loud: reported as an
-      # unhandled error so the error tracker alerts on it, with what staff
+      # Charged without an order and nothing recorded to return: reported as
+      # an unhandled error so the error tracker alerts on it, with what staff
       # need to find the money (the payment session's gateway reference) and
       # why the cart could not complete.
-      def report_blocked_completion(payment_session, result)
-        code = failure_code(result)
-        failure = result.error.value.is_a?(Hash) ? result.error.value : {}
+      def report_blocked_completion(payment_session, failure)
         error = CompletionBlocked.new(
           "Payment session #{payment_session.id} settled, but its #{payment_session.cart_id ? 'cart' : 'order'} " \
-          "cannot be completed (#{code}); the buyer was charged without an order"
+          "cannot be completed (#{failure.code}); the buyer was charged without an order"
         )
 
         Rails.error.report(
@@ -128,11 +112,10 @@ module Spree
           context: {
             payment_session_id: payment_session.id,
             payment_session_external_id: payment_session.external_id,
-            payment_id: payment_session.own_payment&.id,
             cart_id: payment_session.cart_id,
             order_id: payment_session.order_id,
-            code: code,
-            errors: failure[:errors] || failure[:message]
+            code: failure.code,
+            errors: failure.details[:errors] || failure.details[:message]
           }.compact,
           source: 'spree.payments.webhook'
         )

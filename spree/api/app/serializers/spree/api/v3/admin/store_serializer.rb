@@ -78,6 +78,8 @@ module Spree
           attribute :mailer_logo_url do |store|
             image_url_for(store.mailer_logo)
           end
+
+          expandable_custom_fields admin: true
         end
       end
     end

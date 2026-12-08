@@ -68,7 +68,7 @@ module Spree
           def split
             with_order_lock do
               changer = @resource.transfer_to_location(
-                variant_for_split, params[:quantity].to_i, stock_location_for_split
+                variant_for_split, Integer(params[:quantity].to_s, exception: false), stock_location_for_split
               )
 
               if changer.run!

@@ -34,6 +34,15 @@ RSpec.describe Spree::Mcp::Server do
       expect(result.dig('serverInfo', 'name')).to eq('spree-admin')
       expect(result['instructions']).to include('describe_resource')
     end
+
+    # Not every client asks for the templates, so the addresses of the files
+    # a model may read are in the instructions it is always given.
+    it 'tells the model how the files it may read are addressed' do
+      instructions = call('initialize', protocolVersion: '2026-07-28', capabilities: {},
+                                        clientInfo: { name: 'rspec', version: '1' }).dig('result', 'instructions')
+
+      expect(instructions).to include('spree+invoice://', 'spree+order-document://')
+    end
   end
 
   describe 'tools/list' do

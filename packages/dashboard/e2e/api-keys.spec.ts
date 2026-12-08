@@ -65,6 +65,66 @@ test.describe('api keys', () => {
     await expect(page.getByText(name)).toBeVisible()
   })
 
+  // Storefronts call Spree from their own servers, so a new publishable key is
+  // server-side unless unticked; the warning sits next to the box.
+  test('creates a publishable key that is server-side by default', async ({ page }) => {
+    const creds = await login(page)
+    await gotoIndex(page, API_KEYS_PATH(creds.store_id), CTA)
+
+    await page.getByRole('button', { name: CTA }).click()
+    const sheet = page.getByRole('dialog')
+    await expect(sheet.getByText(/create api key/i)).toBeVisible()
+    await expect(sheet.getByRole('checkbox', { name: 'Server-side key' })).toHaveCount(0)
+
+    const name = `Storefront server ${Date.now()}`
+    await sheet.locator('#api-key-name').fill(name)
+    await sheet.getByText('Publishable key', { exact: true }).click()
+
+    await expect(sheet.getByRole('checkbox', { name: 'Server-side key' })).toBeChecked()
+    await expect(sheet.getByText(/turn it off for a key used in a browser/i)).toBeVisible()
+
+    await sheet.getByRole('button', { name: /create key/i }).click()
+
+    const row = page.locator('tbody tr').filter({ hasText: name })
+    await expect(row).toBeVisible({ timeout: 15_000 })
+    await expect(row.getByText('Server-side', { exact: true })).toBeVisible()
+  })
+
+  // An existing storefront moves over by switching its current key, with no
+  // new key to deploy.
+  test('switches an existing publishable key to server-side and back', async ({ page }) => {
+    const creds = await login(page)
+    await gotoIndex(page, API_KEYS_PATH(creds.store_id), CTA)
+
+    await page.getByRole('button', { name: CTA }).click()
+    const createSheet = page.getByRole('dialog')
+    const name = `Browser key ${Date.now()}`
+    await createSheet.locator('#api-key-name').fill(name)
+    await createSheet.getByText('Publishable key', { exact: true }).click()
+    await createSheet.getByRole('checkbox', { name: 'Server-side key' }).click()
+    await createSheet.getByRole('button', { name: /create key/i }).click()
+
+    const row = page.locator('tbody tr').filter({ hasText: name })
+    await expect(row).toBeVisible({ timeout: 15_000 })
+    await expect(row.getByText('Server-side', { exact: true })).toHaveCount(0)
+
+    async function toggleServerSide() {
+      await row.getByRole('button').last().click()
+      await page.getByRole('menuitem', { name: /^edit$/i }).click()
+      const sheet = page.getByRole('dialog')
+      await expect(sheet.getByText(/edit api key/i)).toBeVisible()
+      await sheet.getByRole('checkbox', { name: 'Server-side key' }).click()
+      await sheet.getByRole('button', { name: /^save$/i }).click()
+      await expect(sheet).toBeHidden({ timeout: 15_000 })
+    }
+
+    await toggleServerSide()
+    await expect(row.getByText('Server-side', { exact: true })).toBeVisible()
+
+    await toggleServerSide()
+    await expect(row.getByText('Server-side', { exact: true })).toHaveCount(0)
+  })
+
   // The admin role may grant every scope even when the installation withholds
   // some keys from everyone, so the two catch-all choices must stay pickable.
   test('lets an admin pick read all and full access when some keys are withheld', async ({

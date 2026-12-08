@@ -109,6 +109,74 @@ RSpec.describe Spree::Invoice, type: :model do
     end
   end
 
+  describe '.creditable_total' do
+    let!(:receipt) { create(:invoice, :receipt, order: order, total: 100, net_total: '81.30'.to_d, tax_total: '18.70'.to_d) }
+
+    it 'is what the credit notes of the original have not yet given back' do
+      create(:invoice, :credit_note, order: order, original_invoice: receipt, total: -30)
+
+      expect(described_class.creditable_total(order, original: receipt)).to eq(70)
+    end
+
+    it 'is nothing for a receipt an invoice replaced, which is corrected through that invoice' do
+      invoice = create(:invoice, order: order, original_invoice: receipt, total: 100)
+
+      expect(described_class.creditable_total(order, original: receipt)).to eq(0)
+      expect(described_class.creditable_total(order, original: invoice)).to eq(100)
+      expect(described_class.creditable_total(order)).to eq(100)
+    end
+
+    it "counts the order's credit notes that correct no document" do
+      create(:invoice, :credit_note, order: order, original_invoice: nil, total: -40)
+
+      expect(described_class.creditable_total(order)).to eq(60)
+      expect(described_class.creditable_total(order, original: receipt)).to eq(100)
+    end
+  end
+
+  describe 'credit note limit' do
+    let!(:receipt) { create(:invoice, :receipt, order: order, total: 100, net_total: '81.30'.to_d, tax_total: '18.70'.to_d) }
+
+    it 'refuses a credit note giving back more than is left of its original' do
+      credit_note = build(:invoice, :credit_note, order: order, original_invoice: receipt, total: -500, net_total: nil, tax_total: nil)
+
+      expect(credit_note).not_to be_valid
+      expect(credit_note.errors.details[:total]).to include(hash_including(error: :invoice_credit_exceeds_remaining))
+      expect(build(:invoice, :credit_note, order: order, original_invoice: receipt, total: -100, net_total: nil, tax_total: nil)).to be_valid
+    end
+
+    it 'counts the credit notes already saved against the original' do
+      create(:invoice, :credit_note, order: order, original_invoice: receipt, total: -100, net_total: nil, tax_total: nil)
+
+      expect(build(:invoice, :credit_note, order: order, original_invoice: receipt, total: -1, net_total: nil, tax_total: nil)).not_to be_valid
+      expect(build(:invoice, :credit_note, order: order, original_invoice: receipt, total: 0, net_total: 0, tax_total: 0)).to be_valid
+    end
+
+    it 'refuses a credit note with no original giving back more than the order is charged' do
+      credit_note = build(:invoice, :credit_note, order: order, original_invoice: nil, total: '-100.01'.to_d,
+                                                  net_total: nil, tax_total: nil)
+      expect(credit_note).not_to be_valid
+    end
+  end
+
+  describe '.standing_for' do
+    it 'keeps a free receipt superseded by a later upload, even one dated earlier' do
+      order.update_columns(total: 0)
+      create(:invoice, :receipt, order: order, total: 0, issued_on: Date.new(2026, 12, 4))
+      paid = create(:invoice, :receipt, order: order, total: 10, issued_on: Date.new(2026, 12, 3))
+      create(:invoice, :credit_note, order: order, original_invoice: paid, total: -10)
+
+      expect(described_class.standing_for(order)).to be_empty
+    end
+
+    it 'counts a free receipt as standing while the order charges nothing' do
+      order.update_columns(total: 0)
+      free = create(:invoice, :receipt, order: order, total: 0)
+
+      expect(described_class.standing_for(order)).to eq([free])
+    end
+  end
+
   describe 'immutability' do
     let!(:invoice) { create(:invoice, order: order) }
 
@@ -250,6 +318,21 @@ RSpec.describe Spree::Invoice, type: :model do
 
       allow(invoice.store).to receive(:prefers_send_consumer_transactional_emails?).and_return(false)
       expect(invoice.can_be_resent?).to be(false)
+    end
+  end
+
+  describe '#can_be_resent_by_seller?' do
+    it 'is true only for an invoice the seller issued on an order, and only while the store emails buyers' do
+      seller = create(:seller, store: store)
+      order.update_columns(seller_id: seller.id)
+      own = build(:invoice, order: order.reload)
+      commission = build(:invoice, :commission, seller_payout: create(:seller_payout, seller: seller, store: store))
+
+      expect(own.can_be_resent_by_seller?).to be(true)
+      expect(commission.can_be_resent_by_seller?).to be(false)
+
+      allow(own.store).to receive(:prefers_send_consumer_transactional_emails?).and_return(false)
+      expect(own.can_be_resent_by_seller?).to be(false)
     end
   end
 

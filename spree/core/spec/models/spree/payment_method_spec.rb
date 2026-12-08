@@ -116,6 +116,13 @@ describe Spree::PaymentMethod, type: :model do
     end
   end
 
+  describe '#unattended_payments_supported?' do
+    it 'is false until a method says it can charge a saved source with no buyer present' do
+      expect(Spree::PaymentMethod::Check.new.unattended_payments_supported?).to be(false)
+      expect(Spree::Gateway::Bogus.new.unattended_payments_supported?).to be(true)
+    end
+  end
+
   describe '#webhook_url' do
     let(:payment_method) { create(:credit_card_payment_method) }
 

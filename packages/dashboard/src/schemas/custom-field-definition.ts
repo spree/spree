@@ -5,6 +5,8 @@ import type {
   CustomFieldValidationsParams,
 } from '@spree/admin-sdk'
 import {
+  choiceLabel,
+  fieldTypeBoundKind,
   formatCustomFieldValue as formatCoreCustomFieldValue,
   i18n,
   isBlankCustomFieldValue,
@@ -86,33 +88,17 @@ export function supportsCollectionCondition(resourceType: string, fieldType: str
   )
 }
 
-/** What a field type's `min` / `max` rules bound, or null when it takes none. */
-export type BoundKind = 'length' | 'number' | 'date' | 'date_time'
-
-export function fieldTypeBoundKind(fieldType: string): BoundKind | null {
-  switch (fieldType) {
-    case 'short_text':
-    case 'long_text':
-      return 'length'
-    case 'number':
-    case 'date':
-    case 'date_time':
-      return fieldType
-    default:
-      return null
-  }
-}
-
 export function fieldTypeLabel(value: string): string {
   return i18n.t(`admin.fields.custom_field_definition.field_type.options.${value}`, {
     defaultValue: value,
   })
 }
 
-// Owner types whose values merchants can edit in the dashboard. The server
-// allows more (see `Spree.custom_fields.enabled_resources`); the definition
-// picker lists those under "Through the API only", since nothing here edits
-// them. A type gains a place here when a screen gets the custom fields card.
+// Owner types whose values merchants can edit in the dashboard: every type
+// Spree registers (see `Spree.custom_fields.enabled_resources`). A type an
+// application registers itself has no screen here, so the definition picker
+// lists it under "Through the API only". A type gains a place here when a
+// screen gets the custom fields card.
 export const DEFAULT_RESOURCE_TYPES = [
   'product',
   'variant',
@@ -134,6 +120,13 @@ export const DEFAULT_RESOURCE_TYPES = [
   'product_type',
   'media',
   'store',
+  'line_item',
+  'return',
+  'exchange',
+  'claim',
+  'fulfillment',
+  'option_value',
+  'supplier',
 ] as const
 
 export type ResourceType = (typeof DEFAULT_RESOURCE_TYPES)[number] | (string & {})
@@ -272,14 +265,6 @@ function validationsToParams(
 /** No value to store: the API removes the field rather than saving it. */
 export const isBlank = isBlankCustomFieldValue
 
-/** A choice's label; a value whose choice was since removed shows raw, as the server keeps it. */
-export function choiceLabel(definition: CustomFieldDefinition, choice: unknown): string {
-  return (
-    definition.validations?.choices.find((option) => option.value === String(choice))?.label ??
-    String(choice)
-  )
-}
-
 /** A stored value as read-only text, in the store's time zone. */
 export function formatCustomFieldValue(
   value: unknown,
@@ -289,76 +274,6 @@ export function formatCustomFieldValue(
   return formatCoreCustomFieldValue(value, definition.field_type, timezone, (choice) =>
     choiceLabel(definition, choice),
   )
-}
-
-/**
- * Checks a value against its definition's rules, as the server does when it
- * is written, so a form can show the problem before saving. `required` is
- * checked only when asked: the server leaves it to the forms, and a blank
- * field is not an error until the merchant tries to save.
- */
-export function customFieldValueError(
-  definition: CustomFieldDefinition,
-  value: unknown,
-  { checkRequired = false }: { checkRequired?: boolean } = {},
-): string | null {
-  const rules = definition.validations
-  if (!rules) return null
-  const message = (key: string, options: Record<string, unknown> = {}) =>
-    i18n.t(`admin.components.custom_fields.errors.${key}`, options)
-
-  if (isBlank(value)) return checkRequired && rules.required ? message('required') : null
-
-  const { min, max } = rules
-  switch (fieldTypeBoundKind(definition.field_type)) {
-    case 'length': {
-      // By characters, as the server counts them, not UTF-16 code units.
-      const length = [...String(value).trim()].length
-      if (min != null && length < Number(min)) return message('too_short', { count: Number(min) })
-      if (max != null && length > Number(max)) return message('too_long', { count: Number(max) })
-      return regexMismatch(rules.regex, String(value).trim()) ? message('regex_mismatch') : null
-    }
-    case 'number': {
-      const number = Number(value)
-      if (!Number.isFinite(number)) return message('invalid_number')
-      if (min != null && number < Number(min)) return message('less_than_min', { min })
-      if (max != null && number > Number(max)) return message('greater_than_max', { max })
-      return null
-    }
-    case 'date':
-    case 'date_time': {
-      // Dates compare as ISO text, date-times as instants.
-      const at = (iso: string | number) =>
-        definition.field_type === 'date' ? String(iso) : Date.parse(String(iso))
-      if (Number.isNaN(at(String(value)))) return message('invalid_date_time')
-      if (min != null && at(String(value)) < at(min)) return message('before_min', { min })
-      if (max != null && at(String(value)) > at(max)) return message('after_max', { max })
-      return null
-    }
-  }
-
-  if (definition.field_type === 'choice') {
-    const offered = rules.choices.map((choice) => choice.value)
-    const missing = (Array.isArray(value) ? value : [value]).find(
-      (chosen) => !offered.includes(String(chosen)),
-    )
-    if (missing !== undefined) return message('choice_not_offered', { value: String(missing) })
-  }
-  return null
-}
-
-/**
- * Whether a text value misses the definition's pattern. The server checks it
- * with Ruby's engine; a pattern JavaScript cannot read is left to the server.
- */
-function regexMismatch(source: string | null, value: string): boolean {
-  if (!source) return false
-  try {
-    // `m` gives `^` and `$` Ruby's line meaning; the lookarounds stand in for `\A` and `\z`.
-    return !new RegExp(`(?<![\\s\\S])(?:${source})(?![\\s\\S])`, 'mu').test(value)
-  } catch {
-    return false
-  }
 }
 
 export function customFieldDefinitionValuesToCreateParams(

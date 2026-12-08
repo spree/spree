@@ -7,6 +7,12 @@ module Spree
 
       attr_reader :store, :audience
 
+      # The customer searching, or nil for a guest. The Store API assigns it,
+      # so a provider that counts in its own index can keep those counts to
+      # the catalogs this buyer sees ({#narrowing_catalogs}).
+      # @return [Object, nil]
+      attr_accessor :customer
+
       # Whether this provider requires background indexing jobs.
       # Override in subclasses. Database provider returns false.
       def self.indexing_required?
@@ -100,6 +106,17 @@ module Spree
       end
 
       private
+
+      # The catalogs that narrow what the buyer sees, resolved as the product
+      # listing resolves them. Empty for the back office and for a buyer who
+      # sees the whole channel range.
+      #
+      # @return [Array<Spree::Catalog>]
+      def narrowing_catalogs
+        return [] unless audience == :store
+
+        Spree::Catalog.narrowing(Spree::Catalog.for_buyer(store: store, customer: customer, channel: Spree::Current.channel))
+      end
 
       def locale
         Spree::Current.locale || store.default_market&.default_locale || I18n.locale.to_s

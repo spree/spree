@@ -283,7 +283,24 @@
         "placeholder": "Select a currency",
         "search_placeholder": "Search currencies…"
       },
+      "custom_field_input": {
+        "choose": "Choose…",
+        "no_choices": "No matching choices"
+      },
       "custom_fields": {
+        "errors": {
+          "after_max": "Must be on or before {{max}}",
+          "before_min": "Must be on or after {{min}}",
+          "choice_not_offered": "{{value}} is not one of the choices",
+          "greater_than_max": "Must be at most {{max}}",
+          "invalid_date_time": "Enter a valid date and time",
+          "invalid_number": "Enter a number",
+          "less_than_min": "Must be at least {{min}}",
+          "regex_mismatch": "Does not match the required format",
+          "required": "Enter a value",
+          "too_long": "Use at most {{count}} characters",
+          "too_short": "Use at least {{count}} characters"
+        },
         "json_placeholder": "{ \"example\": \"value\" }"
       },
       "date_range_picker": {
@@ -2338,7 +2355,8 @@
       "credit_note_title": "Generate credit note",
       "credit_note_description": "A credit note gives money back on the order's invoice. It cannot be edited once it exists.",
       "more_details": "More details",
-      "more_details_help": "The issue date and totals come from the order. Change them here, for example for an invoice that covers part of an order.",
+      "more_details_help": "The issue date is today in the store's time zone, and the supply date is the day the order was placed. The totals of an invoice or receipt come from the order. Change them here, for example for an invoice issued on an earlier day or one that covers part of an order. If you change the total, enter the net total and the tax as well.",
+      "more_details_help_no_order": "The issue date is today in the store's time zone. Change it here, for example for an invoice issued on an earlier day.",
       "no_invoices": "No invoices yet.",
       "no_documents": "No other documents.",
       "request_open": "The customer asked for an invoice",

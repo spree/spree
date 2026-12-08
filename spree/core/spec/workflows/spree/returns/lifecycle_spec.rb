@@ -663,7 +663,9 @@ RSpec.describe 'Spree::Returns workflows' do
       allow_any_instance_of(Spree::Refund).to receive(:perform!).and_return(true)
       Spree::Returns::Refund.call(return_record: return_record.reload)
 
-      expect(return_record.refunds.sole).to have_attributes(amount: 55, tax_amount: 5)
+      expect(return_record.refunds.not_failed.sole).to have_attributes(amount: 55, tax_amount: 5)
+      # The refused attempt is kept, failed, and gave nothing back.
+      expect(return_record.refunds.where(status: 'failed').sole).to have_attributes(amount: 0.01, failure_reason: 'declined')
     end
   end
 

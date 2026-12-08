@@ -77,7 +77,7 @@ Events: `order.created`, `order.updated`, `order.deleted`, `order.placed`, `orde
 
 The `metadata` of `order.placed` and `order.canceled` contains a `notify_customer` boolean. It is `false` when whoever placed or canceled the order asked for the customer not to be emailed.
 
-Order payloads include nested `items`, `fulfillments`, `payments`, `discounts`, `fees`, `billing_address`, `shipping_address`, `gift_card`, and `market`, plus `custom_fields`: the order's storefront-visible [custom fields](/developer/core-concepts/metafields#in-emails-and-webhooks), such as what the shopper filled in at checkout. Each of the `items` carries its own `custom_fields` too, such as an engraving the shopper wrote for that item. Admin-only fields are never included.
+Order payloads include nested `items`, `fulfillments`, `payments`, `discounts`, `fees`, `billing_address`, `shipping_address`, `gift_card`, and `market`, plus `custom_fields`: the order's storefront-visible [custom fields](/developer/core-concepts/custom-fields#in-emails-and-webhooks), such as what the shopper filled in at checkout. Each of the `items` carries its own `custom_fields` too, such as an engraving the shopper wrote for that item. Admin-only fields are never included.
 
 ```json
 {
@@ -468,6 +468,25 @@ Events: `price.created`, `price.updated`, `price.deleted`
   "display_compare_at_amount": "$39.99",
   "currency": "USD",
   "price_list_id": null
+}
+```
+
+## Price List Price Events
+
+Events: `price_list_price.created`, `price_list_price.updated`, `price_list_price.deleted`
+
+A price list publishes one event per variant, currency and quantity tier whose amount it sets, changes or clears. `min_quantity` is the tier's minimum quantity, `1` for the list's base price. `previous_amount` is `null` on `created`, and `amount` is `null` on `deleted`. `catalog_id` is set when a catalog owns the list.
+
+```json
+{
+  "price_list_id": "pl_7kPm2xQw",
+  "catalog_id": null,
+  "product_id": "prod_86Rf07xd4z",
+  "variant_id": "variant_k5nR8xLq",
+  "currency": "USD",
+  "min_quantity": 1,
+  "amount": "24.99",
+  "previous_amount": "26.99"
 }
 ```
 

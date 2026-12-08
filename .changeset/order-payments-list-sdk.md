@@ -1,0 +1,5 @@
+---
+"@spree/sdk": minor
+---
+
+`PaymentSource` carries `type` (what the customer paid with, such as `klarna` or `ideal`) and `display_name`. `CreditCard` carries `wallet_type`, such as `apple_pay`, when the card was paid through a wallet.

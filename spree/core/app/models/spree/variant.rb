@@ -43,7 +43,9 @@ module Spree
              :meta_description, :meta_keywords, :product_type, :store_id, to: :product
 
     normalizes :sku, with: ->(value) { value&.to_s&.strip }
-    normalizes :hs_code, with: ->(value) { value&.to_s&.gsub(/[^0-9]/, '') }
+    # Strips separators only: a value with letters must fail the format check,
+    # not normalize to blank and clear the saved code.
+    normalizes :hs_code, with: ->(value) { value&.to_s&.gsub(/[^[:alnum:]]/, '') }
     normalizes :country_of_origin, with: ->(value) { value&.to_s&.strip&.upcase }
 
     # we need to have this callback before any dependent: :destroy associations
@@ -165,7 +167,10 @@ module Spree
     # when it does. Carriers reject an HS code outside 6..13 digits, so the
     # format is checked here rather than at the label counter.
     validates :hs_code, format: { with: /\A\d{6,13}\z/ }, allow_blank: true
-    validates :country_of_origin, format: { with: /\A[A-Z]{2}\z/ }, allow_blank: true
+    # Checked only when it changes, so a code saved under the older two-letter
+    # rule (e.g. `UK`) does not block unrelated saves of the variant.
+    validates :country_of_origin, inclusion: { in: ->(_variant) { Spree::IsoData.country_codes } },
+                                  allow_blank: true, if: :country_of_origin_changed?
 
     after_create :create_stock_levels
     after_commit :clear_line_items_cache, on: :update

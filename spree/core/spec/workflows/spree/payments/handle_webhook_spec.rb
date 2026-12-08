@@ -403,6 +403,98 @@ RSpec.describe Spree::Payments::HandleWebhook do
       end
     end
 
+    # A double charge (SANDBOX-V2-1X): a second session paid after the
+    # order was placed with the first. Its payment used to fail validation,
+    # so nothing in Spree recorded the charge.
+    context 'when a session pays an order already paid through another' do
+      let(:cart) { create(:cart_ready_for_delivery, store: store) }
+      let(:first) { create(:bogus_payment_session, cart: cart, payment_method: payment_method, amount: cart.total) }
+      let!(:second) { create(:bogus_payment_session, cart: cart, payment_method: payment_method, amount: cart.total) }
+      let(:placed) { cart.reload.order }
+
+      before do
+        allow(Rails.error).to receive(:report)
+        subject.call(payment_method: payment_method, action: :captured, payment_session: first)
+      end
+
+      it 'records the second payment on the order and returns it, leaving the order paid' do
+        result = subject.call(payment_method: payment_method, action: :captured, payment_session: second.reload)
+
+        expect(result).to be_success
+        returned = second.reload.own_payment
+        expect(returned.order).to eq(placed)
+        expect(returned).to be_unapplied
+        expect(returned.status).to eq('invalid')
+        expect(returned.refunds.sole.amount).to eq(returned.amount)
+        expect(placed.reload.payment_total).to eq(placed.total)
+        expect(placed.payment_status).to eq('paid')
+        expect(second).to be_canceled
+      end
+
+      it 'returns nothing twice when the webhook is delivered again' do
+        subject.call(payment_method: payment_method, action: :captured, payment_session: second.reload)
+        subject.call(payment_method: payment_method, action: :captured, payment_session: second.reload)
+
+        returned = second.reload.own_payment
+        expect(returned.status).to eq('invalid')
+        expect(returned.refunds.count).to eq(1)
+        expect(placed.payments.reload.count).to eq(2)
+      end
+    end
+
+    # An item removed after the buyer pressed Pay: the gateway took more than
+    # the cart now owes.
+    context 'when a session pays more than its cart owes' do
+      let(:cart) { create(:cart_ready_for_delivery, store: store) }
+      let(:cart_session) do
+        create(:bogus_payment_session, cart: cart, payment_method: payment_method, amount: cart.total + 10)
+      end
+
+      before { allow(Rails.error).to receive(:report) }
+
+      it 'returns the payment instead of placing the order, and frees the cart' do
+        result = subject.call(payment_method: payment_method, action: :captured, payment_session: cart_session)
+
+        expect(result).to be_success
+        expect(cart.reload.completed_at).to be_nil
+        expect(cart_session.reload).to be_canceled
+        expect(cart_session.own_payment.status).to eq('invalid')
+        expect(cart_session.own_payment.refunds.sole.amount).to eq(cart.total + 10)
+        expect(cart).not_to be_completion_claimed
+      end
+    end
+
+    # The session was opened while the buyer still acted for the company the
+    # cart names; staff removed them before the gateway's money arrived.
+    # Placing the order would keep the company's terms, so the settlement is
+    # kept on the fenced cart and the failure reaches staff.
+    context 'when the buyer leaves the company the cart names before the payment settles' do
+      let(:customer) { create(:customer) }
+      let(:company) { create(:company, store: store) }
+      let!(:membership) { create(:company_membership, company: company, customer: customer) }
+      let(:cart) { create(:cart_ready_for_delivery, store: store, customer: customer) }
+      let(:cart_session) do
+        create(:bogus_payment_session, cart: cart, payment_method: payment_method, amount: cart.total)
+      end
+
+      before do
+        cart.update!(company: company)
+        cart_session
+        membership.destroy!
+      end
+
+      it 'keeps the payment on the cart and fails with the company requirement' do
+        result = subject.call(payment_method: payment_method, action: :captured, payment_session: cart_session)
+
+        expect(result).to be_failure
+        expect(result.error.code).to eq('validation_failed')
+        expect(result.error.value[:errors].pluck(:code)).to include('company_unavailable')
+        expect(cart.reload.completed_at).to be_nil
+        expect(cart.payments.completed.count).to eq(1)
+        expect(cart).to be_payment_session_settled
+      end
+    end
+
     context 'when the session was completed without a payment' do
       before do
         payment_session.update_column(:status, 'completed')

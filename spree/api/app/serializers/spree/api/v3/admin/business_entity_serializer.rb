@@ -3,6 +3,8 @@ module Spree
     module V3
       module Admin
         class BusinessEntitySerializer < V3::BaseSerializer
+          include Concerns::ExternalReferencesAttribute
+
           typelize name: :string,
                    registration_number: [:string, nullable: true],
                    default: :boolean,

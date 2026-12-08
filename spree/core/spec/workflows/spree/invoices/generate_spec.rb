@@ -84,9 +84,17 @@ RSpec.describe Spree::Invoices::Generate do
     generate(kind: 'invoice')
 
     expect(generate(kind: 'credit_note', amount: order.total - 10).value.total).to eq(-(order.total - 10))
-    expect(generate(kind: 'credit_note', amount: 10.01)).to be_failure
+    expect(generate(kind: 'credit_note', amount: '10.01'.to_d)).to be_failure
     expect(generate(kind: 'credit_note').value.total).to eq(-10)
     expect(generate(kind: 'credit_note').error.to_s).to include('already give back')
+  end
+
+  it 'counts uploaded credit notes, the same rule an upload meets' do
+    invoice = generate(kind: 'invoice').value
+    create(:invoice, :credit_note, order: order, original_invoice: invoice, total: -(order.total - 10), net_total: nil, tax_total: nil)
+
+    expect(generate(kind: 'credit_note', amount: '10.01'.to_d)).to be_failure
+    expect(generate(kind: 'credit_note').value.total).to eq(-10)
   end
 
   it 'corrects what the invoice charged, after the order changed' do
@@ -108,6 +116,105 @@ RSpec.describe Spree::Invoices::Generate do
     expect(Spree::Invoice.standing_for(order)).not_to include(invoice)
   end
 
+  it 'credits what is left of the original now, not when the caller read it' do
+    invoice = generate(kind: 'invoice').value
+    read_earlier = Spree::Invoice.standing_for(order).first
+    generate(kind: 'credit_note', amount: 10)
+
+    note = generate(kind: 'credit_note', original_invoice: read_earlier).value
+
+    expect(note.total).to eq(-(invoice.total - 10))
+  end
+
+  it "moves the buyer's request to the invoice that reissues it" do
+    request = create(:invoice_request, order: order)
+    generate
+    generate(kind: 'credit_note')
+
+    reissued = generate(kind: 'invoice', invoice_request: request.reload).value
+
+    expect(request.reload.invoice).to eq(reissued)
+  end
+
+  it 'names the company the buyer gave on an invoice issued again by hand' do
+    request = create(:invoice_request, order: order, company_name: 'Nordwind Handel GmbH')
+    generate
+    generate(kind: 'credit_note')
+    expect(Spree::Invoices::BuildDocument).to receive(:new).with(hash_including(invoice_request: request)).and_call_original
+
+    reissued = generate(kind: 'invoice').value
+
+    expect(request.reload.invoice).to eq(reissued)
+  end
+
+  it 'issues a free order its document once' do
+    order.update_columns(total: 0)
+
+    expect(generate.value.total).to be_zero
+    expect(generate.error.to_s).to eq(I18n.t('spree.invoices.errors.already_issued'))
+  end
+
+  it 'issues a free order again once it has a total' do
+    total = order.total
+    order.update_columns(total: 0)
+    free = generate.value
+    order.update_columns(total: total)
+
+    expect(generate.value.total).to eq(total)
+    expect(Spree::Invoice.standing_for(order)).not_to include(free)
+  end
+
+  it 'asks storage for nothing when the document is already issued' do
+    generate
+    expect(Spree::Invoices::BuildDocument).not_to receive(:logo_for)
+
+    expect(generate).to be_failure
+  end
+
+  it "reads the store's logo before the transaction that numbers the document" do
+    outside = ApplicationRecord.connection.open_transactions
+    inside = nil
+    allow(Spree::Invoices::BuildDocument).to receive(:logo_for) { inside = ApplicationRecord.connection.open_transactions and nil }
+
+    generate
+
+    expect(inside).to eq(outside)
+  end
+
+  it 'numbers and saves as one business entity when the market moves while the logo is read' do
+    moved_to = create(:business_entity, store: store)
+    allow(Spree::Invoices::BuildDocument).to receive(:logo_for) do
+      Spree::Market.where(id: order.market_id).update_all(business_entity_id: moved_to.id)
+      nil
+    end
+
+    invoice = generate(kind: 'invoice').value
+
+    expect(invoice.issuer).to eq(moved_to)
+    expect(Spree::InvoiceSequence.where(business_entity: moved_to).sum(:value)).to eq(1)
+    expect(Spree::InvoiceSequence.where(business_entity: entity).sum(:value)).to eq(0)
+  end
+
+  it 'issues the kind the new business entity gives when the market moves while the logo is read' do
+    moved_to = create(:business_entity, store: store, preferred_consumer_document: 'none')
+    allow(Spree::Invoices::BuildDocument).to receive(:logo_for) do
+      Spree::Market.where(id: order.market_id).update_all(business_entity_id: moved_to.id)
+      nil
+    end
+
+    expect(generate.error.to_s).to eq(I18n.t('spree.invoices.errors.no_consumer_document'))
+    expect(order.invoices).to be_empty
+  end
+
+  it 'corrects a replaced receipt through the invoice that replaced it' do
+    receipt = generate.value
+    create(:invoice_request, order: order)
+    generate
+
+    expect(receipt.reload.remaining_total).to eq(receipt.total)
+    expect(generate(kind: 'credit_note', original_invoice: receipt)).to be_failure
+  end
+
   describe 'a credit note for a refund' do
     let(:refund) { instance_double(Spree::Refund, amount: 10.to_d, prefixed_id: 're_1') }
 
@@ -120,6 +227,26 @@ RSpec.describe Spree::Invoices::Generate do
       paid(order.total, 10.to_d)
 
       expect(generate(refund: refund).value).to have_attributes(total: -10, metadata: { 'refund_id' => 're_1' })
+    end
+
+    # Jobs and requests run with the query cache on. Answered from it, the
+    # look under the lock repeats the one made before it and misses the
+    # credit note another worker issued meanwhile.
+    it 'looks again under the lock, not in the query cache' do
+      generate(kind: 'invoice')
+      paid(order.total, 10.to_d)
+      locked = false
+      cached = []
+      record = lambda do |*, payload|
+        locked ||= payload[:sql].match?(/FOR UPDATE|SAVEPOINT/)
+        cached << payload[:sql] if locked && payload[:cached]
+      end
+
+      ApplicationRecord.cache do
+        ActiveSupport::Notifications.subscribed(record, 'sql.active_record') { generate(refund: refund) }
+      end
+
+      expect(cached).to be_empty
     end
 
     it 'credits nothing when the refund settles a change the documents already follow' do

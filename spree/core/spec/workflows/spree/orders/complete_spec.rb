@@ -33,6 +33,20 @@ module Spree
       expect(line_item.price_source).to eq('manual')
     end
 
+    it 'places a draft in a three-decimal currency priced to the thousandth' do
+      create(:market, store: store, currency: 'KWD', countries: [create(:country, iso: 'KW', iso3: 'KWT', name: 'Kuwait')])
+      draft = create(:order_ready_to_ship, store: store, line_items_count: 1)
+      draft.update_columns(status: 'draft', completed_at: nil, currency: 'KWD')
+      draft.line_items.first.update_columns(currency: 'KWD', price: BigDecimal('2.125'))
+      Spree::Carts::RecalculateTotals.call(cart: draft.reload)
+
+      result = described_class.call(order: draft, payment_pending: true)
+
+      expect(result).to be_success
+      expect(draft.reload.status).to eq('placed')
+      expect(draft.item_total).to eq(BigDecimal('2.125'))
+    end
+
     it 'processes every payment recorded on a draft, not only the last one' do
       draft = create(:order_with_line_items, store: store)
       draft.update_columns(status: 'draft', completed_at: nil)
@@ -88,6 +102,56 @@ module Spree
       expect(spare.reload).to be_checkout
     end
 
+    # V-3876: the API commits what ran before a refusal, so a payment charged
+    # first would stay charged on a draft that was never placed.
+    describe 'a draft its payments do not cover' do
+      let(:draft) do
+        create(:order_with_line_items, store: store).tap { |order| order.update_columns(status: 'draft', completed_at: nil) }
+      end
+      let(:check_method) { create(:check_payment_method, store: store) }
+      let!(:payment) { create(:payment, order: draft, payment_method: check_method, amount: draft.total - 5, response_code: nil) }
+
+      it 'is refused, naming the shortfall, before any payment is charged' do
+        result = described_class.call(order: draft)
+
+        expect(result).to be_failure
+        expect(result.error.to_s).to eq("The order's payments fall $5.00 short of what it owes at checkout.")
+        expect(payment.reload).to be_checkout
+        expect(draft.reload.payment_total).to eq(0)
+        expect(draft).to be_draft
+      end
+
+      it 'charges nothing when the caller holds a transaction open, as the Admin API does' do
+        draft.with_lock { described_class.call(order: draft) }
+
+        expect(payment.reload).to be_checkout
+        expect(draft.reload.payment_total).to eq(0)
+      end
+
+      it 'counts a payment already captured toward the total' do
+        create(:payment, order: draft, payment_method: check_method, amount: 5, status: 'completed', response_code: nil)
+
+        expect(described_class.call(order: draft)).to be_success
+        expect(payment.reload.status).to be_in(%w[pending completed])
+      end
+
+      it 'counts a capture the provider has yet to confirm toward the total' do
+        awaiting = create(:payment, order: draft, payment_method: check_method, amount: 5, status: 'requested', response_code: nil)
+        create(:payment_capture_event, :requested, payment: awaiting, amount: 5)
+
+        expect(described_class.call(order: draft)).to be_success
+      end
+
+      it 'does not count a payment waiting on a void' do
+        payment.update_columns(status: 'requested', amount: draft.total)
+
+        result = described_class.call(order: draft)
+
+        expect(result).to be_failure
+        expect(draft.reload).to be_draft
+      end
+    end
+
     # The path company certificates take: unpinned, it resolves live at credit.
     describe 'tax exemptions' do
       let(:draft) { create(:order_ready_to_ship, store: store).tap { |o| o.update_columns(status: 'draft', completed_at: nil) } }
@@ -117,6 +181,61 @@ module Spree
         described_class.call(order: draft, payment_pending: true)
 
         expect(draft.reload.applied_tax_exemptions).to eq([])
+      end
+    end
+
+    # Every way an order is placed comes through here, staff and agents
+    # completing a draft included, so the sale is filed here.
+    describe 'filing the sale with the tax engine' do
+      let(:draft) { create(:order_ready_to_ship, store: store).tap { |o| o.update_columns(status: 'draft', completed_at: nil) } }
+      let(:filed) { [] }
+      let(:provider) { instance_double(Spree::TaxProvider::Internal, estimate: nil) }
+
+      before do
+        allow(provider).to receive(:commit) { |placed| filed << placed }
+        allow_any_instance_of(Spree::Order).to receive(:tax_provider).and_return(provider)
+      end
+
+      it 'files the sale once it is placed' do
+        described_class.call(order: draft, payment_pending: true)
+
+        expect(filed).to eq([draft])
+      end
+
+      it 'still places the order when filing fails' do
+        allow(provider).to receive(:commit).and_raise(Spree::Tax::ProviderUnavailable.new('could not be reached'))
+
+        result = described_class.call(order: draft, payment_pending: true)
+
+        expect(result).to be_success
+        expect(draft.reload).to be_placed
+      end
+
+      it 'leaves the filed sale alone when the completion is replayed' do
+        described_class.call(order: draft, payment_pending: true)
+
+        described_class.call(order: draft.reload, payment_pending: true)
+
+        expect(filed).to eq([draft])
+      end
+
+      it 'files only once the transaction the caller holds commits' do
+        ActiveRecord::Base.transaction do
+          described_class.call(order: draft, payment_pending: true)
+
+          expect(filed).to be_empty
+        end
+
+        expect(filed).to eq([draft])
+      end
+
+      it 'files nothing when the caller rolls the placement back' do
+        ActiveRecord::Base.transaction do
+          described_class.call(order: draft, payment_pending: true)
+          raise ActiveRecord::Rollback
+        end
+
+        expect(filed).to be_empty
       end
     end
 

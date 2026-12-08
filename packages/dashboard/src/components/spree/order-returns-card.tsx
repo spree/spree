@@ -56,6 +56,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useOrderReturns, useReturnActions } from '../../hooks/use-returns'
 import { variantLabel } from '../../lib/variant-label'
+import { CustomFieldsMenuItem, useCustomFieldsSheet } from './custom-fields/custom-fields-sheet'
 import { ShippingDocuments } from './orders/shipping-documents'
 import { ShippingLabelRow } from './orders/shipping-label-row'
 import { CreateReturnDialog, fulfilledUnits } from './post-sale-create-dialogs'
@@ -93,6 +94,7 @@ export function OrderReturnsCard({ order }: { order: Order }) {
   const metadataSheet = useMetadataSheet()
 
   const returns = data?.data ?? []
+  const customFieldsSheet = useCustomFieldsSheet('return', { enabled: returns.length > 0 })
   const canCreate = fulfilledUnits(order).length > 0
 
   return (
@@ -134,7 +136,8 @@ export function OrderReturnsCard({ order }: { order: Order }) {
                 </CardTitle>
 
                 {(RETURN_ACTIONABLE.includes(returnRecord.status) ||
-                  hasMetadata(returnRecord.metadata)) && (
+                  hasMetadata(returnRecord.metadata) ||
+                  customFieldsSheet.available) && (
                   <CardAction>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
@@ -171,6 +174,11 @@ export function OrderReturnsCard({ order }: { order: Order }) {
                             )}
                           </DropdownMenuItem>
                         )}
+                        <CustomFieldsMenuItem
+                          sheet={customFieldsSheet}
+                          id={returnRecord.id}
+                          name={returnRecord.number}
+                        />
                         <ViewMetadataMenuItem
                           metadata={returnRecord.metadata}
                           externalReferences={returnRecord.external_references}
@@ -280,6 +288,7 @@ export function OrderReturnsCard({ order }: { order: Order }) {
       )}
 
       {metadataSheet.sheet}
+      {customFieldsSheet.sheet}
     </>
   )
 }

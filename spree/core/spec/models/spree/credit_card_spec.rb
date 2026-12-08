@@ -196,7 +196,7 @@ describe Spree::CreditCard, type: :model do
     it 'asks the payment method to remove a card the provider holds' do
       card = create(:credit_card, payment_method: payment_method, gateway_payment_profile_id: 'TOKEN1')
 
-      expect { card.destroy }.to have_enqueued_job(Spree::Payments::RemoveSavedCardJob).with(card.id)
+      expect { card.destroy }.to have_enqueued_job(Spree::Payments::RemoveSavedCardJob).with(card.id, 'Spree::CreditCard')
       expect(card.reload).to be_deleted
     end
 
@@ -485,6 +485,18 @@ describe Spree::CreditCard, type: :model do
       let(:metadata) { { wallet: { type: 'apple_pay' } } }
 
       it { expect(credit_card.wallet_type).to eq('apple_pay') }
+    end
+
+    context 'when the gateway recorded the wallet by name alone' do
+      let(:metadata) { { wallet: 'google_pay' } }
+
+      it { expect(credit_card.wallet_type).to eq('google_pay') }
+    end
+
+    context 'when the gateway recorded a wallet without a type' do
+      let(:metadata) { { wallet: { type: nil } } }
+
+      it { expect(credit_card.wallet_type).to be_nil }
     end
   end
 

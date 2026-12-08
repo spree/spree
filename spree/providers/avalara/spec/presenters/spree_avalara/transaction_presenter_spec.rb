@@ -21,6 +21,12 @@ RSpec.describe SpreeAvalara::TransactionPresenter do
     expect(payload[:lines].map { |line| line[:number] }).to eq([line_item.prefixed_id])
   end
 
+  it 'reports the sale under the Avalara company of the business entity that sells it' do
+    create(:business_entity, store: @default_store).set_external_id('avalara', 'SPARK-US')
+
+    expect(present[:companyCode]).to eq('SPARK-US')
+  end
+
   # commit is meaningful precisely when false, so it must survive payload
   # construction rather than being compacted away as blank.
   it 'always states whether the document is committed' do

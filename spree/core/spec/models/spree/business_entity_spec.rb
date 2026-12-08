@@ -27,6 +27,14 @@ RSpec.describe Spree::BusinessEntity, type: :model do
     expect(default.reload.destroy).to be(false)
   end
 
+  it 'records the id a tax or accounting system knows the company by' do
+    entity = create(:business_entity, store: store)
+    entity.set_external_id('avalara', 'EU-GMBH')
+
+    expect(entity.external_id_for('avalara')).to eq('EU-GMBH')
+    expect(store.business_entities.with_external_id('avalara', 'EU-GMBH')).to contain_exactly(entity)
+  end
+
   describe '#missing_details_for' do
     it 'needs an address for every document' do
       entity = create(:business_entity, :without_address, store: store)
@@ -102,6 +110,14 @@ RSpec.describe Spree::BusinessEntity, type: :model do
 
       create(:tax_identifier, owner: order)
       expect(entity.document_kind_for(order.reload)).to eq('invoice')
+    end
+
+    it 'gives an invoice to a buyer who asked for one, also once the request is fulfilled' do
+      entity = create(:business_entity, store: store)
+      order = create(:completed_order_with_totals, store: store)
+      create(:invoice_request, order: order, status: 'fulfilled')
+
+      expect(entity.document_kind_for(order)).to eq('invoice')
     end
 
     it 'refuses a consumer document it does not know' do

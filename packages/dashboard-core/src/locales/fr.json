@@ -283,7 +283,24 @@
         "placeholder": "Sélectionner une devise",
         "search_placeholder": "Rechercher des devises…"
       },
+      "custom_field_input": {
+        "choose": "Choisir…",
+        "no_choices": "Aucun choix correspondant"
+      },
       "custom_fields": {
+        "errors": {
+          "after_max": "Doit être le {{max}} ou avant",
+          "before_min": "Doit être le {{min}} ou après",
+          "choice_not_offered": "{{value}} ne fait pas partie des choix",
+          "greater_than_max": "Doit être au plus {{max}}",
+          "invalid_date_time": "Saisissez une date et une heure valides",
+          "invalid_number": "Saisissez un nombre",
+          "less_than_min": "Doit être au moins {{min}}",
+          "regex_mismatch": "Ne respecte pas le format requis",
+          "required": "Saisissez une valeur",
+          "too_long": "Utilisez au plus {{count}} caractères",
+          "too_short": "Utilisez au moins {{count}} caractères"
+        },
         "json_placeholder": "{ \"example\": \"value\" }"
       },
       "date_range_picker": {
@@ -2336,7 +2353,8 @@
       "credit_note_title": "Générer un avoir",
       "credit_note_description": "Un avoir rembourse un montant sur la facture de la commande. Il ne peut plus être modifié une fois créé.",
       "more_details": "Plus de détails",
-      "more_details_help": "La date d'émission et les totaux viennent de la commande. Modifiez-les ici, par exemple pour une facture qui ne couvre qu'une partie de la commande.",
+      "more_details_help": "La date d'émission est celle du jour dans le fuseau horaire de la boutique, et la date de livraison est le jour où la commande a été passée. Les totaux d'une facture ou d'un reçu viennent de la commande. Modifiez-les ici, par exemple pour une facture émise plus tôt ou qui ne couvre qu'une partie de la commande. Si vous modifiez le total, saisissez aussi le total HT et les taxes.",
+      "more_details_help_no_order": "La date d'émission est celle du jour dans le fuseau horaire de la boutique. Modifiez-la ici, par exemple pour une facture émise plus tôt.",
       "no_invoices": "Aucune facture pour le moment.",
       "no_documents": "Aucun autre document.",
       "request_open": "Le client a demandé une facture",

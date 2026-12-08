@@ -3293,6 +3293,7 @@ paths:
                   token_prefix:
                   scopes: []
                   created_by_ip_address:
+                  server_side: false
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   revoked_at:
@@ -3309,6 +3310,7 @@ paths:
                   scopes:
                   - write_all
                   created_by_ip_address:
+                  server_side: false
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   revoked_at:
@@ -3325,6 +3327,7 @@ paths:
                   scopes:
                   - write_all
                   created_by_ip_address:
+                  server_side: false
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
                   revoked_at:
@@ -3414,6 +3417,7 @@ paths:
                 scopes:
                 - read_orders
                 created_by_ip_address: 127.0.0.1
+                server_side: true
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 revoked_at:
@@ -3502,6 +3506,7 @@ paths:
                 token_prefix:
                 scopes: []
                 created_by_ip_address:
+                server_side: false
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 revoked_at:
@@ -3571,6 +3576,7 @@ paths:
                 scopes:
                 - write_all
                 created_by_ip_address:
+                server_side: false
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 revoked_at:
@@ -3680,6 +3686,7 @@ paths:
                 scopes:
                 - write_all
                 created_by_ip_address:
+                server_side: false
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 revoked_at:
@@ -3749,6 +3756,7 @@ paths:
                 scopes:
                 - write_all
                 created_by_ip_address:
+                server_side: false
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
                 revoked_at: '2026-01-15T12:00:00.000Z'
@@ -3866,7 +3874,8 @@ paths:
             application/json:
               example:
                 data:
-                - id: bent_gbHJdmfrXB
+                - id: bent_UkLWZg9DAJ
+                  external_references: {}
                   name: Acme Trading 1 GmbH
                   registration_number: HRB 123456
                   default: true
@@ -3910,7 +3919,8 @@ paths:
                     latitude:
                     longitude:
                     customer_id:
-                - id: bent_EfhxLZ9ck8
+                - id: bent_gbHJdmfrXB
+                  external_references: {}
                   name: Northwind Trading GmbH
                   registration_number: HRB 123456
                   default: false
@@ -3986,7 +3996,11 @@ paths:
         bearer_auth: []
       description: |-
         Adds a company the store sells as. Number formats take the tokens `{year}`, `{month}` and `{number}`;
-        the tokens a format uses decide when its numbering restarts.
+        the tokens a format uses decide when its numbering restarts. `external_references` holds the id a tax or
+        accounting system knows the company by: under `avalara`, the company code of its Avalara account, which
+        the Avalara tax provider reports the company's sales under. An id another business entity holds is
+        refused with `conflicting_external_reference`: unlike other resources, a create never updates the
+        entity that holds it.
 
 
         **Required scope:** `write_settings` (for API-key authentication).
@@ -4013,12 +4027,13 @@ paths:
               country_code: 'FR',
             },
             tax_identifiers: [{ kind: 'eu_vat', value: 'FR40303265045' }],
+            external_references: { avalara: 'NORTHWINDFR' },
           })
       - lang: bash
         label: Spree CLI
         source: spree api post /business_entities -d '{"name":"Northwind France SAS","registration_number":"552
           100 554 RCS Paris","invoice_number_format":"FA-{year}-{number}","consumer_document":"receipt","address":{"address1":"12
-          rue de la Paix","city":"Paris","postal_code":"75002","country_code":"FR"},"tax_identifiers":[{"kind":"eu_vat","value":"FR40303265045"}]}'
+          rue de la Paix","city":"Paris","postal_code":"75002","country_code":"FR"},"tax_identifiers":[{"kind":"eu_vat","value":"FR40303265045"}],"external_references":{"avalara":"NORTHWINDFR"}}'
       x-spree-sdk-call: client.businessEntities.create
       parameters:
       - name: x-spree-api-key
@@ -4037,7 +4052,9 @@ paths:
           content:
             application/json:
               example:
-                id: bent_VqXmZF31wY
+                id: bent_EfhxLZ9ck8
+                external_references:
+                  avalara: NORTHWINDFR
                 name: Northwind France SAS
                 registration_number: 552 100 554 RCS Paris
                 default: false
@@ -4166,7 +4183,8 @@ paths:
           content:
             application/json:
               example:
-                id: bent_EfhxLZ9ck8
+                id: bent_gbHJdmfrXB
+                external_references: {}
                 name: Northwind Trading GmbH
                 registration_number: HRB 123456
                 default: false
@@ -4271,7 +4289,8 @@ paths:
           content:
             application/json:
               example:
-                id: bent_EfhxLZ9ck8
+                id: bent_gbHJdmfrXB
+                external_references: {}
                 name: Northwind Trading GmbH
                 registration_number: HRB 123456
                 default: true
@@ -13105,9 +13124,6 @@ paths:
             application/json:
               example:
                 data:
-                - resource_type: address
-                  name: Addresses
-                  storefront_writable: false
                 - resource_type: category
                   name: Categories
                   storefront_writable: false
@@ -13119,9 +13135,6 @@ paths:
                   storefront_writable: false
                 - resource_type: company
                   name: Companies
-                  storefront_writable: false
-                - resource_type: credit_card
-                  name: Credit Cards
                   storefront_writable: false
                 - resource_type: customer
                   name: Customers
@@ -13144,9 +13157,6 @@ paths:
                 - resource_type: media
                   name: Media
                   storefront_writable: false
-                - resource_type: newsletter_subscriber
-                  name: Newsletter Subscribers
-                  storefront_writable: false
                 - resource_type: option_type
                   name: Option Types
                   storefront_writable: false
@@ -13158,12 +13168,6 @@ paths:
                   storefront_writable: true
                 - resource_type: payment_method
                   name: Payment Methods
-                  storefront_writable: false
-                - resource_type: payment_source
-                  name: Payment Sources
-                  storefront_writable: false
-                - resource_type: payment
-                  name: Payments
                   storefront_writable: false
                 - resource_type: product_type
                   name: Product Types
@@ -13177,17 +13181,11 @@ paths:
                 - resource_type: purchase_order
                   name: Purchase Orders
                   storefront_writable: false
-                - resource_type: refund
-                  name: Refunds
-                  storefront_writable: false
                 - resource_type: return
                   name: Returns
                   storefront_writable: false
                 - resource_type: seller
                   name: Sellers
-                  storefront_writable: false
-                - resource_type: stock_level
-                  name: Stock Levels
                   storefront_writable: false
                 - resource_type: stock_transfer
                   name: Stock Transfers
@@ -13197,6 +13195,9 @@ paths:
                   storefront_writable: false
                 - resource_type: store
                   name: Stores
+                  storefront_writable: false
+                - resource_type: supplier
+                  name: Suppliers
                   storefront_writable: false
                 - resource_type: tax_rate
                   name: Tax Rates
@@ -15527,6 +15528,7 @@ paths:
                   name: Spree Commerce
                   default: false
                   gateway_payment_profile_id:
+                  wallet_type:
                   payment_method_id: pm_UkLWZg9DAJ
                   customer_id: cust_UkLWZg9DAJ
                   metadata: {}
@@ -15632,11 +15634,37 @@ paths:
                 name: Spree Commerce
                 default: false
                 gateway_payment_profile_id:
+                wallet_type:
                 payment_method_id: pm_UkLWZg9DAJ
                 customer_id: cust_UkLWZg9DAJ
                 metadata: {}
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
+                payment_method:
+                  id: pm_UkLWZg9DAJ
+                  name: Credit Card 29
+                  description:
+                  type: bogus
+                  session_required: true
+                  source_required: true
+                  public_preferences:
+                    dummy_key: PUBLICKEY123
+                  metadata: {}
+                  active: true
+                  capture_method:
+                  resolved_capture_method: checkout
+                  storefront_visible: true
+                  position: 1
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
+                  unattended_payments_supported: true
+                  preferences:
+                    dummy_key: PUBLICKEY123
+                    dummy_secret_key:
+                    requested_mode: false
+                  logo_url:
+                  docs_url:
+                  third_party: true
               schema:
                 "$ref": "#/components/schemas/CreditCard"
     delete:
@@ -15691,6 +15719,300 @@ paths:
       responses:
         '204':
           description: credit card deleted
+  "/api/v3/admin/customers/{customer_id}/payment_sources":
+    get:
+      summary: List customer payment sources
+      operationId: customers_payment_sources_list
+      tags:
+      - Customers
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Returns the customer's saved ways to pay other than cards, such as a PayPal or Klarna account. Saved cards are listed by `GET /admin/customers/:id/credit_cards`.
+
+        **Required scope:** `read_customers` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const { data: sources } = await client.customers.paymentSources.list('cus_UkLWZg9DAJ')
+      - lang: bash
+        label: Spree CLI
+        source: spree api get /customers/{customer_id}/payment_sources
+      x-spree-sdk-call: client.customers.paymentSources.list
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: customer_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: expand
+        in: query
+        required: false
+        description: Comma-separated associations to expand (e.g., payment_method).
+          Use dot notation for nested expand (max 4 levels).
+        schema:
+          type: string
+      - name: fields
+        in: query
+        required: false
+        description: Comma-separated list of fields to include (e.g., type,display_name).
+          id is always included.
+        schema:
+          type: string
+      - name: q
+        in: query
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: object
+          additionalProperties: true
+        description: Attribute filters, as `q[<attribute>_<predicate>]=value`. See
+          Filters above for the list.
+      x-mint:
+        content: |-
+          ## Filters
+
+          Filter with `q[<attribute>_<predicate>]=value`, for example `q[created_at_eq]=…`. Send a list as `q[<attribute>_in][]=a&q[<attribute>_in][]=b`. [How filters work](/api-reference/admin-api/querying#which-filters-an-endpoint-accepts).
+
+          | Attribute | Kind | Predicates |
+          |---|---|---|
+          | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+
+          **Sort by:** `created_at`, `id`, `updated_at`. Prefix a field with `-` to sort descending.
+      x-spree-filters:
+        table: PaymentSource
+        sortable:
+        - created_at
+        - id
+        - updated_at
+      responses:
+        '200':
+          description: payment sources found
+          content:
+            application/json:
+              example:
+                data:
+                - id: psrc_UkLWZg9DAJ
+                  gateway_payment_profile_id: src_1
+                  type: payment_source
+                  display_name: Payment Source
+                  metadata: {}
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
+                  payment_method_id: pm_UkLWZg9DAJ
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 1
+                  pages: 1
+                  from: 1
+                  to: 1
+                  in: 1
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/PaymentSource"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
+  "/api/v3/admin/customers/{customer_id}/payment_sources/{id}":
+    get:
+      summary: Show a customer payment source
+      operationId: customers_payment_sources_get
+      tags:
+      - Customers
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Returns a saved payment source by ID.
+
+        **Required scope:** `read_customers` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const source = await client.customers.paymentSources.get('cus_UkLWZg9DAJ', 'psrc_UkLWZg9DAJ')
+      - lang: bash
+        label: Spree CLI
+        source: spree api get /customers/{customer_id}/payment_sources/{id}
+      x-spree-sdk-call: client.customers.paymentSources.get
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: customer_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: expand
+        in: query
+        required: false
+        description: Comma-separated associations to expand (e.g., payment_method).
+          Use dot notation for nested expand (max 4 levels).
+        schema:
+          type: string
+      - name: fields
+        in: query
+        required: false
+        description: Comma-separated list of fields to include (e.g., type,display_name).
+          id is always included.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: payment source found
+          content:
+            application/json:
+              example:
+                id: psrc_UkLWZg9DAJ
+                gateway_payment_profile_id: src_1
+                type: payment_source
+                display_name: Payment Source
+                metadata: {}
+                created_at: '2026-01-15T12:00:00.000Z'
+                updated_at: '2026-01-15T12:00:00.000Z'
+                payment_method_id: pm_UkLWZg9DAJ
+                payment_method:
+                  id: pm_UkLWZg9DAJ
+                  name: Check 5
+                  description:
+                  type: check
+                  session_required: false
+                  source_required: false
+                  public_preferences: {}
+                  metadata: {}
+                  active: true
+                  capture_method:
+                  resolved_capture_method: checkout
+                  storefront_visible: true
+                  position: 1
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
+                  unattended_payments_supported: false
+                  preferences: {}
+                  logo_url:
+                  docs_url:
+                  third_party: false
+              schema:
+                "$ref": "#/components/schemas/PaymentSource"
+        '404':
+          description: another customer's payment source
+          content:
+            application/json:
+              example:
+                error:
+                  code: record_not_found
+                  message: Payment source not found
+    delete:
+      summary: Delete a customer payment source
+      operationId: customers_payment_sources_delete
+      tags:
+      - Customers
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Removes a saved payment source from the customer's saved payment methods. Payments already made with it keep it; payments on orders not yet placed are invalidated or voided.
+
+        **Required scope:** `write_customers` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          await client.customers.paymentSources.delete('cus_UkLWZg9DAJ', 'psrc_UkLWZg9DAJ')
+      - lang: bash
+        label: Spree CLI
+        source: spree api delete /customers/{customer_id}/payment_sources/{id}
+      x-spree-sdk-call: client.customers.paymentSources.delete
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: customer_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '204':
+          description: payment source removed
+        '404':
+          description: another customer's payment source
+          content:
+            application/json:
+              example:
+                error:
+                  code: record_not_found
+                  message: Payment source not found
   "/api/v3/admin/customers/{customer_id}/store_credits":
     get:
       summary: List customer store credits
@@ -21318,6 +21640,132 @@ paths:
             schema:
               "$ref": "#/components/schemas/FileUploadCreateParams"
         required: true
+  "/api/v3/admin/fulfillments/{fulfillment_id}/custom_fields":
+    get:
+      summary: List fulfillment custom fields
+      operationId: fulfillments_custom_fields_list
+      tags:
+      - Fulfillments
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Returns the fulfillment's custom field values.
+
+        **Required scope:** `read_fulfillments` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const { data: customFields } = await client.customFields('fulfillment', 'ful_UkLWZg9DAJ').list()
+      - lang: bash
+        label: Spree CLI
+        source: spree api get /fulfillments/{fulfillment_id}/custom_fields
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: fulfillment_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: expand
+        in: query
+        required: false
+        description: Comma-separated associations to expand (e.g., custom_field_definition).
+          Use dot notation for nested expand (max 4 levels).
+        schema:
+          type: string
+      - name: fields
+        in: query
+        required: false
+        description: Comma-separated list of fields to include (e.g., key,value,namespace).
+          id is always included.
+        schema:
+          type: string
+      - name: q
+        in: query
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: object
+          additionalProperties: true
+        description: Attribute filters, as `q[<attribute>_<predicate>]=value`. See
+          Filters above for the list.
+      x-mint:
+        content: |-
+          ## Filters
+
+          Filter with `q[<attribute>_<predicate>]=value`, for example `q[created_at_eq]=…`. Send a list as `q[<attribute>_in][]=a&q[<attribute>_in][]=b`. [How filters work](/api-reference/admin-api/querying#which-filters-an-endpoint-accepts).
+
+          | Attribute | Kind | Predicates |
+          |---|---|---|
+          | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+
+          **Sort by:** `created_at`, `id`, `updated_at`. Prefix a field with `-` to sort descending.
+      x-spree-filters:
+        table: CustomField
+        sortable:
+        - created_at
+        - id
+        - updated_at
+      responses:
+        '200':
+          description: custom fields found
+          content:
+            application/json:
+              example:
+                data:
+                - id: cf_UkLWZg9DAJ
+                  label: Title
+                  field_type: short_text
+                  key: custom.title
+                  value: wool
+                  display_value: wool
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
+                  storefront_visible: true
+                  custom_field_definition_id: cfdef_UkLWZg9DAJ
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 1
+                  pages: 1
+                  from: 1
+                  to: 1
+                  in: 1
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/CustomField"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
   "/api/v3/admin/orders/{order_id}/fulfillments":
     get:
       summary: List fulfillments
@@ -22198,7 +22646,7 @@ paths:
       - api_key: []
         bearer_auth: []
       description: |-
-        Transfers items from this shipment to a new shipment at a different stock location.
+        Moves units of one variant from this fulfillment onto a new one, optionally at a different stock location. Answers 422 when the fulfillment does not hold the variant, or holds fewer units of it than `quantity`.
 
         **Required scope:** `write_fulfillments` (for API-key authentication).
       x-codeSamples:
@@ -22301,6 +22749,24 @@ paths:
                       "$ref": "#/components/schemas/Fulfillment"
                 required:
                 - data
+        '422':
+          description: quantity is more than the fulfillment holds of the variant
+          content:
+            application/json:
+              example:
+                error:
+                  code: validation_error
+                  message: Quantity is more than the 1 unit of this variant the fulfillment
+                    holds
+                  details:
+                    quantity:
+                    - count: 1
+                      code: more_than_current_shipment_holds
+                      message: is more than the 1 unit of this variant the fulfillment
+                        holds
+                      specific: false
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
       requestBody:
         content:
           application/json:
@@ -26723,7 +27189,9 @@ paths:
         send its `signed_id` with the document's kind and number. The dates and totals default from the order. The
         issuer is the order's seller of record: the seller for a seller's order, otherwise the business entity of
         the order's market. An invoice of kind `invoice` fulfils the buyer's open invoice request. Invoices are
-        never edited; correct one with a credit note.
+        never edited; correct one with a credit note, which never gives back more than is left to credit of the
+        invoice or receipt it corrects. A draft order takes no new documents: an upload to one is refused until it
+        is placed.
 
 
         **Required scope:** `write_orders` (for API-key authentication).
@@ -26800,13 +27268,13 @@ paths:
               schema:
                 "$ref": "#/components/schemas/Invoice"
         '422':
-          description: credit note pointing at another order's invoice
+          description: credit note giving back more than is left of its original
           content:
             application/json:
               example:
                 error:
                   code: validation_error
-                  message: Original invoice is invalid
+                  message: Total is more than what is left to credit ($100.00)
                   details:
                     number:
                     - value: FV/2026/11/42
@@ -26817,6 +27285,13 @@ paths:
                     - code: invalid
                       message: is invalid
                       specific: false
+                    total:
+                    - amount: "$100.00"
+                      code: invoice_credit_exceeds_remaining
+                      message: is more than what is left to credit ($100.00)
+                      specific: false
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
       requestBody:
         content:
           application/json:
@@ -30179,6 +30654,132 @@ paths:
                 required:
                 - data
                 - meta
+  "/api/v3/admin/option_values/{option_value_id}/custom_fields":
+    get:
+      summary: List option value custom fields
+      operationId: option_values_custom_fields_list
+      tags:
+      - Option Types
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Returns the option value's custom field values.
+
+        **Required scope:** `read_products` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const { data: customFields } = await client.customFields('option_value', 'optval_UkLWZg9DAJ').list()
+      - lang: bash
+        label: Spree CLI
+        source: spree api get /option_values/{option_value_id}/custom_fields
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: option_value_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: expand
+        in: query
+        required: false
+        description: Comma-separated associations to expand (e.g., custom_field_definition).
+          Use dot notation for nested expand (max 4 levels).
+        schema:
+          type: string
+      - name: fields
+        in: query
+        required: false
+        description: Comma-separated list of fields to include (e.g., key,value,namespace).
+          id is always included.
+        schema:
+          type: string
+      - name: q
+        in: query
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: object
+          additionalProperties: true
+        description: Attribute filters, as `q[<attribute>_<predicate>]=value`. See
+          Filters above for the list.
+      x-mint:
+        content: |-
+          ## Filters
+
+          Filter with `q[<attribute>_<predicate>]=value`, for example `q[created_at_eq]=…`. Send a list as `q[<attribute>_in][]=a&q[<attribute>_in][]=b`. [How filters work](/api-reference/admin-api/querying#which-filters-an-endpoint-accepts).
+
+          | Attribute | Kind | Predicates |
+          |---|---|---|
+          | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+
+          **Sort by:** `created_at`, `id`, `updated_at`. Prefix a field with `-` to sort descending.
+      x-spree-filters:
+        table: CustomField
+        sortable:
+        - created_at
+        - id
+        - updated_at
+      responses:
+        '200':
+          description: custom fields found
+          content:
+            application/json:
+              example:
+                data:
+                - id: cf_UkLWZg9DAJ
+                  label: Title
+                  field_type: short_text
+                  key: custom.title
+                  value: wool
+                  display_value: wool
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
+                  storefront_visible: true
+                  custom_field_definition_id: cfdef_UkLWZg9DAJ
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 1
+                  pages: 1
+                  from: 1
+                  to: 1
+                  in: 1
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/CustomField"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
   "/api/v3/admin/option_types":
     get:
       summary: List option types
@@ -31971,6 +32572,384 @@ paths:
         schema:
           type: string
       - name: order_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: expand
+        in: query
+        required: false
+        description: Comma-separated associations to expand (e.g., custom_field_definition).
+          Use dot notation for nested expand (max 4 levels).
+        schema:
+          type: string
+      - name: fields
+        in: query
+        required: false
+        description: Comma-separated list of fields to include (e.g., key,value,namespace).
+          id is always included.
+        schema:
+          type: string
+      - name: q
+        in: query
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: object
+          additionalProperties: true
+        description: Attribute filters, as `q[<attribute>_<predicate>]=value`. See
+          Filters above for the list.
+      x-mint:
+        content: |-
+          ## Filters
+
+          Filter with `q[<attribute>_<predicate>]=value`, for example `q[created_at_eq]=…`. Send a list as `q[<attribute>_in][]=a&q[<attribute>_in][]=b`. [How filters work](/api-reference/admin-api/querying#which-filters-an-endpoint-accepts).
+
+          | Attribute | Kind | Predicates |
+          |---|---|---|
+          | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+
+          **Sort by:** `created_at`, `id`, `updated_at`. Prefix a field with `-` to sort descending.
+      x-spree-filters:
+        table: CustomField
+        sortable:
+        - created_at
+        - id
+        - updated_at
+      responses:
+        '200':
+          description: custom fields found
+          content:
+            application/json:
+              example:
+                data:
+                - id: cf_UkLWZg9DAJ
+                  label: Title
+                  field_type: short_text
+                  key: custom.title
+                  value: wool
+                  display_value: wool
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
+                  storefront_visible: true
+                  custom_field_definition_id: cfdef_UkLWZg9DAJ
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 1
+                  pages: 1
+                  from: 1
+                  to: 1
+                  in: 1
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/CustomField"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
+  "/api/v3/admin/returns/{return_id}/custom_fields":
+    get:
+      summary: List return custom fields
+      operationId: returns_custom_fields_list
+      tags:
+      - Orders
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Returns the return's custom field values.
+
+        **Required scope:** `read_orders` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const { data: customFields } = await client.customFields('return', 'ret_UkLWZg9DAJ').list()
+      - lang: bash
+        label: Spree CLI
+        source: spree api get /returns/{return_id}/custom_fields
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: return_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: expand
+        in: query
+        required: false
+        description: Comma-separated associations to expand (e.g., custom_field_definition).
+          Use dot notation for nested expand (max 4 levels).
+        schema:
+          type: string
+      - name: fields
+        in: query
+        required: false
+        description: Comma-separated list of fields to include (e.g., key,value,namespace).
+          id is always included.
+        schema:
+          type: string
+      - name: q
+        in: query
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: object
+          additionalProperties: true
+        description: Attribute filters, as `q[<attribute>_<predicate>]=value`. See
+          Filters above for the list.
+      x-mint:
+        content: |-
+          ## Filters
+
+          Filter with `q[<attribute>_<predicate>]=value`, for example `q[created_at_eq]=…`. Send a list as `q[<attribute>_in][]=a&q[<attribute>_in][]=b`. [How filters work](/api-reference/admin-api/querying#which-filters-an-endpoint-accepts).
+
+          | Attribute | Kind | Predicates |
+          |---|---|---|
+          | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+
+          **Sort by:** `created_at`, `id`, `updated_at`. Prefix a field with `-` to sort descending.
+      x-spree-filters:
+        table: CustomField
+        sortable:
+        - created_at
+        - id
+        - updated_at
+      responses:
+        '200':
+          description: custom fields found
+          content:
+            application/json:
+              example:
+                data:
+                - id: cf_UkLWZg9DAJ
+                  label: Title
+                  field_type: short_text
+                  key: custom.title
+                  value: wool
+                  display_value: wool
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
+                  storefront_visible: true
+                  custom_field_definition_id: cfdef_UkLWZg9DAJ
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 1
+                  pages: 1
+                  from: 1
+                  to: 1
+                  in: 1
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/CustomField"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
+  "/api/v3/admin/exchanges/{exchange_id}/custom_fields":
+    get:
+      summary: List exchange custom fields
+      operationId: exchanges_custom_fields_list
+      tags:
+      - Orders
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Returns the exchange's custom field values.
+
+        **Required scope:** `read_orders` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const { data: customFields } = await client.customFields('exchange', 'exch_UkLWZg9DAJ').list()
+      - lang: bash
+        label: Spree CLI
+        source: spree api get /exchanges/{exchange_id}/custom_fields
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: exchange_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: expand
+        in: query
+        required: false
+        description: Comma-separated associations to expand (e.g., custom_field_definition).
+          Use dot notation for nested expand (max 4 levels).
+        schema:
+          type: string
+      - name: fields
+        in: query
+        required: false
+        description: Comma-separated list of fields to include (e.g., key,value,namespace).
+          id is always included.
+        schema:
+          type: string
+      - name: q
+        in: query
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: object
+          additionalProperties: true
+        description: Attribute filters, as `q[<attribute>_<predicate>]=value`. See
+          Filters above for the list.
+      x-mint:
+        content: |-
+          ## Filters
+
+          Filter with `q[<attribute>_<predicate>]=value`, for example `q[created_at_eq]=…`. Send a list as `q[<attribute>_in][]=a&q[<attribute>_in][]=b`. [How filters work](/api-reference/admin-api/querying#which-filters-an-endpoint-accepts).
+
+          | Attribute | Kind | Predicates |
+          |---|---|---|
+          | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+
+          **Sort by:** `created_at`, `id`, `updated_at`. Prefix a field with `-` to sort descending.
+      x-spree-filters:
+        table: CustomField
+        sortable:
+        - created_at
+        - id
+        - updated_at
+      responses:
+        '200':
+          description: custom fields found
+          content:
+            application/json:
+              example:
+                data:
+                - id: cf_UkLWZg9DAJ
+                  label: Title
+                  field_type: short_text
+                  key: custom.title
+                  value: wool
+                  display_value: wool
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
+                  storefront_visible: true
+                  custom_field_definition_id: cfdef_UkLWZg9DAJ
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 1
+                  pages: 1
+                  from: 1
+                  to: 1
+                  in: 1
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/CustomField"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
+  "/api/v3/admin/claims/{claim_id}/custom_fields":
+    get:
+      summary: List claim custom fields
+      operationId: claims_custom_fields_list
+      tags:
+      - Orders
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Returns the claim's custom field values.
+
+        **Required scope:** `read_orders` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const { data: customFields } = await client.customFields('claim', 'claim_UkLWZg9DAJ').list()
+      - lang: bash
+        label: Spree CLI
+        source: spree api get /claims/{claim_id}/custom_fields
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: claim_id
         in: path
         required: true
         schema:
@@ -39346,6 +40325,7 @@ paths:
                   position: 1
                   created_at: '2026-01-15T12:00:00.000Z'
                   updated_at: '2026-01-15T12:00:00.000Z'
+                  unattended_payments_supported: false
                   preferences: {}
                   logo_url:
                   docs_url:
@@ -39443,6 +40423,7 @@ paths:
                 position: 2
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
+                unattended_payments_supported: false
                 preferences: {}
                 logo_url:
                 docs_url:
@@ -39660,6 +40641,7 @@ paths:
                 position: 1
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
+                unattended_payments_supported: false
                 preferences: {}
                 logo_url:
                 docs_url:
@@ -39735,6 +40717,7 @@ paths:
                 position: 2
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
+                unattended_payments_supported: false
                 preferences: {}
                 logo_url:
                 docs_url:
@@ -40370,6 +41353,7 @@ paths:
                     name: Spree Commerce
                     default: false
                     gateway_payment_profile_id:
+                    wallet_type:
                     payment_method_id: pm_gbHJdmfrXB
                     customer_id:
                     metadata: {}
@@ -40387,7 +41371,9 @@ paths:
                   cvv_risky: false
                   can_void: true
                   can_capture: false
+                  can_authorize: false
                   captured_amount: '0.00'
+                  refundable_amount: '110.00'
                   order_id: or_UkLWZg9DAJ
                 meta:
                   page: 1
@@ -40488,7 +41474,9 @@ paths:
                 cvv_risky: false
                 can_void: true
                 can_capture: true
+                can_authorize: false
                 captured_amount: '0.00'
+                refundable_amount: '0.00'
                 order_id: or_gbHJdmfrXB
               schema:
                 "$ref": "#/components/schemas/Payment"
@@ -40588,6 +41576,7 @@ paths:
                   name: Spree Commerce
                   default: false
                   gateway_payment_profile_id:
+                  wallet_type:
                   payment_method_id: pm_gbHJdmfrXB
                   customer_id:
                   metadata: {}
@@ -40605,7 +41594,9 @@ paths:
                 cvv_risky: false
                 can_void: true
                 can_capture: false
+                can_authorize: false
                 captured_amount: '0.00'
+                refundable_amount: '110.00'
                 order_id: or_UkLWZg9DAJ
               schema:
                 "$ref": "#/components/schemas/Payment"
@@ -40685,6 +41676,7 @@ paths:
                   name: Spree Commerce
                   default: false
                   gateway_payment_profile_id:
+                  wallet_type:
                   payment_method_id: pm_gbHJdmfrXB
                   customer_id:
                   metadata: {}
@@ -40702,7 +41694,9 @@ paths:
                 cvv_risky: false
                 can_void: true
                 can_capture: false
+                can_authorize: false
                 captured_amount: '110.00'
+                refundable_amount: '110.00'
                 order_id: or_UkLWZg9DAJ
               schema:
                 "$ref": "#/components/schemas/Payment"
@@ -40721,6 +41715,117 @@ paths:
           application/json:
             schema:
               "$ref": "#/components/schemas/PaymentCaptureParams"
+  "/api/v3/admin/orders/{order_id}/payments/{id}/authorize":
+    patch:
+      summary: Authorize a payment
+      operationId: orders_payments_authorize
+      tags:
+      - Payments
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Authorizes a payment on its saved card, with no buyer present, so the amount is held on the card until the payment is captured. Use it for a payment staff added and have not charged yet, or after a decline, or when the provider never answered: a provider that keys its requests, such as Adyen, returns its first answer instead of charging twice. Only a payment whose `can_authorize` is true, one never authorized, can be authorized. To take the money, capture the payment; a capture also authorizes such a payment first, and retries a capture that failed.
+
+        **Required scope:** `write_payments` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const payment = await client.orders.payments.authorize('or_UkLWZg9DAJ', 'pay_UkLWZg9DAJ')
+      - lang: bash
+        label: Spree CLI
+        source: spree api patch /orders/{order_id}/payments/{id}/authorize
+      x-spree-sdk-call: client.orders.payments.authorize
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        description: Bearer token for admin authentication
+        schema:
+          type: string
+      - name: order_id
+        in: path
+        required: true
+        description: Order ID
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        description: Payment ID
+        schema:
+          type: string
+      responses:
+        '200':
+          description: payment authorized
+          content:
+            application/json:
+              example:
+                id: py_gbHJdmfrXB
+                payment_method_id: pm_UkLWZg9DAJ
+                response_code: BGS-aa0cdcb7b460
+                number: R1002-P1
+                status: completed
+                amount: '110.00'
+                source_type: credit_card
+                source_id: card_gbHJdmfrXB
+                source:
+                  id: card_gbHJdmfrXB
+                  brand: visa
+                  last4: '1111'
+                  month: 12
+                  year: 2027
+                  name: Spree Commerce
+                  default: false
+                  gateway_payment_profile_id:
+                  wallet_type:
+                  payment_method_id: pm_UkLWZg9DAJ
+                  customer_id: cust_gbHJdmfrXB
+                  metadata: {}
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
+                metadata: {}
+                avs_response: M
+                cvv_response_code:
+                cvv_response_message:
+                gateway_dashboard_payment_url: https://dashboard.bogus.example/payments/BGS-aa0cdcb7b460
+                requested_action:
+                created_at: '2026-01-15T12:00:00.000Z'
+                updated_at: '2026-01-15T12:00:00.000Z'
+                avs_risky: false
+                cvv_risky: false
+                can_void: true
+                can_capture: true
+                can_authorize: false
+                captured_amount: '0.00'
+                refundable_amount: '0.00'
+                order_id: or_gbHJdmfrXB
+              schema:
+                "$ref": "#/components/schemas/Payment"
+        '422':
+          description: payment cannot be authorized
+          content:
+            application/json:
+              example:
+                error:
+                  code: processing_error
+                  message: Only a payment charged on a saved card and never authorized
+                    can be authorized.
+              schema:
+                "$ref": "#/components/schemas/ErrorResponse"
   "/api/v3/admin/orders/{order_id}/payments/{id}/void":
     patch:
       summary: Void a payment
@@ -40797,6 +41902,7 @@ paths:
                   name: Spree Commerce
                   default: false
                   gateway_payment_profile_id:
+                  wallet_type:
                   payment_method_id: pm_gbHJdmfrXB
                   customer_id:
                   metadata: {}
@@ -40814,7 +41920,9 @@ paths:
                 cvv_risky: false
                 can_void: false
                 can_capture: false
+                can_authorize: false
                 captured_amount: '0.00'
+                refundable_amount: '0.00'
                 order_id: or_UkLWZg9DAJ
               schema:
                 "$ref": "#/components/schemas/Payment"
@@ -63883,6 +64991,132 @@ paths:
                 required:
                 - data
                 - meta
+  "/api/v3/admin/suppliers/{supplier_id}/custom_fields":
+    get:
+      summary: List supplier custom fields
+      operationId: suppliers_custom_fields_list
+      tags:
+      - Suppliers
+      security:
+      - api_key: []
+        bearer_auth: []
+      description: |-
+        Returns the supplier's custom field values.
+
+        **Required scope:** `read_purchasing` (for API-key authentication).
+      x-codeSamples:
+      - lang: javascript
+        label: Spree Admin SDK
+        source: |-
+          import { createAdminClient } from '@spree/admin-sdk'
+
+          const client = createAdminClient({
+            baseUrl: 'https://your-store.com',
+            secretKey: 'sk_xxx',
+          })
+
+          const { data: customFields } = await client.customFields('supplier', 'sup_UkLWZg9DAJ').list()
+      - lang: bash
+        label: Spree CLI
+        source: spree api get /suppliers/{supplier_id}/custom_fields
+      parameters:
+      - name: x-spree-api-key
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: supplier_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: expand
+        in: query
+        required: false
+        description: Comma-separated associations to expand (e.g., custom_field_definition).
+          Use dot notation for nested expand (max 4 levels).
+        schema:
+          type: string
+      - name: fields
+        in: query
+        required: false
+        description: Comma-separated list of fields to include (e.g., key,value,namespace).
+          id is always included.
+        schema:
+          type: string
+      - name: q
+        in: query
+        required: false
+        style: deepObject
+        explode: true
+        schema:
+          type: object
+          additionalProperties: true
+        description: Attribute filters, as `q[<attribute>_<predicate>]=value`. See
+          Filters above for the list.
+      x-mint:
+        content: |-
+          ## Filters
+
+          Filter with `q[<attribute>_<predicate>]=value`, for example `q[created_at_eq]=…`. Send a list as `q[<attribute>_in][]=a&q[<attribute>_in][]=b`. [How filters work](/api-reference/admin-api/querying#which-filters-an-endpoint-accepts).
+
+          | Attribute | Kind | Predicates |
+          |---|---|---|
+          | `created_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+          | `id` | Prefixed ID | `eq` `not_eq` `in` `not_in` `null` `not_null` |
+          | `updated_at` | Date and time | `eq` `not_eq` `in` `not_in` `lt` `lteq` `gt` `gteq` `null` `not_null` |
+
+          **Sort by:** `created_at`, `id`, `updated_at`. Prefix a field with `-` to sort descending.
+      x-spree-filters:
+        table: CustomField
+        sortable:
+        - created_at
+        - id
+        - updated_at
+      responses:
+        '200':
+          description: custom fields found
+          content:
+            application/json:
+              example:
+                data:
+                - id: cf_UkLWZg9DAJ
+                  label: Title
+                  field_type: short_text
+                  key: custom.title
+                  value: wool
+                  display_value: wool
+                  created_at: '2026-01-15T12:00:00.000Z'
+                  updated_at: '2026-01-15T12:00:00.000Z'
+                  storefront_visible: true
+                  custom_field_definition_id: cfdef_UkLWZg9DAJ
+                meta:
+                  page: 1
+                  limit: 25
+                  count: 1
+                  pages: 1
+                  from: 1
+                  to: 1
+                  in: 1
+                  previous:
+                  next:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      "$ref": "#/components/schemas/CustomField"
+                  meta:
+                    "$ref": "#/components/schemas/PaginationMeta"
+                required:
+                - data
+                - meta
   "/api/v3/admin/suppliers":
     get:
       summary: List suppliers
@@ -69586,6 +70820,8 @@ components:
         created_by_ip_address:
           type: string
           nullable: true
+        server_side:
+          type: boolean
         created_at:
           type: string
         updated_at:
@@ -69625,6 +70861,7 @@ components:
       - token_prefix
       - scopes
       - created_by_ip_address
+      - server_side
       - created_at
       - updated_at
       - revoked_at
@@ -69721,6 +70958,8 @@ components:
       properties:
         id:
           type: string
+        external_references:
+          type: object
         name:
           type: string
         registration_number:
@@ -69761,6 +71000,7 @@ components:
           "$ref": "#/components/schemas/Address"
       required:
       - id
+      - external_references
       - name
       - registration_number
       - default
@@ -73423,6 +74663,11 @@ components:
         gateway_payment_profile_id:
           type: string
           nullable: true
+        wallet_type:
+          type: string
+          nullable: true
+          description: The wallet the card was paid through, such as `apple_pay` or
+            `google_pay`. Null for a card entered directly.
         payment_method_id:
           type: string
           nullable: true
@@ -73441,6 +74686,8 @@ components:
           type: string
         updated_at:
           type: string
+        payment_method:
+          "$ref": "#/components/schemas/PaymentMethod"
       required:
       - id
       - brand
@@ -73450,6 +74697,7 @@ components:
       - name
       - default
       - gateway_payment_profile_id
+      - wallet_type
       - payment_method_id
       - customer_id
       - metadata
@@ -73759,6 +75007,14 @@ components:
           type: array
           items:
             "$ref": "#/components/schemas/StoreCredit"
+        credit_cards:
+          type: array
+          items:
+            "$ref": "#/components/schemas/CreditCard"
+        payment_sources:
+          type: array
+          items:
+            "$ref": "#/components/schemas/PaymentSource"
         customer_group_ids:
           type: array
           items:
@@ -75120,6 +76376,10 @@ components:
           type: array
           items:
             "$ref": "#/components/schemas/ExchangeLineItem"
+        custom_fields:
+          type: array
+          items:
+            "$ref": "#/components/schemas/CustomField"
         memo:
           type: string
           nullable: true
@@ -80700,6 +81960,10 @@ components:
           type: string
         updated_at:
           type: string
+        unattended_payments_supported:
+          type: boolean
+          description: Whether the method can charge a saved payment source with no
+            buyer present, as `source_id` on an order payment asks it to.
         preferences:
           "$ref": "#/components/schemas/PaymentMethodPreferences"
         logo_url:
@@ -80730,6 +81994,7 @@ components:
       - position
       - created_at
       - updated_at
+      - unattended_payments_supported
       - preferences
       - logo_url
       - docs_url
@@ -80877,8 +82142,16 @@ components:
           type: boolean
           description: Whether the payment can be captured now, as decided by its
             payment method.
+        can_authorize:
+          type: boolean
+          description: 'Whether the payment can be authorized on its saved payment
+            source now, with no buyer present: it has never been authorized.'
         captured_amount:
           type: string
+        refundable_amount:
+          type: string
+          description: 'What can still be refunded: the amount less offsets and every
+            refund that has not failed. Zero unless the payment is completed.'
         order_id:
           type: string
           nullable: true
@@ -80918,7 +82191,9 @@ components:
       - cvv_risky
       - can_void
       - can_capture
+      - can_authorize
       - captured_amount
+      - refundable_amount
       - order_id
       x-typelizer: true
     PaymentSource:
@@ -80929,6 +82204,14 @@ components:
         gateway_payment_profile_id:
           type: string
           nullable: true
+        type:
+          type: string
+          description: 'What the customer paid with, as its payment provider names
+            it: for example `klarna`, `paypal` or `ideal`. `payment_source` when the
+            source has no kind of its own.'
+        display_name:
+          type: string
+          description: The name of that kind for people, such as `Klarna` or `iDEAL`.
         custom_fields:
           type: array
           items:
@@ -80939,12 +82222,21 @@ components:
           type: string
         updated_at:
           type: string
+        payment_method_id:
+          type: string
+          nullable: true
+          description: The payment method the source was saved with.
+        payment_method:
+          "$ref": "#/components/schemas/PaymentMethod"
       required:
       - id
       - gateway_payment_profile_id
+      - type
+      - display_name
       - metadata
       - created_at
       - updated_at
+      - payment_method_id
       x-typelizer: true
     PaymentSplit:
       type: object
@@ -82220,6 +83512,10 @@ components:
           type: array
           items:
             "$ref": "#/components/schemas/ProductTypeCustomFieldDefinition"
+        custom_fields:
+          type: array
+          items:
+            "$ref": "#/components/schemas/CustomField"
       required:
       - id
       - name
@@ -82440,6 +83736,10 @@ components:
           type: array
           items:
             "$ref": "#/components/schemas/PromotionAction"
+        custom_fields:
+          type: array
+          items:
+            "$ref": "#/components/schemas/CustomField"
       required:
       - id
       - name
@@ -82970,6 +84270,10 @@ components:
           "$ref": "#/components/schemas/Supplier"
         destination_location:
           "$ref": "#/components/schemas/StockLocation"
+        custom_fields:
+          type: array
+          items:
+            "$ref": "#/components/schemas/CustomField"
       required:
       - id
       - number
@@ -86193,6 +87497,10 @@ components:
           "$ref": "#/components/schemas/StockLocation"
         destination_location:
           "$ref": "#/components/schemas/StockLocation"
+        custom_fields:
+          type: array
+          items:
+            "$ref": "#/components/schemas/CustomField"
       required:
       - id
       - number
@@ -86545,6 +87853,10 @@ components:
         logo_url:
           type: string
           nullable: true
+        custom_fields:
+          type: array
+          items:
+            "$ref": "#/components/schemas/CustomField"
         metadata:
           type: object
         code:
@@ -88683,6 +89995,10 @@ components:
           nullable: true
         can_be_deleted:
           type: boolean
+        custom_fields:
+          type: array
+          items:
+            "$ref": "#/components/schemas/CustomField"
       required:
       - id
       - name
@@ -89780,6 +91096,10 @@ components:
         state_code:
           type: string
           nullable: true
+        custom_fields:
+          type: array
+          items:
+            "$ref": "#/components/schemas/CustomField"
       required:
       - id
       - name
@@ -92597,6 +93917,17 @@ components:
           description: Binds a publishable key to one channel of the store (`ch_...`),
             so it rejects requests for other channels. Fixed once created; omit it
             for a store-wide key.
+        server_side:
+          type: boolean
+          description: 'Ignored on secret keys. Marks a key kept on a server, such
+            as a server-rendered storefront, which may then send each shopper''s IP
+            address in the `X-Spree-Buyer-IP` header so rate limits count shoppers
+            separately. Defaults to `true` for a new publishable key. Set it to `false`
+            for a key shipped to a browser or app: anyone holding a server-side key
+            can choose the address they are counted under. Only a signed-in staff
+            member can turn it on: a request made with an API key gets a 403 for it,
+            and the publishable keys it creates default to `false`. Turning it on
+            emails every store admin.'
       required:
       - name
       - key_type
@@ -92605,6 +93936,17 @@ components:
       properties:
         name:
           type: string
+        server_side:
+          type: boolean
+          description: 'Ignored on secret keys. Marks a key kept on a server, such
+            as a server-rendered storefront, which may then send each shopper''s IP
+            address in the `X-Spree-Buyer-IP` header so rate limits count shoppers
+            separately. Defaults to `true` for a new publishable key. Set it to `false`
+            for a key shipped to a browser or app: anyone holding a server-side key
+            can choose the address they are counted under. Only a signed-in staff
+            member can turn it on: a request made with an API key gets a 403 for it,
+            and the publishable keys it creates default to `false`. Turning it on
+            emails every store admin.'
       required:
       - name
     BulkTagsParams:
@@ -92662,6 +94004,13 @@ components:
     BusinessEntityCreateParams:
       type: object
       properties:
+        external_references:
+          type: object
+          additionalProperties: true
+          description: 'Identities the record has in external systems, keyed by system:
+            the same `{ system: external_id }` map the Admin API renders, so what
+            you read can be sent straight back. Systems you do not name keep the reference
+            they have. A list of `{ system, external_id }` entries is accepted too.'
         name:
           type: string
           description: The legal name printed on invoices.
@@ -92743,6 +94092,13 @@ components:
     BusinessEntityUpdateParams:
       type: object
       properties:
+        external_references:
+          type: object
+          additionalProperties: true
+          description: 'Identities the record has in external systems, keyed by system:
+            the same `{ system: external_id }` map the Admin API renders, so what
+            you read can be sent straight back. Systems you do not name keep the reference
+            they have. A list of `{ system, external_id }` entries is accepted too.'
         name:
           type: string
           description: The legal name printed on invoices.
@@ -97025,8 +98381,9 @@ components:
         source_id:
           type: string
           description: A saved payment source of the order's customer (a credit card),
-            for an off-session charge. Used only by payment methods that require a
-            source.
+            charged with no buyer present. Used only by payment methods that require
+            a source, and refused for one that cannot charge it unattended (`unattended_payments_supported`
+            is false).
       required:
       - payment_method_id
     PaymentMethodCreateParams:
@@ -98795,7 +100152,7 @@ components:
           items:
             type: string
           description: Permission keys (`read_orders`, `write_products`, ...) from
-            the permissions endpoint. You can only grant keys you hold yourself.
+            the permissions endpoint. You can only grant or remove keys you hold yourself.
           example:
           - write_orders
           - read_customers
@@ -98818,7 +100175,7 @@ components:
           items:
             type: string
           description: Permission keys (`read_orders`, `write_products`, ...) from
-            the permissions endpoint. You can only grant keys you hold yourself.
+            the permissions endpoint. You can only grant or remove keys you hold yourself.
           example:
           - write_orders
           - read_customers
@@ -101661,6 +103018,13 @@ components:
       scopes:
         search: text
     PaymentMethodRule:
+      attributes:
+        created_at: datetime
+        id: id
+        updated_at: datetime
+      associations: {}
+      scopes: {}
+    PaymentSource:
       attributes:
         created_at: datetime
         id: id

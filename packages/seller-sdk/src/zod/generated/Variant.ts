@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { CountryCode, CurrencyCode, DimensionUnit, PURCHASE_UNITS, WeightUnit } from '@spree/sdk-core';
 import { CustomFieldSchema } from './CustomField';
 import { MediaSchema } from './Media';
 import { OptionValueSchema } from './OptionValue';
@@ -27,11 +28,11 @@ export const VariantSchema = z.object({
   height: z.number().nullable(),
   width: z.number().nullable(),
   depth: z.number().nullable(),
-  weight_unit: z.string(),
-  dimensions_unit: z.string(),
+  weight_unit: z.enum(Object.values(WeightUnit) as [WeightUnit, ...WeightUnit[]]),
+  dimensions_unit: z.enum(Object.values(DimensionUnit) as [DimensionUnit, ...DimensionUnit[]]),
   minimum_order_quantity: z.number().nullable(),
   order_multiple: z.number().nullable(),
-  purchase_unit: z.string().nullable(),
+  purchase_unit: z.enum(PURCHASE_UNITS).nullable(),
   units_per_carton: z.number().nullable(),
   price: PriceSchema,
   original_price: PriceSchema.nullable(),
@@ -44,10 +45,10 @@ export const VariantSchema = z.object({
   prior_price: PriceHistorySchema.nullable().optional(),
   metadata: z.record(z.string(), z.unknown()),
   position: z.number(),
-  cost_currency: z.string().nullable(),
+  cost_currency: z.enum(Object.values(CurrencyCode) as [CurrencyCode, ...CurrencyCode[]]).nullable(),
   backorder_limit: z.number().nullable(),
   hs_code: z.string().nullable(),
-  country_of_origin: z.string().nullable(),
+  country_of_origin: z.enum(Object.values(CountryCode) as [CountryCode, ...CountryCode[]]).nullable(),
   customs_description: z.string().nullable(),
   created_at: z.string(),
   updated_at: z.string(),

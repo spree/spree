@@ -309,8 +309,21 @@ module Spree
       false
     end
 
+    # Stores a payment's source at the provider. Nothing to do by default: a
+    # provider that takes payments through a session saves the source there.
+    def create_profile(_payment); end
+
     def source_required?
       true
+    end
+
+    # Whether +authorize+ and +purchase+ can charge a saved source with no
+    # buyer present, as staff do from the admin. A method that needs a source
+    # and answers false is not offered a saved one.
+    #
+    # @return [Boolean]
+    def unattended_payments_supported?
+      false
     end
 
     def session_required?

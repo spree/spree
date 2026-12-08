@@ -13,7 +13,15 @@ module Spree
 
     delegate :store, :store_id, to: :catalog
 
+    # A product's search document lists the catalogs it is in. Skipped when
+    # the catalog or the product goes: neither leaves a document to correct.
+    after_commit :reindex_product, on: %i[create destroy], unless: :destroyed_by_association
+
     private
+
+    def reindex_product
+      product&.enqueue_search_index if Spree.search_provider.constantize.indexing_required?
+    end
 
     def product_in_same_store
       return if product.nil? || catalog.nil?

@@ -57,6 +57,21 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
       expect(json_response['error']['code']).to eq('payment_method_unavailable')
     end
 
+    # Checkout would refuse the cart, and the money would be stranded on it.
+    it 'refuses a cart naming a company its buyer has left' do
+      company = create(:company, store: store)
+      membership = create(:company_membership, company: company, customer: user)
+      order.update!(company: company)
+      membership.destroy!
+
+      expect do
+        post :create, params: { cart_id: order.prefixed_id, payment_method_id: payment_method.prefixed_id }
+      end.not_to change(Spree::PaymentSession, :count)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['code']).to eq('company_unavailable')
+    end
+
     it 'passes external_data to the gateway' do
       post :create, params: {
         cart_id: order.prefixed_id,
@@ -85,6 +100,53 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
 
         expect(response).to have_http_status(:forbidden)
       end
+    end
+
+    # A session on a customer's cart is opened against their gateway profile,
+    # and what comes back can unlock their saved payment methods. The cart
+    # token proves possession of the cart, not of the account.
+    context "with only the cart token on a customer's cart" do
+      before do
+        request.headers['Authorization'] = nil
+        request.headers['x-spree-token'] = order.token
+      end
+
+      it 'refuses to create a session' do
+        expect do
+          post :create, params: { cart_id: order.prefixed_id, payment_method_id: payment_method.prefixed_id }
+        end.not_to change(Spree::PaymentSession, :count)
+
+        expect(response).to have_http_status(:unauthorized)
+      end
+
+      it 'refuses to read a session' do
+        get :show, params: { cart_id: order.prefixed_id, id: payment_session.prefixed_id }
+
+        expect(response).to have_http_status(:unauthorized)
+        expect(response.body).not_to include('secret_123')
+      end
+
+      it 'refuses to update a session' do
+        patch :update, params: { cart_id: order.prefixed_id, id: payment_session.prefixed_id, amount: '50.00' }
+
+        expect(response).to have_http_status(:unauthorized)
+      end
+
+      it 'refuses to complete a session' do
+        patch :complete, params: { cart_id: order.prefixed_id, id: payment_session.prefixed_id, session_result: 'success' }
+
+        expect(response).to have_http_status(:unauthorized)
+        expect(payment_session.reload.status).to eq('pending')
+      end
+    end
+
+    it "refuses another signed-in customer holding the cart's token" do
+      request.headers['Authorization'] = "Bearer #{Spree::Api::V3::TestingSupport.generate_jwt(create(:user))}"
+      request.headers['x-spree-token'] = order.token
+
+      post :create, params: { cart_id: order.prefixed_id, payment_method_id: payment_method.prefixed_id }
+
+      expect(response).to have_http_status(:forbidden)
     end
 
     context 'error handling' do
@@ -176,6 +238,19 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
       expect(payment_session.reload.amount).to eq(order.total)
     end
 
+    it 'refuses the update once the buyer has left the company the cart names' do
+      company = create(:company, store: store)
+      membership = create(:company_membership, company: company, customer: user)
+      order.update!(company: company)
+      membership.destroy!
+
+      patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: 50.00 }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['code']).to eq('company_unavailable')
+      expect(payment_session.reload.amount).to eq(order.total)
+    end
+
     context 'when the cart is already completed' do
       before { order.update_columns(completed_at: Time.current) }
 
@@ -188,6 +263,22 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
   end
 
   describe 'PATCH #complete' do
+    # A session opened before the membership ended must not take the money
+    # for a cart checkout will refuse.
+    it 'refuses a pending session once the buyer has left the company the cart names' do
+      company = create(:company, store: store)
+      membership = create(:company_membership, company: company, customer: user)
+      order.update!(company: company)
+      membership.destroy!
+      expect(Spree.payment_session_complete_workflow).not_to receive(:call)
+
+      patch :complete, params: { cart_id: order.prefixed_id, id: payment_session.to_param }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['code']).to eq('company_unavailable')
+      expect(payment_session.reload).to be_pending
+    end
+
     it 'completes the payment session' do
       patch :complete, params: { cart_id: order.prefixed_id, id: payment_session.to_param, session_result: 'success' }
 

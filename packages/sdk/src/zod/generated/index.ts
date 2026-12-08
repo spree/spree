@@ -75,6 +75,7 @@ export { PaymentSourceSchema, type PaymentSource } from './PaymentSource';
 export { PolicySchema, type Policy } from './Policy';
 export { PriceSchema, type Price } from './Price';
 export { PriceHistorySchema, type PriceHistory } from './PriceHistory';
+export { PriceListPriceSchema, type PriceListPrice } from './PriceListPrice';
 export { PriceListProductSchema, type PriceListProduct } from './PriceListProduct';
 export { ProductSchema, type Product } from './Product';
 export { ProductCategorySchema, type ProductCategory } from './ProductCategory';

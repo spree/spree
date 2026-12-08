@@ -46,6 +46,40 @@ RSpec.describe Spree::Api::V3::Store::Carts::ItemsController, type: :controller 
   end
 
   describe 'POST #create' do
+    # A cart keeps the company it named after the membership behind it is
+    # gone, so the price is decided by the buyer's standing now — not by what
+    # the cart was allowed to name back then.
+    context 'when the buyer was removed from the company the cart names' do
+      let(:company) { create(:company, store: store) }
+      let(:membership) { create(:company_membership, company: company, customer: user) }
+      let(:product) { create(:product_in_stock, store: store, price: 50) }
+      let(:variant) { product.default_variant }
+
+      before do
+        price_list = create(:price_list, store: store, status: 'active')
+        create(:price, variant: variant, currency: order.currency, amount: 5, price_list: price_list)
+        create(:catalog_assignment, catalog: create(:catalog, store: store, price_list: price_list), assignable: company)
+        membership
+        order.update!(company: company)
+      end
+
+      it 'charges the company price while the membership stands' do
+        post :create, params: { cart_id: order.prefixed_id, variant_id: variant.prefixed_id, quantity: 1 }
+
+        expect(response).to have_http_status(:created)
+        expect(order.line_items.reload.first.price).to eq(5)
+      end
+
+      it 'charges the list price once it is gone' do
+        membership.destroy!
+
+        post :create, params: { cart_id: order.prefixed_id, variant_id: variant.prefixed_id, quantity: 1 }
+
+        expect(response).to have_http_status(:created)
+        expect(order.line_items.reload.first.price).to eq(50)
+      end
+    end
+
     # An excluded product does not exist in that market, so its variant is
     # not found rather than refused (docs/plans/6.1-product-market-availability.md).
     it "does not find a variant the cart's market excludes" do

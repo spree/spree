@@ -32,7 +32,8 @@
     "api_keys": {
       "badge": {
         "never_used": "从未使用",
-        "revoked": "已撤销"
+        "revoked": "已撤销",
+        "server_side": "服务器端"
       },
       "create_key_cta": "创建密钥",
       "create_sheet_description": "选择密钥类型，然后选择它可以使用的权限范围。",
@@ -94,6 +95,7 @@
       "edit_sheet_title": "编辑商业实体",
       "empty": "暂无商业实体",
       "errors": {
+        "avalara_company_code_taken": "{{name}} 已在使用此公司代码",
         "failed_to_create": "创建商业实体失败",
         "failed_to_delete": "删除商业实体失败",
         "failed_to_update": "更新商业实体失败",
@@ -655,18 +657,7 @@
         "empty_title": "尚无自定义字段",
         "errors": {
           "failed_to_save": "保存自定义字段失败",
-          "failed_to_load": "无法加载自定义字段。请刷新页面重试。",
-          "required": "请输入值",
-          "too_short": "至少使用 {{count}} 个字符",
-          "too_long": "最多使用 {{count}} 个字符",
-          "regex_mismatch": "不符合要求的格式",
-          "less_than_min": "必须至少为 {{min}}",
-          "greater_than_max": "必须最多为 {{max}}",
-          "invalid_number": "请输入数字",
-          "before_min": "必须在 {{min}} 当天或之后",
-          "after_max": "必须在 {{max}} 当天或之前",
-          "invalid_date_time": "请输入有效的日期和时间",
-          "choice_not_offered": "{{value}} 不是可选项之一"
+          "failed_to_load": "无法加载自定义字段。请刷新页面重试。"
         },
         "manage_in_settings": "在设置中管理",
         "new_definition_description": "定义自定义字段，以在您的{{resource}}上存储有类型的结构化信息。",
@@ -680,9 +671,13 @@
         "customer_input_hint": "由顾客在店面填写",
         "required_field_hint": "必填",
         "values_invalid": "保存前请修正以下自定义字段：{{fields}}",
-        "definitions_check_failed": "无法检查自定义字段。请重新保存。",
-        "choose": "选择…",
-        "no_choices": "没有匹配的选项"
+        "definitions_check_failed": "无法检查自定义字段。请重新保存。"
+      },
+      "reason_field": {
+        "placeholder": "选择或输入原因",
+        "search_placeholder": "搜索或输入新原因",
+        "empty": "还没有原因。输入一个即可添加。",
+        "create_option": "添加“{{name}}”"
       }
     },
     "custom_field_definitions": {
@@ -763,6 +758,15 @@
         "orders_table": {
           "date": "日期",
           "order": "订单"
+        },
+        "payment_methods": {
+          "default": "默认",
+          "empty": "没有已保存的付款方式",
+          "expired": "已过期",
+          "expires": "{{date}} 到期",
+          "remove_confirm": "要从该客户已保存的付款方式中移除 {{name}} 吗？已用它完成的付款会保留。",
+          "removed": "付款方式已移除",
+          "title": "已保存的付款方式"
         },
         "store_credit": {
           "add_description": "向此客户账户发放商店积分。",
@@ -1346,11 +1350,19 @@
         },
         "scopes": {
           "label": "权限范围"
+        },
+        "server_side": {
+          "help": "适用于从自己的服务器调用 Spree 的店面，例如 Next.js 店面。该密钥可以在 X-Spree-Buyer-IP 请求头中发送每位顾客的 IP 地址，使速率限制分别统计每位顾客。用于浏览器或移动应用的密钥请关闭此项：任何持有服务器端密钥的人都可以选择 Spree 统计其请求时使用的地址。",
+          "label": "服务器端密钥"
         }
       },
       "business_entity": {
         "address": {
           "label": "地址"
+        },
+        "avalara_company_code": {
+          "help": "此公司在您的 Avalara 账户中的代码。使用此商业实体的市场的销售会以该代码向 Avalara 申报。留空则使用 Avalara 集成中设置的公司代码。",
+          "label": "Avalara 公司代码"
         },
         "consumer_document": {
           "help": "自动开具单据时，没有公司或税号的客户收到的单据。企业客户始终收到发票。",
@@ -1632,7 +1644,14 @@
             "tax_rate": "税率",
             "product_type": "商品类型",
             "media": "媒体",
-            "store": "店铺"
+            "store": "店铺",
+            "line_item": "订单明细",
+            "return": "退货",
+            "exchange": "换货",
+            "claim": "索赔",
+            "fulfillment": "履约单",
+            "option_value": "选项值",
+            "supplier": "供应商"
           },
           "read_only_help": "一旦此字段存在值，所属对象便无法更改。",
           "api_only_group": "仅通过 API"
@@ -3357,6 +3376,7 @@
         "completed_prefix": "已完成",
         "confirm": {
           "approve_message": "批准此订单吗？",
+          "authorize_message": "要在已保存的卡上授权这笔付款吗？金额会冻结在卡上，直到收款。",
           "cancel_message": "确定要取消此订单吗？",
           "cancel_shipment_confirm": "取消履约单",
           "cancel_shipment_dismiss": "保留履约单",
@@ -3368,6 +3388,7 @@
           "remove_gift_card_message": "从订单中移除此礼品卡吗？",
           "remove_item_message": "从订单中移除此商品吗？",
           "remove_store_credit_message": "从订单中移除商店积分吗？",
+          "retry_capture_message": "要再次收取这笔付款吗？上次收款被拒绝。",
           "ship_message": "发货此履约单吗？",
           "void_message": "作废此付款吗？"
         },
@@ -3556,7 +3577,6 @@
         },
         "payments_table": {
           "method": "方式",
-          "number": "编号",
           "state": "状态",
           "this_order": "本订单",
           "shared_help": "该购物车横跨多个卖家，只支付了一次。本订单占其中一部分。",
@@ -3566,7 +3586,10 @@
           "failed_card_checks": "银行卡验证未通过",
           "card_checks_unavailable": "银行卡校验不可用",
           "capture_requested": "已请求扣款",
-          "void_requested": "已请求作废"
+          "void_requested": "已请求作废",
+          "card": "银行卡",
+          "store_credit": "商店余额",
+          "open": "打开付款 {{number}}"
         },
         "priced_by": "定价来自 {{name}}",
         "purchase_order": {
@@ -3620,7 +3643,7 @@
         },
         "payment_details": {
           "title": "付款 {{number}}",
-          "description": "发卡机构的验证结果，以及每一笔资金扣款。",
+          "description": "付款方式、支付服务商的反馈，以及每次扣款和退款。",
           "transaction_id": "交易 ID",
           "address_check": "地址验证",
           "security_code_check": "安全码验证",
@@ -3630,6 +3653,49 @@
             "failed": "未通过",
             "unavailable": "不可用",
             "not_checked": "未验证"
+          },
+          "security_code_detail": {
+            "M": "输入的安全码与发卡行记录一致。",
+            "N": "输入的安全码与发卡行记录不一致。",
+            "D": "发卡行将此笔付款标记为可疑。",
+            "I": "输入的安全码格式无效。",
+            "S": "该卡有安全码，但付款时未提交。",
+            "P": "发卡行未处理该安全码。",
+            "U": "发卡行无法处理安全码验证。",
+            "X": "此卡不支持安全码验证。",
+            "passed": "发卡行已接受该安全码。",
+            "failed": "支付服务商报告验证未通过，但未提供说明原因的代码。",
+            "unavailable": "发卡行无法验证该安全码。",
+            "not_checked": "支付服务商未报告验证结果。已保存的卡和 Apple Pay 等钱包通常不使用安全码扣款。"
+          },
+          "address_detail": {
+            "E": "发卡行无法验证提交的地址，或不允许对此卡进行地址验证。",
+            "G": "发卡行位于美国境外，不参与地址验证。",
+            "I": "发卡行未验证地址。",
+            "R": "发卡行系统不可用，因此未验证地址。",
+            "S": "发卡行不支持地址验证。",
+            "U": "发卡行报告地址信息不可用。",
+            "passed": "账单地址与发卡行记录一致。",
+            "failed": "支付服务商报告验证未通过，但未说明是地址的哪一部分。",
+            "unavailable": "发卡行无法验证账单地址。",
+            "not_checked": "支付服务商未报告验证结果，通常是因为付款时未随卡提交账单地址。"
+          },
+          "address_parts": {
+            "street": {
+              "match": "街道地址一致",
+              "no_match": "街道地址不一致",
+              "unverified": "街道地址未验证"
+            },
+            "postal_code": {
+              "match": "邮政编码一致",
+              "no_match": "邮政编码不一致",
+              "unverified": "邮政编码未验证"
+            }
+          },
+          "next_step": {
+            "address_failed": "发货前请与客户确认订单，尤其是收货地址与账单地址不同时。",
+            "security_code_failed": "付款人可能并不持有这张卡。发货前请与客户确认订单。",
+            "unavailable": "此项验证未完整执行，参考价值有限。如果订单还有其他异常之处，请在发货前与客户确认。"
           },
           "date": "日期",
           "captures": "扣款记录",
@@ -3641,7 +3707,15 @@
             "completed": "已完成",
             "failed": "失败"
           },
-          "failure_reason": "原因：{{reason}}"
+          "failure_reason": "原因：{{reason}}",
+          "capture_amount": "扣款 {{amount}}",
+          "card_expires": "有效期至 {{date}}",
+          "refused_by": "被 {{gateway}} 拒绝",
+          "retry_capture_amount": "重试收款 {{amount}}",
+          "refused": "被支付服务商拒绝",
+          "copy_transaction_id": "复制交易 ID",
+          "created": "创建时间",
+          "wallet": "钱包"
         },
         "customer_edit": {
           "title": "编辑客户",
@@ -3668,6 +3742,19 @@
             "expires": "到期",
             "recipient": "收件人"
           }
+        },
+        "refund_form": {
+          "open": "退款",
+          "title": "退款支付 {{number}}",
+          "description": "款项将按客户的付款方式退回。此操作无法撤销。",
+          "amount_help": "最多可退款 {{amount}}。",
+          "amount_positive": "请输入大于零的金额。",
+          "amount_too_large": "最多只能退款 {{amount}}。",
+          "submit": "退款",
+          "submit_amount": "退款 {{amount}}",
+          "submitting": "正在退款…",
+          "created": "已退款",
+          "failed": "无法完成退款。"
         }
       },
       "edit": {
@@ -3869,6 +3956,7 @@
           "save": "保存并完成设置",
           "saved": "店铺前台 URL 已保存：{{url}}",
           "see_online_demo": "查看在线演示",
+          "server_side_key_help": "此密钥为服务器端密钥，供从自身服务器调用 Spree 的店面使用。浏览器或移动应用请在 设置 → API 密钥 中创建一个未勾选“服务器端密钥”的可发布密钥。",
           "storefront_url_help": "客户访问您店铺前台所用的 URL。它将成为客户邮件中链接的基础，并自动添加为允许的来源，以便基于浏览器的店铺前台调用 Store API。",
           "storefront_url_label": "店铺前台 URL",
           "storefront_url_placeholder": "https://myshop.com",
@@ -4029,10 +4117,12 @@
         "detail": {
           "actions": {
             "approve": "批准",
+            "authorize": "授权",
             "cancel": "取消订单",
             "capture": "扣款",
             "mark_paid": "标记为已付款",
             "refund": "退款",
+            "retry_capture": "重试收款",
             "void": "作废"
           },
           "claims": {
@@ -4719,6 +4809,7 @@
             "payment_session": "支付会话",
             "payment_setup_session": "支付设置会话",
             "price": "价格",
+            "price_list_price": "价格表价格",
             "price_list_product": "价格表商品",
             "product": "商品",
             "product_category": "商品分类",
@@ -6560,6 +6651,7 @@
     "tax_providers": {
       "limitations_title": "{{name}} 不支持",
       "setup_issues_title": "修复此问题之前，{{name}} 无法计算税费",
+      "setup_warnings_title": "请检查 {{name}} 的设置",
       "unavailable_option": "{{name}}（未配置）",
       "use_default": "使用默认计算引擎",
       "use_default_named": "默认（{{name}}）",

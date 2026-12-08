@@ -32,7 +32,8 @@
     "api_keys": {
       "badge": {
         "never_used": "Nie",
-        "revoked": "Widerrufen"
+        "revoked": "Widerrufen",
+        "server_side": "Serverseitig"
       },
       "create_key_cta": "Schlüssel erstellen",
       "create_sheet_description": "Wählen Sie einen Schlüsseltyp und anschließend die Berechtigungen aus, die er verwenden darf.",
@@ -94,6 +95,7 @@
       "edit_sheet_title": "Unternehmenseinheit bearbeiten",
       "empty": "Noch keine Unternehmenseinheiten",
       "errors": {
+        "avalara_company_code_taken": "{{name}} verwendet diesen Unternehmenscode bereits",
         "failed_to_create": "Unternehmenseinheit konnte nicht erstellt werden",
         "failed_to_delete": "Unternehmenseinheit konnte nicht gelöscht werden",
         "failed_to_update": "Unternehmenseinheit konnte nicht aktualisiert werden",
@@ -657,18 +659,7 @@
         "empty_title": "Noch keine benutzerdefinierten Felder",
         "errors": {
           "failed_to_save": "Benutzerdefiniertes Feld konnte nicht gespeichert werden",
-          "failed_to_load": "Benutzerdefinierte Felder konnten nicht geladen werden. Lade die Seite neu, um es erneut zu versuchen.",
-          "required": "Einen Wert eingeben",
-          "too_short": "Mindestens {{count}} Zeichen verwenden",
-          "too_long": "Höchstens {{count}} Zeichen verwenden",
-          "regex_mismatch": "Entspricht nicht dem erforderlichen Format",
-          "less_than_min": "Muss mindestens {{min}} sein",
-          "greater_than_max": "Darf höchstens {{max}} sein",
-          "invalid_number": "Gib eine Zahl ein",
-          "before_min": "Muss am oder nach dem {{min}} liegen",
-          "after_max": "Muss am oder vor dem {{max}} liegen",
-          "invalid_date_time": "Gib ein gültiges Datum mit Uhrzeit ein",
-          "choice_not_offered": "{{value}} ist keine der Optionen"
+          "failed_to_load": "Benutzerdefinierte Felder konnten nicht geladen werden. Lade die Seite neu, um es erneut zu versuchen."
         },
         "manage_in_settings": "In den Einstellungen verwalten",
         "new_definition_description": "Definieren Sie ein benutzerdefiniertes Feld, um typisierte, strukturierte Informationen zu Ihren {{resource}} zu speichern.",
@@ -682,9 +673,13 @@
         "customer_input_hint": "Der Kunde füllt dieses Feld im Shop aus",
         "required_field_hint": "Pflichtfeld",
         "values_invalid": "Diese benutzerdefinierten Felder vor dem Speichern korrigieren: {{fields}}",
-        "definitions_check_failed": "Die benutzerdefinierten Felder konnten nicht geprüft werden. Bitte erneut speichern.",
-        "choose": "Auswählen…",
-        "no_choices": "Keine passenden Optionen"
+        "definitions_check_failed": "Die benutzerdefinierten Felder konnten nicht geprüft werden. Bitte erneut speichern."
+      },
+      "reason_field": {
+        "placeholder": "Grund wählen oder eingeben",
+        "search_placeholder": "Suchen oder neuen Grund eingeben",
+        "empty": "Noch keine Gründe. Gib einen ein, um ihn hinzuzufügen.",
+        "create_option": "„{{name}}“ hinzufügen"
       }
     },
     "custom_field_definitions": {
@@ -765,6 +760,15 @@
         "orders_table": {
           "date": "Datum",
           "order": "Bestellung"
+        },
+        "payment_methods": {
+          "default": "Standard",
+          "empty": "Keine gespeicherten Zahlungsmethoden",
+          "expired": "Abgelaufen",
+          "expires": "Gültig bis {{date}}",
+          "remove_confirm": "{{name}} aus den gespeicherten Zahlungsmethoden dieses Kunden entfernen? Bereits damit getätigte Zahlungen bleiben erhalten.",
+          "removed": "Zahlungsmethode entfernt",
+          "title": "Gespeicherte Zahlungsmethoden"
         },
         "store_credit": {
           "add_description": "Stellen Sie diesem Kundenkonto Guthaben aus.",
@@ -1351,11 +1355,19 @@
         },
         "scopes": {
           "label": "Geltungsbereiche"
+        },
+        "server_side": {
+          "help": "Für einen Storefront, der Spree von seinem eigenen Server aus aufruft, etwa den Next.js-Storefront. Der Schlüssel darf dann die IP-Adresse jedes Kunden im Header X-Spree-Buyer-IP senden, sodass Ratenlimits Kunden getrennt zählen. Für einen Schlüssel, der in einem Browser oder einer mobilen App verwendet wird, ausschalten: Wer einen serverseitigen Schlüssel besitzt, kann die Adresse wählen, unter der Spree ihn zählt.",
+          "label": "Serverseitiger Schlüssel"
         }
       },
       "business_entity": {
         "address": {
           "label": "Adresse"
+        },
+        "avalara_company_code": {
+          "help": "Der Code dieses Unternehmens in Ihrem Avalara-Konto. Verkäufe in Märkten, die diese Unternehmenseinheit verwenden, werden darunter an Avalara gemeldet. Leer lassen, um den Unternehmenscode der Avalara-Integration zu verwenden.",
+          "label": "Avalara-Unternehmenscode"
         },
         "consumer_document": {
           "help": "Was Kunden ohne Firma oder Steuernummer erhalten, wenn Belege automatisch ausgestellt werden. Geschäftskunden erhalten immer eine Rechnung.",
@@ -1637,7 +1649,14 @@
             "tax_rate": "Steuersätze",
             "product_type": "Produkttypen",
             "media": "Medien",
-            "store": "Shop"
+            "store": "Shop",
+            "line_item": "Bestellpositionen",
+            "return": "Retouren",
+            "exchange": "Umtausch",
+            "claim": "Reklamationen",
+            "fulfillment": "Fulfillments",
+            "option_value": "Optionswerte",
+            "supplier": "Lieferanten"
           },
           "read_only_help": "Der Eigentümer kann nicht mehr geändert werden, sobald Werte für dieses Feld vorhanden sind.",
           "api_only_group": "Nur über die API"
@@ -3365,6 +3384,7 @@
         "completed_prefix": "Abgeschlossen",
         "confirm": {
           "approve_message": "Diesen Auftrag genehmigen?",
+          "authorize_message": "Diese Zahlung auf der gespeicherten Karte autorisieren? Der Betrag wird auf der Karte reserviert, bis er eingezogen wird.",
           "cancel_message": "Möchten Sie diesen Auftrag wirklich stornieren?",
           "cancel_shipment_confirm": "Lieferung stornieren",
           "cancel_shipment_dismiss": "Lieferung behalten",
@@ -3376,6 +3396,7 @@
           "remove_gift_card_message": "Diese Geschenkkarte aus dem Auftrag entfernen?",
           "remove_item_message": "Diesen Artikel aus dem Auftrag entfernen?",
           "remove_store_credit_message": "Guthaben aus dem Auftrag entfernen?",
+          "retry_capture_message": "Diese Zahlung erneut einziehen? Der vorherige Einzug wurde abgelehnt.",
           "ship_message": "Diese Lieferung versenden?",
           "void_message": "Diese Zahlung stornieren?"
         },
@@ -3565,7 +3586,6 @@
         },
         "payments_table": {
           "method": "Methode",
-          "number": "Nummer",
           "state": "Status",
           "this_order": "Diese Bestellung",
           "shared_help": "Einmal bezahlt für einen Warenkorb mehrerer Verkäufer. Diese Bestellung hat einen Anteil daran.",
@@ -3575,7 +3595,10 @@
           "failed_card_checks": "Kartenprüfung fehlgeschlagen",
           "card_checks_unavailable": "Kartenprüfungen nicht verfügbar",
           "capture_requested": "Erfassung angefordert",
-          "void_requested": "Stornierung angefordert"
+          "void_requested": "Stornierung angefordert",
+          "card": "Karte",
+          "store_credit": "Guthaben",
+          "open": "Zahlung {{number}} öffnen"
         },
         "priced_by": "Preis von {{name}}",
         "purchase_order": {
@@ -3629,7 +3652,7 @@
         },
         "payment_details": {
           "title": "Zahlung {{number}}",
-          "description": "Was der Kartenaussteller gemeldet hat, und jede Erfassung des Betrags.",
+          "description": "Womit bezahlt wurde, was der Anbieter gemeldet hat und jede Abbuchung und Erstattung.",
           "transaction_id": "Transaktions-ID",
           "address_check": "Adressprüfung",
           "security_code_check": "Prüfung des Sicherheitscodes",
@@ -3639,6 +3662,49 @@
             "failed": "Nicht bestanden",
             "unavailable": "Nicht verfügbar",
             "not_checked": "Nicht geprüft"
+          },
+          "security_code_detail": {
+            "M": "Der eingegebene Code stimmt mit den Daten der kartenausgebenden Bank überein.",
+            "N": "Der eingegebene Code stimmt nicht mit den Daten der kartenausgebenden Bank überein.",
+            "D": "Die kartenausgebende Bank hat diese Zahlung als verdächtig markiert.",
+            "I": "Der eingegebene Code hatte kein gültiges Format.",
+            "S": "Die Karte hat einen Sicherheitscode, aber mit der Zahlung wurde keiner übermittelt.",
+            "P": "Die kartenausgebende Bank hat den Code nicht verarbeitet.",
+            "U": "Die kartenausgebende Bank konnte die Prüfung des Sicherheitscodes nicht verarbeiten.",
+            "X": "Diese Karte unterstützt keine Prüfung des Sicherheitscodes.",
+            "passed": "Die kartenausgebende Bank hat den Code akzeptiert.",
+            "failed": "Der Zahlungsanbieter hat die Prüfung als nicht bestanden gemeldet, ohne einen Code mit dem Grund.",
+            "unavailable": "Die kartenausgebende Bank konnte den Code nicht prüfen.",
+            "not_checked": "Der Anbieter hat keine Prüfung gemeldet. Gespeicherte Karten und Wallets wie Apple Pay werden oft ohne den Code belastet."
+          },
+          "address_detail": {
+            "E": "Die kartenausgebende Bank konnte die übermittelte Adresse nicht prüfen oder lässt für diese Karte keine Adressprüfung zu.",
+            "G": "Die kartenausgebende Bank sitzt außerhalb der USA und nimmt nicht an Adressprüfungen teil.",
+            "I": "Die kartenausgebende Bank hat die Adresse nicht geprüft.",
+            "R": "Das System der kartenausgebenden Bank war nicht erreichbar, daher wurde die Adresse nicht geprüft.",
+            "S": "Die kartenausgebende Bank unterstützt keine Adressprüfung.",
+            "U": "Die kartenausgebende Bank hat die Adressdaten als nicht verfügbar gemeldet.",
+            "passed": "Die Rechnungsadresse stimmt mit den Daten der kartenausgebenden Bank überein.",
+            "failed": "Der Zahlungsanbieter hat die Prüfung als nicht bestanden gemeldet, ohne anzugeben, welcher Teil der Adresse betroffen ist.",
+            "unavailable": "Die kartenausgebende Bank konnte die Rechnungsadresse nicht prüfen.",
+            "not_checked": "Der Anbieter hat keine Prüfung gemeldet, meist weil mit der Karte keine Rechnungsadresse übermittelt wurde."
+          },
+          "address_parts": {
+            "street": {
+              "match": "Straße stimmt überein",
+              "no_match": "Straße stimmt nicht überein",
+              "unverified": "Straße nicht geprüft"
+            },
+            "postal_code": {
+              "match": "Postleitzahl stimmt überein",
+              "no_match": "Postleitzahl stimmt nicht überein",
+              "unverified": "Postleitzahl nicht geprüft"
+            }
+          },
+          "next_step": {
+            "address_failed": "Bestätigen Sie die Bestellung vor dem Versand mit dem Kunden, besonders wenn sie nicht an die Rechnungsadresse geht.",
+            "security_code_failed": "Wer bezahlt hat, hat die Karte möglicherweise nicht zur Hand. Bestätigen Sie die Bestellung vor dem Versand mit dem Kunden.",
+            "unavailable": "Diese Prüfung wurde nicht vollständig durchgeführt und sagt daher wenig aus. Wirkt sonst etwas an der Bestellung ungewöhnlich, bestätigen Sie sie vor dem Versand mit dem Kunden."
           },
           "date": "Datum",
           "captures": "Erfassungen",
@@ -3650,7 +3716,15 @@
             "completed": "Abgeschlossen",
             "failed": "Fehlgeschlagen"
           },
-          "failure_reason": "Grund: {{reason}}"
+          "failure_reason": "Grund: {{reason}}",
+          "capture_amount": "{{amount}} einziehen",
+          "card_expires": "Gültig bis {{date}}",
+          "refused_by": "Abgelehnt von {{gateway}}",
+          "retry_capture_amount": "Einzug von {{amount}} erneut versuchen",
+          "refused": "Vom Zahlungsanbieter abgelehnt",
+          "copy_transaction_id": "Transaktions-ID kopieren",
+          "created": "Erstellt",
+          "wallet": "Wallet"
         },
         "customer_edit": {
           "title": "Kunde bearbeiten",
@@ -3677,6 +3751,19 @@
             "expires": "Läuft ab",
             "recipient": "Empfänger"
           }
+        },
+        "refund_form": {
+          "open": "Erstatten",
+          "title": "Zahlung {{number}} erstatten",
+          "description": "Das Geld geht auf dem Weg zurück, auf dem die Kundschaft bezahlt hat. Das lässt sich nicht rückgängig machen.",
+          "amount_help": "Bis zu {{amount}} können erstattet werden.",
+          "amount_positive": "Gib einen Betrag größer als null ein.",
+          "amount_too_large": "Es können höchstens {{amount}} erstattet werden.",
+          "submit": "Erstatten",
+          "submit_amount": "{{amount}} erstatten",
+          "submitting": "Wird erstattet…",
+          "created": "Erstattung ausgeführt",
+          "failed": "Die Erstattung konnte nicht ausgeführt werden."
         }
       },
       "edit": {
@@ -3878,6 +3965,7 @@
           "save": "Speichern & Einrichtung abschließen",
           "saved": "Storefront-URL gespeichert: {{url}}",
           "see_online_demo": "Online-Demo ansehen",
+          "server_side_key_help": "Dieser Schlüssel ist serverseitig, für einen Storefront, der Spree von seinem eigenen Server aus aufruft. Erstelle für einen Browser oder eine mobile App unter Einstellungen → API-Schlüssel einen öffentlichen Schlüssel ohne Häkchen bei Serverseitiger Schlüssel.",
           "storefront_url_help": "Die URL, über die Kunden Ihr Storefront erreichen. Sie wird zur Basis für Links in Kunden-E-Mails und automatisch als zugelassener Origin hinzugefügt, damit browserbasierte Storefronts die Store API aufrufen können.",
           "storefront_url_label": "Storefront-URL",
           "storefront_url_placeholder": "https://myshop.com",
@@ -4040,10 +4128,12 @@
         "detail": {
           "actions": {
             "approve": "Genehmigen",
+            "authorize": "Autorisieren",
             "cancel": "Bestellung stornieren",
             "capture": "Einziehen",
             "mark_paid": "Als bezahlt markieren",
             "refund": "Erstatten",
+            "retry_capture": "Einzug erneut versuchen",
             "void": "Stornieren"
           },
           "claims": {
@@ -4731,6 +4821,7 @@
             "payment_session": "Zahlungssitzung",
             "payment_setup_session": "Zahlungseinrichtungssitzung",
             "price": "Preis",
+            "price_list_price": "Preislistenpreis",
             "price_list_product": "Preislistenprodukt",
             "product": "Produkt",
             "product_category": "Produktkategorie",
@@ -6574,6 +6665,7 @@
     "tax_providers": {
       "limitations_title": "{{name}} deckt Folgendes nicht ab",
       "setup_issues_title": "{{name}} kann erst Steuern berechnen, wenn dies behoben ist",
+      "setup_warnings_title": "Einrichtung von {{name}} prüfen",
       "unavailable_option": "{{name}} (nicht eingerichtet)",
       "use_default": "Standardberechnung verwenden",
       "use_default_named": "Standard ({{name}})",

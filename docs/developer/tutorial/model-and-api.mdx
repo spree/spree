@@ -13,10 +13,10 @@ This matters for the rest of the tutorial. The dashboard in step 2 talks to the 
 A size guide has a name, a slug for friendly URLs, an active flag, and its content — the size chart itself:
 
 ```bash
-spree generate api_resource SizeGuide name:string:index slug:string:uniq active:boolean content:text --id-prefix sg
+spree generate api_resource SizeGuide name:string:index slug:string:uniq active:boolean{true} content:text --id-prefix sg
 ```
 
-`--id-prefix sg` sets the prefix of the size guides' public IDs. Without it, the generator derives the prefix from the class name, and for a two-word name that is `size_guide` — a prefix with an underscore in it, which Spree cannot read back from an ID. Give a two-word resource a short, single-word prefix, the way core does (`prod`, `pl`, `opt`).
+`active:boolean{true}` makes new size guides active unless a request says otherwise. `--id-prefix sg` gives their public IDs a short prefix, the way core does (`prod`, `pl`, `opt`); without it the prefix is the class name in lowercase, `sizeguide`.
 
 The generator reports what it created:
 
@@ -44,13 +44,7 @@ spree:api_resource finished:
 
 It also adds a `resources :size_guides` route to the Store and Admin APIs, and ends with a list of next steps. The class is `Spree::SizeGuide`, the table `spree_size_guides`, and every path uses the plural `size_guides`.
 
-Before you apply the migration, open it and give `active` a default. The generator makes every column non-null, and a boolean without a default refuses any record created without it:
-
-```ruby server/db/migrate/XXXXXXXXXXXXXX_create_spree_size_guides.rb
-t.boolean :active, null: false, default: true
-```
-
-Then apply it, and restart the server so it loads the permission the generator added to the initializer:
+Apply the migration, and restart the server so it loads the permission the generator added to the initializer:
 
 ```bash
 spree migrate
@@ -69,13 +63,14 @@ Attributes follow the familiar `name:type:index` form, with the Spree convention
 |---|---|
 | `name:string:index` | A non-null string column with an index |
 | `slug:string:uniq` | A non-null string column, unique within a store |
-| `active:boolean` | A non-null boolean column — add a default in the migration |
+| `active:boolean` | A non-null boolean column that defaults to `false` |
+| `active:boolean{true}` | The same, defaulting to `true` |
 | `content:text` | A non-null text column, for longer content |
 | `user:belongs_to` | A reference with the class name resolved |
 
 Every attribute except a boolean is validated as present, so a size guide needs a name, a slug and content.
 
-Useful flags: `--id-prefix` for the public ID prefix, `--paranoid` for soft delete, `--custom-fields` for [custom fields](/developer/core-concepts/metafields) support, `--writable` to give the Store API create, update and destroy as well, `--permission-group` to choose where the size guide permissions appear in the role editor (`catalog` by default), and `--no-store` or `--no-admin` to generate only one side. Run the generator with `--help` for the full list.
+Useful flags: `--id-prefix` for the public ID prefix, `--paranoid` for soft delete, `--custom-fields` for [custom fields](/developer/core-concepts/custom-fields) support, `--writable` to give the Store API create, update and destroy as well, `--permission-group` to choose where the size guide permissions appear in the role editor (`catalog` by default), and `--no-store` or `--no-admin` to generate only one side. Run the generator with `--help` for the full list.
 
 ## Step 2: What you got
 
@@ -125,7 +120,7 @@ curl -X POST "http://localhost:3000/api/v3/admin/size_guides" \
 }
 ```
 
-Note the flat request body. API v3 takes no `{ "size_guide": { ... } }` wrapper around the attributes, and the response identifies the record as `sg_UkLWZg9DAJ` rather than by a database ID. `active` came from the default you added to the migration.
+Note the flat request body. API v3 takes no `{ "size_guide": { ... } }` wrapper around the attributes, and the response identifies the record as `sg_UkLWZg9DAJ` rather than by a database ID. `active` came from the column's default.
 
 Now read it back from the Store API, using a publishable key from the same settings page:
 

@@ -8,9 +8,11 @@ import {
   createPlacedOrder,
   deleteSeededRecords,
   type E2ELoginSession,
+  FIXTURE_BOGUS_CAPTURE_ID,
   FIXTURE_BOGUS_GATEWAY,
   FIXTURE_BOGUS_ORDER_EMAIL,
   FIXTURE_BOGUS_TRANSACTION_ID,
+  FIXTURE_POSTAL_ONLY_ORDER_EMAIL,
   FIXTURE_PROMO_CUSTOMER_EMAIL,
   FIXTURE_PROMO_PRODUCT,
   FIXTURE_PROMO_SKU,
@@ -1205,7 +1207,7 @@ test.describe('order payments', () => {
     await page.goto(`/${creds.comma_store_id}/orders/${orders.data[0].id}`)
 
     await page
-      .locator('tr')
+      .getByTestId('payment-item')
       .filter({ hasText: FIXTURE_BOGUS_GATEWAY })
       .getByRole('button', { name: /^actions$/i })
       .click({ timeout: 15_000 })
@@ -1228,7 +1230,7 @@ test.describe('order payments', () => {
     )
     await page.goto(`/${creds.comma_store_id}/orders/${orders.data[0].id}`)
 
-    const row = page.locator('tr').filter({ hasText: FIXTURE_BOGUS_GATEWAY })
+    const row = page.getByTestId('payment-item').filter({ hasText: FIXTURE_BOGUS_GATEWAY })
     await expect(row.getByText('Failed card checks')).toBeVisible({ timeout: 15_000 })
 
     await row.getByRole('button', { name: /^actions$/i }).click()
@@ -1238,7 +1240,95 @@ test.describe('order payments', () => {
     await expect(dialog.getByText(FIXTURE_BOGUS_TRANSACTION_ID)).toBeVisible()
     await expect(dialog.getByText('Did not pass')).toHaveCount(2)
     await expect(dialog.getByText('CVV does not match')).toBeVisible()
+    // Each check says what its code means and what to do, not just the code.
+    await expect(dialog.getByText("Street address didn't match")).toBeVisible()
+    await expect(dialog.getByText("Postal code didn't match")).toBeVisible()
+    await expect(
+      dialog.getByText("The code entered doesn't match the card issuer's records."),
+    ).toBeVisible()
+    await expect(
+      dialog.getByText(/^Confirm the order with the customer before you ship, especially/),
+    ).toBeVisible()
+    await expect(dialog.getByText(/^Whoever paid may not have the card in hand\./)).toBeVisible()
+    await expect(dialog.getByTestId('payment-capture-row')).toContainText(FIXTURE_BOGUS_CAPTURE_ID)
     await expect(dialog.getByRole('row').filter({ hasText: '€10.00' })).toBeVisible()
+  })
+
+  test('does not warn about a card whose postal code matched and street was not checked', async ({
+    page,
+  }) => {
+    const creds = await login(page)
+    const orders = await adminRequest<{ data: { id: string }[] }>(
+      page,
+      { ...creds, store_id: creds.comma_store_id },
+      'get',
+      `/orders?q[email_eq]=${encodeURIComponent(FIXTURE_POSTAL_ONLY_ORDER_EMAIL)}`,
+    )
+    await page.goto(`/${creds.comma_store_id}/orders/${orders.data[0].id}`)
+
+    const row = page.getByTestId('payment-item').filter({ hasText: FIXTURE_BOGUS_GATEWAY })
+    await expect(row).toBeVisible({ timeout: 15_000 })
+    await expect(row.getByText('Failed card checks')).toHaveCount(0)
+    await expect(row.getByText('Card checks not available')).toHaveCount(0)
+
+    await row.getByRole('button', { name: /^open payment/i }).click()
+    const sheet = page.getByRole('dialog')
+    await expect(sheet.getByText('Passed')).toHaveCount(2)
+    await expect(sheet.getByText('Did not pass')).toHaveCount(0)
+  })
+
+  test('shows what a payment was made with and why the gateway refused it', async ({ page }) => {
+    const creds = await login(page)
+    const orders = await adminRequest<{ data: { id: string }[] }>(
+      page,
+      { ...creds, store_id: creds.comma_store_id },
+      'get',
+      `/orders?q[email_eq]=${encodeURIComponent(FIXTURE_BOGUS_ORDER_EMAIL)}`,
+    )
+    const orderId = orders.data[0].id
+
+    // Refusing a card for real needs a checkout, so the order payload reports
+    // the fixture's payment as refused twice.
+    await page.route(`**/api/v3/admin/orders/${orderId}**`, async (route) => {
+      const url = new URL(route.request().url())
+      if (route.request().method() !== 'GET' || !url.pathname.endsWith(`/orders/${orderId}`)) {
+        return route.fallback()
+      }
+      const response = await route.fetch()
+      const order = await response.json()
+      order.payments = order.payments.slice(0, 1).map((payment: object) => ({
+        ...payment,
+        status: 'failed',
+        metadata: {
+          gateway_processing_errors: [
+            { message: 'Card declined' },
+            { message: 'Insufficient funds' },
+          ],
+          erp_reference: 'ERP-E2E-1',
+        },
+      }))
+      await route.fulfill({ response, json: order })
+    })
+
+    await page.goto(`/${creds.comma_store_id}/orders/${orderId}`)
+
+    // The list names the card and gives the latest refusal.
+    const row = page.getByTestId('payment-item').filter({ hasText: FIXTURE_BOGUS_GATEWAY })
+    await expect(row.getByText(/^Visa •••• \d{4}$/)).toBeVisible({ timeout: 15_000 })
+    await expect(row.getByText('Insufficient funds')).toBeVisible()
+    await expect(row.getByText('Card declined')).toHaveCount(0)
+
+    // The payment opens with every refusal and the rest of its metadata.
+    await row.getByRole('button', { name: /^open payment/i }).click()
+    const sheet = page.getByRole('dialog')
+    await expect(sheet.getByText(`Refused by ${FIXTURE_BOGUS_GATEWAY}`)).toBeVisible()
+    await expect(sheet.getByText('Card declined')).toBeVisible()
+    await expect(sheet.getByText('Insufficient funds')).toBeVisible()
+    await expect(sheet.getByText(FIXTURE_BOGUS_TRANSACTION_ID)).toBeVisible()
+
+    await sheet.getByRole('button', { name: /metadata/i }).click()
+    await expect(sheet.getByText('ERP-E2E-1')).toBeVisible()
+    await expect(sheet.getByText('gateway_processing_errors')).toHaveCount(0)
   })
 
   test('offers capturing an authorized payment from the order header', async ({ page }) => {
@@ -1269,7 +1359,7 @@ test.describe('order payments', () => {
     await page.goto(`/${creds.comma_store_id}/orders/${orderId}`)
 
     // The payment row names the hold the way the order's status does.
-    const row = page.locator('tr').filter({ hasText: FIXTURE_BOGUS_GATEWAY })
+    const row = page.getByTestId('payment-item').filter({ hasText: FIXTURE_BOGUS_GATEWAY })
     await expect(row.getByText('Authorized')).toBeVisible({ timeout: 15_000 })
 
     await page.getByRole('button', { name: /^capture .*10\.00/i }).click()
@@ -1290,7 +1380,7 @@ test.describe('order payments', () => {
     await page.goto(`/${creds.comma_store_id}/orders/${orders.data[0].id}`)
 
     await page
-      .locator('tr')
+      .getByTestId('payment-item')
       .filter({ hasText: FIXTURE_BOGUS_GATEWAY })
       .getByRole('button', { name: /^actions$/i })
       .click({ timeout: 15_000 })
@@ -1324,7 +1414,7 @@ test.describe('order payments', () => {
     await page.goto(`/${creds.comma_store_id}/orders/${orderId}`)
 
     await page
-      .locator('tr')
+      .getByTestId('payment-item')
       .filter({ hasText: FIXTURE_BOGUS_GATEWAY })
       .getByRole('button', { name: /^actions$/i })
       .click({ timeout: 15_000 })
@@ -1377,7 +1467,9 @@ test.describe('recording several payments on a draft order', () => {
     let dialog = await addPayment('5')
     await dialog.getByRole('button', { name: /^add$/i }).click()
     await expect(dialog).toBeHidden()
-    await expect(payments.locator('tr').filter({ hasText: methodName })).toHaveCount(1)
+    await expect(payments.getByTestId('payment-item').filter({ hasText: methodName })).toHaveCount(
+      1,
+    )
 
     // The second payment is offered what the first leaves unpaid, and
     // recording it leaves the first one live.
@@ -1388,8 +1480,86 @@ test.describe('recording several payments on a draft order', () => {
     await dialog.getByRole('button', { name: /^add$/i }).click()
     await expect(dialog).toBeHidden()
 
-    await expect(payments.locator('tr').filter({ hasText: methodName })).toHaveCount(2)
+    await expect(payments.getByTestId('payment-item').filter({ hasText: methodName })).toHaveCount(
+      2,
+    )
     await expect(payments.getByText(/^invalid$/i)).toHaveCount(0)
+  })
+
+  test('refuses to complete a draft its payments leave short, charging nothing', async ({
+    page,
+  }) => {
+    const creds = await login(page)
+    const methodName = `E2E Bank transfer ${Date.now()}`
+    const method = await seedRecord(page, creds, '/payment_methods', {
+      type: 'check',
+      name: methodName,
+      active: true,
+    })
+    const variants = await adminRequest<{ data: { id: string }[] }>(
+      page,
+      creds,
+      'get',
+      `/variants?q[sku_eq]=${FIXTURE_PROMO_SKU}`,
+    )
+    const address = {
+      first_name: 'Ada',
+      last_name: 'Lovelace',
+      address1: `${Date.now()} Main Street`,
+      city: 'Los Angeles',
+      country_code: 'US',
+      state_code: 'CA',
+      postal_code: '90001',
+      phone: '5555555555',
+    }
+    const order = await adminRequest<{ id: string; total: string; currency: string }>(
+      page,
+      creds,
+      'post',
+      '/orders',
+      {
+        email: `e2e-short-payment-${Date.now()}@example.com`,
+        items: [{ variant_id: variants.data[0].id, quantity: 1 }],
+        shipping_address: address,
+        billing_address: address,
+      },
+    )
+    const payment = await adminRequest<{ id: string }>(
+      page,
+      creds,
+      'post',
+      `/orders/${order.id}/payments`,
+      {
+        payment_method_id: method.id,
+        amount: subtractMoney(order.total, '5', order.currency),
+      },
+    )
+
+    await page.goto(`/${creds.store_id}/orders/${order.id}`)
+    const complete = page.getByRole('button', { name: /^complete order$/i })
+    await expect(complete).toBeVisible({ timeout: 15_000 })
+    await complete.click()
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^complete order$/i })
+      .click()
+
+    await expect(page.getByText(/payments fall .*5\.00 short/i)).toBeVisible({ timeout: 15_000 })
+    const after = await adminRequest<{ status: string; payment_total: string }>(
+      page,
+      creds,
+      'get',
+      `/orders/${order.id}`,
+    )
+    expect(after.status).toBe('draft')
+    expect(after.payment_total).toMatch(/^0(\.0+)?$/)
+    const payments = await adminRequest<{ data: { id: string; status: string }[] }>(
+      page,
+      creds,
+      'get',
+      `/orders/${order.id}/payments`,
+    )
+    expect(payments.data.find((row) => row.id === payment.id)?.status).toBe('checkout')
   })
 
   test('captures what is still owed after the order total dropped below the payment', async ({
@@ -1435,7 +1605,7 @@ test.describe('recording several payments on a draft order', () => {
 
     await page.goto(`/${creds.store_id}/orders/${order.id}`)
     const payments = section(page, /^payments/i)
-    const rows = payments.locator('tr').filter({ hasText: methodName })
+    const rows = payments.getByTestId('payment-item').filter({ hasText: methodName })
     await rows
       .first()
       .getByRole('button', { name: /^actions$/i })
@@ -1453,6 +1623,78 @@ test.describe('recording several payments on a draft order', () => {
     await expect(captured).toHaveCount(1)
     await expect(captured).toContainText(shrunk.total.replace(/\.?0+$/, ''))
     await expect(rows.filter({ hasText: /^.*void/i })).toHaveCount(1)
+  })
+
+  test('refunds part of a captured payment from its sheet, and no more than is left', async ({
+    page,
+  }) => {
+    const creds = await login(page)
+    const methodName = `E2E Bank transfer ${Date.now()}`
+    const method = await seedRecord(page, creds, '/payment_methods', {
+      type: 'check',
+      name: methodName,
+      active: true,
+    })
+    const variants = await adminRequest<{ data: { id: string }[] }>(
+      page,
+      creds,
+      'get',
+      `/variants?q[sku_eq]=${FIXTURE_PROMO_SKU}`,
+    )
+    const order = await adminRequest<{ id: string; total: string; currency: string }>(
+      page,
+      creds,
+      'post',
+      '/orders',
+      {
+        email: `e2e-refund-${Date.now()}@example.com`,
+        items: [{ variant_id: variants.data[0].id, quantity: 1 }],
+      },
+    )
+    const payment = await adminRequest<{ id: string }>(
+      page,
+      creds,
+      'post',
+      `/orders/${order.id}/payments`,
+      { payment_method_id: method.id },
+    )
+    await adminRequest(page, creds, 'patch', `/orders/${order.id}/payments/${payment.id}/capture`)
+
+    await page.goto(`/${creds.store_id}/orders/${order.id}`)
+    await page
+      .getByTestId('payment-item')
+      .filter({ hasText: methodName })
+      .getByRole('button', { name: /^open payment/i })
+      .click({ timeout: 15_000 })
+    const sheet = page.getByRole('dialog', { name: /^payment /i })
+    await expect(sheet.getByText('Nothing has been refunded yet.')).toBeVisible()
+
+    await sheet.getByRole('button', { name: /^refund$/i }).click()
+    let form = page.getByRole('dialog', { name: /^refund payment/i })
+    // It starts at the whole payment.
+    await expect(form.getByLabel('Amount')).toHaveValue(order.total)
+    await form.getByLabel('Amount').fill('1')
+    // A reason the store does not have yet is typed in and added.
+    const reason = `E2E goodwill ${Date.now()}`
+    await form.getByLabel('Reason').click()
+    await page.getByPlaceholder('Search or type a new reason').fill(reason)
+    await page.getByRole('option', { name: `Add "${reason}"` }).click()
+    await expect(form.getByLabel('Reason')).toHaveText(reason, { timeout: 15_000 })
+    await form.getByRole('button', { name: /^refund .*1\.00/i }).click()
+    await expect(form).toBeHidden({ timeout: 15_000 })
+    await expect(sheet.getByTestId('payment-refund-row')).toHaveCount(1, { timeout: 15_000 })
+    await expect(sheet.getByTestId('payment-refund-row')).toContainText('1.00')
+
+    // What is left is offered next, and asking for more is refused.
+    const left = subtractMoney(order.total, '1', order.currency)
+    await sheet.getByRole('button', { name: /^refund$/i }).click()
+    form = page.getByRole('dialog', { name: /^refund payment/i })
+    await expect(form.getByLabel('Amount')).toHaveValue(left)
+    await form.getByLabel('Amount').fill(order.total)
+    await form.getByRole('button', { name: /^refund /i }).click()
+    await expect(form.getByText(/^no more than .* can be refunded\.$/i)).toBeVisible()
+    await form.getByRole('button', { name: /^cancel$/i }).click()
+    await expect(sheet.getByTestId('payment-refund-row')).toHaveCount(1)
   })
 })
 

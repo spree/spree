@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { STOCK_RECEIPT_RECEIVABLE_TYPES } from '@spree/sdk-core';
 import { ActorSchema } from './Actor';
 import { StockReceiptItemSchema } from './StockReceiptItem';
 
@@ -14,7 +15,7 @@ export const StockReceiptSchema = z.object({
   received_at: z.string(),
   created_at: z.string(),
   updated_at: z.string(),
-  receivable_type: z.string(),
+  receivable_type: z.enum(STOCK_RECEIPT_RECEIVABLE_TYPES),
   receivable_id: z.string(),
   received_by_id: z.string().nullable(),
   received_by_type: z.string().nullable(),

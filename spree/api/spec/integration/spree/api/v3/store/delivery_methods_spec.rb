@@ -41,14 +41,36 @@ RSpec.describe 'Store Delivery Methods API', type: :request, swagger_doc: 'api-r
     get 'List pickup locations' do
       tags 'Delivery'
       produces 'application/json'
-      security [api_key: []]
-      description 'Pickup-enabled stock locations for a pickup delivery method. Pass cart_id to keep only locations that can fulfill the whole cart from local stock.'
+      security [{ api_key: [] }, { api_key: [], bearer_auth: [] }, { api_key: [], order_token: [] }]
+      description <<~DESC
+        Pickup-enabled stock locations for a pickup delivery method. Pass cart_id to keep only locations that can fulfill the whole cart from local stock.
+        Naming a cart needs access to it: the JWT of the customer it belongs to, or the cart's token in the x-spree-token header.
+      DESC
 
       sdk_example 'delivery-methods/pickup-locations'
 
       parameter name: 'x-spree-api-key', in: :header, type: :string, required: true
       parameter name: :id, in: :path, type: :string, required: true, description: 'Delivery method prefixed ID'
       parameter name: :cart_id, in: :query, type: :string, required: false, description: 'Cart prefixed ID for availability filtering'
+      parameter name: 'Authorization', in: :header, type: :string, required: false,
+                description: 'Bearer token for authenticated customers, when cart_id is sent'
+      parameter name: 'x-spree-token', in: :header, type: :string, required: false,
+                description: 'Cart token for guest access, when cart_id is sent'
+
+      response '200', 'pickup locations for a cart (guest via cart token)' do
+        let(:cart) { create(:cart_with_line_items, store: store, customer: nil) }
+        let(:id) { create(:pickup_delivery_method, name: 'Store pickup').prefixed_id }
+        let(:cart_id) { cart.prefixed_id }
+        let(:'x-spree-token') { cart.token }
+
+        before { create(:stock_location, name: 'Downtown', pickup_enabled: true, pickup_stock_policy: 'any') }
+
+        schema SwaggerSchemaHelpers.list(SwaggerSchemaHelpers.ref('StockLocation'))
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['data'].pluck('name')).to include('Downtown')
+        end
+      end
 
       response '200', 'pickup locations found' do
         let(:pickup_method) do

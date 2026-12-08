@@ -77,7 +77,11 @@ export function TaxProviderField<T extends TaxProviderFormShape>({
         // whose limits apply.
         const effective = selected ?? defaultProvider
         const unsupported = effective?.unsupported_capabilities ?? []
-        const setupIssues = effective?.setup_issues ?? []
+        // A problem the engine still calculates with is offered for review,
+        // apart from the ones that stop it.
+        const allSetupIssues = effective?.setup_issues ?? []
+        const setupIssues = allSetupIssues.filter((notice) => notice.blocking !== false)
+        const setupWarnings = allSetupIssues.filter((notice) => notice.blocking === false)
 
         // Other engines that handle everything the chosen one cannot: one
         // already connected is offered to switch to, an installed service not
@@ -165,6 +169,10 @@ export function TaxProviderField<T extends TaxProviderFormShape>({
             <NoticeAlert
               title={t('admin.tax_providers.setup_issues_title', { name: effective?.name ?? '' })}
               notices={setupIssues}
+            />
+            <NoticeAlert
+              title={t('admin.tax_providers.setup_warnings_title', { name: effective?.name ?? '' })}
+              notices={setupWarnings}
             />
             {sheet}
           </Field>
