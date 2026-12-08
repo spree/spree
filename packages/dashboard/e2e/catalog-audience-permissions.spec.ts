@@ -59,5 +59,16 @@ test.describe('catalog audience permissions', () => {
       `/catalogs/${catalog.id}?expand=assignments`,
     )
     expect(saved.assignments.map((assignment) => assignment.assignable_id)).toEqual([company.id])
+
+    // A new catalog skips the audience step for the teammate.
+    await page.goto(`/${session.store_id}/products/catalogs`)
+    await page.getByRole('button', { name: /add catalog/i }).click()
+    const wizard = page.getByRole('dialog')
+    await expect(wizard.getByRole('button', { name: /^details$/i })).toHaveAttribute(
+      'aria-current',
+      'step',
+    )
+    await expect(wizard.getByRole('button', { name: /^products$/i })).toBeVisible()
+    await expect(wizard.getByRole('button', { name: /^audience$/i })).toHaveCount(0)
   })
 })

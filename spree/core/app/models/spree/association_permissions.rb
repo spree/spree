@@ -66,10 +66,12 @@ module Spree
 
     # The part of a Ransack query this caller may run against `model`: every
     # top-level condition, group and sort that loses nothing to
-    # {#ransackable_association?}. Attributes are counted, not conditions:
-    # Ransack drops a refused attribute from a condition naming several and
-    # keeps the condition, which a later run without the caller restores. For a query stored now and run later
+    # {#ransackable_association?}. For a query stored now and run later
     # without the caller, such as an export's filters.
+    #
+    # Attributes are counted, not conditions: Ransack drops a refused
+    # attribute from a condition naming several and keeps the condition,
+    # which a later run without the caller restores.
     #
     # @param model [Class] the model the query runs against
     # @param params [Hash, nil] Ransack params
