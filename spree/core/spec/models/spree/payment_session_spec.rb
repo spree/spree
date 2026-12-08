@@ -73,6 +73,18 @@ RSpec.describe Spree::PaymentSession, type: :model do
         expect(payment_session.owner.payments.failed.sole.failure_kind).to eq('source_invalid')
       end
 
+      it "keeps the provider's message on the failed payment for staff" do
+        payment_session.fail(failure_kind: :declined, reason: 'Your card has insufficient funds.')
+
+        expect(payment_session.owner.payments.failed.sole.gateway_processing_error_messages).to eq(['Your card has insufficient funds.'])
+      end
+
+      it 'keeps no message when the provider gave none' do
+        payment_session.fail
+
+        expect(payment_session.owner.payments.failed.sole.metadata).not_to have_key(Spree::Payment::GATEWAY_PROCESSING_ERRORS_METADATA_KEY)
+      end
+
       it 'records a decline the provider gave no known reason for as declined' do
         payment_session.fail(failure_kind: 'unexpected')
         other_session = create(:bogus_payment_session, order: order, payment_method: payment_method, amount: 50)

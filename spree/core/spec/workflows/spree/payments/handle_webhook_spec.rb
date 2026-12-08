@@ -159,6 +159,13 @@ RSpec.describe Spree::Payments::HandleWebhook do
         expect(order.payments.failed.sole.failure_kind).to eq('action_required')
       end
 
+      it "keeps the gateway's message on the failed payment" do
+        subject.call(payment_method: payment_method, action: :failed, payment_session: payment_session,
+                     metadata: { 'failure_kind' => 'declined', 'reason' => 'Your card was declined.' })
+
+        expect(order.payments.failed.sole.gateway_processing_error_messages).to eq(['Your card was declined.'])
+      end
+
       it 'records a failure the gateway gave no reason for as declined' do
         subject.call(payment_method: payment_method, action: :failed, payment_session: payment_session)
 

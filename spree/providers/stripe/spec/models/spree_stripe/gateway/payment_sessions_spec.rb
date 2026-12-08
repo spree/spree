@@ -672,10 +672,12 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
           )
         end
 
-        it "records the payment method as one that can't be used" do
+        it "records the payment method as one that can't be used, with Stripe's message" do
           gateway.complete_payment_session(payment_session: payment_session)
 
-          expect(order.payments.failed.sole.failure_kind).to eq('source_invalid')
+          failed = order.payments.failed.sole
+          expect(failed.failure_kind).to eq('source_invalid')
+          expect(failed.gateway_processing_error_messages).to eq(['Your card has expired.'])
         end
       end
 
@@ -813,7 +815,8 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
         Stripe::StripeObject.construct_from(
           type: 'payment_intent.payment_failed',
           data: { object: { id: 'pi_failed_123', status: 'requires_payment_method',
-                            last_payment_error: { type: 'card_error', code: 'card_declined', decline_code: 'insufficient_funds' } } }
+                            last_payment_error: { type: 'card_error', code: 'card_declined', decline_code: 'insufficient_funds',
+                                                  message: 'Your card has insufficient funds.' } } }
         )
       end
       let!(:payment_session) do
@@ -831,8 +834,10 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
         expect(result[:payment_session]).to eq(payment_session)
       end
 
-      it 'names the failure kind of the refused attempt' do
-        expect(gateway.parse_webhook_event(raw_body, headers)[:metadata]).to eq('failure_kind' => 'declined')
+      it "names the failure kind and Stripe's message for the refused attempt" do
+        metadata = gateway.parse_webhook_event(raw_body, headers)[:metadata]
+
+        expect(metadata).to eq('failure_kind' => 'declined', 'reason' => 'Your card has insufficient funds.')
       end
 
       context 'when the card was reported stolen' do

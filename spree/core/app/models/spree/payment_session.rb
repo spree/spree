@@ -215,11 +215,13 @@ module Spree
     #
     # @param failure_kind [Symbol, String, nil] why the provider declined, one
     #   of {Spree::PaymentResponse::FAILURE_KINDS}; anything else is +declined+
+    # @param reason [String, nil] the provider's own message, which staff see
+    #   on the failed payment
     # @return [Boolean] whether the session was failed
-    def fail(failure_kind: nil)
+    def fail(failure_kind: nil, reason: nil)
       return false unless super()
 
-      record_failed_payment(failure_kind)
+      record_failed_payment(failure_kind, reason)
       true
     end
 
@@ -306,21 +308,23 @@ module Spree
     #
     # Built apart from the owner's +payments+ collection: a row that fails to
     # save must not linger there for the owner's next save to autosave.
-    def record_failed_payment(failure_kind)
+    def record_failed_payment(failure_kind, reason)
       return if owner.nil?
 
       owner_key = owner.is_a?(Spree::Cart) ? :cart_id : :order_id
 
       Rails.error.handle(StandardError, context: { payment_session_id: id }, source: 'spree.payments') do
         Spree::Payment.transaction(requires_new: true) do
-          Spree::Payment.new(
+          payment = Spree::Payment.new(
             owner_key => owner.id,
             payment_method: payment_method,
             amount: amount,
             status: 'failed',
             failure_kind: Spree::PaymentResponse.normalize_failure_kind(failure_kind).to_s,
             skip_source_requirement: true
-          ).save!(validate: false)
+          )
+          payment.add_gateway_processing_error(reason) if reason.present?
+          payment.save!(validate: false)
         end
       end
     end

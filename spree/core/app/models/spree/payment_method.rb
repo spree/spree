@@ -231,8 +231,9 @@ module Spree
     #   failed payment. +:refused+ fails the session's uncaptured payment when
     #   the session's +refused_payment?+ agrees: a refusal that came after
     #   settlement. For either, metadata may name a Spree::PaymentResponse
-    #   failure kind under 'failure_kind'; the payment records +declined+
-    #   otherwise.
+    #   failure kind under 'failure_kind', which the payment records as
+    #   +declined+ otherwise, and the provider's message under 'reason',
+    #   which staff see on the failed payment.
     #   or the outcome of a capture, void or refund the gateway answered
     #   +requested?+ for, naming its record by the reference
     #   {#modification_record} finds it with:

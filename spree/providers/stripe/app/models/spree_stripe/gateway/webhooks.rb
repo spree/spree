@@ -60,8 +60,10 @@ module SpreeStripe
         return nil unless payment_session
         return { action: action, payment_session: payment_session } unless action == :failed
 
+        payment_intent = event.data.object
         { action: action, payment_session: payment_session,
-          metadata: { 'failure_kind' => intent_failure_kind(event.data.object).to_s } }
+          metadata: { 'failure_kind' => intent_failure_kind(payment_intent).to_s,
+                      'reason' => intent_failure_reason(payment_intent) }.compact }
       end
 
       def create_webhook_endpoint

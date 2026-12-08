@@ -313,7 +313,9 @@ RSpec.describe SpreeAdyen::Gateway, 'payment sessions' do
 
       complete
 
-      expect(order.payments.failed.sole.failure_kind).to eq('source_invalid')
+      failed = order.payments.failed.sole
+      expect(failed.failure_kind).to eq('source_invalid')
+      expect(failed.gateway_processing_error_messages).to eq(['Expired Card'])
     end
 
     it 'expires an expired session' do

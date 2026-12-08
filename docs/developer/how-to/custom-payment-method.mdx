@@ -297,7 +297,7 @@ The webhook URL for your payment method is available via `payment_method.webhook
 |--------|-------------|
 | `:captured` | Payment was captured (charged). Creates payment and completes order. |
 | `:authorized` | Payment was authorized (not yet captured). Creates payment and completes order. |
-| `:failed` | Payment failed. Marks the session as failed. |
+| `:failed` | Payment failed. Marks the session as failed and records the declined attempt as a failed payment. Name why under `metadata['failure_kind']` (`declined`, `action_required` or `source_invalid`) and the provider's message under `metadata['reason']`, which staff see on the payment. |
 | `:canceled` | Payment was canceled. Marks the session as canceled. |
 
 Return `metadata:` beside the action to hand provider data to the session's

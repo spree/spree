@@ -483,6 +483,11 @@ module SpreeStripe
       failure_kind_for(payment_intent.try(:last_payment_error))
     end
 
+    # Stripe's own words for the intent's last refused attempt, if it had one.
+    def intent_failure_reason(payment_intent)
+      payment_intent.try(:last_payment_error).try(:message).presence
+    end
+
     # A confirm that did not charge: still waiting on the buyer, or refused
     # without raising. A card charge still in flight counts as accepted, as
     # it always has.
@@ -492,8 +497,7 @@ module SpreeStripe
         return failure(I18n.t('spree.stripe.errors.authentication_required'), failure_kind: :action_required)
       end
 
-      last_error = payment_intent.try(:last_payment_error)
-      failure(last_error.try(:message).presence || I18n.t('spree.stripe.errors.payment_declined'),
+      failure(intent_failure_reason(payment_intent) || I18n.t('spree.stripe.errors.payment_declined'),
               failure_kind: intent_failure_kind(payment_intent))
     end
 
