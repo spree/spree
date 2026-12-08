@@ -30,21 +30,24 @@ async function createDefinition(
   await page.getByRole('button', { name: /create custom field/i }).click()
 }
 
-// Removes a definition by key through the Admin API.
+// Removes a definition by key through the Admin API, throwing when it cannot.
 async function deleteDefinition(page: Page, creds: E2ELoginSession, key: string) {
   const headers = {
     'X-Spree-Store-Id': creds.store_id,
     Authorization: `Bearer ${creds.accessToken}`,
   }
-  const res = await page.request.get('/api/v3/admin/custom_field_definitions?limit=100', {
+  const list = await page.request.get('/api/v3/admin/custom_field_definitions?limit=100', {
     headers,
   })
-  const { data } = (await res.json()) as { data: { id: string; key: string }[] }
+  if (!list.ok()) throw new Error(`Could not list custom field definitions: ${list.status()}`)
+  const { data } = (await list.json()) as { data: { id: string; key: string }[] }
   const definition = data.find((d) => d.key === key)
-  if (definition)
-    await page.request.delete(`/api/v3/admin/custom_field_definitions/${definition.id}`, {
-      headers,
-    })
+  if (!definition) return
+
+  const res = await page.request.delete(`/api/v3/admin/custom_field_definitions/${definition.id}`, {
+    headers,
+  })
+  if (!res.ok()) throw new Error(`Could not delete custom field ${key}: ${res.status()}`)
 }
 
 test.describe('custom field definitions', () => {
@@ -206,6 +209,7 @@ test.describe('custom field definitions', () => {
 
     // A required category field left behind blocks every later category save,
     // in this file's retries and in other spec files, so it goes either way.
+    let passed = false
     try {
       await page.getByRole('button', { name: /create custom field/i }).click()
       await expect(rowButton(page, label)).toBeVisible({ timeout: 15_000 })
@@ -232,8 +236,12 @@ test.describe('custom field definitions', () => {
       await expect(customFields.getByLabel(new RegExp(`^${label}`, 'i'))).toHaveValue('Aisle 9', {
         timeout: 15_000,
       })
+      passed = true
     } finally {
-      await deleteDefinition(page, creds, `required_aisle_${suffix}`)
+      // A failed cleanup is reported, but never in place of the test's own failure.
+      const cleanup = deleteDefinition(page, creds, `required_aisle_${suffix}`)
+      if (passed) await cleanup
+      else await cleanup.catch(() => undefined)
     }
   })
 
