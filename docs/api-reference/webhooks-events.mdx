@@ -471,6 +471,25 @@ Events: `price.created`, `price.updated`, `price.deleted`
 }
 ```
 
+## Price List Price Events
+
+Events: `price_list_price.created`, `price_list_price.updated`, `price_list_price.deleted`
+
+A price list publishes one event per variant, currency and quantity tier whose amount it sets, changes or clears. `min_quantity` is the tier's minimum quantity, `1` for the list's base price. `previous_amount` is `null` on `created`, and `amount` is `null` on `deleted`. `catalog_id` is set when a catalog owns the list.
+
+```json
+{
+  "price_list_id": "pl_7kPm2xQw",
+  "catalog_id": null,
+  "product_id": "prod_86Rf07xd4z",
+  "variant_id": "variant_k5nR8xLq",
+  "currency": "USD",
+  "min_quantity": 1,
+  "amount": "24.99",
+  "previous_amount": "26.99"
+}
+```
+
 ## Media Events
 
 Events: `media.created`, `media.updated`, `media.deleted`
