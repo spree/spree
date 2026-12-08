@@ -184,6 +184,13 @@ describe Spree::Emails::Renderer do
       expect(email.html).to include('GIFT-1234')
     end
 
+    it 'shows a secret link in brackets or quotes, and a value that also appears in other text' do
+      email = render(section('(or <a href="{{ reset_url }}">reset</a>) "<a href="{{ reset_url }}">here</a>" GIFT-12345 {{ gift_card.code }}'),
+                     assigns)
+
+      expect(email.text).to include("(or reset (#{reset_url})) \"here (#{reset_url})\" GIFT-12345 GIFT-1234")
+    end
+
     it 'shows a secret in the subject' do
       expect(render(section('x'), assigns, subject: 'Code {{ gift_card.code }}').subject).to eq('Code GIFT-1234')
     end
@@ -199,6 +206,11 @@ describe Spree::Emails::Renderer do
       'text joined to another address across a tag' => 'Visit https://evil.example/?u=<span></span><b>{{ reset_url }}</b>',
       'text joined to an address across an image' => 'https://evil.example/r?u=<img src="https://shop.example/l.png" width="0">{{ reset_url }}',
       'text joined to another address across hidden text' => 'https://evil.example/r?u=<span style="display:none">z </span>{{ reset_url }}',
+      'text joined to another address across a hidden attribute' => 'https://evil.example/r?u=<span hidden>z </span>{{ reset_url }}',
+      'text joined to another address across invisible text' =>
+        'https://evil.example/r?u=<span style="visibility:/**/hidden">z </span>{{ reset_url }}',
+      'text joined to another address across text a stylesheet hides' =>
+        '<style>.h { display: none }</style>https://evil.example/r?u=<span class="h">z </span>{{ gift_card.code }}',
       'text after a colon in another address' => 'https://evil.example/c:{{ reset_url }}',
       'text followed by another host name' => 'https://{{ gift_card.code }}.evil.example',
       'text changed by a filter' => '{{ gift_card.code | upcase }}',

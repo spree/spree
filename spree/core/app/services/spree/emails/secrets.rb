@@ -7,7 +7,7 @@ module Spree
     #
     # - the whole address of a link, `<a href="{{ reset_url }}">`
     # - text the reader sees, `{{ gift_card.code }}`, set apart from the text
-    #   before it so a mail client cannot link it as part of another address
+    #   around it so a mail client cannot link it as part of another address
     #
     # A placeholder left anywhere else (an image or stylesheet address, part
     # of a longer link, a hidden form field) or changed by a filter fails the
@@ -27,12 +27,15 @@ module Spree
       # breaks on. Text runs on across every other element, so a mail client
       # may read both sides of one as a single address.
       BREAKS = (Spree::Emails::TextConverter::BLOCK_ELEMENTS + %w[td th br]).freeze
+      # Styles that hide an element's text, read with CSS comments removed.
+      HIDING_STYLE = /display\s*:\s*none|visibility\s*:\s*(?:hidden|collapse)|mso-hide\s*:\s*all/i
+      CSS_COMMENT = %r{/\*.*?\*/}m
       # What may come before a secret in text: nothing, a space, or an
       # opening bracket after a space, as in "Reset (https://…)".
       BEFORE = /(?:\A|[\s\u00A0]|(?:\A|[\s\u00A0])\()\z/
-      # What may come after it: nothing or a space, after at most a closing
-      # bracket and one punctuation mark.
-      AFTER = /\A\)?[.,!?;:]?(?:[\s\u00A0]|\z)/
+      # What may come after it: nothing or a space, after at most a few
+      # closing brackets, quotes and punctuation marks, as in "(https://…)."
+      AFTER = /\A[)\]"'”’».,!?;:]{0,3}(?:[\s\u00A0]|\z)/
       # Where the store's branding fonts load from (Spree::Emails::Branding).
       TRUSTED_STYLESHEET_PREFIX = 'https://fonts.googleapis.com/'.freeze
       IMPORT = /@import\s*(?:url\(\s*)?["']?([^"')\s;]*)/i
@@ -67,7 +70,7 @@ module Spree
         document = parse(html)
         linked = reveal_links(document)
         shown = reveal_text_nodes(document)
-        refuse_readers(document, linked: linked) if linked || shown
+        refuse_readers(document, linked: linked, shown: shown) if linked || shown
 
         document.to_html.tap { |result| refuse_leftovers(result) }
       end
@@ -85,19 +88,18 @@ module Spree
         swap(text)
       end
 
-      # The plain-text part is generated from the finished HTML, where
+      # The plain-text part is generated from the email's HTML, where
       # dropped images and hidden text no longer stand between a secret and
-      # the text around it, so it is checked again.
+      # the text around it, so each placeholder in it is checked again.
       #
-      # @param text [String] the email's plain-text part, with secrets in it
+      # @param text [String] the plain-text part generated from the HTML before {#reveal}
+      # @return [String] the text with each placeholder replaced by its value
       # @raise [Misused] when one runs into the text around it
-      def refuse_joined_text(text)
-        @values.each do |placeholder, value|
-          text.to_enum(:scan, value).each do
-            match = Regexp.last_match
-            refuse_joined(text, match.begin(0), match.end(0), @names[placeholder])
-          end
-        end
+      def reveal_generated_text(text)
+        return text if @values.empty?
+
+        refuse_joined_placeholders(text)
+        swap(text)
       end
 
       private
@@ -149,12 +151,7 @@ module Spree
 
         shown = nodes.select { |node, _start| placeholder?(node.content) }
         shown.each do |node, start|
-          unless node.parent&.name == 'title'
-            node.content.to_enum(:scan, pattern).each do
-              match = Regexp.last_match
-              refuse_joined(stream, start + match.begin(0), start + match.end(0), @names[match[0]])
-            end
-          end
+          refuse_joined_placeholders(stream, node.content, start) unless node.parent&.name == 'title'
           node.content = swap(node.content)
         end
         shown.any?
@@ -163,10 +160,10 @@ module Spree
       def read_text(node, stream, nodes)
         node.children.each do |child|
           if child.text?
-            nodes << [child, stream.length]
+            nodes << [child, stream.bytesize]
             stream << child.content
           elsif child.element?
-            next if HIDDEN_TEXT_ELEMENTS.include?(child.name) || child['style'].to_s.match?(Spree::Emails::TextConverter::HIDDEN_STYLE)
+            next if hidden?(child)
 
             stream << "\n" if BREAKS.include?(child.name)
             read_text(child, stream, nodes)
@@ -175,27 +172,43 @@ module Spree
         end
       end
 
-      def refuse_joined(text, start, finish, name)
-        return if text[0...start].match?(BEFORE) && text[finish, 3].to_s.match?(AFTER)
+      # A `hidden` attribute or an inline style; a stylesheet's hiding rules
+      # are refused outright (see #refuse_readers).
+      def hidden?(element)
+        HIDDEN_TEXT_ELEMENTS.include?(element.name) || element.key?('hidden') ||
+          element['style'].to_s.gsub(CSS_COMMENT, '').match?(HIDING_STYLE)
+      end
 
-        raise Misused, "#{name} must be set apart from the text around it, so it cannot be read as part of another address."
+      # Checks each placeholder in `part`, which starts `offset` bytes into
+      # `text`. Offsets are in bytes, and only a few characters either side
+      # are read, so a long email with many secrets is checked in linear time.
+      def refuse_joined_placeholders(text, part = text, offset = 0)
+        part.scan(pattern) do |placeholder|
+          start, finish = Regexp.last_match.byteoffset(0).map { |position| position + offset }
+          before = text.byteslice([start - 8, 0].max...start).scrub
+          after = text.byteslice(finish, 16).scrub
+          next if before.match?(BEFORE) && after.match?(AFTER)
+
+          raise Misused, "#{@names[placeholder]} must be set apart from the text around it, so it cannot be read as part of another address."
+        end
       end
 
       # A stylesheet can match a link by its address, a character at a time,
       # and load a different background image for each match; a font limited
-      # to one character is loaded only when the text holds it. With a secret
-      # in the email, its styles may not do either or use escapes that could
-      # spell them, and load nothing from other sites.
-      def refuse_readers(document, linked:)
-        readers = linked ? LINK_READERS : TEXT_READERS
+      # to one character is loaded only when the text holds it; a hidden
+      # element can join a secret shown as text to an address before it. With
+      # a secret in the email, its styles may not do any of these or use
+      # escapes that could spell them, and load nothing from other sites.
+      def refuse_readers(document, linked:, shown:)
+        readers = Regexp.union([linked ? LINK_READERS : TEXT_READERS, (HIDING_STYLE if shown)].compact)
         stylesheets = document.xpath('//*[local-name()="style"]').map(&:content)
         imports = stylesheets.flat_map { |css| css.scan(IMPORT).flatten }
         links = document.xpath('//*[local-name()="link"]').filter_map { |link| link['href'].to_s }
-        return if stylesheets.none? { |css| css.match?(readers) } &&
+        return if stylesheets.none? { |css| css.gsub(CSS_COMMENT, '').match?(readers) } &&
                   (imports + links).all? { |url| url.start_with?(TRUSTED_STYLESHEET_PREFIX) }
 
         raise Misused, 'An email with a private link or code cannot have styles that read link addresses or text, ' \
-                       'or load stylesheets from other sites.'
+                       'hide text, or load stylesheets from other sites.'
       end
 
       # A filter such as `upcase` or `truncate` leaves a placeholder that no
@@ -215,7 +228,7 @@ module Spree
         return if misused.empty?
 
         raise Misused, "#{names_of(misused)} can only be the whole address of a link (<a href>) " \
-                       'or text the customer reads, set apart from the text before it.'
+                       'or text the customer reads, set apart from the text around it.'
       end
 
       def names_of(placeholders)

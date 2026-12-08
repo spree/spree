@@ -57,10 +57,11 @@ module Spree
         assigns = secrets.conceal(variables(assigns))
         subject = subject_for(template, assigns)
         body = render_liquid(template.body, assigns)
-        html = secrets.reveal(render_layout(body, assigns.merge('subject' => subject)))
+        concealed_html = render_layout(body, assigns.merge('subject' => subject))
+        html = secrets.reveal(concealed_html)
 
         Spree::Emails::RenderedEmail.new(subject: secrets.reveal_text(subject), html: html,
-                                         text: render_text(template, assigns, html, secrets))
+                                         text: render_text(template, assigns, concealed_html, secrets))
       end
 
       # Wraps HTML a mailer rendered some other way — its own ERB views — in
@@ -97,9 +98,12 @@ module Spree
         render_liquid(template.subject.to_s, assigns, escape: false).squish
       end
 
-      def render_text(template, assigns, html, secrets)
+      # The generated text is made from the HTML still holding placeholders,
+      # so each secret is checked where it sits rather than wherever its
+      # value happens to appear.
+      def render_text(template, assigns, concealed_html, secrets)
         text_template = @resolver.find_text(template.key)
-        return Spree::Emails::TextConverter.call(html).tap { |text| secrets.refuse_joined_text(text) } unless text_template
+        return secrets.reveal_generated_text(Spree::Emails::TextConverter.call(concealed_html)) unless text_template
 
         secrets.reveal_text(render_liquid(text_template.body, assigns, escape: false))
       end

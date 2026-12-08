@@ -4,7 +4,10 @@ module Spree
     # link as "label (url)". Generating the text rather than writing it by
     # hand means it can never drift from the HTML.
     class TextConverter
-      BLOCK_ELEMENTS = %w[p div h1 h2 h3 h4 h5 h6 table tr ul ol li section blockquote].freeze
+      BLOCK_ELEMENTS = %w[
+        p div h1 h2 h3 h4 h5 h6 table tr ul ol li section blockquote
+        center hr pre dl dt dd header footer article aside nav main figure figcaption address
+      ].freeze
       SKIPPED_ELEMENTS = %w[head style script title img].freeze
       HIDDEN_STYLE = /display\s*:\s*none/i
 
