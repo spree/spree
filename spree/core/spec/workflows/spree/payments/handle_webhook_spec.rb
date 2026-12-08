@@ -307,14 +307,48 @@ RSpec.describe Spree::Payments::HandleWebhook do
       end
 
       # Settled but not yet completed, it would keep the buyer from paying again.
-      it 'fails a session still processing once its payment failed, recording no second payment' do
+      it 'retires a session still processing once its payment failed, recording no second payment' do
         payment_session.reload.update_columns(status: 'processing')
         allow(payment_session).to receive(:refused_payment?).and_return(true)
 
         subject.call(payment_method: payment_method, action: :failed, payment_session: payment_session, metadata: {})
 
-        expect(payment_session.reload).to be_failed
+        expect(payment_session.reload.status).to eq('canceled')
         expect(order.payments.count).to eq(1)
+      end
+
+      # Paid again, the money would land on the failed payment and go unrecorded.
+      it 'asks the provider to cancel the session once its payment failed' do
+        payment_session.reload
+        allow(payment_session).to receive(:refused_payment?).and_return(true)
+        allow(payment_session.payment_method).to receive(:cancel_payment_session).and_call_original
+
+        subject.call(payment_method: payment_method, action: :failed, payment_session: payment_session, metadata: {})
+
+        expect(payment_session.payment_method).to have_received(:cancel_payment_session).with(payment_session: payment_session)
+      end
+
+      it 'reports a provider refusal to cancel and still fails the payment' do
+        payment_session.reload
+        allow(payment_session).to receive(:refused_payment?).and_return(true)
+        allow(payment_session.payment_method).to receive(:cancel_payment_session).and_raise(Spree::Core::GatewayError, 'already paid')
+        allow(Rails.error).to receive(:report)
+
+        result = subject.call(payment_method: payment_method, action: :failed, payment_session: payment_session, metadata: {})
+
+        expect(result).to be_success
+        expect(order.payments.reload.last).to be_failed
+        expect(Rails.error).to have_received(:report).
+          with(an_instance_of(Spree::Core::GatewayError), hash_including(source: 'spree.payments.webhook'))
+      end
+
+      it 'leaves the provider alone when the failure does not name the payment' do
+        payment_session.reload
+        allow(payment_session.payment_method).to receive(:cancel_payment_session)
+
+        subject.call(payment_method: payment_method, action: :failed, payment_session: payment_session, metadata: {})
+
+        expect(payment_session.payment_method).not_to have_received(:cancel_payment_session)
       end
     end
 

@@ -247,7 +247,11 @@ module SpreeStripe
         return {} unless problem
 
         metadata = { Spree::Payment::UNAPPLIED => true }
-        metadata['stripe_amount'] = payment_intent[:amount].to_i if payment_intent[:currency].to_s.casecmp?(payment_session.currency.to_s)
+        if payment_intent[:currency].to_s.casecmp?(payment_session.currency.to_s)
+          metadata['stripe_amount'] = payment_intent[:amount].to_i
+        else
+          metadata[Spree::Payment::PROVIDER_CURRENCY] = payment_intent[:currency].to_s.upcase
+        end
         metadata
       end
 

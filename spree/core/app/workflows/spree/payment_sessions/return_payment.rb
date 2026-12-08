@@ -74,7 +74,10 @@ module Spree
       # read the payment's amount in. Left for staff to refund at the provider,
       # and stops counting at once like a refunded one.
       def foreign_currency_capture?
-        payment.completed? && !payment_session.currency.to_s.casecmp?(payment.currency.to_s)
+        return false unless payment.completed?
+
+        taken_in = payment.metadata.to_h[Spree::Payment::PROVIDER_CURRENCY].presence || payment_session.currency
+        !taken_in.to_s.casecmp?(payment.currency.to_s)
       end
 
       # Captured money not yet refunded, or an authorisation still standing.

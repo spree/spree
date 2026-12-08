@@ -128,11 +128,23 @@ module Spree
       def fail_session
         if payment_session.own_payment
           fail_refused_payment
-          # One still open would keep the buyer from paying again.
-          payment_session.fail_with_payment if payment_session.own_payment&.failed?
+          retire_failed_payment if payment_session.own_payment&.failed?
         elsif payment_session.can_fail?
           payment_session.fail
         end
+      end
+
+      # A session still open would keep the buyer from paying again. The
+      # provider is asked to cancel it too: paid again, its money would land
+      # on a payment that has already failed, and go unrecorded. Run again on
+      # a redelivery, so a cancel that could not reach the provider is retried.
+      def retire_failed_payment
+        payment_session.fail_with_payment
+        payment_session.payment_method.cancel_payment_session(payment_session: payment_session)
+      rescue Spree::Core::GatewayError => e
+        raise if e.is_a?(Spree::Core::AmbiguousGatewayError)
+
+        Rails.error.report(e, handled: true, context: { payment_session_id: payment_session.id }, source: 'spree.payments.webhook')
       end
 
       # The provider refused a payment it reported before the money moved. The

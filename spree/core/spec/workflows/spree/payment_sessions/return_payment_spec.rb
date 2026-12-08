@@ -36,6 +36,23 @@ RSpec.describe Spree::PaymentSessions::ReturnPayment do
     end
   end
 
+  # The session and its cart share a currency, but the provider took another.
+  context 'when the provider captured it in another currency than the session\'s' do
+    let!(:payment) do
+      payment_session.settle_payment!(captured: true, metadata: { Spree::Payment::PROVIDER_CURRENCY => 'EUR' })
+      payment_session.complete
+      payment_session.own_payment
+    end
+
+    it 'reports it for staff to refund instead of refunding the wrong amount' do
+      expect(call).to be_success
+
+      expect(payment.refunds).to be_empty
+      expect(Rails.error).to have_received(:report).
+        with(an_instance_of(described_class::PaymentReturned), hash_including(source: 'spree.payments.return'))
+    end
+  end
+
   context 'when the payment is captured' do
     let!(:payment) do
       payment_session.settle_payment!(captured: true)

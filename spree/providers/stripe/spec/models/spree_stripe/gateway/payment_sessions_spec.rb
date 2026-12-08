@@ -796,6 +796,24 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
         expect(result[:payment_session]).to eq(payment_session)
       end
 
+      context 'when the intent is in another currency than the session' do
+        let(:stripe_event) do
+          Stripe::StripeObject.construct_from(
+            type: 'payment_intent.succeeded',
+            data: { object: { **intent_money, currency: 'eur', id: 'pi_webhook_123' } }
+          )
+        end
+
+        # Its amount is in a currency Spree cannot refund in, so it goes to staff.
+        it 'records the currency Stripe took' do
+          allow(Rails.error).to receive(:report)
+
+          result = gateway.parse_webhook_event(raw_body, headers)
+
+          expect(result[:metadata]).to eq(Spree::Payment::UNAPPLIED => true, Spree::Payment::PROVIDER_CURRENCY => 'EUR')
+        end
+      end
+
       context 'when the intent is not for the session amount' do
         let(:stripe_event) do
           Stripe::StripeObject.construct_from(
