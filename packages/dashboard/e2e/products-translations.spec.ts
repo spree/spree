@@ -119,6 +119,13 @@ test.describe('product translations', () => {
     await save.click()
     await expect(nameCell).toBeDisabled()
     await expect(richCell).toHaveAttribute('contenteditable', 'false')
+    // The rich-text toolbar is out of reach too, keyboard included: Undo would
+    // otherwise still change the cell.
+    const toolbar = dialog
+      .locator('[data-slot="rich-text-editor"]')
+      .filter({ has: richCell })
+      .locator('[data-slot="rich-text-editor-toolbar"]')
+    await expect(toolbar).toHaveAttribute('inert', '')
 
     release('fail')
     await expect(page.getByText(/held for e2e|could not save translations/i).first()).toBeVisible({
@@ -126,6 +133,7 @@ test.describe('product translations', () => {
     })
     await expect(nameCell).toBeEnabled()
     await expect(richCell).toHaveAttribute('contenteditable', 'true')
+    await expect(toolbar).not.toHaveAttribute('inert')
     // The failed save leaves the edit pending.
     await expect(nameCell).toHaveValue('Erster Versuch')
     await expect(save).toBeEnabled()
