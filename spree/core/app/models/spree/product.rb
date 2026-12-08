@@ -1048,6 +1048,8 @@ module Spree
             location = stock_level.stock_location
             next if location.nil? || location == default_stock_location
             next unless location.store_id == store.id && location_owner_ids.include?(location.seller_id)
+            # A seller's import refuses an inactive location, so their file leaves it out.
+            next if seller && !location.active?
             next if stock_level.count_on_hand.zero?
 
             Spree::CSV::ProductVariantPresenter.new(self, variant, 0, [], [], store, stock_level: stock_level).call

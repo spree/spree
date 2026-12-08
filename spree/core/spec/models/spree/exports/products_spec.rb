@@ -55,6 +55,17 @@ RSpec.describe Spree::Exports::Products, type: :model do
       expect(rows.pluck('inventory_count')).not_to include('12')
     end
 
+    it "leaves out a seller's inactive locations, which their import refuses" do
+      closed = create(:stock_location, store: store, seller: seller, name: 'Closed Shed', active: false)
+      product.default_variant.set_stock(3, false, closed)
+      export = described_class.new(store: store, seller: seller)
+      export.save!
+      export.generate
+
+      rows = CSV.parse(export.attachment.download, headers: true)
+      expect(rows.pluck('stock_location')).not_to include('Closed Shed')
+    end
+
     it 'filters a seller export only on custom fields the seller can see' do
       hidden = create(:custom_field_definition, store: store, resource_type: 'Spree::Product', namespace: 'internal',
                                                 key: 'margin', field_type: 'Spree::CustomFields::ShortText',
