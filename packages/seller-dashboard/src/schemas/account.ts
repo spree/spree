@@ -1,5 +1,5 @@
 import type { LocaleCode } from '@spree/core'
-import { accountFormToParams, isUiLocale, localeCodeShapeSchema } from '@spree/dashboard-core'
+import { accountFormToParams, isUiLocale, storedLocaleCodeSchema } from '@spree/dashboard-core'
 import type { AccountUpdateParams, MeResponse } from '@spree/seller-sdk'
 import { z } from 'zod/v4'
 
@@ -19,7 +19,7 @@ import { z } from 'zod/v4'
 export const accountFormSchema = z.object({
   first_name: z.string().nullable().optional(),
   last_name: z.string().nullable().optional(),
-  selected_locale: localeCodeShapeSchema.nullable().optional(),
+  selected_locale: storedLocaleCodeSchema.nullable().optional(),
   avatar_signed_id: z.string().nullable(),
   avatar_preview_url: z.string().nullable(),
   avatar_cleared: z.boolean(),

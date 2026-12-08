@@ -1,5 +1,5 @@
 import type { PaymentMethodRule } from '@spree/admin-sdk'
-import { formatMoney, isCurrencyCode } from '@spree/core'
+import { formatMoney, toCurrencyCode } from '@spree/core'
 import type { adminClient } from '@spree/dashboard-core'
 import {
   currencyParts,
@@ -341,14 +341,16 @@ function ConditionSummary({
     .filter(([, property]) => property.propertyNames?.format === 'currency')
     .flatMap(([key]) =>
       Object.entries((preferences[key] ?? {}) as Record<string, string>).flatMap(
-        ([code, amount]) =>
-          isCurrencyCode(code)
+        ([rawCode, amount]) => {
+          const code = toCurrencyCode(rawCode)
+          return code
             ? [
                 t(`admin.payment_methods.conditions.summary.${key}`, {
                   amount: formatMoney(amount, code, i18n.language),
                 }),
               ]
-            : [],
+            : []
+        },
       ),
     )
   const label = ruleType

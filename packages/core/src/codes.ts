@@ -18,6 +18,17 @@ export function isCurrencyCode(value: unknown): value is CurrencyCode {
 }
 
 /**
+ * A currency code read from stored data, upper-cased first: the server accepts
+ * `usd` and keeps its case, so a check on the raw value would miss it.
+ * `undefined` when the value is not shaped like a currency code.
+ */
+export function toCurrencyCode(value: unknown): CurrencyCode | undefined {
+  if (typeof value !== 'string') return undefined
+  const code = value.trim().toUpperCase()
+  return isCurrencyCode(code) ? code : undefined
+}
+
+/**
  * Whether a value has the shape of a locale code: an ISO 639-1 language,
  * optionally with a region (`en`, `pt-BR`, `es-419`). See `isCountryCode`.
  */

@@ -1,5 +1,5 @@
 import type { CollectionRuleTypeDefinition, CustomFieldDefinition } from '@spree/admin-sdk'
-import { COLLECTION_RULE_MATCH_POLICIES, isCurrencyCode, MATCH_POLICIES } from '@spree/core'
+import { COLLECTION_RULE_MATCH_POLICIES, MATCH_POLICIES, toCurrencyCode } from '@spree/core'
 import {
   CurrencySelect,
   ResourceCombobox,
@@ -669,7 +669,7 @@ function RuleSettings({
         <CurrencySelect
           id={currencyId}
           triggerSize="sm"
-          value={isCurrencyCode(preferences?.currency) ? preferences.currency : ''}
+          value={toCurrencyCode(preferences?.currency) ?? ''}
           // The store's default is sent as null, so the rule follows the
           // store if its default currency changes.
           onChange={(currency) =>

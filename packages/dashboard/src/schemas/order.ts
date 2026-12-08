@@ -5,7 +5,7 @@ import {
   fulfilledQuantities,
   type GroupableFulfillment,
   i18n,
-  localeCodeShapeSchema,
+  storedLocaleCodeSchema,
 } from '@spree/dashboard-core'
 import { z } from 'zod/v4'
 
@@ -37,7 +37,7 @@ export const newOrderFormSchema = z.object({
   // currency and its default language. A market has exactly one currency.
   market_id: z.string(),
   currency: currencyCodeSchema.or(z.literal('')),
-  locale: localeCodeShapeSchema.or(z.literal('')),
+  locale: storedLocaleCodeSchema.or(z.literal('')),
 })
 
 export type NewOrderFormValues = z.infer<typeof newOrderFormSchema>

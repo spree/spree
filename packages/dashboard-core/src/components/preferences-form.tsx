@@ -3,8 +3,8 @@ import {
   type CurrencyCode,
   compareMoney,
   currencyParts,
-  isCurrencyCode,
   isDecimalString,
+  toCurrencyCode,
 } from '@spree/core'
 import {
   Button,
@@ -206,7 +206,7 @@ export function PreferencesForm({
           redactPasswords={redactPasswords}
           currencyOptions={currencyOptions}
           inlineDatePickers={inlineDatePickers}
-          currency={isCurrencyCode(values.currency) ? values.currency : undefined}
+          currency={toCurrencyCode(values.currency)}
         />
       ))}
     </FieldGroup>
@@ -258,7 +258,7 @@ export function PreferenceField({
         <FieldLabel htmlFor={id}>{displayLabel}</FieldLabel>
         <CurrencySelect
           id={id}
-          value={isCurrencyCode(value) ? value : ''}
+          value={toCurrencyCode(value) ?? ''}
           onChange={onChange}
           options={currencyOptions}
         />

@@ -1,4 +1,4 @@
-import { type CurrencyCode, isCurrencyCode, isDecimalString } from '@spree/core'
+import { type CurrencyCode, isDecimalString, toCurrencyCode } from '@spree/core'
 
 /**
  * Delivery calculators whose price is a plain amount, quoted per currency
@@ -63,9 +63,7 @@ function legacyCurrency(
   preferences: Record<string, unknown> | null | undefined,
   defaultCurrency: CurrencyCode,
 ): CurrencyCode {
-  const named =
-    typeof preferences?.currency === 'string' && preferences.currency.trim().toUpperCase()
-  return isCurrencyCode(named) ? named : defaultCurrency
+  return toCurrencyCode(preferences?.currency) ?? defaultCurrency
 }
 
 /** Whether the per-currency hash holds an amount: from then on it alone decides. */
@@ -154,8 +152,8 @@ export function listedAmounts(
 
   for (const [key, value] of Object.entries(amountsHash(preferences))) {
     const parsed = toDecimal(value)
-    const currency = key.toUpperCase()
-    if (parsed === null || !isCurrencyCode(currency)) continue
+    const currency = toCurrencyCode(key)
+    if (parsed === null || !currency) continue
     listed.push({ amount: parsed, currency })
   }
 
