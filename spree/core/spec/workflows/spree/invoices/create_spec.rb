@@ -67,6 +67,20 @@ RSpec.describe Spree::Invoices::Create do
     expect(result.value).to have_attributes(seller_payout: payout, issuer: entity, order: nil)
   end
 
+  context 'on a draft order' do
+    let(:order) { create(:order_with_line_items, store: store) }
+
+    %w[invoice receipt credit_note].each do |kind|
+      it "refuses a #{kind.humanize(capitalize: false)} and records nothing" do
+        result = described_class.call(parent: order, attributes: attributes.merge(kind: kind, total: kind == 'credit_note' ? -1 : order.total))
+
+        expect(result).to be_failure
+        expect(result.error.to_s).to eq('Only a placed order can have invoices, receipts or credit notes.')
+        expect(order.invoices.count).to eq(0)
+      end
+    end
+  end
+
   it 'refuses an upload before the store has a business entity' do
     entity.delete
     result = described_class.call(parent: order.reload, attributes: attributes)

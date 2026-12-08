@@ -24,6 +24,7 @@ module Spree
       def perform(parent:, attributes:, uploaded_by: nil, source: 'uploaded', issuer: nil)
         super
 
+        step :ensure_order_placed
         step :build_invoice
         step :ensure_issuer
         run_hooks :validate
@@ -40,6 +41,16 @@ module Spree
       end
 
       private
+
+      # A draft is not yet a sale: nothing is invoiced, receipted or credited
+      # until it is placed, however the document arrives. Generating one is
+      # refused the same way.
+      def ensure_order_placed
+        return unless parent.is_a?(Spree::Order)
+        return if parent.completed?
+
+        failure(nil, I18n.t('spree.invoices.errors.order_not_placed'))
+      end
 
       def build_invoice
         @invoice = Spree::Invoice.new(attributes.to_h.symbolize_keys)
