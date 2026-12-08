@@ -101,7 +101,7 @@ RSpec.describe 'Admin Exports API', type: :request, swagger_doc: 'api-reference/
       tags 'Exports'
       security [api_key: [], bearer_auth: []]
       description 'Removes the export and purges its attachment.'
-      admin_scope_note 'the read scope of the exported resource — `read_products` for product exports, `read_customers` for customer exports, etc.'
+      admin_scope_note 'the write scope of the exported resource — `write_products` for product exports, `write_customers` for customer exports, etc.'
 
       admin_sdk_example 'exports/delete'
 

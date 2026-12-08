@@ -4,6 +4,10 @@ module Spree
       module Admin
         module Orders
           class StoreCreditsController < BaseController
+            # The order is what this endpoint serves, so `orders` leads; the
+            # credit it spends is the customer's, so it needs that key too.
+            scoped_resource :orders, also: :store_credits
+
             skip_before_action :set_resource, raise: false
 
             request_params 'StoreCreditApplyParams' do |body|
@@ -16,6 +20,8 @@ module Spree
             # When `amount` is omitted, applies the customer's available store
             # credit up to the order total.
             def create
+              authorize!(:update, Spree::StoreCredit)
+
               with_order_lock do
                 result = Spree.store_credit_apply_service.call(
                   order: @parent,
@@ -32,6 +38,8 @@ module Spree
 
             # DELETE /api/v3/admin/orders/:order_id/store_credits
             def destroy
+              authorize!(:update, Spree::StoreCredit)
+
               with_order_lock do
                 result = Spree.store_credit_remove_service.call(order: @parent)
 

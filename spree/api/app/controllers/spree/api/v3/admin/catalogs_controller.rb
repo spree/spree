@@ -204,7 +204,11 @@ module Spree
             end
           end
 
+          # The audience is companies and customer groups, which are customer
+          # data: managing products alone does not reach them.
           def resolve_assignable(type, id)
+            raise CanCan::AccessDenied, 'Missing permission: read_customers' unless holds_permission?('read_customers')
+
             scope_builder = ASSIGNABLE_SCOPES[type.to_s]
             raise ActiveRecord::RecordNotFound if scope_builder.nil?
 
