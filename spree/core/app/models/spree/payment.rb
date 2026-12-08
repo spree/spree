@@ -52,6 +52,9 @@ module Spree
     # Metadata key a gateway sets when its provider took the money in another
     # currency than the payment's owner, so it is refunded by hand.
     PROVIDER_CURRENCY = 'spree_provider_currency'.freeze
+    # Metadata key on a payment Spree does not keep but cannot refund itself:
+    # staff refund it at the provider (see Spree::PaymentSessions::ReturnPayment).
+    REFUND_BY_HAND = 'spree_refund_by_hand'.freeze
 
     with_options inverse_of: :payments do
       belongs_to :order, class_name: 'Spree::Order', touch: true, optional: true

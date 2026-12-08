@@ -28,7 +28,7 @@ module Spree
           step :mark_unapplied
           step :ensure_returnable
           if foreign_currency_capture?
-            step :report_return
+            step :hand_to_staff
           elsif money_held?
             external_step :return_money
           end
@@ -129,6 +129,16 @@ module Spree
           owner.refresh_payment_total!
           owner.update_statuses! if owner.is_a?(Spree::Order) && owner.completed?
         end
+      end
+
+      # Kept on the payment, where staff find it with the order, as well as
+      # reported. Run again on a replay, which records it once.
+      def hand_to_staff
+        unless payment.metadata.to_h.key?(Spree::Payment::REFUND_BY_HAND)
+          payment.add_gateway_processing_error(foreign_currency_message)
+          payment.update_columns(metadata: payment.metadata.to_h.merge(Spree::Payment::REFUND_BY_HAND => true), updated_at: Time.current)
+        end
+        report_return
       end
 
       def return_message
