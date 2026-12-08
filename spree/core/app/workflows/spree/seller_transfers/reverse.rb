@@ -107,16 +107,20 @@ module Spree
       # The scaling is not a refinement: one return is refunded once per payment
       # it draws on, and every one of those refunds names the same lines. Taking
       # them at face value would claw the same units back once per payment.
-      # Scaling also absorbs an operator who refunded a different amount than the
-      # lines are worth — a restocking fee, or goodwill on top.
+      # Scaling also absorbs an operator who refunded less than the lines are
+      # worth — a restocking fee.
       #
       # Nil when the refund names nothing, which sends the caller to the blend.
+      # Also nil when it gave back more than the lines it names: the line
+      # amounts are entered by whoever settles the claim, often the seller, so
+      # money beyond them would be charged at whichever line's rate they
+      # chose. The order's own ratio answers for that instead.
       def attributed_share(refunded)
         amounts = attributable_lines(:refunded_line_amounts)
         return if amounts.blank?
 
         gross = amounts.values.sum.to_d
-        return if gross <= 0
+        return if gross <= 0 || refunded.to_d.abs > gross
 
         taxes = attributable_lines(:refunded_line_taxes)
 
