@@ -355,6 +355,23 @@ RSpec.describe Spree::Api::V3::Admin::AuthController, type: :controller do
       expect(response).to have_http_status(:ok)
     end
 
+    it 'answers a page on the API origin from a browser that sends no Fetch Metadata' do
+      refresh_from('http://test.host', fetch_site: nil)
+
+      expect(response).to have_http_status(:ok)
+    end
+
+    # A page can set these headers on its own request, and Rails builds the
+    # API's own origin from them.
+    it 'refuses a cross-site page that forwards its own host' do
+      request.headers['X-Forwarded-Host'] = 'attacker.example'
+      request.headers['X-Forwarded-Proto'] = 'https'
+
+      refresh_from('https://attacker.example')
+
+      expect(response).to have_http_status(:forbidden)
+    end
+
     # A dashboard that reaches the API through a proxy on its own origin: the
     # browser sees one origin, Rails sees the proxy's target host.
     it 'answers a browser that reports the request as same-origin' do

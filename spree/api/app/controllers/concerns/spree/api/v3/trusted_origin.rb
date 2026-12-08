@@ -14,7 +14,10 @@ module Spree
       # A browser's own `Sec-Fetch-Site: same-origin` is trusted before the
       # Origin header, so a dashboard reaching the API through a proxy on its
       # own origin keeps working: the browser sees one origin, while Rails sees
-      # the proxy's target host.
+      # the proxy's target host. The API's own origin is compared only for a
+      # browser that sends no Fetch Metadata: `request.base_url` follows the
+      # `X-Forwarded-Host` and `X-Forwarded-Proto` headers, which a page can
+      # set on its own request.
       module TrustedOrigin
         extend ActiveSupport::Concern
 
@@ -30,7 +33,7 @@ module Spree
 
           origin = request.headers['Origin']
           return if origin.blank? && fetch_site.blank?
-          return if origin.present? && (same_origin?(origin) || current_store&.allowed_origin?(origin))
+          return if origin.present? && ((fetch_site.blank? && same_origin?(origin)) || current_store&.allowed_origin?(origin))
 
           render_error(
             code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:access_denied],

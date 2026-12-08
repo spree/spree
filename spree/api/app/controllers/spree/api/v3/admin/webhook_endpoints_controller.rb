@@ -108,10 +108,7 @@ module Spree
           def reject_unauthorized_subscription!
             return unless action_name == 'create' || permitted_params.key?(:url) || permitted_params.key?(:subscriptions)
 
-            subscriptions = resulting_subscriptions
-            return if subscriptions.nil?
-
-            missing = Spree::WebhookEndpoint.permissions_to_receive(subscriptions).reject { |key| holds_permission?(key) }
+            missing = Spree::WebhookEndpoint.permissions_to_receive(resulting_subscriptions).reject { |key| holds_permission?(key) }
             return if missing.empty?
 
             render_error(
@@ -122,13 +119,11 @@ module Spree
             )
           end
 
-          # Nil when the endpoint being updated does not exist, which the action
-          # itself answers with a 404.
           def resulting_subscriptions
             return permitted_params[:subscriptions].to_a if permitted_params.key?(:subscriptions)
             return [] if action_name == 'create'
 
-            current_store.webhook_endpoints.find_by_prefix_id(params[:id])&.subscriptions
+            @resource.subscriptions
           end
         end
       end

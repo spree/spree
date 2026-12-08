@@ -237,7 +237,9 @@ test.describe('webhooks', () => {
       await expect(teammate.getByText(/requires the read_orders permission/i)).toBeVisible({
         timeout: 15_000,
       })
-      await expect(teammate.getByRole('heading', { name: /save your signing secret/i })).toHaveCount(0)
+      await expect(
+        teammate.getByRole('heading', { name: /save your signing secret/i }),
+      ).toHaveCount(0)
     } finally {
       await context.close()
     }
