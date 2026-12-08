@@ -1,6 +1,7 @@
 module Spree
   module SellerTransfers
-    # Takes back part of what a seller earned, after a refund.
+    # Takes back part of what a seller earned, after a refund or after store
+    # credit was issued against their order.
     #
     # Written as its own negative row rather than by editing the earning, so
     # what a seller has earned is always the sum of their transfers and the
@@ -20,9 +21,11 @@ module Spree
       #   back; capped at what is left of it
       # @param refund [Spree::Refund, nil] what caused the clawback. The
       #   reversal's natural key, so a redelivered event reverses once.
+      # @param store_credit [Spree::StoreCredit, nil] the same, for money given
+      #   back as credit — which writes no refund
       # @return [Spree::ServiceModule::Result] value is the reversal, or the
       #   order when there was nothing to reverse
-      def perform(order:, amount:, refund: nil)
+      def perform(order:, amount:, refund: nil, store_credit: nil)
         super
 
         step :find_earning
@@ -47,27 +50,40 @@ module Spree
 
       # An event can be delivered twice, and a job can retry.
       def replay_existing
-        return if refund.nil?
+        return if cause_key.nil?
 
-        existing = Spree::SellerTransfer.reversals_only.find_by(refund_id: refund.id)
+        existing = Spree::SellerTransfer.reversals_only.find_by(cause_key)
         halt!(existing) if existing.present?
+      end
+
+      def cause
+        refund || store_credit
+      end
+
+      def cause_key
+        if refund
+          { refund_id: refund.id }
+        elsif store_credit
+          { store_credit_id: store_credit.id }
+        end
       end
 
       # Bounded and written under the earning's own lock, so two refunds
       # landing together cannot each read the same untouched earning and each
-      # take the whole of it. The unique index on `refund_id` covers the other
-      # race — the same refund arriving twice — and resolves to the row that
-      # won rather than failing the caller.
+      # take the whole of it. The unique indexes on `refund_id` and
+      # `store_credit_id` cover the other race — the same cause arriving twice —
+      # and resolve to the row that won rather than failing the caller.
       def build_reversal
         @reversal = write_reversal
         halt!(order) if @reversal.nil?
       rescue ActiveRecord::RecordNotUnique
-        # Only a refund-keyed reversal can collide, since that index is what
-        # makes it unique. Re-raising anything else keeps the real error
-        # visible rather than replacing it with a lookup that cannot succeed.
-        raise if refund.nil?
+        # Only a reversal keyed on its cause can collide, since those indexes
+        # are what make it unique. Re-raising anything else keeps the real
+        # error visible rather than replacing it with a lookup that cannot
+        # succeed.
+        raise if cause_key.nil?
 
-        halt!(Spree::SellerTransfer.reversals_only.find_by!(refund_id: refund.id))
+        halt!(Spree::SellerTransfer.reversals_only.find_by!(cause_key))
       end
 
       # The seller's share of a refunded amount.
@@ -96,13 +112,13 @@ module Spree
       #
       # Nil when the refund names nothing, which sends the caller to the blend.
       def attributed_share(refunded)
-        amounts = refund&.refunded_line_amounts
+        amounts = cause&.refunded_line_amounts
         return if amounts.blank?
 
         gross = amounts.values.sum.to_d
         return if gross <= 0
 
-        taxes = refund.refunded_line_taxes
+        taxes = cause.refunded_line_taxes
 
         # Nil from any line means the attribution cannot be trusted whole, so
         # the blend answers for the refund rather than part of it.
@@ -196,6 +212,7 @@ module Spree
               order: order,
               reversed_from: @earning,
               refund: refund,
+              store_credit: store_credit,
               # Negative, so what a seller has earned is the plain sum of the rows.
               amount: -bounded,
               currency: @earning.currency,

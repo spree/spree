@@ -254,6 +254,23 @@ module Spree
       amount_used.zero? && amount_authorized.zero?
     end
 
+    # What this credit paid for, line by line, when it settles a return or a
+    # claim — read the same way as {Spree::Refund#refunded_line_amounts}.
+    #
+    # @return [Hash{Integer => BigDecimal}] line item id => amount
+    def refunded_line_amounts
+      return {} unless originator.respond_to?(:refunded_line_amounts)
+
+      originator.refunded_line_amounts
+    end
+
+    # @return [Hash{Integer => BigDecimal}] line item id => tax
+    def refunded_line_taxes
+      return {} unless originator.respond_to?(:refunded_line_taxes)
+
+      originator.refunded_line_taxes
+    end
+
     # What a capture can still give back: its amount less every credit made
     # against it, wherever that credit was recorded. Bounds every way money
     # returns — a refund, an order cancellation — so a capture is never given
