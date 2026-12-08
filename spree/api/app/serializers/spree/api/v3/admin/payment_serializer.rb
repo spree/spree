@@ -23,10 +23,16 @@ module Spree
                                                       'with no buyer present: it has never been authorized.'],
                    requested_action: [:string, nullable: true,
                                                comment: 'What the payment provider is still answering for a `requested` payment: ' \
-                                                        '`capture` or `void`. Null otherwise.']
+                                                        '`capture` or `void`. Null otherwise.'],
+                   failure_kind: [:string, nullable: true, enum: Spree::PaymentResponse::FAILURE_KINDS.map(&:to_s),
+                                           enum_type_name: 'PaymentFailureKind',
+                                           comment: 'Why the last authorization or charge failed: `declined` (a later attempt may pass), ' \
+                                                    '`action_required` (the customer must authenticate) or `source_invalid` (the payment ' \
+                                                    'source can no longer be charged). Null when it did not fail, failed at capture, ' \
+                                                    'or failed before reasons were recorded.']
 
           attributes :metadata, :avs_response, :cvv_response_code, :cvv_response_message,
-                     :gateway_dashboard_payment_url, :requested_action,
+                     :gateway_dashboard_payment_url, :requested_action, :failure_kind,
                      created_at: :iso8601, updated_at: :iso8601
 
           attribute(:avs_risky, &:is_avs_risky?)

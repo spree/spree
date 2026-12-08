@@ -46,6 +46,15 @@ RSpec.describe Spree::Api::V3::Admin::Orders::PaymentsController, type: :control
       get :index, params: { order_id: order_with_payment.prefixed_id, q: { payment_method_type_eq: 'store_credit' } }, as: :json
       expect(json_response['data'].pluck('id')).not_to include(payment.prefixed_id)
     end
+
+    it 'filters by why a payment failed' do
+      declined = create(:payment, order: order_with_payment, amount: 0, status: 'failed', failure_kind: 'declined')
+      create(:payment, order: order_with_payment, amount: 0, status: 'failed', failure_kind: 'source_invalid')
+
+      get :index, params: { order_id: order_with_payment.prefixed_id, q: { failure_kind_eq: 'declined' } }, as: :json
+
+      expect(json_response['data'].pluck('id')).to eq([declined.prefixed_id])
+    end
   end
 
   describe 'GET #show' do
@@ -79,6 +88,14 @@ RSpec.describe Spree::Api::V3::Admin::Orders::PaymentsController, type: :control
       get :show, params: { order_id: order_with_payment.prefixed_id, id: payment.prefixed_id }, as: :json
 
       expect(json_response).to include('avs_risky' => false, 'cvv_risky' => true)
+    end
+
+    it 'says why the payment failed' do
+      payment.update_columns(status: 'failed', failure_kind: 'action_required')
+
+      get :show, params: { order_id: order_with_payment.prefixed_id, id: payment.prefixed_id }, as: :json
+
+      expect(json_response['failure_kind']).to eq('action_required')
     end
 
     it 'reports whether the payment method allows voiding and capturing' do

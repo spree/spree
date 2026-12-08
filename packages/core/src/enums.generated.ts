@@ -326,6 +326,10 @@ export type PaymentCaptureEventStatus =
   | (typeof PAYMENT_CAPTURE_EVENT_STATUSES)[number]
   | (string & {})
 
+/** Every value of `PaymentFailureKind`. */
+export const PAYMENT_FAILURE_KINDS = ['declined', 'action_required', 'source_invalid'] as const
+export type PaymentFailureKind = (typeof PAYMENT_FAILURE_KINDS)[number]
+
 /** The built-in values of `PaymentSessionStatus`. Extensions may add more. */
 export const PAYMENT_SESSION_STATUSES = [
   'pending',
