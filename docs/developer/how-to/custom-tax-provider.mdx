@@ -201,7 +201,9 @@ end
 
 # Problems in the store's own setup that stop you calculating, shown as a
 # warning on the market form. Worked out from the store on every request.
-# `highlights` are the parts of the label the form shows in bold.
+# `highlights` are the parts of the label the form shows in bold. Add
+# `blocking: false` to a problem you still calculate with, and the form lists
+# it apart as something to review.
 def self.setup_issues(store)
   missing = store.stock_locations.first_party.active.select { |location| location.address1.blank? }
   return [] if missing.empty?

@@ -2,6 +2,7 @@
 // Based on the Admin API OpenAPI specification
 
 import type { PaginationMeta, PreferenceSchema } from '@spree/sdk-core'
+import type { CUSTOM_FIELD_OWNER_PATHS } from './admin-client'
 import type { Country, SellerRequirementStatus, StoreCredit } from './types'
 import type {
   CollectionRuleParams,
@@ -59,6 +60,12 @@ export interface TaxProviderNotice {
   description?: string
   /** Parts of `label` to show in bold, such as the locations a setup issue names. */
   highlights?: string[]
+  /**
+   * False for a setup issue the engine still calculates tax with, such as a
+   * business entity with no Avalara company code. Absent when it stops the
+   * engine calculating.
+   */
+  blocking?: boolean
 }
 
 /** One tax engine a market can calculate through, from `taxProviders.list()`. */
@@ -333,28 +340,7 @@ export type ImportMappingParam = NonNullable<ImportCompleteMappingParams['mappin
  * `client.<resource>.customFields` accessor. A `store` owner is addressed by
  * the current store's id.
  */
-export type CustomFieldOwnerType =
-  | 'product'
-  | 'variant'
-  | 'order'
-  | 'customer'
-  | 'category'
-  | 'collection'
-  | 'option_type'
-  | 'seller'
-  | 'promotion'
-  | 'gift_card'
-  | 'store_credit'
-  | 'stock_transfer'
-  | 'purchase_order'
-  | 'company'
-  | 'payment_method'
-  | 'delivery_method'
-  | 'tax_rate'
-  | 'product_type'
-  | 'media'
-  | 'store'
-  | (string & {})
+export type CustomFieldOwnerType = keyof typeof CUSTOM_FIELD_OWNER_PATHS | (string & {})
 
 export type PromotionKind = 'coupon_code' | 'automatic'
 

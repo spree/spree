@@ -19,7 +19,19 @@ RSpec.describe Spree::Api::V3::VariantSerializer do
     end
 
     it 'does not include admin-only attributes' do
-      expect(subject.keys).not_to include('cost_price', 'cost_currency', 'total_on_hand', 'deleted_at', 'barcode')
+      expect(subject.keys).not_to include('cost_price', 'cost_currency', 'total_on_hand', 'deleted_at')
+    end
+
+    describe 'barcode' do
+      it 'returns the barcode' do
+        variant.update!(barcode: '0012345678905')
+
+        expect(subject['barcode']).to eq('0012345678905')
+      end
+
+      it 'is null when the variant has none' do
+        expect(subject).to include('barcode' => nil)
+      end
     end
 
     describe 'purchasable' do

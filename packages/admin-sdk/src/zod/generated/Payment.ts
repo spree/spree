@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { PAYMENT_SOURCE_TYPES } from '@spree/sdk-core';
 import type Payment from '../../types/generated/Payment';
 import { CreditCardSchema } from './CreditCard';
 import { CustomFieldSchema } from './CustomField';
@@ -18,7 +19,7 @@ export const PaymentSchema = z.object({
   number: z.string(),
   status: z.string(),
   amount: z.string(),
-  source_type: z.string().nullable(),
+  source_type: z.enum(PAYMENT_SOURCE_TYPES).nullable(),
   source_id: z.string().nullable(),
   get source() { return z.union([CreditCardSchema, StoreCreditSchema, PaymentSourceSchema]).nullable(); },
   payment_method: PaymentMethodSchema.optional(),
@@ -35,7 +36,9 @@ export const PaymentSchema = z.object({
   cvv_risky: z.boolean(),
   can_void: z.boolean(),
   can_capture: z.boolean(),
+  can_authorize: z.boolean(),
   captured_amount: z.string(),
+  refundable_amount: z.string(),
   order_id: z.string().nullable(),
   capture_events: z.array(PaymentCaptureEventSchema).optional(),
   get order() { return OrderSchema.optional(); },
@@ -65,7 +68,9 @@ export const PaymentSchema = z.object({
   cvv_risky: z.ZodType<Payment['cvv_risky']>;
   can_void: z.ZodType<Payment['can_void']>;
   can_capture: z.ZodType<Payment['can_capture']>;
+  can_authorize: z.ZodType<Payment['can_authorize']>;
   captured_amount: z.ZodType<Payment['captured_amount']>;
+  refundable_amount: z.ZodType<Payment['refundable_amount']>;
   order_id: z.ZodType<Payment['order_id']>;
   capture_events: z.ZodOptional<z.ZodType<Exclude<Payment['capture_events'], undefined>>>;
   order: z.ZodOptional<z.ZodType<Exclude<Payment['order'], undefined>>>;

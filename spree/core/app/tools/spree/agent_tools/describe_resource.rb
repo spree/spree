@@ -5,6 +5,7 @@ module Spree
     # producing errors the merchant has to read.
     class DescribeResource < Spree::AgentTool
       tool_name 'describe_resource'
+      title 'Describe resources'
       description 'List the store resources you can search, the fields each one can be ' \
                   'filtered and sorted by, and what a write accepts. Describe one resource ' \
                   'for the full detail: what fits inside each list-valued attribute, and the ' \

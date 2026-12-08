@@ -183,6 +183,17 @@ module Spree
       false
     end
 
+    # Called after a customer's saved card is removed from Spree. Override it
+    # where the provider keeps saved cards of its own and offers them to the
+    # buyer, so a removed card stops appearing and cannot be charged. The
+    # default does nothing.
+    #
+    # Called from a job, which retries whatever this raises.
+    #
+    # @param source [Spree::CreditCard] the removed card
+    # @return [void]
+    def remove_payment_source(source); end
+
     # Parses an incoming webhook payload from the payment provider.
     # Override in gateway subclasses to implement provider-specific webhook parsing.
     #
@@ -190,9 +201,11 @@ module Spree
     # @param headers [Hash] the request headers
     # @return [Hash, nil] normalized result or nil for unsupported events.
     #   A session outcome:
-    #   { action: :captured/:authorized/:failed/:canceled,
+    #   { action: :captured/:authorized/:failed/:canceled/:refused,
     #     payment_session: <Spree::PaymentSession>,
     #     metadata: {} }
+    #   +:refused+ fails the session's uncaptured payment when the session's
+    #   +refused_payment?+ agrees: a refusal that came after settlement.
     #   or the outcome of a capture, void or refund the gateway answered
     #   +requested?+ for, naming its record by the reference
     #   {#modification_record} finds it with:
@@ -296,8 +309,21 @@ module Spree
       false
     end
 
+    # Stores a payment's source at the provider. Nothing to do by default: a
+    # provider that takes payments through a session saves the source there.
+    def create_profile(_payment); end
+
     def source_required?
       true
+    end
+
+    # Whether +authorize+ and +purchase+ can charge a saved source with no
+    # buyer present, as staff do from the admin. A method that needs a source
+    # and answers false is not offered a saved one.
+    #
+    # @return [Boolean]
+    def unattended_payments_supported?
+      false
     end
 
     def session_required?

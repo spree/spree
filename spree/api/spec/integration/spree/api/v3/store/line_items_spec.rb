@@ -16,7 +16,7 @@ RSpec.describe 'Cart Items API', type: :request, swagger_doc: 'api-reference/sto
       tags 'Carts'
       consumes 'application/json'
       produces 'application/json'
-      security [api_key: [], bearer_auth: []]
+      security [{ api_key: [], bearer_auth: [] }, { api_key: [], order_token: [] }]
       description 'Adds a variant to the cart. Creates a new line item or increases quantity if variant already in cart.'
 
       sdk_example 'carts/items-create'
@@ -30,6 +30,20 @@ RSpec.describe 'Cart Items API', type: :request, swagger_doc: 'api-reference/sto
       parameter name: 'Idempotency-Key', in: :header, type: :string, required: false,
                 description: 'Unique key for request idempotency.'
       request_body_for
+
+      response '201', 'item added (guest via cart token)' do
+        let!(:order) { create(:cart, store: store, customer: nil) }
+        let(:new_variant) { create(:product).default_variant }
+        let(:'x-spree-api-key') { api_key.token }
+        let(:'x-spree-token') { order.token }
+        let(:body) { { variant_id: new_variant.prefixed_id, quantity: 2 } }
+
+        schema '$ref' => '#/components/schemas/Cart'
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['number']).to eq(order.number)
+        end
+      end
 
       response '201', 'item added, returns updated cart' do
         let(:new_product) { create(:product) }
@@ -45,6 +59,26 @@ RSpec.describe 'Cart Items API', type: :request, swagger_doc: 'api-reference/sto
           expect(data['id']).to start_with('cart_')
           expect(data['number']).to eq(order.number)
           expect(data['items'].first).to have_key('currency')
+        end
+      end
+
+      response '201', 'gift card added for a recipient' do
+        let(:gift_card_variant) { create(:gift_card_product, store: store).default_variant }
+
+        before { line_item.destroy! }
+
+        let(:'x-spree-api-key') { api_key.token }
+        let(:Authorization) { "Bearer #{jwt_token}" }
+        let(:body) do
+          { variant_id: gift_card_variant.prefixed_id, quantity: 1,
+            recipient: { email: 'friend@example.com', name: 'Alex', message: 'Happy birthday!' } }
+        end
+
+        schema '$ref' => '#/components/schemas/Cart'
+
+        run_test! do |response|
+          item = JSON.parse(response.body)['items'].find { |line| line['variant_id'] == gift_card_variant.prefixed_id }
+          expect(item['recipient']).to include('email' => 'friend@example.com', 'name' => 'Alex')
         end
       end
 
@@ -110,7 +144,7 @@ RSpec.describe 'Cart Items API', type: :request, swagger_doc: 'api-reference/sto
       tags 'Carts'
       consumes 'application/json'
       produces 'application/json'
-      security [api_key: [], bearer_auth: []]
+      security [{ api_key: [], bearer_auth: [] }, { api_key: [], order_token: [] }]
       description 'Updates the quantity of a line item in the cart'
 
       sdk_example 'carts/items-update'
@@ -121,6 +155,20 @@ RSpec.describe 'Cart Items API', type: :request, swagger_doc: 'api-reference/sto
       parameter name: :id, in: :path, type: :string, required: true, description: 'Line item ID'
       parameter name: 'x-spree-token', in: :header, type: :string, required: false
       request_body_for
+
+      response '200', 'quantity updated (guest via cart token)' do
+        let!(:order) { create(:cart, store: store, customer: nil) }
+        let(:'x-spree-api-key') { api_key.token }
+        let(:'x-spree-token') { order.token }
+        let(:id) { line_item.to_param }
+        let(:body) { { quantity: 5 } }
+
+        schema '$ref' => '#/components/schemas/Cart'
+
+        run_test! do |_response|
+          expect(line_item.reload.quantity).to eq(5)
+        end
+      end
 
       response '200', 'quantity updated, returns updated cart' do
         let(:'x-spree-api-key') { api_key.token }
@@ -184,7 +232,7 @@ RSpec.describe 'Cart Items API', type: :request, swagger_doc: 'api-reference/sto
     delete 'Remove line item from cart' do
       tags 'Carts'
       produces 'application/json'
-      security [api_key: [], bearer_auth: []]
+      security [{ api_key: [], bearer_auth: [] }, { api_key: [], order_token: [] }]
       description 'Removes a line item from the cart'
 
       sdk_example 'carts/items-delete'
@@ -194,6 +242,19 @@ RSpec.describe 'Cart Items API', type: :request, swagger_doc: 'api-reference/sto
       parameter name: :cart_id, in: :path, type: :string, required: true, description: 'Cart prefixed ID'
       parameter name: :id, in: :path, type: :string, required: true
       parameter name: 'x-spree-token', in: :header, type: :string, required: false
+
+      response '200', 'line item removed (guest via cart token)' do
+        let!(:order) { create(:cart, store: store, customer: nil) }
+        let(:'x-spree-api-key') { api_key.token }
+        let(:'x-spree-token') { order.token }
+        let(:id) { line_item.to_param }
+
+        schema '$ref' => '#/components/schemas/Cart'
+
+        run_test! do |_response|
+          expect(order.reload.line_items).to be_empty
+        end
+      end
 
       response '200', 'line item removed, returns updated cart' do
         let(:'x-spree-api-key') { api_key.token }

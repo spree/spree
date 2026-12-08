@@ -6,6 +6,12 @@ module Spree
         # Full product data including admin-only fields
         # Extends the store serializer with additional attributes
         class ProductSerializer < V3::ProductSerializer
+          # Back-office lists draw these at 40–48px: the 256px variant, not the
+          # full-size upload the storefront's product cards use (#15385).
+          attribute :thumbnail_url do |product|
+            image_url_for(product.primary_media, variant: :small)
+          end
+
           without_formatted_money
 
           include Concerns::ExternalReferencesAttribute
@@ -24,13 +30,18 @@ module Spree
                    deleted_at: [:string, nullable: true],
                    metadata: 'Record<string, unknown>',
                    submission: ['ProductSubmission', nullable: true],
-                   collection_ids: [:string, multi: true, comment: 'Collections the product is hand-picked into; rule memberships are left out.']
+                   collection_ids: [:string, multi: true, comment: 'Collections the product is hand-picked into; rule memberships are left out.'],
+                   sold: [:boolean, optional: true, comment: 'Whether any order has bought the product. Sent only with `expand=sold`.']
 
           attributes :status,
                      :metadata, deleted_at: :iso8601,
                      created_at: :iso8601, updated_at: :iso8601
 
           prefixed_id_attributes :delivery_profile
+
+          # A query per product, so only on request: the product page uses it
+          # to lock the gift card switch once the product has sold.
+          attribute :sold, if: proc { expand?('sold') }, &:sold?
 
           attribute :market_availability, &:market_availability_mode
           attribute :market_ids, &:market_availability_prefixed_market_ids
@@ -127,6 +138,9 @@ module Spree
           end
 
           expandable_custom_fields admin: true
+
+          # A storefront reads these to collect line item input; the back office edits them on the product type.
+          _attributes.delete(:line_item_fields)
 
           many :publications,
                resource: proc { Spree.api.admin_product_publication_serializer },

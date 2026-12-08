@@ -33,8 +33,9 @@ module Spree
           # Only money that can still move is shared out: a failed, invalid
           # or void attempt (a decline kept for reporting) took nothing, and
           # allocating it would draw the children's balances down to zero
-          # before the payment that did take the money is divided.
-          group.payments.valid.each do |payment|
+          # before the payment that did take the money is divided. A payment
+          # Spree is returning pays for no order, so it gets no share either.
+          group.payments.valid.reject(&:unapplied?).each do |payment|
             taken = allocate(payment, orders, outstanding)
             outstanding = outstanding.each_with_index.map { |amount, index| amount - taken[index] }
           end

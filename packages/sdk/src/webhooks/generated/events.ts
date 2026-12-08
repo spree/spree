@@ -18,21 +18,26 @@ import type {
   Fulfillment,
   GiftCard,
   GiftCardBatch,
+  GiftCardIssuedEvent,
   Import,
   ImportRow,
   Invitation,
+  Invoice,
+  InvoiceRequest,
   LineItem,
   MediaEvent,
   NewsletterSubscriber,
   NewsletterSubscriberRequestEvent,
   Order,
   OrderChangeEvent,
+  OrderDocument,
   OrderGroup,
   PasswordResetRequestedEvent,
   Payment,
   PaymentSession,
   PaymentSetupSession,
   Price,
+  PriceListPrice,
   PriceListProduct,
   Product,
   ProductCategory,
@@ -149,6 +154,7 @@ export interface WebhookEventMap {
   'gift_card.canceled': GiftCard
   'gift_card.created': GiftCard
   'gift_card.deleted': GiftCard
+  'gift_card.issued': GiftCardIssuedEvent
   'gift_card.partially_redeemed': GiftCard
   'gift_card.redeemed': GiftCard
   'gift_card.updated': GiftCard
@@ -165,6 +171,10 @@ export interface WebhookEventMap {
   'invitation.accepted': Invitation
   'invitation.created': Invitation
   'invitation.resent': Invitation
+  'invoice.created': Invoice
+  'invoice.deleted': Invoice
+  'invoice.sent': Invoice
+  'invoice.updated': Invoice
   'line_item.created': LineItem
   'line_item.deleted': LineItem
   'line_item.updated': LineItem
@@ -193,6 +203,7 @@ export interface WebhookEventMap {
   'order.deleted': Order
   'order.delivered': Order
   'order.fulfilled': Order
+  'order.invoice_requested': InvoiceRequest
   'order.paid': Order
   'order.placed': Order
   'order.resend_confirmation_email': Order
@@ -206,6 +217,9 @@ export interface WebhookEventMap {
   'order_change.deleted': OrderChangeEvent
   'order_change.requested': OrderChangeEvent
   'order_change.updated': OrderChangeEvent
+  'order_document.created': OrderDocument
+  'order_document.deleted': OrderDocument
+  'order_document.updated': OrderDocument
   'order_group.completed': OrderGroup
   'order_group.created': OrderGroup
   'order_group.deleted': OrderGroup
@@ -242,6 +256,9 @@ export interface WebhookEventMap {
   'price.created': Price
   'price.deleted': Price
   'price.updated': Price
+  'price_list_price.created': PriceListPrice
+  'price_list_price.deleted': PriceListPrice
+  'price_list_price.updated': PriceListPrice
   'price_list_product.created': PriceListProduct
   'price_list_product.deleted': PriceListProduct
   'product.activated': Product

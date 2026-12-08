@@ -51,6 +51,8 @@ module Spree
     # @option options [Boolean] :requested      the provider accepted the request and
     #   reports its outcome later, by webhook
     # @option options [String]  :reference      the provider's id for a requested capture
+    # @option options [Boolean] :outcome_unknown a failure whose outcome the gateway does
+    #   not know, as when the provider never answered: not a refusal
     def initialize(success, message, params = {}, options = {})
       @success = success
       @message = message
@@ -59,6 +61,7 @@ module Spree
       @authorization = options[:authorization]
       @requested = options[:requested] || false
       @reference = options[:reference]
+      @outcome_unknown = options[:outcome_unknown] || false
       @avs_result = options[:avs_result] ? { 'code' => options[:avs_result][:code] } : { 'code' => nil }
       @cvv_result = if options[:cvv_result]
                       { 'code' => options[:cvv_result][:code], 'message' => options[:cvv_result][:message] }
@@ -79,6 +82,14 @@ module Spree
     # @return [Boolean]
     def requested?
       @requested
+    end
+
+    # Whether this failure leaves the outcome unknown, so it is not recorded
+    # as the gateway's refusal.
+    #
+    # @return [Boolean]
+    def outcome_unknown?
+      @outcome_unknown
     end
 
     # @return [Boolean] whether the response came from a test/sandbox environment

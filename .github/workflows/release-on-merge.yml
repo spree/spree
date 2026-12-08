@@ -56,7 +56,7 @@ jobs:
 
       - uses: actions/setup-node@v7.1.0
         with:
-          node-version: 22
+          node-version: 26
 
       - name: Tag, publish and announce the release
         env:

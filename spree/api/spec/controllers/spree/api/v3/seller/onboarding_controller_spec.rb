@@ -123,6 +123,54 @@ RSpec.describe Spree::Api::V3::Seller::OnboardingController, type: :controller d
     end
   end
 
+  describe 'the fields a requirement asks for' do
+    let(:legal_form) do
+      create(:custom_field_definition, resource_type: 'Spree::Seller', key: 'legal_form', label: 'Legal form', field_type: 'choice',
+                                       validations: { choices: [{ value: 'ltd', label: 'Limited company' },
+                                                                { value: 'sole', label: 'Sole trader' }] })
+    end
+    let(:delivery_areas) do
+      create(:custom_field_definition, resource_type: 'Spree::Seller', key: 'areas', label: 'Delivery areas', field_type: 'choice',
+                                       validations: { multiple: true, choices: [{ value: 'eu', label: 'Europe' }] })
+    end
+    let(:founded_on) do
+      create(:custom_field_definition, resource_type: 'Spree::Seller', key: 'founded_on', label: 'Founded on', field_type: 'date',
+                                       validations: { required: true, max: '2026-01-01' })
+    end
+
+    before do
+      create(:required_custom_fields_requirement, store: store).custom_field_definitions << [legal_form, delivery_areas, founded_on]
+    end
+
+    it 'carries each field\'s type and rules, so the panel renders its own input' do
+      get :show, as: :json
+
+      fields = json_response['requirements'].first['custom_fields'].index_by { |field| field['key'] }
+      expect(fields['custom.legal_form']).to include('field_type' => 'choice')
+      expect(fields['custom.legal_form']['validations']['choices']).to eq(
+        [{ 'value' => 'ltd', 'label' => 'Limited company' }, { 'value' => 'sole', 'label' => 'Sole trader' }]
+      )
+      expect(fields['custom.areas']['validations']).to include('multiple' => true)
+      expect(fields['custom.founded_on']['validations']).to include('required' => true, 'max' => '2026-01-01')
+    end
+
+    it 'reads labels and choice labels in the seller\'s language' do
+      configure_supported_locales(store, %w[en de])
+      legal_form.upsert_translations('de' => { 'label' => 'Rechtsform' })
+      legal_form.choices.first.upsert_translations('de' => { 'label' => 'GmbH' })
+      delivery_areas.choices.first.upsert_translations('de' => { 'label' => 'Europa' })
+      request.headers['x-spree-locale'] = 'de'
+
+      get :show, as: :json
+
+      fields = json_response['requirements'].first['custom_fields'].index_by { |field| field['key'] }
+      expect(fields['custom.legal_form']['label']).to eq('Rechtsform')
+      expect(fields['custom.legal_form']['validations']['choices'].pluck('label')).to eq(['GmbH', 'Sole trader'])
+      expect(fields['custom.areas']['validations']['choices'].pluck('label')).to eq(['Europa'])
+      expect(fields['custom.founded_on']['label']).to eq('Founded on')
+    end
+  end
+
   describe 'POST #submit_for_review' do
     it 'moves the seller to ready_for_review once the checklist is met' do
       create(:accept_terms_requirement, store: store)

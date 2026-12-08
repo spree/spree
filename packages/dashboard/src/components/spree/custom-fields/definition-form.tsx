@@ -1,4 +1,4 @@
-import { StoreDatePicker } from '@spree/dashboard-core'
+import { fieldTypeBoundKind, StoreDatePicker } from '@spree/dashboard-core'
 import {
   Button,
   Field,
@@ -29,7 +29,6 @@ import {
   type CustomFieldDefinitionFormValues,
   DEFAULT_RESOURCE_TYPES,
   FIELD_TYPES,
-  fieldTypeBoundKind,
   fieldTypeLabel,
   fieldTypeSupportsSearchable,
   fieldTypeSupportsSortable,
@@ -37,6 +36,12 @@ import {
   resourceTypeLabel,
   supportsCollectionCondition,
 } from '../../../schemas/custom-field-definition'
+
+/** The help under the shopper-writable switch, per kind of record a field is on. */
+const WRITABLE_HELP_KEYS: Record<string, string> = {
+  order: 'help_order',
+  line_item: 'help_line_item',
+}
 
 interface DefinitionFormFieldsProps {
   form: UseFormReturn<CustomFieldDefinitionFormValues>
@@ -103,6 +108,10 @@ export function DefinitionFormFields({
     value: resource_type,
     label: resourceTypeLabel(resource_type, name),
   }))
+  // A definition made before its type stopped being offered still names it.
+  if (resourceType && !resourceTypeItems.some((item) => item.value === resourceType)) {
+    resourceTypeItems.push({ value: resourceType, label: resourceTypeLabel(resourceType) })
+  }
   // Where shoppers may fill fields in, as the server decides.
   const writableResourceTypes = new Set(
     (resourceTypesResponse?.data ?? [])
@@ -310,11 +319,11 @@ export function DefinitionFormFields({
           name="storefront_writable"
           id="cfd-storefront-writable"
           label={t('admin.fields.custom_field_definition.storefront_writable.label')}
-          help={
-            resourceType === 'order'
-              ? t('admin.fields.custom_field_definition.storefront_writable.help_order')
-              : t('admin.fields.custom_field_definition.storefront_writable.help_customer')
-          }
+          help={t(
+            `admin.fields.custom_field_definition.storefront_writable.${
+              WRITABLE_HELP_KEYS[resourceType] ?? 'help_customer'
+            }`,
+          )}
           disabled={!storefrontVisible || !fieldTypeSupportsStorefrontWritable(fieldType)}
           error={errors.storefront_writable}
         />

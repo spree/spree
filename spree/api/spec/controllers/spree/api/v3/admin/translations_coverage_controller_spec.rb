@@ -185,6 +185,35 @@ RSpec.describe Spree::Api::V3::Admin::TranslationsCoverageController, type: :con
       end
     end
 
+    context 'with custom field definitions' do
+      let!(:zone) { create(:custom_field_definition, :choice_field, store: store, label: 'Warehouse zone') }
+      let!(:care) { create(:custom_field_definition, :long_text_field, store: store, label: 'Care instructions') }
+
+      before { create(:custom_field_definition, store: create(:store), label: 'Foreign field') }
+
+      it 'lists the definitions of the store by label, counting the label alone' do
+        zone.upsert_translations('de' => { 'label' => 'Lagerzone' })
+        zone.choices.first.upsert_translations('fr' => { 'label' => 'Zone Nord' })
+
+        get :index, params: { resource_type: 'custom_field_definition', search: 'zone' }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response['data']).to include('field_count' => 1, 'search_field' => 'label_cont')
+        expect(json_response['data']['records']).
+          to eq([{ 'id' => zone.prefixed_id, 'label' => 'Warehouse zone', 'locales' => { 'de' => 1, 'fr' => 0 } }])
+      end
+
+      # A value is read with the permission of the record it is on, so no
+      # one permission could list every value in the store.
+      it 'never lists values store-wide' do
+        create(:product, store: store).set_custom_field(care, 'Machine wash')
+
+        get :index, params: { resource_type: 'custom_field' }, as: :json
+
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+
     context 'when the store has no non-default locales' do
       before { configure_supported_locales(store, %w[en]) }
 

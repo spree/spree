@@ -1,7 +1,7 @@
 {
   "name": "@spree/seller-sdk",
   "version": "6.0.7",
-  "description": "TypeScript client for the Spree Seller API — the marketplace seller panel.",
+  "description": "Official TypeScript SDK for the Spree Commerce Seller API: products, orders, fulfillments and payouts for marketplace sellers on the open-source headless commerce platform",
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -40,6 +40,7 @@
   },
   "files": [
     "dist",
+    "AGENTS.md",
     "README.md",
     "CHANGELOG.md",
     "LICENSE"
@@ -48,6 +49,7 @@
     "generate:zod": "tsx ../sdk-core/scripts/generate-zod.ts",
     "generate:filters": "tsx --conditions=@spree/source ../sdk-core/scripts/generate-filters.ts seller",
     "generate:params": "tsx ../sdk-core/scripts/generate-params.ts seller",
+    "docs:examples": "tsx ../sdk-core/scripts/generate-method-docs.ts seller",
     "build": "tsup",
     "dev": "tsup --watch",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.examples.json",
@@ -62,12 +64,21 @@
   },
   "keywords": [
     "spree",
-    "commerce",
+    "spree-commerce",
+    "headless-commerce",
     "ecommerce",
-    "admin",
+    "ecommerce-api",
+    "commerce",
+    "marketplace",
+    "seller",
+    "multi-vendor",
+    "multi-seller",
     "api",
+    "rest",
+    "openapi",
     "sdk",
-    "typescript"
+    "typescript",
+    "headless"
   ],
   "author": "Vendo Connect Inc.",
   "license": "MIT",

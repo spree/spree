@@ -29,6 +29,7 @@ module Spree
         # Veto point — fraud holds, manual review. Before any money moves.
         run_hooks :validate
         run_hooks :before_capture
+        external_step :authorize_first
 
         # Claiming before the gateway call is what makes a stale instance
         # harmless: a payment another writer already settled refuses the
@@ -70,9 +71,18 @@ module Spree
       def ensure_capturable
         halt!(payment) if payment.completed?
         failure(payment, I18n.t('spree.payment_requested_awaiting_provider')) if payment.requested?
+        failure(payment, :payment_not_capturable) unless payment_method_allows_capture?
         return if payment.pending? || payment.checkout? || payment.processing? || payment.failed?
 
         failure(payment, :payment_not_capturable)
+      end
+
+      # Asked only of a pending or checkout payment, the statuses methods' can_capture? answers for, so a failed one stays retryable.
+      def payment_method_allows_capture?
+        return true unless payment.status.in?(Spree::Payment::CAPTURABLE_STATUSES)
+
+        gateway = payment.payment_method
+        !gateway.respond_to?(:can_capture?) || gateway.can_capture?(payment)
       end
 
       # A capture takes some or all of what was authorized, never more: a
@@ -171,6 +181,28 @@ module Spree
         payment.order_id ? payment.owner.with_lock(&) : yield
       end
 
+      # A payment staff added with a saved card to an order already placed has
+      # never been to the gateway, so there is nothing to capture yet. Nor has
+      # one whose charge was declined or never answered: some gateways keep
+      # their own reference on it, so it is told apart as staff's Authorize
+      # tells it, never asked for a capture and backed by no checkout session.
+      #
+      # Capturing it in full charges it as checkout would: a method that
+      # captures at checkout purchases it in one call, which is also how a
+      # gateway that keys its requests finds its first answer to an unanswered
+      # purchase. A partial capture authorizes it first.
+      def authorize_first
+        return unless payment.payment_method&.source_required?
+        return if payment.response_code.present? && !(payment.failed? && payment.can_authorize?)
+
+        action = @amount == payment.amount ? nil : :authorize
+        result = Spree.payment_process_workflow.call(payment: payment, action: action)
+        return failure(payment, result.error.value.to_s) if result.failure?
+
+        # A purchase settled it, or left it waiting on the provider's capture.
+        halt!(payment) if payment.reload.status.in?(Spree::Payment::SETTLED_OR_WAITING_STATUSES)
+      end
+
       def capture_at_gateway
         @response = payment.protect_from_connection_error do
           instrument_gateway_call(:capture, payment.payment_method) do
@@ -184,6 +216,12 @@ module Spree
         # handle_response records the failure and raises.
         payment.handle_response(@response, :complete) unless @response.success?
       rescue Spree::Core::GatewayError => error
+        # A capture the gateway refused shows the payment was authorized: its
+        # next capture is asked of that authorization, not of a new one. An
+        # unknown outcome says nothing either way.
+        payment.capture_events.create!(amount: @amount, status: 'failed') unless error.is_a?(Spree::Core::AmbiguousGatewayError)
+        fail_refused_payment(payment, error)
+        record_gateway_refusal(payment, error, @response)
         failure(payment, error.message)
       end
 

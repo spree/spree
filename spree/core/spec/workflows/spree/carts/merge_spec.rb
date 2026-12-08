@@ -23,6 +23,21 @@ RSpec.describe Spree::Carts::Merge do
       expect { other_cart.reload }.to raise_error(ActiveRecord::RecordNotFound)
     end
 
+    it 'folds a line in only when it holds the same customer input, and moves the others with theirs' do
+      engraving = create(:custom_field_definition, :for_line_item, store: store, namespace: 'custom')
+      product_type = create(:product_type, store: store, custom_field_definitions: [{ id: engraving.prefixed_id }])
+      variant.product.update!(product_type: product_type)
+      cart.line_items.create!(variant: variant, quantity: 1, currency: cart.currency).set_custom_field(engraving, 'Anna')
+      other_cart.line_items.create!(variant: variant, quantity: 2, currency: other_cart.currency).set_custom_field(engraving, 'Anna')
+      other_cart.line_items.create!(variant: variant, quantity: 1, currency: other_cart.currency).set_custom_field(engraving, 'Ben')
+      other_cart.line_items.create!(variant: variant, quantity: 4, currency: other_cart.currency)
+
+      described_class.call(cart: cart, other_cart: other_cart)
+
+      lines = cart.reload.line_items.map { |line| [line.get_custom_field('custom.engraving')&.value, line.quantity] }
+      expect(lines).to contain_exactly(['Anna', 3], ['Ben', 1], [nil, 4])
+    end
+
     it "carries the drained cart's checkout answers, and the newer answer to the same field wins" do
       delivery_date = create(:custom_field_definition, :for_order, store: store, key: 'delivery_date', storefront_writable: true)
       gift_message = create(:custom_field_definition, :for_order, store: store, key: 'gift_message', storefront_writable: true)
@@ -62,6 +77,19 @@ RSpec.describe Spree::Carts::Merge do
       described_class.call(cart: cart, other_cart: other_cart)
 
       expect(cart.reload.line_items.map(&:variant)).to match_array([variant, other_variant])
+    end
+
+    it 'keeps gift cards for different recipients on their own lines' do
+      gift_card_variant = create(:gift_card_product, store: store).default_variant
+      cart.line_items.create!(variant: gift_card_variant, quantity: 1, currency: cart.currency).
+        assign_gift_card_recipient(email: 'bob@example.com')
+      other_cart.line_items.create!(variant: gift_card_variant, quantity: 1, currency: other_cart.currency).
+        assign_gift_card_recipient(email: 'alice@example.com')
+
+      described_class.call(cart: cart, other_cart: other_cart)
+
+      emails = cart.reload.line_items.map { |line_item| line_item.gift_card_recipient.email }
+      expect(emails).to contain_exactly('bob@example.com', 'alice@example.com')
     end
 
     it 'returns the cart untouched when there is nothing to merge' do

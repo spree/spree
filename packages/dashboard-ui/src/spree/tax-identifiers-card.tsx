@@ -15,6 +15,7 @@ import {
   Empty,
   EmptyHeader,
   EmptyMedia,
+  EmptySkeleton,
   EmptyTitle,
   Field,
   FieldDescription,
@@ -160,7 +161,7 @@ export function TaxIdentifiersCard({
         <Card>
           <CardContent>
             {isLoading ? (
-              <p className="text-muted-foreground text-base">{t('admin.common.loading')}</p>
+              <EmptySkeleton className="p-4" label={t('admin.common.loading')} />
             ) : (
               <Empty className="p-4">
                 <EmptyHeader>
@@ -348,64 +349,17 @@ function TaxIdentifierSheet({
                 <FieldLabel htmlFor="tax-identifier-kind">
                   {t('admin.fields.tax_identifier.kind.label')}
                 </FieldLabel>
-                {/* The list seeds the picker rather than closing it: any string
-                    is a valid kind, and only the validator registered for one
-                    decides what it means. */}
                 <Controller
                   name="kind"
                   control={form.control}
                   rules={{ required: t('admin.fields.tax_identifier.kind.required') }}
-                  render={({ field }) => {
-                    // Combobox rather than Select: this card renders inside a
-                    // page card, and Base UI's Select popup does not survive
-                    // that portal nesting (the country picker below is a
-                    // Combobox for the same reason).
-                    const kindOptions = TAX_IDENTIFIER_KINDS.map((kind) => ({
-                      value: kind,
-                      label: t(`admin.tax_identifiers.kinds.${kind}`, { defaultValue: kind }),
-                    }))
-                    const selected = kindOptions.find((o) => o.value === field.value) ?? null
-                    return (
-                      <Combobox
-                        items={kindOptions}
-                        value={selected}
-                        onValueChange={(option: KindOption | null) =>
-                          field.onChange(option?.value ?? '')
-                        }
-                        // The list seeds the picker rather than closing it, so
-                        // a kind matching no item has to be read from the input
-                        // itself. Only genuine typing: picking an option also
-                        // rewrites the input, to the label rather than the key.
-                        onInputValueChange={(input: string, details: { reason?: string }) => {
-                          if (details.reason === 'input-change') field.onChange(input)
-                        }}
-                        itemToStringLabel={(option: KindOption | null) => option?.label ?? ''}
-                        itemToStringValue={(option: KindOption | null) => option?.value ?? ''}
-                      >
-                        <ComboboxInput
-                          id="tax-identifier-kind"
-                          placeholder={t('admin.tax_identifiers.select_kind')}
-                        >
-                          {field.value && taxIdentifierKindFlag(field.value) && (
-                            <InputGroupAddon align="inline-start">
-                              <TaxIdentifierKindFlag kind={field.value} />
-                            </InputGroupAddon>
-                          )}
-                        </ComboboxInput>
-                        <ComboboxContent>
-                          <ComboboxEmpty>{t('admin.common.no_results')}</ComboboxEmpty>
-                          <ComboboxList>
-                            {(option: KindOption) => (
-                              <ComboboxItem key={option.value} value={option}>
-                                <TaxIdentifierKindFlag kind={option.value} />
-                                {option.label}
-                              </ComboboxItem>
-                            )}
-                          </ComboboxList>
-                        </ComboboxContent>
-                      </Combobox>
-                    )
-                  }}
+                  render={({ field }) => (
+                    <TaxIdentifierKindCombobox
+                      id="tax-identifier-kind"
+                      value={field.value}
+                      onValueChange={field.onChange}
+                    />
+                  )}
                 />
                 <FieldDescription>{t('admin.fields.tax_identifier.kind.help')}</FieldDescription>
                 <FieldError errors={[errors.kind]} />
@@ -443,6 +397,79 @@ function TaxIdentifierSheet({
         </form>
       </SheetContent>
     </Sheet>
+  )
+}
+
+/**
+ * Picks a registration kind. The list seeds the picker rather than closing
+ * it: any string is a valid kind, and only the validator registered for one
+ * decides what it means.
+ *
+ * A Combobox rather than a Select: the registrations card renders inside a
+ * page card, and Base UI's Select popup does not survive that portal nesting.
+ */
+export function TaxIdentifierKindCombobox({
+  id,
+  value,
+  onValueChange,
+  invalid,
+  'aria-label': ariaLabel,
+}: {
+  /** Forwarded to the input so a `<FieldLabel htmlFor>` can target it. */
+  id?: string
+  value: string
+  onValueChange: (kind: string) => void
+  invalid?: boolean
+  /** Names the input where no visible label does, as in a row of several. */
+  'aria-label'?: string
+}) {
+  const { t } = useTranslation()
+  const kindOptions = TAX_IDENTIFIER_KINDS.map((kind) => ({
+    value: kind,
+    label: t(`admin.tax_identifiers.kinds.${kind}`, { defaultValue: kind }),
+  }))
+  const selected = kindOptions.find((o) => o.value === value) ?? null
+
+  return (
+    <Combobox
+      items={kindOptions}
+      value={selected}
+      // A stored kind outside the list still shows when the picker mounts.
+      defaultInputValue={selected ? undefined : value}
+      onValueChange={(option: KindOption | null) => onValueChange(option?.value ?? '')}
+      // A kind matching no item has to be read from the input itself. Only
+      // genuine typing: picking an option also rewrites the input, to the
+      // label rather than the key.
+      onInputValueChange={(input: string, details: { reason?: string }) => {
+        if (details.reason === 'input-change') onValueChange(input)
+      }}
+      itemToStringLabel={(option: KindOption | null) => option?.label ?? ''}
+      itemToStringValue={(option: KindOption | null) => option?.value ?? ''}
+    >
+      <ComboboxInput
+        id={id}
+        aria-label={ariaLabel}
+        aria-invalid={invalid || undefined}
+        placeholder={t('admin.tax_identifiers.select_kind')}
+      >
+        {value && taxIdentifierKindFlag(value) && (
+          <InputGroupAddon align="inline-start">
+            <TaxIdentifierKindFlag kind={value} />
+          </InputGroupAddon>
+        )}
+      </ComboboxInput>
+      <ComboboxContent>
+        <ComboboxEmpty>{t('admin.common.no_results')}</ComboboxEmpty>
+        <ComboboxList>
+          {(option: KindOption) => (
+            <ComboboxItem key={option.value} value={option}>
+              <TaxIdentifierKindFlag kind={option.value} />
+              {option.label}
+            </ComboboxItem>
+          )}
+        </ComboboxList>
+      </ComboboxContent>
+    </Combobox>
   )
 }
 

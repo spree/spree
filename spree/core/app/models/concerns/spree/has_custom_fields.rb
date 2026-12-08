@@ -5,6 +5,36 @@ module Spree
     # The most a shopper may write into one field, in characters.
     STOREFRONT_VALUE_MAX_LENGTH = 5_000
 
+    # A shopper's `[{ key:, value: }]` list as hashes. A form-encoded list
+    # arrives keyed by position, and a lone entry is a list of one.
+    #
+    # @param entries [Array, Hash, ActionController::Parameters, nil]
+    # @return [Array<ActiveSupport::HashWithIndifferentAccess>]
+    def self.storefront_entries(entries)
+      if entries.respond_to?(:to_h) && !entries.is_a?(Array)
+        entries = entries.to_h.with_indifferent_access
+        entries = entries.key?(:key) ? [entries] : entries.values
+      end
+      Array(entries).map { |entry| entry.respond_to?(:to_h) ? entry.to_h.with_indifferent_access : {}.with_indifferent_access }
+    end
+
+    # Whether a shopper's value says "no value": nil, blank text, or an empty
+    # list, which is no choice at all.
+    #
+    # @return [Boolean]
+    def self.storefront_value_missing?(value)
+      value.nil? || (value.is_a?(String) && value.strip.empty?) || value == []
+    end
+
+    # A shopper's value as the field would store it, checked against the
+    # field's rules but never saved.
+    #
+    # @param definition [Spree::CustomFieldDefinition]
+    # @return [Spree::CustomField]
+    def self.storefront_value_probe(definition, value)
+      definition.field_type_class.new(custom_field_definition: definition, value: value).tap(&:validate)
+    end
+
     module ClassMethods
       # @param key_with_namespace [String] the dotted `"namespace.key"` form
       # @param store [Spree::Store, nil] the store the definition belongs to;
@@ -21,11 +51,16 @@ module Spree
 
       # An error on a field a shopper filled in reads with the field's label
       # ("Delivery date must be a date"), not with the key it is reported under.
+      # On a cart, `items[0].custom_fields.<key>` names a field of the line the
+      # request's first item wrote.
       #
       # @return [String]
       def human_attribute_name(attribute, options = {})
-        key = attribute.to_s
-        label = options[:base].try(:storefront_custom_field_label, key.delete_prefix('custom_fields.')) if key.start_with?('custom_fields.')
+        match = /\A(?<item>items\[\d+\]\.)?custom_fields\.(?<key>.+)\z/.match(attribute.to_s)
+        if match
+          reader = match[:item] ? :storefront_line_item_custom_field_label : :storefront_custom_field_label
+          label = options[:base].try(reader, match[:key])
+        end
         label.presence || super
       end
 
@@ -34,6 +69,23 @@ module Spree
       # @return [String]
       def custom_field_definition_resource_type
         name
+      end
+
+      # Copies custom field values from records of +source_class+ onto records
+      # of this class, in one insert. A copy is not a new write, so rules
+      # changed since are not applied.
+      #
+      # @param source_class [Class] the records the values are on
+      # @param target_ids [Hash{Integer => Integer}] source id → id of its copy
+      # @return [void]
+      def copy_custom_fields!(source_class, target_ids)
+        return if target_ids.empty?
+
+        rows = Spree::CustomField.where(resource_type: source_class.polymorphic_name, resource_id: target_ids.keys).
+               pluck(:type, :custom_field_definition_id, :value, :resource_id).map do |type, definition_id, value, source_id|
+          { type: type, custom_field_definition_id: definition_id, value: value, resource_type: polymorphic_name, resource_id: target_ids[source_id] }
+        end
+        Spree::CustomField.insert_all!(rows) if rows.any?
       end
 
       def extract_namespace_and_key(key_with_namespace)
@@ -65,9 +117,14 @@ module Spree
       # The explicit inverse lets a custom field built on an unsaved owner find that owner when
       # it is saved. Rails cannot infer it for a scoped association, so without it the row is
       # inserted with a NULL resource_id unless the app happens to enable `has_many_inversing`.
-      has_many :custom_fields, -> { includes(:custom_field_definition) }, as: :resource, inverse_of: :resource, class_name: 'Spree::CustomField', dependent: :destroy
+      has_many :custom_fields, -> { includes(Spree::CustomField.display_includes) },
+               as: :resource, inverse_of: :resource, class_name: 'Spree::CustomField', dependent: :destroy
       # In the order their definitions were created, so emails and webhook payloads list them alike every time.
-      has_many :storefront_custom_fields, -> { includes(:custom_field_definition).storefront_visible.order(:custom_field_definition_id) },
+      has_many :storefront_custom_fields, -> { includes(Spree::CustomField.display_includes).storefront_visible.order(:custom_field_definition_id) },
+               as: :resource, class_name: 'Spree::CustomField', inverse_of: false, dependent: nil
+      # The text shoppers read on this record, which its translation editor lists.
+      has_many :translatable_custom_fields,
+               -> { includes(:custom_field_definition).storefront_visible.translatable.order(:custom_field_definition_id) },
                as: :resource, class_name: 'Spree::CustomField', inverse_of: false, dependent: nil
 
       # Deprecated 6.0 association names, removed in 6.3. `private_metafields`
@@ -123,12 +180,7 @@ module Spree
       #
       # @param entries [Array<Hash>, nil]
       def storefront_custom_field_values=(entries)
-        # A form-encoded list arrives keyed by position; a lone entry is a list of one.
-        if entries.respond_to?(:to_h) && !entries.is_a?(Array)
-          entries = entries.to_h.with_indifferent_access
-          entries = entries.key?(:key) ? [entries] : entries.values
-        end
-        @storefront_custom_field_entries = Array(entries)
+        @storefront_custom_field_entries = Spree::HasCustomFields.storefront_entries(entries)
       end
 
       # @param key [String] a field's `namespace.key`
@@ -238,12 +290,7 @@ module Spree
       # @param source [Spree::HasCustomFields] a cart completing into this order, or a sibling order
       # @return [void]
       def copy_custom_fields_from!(source)
-        rows = source.custom_fields.unscope(:includes).pluck(:type, :custom_field_definition_id, :value).map do |type, definition_id, value|
-          { type: type, custom_field_definition_id: definition_id, value: value, resource_type: self.class.polymorphic_name, resource_id: id }
-        end
-        return if rows.empty?
-
-        Spree::CustomField.insert_all!(rows)
+        self.class.copy_custom_fields!(source.class, { source.id => id })
         reset_custom_fields
       end
 
@@ -386,14 +433,12 @@ module Spree
         @resolved_storefront_custom_fields = []
         named = []
 
-        @storefront_custom_field_entries.each_with_index do |raw, index|
-          entry = raw.respond_to?(:to_h) ? raw.to_h.with_indifferent_access : {}
+        @storefront_custom_field_entries.each_with_index do |entry, index|
           definition = definitions[entry[:key].to_s]
           named << definition
 
           if definition.nil?
-            errors.add("custom_fields[#{index}].key", :not_storefront_writable,
-                       message: I18n.t('spree.errors.messages.custom_field_not_storefront_writable'))
+            refuse_storefront_custom_field_key(index, entry[:key])
           elsif @resolved_storefront_custom_fields.any? { |resolved, _value| resolved == definition }
             # One entry per field, so a request writes each field once at most.
             add_storefront_custom_field_error(definition, :named_twice)
@@ -421,6 +466,17 @@ module Spree
         end
       end
 
+      # A key that names no field a shopper can fill in on this record has
+      # only its place in the request to go by.
+      def refuse_storefront_custom_field_key(index, _key)
+        refuse_unknown_storefront_custom_field_key(index)
+      end
+
+      def refuse_unknown_storefront_custom_field_key(index)
+        errors.add("custom_fields[#{index}].key", :not_storefront_writable,
+                   message: I18n.t('spree.errors.messages.custom_field_not_storefront_writable'))
+      end
+
       # What the field's own rules refuse about a value. Checked on a value
       # that is never saved, so one response can name every refused field
       # beside the unknown keys and missing required ones.
@@ -429,9 +485,7 @@ module Spree
       def storefront_value_rule_errors(definition, value)
         return [] if storefront_value_missing?(value)
 
-        probe = definition.field_type_class.new(custom_field_definition: definition, value: value)
-        probe.validate
-        probe.errors.where(:value)
+        Spree::HasCustomFields.storefront_value_probe(definition, value).errors.where(:value)
       end
 
       def copy_storefront_value_error(definition, error)
@@ -458,7 +512,7 @@ module Spree
 
       # An empty list is no choice at all, which a required field cannot keep.
       def storefront_value_missing?(value)
-        value_blank?(value) || value == []
+        Spree::HasCustomFields.storefront_value_missing?(value)
       end
 
       # The values were checked before the save, so a refusal here means a rule

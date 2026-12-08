@@ -561,5 +561,15 @@ RSpec.describe Spree::HasCustomFields, type: :concern do
       expect(copied).to have_attributes(custom_field_definition_id: definition.id, value: '4', type: 'Spree::CustomFields::Number')
       expect(cart.custom_fields.count).to eq(1)
     end
+
+    # A storefront sends the shopper's language, and checkout completes in it.
+    it 'copies what the shopper wrote when the request is in another language' do
+      gift_message = create(:custom_field_definition, :for_order, store: cart.store, key: 'gift_message')
+      cart.set_custom_field(gift_message, 'Joyeux anniversaire')
+
+      Mobility.with_locale(:fr) { order.copy_custom_fields_from!(cart) }
+
+      expect(order.custom_fields.sole[:value]).to eq('Joyeux anniversaire')
+    end
   end
 end

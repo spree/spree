@@ -82,6 +82,14 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
         expect(doc['cf_custom_label']).to eq('wool')
         expect(doc).not_to have_key('cf_internal_margin')
       end
+
+      # Filters and sorting compare one value, whatever language a shopper browses in.
+      it 'indexes the default-language value in the document of every language' do
+        store.default_market.update!(supported_locales: 'de,en')
+        product.custom_fields.find_by(custom_field_definition: visible).upsert_translations('de' => { 'value' => 'Wolle' })
+
+        expect(presenter.call.to_h { |doc| [doc[:locale], doc['cf_custom_label']] }).to eq('de' => 'wool', 'en' => 'wool')
+      end
     end
 
     context 'with categories' do
@@ -120,6 +128,23 @@ RSpec.describe SpreeMeilisearch::ProductPresenter do
         doc = documents.first
         expect(doc[:collection_ids]).to eq([collection.prefixed_id])
         expect(doc[:collection_ids].first).to start_with('coll_')
+      end
+    end
+
+    context 'with catalogs' do
+      it 'lists every catalog the product is in, active or not' do
+        active = create(:catalog, store: store)
+        inactive = create(:catalog, :inactive, store: store)
+        [active, inactive].each { |catalog| catalog.add_products([product.id]) }
+        create(:catalog, store: store)
+
+        doc = described_class.new(product.reload, store).call.first
+
+        expect(doc[:catalog_ids]).to match_array([active.prefixed_id, inactive.prefixed_id])
+      end
+
+      it 'lists none for a product in no catalog' do
+        expect(presenter.call.first[:catalog_ids]).to eq([])
       end
     end
 

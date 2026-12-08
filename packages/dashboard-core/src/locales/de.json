@@ -283,7 +283,24 @@
         "placeholder": "Währung auswählen",
         "search_placeholder": "Währungen suchen…"
       },
+      "custom_field_input": {
+        "choose": "Auswählen…",
+        "no_choices": "Keine passenden Optionen"
+      },
       "custom_fields": {
+        "errors": {
+          "after_max": "Muss am oder vor dem {{max}} liegen",
+          "before_min": "Muss am oder nach dem {{min}} liegen",
+          "choice_not_offered": "{{value}} ist keine der Optionen",
+          "greater_than_max": "Darf höchstens {{max}} sein",
+          "invalid_date_time": "Gib ein gültiges Datum mit Uhrzeit ein",
+          "invalid_number": "Gib eine Zahl ein",
+          "less_than_min": "Muss mindestens {{min}} sein",
+          "regex_mismatch": "Entspricht nicht dem erforderlichen Format",
+          "required": "Einen Wert eingeben",
+          "too_long": "Höchstens {{count}} Zeichen verwenden",
+          "too_short": "Mindestens {{count}} Zeichen verwenden"
+        },
         "json_placeholder": "{ \"example\": \"value\" }"
       },
       "date_range_picker": {
@@ -584,6 +601,7 @@
       "failed_to_update_staff": "Mitarbeiter konnte nicht aktualisiert werden",
       "failed_to_update_store": "Store-Einstellungen konnten nicht aktualisiert werden",
       "generic": "Ein Fehler ist aufgetreten",
+      "download_failed": "Die Datei konnte nicht heruntergeladen werden",
       "label_download_failed": "Das Etikett konnte nicht heruntergeladen werden",
       "network": "Netzwerkfehler — bitte erneut versuchen",
       "not_found": "Nicht gefunden",
@@ -906,6 +924,12 @@
         "discontinue_on": {
           "label": "Einstellen am"
         },
+        "gift_card": {
+          "label": "Geschenkkarte",
+          "switch": "Dieses Produkt ist eine Geschenkkarte",
+          "help": "Jede Variante ist ein Nennwert, dessen Preis dem Kartenwert entspricht. Eine bezahlte Bestellung sendet pro Einheit eine Karte per E-Mail an den Empfänger. Bestand, Steuern, Aktionen und Versand gelten nicht.",
+          "locked": "Dieses Produkt wurde bereits bestellt und kann daher nicht mehr in eine Geschenkkarte umgewandelt oder davon zurückgestellt werden."
+        },
         "make_active_at": {
           "label": "Aktiv schalten am"
         },
@@ -1040,6 +1064,11 @@
         },
         "digital_asset_authorized_days": {
           "label": "Verfügbare Tage"
+        },
+        "gift_card_default_validity_days": {
+          "label": "Gültigkeit von Geschenkkarten (Tage)",
+          "placeholder": "Läuft nie ab",
+          "help": "Wie lange eine im Shop gekaufte Geschenkkarte einlösbar bleibt. Leer lassen, damit Karten nie ablaufen."
         }
       },
       "seller": {
@@ -2311,6 +2340,79 @@
         "square_logo_help": "Für Stellen, die ein enges Quadrat brauchen, etwa ein Profilbild."
       },
       "not_provided": "Nicht angegeben"
+    },
+    "order_documents": {
+      "request_load_failed": "Die Rechnungsanforderung des Käufers konnte nicht geladen werden.",
+      "title": "Dokumente",
+      "invoices": "Rechnungen",
+      "upload_invoice": "Rechnung hochladen",
+      "upload_document": "Dokument hochladen",
+      "upload": "Hochladen",
+      "upload_invoice_description": "Erfassen Sie eine Rechnung, Quittung oder Gutschrift aus Ihrer Rechnungssoftware. Hochgeladene Rechnungen können nicht bearbeitet werden.",
+      "upload_document_description": "Fügen Sie der Bestellung weitere Unterlagen hinzu. Sie bleiben intern, bis Sie sie für den Kunden freigeben.",
+      "credit_note_title": "Gutschrift erstellen",
+      "credit_note_description": "Eine Gutschrift erstattet einen Betrag aus der Rechnung der Bestellung. Sie kann danach nicht mehr bearbeitet werden.",
+      "more_details": "Weitere Angaben",
+      "more_details_help": "Das Rechnungsdatum ist das heutige Datum in der Zeitzone des Shops, das Lieferdatum der Tag der Bestellung. Die Beträge einer Rechnung oder Quittung stammen aus der Bestellung. Ändern Sie sie hier, zum Beispiel für eine früher ausgestellte Rechnung oder eine Rechnung über einen Teil der Bestellung. Wenn Sie den Gesamtbetrag ändern, geben Sie auch Nettobetrag und Steuer an.",
+      "more_details_help_no_order": "Das Rechnungsdatum ist das heutige Datum in der Zeitzone des Shops. Ändern Sie es hier, zum Beispiel für eine früher ausgestellte Rechnung.",
+      "no_invoices": "Noch keine Rechnungen.",
+      "no_documents": "Keine weiteren Dokumente.",
+      "request_open": "Der Kunde hat eine Rechnung angefordert",
+      "request_no_details": "Keine Firmenangaben.",
+      "generated": "Erstellt",
+      "sent": "Gesendet",
+      "not_sent": "Noch nicht gesendet",
+      "download": "Herunterladen",
+      "send_again": "Erneut senden",
+      "visible": "Für Kunden sichtbar",
+      "internal": "Intern",
+      "visibility": "Sichtbarkeit",
+      "from_customer": "Vom Kunden",
+      "show_to_customer": "Für Kunden freigeben",
+      "hide_from_customer": "Vor Kunden verbergen",
+      "invoice_uploaded": "Rechnung hochgeladen",
+      "invoice_resent": "Rechnung gesendet",
+      "document_uploaded": "Dokument hochgeladen",
+      "document_generated": "Dokument erstellt",
+      "delete_invoice_title": "Rechnung löschen?",
+      "delete_invoice_message": "{{number}} löschen? Nur eine Rechnung, die dem Kunden noch nicht gesendet wurde, kann gelöscht werden.",
+      "delete_document_title": "Dokument löschen?",
+      "delete_document_message": "{{label}} löschen? Dies kann nicht rückgängig gemacht werden.",
+      "kinds": {
+        "invoice": "Rechnung",
+        "receipt": "Quittung",
+        "credit_note": "Gutschrift"
+      },
+      "fields": {
+        "file": "PDF",
+        "kind": "Art",
+        "number": "Nummer",
+        "number_help": "Die Nummer aus Ihrer Rechnungssoftware. Jede Nummer kann pro Art einmal verwendet werden.",
+        "issued_on": "Rechnungsdatum",
+        "replaced_receipt": "Ersetzt Quittung",
+        "supplied_on": "Lieferdatum",
+        "supplied_on_help": "Wann die Ware geliefert wurde, falls abweichend vom Rechnungsdatum.",
+        "total": "Gesamtbetrag",
+        "total_help": "Der Bruttobetrag. Gutschriften als negativen Betrag eingeben.",
+        "net_total": "Nettobetrag",
+        "tax_total": "Steuer",
+        "original_invoice": "Korrigiert",
+        "amount": "Betrag",
+        "amount_help": "Der zu erstattende Betrag, einschließlich Steuer.",
+        "label": "Name",
+        "customer_visible": "Für Kunden sichtbar",
+        "customer_visible_help": "Wird auf der Bestellseite und im Konto des Kunden angezeigt."
+      },
+      "errors": {
+        "number_required": "Geben Sie die Rechnungsnummer ein",
+        "total_invalid": "Geben Sie den Betrag als Zahl ein",
+        "amount_invalid": "Geben Sie den Betrag als Zahl ein",
+        "amount_positive": "Geben Sie einen Betrag größer als null ein",
+        "file_required": "Wählen Sie eine Datei",
+        "label_required": "Geben Sie einen Namen ein",
+        "credit_note_negative": "Der Betrag einer Gutschrift ist null oder negativ",
+        "total_not_negative": "Der Betrag darf nicht negativ sein"
+      }
     }
   }
 }

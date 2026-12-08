@@ -62,6 +62,11 @@ module Spree
               item.attribute :quantity, :integer, example: 2, description: 'Defaults to 1.'
               item.attribute :metadata, :hash, description: 'Key-value metadata, merged with what the line item has.'
               item.attribute :options, :hash
+              item.attribute :custom_fields, :array, of: Spree::Api::V3::Store::CustomFieldValueRequestSchema, description: <<~TEXT.squish
+                Values for the fields customers fill in when buying this product, listed on the product with
+                `expand=line_item_fields`. The item sets the quantity of the variant's line holding the same values,
+                or adds a line of its own. A key the product does not take is refused.
+              TEXT
             end
           end
 
@@ -201,6 +206,8 @@ module Spree
             if result.success?
               @cart = result.value
               render_order
+            elsif payment_returned?(result)
+              render_error(code: ERROR_CODES[:payment_returned], message: I18n.t('spree.payment_returned'), status: :unprocessable_content)
             elsif result.error.to_s.present?
               render_result_failure(result, code: ERROR_CODES[:cart_cannot_complete])
             else
@@ -219,6 +226,23 @@ module Spree
           end
 
           protected
+
+          # A paid cart that no retry can complete gets its money back now,
+          # while the buyer is here to pay again, rather than when the
+          # gateway's webhook arrives.
+          #
+          # @return [Boolean] whether any payment is being returned
+          def payment_returned?(result)
+            failure = Spree::Carts::CompletionFailure.new(result)
+            return false unless failure.blocked?
+
+            @cart.payment_sessions_holding_money.map do |payment_session|
+              Spree.payment_session_return_payment_workflow.call(
+                payment_session: payment_session,
+                reason: "its cart cannot be completed (#{failure.code})"
+              )
+            end.any?(&:success?)
+          end
 
           # The completed result behind an id the client is retrying with —
           # either the single order a plain checkout produced, or the group a

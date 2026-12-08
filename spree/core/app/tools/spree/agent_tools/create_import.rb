@@ -14,6 +14,7 @@ module Spree
     # sees what the columns were taken to mean before any row lands.
     class CreateImport < Spree::AgentTool
       tool_name 'create_import'
+      title 'Start an import'
       description 'Start a CSV import from a file the merchant provided. Call upload_file ' \
                   'first and pass the file_id it returns. The columns are read and a mapping ' \
                   'proposed; no records change until the mapping is confirmed.'

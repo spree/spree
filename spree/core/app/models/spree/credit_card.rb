@@ -74,9 +74,10 @@ module Spree
     store_accessor :metadata, :wallet
 
     # Returns the type of wallet the card is associated with, eg. "apple_pay", "google_pay", etc.
-    # @return [String]
+    # A gateway records it either as `{ 'type' => 'apple_pay' }` or as the name alone.
+    # @return [String, nil]
     def wallet_type
-      wallet&.[]('type')
+      (wallet.is_a?(Hash) ? wallet['type'] : wallet).presence
     end
 
     CARD_TYPES = {

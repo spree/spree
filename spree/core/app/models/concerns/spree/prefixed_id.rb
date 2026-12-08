@@ -16,6 +16,10 @@ module Spree
 
     SQIDS = Sqids.new(min_length: 10)
 
+    # A prefixed ID is read up to its first underscore, and `prefixed_id?`
+    # does not recognise a digit before it.
+    PREFIX_FORMAT = /\A[a-z]+\z/
+
     included do
       class_attribute :_prefix_id_prefix, instance_writer: false
     end
@@ -82,7 +86,12 @@ module Spree
 
     class_methods do
       def has_prefix_id(prefix)
-        self._prefix_id_prefix = prefix.to_s
+        prefix = prefix.to_s
+        unless prefix.match?(Spree::PrefixedId::PREFIX_FORMAT)
+          raise ArgumentError, "#{name}: prefixed ID prefix #{prefix.inspect} must be lowercase letters only (e.g. :sizeguide, not :size_guide)"
+        end
+
+        self._prefix_id_prefix = prefix
       end
 
       def prefixed_id?(value)
@@ -159,9 +168,11 @@ module Spree
         nil
       end
 
+      # The lookups below record the value as the caller sent it on the error,
+      # so the API can tell a caller who sent a database number what to send.
       def find_by_prefix_id!(prefixed_id)
         decoded = decode_own_prefixed_id(prefixed_id)
-        raise ActiveRecord::RecordNotFound.new("Couldn't find #{name} with prefixed id=#{prefixed_id}", name) unless decoded
+        raise ActiveRecord::RecordNotFound.new("Couldn't find #{name} with prefixed id=#{prefixed_id}", name, nil, prefixed_id.to_s) unless decoded
 
         find(decoded)
       end
@@ -199,7 +210,7 @@ module Spree
       end
 
       def find_by_param!(param)
-        find_by_param(param) || raise(ActiveRecord::RecordNotFound.new("Couldn't find #{name} with param=#{param}", name))
+        find_by_param(param) || raise(ActiveRecord::RecordNotFound.new("Couldn't find #{name} with param=#{param}", name, nil, param.to_s))
       end
     end
   end

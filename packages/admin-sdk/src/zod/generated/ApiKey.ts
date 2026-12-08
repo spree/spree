@@ -1,13 +1,15 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { API_KEY_TYPES } from '@spree/sdk-core';
 
 export const ApiKeySchema = z.object({
   id: z.string(),
   name: z.string(),
-  key_type: z.string(),
+  key_type: z.enum(API_KEY_TYPES),
   token_prefix: z.string().nullable(),
   scopes: z.array(z.string()),
   created_by_ip_address: z.string().nullable(),
+  server_side: z.boolean(),
   created_at: z.string(),
   updated_at: z.string(),
   revoked_at: z.string().nullable(),

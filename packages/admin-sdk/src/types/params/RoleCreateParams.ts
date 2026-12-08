@@ -6,7 +6,7 @@ export type RoleCreateParams = {
   description?: string | null
   /**
    * Permission keys (`read_orders`, `write_products`, ...) from the permissions endpoint. You can
-   * only grant keys you hold yourself.
+   * only grant or remove keys you hold yourself.
    */
   permissions?: string[]
 }

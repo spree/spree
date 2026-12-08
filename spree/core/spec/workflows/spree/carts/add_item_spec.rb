@@ -138,6 +138,96 @@ module Spree
       end
     end
 
+    context 'with fields customers fill in' do
+      let(:product_type) { create(:product_type, store: cart.store) }
+      let(:variant) { create(:variant, price: 20, product: create(:product, store: cart.store, product_type: product_type, name: 'Signet ring')) }
+      let!(:engraving) { create(:custom_field_definition, :for_line_item, store: cart.store, namespace: 'custom') }
+
+      before { product_type.product_type_custom_field_definitions.create!(custom_field_definition: engraving) }
+
+      def add(value, quantity: 1)
+        subject.call(cart: cart.reload, variant: variant, quantity: quantity, custom_fields: [{ key: 'custom.engraving', value: value }])
+      end
+
+      it 'keeps lines with different values apart and joins a line with the same values' do
+        expect(add('Anna')).to be_success
+        expect(add('Ben')).to be_success
+        expect(add('Anna')).to be_success
+
+        lines = cart.reload.line_items.map { |line| [line.get_custom_field('custom.engraving').value, line.quantity] }
+        expect(lines).to contain_exactly(['Anna', 2], ['Ben', 1])
+      end
+
+      it 'adds a line of its own for an item without values' do
+        add('Anna')
+
+        expect(execute).to be_success
+        expect(cart.reload.line_items.count).to eq(2)
+      end
+
+      it 'refuses a field the product does not take, even onto a matching line' do
+        execute
+        other = create(:custom_field_definition, :for_line_item, store: cart.store, namespace: 'custom', key: 'gift_note', label: 'Gift note')
+
+        result = subject.call(cart: cart.reload, variant: variant, custom_fields: [{ key: other.full_key, value: 'Hi' }])
+
+        expect(result).to be_failure
+        expect(result.error.value.details[:'custom_fields.custom.gift_note']).to include(a_hash_including(error: :not_taken_by_product))
+        expect(cart.reload.line_items.sum(:quantity)).to eq(1)
+      end
+    end
+
+    context 'with a gift card recipient' do
+      let(:variant) { create(:gift_card_product, store: cart.store).default_variant }
+      let(:recipient) { { email: 'friend@example.com', name: 'Alex', message: 'Enjoy' } }
+      let(:execute) { subject.call(cart: cart, variant: variant, quantity: qty, recipient: recipient) }
+
+      it 'records who the line is for' do
+        expect(execute).to be_success
+        expect(value.gift_card_recipient).to have_attributes(email: 'friend@example.com', name: 'Alex', message: 'Enjoy')
+      end
+
+      it 'joins the line already going to the same person' do
+        subject.call(cart: cart, variant: variant, recipient: recipient)
+
+        expect(execute).to be_success
+        expect(cart.line_items.count).to eq(1)
+        expect(value.quantity).to eq(2)
+      end
+
+      it 'starts a new line for someone else' do
+        subject.call(cart: cart, variant: variant, recipient: recipient.merge(email: 'other@example.com'))
+
+        expect(execute).to be_success
+        expect(cart.line_items.count).to eq(2)
+        expect(cart.line_items.map { |line_item| line_item.gift_card_recipient.email }).to contain_exactly('friend@example.com', 'other@example.com')
+      end
+
+      it 'keeps a line without a recipient apart' do
+        subject.call(cart: cart, variant: variant)
+
+        expect(execute).to be_success
+        expect(cart.line_items.count).to eq(2)
+      end
+
+      it 'refuses an invalid email without adding the line' do
+        result = subject.call(cart: cart, variant: variant, recipient: { email: 'not-an-email' })
+
+        expect(result).to be_failure
+        expect(cart.line_items.count).to eq(0)
+      end
+
+      context 'when the variant is not a gift card' do
+        let(:variant) { create(:variant, price: 20) }
+
+        it 'refuses' do
+          expect(execute).to be_failure
+          expect(execute.error.to_s).to include('A recipient can only be given for a gift card.')
+          expect(cart.line_items.count).to eq(0)
+        end
+      end
+    end
+
     context 'not given a fulfillment' do
       it 'ensures updated fulfillments' do
         expect(cart).to receive(:ensure_updated_fulfillments)

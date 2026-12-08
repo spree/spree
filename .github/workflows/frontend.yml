@@ -18,7 +18,7 @@ jobs:
 
       - uses: actions/setup-node@v7.1.0
         with:
-          node-version: 22
+          node-version: 26
           cache: pnpm
 
       # Persist Turbo's local cache across runs. Turbo hashes each task by its
@@ -94,6 +94,17 @@ jobs:
             exit 1
           fi
 
+      # The @example and @see tags on the SDK client methods come from each
+      # SDK's examples/ and the API references.
+      - name: Check SDK method docs are up to date
+        run: |
+          pnpm docs:examples
+          if [ -n "$(git status --porcelain -- 'packages/*/src/*-client.ts')" ]; then
+            git diff --stat -- 'packages/*/src/*-client.ts'
+            echo "::error::SDK method docs are out of date. Run 'pnpm docs:examples' and commit the result."
+            exit 1
+          fi
+
       - run: pnpm turbo lint typecheck test build --cache-dir=.turbo
 
   # Creates a new project with create-spree-app the way a user would, but from
@@ -116,7 +127,7 @@ jobs:
 
       - uses: actions/setup-node@v7.1.0
         with:
-          node-version: 22
+          node-version: 26
           cache: pnpm
 
       # Same Turbo cache as the check job.
@@ -247,7 +258,7 @@ jobs:
 
       - uses: actions/setup-node@v7.1.0
         with:
-          node-version: 22
+          node-version: 26
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
@@ -313,7 +324,7 @@ jobs:
 
       - uses: actions/setup-node@v7.1.0
         with:
-          node-version: 22
+          node-version: 26
           cache: pnpm
 
       # A Turbo cache of its own. The build below sets VITE_E2E_SLOT_PROBES, so

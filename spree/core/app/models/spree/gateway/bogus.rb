@@ -52,13 +52,25 @@ module Spree
       end
     end
 
-    def credit(_money, _credit_card, _response_code, _options = {})
+    # Refuses to refund a payment whose authorization starts with DECLINE-, so
+    # a test can see a refund the provider turns down.
+    def credit(_money, _credit_card, response_code, _options = {})
+      if response_code.to_s.start_with?('DECLINE-')
+        return Spree::PaymentResponse.new(false, 'Bogus Gateway: Refund declined', { message: 'Bogus Gateway: Refund declined' }, test: true)
+      end
+
       if preferred_requested_mode
         return Spree::PaymentResponse.new(true, 'Bogus Gateway: Refund requested', {},
                                           test: true, requested: true, authorization: "BGS-refund-#{SecureRandom.hex(6)}")
       end
 
       Spree::PaymentResponse.new(true, 'Bogus Gateway: Forced success', {}, test: true, authorization: generate_authorization)
+    end
+
+    # Stands in for a provider holding a payment it has not authorised yet,
+    # as Adyen does with one it only received: a payment so marked is not captured.
+    def can_capture?(payment)
+      !payment.metadata.to_h.key?('bogus_awaiting_authorization')
     end
 
     def capture(_money, authorization, _gateway_options)
@@ -106,6 +118,10 @@ module Spree
     end
 
     def payment_profiles_supported?
+      true
+    end
+
+    def unattended_payments_supported?
       true
     end
 

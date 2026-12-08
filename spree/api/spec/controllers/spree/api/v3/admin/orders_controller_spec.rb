@@ -215,6 +215,16 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
   end
 
   describe 'GET #show' do
+    it "expands each line's custom fields in one read" do
+      placed = create(:completed_order_with_totals, store: store, line_items_count: 2)
+      engraving = create(:custom_field_definition, :for_line_item, store: store)
+      placed.line_items.each_with_index { |line_item, index| line_item.set_custom_field(engraving, "Name #{index}") }
+
+      get :show, params: { id: placed.prefixed_id, expand: 'items.custom_fields' }, as: :json
+
+      expect(json_response['items'].map { |item| item['custom_fields'].pluck('value') }).to contain_exactly(['Name 0'], ['Name 1'])
+    end
+
     it 'expands the originating cart on a placed order' do
       cart = create(:cart_with_line_items, store: store)
       cart.update_columns(completed_at: Time.current)
@@ -994,6 +1004,19 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
 
     before { request.headers.merge!(headers) }
 
+    # Staff completing a draft place a sale like checkout does.
+    it 'files the sale with the tax engine' do
+      order.update_columns(status: 'draft', completed_at: nil)
+      provider = instance_double(Spree::TaxProvider::Internal, estimate: nil, commit: nil)
+      allow_any_instance_of(Spree::Order).to receive(:tax_provider).and_return(provider)
+
+      patch :complete, params: { id: order.prefixed_id, payment_pending: true }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(order.reload).to be_placed
+      expect(provider).to have_received(:commit).with(order)
+    end
+
     it 'completes the order' do
       patch :complete, params: { id: order.prefixed_id }, as: :json
 
@@ -1075,6 +1098,29 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
         body = JSON.parse(response.body)
         expect(body['error']['code']).to eq('order_cannot_complete')
         expect(body['error']['message']).to eq('Order is canceled')
+      end
+    end
+
+    # V-3876: the response commits whatever ran before the refusal.
+    context 'when the payments fall short of the total' do
+      let!(:order) do
+        create(:order_ready_to_ship, store: store, with_payment: false).tap do |draft|
+          draft.update_columns(status: 'draft', completed_at: nil, payment_status: nil, payment_total: 0)
+        end
+      end
+      let!(:payment) do
+        create(:payment, order: order, payment_method: create(:check_payment_method, store: store),
+                         amount: order.total - 5, response_code: nil)
+      end
+
+      it 'refuses, naming the shortfall, and charges nothing' do
+        patch :complete, params: { id: order.prefixed_id }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['message']).to eq("The order's payments fall $5.00 short of what it owes at checkout.")
+        expect(payment.reload).to be_checkout
+        expect(order.reload.payment_total).to eq(0)
+        expect(order).to be_draft
       end
     end
 

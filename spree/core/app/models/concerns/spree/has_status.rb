@@ -24,7 +24,7 @@ module Spree
       # @param values [Array<Symbol, String>] the valid statuses, in order
       # @param default [Symbol, String] applied as an attribute default at
       #   instantiation — never a database default (see the migration rules
-      #   in CLAUDE.md)
+      #   in spree/AGENTS.md)
       def has_status(*values, default:)
         values = values.map(&:to_s)
 

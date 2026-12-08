@@ -26,6 +26,19 @@ RSpec.describe Spree::CSV::FormulaSanitizer do
       expect(described_class.cell('123 Main St')).to eq('123 Main St')
     end
 
+    it 'leaves negative numbers untouched, so spreadsheets read them as numbers' do
+      expect(described_class.cell('-10.00')).to eq('-10.00')
+      expect(described_class.cell('-8')).to eq('-8')
+      expect(described_class.cell('-0.0125')).to eq('-0.0125')
+    end
+
+    it 'prefixes a minus followed by anything but a plain number' do
+      expect(described_class.cell('-10+cmd|A1')).to eq("'-10+cmd|A1")
+      expect(described_class.cell('-1e3')).to eq("'-1e3")
+      expect(described_class.cell("-10.00\n=2+2")).to eq("'-10.00\n=2+2")
+      expect(described_class.cell('-.5')).to eq("'-.5")
+    end
+
     it 'leaves empty strings untouched' do
       expect(described_class.cell('')).to eq('')
     end

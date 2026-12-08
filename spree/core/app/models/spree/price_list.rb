@@ -17,6 +17,11 @@ module Spree
     publishes_events 'price_list_product.created', 'price_list_product.deleted',
                      serializer: 'Spree::Api::V3::PriceListProductSerializer'
 
+    # What the list charges, declared here for the same reason: the rungs are
+    # written in bulk operation, so no `Spree::Price` callback fires and there is no record to announce from.
+    publishes_events 'price_list_price.created', 'price_list_price.updated', 'price_list_price.deleted',
+                     serializer: 'Spree::Api::V3::PriceListPriceSerializer'
+
     MATCH_POLICIES = %w[all any].freeze
 
     # The owning agreement, or nil for a standalone list. An owned list is
@@ -363,14 +368,12 @@ module Spree
       end
 
       return if prices_to_insert.empty?
-      # Nothing to compare against with no one listening, so no reason to pay
-      # for the lock the comparison needs.
-      return write_placeholders(prices_to_insert) unless Spree::Events.enabled?
+      return write_placeholders(prices_to_insert) if catalog.nil? && !Spree::Events.enabled?
 
       with_lock do
-        members_before = products.where(id: product_ids).ids
+        product_ids_before = products.where(id: product_ids).ids
         write_placeholders(prices_to_insert)
-        publish_membership_events(products.where(id: product_ids).ids - members_before, 'created')
+        register_new_products(product_ids, product_ids_before)
       end
     end
 
@@ -400,12 +403,36 @@ module Spree
       end
     end
 
-
     # @param product_ids [Array<Integer>] the products the write touched
-    # @param previously_member_ids [Array<Integer>] the products it already priced
+    # @param product_ids_before [Array<Integer>] the products it already priced
     # @return [void]
-    def announce_new_members(product_ids, previously_member_ids)
-      publish_membership_events(products.where(id: product_ids).ids - previously_member_ids, 'created')
+    def register_new_products(product_ids, product_ids_before)
+      joined = products.where(id: product_ids).ids - product_ids_before
+      return if joined.empty?
+
+      # The catalog writes that membership and announces it as its own.
+      return catalog.add_products(joined) if catalog
+
+      publish_membership_events(joined, 'created')
+    end
+
+    def publish_price_events(changes)
+      return if changes.blank?
+      # Checked here rather than per row, and before the payloads are built.
+      return unless Spree::Events.enabled?
+
+      ActiveRecord.after_all_transactions_commit do
+        changes.each do |change|
+          name = if change[:amount].nil?
+                   'price_list_price.deleted'
+                 elsif change[:previous_amount].nil?
+                   'price_list_price.created'
+                 else
+                   'price_list_price.updated'
+                 end
+          publish_event(name, event_payload_for(name, **change))
+        end
+      end
     end
 
     # Bulk update prices using upsert_all for performance

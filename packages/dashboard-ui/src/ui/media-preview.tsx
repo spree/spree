@@ -46,7 +46,7 @@ export function MediaPreview({
   alt = '',
   focalPoint,
   onFocalPointClick,
-  className = 'max-h-[60vh]',
+  className = 'max-h-[60dvh]',
   fit = 'width',
 }: MediaPreviewProps) {
   const { t } = useTranslation()

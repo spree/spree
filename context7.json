@@ -1,1 +1,20 @@
-{"url":"https://context7.com/spree/spree","public_key":"pk_gyA2WHs3cWOOD7Ub1l2Aw"}
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "url": "https://context7.com/spree/spree",
+  "public_key": "pk_gyA2WHs3cWOOD7Ub1l2Aw",
+  "excludeFolders": [
+    "docs/plans",
+    "docs/v5",
+    "docs/api-reference/v2",
+    "docs/api-reference/platform",
+    "docs/api-reference/storefront",
+    "docs/api-reference/tutorials"
+  ],
+  "excludeFiles": ["legacy-v2-platform.yaml", "legacy-v2-storefront.yaml"],
+  "rules": [
+    "Spree 6 is the current major version. Pages under docs/v5, the Platform API and the Storefront API v2 are Spree 5 legacy; don't use them for Spree 6 code.",
+    "From TypeScript, call the Store, Admin and Seller REST APIs through the SDKs @spree/sdk, @spree/admin-sdk and @spree/seller-sdk instead of hand-written HTTP requests.",
+    "Start a new Spree project with: npx create-spree-app@latest my-store",
+    "In a create-spree-app project, run Rails commands and rake tasks through the Spree CLI (@spree/cli), not bin/rails or bin/rake."
+  ]
+}

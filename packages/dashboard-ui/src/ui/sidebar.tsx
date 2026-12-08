@@ -173,11 +173,15 @@ function SidebarProvider({
           } as React.CSSProperties
         }
         className={cn(
-          // `h-svh` + `overflow-hidden`, not `min-h-svh`: an inset shell scrolls
+          // `h-dvh` + `overflow-hidden`, not `min-h-dvh`: an inset shell scrolls
           // inside its own sheet, so the wrapper must be exactly the viewport
-          // and never let the document scroll behind it.
-          'group/sidebar-wrapper flex w-full has-data-[variant=inset]:h-svh has-data-[variant=inset]:overflow-hidden has-data-[variant=inset]:bg-sidebar',
-          'not-has-data-[variant=inset]:min-h-svh',
+          // and never let the document scroll behind it. `dvh` so it tracks
+          // the visible area as the browser bar and the keyboard come and go.
+          // The side insets keep a phone's notch off the content in landscape
+          // (zero everywhere else).
+          'group/sidebar-wrapper flex w-full has-data-[variant=inset]:h-dvh has-data-[variant=inset]:overflow-hidden has-data-[variant=inset]:bg-sidebar',
+          'not-has-data-[variant=inset]:min-h-dvh',
+          'pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)]',
           className,
         )}
         {...props}
@@ -261,7 +265,7 @@ function Sidebar({
       <div
         data-slot="sidebar-gap"
         className={cn(
-          'relative w-(--sidebar-width) bg-transparent transition-[width] duration-200 ease-linear',
+          'relative w-(--sidebar-width) bg-transparent transition-[width] duration-200 ease-linear in-data-[sidebar-instant]:transition-none',
           'group-data-[collapsible=offcanvas]:w-0',
           'group-data-[side=right]:rotate-180',
           variant === 'floating' || variant === 'inset'
@@ -273,7 +277,7 @@ function Sidebar({
         data-slot="sidebar-container"
         data-side={side}
         className={cn(
-          'fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear data-[side=left]:left-0 data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] data-[side=right]:right-0 data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)] md:flex',
+          'fixed inset-y-0 z-10 hidden h-dvh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear in-data-[sidebar-instant]:transition-none data-[side=left]:left-[env(safe-area-inset-left,0px)] data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] data-[side=right]:right-[env(safe-area-inset-right,0px)] data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)] md:flex',
           // Adjust the padding for floating and inset variants.
           variant === 'floating' || variant === 'inset'
             ? 'py-2 px-1 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]'

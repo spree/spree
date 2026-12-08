@@ -6,7 +6,11 @@ module Spree
           include Spree::Api::V3::CurrentPasswordConfirmation
 
           allow_guest_storefront_access!
-          rate_limit to: Spree::Api::Config[:rate_limit_register], within: Spree::Api::Config[:rate_limit_window].seconds, store: Rails.cache, only: :create, with: -> { render_rate_limited(limit: Spree::Api::Config[:rate_limit_register]) }
+          rate_limit to: Spree::Api::Config[:rate_limit_register],
+                     within: Spree::Api::Config[:rate_limit_window].seconds,
+                     store: Rails.cache, only: :create, by: :client_ip,
+                     with: -> { render_rate_limited(limit: Spree::Api::Config[:rate_limit_register]) }
+          rate_limit_per_server_key 'register', only: :create
 
           skip_before_action :authenticate_user, only: [:create]
           prepend_before_action :require_authentication!, only: [:show, :update]
@@ -58,7 +62,7 @@ module Spree
               terms_of_service: params[:terms_of_service],
               # Where and from what the agreement was made. A consent record
               # without them says only that someone ticked a box.
-              ip_address: request.remote_ip,
+              ip_address: client_ip,
               user_agent: request.user_agent,
               **permitted_params.except(:current_password, :custom_fields).to_h.symbolize_keys,
               # Always a list, so a registration that names no fields is still
@@ -68,10 +72,7 @@ module Spree
 
             if result.success?
               user = result.value
-              refresh_token = Spree::RefreshToken.create_for(user, audience: JWT_AUDIENCE_STORE, request_env: {
-                ip_address: request.remote_ip,
-                user_agent: request.user_agent&.truncate(255)
-              })
+              refresh_token = Spree::RefreshToken.create_for(user, audience: JWT_AUDIENCE_STORE, request_env: request_env_for_token)
               render json: {
                 token: generate_jwt(user),
                 refresh_token: refresh_token.token,

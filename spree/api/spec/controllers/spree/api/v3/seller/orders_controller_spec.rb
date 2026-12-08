@@ -239,6 +239,20 @@ RSpec.describe Spree::Api::V3::Seller::OrdersController, type: :controller do
       )
     end
 
+    it 'expands what the shopper wrote on each line, read-only, and nothing staff wrote there' do
+      engraving = create(:custom_field_definition, :for_line_item, store: store, namespace: 'custom')
+      packing_note = create(:custom_field_definition, store: store, resource_type: 'Spree::LineItem', key: 'packing_note')
+      line_item = mine.line_items.first
+      line_item.set_custom_field(engraving, 'Anna')
+      line_item.set_custom_field(packing_note, 'fragile')
+
+      get :show, params: { id: mine.prefixed_id, expand: 'items.custom_fields' }, as: :json
+
+      expect(json_response['items'].first['custom_fields']).to contain_exactly(
+        a_hash_including('key' => 'custom.engraving', 'label' => 'Engraving', 'value' => 'Anna')
+      )
+    end
+
     it 'withholds a writable field that is no longer visible on the storefront' do
       hidden = create(:custom_field_definition, :for_order, store: store, key: 'hidden', storefront_writable: true)
       mine.set_custom_field(hidden, 'typed before it was hidden')

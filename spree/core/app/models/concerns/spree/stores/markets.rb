@@ -11,6 +11,11 @@ module Spree
         validates_with Spree::LocaleCodesValidator, attributes: %i[default_locale supported_locales]
 
         after_create :ensure_default_market
+
+        # The companies the store sells as (docs/plans/6.1-invoices-and-receipts.md).
+        # None until the merchant adds one: a legal identity is never guessed.
+        has_many :business_entities, class_name: 'Spree::BusinessEntity', dependent: :destroy, inverse_of: :store
+        has_one :default_business_entity, -> { default }, class_name: 'Spree::BusinessEntity', dependent: nil, inverse_of: :store
       end
 
       # Returns the default country, derived from the default market

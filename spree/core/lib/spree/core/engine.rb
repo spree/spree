@@ -241,6 +241,7 @@ module Spree
         # Engines a market can select. Concatenated, not assigned: provider gems
         # and host apps append theirs from initializer files, which run first.
         Rails.application.config.spree.tax_providers.concat [Spree::TaxProvider::Internal]
+        Rails.application.config.spree.cart_copiers.push(Spree::GiftCardRecipients::CopyFromCart)
 
         # Pricing and inventory sources. Internal is Spree's own catalog and
         # stock records; connector gems append theirs so a merchant picks from
@@ -439,6 +440,7 @@ module Spree
           Spree::Exports::CouponCodes,
           Spree::Exports::PriceListPrices,
           Spree::Exports::PurchaseOrders,
+          Spree::Exports::Invoices,
           Spree::Exports::Report
         ]
 
@@ -487,7 +489,10 @@ module Spree
           Spree::Category,
           Spree::Store,
           Spree::Policy,
-          Spree::Seller
+          Spree::Seller,
+          Spree::CustomFieldDefinition,
+          Spree::CustomFieldChoice,
+          Spree::CustomField
         ]
 
         # Resources that expose tags via `acts_as_taggable_on :tags`. The
@@ -527,35 +532,38 @@ module Spree
           Spree::CustomFields::Choice
         ]
 
-        Rails.application.config.spree.custom_fields.enabled_resources = [
-          Spree::Address,
+        # What a merchant can define a custom field on. A type belongs here
+        # only when the Admin API can write its fields (a `custom_fieldable`
+        # route), the dashboard has an editor for them and
+        # `expand=custom_fields` returns them. A host application registers a
+        # type of its own, or one that left the list in 6.1, with
+        #   Rails.application.config.spree.custom_fields.enabled_resources << Spree::Payment
+        #
+        # Unioned rather than assigned, so what an initializer registered
+        # before this runs survives.
+        Rails.application.config.spree.custom_fields.enabled_resources |= [
           Spree::Claim,
           Spree::Collection,
           Spree::Company,
-          Spree::CreditCard,
           Spree::Exchange,
           Spree::GiftCard,
           Spree::LineItem,
           Spree::Media,
-          Spree::NewsletterSubscriber,
           Spree::OptionType,
           Spree::OptionValue,
           Spree::Order,
-          Spree::Payment,
           Spree::PaymentMethod,
-          Spree::PaymentSource,
           Spree::Product,
           Spree::ProductType,
           Spree::Promotion,
           Spree::PurchaseOrder,
-          Spree::Refund,
           Spree::Return,
           Spree::Fulfillment,
           Spree::DeliveryMethod,
-          Spree::StockLevel,
           Spree::StockTransfer,
           Spree::Store,
           Spree::StoreCredit,
+          Spree::Supplier,
           Spree::TaxRate,
           Spree::Category,
           Spree::Variant,
@@ -580,9 +588,10 @@ module Spree
         # Other engines add their subscribers in their own after_initialize blocks
         # Note: Spree::EventLogSubscriber is attached in to_prepare (below) so it
         # survives Zeitwerk code reloads in development.
-        Spree.subscribers.concat [
+        Spree.subscribers.push(
           Spree::OrderPlacedSubscriber,
           Spree::OrderCommissionSubscriber,
+          Spree::GiftCardIssuanceSubscriber,
           Spree::OrderStatusSubscriber,
           Spree::PaymentSplitSubscriber,
           Spree::SellerTransferSubscriber,
@@ -594,8 +603,9 @@ module Spree
           Spree::AdminUserEmailSubscriber,
           Spree::SellerUserEmailSubscriber,
           Spree::ProductMetricsSubscriber,
-          Spree::TaxIdentifierValidationSubscriber
-        ]
+          Spree::TaxIdentifierValidationSubscriber,
+          Spree::InvoiceIssuingSubscriber
+        )
 
         # Pre-load authentication strategy classes to avoid reflection at request time
         Rails.application.config.spree.store_authentication_strategies = Spree::Authentication::StrategyRegistry.new(

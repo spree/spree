@@ -20,6 +20,27 @@ RSpec.describe Spree::PrefixedId do
     end
   end
 
+  describe '.has_prefix_id' do
+    let(:model_class) do
+      Class.new do
+        include Spree::PrefixedId
+
+        def self.name = 'Spree::SizeGuide'
+      end
+    end
+
+    it 'accepts lowercase letters' do
+      model_class.has_prefix_id :sizeguide
+
+      expect(model_class._prefix_id_prefix).to eq('sizeguide')
+    end
+
+    it 'refuses a prefix its own IDs could not be decoded with' do
+      expect { model_class.has_prefix_id :size_guide }.to raise_error(ArgumentError, /Spree::SizeGuide.*"size_guide".*lowercase letters only/)
+      expect { model_class.has_prefix_id :sg2 }.to raise_error(ArgumentError, /lowercase letters only/)
+    end
+  end
+
   describe '.prefixed_id_for' do
     it 'encodes a raw id without loading the row' do
       cart = create(:cart)
@@ -120,6 +141,12 @@ RSpec.describe Spree::PrefixedId do
       expect {
         Spree::Product.find_by_prefix_id!('prod_nonexistent99')
       }.to raise_error(ActiveRecord::RecordNotFound)
+    end
+
+    # The API reads it to tell a caller who sent a database number what an ID looks like.
+    it 'records the value as the caller sent it' do
+      expect { Spree::Product.find_by_prefix_id!(42) }.to raise_error(ActiveRecord::RecordNotFound) { |error| expect(error.id).to eq('42') }
+      expect { Spree::Product.find_by_param!('42') }.to raise_error(ActiveRecord::RecordNotFound) { |error| expect(error.id).to eq('42') }
     end
   end
 

@@ -26,6 +26,7 @@ module Spree
             self.operation = entry
 
             tool_name entry.name
+            title entry.summary.strip.delete_suffix('.').presence
             description entry.description
             permission entry.permission
             mutating! if entry.mutating

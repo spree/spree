@@ -5,10 +5,13 @@ module Spree
     # In the workflow tier because the credit is network I/O. The refund row
     # commits first, then the gateway is called from an external_step — a row
     # with no transaction_id is recoverable, a gateway credit with no record
-    # is not. On a clean gateway failure the uncredited row is destroyed
-    # (credit_allowed sums every refund row, so a dangling one would block the
-    # retry); a crash between the two leaves the row for reconciliation.
+    # is not. A refund the gateway refuses stays, failed and with its reason,
+    # so staff see why (credit_allowed leaves failed rows out, so it does not
+    # block a retry). Any other failure destroys the uncredited row; a crash
+    # between the two leaves the row for reconciliation.
     class Create < Spree::Workflow
+      include Spree::InstrumentsGatewayCalls
+
       hooks :validate, :before_refund, :after_refund
 
       # The created refund — hook handlers read it (nil during :validate).
@@ -75,9 +78,12 @@ module Spree
       # spend a sibling's captured share — the money would go back to the
       # customer, and the other seller would find nothing left to draw.
       #
+      # A payment Spree is returning paid for none of the group's orders, so
+      # its whole balance goes back without naming one.
+      #
       # @return [BigDecimal] the payment's own balance when it is not shared
       def refundable_share
-        return payment.credit_allowed.to_d unless payment.grouped?
+        return payment.credit_allowed.to_d if !payment.grouped? || payment.unapplied?
 
         split = order && payment.payment_splits.find_by(order_id: order.id)
         return 0 if split.nil?
@@ -117,7 +123,7 @@ module Spree
       # is locked, so a sibling refund that landed since the pre-flight check
       # is counted.
       def ensure_share_still_available
-        return unless payment.grouped?
+        return if !payment.grouped? || payment.unapplied?
 
         payment.payment_splits.reload
         failure(payment, :refund_amount_exceeds_balance) if @amount_to_refund.to_d > refundable_share
@@ -134,14 +140,19 @@ module Spree
       def credit_at_gateway
         refund.perform!
       rescue Spree::Core::GatewayError => error
+        if gateway_refusal?(error)
+          refund.update_columns(status: 'failed', failure_reason: error.message, updated_at: Time.current)
+          refund.publish_event('refund.failed')
+        end
         failure(refund, error.message)
       end
 
       # Runs when a step after create_refund fails. Only an uncredited row is
       # destroyed — a present transaction_id means the money moved, and the
-      # record must survive whatever failed afterwards.
+      # record must survive whatever failed afterwards. A refused refund stays
+      # as the record of why.
       def destroy_uncredited_refund
-        refund.destroy! if refund&.transaction_id.blank?
+        refund.destroy! if refund&.transaction_id.blank? && !refund.failed?
       end
     end
   end

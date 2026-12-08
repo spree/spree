@@ -884,6 +884,72 @@ describe Spree::LineItem, type: :model do
     end
   end
 
+  describe 'fields customers fill in' do
+    let(:cart) { create(:cart, store: store) }
+    let(:product_type) { create(:product_type, store: store) }
+    let(:product) { create(:product, store: store, product_type: product_type, name: 'Signet ring') }
+    let!(:engraving) { create(:custom_field_definition, :for_line_item, store: store, namespace: 'custom', validations: { max: 12 }) }
+    let(:cart_line) { create(:line_item, cart: cart, variant: product.default_variant) }
+
+    before { product_type.product_type_custom_field_definitions.create!(custom_field_definition: engraving, required: true) }
+
+    it "writes a field the product's type lists" do
+      cart_line.update!(storefront_custom_field_values: [{ key: 'custom.engraving', value: 'Anna' }])
+
+      expect(cart_line.reload.get_custom_field('custom.engraving').value).to eq('Anna')
+    end
+
+    it "checks the field's rules and the product's list, naming the field" do
+      cart_line.storefront_custom_field_values = [{ key: 'custom.engraving', value: 'A' * 13 }]
+      expect(cart_line.save).to be(false)
+      expect(cart_line.errors.full_messages).to include('Engraving is too long (maximum is 12 characters)')
+
+      other_line = create(:line_item, cart: cart)
+      other_line.storefront_custom_field_values = [{ key: 'custom.engraving', value: 'Anna' }]
+      expect(other_line.save).to be(false)
+      expect(other_line.errors.details[:'custom_fields.custom.engraving']).to include(a_hash_including(error: :not_taken_by_product))
+      expect(other_line.errors.full_messages.first).to start_with('Engraving is not a field')
+    end
+
+    it 'refuses a key that names no field customers fill in by its place in the request' do
+      cart_line.storefront_custom_field_values = [{ key: 'custom.unknown', value: 'Anna' }]
+
+      expect(cart_line.save).to be(false)
+      expect(cart_line.errors.details[:'custom_fields[0].key']).to include(a_hash_including(error: :not_storefront_writable))
+    end
+
+    it 'keeps a line without a required field, which checkout asks for instead' do
+      cart_line.storefront_custom_field_values = [{ key: 'custom.engraving', value: '' }]
+
+      expect(cart_line.save).to be(true)
+      expect(cart_line.required_storefront_writable_custom_field_definitions.map(&:full_key)).to eq(['custom.engraving'])
+    end
+
+    it 'compares what a shopper sends with what a line holds, as stored' do
+      cart_line.set_custom_field(engraving, 'Anna')
+
+      expect(described_class.storefront_custom_field_signature_for(product, [{ key: 'custom.engraving', value: ' Anna ' }])).
+        to eq(cart_line.reload.storefront_custom_field_signature)
+      expect(described_class.storefront_custom_field_signature_for(product, [{ key: 'custom.engraving', value: '' }])).to eq({})
+    end
+
+    it 'copies the values of each line onto its copy in one insert' do
+      cart_line.set_custom_field(engraving, 'Anna')
+      order_line = create(:line_item, variant: product.default_variant)
+
+      expect { described_class.copy_custom_fields!(described_class, { cart_line.id => order_line.id }) }.to change(Spree::CustomField, :count).by(1)
+      expect(order_line.reload.get_custom_field('custom.engraving').value).to eq('Anna')
+    end
+
+    it "checks stock over the cart's lines of the variant" do
+      cart_line.update!(quantity: 2)
+      sibling = create(:line_item, cart: cart, variant: product.default_variant, quantity: 3)
+
+      expect(sibling.reload.sibling_variant_quantity).to eq(2)
+      expect(order.line_items.first.sibling_variant_quantity).to eq(0)
+    end
+  end
+
   describe 'external references' do
     let(:other_store) { create(:store) }
     let(:record) { create(:order_with_line_items, line_items_count: 1, store: other_store).line_items.first }

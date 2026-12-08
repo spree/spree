@@ -281,7 +281,24 @@
         "placeholder": "Chọn một loại tiền tệ",
         "search_placeholder": "Tìm kiếm tiền tệ…"
       },
+      "custom_field_input": {
+        "choose": "Chọn…",
+        "no_choices": "Không có lựa chọn phù hợp"
+      },
       "custom_fields": {
+        "errors": {
+          "after_max": "Phải vào hoặc trước {{max}}",
+          "before_min": "Phải vào hoặc sau {{min}}",
+          "choice_not_offered": "{{value}} không phải là một lựa chọn",
+          "greater_than_max": "Phải tối đa là {{max}}",
+          "invalid_date_time": "Nhập ngày giờ hợp lệ",
+          "invalid_number": "Nhập một số",
+          "less_than_min": "Phải ít nhất là {{min}}",
+          "regex_mismatch": "Không khớp với định dạng yêu cầu",
+          "required": "Nhập giá trị",
+          "too_long": "Dùng tối đa {{count}} ký tự",
+          "too_short": "Dùng ít nhất {{count}} ký tự"
+        },
         "json_placeholder": "{ \"ví dụ\": \"giá trị\" }"
       },
       "date_range_picker": {
@@ -584,6 +601,7 @@
       "failed_to_update_staff": "Không thể cập nhật nhân viên",
       "failed_to_update_store": "Không cập nhật được cài đặt cửa hàng",
       "generic": "Đã xảy ra lỗi",
+      "download_failed": "Không thể tải tệp xuống",
       "label_download_failed": "Không thể tải nhãn xuống",
       "network": "Lỗi mạng - vui lòng thử lại",
       "not_found": "Không tìm thấy",
@@ -906,6 +924,12 @@
         "discontinue_on": {
           "label": "Ngừng bật"
         },
+        "gift_card": {
+          "label": "Thẻ quà tặng",
+          "switch": "Sản phẩm này là thẻ quà tặng",
+          "help": "Mỗi biến thể là một mệnh giá có giá bằng giá trị của thẻ. Đơn hàng đã thanh toán sẽ gửi email một thẻ cho mỗi đơn vị đến người nhận. Tồn kho, thuế, khuyến mãi và vận chuyển không áp dụng.",
+          "locked": "Sản phẩm này đã được đặt mua nên không thể chuyển thành thẻ quà tặng hoặc ngược lại."
+        },
         "make_active_at": {
           "label": "Hãy hoạt động tại"
         },
@@ -1040,6 +1064,11 @@
         },
         "digital_asset_authorized_days": {
           "label": "Số ngày có sẵn"
+        },
+        "gift_card_default_validity_days": {
+          "label": "Thời hạn thẻ quà tặng (ngày)",
+          "placeholder": "Không bao giờ hết hạn",
+          "help": "Thẻ quà tặng mua trên cửa hàng có thể sử dụng trong bao lâu. Để trống để thẻ không bao giờ hết hạn."
         }
       },
       "seller": {
@@ -2311,6 +2340,79 @@
         "square_logo_help": "Được sử dụng khi cần có hình vuông chặt chẽ, chẳng hạn như hình đại diện."
       },
       "not_provided": "Không được cung cấp"
+    },
+    "order_documents": {
+      "request_load_failed": "Không tải được yêu cầu hóa đơn của người mua.",
+      "title": "Tài liệu",
+      "invoices": "Hóa đơn",
+      "upload_invoice": "Tải lên hóa đơn",
+      "upload_document": "Tải lên tài liệu",
+      "upload": "Tải lên",
+      "upload_invoice_description": "Ghi nhận hóa đơn, biên nhận hoặc phiếu điều chỉnh giảm phát hành từ phần mềm hóa đơn của bạn. Hóa đơn đã tải lên không thể chỉnh sửa.",
+      "upload_document_description": "Thêm giấy tờ khác vào đơn hàng. Chúng chỉ hiển thị nội bộ cho đến khi bạn cho khách hàng xem.",
+      "credit_note_title": "Tạo phiếu điều chỉnh giảm",
+      "credit_note_description": "Phiếu điều chỉnh giảm hoàn lại tiền trên hóa đơn của đơn hàng. Sau khi tạo không thể chỉnh sửa.",
+      "more_details": "Chi tiết khác",
+      "more_details_help": "Ngày phát hành là hôm nay theo múi giờ của cửa hàng, và ngày giao hàng là ngày đặt đơn hàng. Các tổng của hóa đơn hoặc biên nhận được lấy từ đơn hàng. Thay đổi tại đây, ví dụ với hóa đơn đã phát hành từ trước hoặc hóa đơn chỉ cho một phần đơn hàng. Nếu bạn thay đổi tổng cộng, hãy nhập cả tổng trước thuế và thuế.",
+      "more_details_help_no_order": "Ngày phát hành là hôm nay theo múi giờ của cửa hàng. Thay đổi tại đây, ví dụ với hóa đơn đã phát hành từ trước.",
+      "no_invoices": "Chưa có hóa đơn.",
+      "no_documents": "Không có tài liệu khác.",
+      "request_open": "Khách hàng đã yêu cầu hóa đơn",
+      "request_no_details": "Không có thông tin công ty.",
+      "generated": "Tự tạo",
+      "sent": "Đã gửi",
+      "not_sent": "Chưa gửi",
+      "download": "Tải xuống",
+      "send_again": "Gửi lại",
+      "visible": "Khách hàng xem được",
+      "internal": "Nội bộ",
+      "visibility": "Hiển thị",
+      "from_customer": "Từ khách hàng",
+      "show_to_customer": "Cho khách hàng xem",
+      "hide_from_customer": "Ẩn với khách hàng",
+      "invoice_uploaded": "Đã tải lên hóa đơn",
+      "invoice_resent": "Đã gửi hóa đơn",
+      "document_uploaded": "Đã tải lên tài liệu",
+      "document_generated": "Đã tạo tài liệu",
+      "delete_invoice_title": "Xóa hóa đơn?",
+      "delete_invoice_message": "Xóa {{number}}? Chỉ xóa được hóa đơn chưa gửi cho khách hàng.",
+      "delete_document_title": "Xóa tài liệu?",
+      "delete_document_message": "Xóa {{label}}? Không thể hoàn tác.",
+      "kinds": {
+        "invoice": "Hóa đơn",
+        "receipt": "Biên nhận",
+        "credit_note": "Phiếu điều chỉnh giảm"
+      },
+      "fields": {
+        "file": "PDF",
+        "kind": "Loại",
+        "number": "Số",
+        "number_help": "Số do phần mềm hóa đơn cấp. Mỗi số chỉ dùng một lần cho mỗi loại.",
+        "issued_on": "Ngày phát hành",
+        "replaced_receipt": "Thay thế biên lai",
+        "supplied_on": "Ngày giao hàng",
+        "supplied_on_help": "Ngày giao hàng, nếu khác ngày phát hành.",
+        "total": "Tổng cộng",
+        "total_help": "Tổng gồm thuế. Nhập phiếu điều chỉnh giảm dưới dạng số âm.",
+        "net_total": "Tổng trước thuế",
+        "tax_total": "Thuế",
+        "original_invoice": "Điều chỉnh cho",
+        "amount": "Số tiền",
+        "amount_help": "Số tiền hoàn lại, đã gồm thuế.",
+        "label": "Tên",
+        "customer_visible": "Khách hàng xem được",
+        "customer_visible_help": "Hiển thị trên trang đơn hàng và tài khoản của khách hàng."
+      },
+      "errors": {
+        "number_required": "Nhập số hóa đơn",
+        "total_invalid": "Nhập tổng cộng dưới dạng số",
+        "amount_invalid": "Nhập số tiền dưới dạng số",
+        "amount_positive": "Nhập số tiền lớn hơn không",
+        "file_required": "Chọn tệp",
+        "label_required": "Nhập tên",
+        "credit_note_negative": "Tổng của phiếu điều chỉnh giảm bằng không hoặc âm",
+        "total_not_negative": "Tổng không thể âm"
+      }
     }
   }
 }

@@ -5,6 +5,12 @@ module Spree
     # (docs/plans/6.0-rich-text-descriptions.md) — it round-tripped Tiptap
     # markup through Trix's narrower allowlist, corrupting content on save.
     class RichText < Spree::CustomField
+      RICH_TEXT_TRANSLATABLE_FIELDS = %i[value].freeze
+
+      def self.translatable?
+        true
+      end
+
       include Spree::SanitizableRichText
 
       sanitizes_rich_text :value

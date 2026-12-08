@@ -44,6 +44,36 @@ steps:
 
       Idempotent: only memberships without a source are touched.
 
+  - id: move_custom_field_choices_to_records
+    name: "Store the choices of choice custom fields as records"
+    task: "spree:custom_fields:move_choices_to_records"
+    notes: |
+      Spree 6.1 adds choice custom fields and translates each choice's label,
+      so a choice is a record of its own. Development versions of 6.1 kept the
+      choices inside the definition's validations; this step moves them.
+
+      A store upgrading from Spree 6.0 has no choice fields, and nothing
+      changes for it.
+
+      Idempotent: a definition whose rules no longer list choices is skipped.
+
+  - id: move_core_data_out_of_custom_fields
+    name: "Move gateway errors and media source addresses out of custom fields"
+    task_class: "Spree::MaintenanceTasks::Upgrade::MoveCoreDataOutOfCustomFields"
+    notes: |
+      Before 6.1 Spree kept two things of its own in custom fields, under
+      definitions it created itself: a payment's gateway errors
+      (gateway.processing_errors) and the address a media file was imported
+      from (external.url). In 6.1 the errors are in the payment's metadata and
+      the address is the media's external_url column. This step moves every
+      stored value and deletes the two definitions, so they no longer show in
+      Settings → Custom Fields.
+
+      Until it has run, Spree still reads the old values, with a deprecation
+      warning. That fallback is removed in Spree 6.4.
+
+      Idempotent, and supports a dry run.
+
   - id: install_recurring_jobs
     name: "Schedule the jobs Spree needs to run on a timer"
     task: "spree:install:recurring_jobs"

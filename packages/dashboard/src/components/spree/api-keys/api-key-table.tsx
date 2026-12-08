@@ -247,6 +247,9 @@ function ApiKeyRow({
       <TableCell>
         <div className="flex items-center gap-2">
           <span className="font-medium">{apiKey.name}</span>
+          {apiKey.key_type === 'publishable' && apiKey.server_side && (
+            <Badge variant="outline">{t('admin.api_keys.badge.server_side')}</Badge>
+          )}
           {isRevoked && <StatusBadge status="revoked" label={t('admin.api_keys.badge.revoked')} />}
         </div>
       </TableCell>

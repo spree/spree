@@ -87,11 +87,13 @@ RSpec.describe 'the upgrade manifest' do
     end
   end
 
-  describe 'released manifests' do
+  describe 'manifests released before steps could be task classes' do
     # These names have shipped, so an operator may have scripted them; the
     # walker keeps running rake-backed steps for exactly that reason.
     it 'still name rake tasks' do
-      released = Spree::Upgrade.manifests.reject { |manifest| manifest['to'] == '6.0' }
+      released = Spree::Upgrade.manifests.select do |manifest|
+        Spree::Upgrade.compare(manifest['to'], Spree::Upgrade::FIRST_TRACKED_RELEASE).negative?
+      end
 
       expect(released).to be_present
       released.each do |manifest|

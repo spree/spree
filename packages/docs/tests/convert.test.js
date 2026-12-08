@@ -371,6 +371,14 @@ describe('rewriteLinks', () => {
     )
   })
 
+  it('sends links to Spree 5 pages to the docs site', () => {
+    const input = '[Spree 5 orders](/v5/developer/core-concepts/orders#states)'
+    const result = rewriteLinks(input, 'developer/core-concepts')
+    expect(result).toBe(
+      '[Spree 5 orders](https://spreecommerce.org/docs/v5/developer/core-concepts/orders#states)',
+    )
+  })
+
   it('keeps links to shipped pages local', () => {
     const shipped = new Set(['developer/core-concepts/products'])
     const input = '[Products](/developer/core-concepts/products) and [Guides](/developer/upgrades)'

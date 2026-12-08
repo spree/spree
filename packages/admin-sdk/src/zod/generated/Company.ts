@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { COMPANY_KINDS } from '@spree/sdk-core';
 import type Company from '../../types/generated/Company';
 import { AddressSchema } from './Address';
 import { CompanyMembershipSchema } from './CompanyMembership';
@@ -8,7 +9,7 @@ import { CustomFieldSchema } from './CustomField';
 export const CompanySchema = z.object({
   id: z.string(),
   name: z.string(),
-  kind: z.string(),
+  kind: z.enum(COMPANY_KINDS),
   po_number_required: z.boolean(),
   parent_id: z.string().nullable(),
   ancestors: z.array(z.object({ id: z.string(), name: z.string(), kind: z.string() })),

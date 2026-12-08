@@ -12,6 +12,9 @@ module Spree
   # completes: payment.refunded names that refund in its metadata. The
   # workflow is keyed on the refund, so hearing a refund twice reverses it once.
   #
+  # Nor does a refund of a payment Spree returned as unapplied: that money
+  # paid for nothing, and the order it sat on still reads paid.
+  #
   # A refund on an order that never shipped reverses nothing, because nothing
   # was credited — the workflow answers that case by doing nothing rather than
   # by failing.
@@ -20,6 +23,9 @@ module Spree
 
     def handle(event)
       refunds_for(event).each do |refund|
+        # Returning a payment Spree never kept gives back no seller's earning.
+        next if refund.payment.unapplied?
+
         order = refund.order
         next if order.nil? || order.seller_id.blank?
 

@@ -14,12 +14,20 @@ module Spree
       # @param price [BigDecimal, String, nil] negotiated unit price — stamps the
       #   line +price_source: 'manual'+ so repricing leaves it alone. Admin
       #   surface only (draft orders); refused once the order is placed.
-      def perform(variant:, cart: nil, order: nil, quantity: nil, metadata: {}, options: {}, price: nil)
+      # @param custom_fields [Array<Hash>, nil] the shopper's `[{ key:, value: }]`
+      #   for the fields the product's type lists. The add joins a line of the
+      #   variant only when that line holds the same values.
+      # @param recipient [Hash, nil] who a gift card line is for (email, name,
+      #   message, send_at). Refused for any other variant; without one the
+      #   cards go to the order's email.
+      def perform(variant:, cart: nil, order: nil, quantity: nil, metadata: {}, options: {}, price: nil, custom_fields: nil,
+                  recipient: nil)
         if order
           Spree::Deprecation.warn('Calling Spree::Carts::AddItem with order: is deprecated and will be removed in Spree 6.3. Pass cart: instead.')
           cart ||= order
         end
-        super(cart: cart, variant: variant, quantity: quantity, metadata: metadata, options: options, price: price)
+        super(cart: cart, variant: variant, quantity: quantity, metadata: metadata, options: options, price: price,
+              custom_fields: custom_fields, recipient: recipient)
 
         # First, before anything is priced or reserved: a cart whose
         # completion is in flight (or retained behind a payment-covered draft
@@ -30,6 +38,7 @@ module Spree
         step :guard_completion_claim
 
         step :parse_manual_price unless price.nil?
+        step :validate_recipient unless recipient.nil?
 
         # Core behaviour rather than a hook: an agreement's quantity terms are
         # part of what the merchant sold, not an extension's opinion. Before
@@ -128,11 +137,32 @@ module Spree
         failure(cart, errors)
       end
 
-      # Checked against the quantity the line will END UP at, not the
+      # Checked before anything is written: a caller holding its own
+      # transaction (the API's order lock) would otherwise keep the line a
+      # refused recipient was meant for.
+      def validate_recipient
+        unless variant.gift_card?
+          errors.add(:base, :recipient_not_allowed, message: I18n.t('spree.cart_line_item.recipient_not_allowed'))
+          failure(cart, errors)
+        end
+
+        record = Spree::GiftCardRecipient.new(
+          Spree::GiftCardRecipient.permitted(recipient).merge('store' => cart.store, 'line_item' => Spree::LineItem.new(variant: variant))
+        )
+        failure(record) unless record.valid?
+      end
+
+      def save_recipient
+        record = @line_item.assign_gift_card_recipient(recipient)
+        failure(record) if record.errors.any?
+      end
+
+      # Checked against the quantity the cart will END UP holding, not the
       # increment: adding 24 to an existing 24 is an order of 48, which a
-      # 48/24 rule allows even though neither 24 does on its own.
+      # 48/24 rule allows even though neither 24 does on its own. Every line
+      # of the variant counts, whatever the shopper wrote on it.
       def validate_quantity_rules
-        message = cart.quantity_rule_violation(variant, resulting_quantity)
+        message = cart.quantity_rule_violation(variant, resulting_variant_quantity)
         return if message.nil?
 
         # A symbolic type rather than a bare string, so callers reading
@@ -183,12 +213,17 @@ module Spree
         @line_item.target_fulfillment = target if target
 
         @line_item.metadata = metadata.to_h if metadata.present?
+        # Checked on the save, on a matched line too, so a key the product
+        # does not take is refused rather than ignored.
+        @line_item.storefront_custom_field_values = custom_fields if custom_fields.present?
 
         # Before the save, so the resolved price rides the same write and the
         # quantity-change callback sees the line as already priced.
         apply_resolved_price
         apply_manual_price
         failure(@line_item) unless @line_item.save
+
+        step :save_recipient if @line_item_created && !recipient.nil?
 
         @line_item.reload
 
@@ -205,7 +240,7 @@ module Spree
         return if cart.store.nil? || cart.store.internal_inventory?
 
         result = Spree::Carts::CheckAvailability.call(
-          cart: cart, items: [{ variant: variant, quantity: resulting_quantity }]
+          cart: cart, items: [{ variant: variant, quantity: resulting_variant_quantity }]
         )
         failure(variant, result.error) if result.failure?
 
@@ -260,20 +295,30 @@ module Spree
         @line_item.price_resolved = true
       end
 
-      # What the line will hold once this add is applied. Volume pricing and
-      # the availability check both care about the whole line, not the
-      # increment. +to_i+ because quantity arrives off a request as a string.
+      # What the line will hold once this add is applied, for its volume price.
+      # +to_i+ because quantity arrives off a request as a string.
       def resulting_quantity
         existing_line_item&.quantity.to_i + (quantity.presence || 1).to_i
       end
 
-      # Memoized because the price and availability steps ask for it before
-      # the transaction, and +add_to_line_item+ needs the same row inside it.
+      # What the cart will hold of the variant once this add is applied, over
+      # all its lines: quantity rules and stock count the variant, which
+      # customer input can split over several lines.
+      def resulting_variant_quantity
+        @resulting_variant_quantity ||= cart.variant_quantity(variant.id) + (quantity.presence || 1).to_i
+      end
+
+      # The line of the variant holding the same customer input, which this
+      # add joins, or nil for a line of its own.
       def existing_line_item
         return @existing_line_item if defined?(@existing_line_item)
 
-        @existing_line_item = Spree.line_item_by_variant_finder.new.
-          execute(cart: cart, variant: variant, options: options || {})
+        finder_arguments = { cart: cart, variant: variant, options: options || {} }
+        finder_arguments[:custom_fields] = custom_fields if custom_fields.present?
+        # Only for gift cards, so a host's own finder that predates the
+        # keyword keeps working for everything else.
+        finder_arguments[:recipient] = recipient if variant.gift_card?
+        @existing_line_item = Spree.line_item_by_variant_finder.new.execute(**finder_arguments)
       end
 
       def handle_stock_reservations

@@ -46,6 +46,40 @@ RSpec.describe Spree::Api::V3::Store::Carts::ItemsController, type: :controller 
   end
 
   describe 'POST #create' do
+    # A cart keeps the company it named after the membership behind it is
+    # gone, so the price is decided by the buyer's standing now — not by what
+    # the cart was allowed to name back then.
+    context 'when the buyer was removed from the company the cart names' do
+      let(:company) { create(:company, store: store) }
+      let(:membership) { create(:company_membership, company: company, customer: user) }
+      let(:product) { create(:product_in_stock, store: store, price: 50) }
+      let(:variant) { product.default_variant }
+
+      before do
+        price_list = create(:price_list, store: store, status: 'active')
+        create(:price, variant: variant, currency: order.currency, amount: 5, price_list: price_list)
+        create(:catalog_assignment, catalog: create(:catalog, store: store, price_list: price_list), assignable: company)
+        membership
+        order.update!(company: company)
+      end
+
+      it 'charges the company price while the membership stands' do
+        post :create, params: { cart_id: order.prefixed_id, variant_id: variant.prefixed_id, quantity: 1 }
+
+        expect(response).to have_http_status(:created)
+        expect(order.line_items.reload.first.price).to eq(5)
+      end
+
+      it 'charges the list price once it is gone' do
+        membership.destroy!
+
+        post :create, params: { cart_id: order.prefixed_id, variant_id: variant.prefixed_id, quantity: 1 }
+
+        expect(response).to have_http_status(:created)
+        expect(order.line_items.reload.first.price).to eq(50)
+      end
+    end
+
     # An excluded product does not exist in that market, so its variant is
     # not found rather than refused (docs/plans/6.1-product-market-availability.md).
     it "does not find a variant the cart's market excludes" do
@@ -211,6 +245,98 @@ RSpec.describe Spree::Api::V3::Store::Carts::ItemsController, type: :controller 
     end
   end
 
+  describe 'gift card recipients' do
+    let(:gift_card_variant) { create(:gift_card_product, store: store).default_variant }
+    let(:recipient) { { email: 'friend@example.com', name: 'Alex', message: 'Enjoy' } }
+
+    it 'records who the card is for and returns it on the line' do
+      post :create, params: { cart_id: order.prefixed_id, variant_id: gift_card_variant.prefixed_id, recipient: recipient }
+
+      expect(response).to have_http_status(:created)
+      item = json_response['items'].sole
+      expect(item['gift_card']).to be(true)
+      expect(item['recipient']).to include('email' => 'friend@example.com', 'name' => 'Alex', 'message' => 'Enjoy', 'send_at' => nil)
+    end
+
+    it 'gives a second recipient their own line' do
+      post :create, params: { cart_id: order.prefixed_id, variant_id: gift_card_variant.prefixed_id, recipient: recipient }
+      post :create, params: {
+        cart_id: order.prefixed_id, variant_id: gift_card_variant.prefixed_id, recipient: recipient.merge(email: 'sam@example.com')
+      }
+
+      expect(json_response['items'].map { |item| item['recipient']['email'] }).to contain_exactly('friend@example.com', 'sam@example.com')
+    end
+
+    it 'refuses a recipient on anything but a gift card' do
+      post :create, params: { cart_id: order.prefixed_id, variant_id: variant.prefixed_id, recipient: recipient }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['message']).to include('A recipient can only be given for a gift card.')
+    end
+
+    it 'refuses an invalid email' do
+      post :create, params: { cart_id: order.prefixed_id, variant_id: gift_card_variant.prefixed_id, recipient: { email: 'nope' } }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(order.line_items.reload).to be_empty
+    end
+
+    context 'with two lines for the same denomination' do
+      let!(:for_alex) { create(:line_item, cart: order, order: nil, variant: gift_card_variant) }
+      let!(:for_sam) { create(:line_item, cart: order, order: nil, variant: gift_card_variant) }
+
+      before do
+        for_alex.assign_gift_card_recipient(email: 'alex@example.com')
+        for_sam.assign_gift_card_recipient(email: 'sam@example.com')
+      end
+
+      it 'changes the quantity of the line named in the path' do
+        patch :update, params: { cart_id: order.prefixed_id, id: for_sam.prefixed_id, quantity: 3 }
+
+        expect(response).to have_http_status(:ok)
+        expect(for_sam.reload.quantity).to eq(3)
+        expect(for_alex.reload.quantity).to eq(1)
+      end
+
+      it 'replaces the recipient of that line' do
+        patch :update, params: { cart_id: order.prefixed_id, id: for_sam.prefixed_id, recipient: { email: 'jo@example.com', name: 'Jo' } }
+
+        expect(response).to have_http_status(:ok)
+        recipient = for_sam.reload.gift_card_recipient
+        expect([recipient.email, recipient.name]).to eq(['jo@example.com', 'Jo'])
+      end
+
+      it 'clears what the new recipient leaves out' do
+        for_sam.assign_gift_card_recipient(email: 'sam@example.com', message: 'For Sam only')
+
+        patch :update, params: { cart_id: order.prefixed_id, id: for_sam.prefixed_id, recipient: { email: 'jo@example.com' } }
+
+        expect(for_sam.reload.gift_card_recipient.message).to be_nil
+      end
+
+      it 'keeps the recipient when the quantity is refused' do
+        patch :update, params: { cart_id: order.prefixed_id, id: for_sam.prefixed_id, quantity: 0, recipient: { email: 'jo@example.com' } }
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(for_sam.reload.gift_card_recipient.email).to eq('sam@example.com')
+      end
+
+      it 'removes the line named in the path' do
+        delete :destroy, params: { cart_id: order.prefixed_id, id: for_sam.prefixed_id }
+
+        expect(order.line_items.reload).to contain_exactly(for_alex)
+      end
+    end
+
+    it 'refuses a recipient on an existing line that is not a gift card' do
+      line_item = create(:line_item, cart: order, order: nil, variant: variant)
+
+      patch :update, params: { cart_id: order.prefixed_id, id: line_item.prefixed_id, recipient: recipient }
+
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+  end
+
   describe 'PATCH #update' do
     let!(:line_item) { create(:line_item, order: order, variant: variant, quantity: 1) }
 
@@ -314,6 +440,85 @@ RSpec.describe Spree::Api::V3::Store::Carts::ItemsController, type: :controller 
 
         expect(response).to have_http_status(:not_found)
       end
+    end
+  end
+
+  describe 'fields customers fill in' do
+    let(:product_type) { create(:product_type, store: store) }
+    let(:product) { create(:product, store: store, product_type: product_type, name: 'Signet ring') }
+    let!(:engraving) { create(:custom_field_definition, :for_line_item, store: store, namespace: 'custom', validations: { max: 12 }) }
+
+    before { product_type.product_type_custom_field_definitions.create!(custom_field_definition: engraving, required: true) }
+
+    def add(value)
+      post :create, params: { cart_id: order.prefixed_id, variant_id: variant.prefixed_id, quantity: 1,
+                              custom_fields: [{ key: 'custom.engraving', value: value }], expand: 'items.custom_fields' }
+    end
+
+    it 'keeps two engravings of one variant on two lines and reads them back' do
+      add('Anna')
+      add('Ben')
+
+      expect(response).to have_http_status(:created)
+      values = json_response['items'].map { |item| item['custom_fields'].map { |field| field['value'] } }
+      expect(values).to contain_exactly(['Anna'], ['Ben'])
+    end
+
+    it 'names a line that still lacks a field its product requires' do
+      post :create, params: { cart_id: order.prefixed_id, variant_id: variant.prefixed_id, quantity: 1 }
+
+      line_item = order.reload.line_items.sole
+      expect(json_response['requirements']).to include(
+        a_hash_including('field' => 'custom.engraving', 'code' => 'custom_field_required', 'line_item_id' => line_item.prefixed_id)
+      )
+    end
+
+    it "refuses a value that breaks the field's rules, naming the field" do
+      add('A' * 13)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['details']).to have_key('custom_fields.custom.engraving')
+      expect(json_response['error']['message']).to include('Engraving is too long')
+      expect(order.reload.line_items).to be_empty
+    end
+
+    it 'refuses a field the product does not take' do
+      post :create, params: { cart_id: order.prefixed_id, variant_id: create(:variant).prefixed_id, quantity: 1,
+                              custom_fields: [{ key: 'custom.engraving', value: 'Anna' }] }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['details']).to have_key('custom_fields.custom.engraving')
+    end
+
+    it 'changes the values of the line it names, in place' do
+      add('Anna')
+      line_item = order.reload.line_items.sole
+
+      patch :update, params: { cart_id: order.prefixed_id, id: line_item.prefixed_id,
+                               custom_fields: [{ key: 'custom.engraving', value: 'Ben' }] }
+
+      expect(response).to have_http_status(:ok)
+      expect(line_item.reload.get_custom_field('custom.engraving').value).to eq('Ben')
+
+      patch :update, params: { cart_id: order.prefixed_id, id: line_item.prefixed_id, quantity: 2,
+                               custom_fields: [{ key: 'custom.engraving', value: 'A' * 13 }] }
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['details']).to have_key('custom_fields.custom.engraving')
+      expect(json_response['error']['message']).to include('Engraving is too long')
+      expect(line_item.reload.quantity).to eq(1)
+    end
+
+    it 'changes the quantity of, and removes, only the line it names' do
+      add('Anna')
+      add('Ben')
+      anna, ben = order.reload.line_items.sort_by(&:id)
+
+      patch :update, params: { cart_id: order.prefixed_id, id: ben.prefixed_id, quantity: 3 }
+      expect(ben.reload.quantity).to eq(3)
+      expect(anna.reload.quantity).to eq(1)
+
+      delete :destroy, params: { cart_id: order.prefixed_id, id: ben.prefixed_id }
+      expect(order.reload.line_items).to eq([anna])
     end
   end
 

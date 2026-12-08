@@ -107,6 +107,11 @@ module Spree
         return true if completed?
 
         request_void!
+      rescue Spree::Core::GatewayError => e
+        # Kept on the payment, as a refusal by webhook is, so staff see why the
+        # order's money was not given back.
+        record_gateway_refusal(self, e, response)
+        raise
       end
 
       def gateway_options
@@ -122,9 +127,11 @@ module Spree
         if response.success?
           unless response.authorization.nil?
             self.response_code = response.authorization
-            self.avs_response = response.avs_result['code']
+            # A response without check results, such as a capture's, keeps
+            # the ones the authorization or the source recorded.
+            self.avs_response = response.avs_result['code'] if response.avs_result&.dig('code').present?
 
-            if response.cvv_result
+            if response.cvv_result&.dig('code').present?
               self.cvv_response_code = response.cvv_result['code']
               self.cvv_response_message = response.cvv_result['message']
             end
@@ -165,7 +172,7 @@ module Spree
                end
         Rails.logger.error(I18n.t('spree.gateway_error'))
         Rails.logger.error("  #{error.to_yaml}")
-        raise Core::GatewayError, text
+        raise(error.is_a?(Spree::PaymentConnectionError) ? Core::GatewayConnectionError : Core::GatewayError, text)
       end
 
       def token_based?

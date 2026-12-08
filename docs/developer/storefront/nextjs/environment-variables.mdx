@@ -16,6 +16,45 @@ Configuration lives in `.env.local` (copy `.env.example` to start). Variables **
   In a Docker build these two are also required at **build time** — the storefront prerenders pages against the Spree API. See [Deployment](/developer/storefront/nextjs/deployment).
 </Note>
 
+## Optional API settings
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `SPREE_IMAGES_URL` | URL of the host in the image URLs Spree returns, when that host isn't the `SPREE_API_URL` host — e.g. `https://cdn.mystore.com`. Most stores leave it unset, including stores that keep files on S3. See [Image host](#image-host). Read at build time | _(the `SPREE_API_URL` host)_ |
+
+### Image host
+
+The storefront only loads images from a host it has been told about. That host is the `SPREE_API_URL` host unless you set `SPREE_IMAGES_URL`, which replaces it.
+
+Spree serves every image from its own host, at a path under `/rails/active_storage/`, whichever storage service holds the files. A bucket address never appears in an API response, so **the storage service doesn't decide this setting** — a store on [AWS S3, Cloudflare R2](/developer/deployment/assets) or local disk needs the same value, and pointing `SPREE_IMAGES_URL` at a bucket breaks images rather than fixing them.
+
+| Your setup | `SPREE_IMAGES_URL` |
+|------------|--------------------|
+| The storefront calls Spree at its public address, and Spree has no `CDN_HOST` — files on local disk, S3, R2 or any other storage service | Leave unset |
+| Spree has [`CDN_HOST`](/developer/deployment/cdn#dedicated-cdn-host) set, e.g. `cdn.mystore.com` | `https://cdn.mystore.com` |
+| `SPREE_API_URL` is an internal address, e.g. `http://web:3000` on a Docker network, while Spree's [`SPREE_HOST`](/developer/deployment/environment_variables#urls-and-hosts) is `api.mystore.com` | `https://api.mystore.com` |
+
+To find the value for your store, look at any image URL in a Store API response:
+
+```json
+{
+  "thumbnail_url": "https://cdn.mystore.com/rails/active_storage/representations/proxy/…/tote-front.webp"
+}
+```
+
+The host of that URL — `cdn.mystore.com` here — is the one the storefront has to allow. If it is the same host as `SPREE_API_URL`, leave `SPREE_IMAGES_URL` unset.
+
+A few rules for the value:
+
+- **Write a full URL, protocol included** — `https://cdn.mystore.com`, not `cdn.mystore.com`. This differs from Spree's `CDN_HOST`, which takes the bare host. A value without a protocol is ignored and the storefront allows only `localhost`.
+- Only the host is used. The storefront allows it over both `http` and `https` and on any port, and ignores a path.
+- It takes one host, and that host replaces the `SPREE_API_URL` host rather than adding to it.
+- It is read when the storefront is built, so rebuild after changing it. A [Docker build](/developer/storefront/nextjs/deployment#docker) needs it as a build argument.
+
+<Tip>
+  Images that fail with `400 "url" parameter is not allowed` from `/_next/image` — or, in development, a hostname that "is not configured under images" — mean the image host and this setting disagree. If the image URLs point at `localhost` in production, the fix is on the Spree side: set [`SPREE_HOST`](/developer/deployment/environment_variables#urls-and-hosts).
+</Tip>
+
 ## Store defaults
 
 Used by the middleware for initial redirects before API data loads, and as build-time fallbacks for sitemap/SEO generation.
@@ -24,24 +63,19 @@ Used by the middleware for initial redirects before API data loads, and as build
 |----------|-------------|---------|
 | `NEXT_PUBLIC_DEFAULT_COUNTRY` | Default country ISO code — should match your store's `default_country_iso` | `us` |
 | `NEXT_PUBLIC_DEFAULT_LOCALE` | Default locale code — should match your store's `default_locale` | `en` |
-| `NEXT_PUBLIC_SITE_URL` | Public site URL, used for sitemap and `robots.txt` generation (e.g. `https://mystore.com`) | _(required for sitemap)_ |
-| `NEXT_PUBLIC_STORE_NAME` | Store name used in metadata fallbacks | `Spree Store` |
-| `NEXT_PUBLIC_STORE_DESCRIPTION` | Store description used in metadata fallbacks | _(sample text)_ |
+| `NEXT_PUBLIC_SITE_URL` | Public site URL, used for canonical URLs, sitemap, `robots.txt`, `llms.txt` and links in emails (e.g. `https://mystore.com`). On Vercel it falls back to the project's production URL | _(required in production)_ |
 
-## SEO & social
+<Note>
+  Store name, SEO title, meta description and keywords, logo, social accounts and support email are **not** environment variables. The storefront reads them from the Store API, so set them in **Spree Admin → Settings → Store**. This needs Spree 6.0.6 or newer. The `NEXT_PUBLIC_STORE_NAME`, `NEXT_PUBLIC_STORE_DESCRIPTION` and `STORE_*` variables of earlier versions are no longer read — remove them from your environment.
+</Note>
 
-Optional overrides for site metadata and the Organization JSON-LD. When unset, values fall back to store settings from the Spree API.
+## Marketplace seller pages
 
-| Variable | Description |
-|----------|-------------|
-| `STORE_SEO_TITLE` | Default `<title>` |
-| `STORE_META_DESCRIPTION` | Default meta description |
-| `STORE_META_KEYWORDS` | Default meta keywords |
-| `STORE_TWITTER` | Twitter/X handle or URL |
-| `STORE_FACEBOOK` | Facebook page URL |
-| `STORE_INSTAGRAM` | Instagram URL |
-| `STORE_LOGO_URL` | Logo URL for Organization JSON-LD |
-| `STORE_SUPPORT_EMAIL` | Customer support email |
+The [seller pages](/developer/storefront/nextjs/marketplace) are an opt-in addon for multi-vendor stores, off by default.
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `SPREE_MARKETPLACE_ENABLED` | Set to `true` to enable the `/sellers` directory, `/sellers/[slug]` seller profiles, the "Sold by" link on product pages, seller search suggestions, and the header/footer links. Any other value keeps them off and the seller routes 404 | _(disabled)_ |
 
 ## Wholesale B2B portal
 
@@ -64,11 +98,16 @@ See the [Transactional Emails](/developer/storefront/nextjs/emails) guide for th
 
 ## Payments
 
-Publishable keys for client-side payment SDKs, read when the matching gateway is enabled. Set the key for whichever provider(s) you use.
+Publishable keys for client-side payment SDKs.
 
-| Variable | Description |
-|----------|-------------|
-| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Stripe publishable key (`pk_…`). Optional: the storefront reads the key from the Stripe payment method the cart is offered, so a store running several Stripe accounts loads the right one. Used only when the method sends no key. Removed in 6.2. |
+All of these are fallbacks. Each gateway sends its own client key with the payment method or payment session, and the checkout always prefers that one — it always matches the credentials that created the payment. Set a variable only for a backend that doesn't send the key.
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Stripe publishable key (`pk_…`). The storefront reads the key from the Stripe payment method the cart is offered, so a store running several Stripe accounts loads the right one. Removed in 6.2 | _(none)_ |
+| `NEXT_PUBLIC_PAYPAL_CLIENT_ID` | PayPal client ID | _(none)_ |
+| `NEXT_PUBLIC_ADYEN_CLIENT_KEY` | Adyen client key. Adyen Drop-in also needs this storefront's origin among the store's allowed origins in Spree | _(none)_ |
+| `NEXT_PUBLIC_ADYEN_ENVIRONMENT` | Adyen environment: `test` or `live` | `test` |
 
 ## Analytics
 
@@ -80,7 +119,7 @@ Publishable keys for client-side payment SDKs, read when the matching gateway is
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `SENTRY_DSN` | Sentry DSN — set to enable error tracking (e.g. `https://key@o0.ingest.sentry.io/0`) | _(disabled)_ |
+| `SENTRY_DSN` | Sentry DSN — set to enable error tracking (e.g. `https://key@o0.ingest.sentry.io/0`). Also exposed to the browser as `NEXT_PUBLIC_SENTRY_DSN` at build time, so don't set that one yourself | _(disabled)_ |
 | `SENTRY_ORG` | Sentry organization slug (for source map uploads) | _(none)_ |
 | `SENTRY_PROJECT` | Sentry project slug (for source map uploads) | _(none)_ |
 | `SENTRY_AUTH_TOKEN` | Sentry auth token (for source map uploads in CI) | _(none)_ |

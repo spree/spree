@@ -32,7 +32,8 @@
     "api_keys": {
       "badge": {
         "never_used": "Never",
-        "revoked": "Revoked"
+        "revoked": "Revoked",
+        "server_side": "Server-side"
       },
       "create_key_cta": "Create key",
       "create_sheet_description": "Choose a key type, then pick the scopes it can use.",
@@ -78,6 +79,45 @@
         "scope_required": "Pick at least one scope"
       },
       "warning_treat_like_password": "Treat this key like a password. Store it in your secrets manager — we can't show it again."
+    },
+    "business_entities": {
+      "add_cta": "Add business entity",
+      "add_tax_number": "Add tax number",
+      "address_description": "Your registered address, as it should appear on invoices.",
+      "create_description": "Add a company you sell as. Its details are printed on the invoices it issues.",
+      "create_label": "Create business entity",
+      "delete_confirm": {
+        "message": "{{name}} will be removed. Its markets go back to the default business entity.",
+        "title": "Delete business entity?"
+      },
+      "edit_address": "Edit address",
+      "edit_description": "The legal details printed on this company's invoices, receipts and credit notes.",
+      "edit_sheet_title": "Edit business entity",
+      "empty": "No business entities yet",
+      "errors": {
+        "avalara_company_code_taken": "{{name}} already uses this company code",
+        "failed_to_create": "Failed to create business entity",
+        "failed_to_delete": "Failed to delete business entity",
+        "failed_to_update": "Failed to update business entity",
+        "number_format_invalid": "A number format needs {number}",
+        "tax_number_kind_taken": "Each kind can be used once"
+      },
+      "messages": {
+        "created": "Business entity created",
+        "deleted": "Business entity deleted",
+        "updated": "Business entity updated"
+      },
+      "no_address": "No address yet",
+      "number_formats": {
+        "help": "How invoices, receipts and credit notes are numbered. {number} is the counter, and every format needs it. {year} and {month} add the issue date, and the numbering starts again when they change.",
+        "title": "Number formats"
+      },
+      "remove_tax_number": "Remove tax number",
+      "search_placeholder": "Search by name…"
+    },
+    "business_entity_notice": {
+      "text": "Invoices need your company's details first.",
+      "link": "Add them in Business entities"
     },
     "catalogs": {
       "actions": {
@@ -619,18 +659,7 @@
         "empty_title": "No custom fields yet",
         "errors": {
           "failed_to_save": "Failed to save custom field",
-          "failed_to_load": "Custom fields could not be loaded. Reload the page to try again.",
-          "required": "Enter a value",
-          "too_short": "Use at least {{count}} characters",
-          "too_long": "Use at most {{count}} characters",
-          "regex_mismatch": "Does not match the required format",
-          "less_than_min": "Must be at least {{min}}",
-          "greater_than_max": "Must be at most {{max}}",
-          "invalid_number": "Enter a number",
-          "before_min": "Must be on or after {{min}}",
-          "after_max": "Must be on or before {{max}}",
-          "invalid_date_time": "Enter a valid date and time",
-          "choice_not_offered": "{{value}} is not one of the choices"
+          "failed_to_load": "Custom fields could not be loaded. Reload the page to try again."
         },
         "manage_in_settings": "Manage in settings",
         "new_definition_description": "Define a custom field to store typed, structured information on your {{resource}}.",
@@ -644,9 +673,13 @@
         "customer_input_hint": "The customer fills this in on the storefront",
         "required_field_hint": "Required",
         "values_invalid": "Fix these custom fields before saving: {{fields}}",
-        "definitions_check_failed": "Custom fields could not be checked. Try saving again.",
-        "choose": "Choose…",
-        "no_choices": "No matching choices"
+        "definitions_check_failed": "Custom fields could not be checked. Try saving again."
+      },
+      "reason_field": {
+        "placeholder": "Choose or type a reason",
+        "search_placeholder": "Search or type a new reason",
+        "empty": "No reasons yet. Type one to add it.",
+        "create_option": "Add \"{{name}}\""
       }
     },
     "custom_field_definitions": {
@@ -727,6 +760,15 @@
         "orders_table": {
           "date": "Date",
           "order": "Order"
+        },
+        "payment_methods": {
+          "default": "Default",
+          "empty": "No saved payment methods",
+          "expired": "Expired",
+          "expires": "Expires {{date}}",
+          "remove_confirm": "Remove {{name}} from this customer's saved payment methods? Payments already made with it are kept.",
+          "removed": "Payment method removed",
+          "title": "Saved payment methods"
         },
         "store_credit": {
           "add_description": "Issue store credit to this customer's account.",
@@ -1313,6 +1355,62 @@
         },
         "scopes": {
           "label": "Scopes"
+        },
+        "server_side": {
+          "help": "For a storefront that calls Spree from its own server, such as the Next.js storefront. The key may then send each shopper's IP address in the X-Spree-Buyer-IP header, so rate limits count shoppers separately. Turn it off for a key used in a browser or mobile app: anyone holding a server-side key can choose the address Spree counts them under.",
+          "label": "Server-side key"
+        }
+      },
+      "business_entity": {
+        "address": {
+          "label": "Address"
+        },
+        "avalara_company_code": {
+          "help": "The code of this company in your Avalara account. Sales in markets that use this business entity are reported to Avalara under it. Leave blank to use the company code set on the Avalara integration.",
+          "label": "Avalara company code"
+        },
+        "consumer_document": {
+          "help": "What customers without a company or tax number get when documents are issued automatically. Business customers always get an invoice.",
+          "label": "Document for consumers",
+          "options": {
+            "invoice": "Invoice",
+            "none": "None (a fiscal system or nothing)",
+            "receipt": "Receipt"
+          }
+        },
+        "credit_note_number_format": {
+          "label": "Credit notes"
+        },
+        "default": {
+          "help": "Markets with no business entity chosen use this one. Turning it on replaces the current default.",
+          "help_locked": "Markets with no business entity chosen use this one. To change the default, open another business entity and turn on Default.",
+          "label": "Default"
+        },
+        "invoice_footer": {
+          "help": "Printed at the bottom of every invoice, receipt and credit note: bank details, payment terms, or the registry that holds your company.",
+          "label": "Footer"
+        },
+        "invoice_number_format": {
+          "label": "Invoices"
+        },
+        "invoice_title": {
+          "help": "What invoices are called at the top. Leave blank for \"Invoice\". Some countries expect \"VAT invoice\" or \"Tax invoice\".",
+          "label": "Invoice title",
+          "placeholder": "VAT invoice"
+        },
+        "name": {
+          "help": "Your company's registered name, exactly as it should appear on invoices.",
+          "label": "Legal name"
+        },
+        "receipt_number_format": {
+          "label": "Receipts"
+        },
+        "registration_number": {
+          "label": "Registration number"
+        },
+        "tax_identifiers": {
+          "help": "Your VAT or other tax registration numbers. Add one for each tax registration you hold.",
+          "label": "Tax numbers"
         }
       },
       "catalog": {
@@ -1551,7 +1649,14 @@
             "tax_rate": "Tax rates",
             "product_type": "Product types",
             "media": "Media",
-            "store": "Store"
+            "store": "Store",
+            "line_item": "Line items",
+            "return": "Returns",
+            "exchange": "Exchanges",
+            "claim": "Claims",
+            "fulfillment": "Fulfillments",
+            "option_value": "Option values",
+            "supplier": "Suppliers"
           },
           "read_only_help": "The owner can't be changed once values exist for this field.",
           "api_only_group": "Through the API only"
@@ -1571,7 +1676,8 @@
         "storefront_writable": {
           "help_customer": "Asked at registration and in the customer's account. Requires the field to be visible on the storefront.",
           "help_order": "Asked at checkout, and kept with the order. Requires the field to be visible on the storefront.",
-          "label": "Customers fill this in"
+          "label": "Customers fill this in",
+          "help_line_item": "Asked when a product whose type lists this field is added to the cart, and kept with the order line. Requires the field to be visible on the storefront."
         },
         "validations": {
           "title": "Validation",
@@ -1754,6 +1860,12 @@
         "label": "Issuing authority"
       },
       "market": {
+        "business_entity_id": {
+          "help": "The company that sells in this market, shown on its invoices.",
+          "label": "Business entity",
+          "use_default": "Default business entity",
+          "use_default_named": "Default ({{name}})"
+        },
         "country_codes": {
           "help": "Pick the countries this market covers. Each country can belong to at most one market per store.",
           "label": "Countries"
@@ -2089,6 +2201,10 @@
         },
         "products_count": {
           "label": "Products"
+        },
+        "line_item_fields": {
+          "help": "Fields customers fill in when adding a product of this type to the cart, such as an engraving. Required ones must be filled in before checkout.",
+          "label": "Customers fill in when buying"
         }
       },
       "products_count": {
@@ -2526,6 +2642,19 @@
         "meta_description": {
           "label": "Meta description",
           "help": "A short summary search engines show under the title."
+        },
+        "auto_issue_invoices": {
+          "help": "Issues receipts, invoices and credit notes as orders are paid and refunded. Leave it off if your own software issues invoices.",
+          "label": "Issue invoices automatically"
+        },
+        "send_invoice_email": {
+          "help": "Sends the customer the PDF when an invoice is added. Turn it off if your invoicing software already emails invoices.",
+          "label": "Email new invoices to customers"
+        },
+        "invoice_request_window_days": {
+          "help": "How many days after paying a customer can ask for an invoice. 0 turns requests off.",
+          "label": "Invoice requests",
+          "suffix": "days"
         },
         "meta_keywords": {
           "label": "Meta keywords",
@@ -3005,6 +3134,7 @@
       },
       "create_description": "Group countries into a single pricing region with its own currency and locales.",
       "create_label": "Create market",
+      "default_named": "Default ({{name}})",
       "delete_confirm": {
         "message": "{{name}} will be removed. Orders previously placed in this market remain intact.",
         "title": "Delete market?"
@@ -3117,7 +3247,8 @@
       "suppliers": "Suppliers",
       "loyalty": "Loyalty",
       "store_credits": "Store Credits",
-      "commission_rates": "Commission rates"
+      "commission_rates": "Commission rates",
+      "invoices": "Invoices"
     },
     "option_types": {
       "columns": {
@@ -3156,7 +3287,8 @@
         "payment": "Payment",
         "po_number": "PO number",
         "sku": "SKU",
-        "tags": "Tags"
+        "tags": "Tags",
+        "missing_invoice": "Missing invoice"
       },
       "detail": {
         "add_line_item": {
@@ -3252,6 +3384,7 @@
         "completed_prefix": "Completed",
         "confirm": {
           "approve_message": "Approve this order?",
+          "authorize_message": "Authorize this payment on the saved card? The amount is held on the card until it is captured.",
           "cancel_message": "Are you sure you want to cancel this order?",
           "cancel_shipment_confirm": "Cancel fulfillment",
           "cancel_shipment_dismiss": "Keep fulfillment",
@@ -3263,6 +3396,7 @@
           "remove_gift_card_message": "Remove this gift card from the order?",
           "remove_item_message": "Remove this item from the order?",
           "remove_store_credit_message": "Remove store credit from the order?",
+          "retry_capture_message": "Capture this payment again? Its previous capture was refused.",
           "ship_message": "Ship this fulfillment?",
           "void_message": "Void this payment?"
         },
@@ -3452,7 +3586,6 @@
         },
         "payments_table": {
           "method": "Method",
-          "number": "Number",
           "state": "State",
           "this_order": "This order",
           "shared_help": "Paid once for a basket spanning several sellers. This order has a share of it.",
@@ -3462,7 +3595,10 @@
           "failed_card_checks": "Failed card checks",
           "card_checks_unavailable": "Card checks not available",
           "capture_requested": "Capture requested",
-          "void_requested": "Void requested"
+          "void_requested": "Void requested",
+          "card": "Card",
+          "store_credit": "Store credit",
+          "open": "Open payment {{number}}"
         },
         "priced_by": "Priced by {{name}}",
         "purchase_order": {
@@ -3516,7 +3652,7 @@
         },
         "payment_details": {
           "title": "Payment {{number}}",
-          "description": "What the card issuer reported, and each capture of the money.",
+          "description": "How it was paid, what the provider reported, and each capture and refund.",
           "transaction_id": "Transaction ID",
           "address_check": "Address check",
           "security_code_check": "Security code check",
@@ -3526,6 +3662,49 @@
             "failed": "Did not pass",
             "unavailable": "Not available",
             "not_checked": "Not checked"
+          },
+          "security_code_detail": {
+            "M": "The code entered matches the card issuer's records.",
+            "N": "The code entered doesn't match the card issuer's records.",
+            "D": "The card issuer flagged this payment as suspicious.",
+            "I": "The code entered was not in a valid format.",
+            "S": "The card has a security code, but none was sent with the payment.",
+            "P": "The card issuer didn't process the code.",
+            "U": "The card issuer couldn't process the security code check.",
+            "X": "This card doesn't support security code checks.",
+            "passed": "The card issuer accepted the code.",
+            "failed": "The payment provider reported that the check failed, without a code saying why.",
+            "unavailable": "The card issuer couldn't check the code.",
+            "not_checked": "The provider didn't report one. Saved cards and wallets such as Apple Pay are often charged without the code."
+          },
+          "address_detail": {
+            "E": "The card issuer couldn't check the address it was sent, or doesn't allow address checks for this card.",
+            "G": "The card issuer is outside the US and doesn't take part in address checks.",
+            "I": "The card issuer didn't check the address.",
+            "R": "The card issuer's system was unavailable, so the address wasn't checked.",
+            "S": "The card issuer doesn't support address checks.",
+            "U": "The card issuer reported the address information as unavailable.",
+            "passed": "The billing address matches the card issuer's records.",
+            "failed": "The payment provider reported that the check failed, without saying which part of the address.",
+            "unavailable": "The card issuer couldn't check the billing address.",
+            "not_checked": "The provider didn't report one, usually because no billing address was sent with the card."
+          },
+          "address_parts": {
+            "street": {
+              "match": "Street address matched",
+              "no_match": "Street address didn't match",
+              "unverified": "Street address not checked"
+            },
+            "postal_code": {
+              "match": "Postal code matched",
+              "no_match": "Postal code didn't match",
+              "unverified": "Postal code not checked"
+            }
+          },
+          "next_step": {
+            "address_failed": "Confirm the order with the customer before you ship, especially if it ships somewhere other than the billing address.",
+            "security_code_failed": "Whoever paid may not have the card in hand. Confirm the order with the customer before you ship.",
+            "unavailable": "This check was not fully run, so it says little either way. If anything else about the order looks unusual, confirm it with the customer before you ship."
           },
           "date": "Date",
           "captures": "Captures",
@@ -3537,7 +3716,15 @@
             "completed": "Completed",
             "failed": "Failed"
           },
-          "failure_reason": "Reason: {{reason}}"
+          "failure_reason": "Reason: {{reason}}",
+          "capture_amount": "Capture {{amount}}",
+          "card_expires": "Expires {{date}}",
+          "refused_by": "Refused by {{gateway}}",
+          "retry_capture_amount": "Retry capture {{amount}}",
+          "refused": "Refused by the payment provider",
+          "copy_transaction_id": "Copy transaction ID",
+          "created": "Created",
+          "wallet": "Wallet"
         },
         "customer_edit": {
           "title": "Edit customer",
@@ -3548,6 +3735,35 @@
           "confirm_change_to_guest": "This order will become a guest order and leave the customer's order history.",
           "confirm_change_releases_balance": "Store credit and gift cards the previous customer applied will be removed and returned to them, so the amount due goes back up.",
           "change": "Change customer"
+        },
+        "line_item_fields": {
+          "edit": "Edit details for {{name}}",
+          "save_failed": "Could not save the line details",
+          "saved": "Line details saved",
+          "title": "Line details"
+        },
+        "issued_gift_cards": {
+          "title": "Issued gift cards",
+          "never_expires": "Never",
+          "columns": {
+            "code": "Code",
+            "amount": "Amount",
+            "expires": "Expires",
+            "recipient": "Recipient"
+          }
+        },
+        "refund_form": {
+          "open": "Refund",
+          "title": "Refund payment {{number}}",
+          "description": "The money goes back the way the customer paid. This cannot be undone.",
+          "amount_help": "Up to {{amount}} can be refunded.",
+          "amount_positive": "Enter an amount greater than zero.",
+          "amount_too_large": "No more than {{amount}} can be refunded.",
+          "submit": "Refund",
+          "submit_amount": "Refund {{amount}}",
+          "submitting": "Refunding…",
+          "created": "Refund issued",
+          "failed": "The refund could not be issued."
         }
       },
       "edit": {
@@ -3659,6 +3875,10 @@
       "table": {
         "empty": "No orders found",
         "search_placeholder": "Search by number, PO, customer…"
+      },
+      "filters": {
+        "missing_invoice": "Missing an invoice",
+        "has_invoice": "Has an invoice"
       }
     },
     "pages": {
@@ -3745,6 +3965,7 @@
           "save": "Save & finish setup",
           "saved": "Storefront URL saved: {{url}}",
           "see_online_demo": "See online demo",
+          "server_side_key_help": "This key is server-side, for a storefront that calls Spree from its own server. For a browser or mobile app, create a publishable key with Server-side key unticked in Settings → API keys.",
           "storefront_url_help": "The URL customers use to reach your storefront. It becomes the base for links in customer emails and is automatically added as an allowed origin so browser-based storefronts can call the Store API.",
           "storefront_url_label": "Storefront URL",
           "storefront_url_placeholder": "https://myshop.com",
@@ -3768,6 +3989,11 @@
             "no_location": "You have no stock location of your own yet — create one in Settings to add an address.",
             "saved": "Shipping address saved",
             "title": "Add your shipping address"
+          },
+          "setup_business_entity": {
+            "title": "Add your company details",
+            "description": "Your company's legal name, address and tax number, printed on every invoice and receipt. Spree issues none until you add them.",
+            "cta": "Add company details"
           },
           "setup_payment_method": {
             "cta": "Set up payment methods",
@@ -3902,10 +4128,12 @@
         "detail": {
           "actions": {
             "approve": "Approve",
+            "authorize": "Authorize",
             "cancel": "Cancel order",
             "capture": "Capture",
             "mark_paid": "Mark as paid",
             "refund": "Refund",
+            "retry_capture": "Retry capture",
             "void": "Void"
           },
           "claims": {
@@ -4483,7 +4711,9 @@
           "tab_downloads": "Digital downloads",
           "downloads_help": "How long a download link works and how many times it can be used. Individual files can override these numbers.",
           "default_package_description": "The box you usually ship in. Carrier rate providers add its weight to every package and use its dimensions for dimensional-weight pricing.",
-          "tab_default_package": "Default package"
+          "tab_default_package": "Default package",
+          "tab_gift_cards": "Gift cards",
+          "tab_invoices": "Invoices"
         },
         "tax_categories": {
           "add_sheet_title": "Add tax category",
@@ -4578,17 +4808,20 @@
             "import": "Import",
             "import_row": "Import row",
             "invitation": "Invitation",
+            "invoice": "Invoice",
             "line_item": "Line item",
             "maintenance_task_run": "Maintenance task run",
             "media": "Media",
             "newsletter_subscriber": "Newsletter subscriber",
             "order": "Order",
             "order_change": "Order change",
+            "order_document": "Order document",
             "order_group": "Order group",
             "payment": "Payment",
             "payment_session": "Payment session",
             "payment_setup_session": "Payment setup session",
             "price": "Price",
+            "price_list_price": "Price list price",
             "price_list_product": "Price list product",
             "product": "Product",
             "product_category": "Product category",
@@ -4830,6 +5063,7 @@
         "resource_types": {
           "category": "Categories",
           "collection": "Collections",
+          "custom_field_definition": "Custom fields",
           "option_type": "Option types",
           "product": "Products"
         },
@@ -5871,7 +6105,8 @@
         "end": "End holiday mode",
         "off": "Off. The seller is taking orders as usual."
       },
-      "on_holiday_notice": "This seller is away. Their catalog stays visible but nothing can be bought from them."
+      "on_holiday_notice": "This seller is away. Their catalog stays visible but nothing can be bought from them.",
+      "missing_invoices": "Orders missing an invoice"
     },
     "settings": {
       "webhooks": {
@@ -5889,6 +6124,7 @@
       "descriptions": {
         "allowed_origins": "Domains permitted to call your storefront API",
         "api_keys": "Keys that authorize apps and integrations",
+        "business_entities": "The companies you sell as, shown on your invoices",
         "channels": "Sales channels and where your products are offered",
         "commission_rates": "What your marketplace charges sellers",
         "custom_field_definitions": "Extra fields on products, orders and customers",
@@ -5930,6 +6166,7 @@
       "items": {
         "allowed_origins": "Allowed origins",
         "api_keys": "API keys",
+        "business_entities": "Business entities",
         "channels": "Sales channels",
         "commission_rates": "Commission rates",
         "custom_field_definitions": "Custom fields",
@@ -6305,6 +6542,7 @@
       "suppliers": "Your supplier address book",
       "stock_levels": "What you have at each location: on hand, allocated to orders, held by checkouts, available to sell, and on its way.",
       "allowed_origins": "The web addresses allowed to call your store's API from a browser.",
+      "business_entities": "The companies you sell as. Each holds the legal details and the number formats printed on its invoices.",
       "channels": "Where you sell — each storefront, app or portal, with its own catalog and defaults.",
       "commission_rates": "What the marketplace charges on each sale, applied in list order.",
       "custom_field_definitions": "Extra fields you attach to products, orders, customers and other records.",
@@ -6325,7 +6563,8 @@
       "webhook_endpoints": "Where your other systems are notified when something happens in the store.",
       "returns": "Goods coming back, from request to refund.",
       "exchanges": "Purchases swapped for a different size, colour or product.",
-      "claims": "Deliveries that went wrong — damaged, missing or wrong items — and how each was resolved."
+      "claims": "Deliveries that went wrong — damaged, missing or wrong items — and how each was resolved.",
+      "invoices": "Every invoice, receipt and credit note in the store, across orders and seller payouts."
     },
     "tax_categories": {
       "add_cta": "Add tax category",
@@ -6426,9 +6665,13 @@
     "tax_providers": {
       "limitations_title": "{{name}} does not handle",
       "setup_issues_title": "{{name}} cannot calculate tax until this is fixed",
+      "setup_warnings_title": "Check the setup of {{name}}",
       "unavailable_option": "{{name}} (not configured)",
       "use_default": "Use the default engine",
-      "use_default_named": "Default ({{name}})"
+      "use_default_named": "Default ({{name}})",
+      "alternative_hint": "{{name}} handles all of these.",
+      "use_alternative": "Use {{name}}",
+      "connect_alternative": "Connect {{name}}"
     },
     "tax_rates": {
       "add_cta": "Add tax rate",
@@ -6568,7 +6811,11 @@
         "title": "Settle this seller now?",
         "message": "Sweeps everything {{name}} is owed into a payout per currency. It does not send the money — mark the payout paid once the transfer goes out."
       },
-      "settle_failed": "Could not settle this seller."
+      "settle_failed": "Could not settle this seller.",
+      "invoices": {
+        "title": "Commission invoices",
+        "empty": "No commission invoices for this payout yet."
+      }
     },
     "inventory_lines": {
       "add_label": "Add a product",
@@ -7123,7 +7370,13 @@
       },
       "rates_unused_in": "These rates are not used in {{markets}}, which work out tax with an external service.",
       "rates_unused_everywhere": "None of your markets use these rates: {{markets}} work out tax with an external service.",
-      "rates_help": "The tax charged per category and region. Used only by markets on Spree tax rates: a connected service such as Avalara works out tax itself and ignores these rates."
+      "rates_help": "The tax charged per category and region. Used only by markets on Spree tax rates: a connected service such as Avalara works out tax itself and ignores these rates.",
+      "integration_promo": {
+        "title": "Calculate tax automatically with {{name}}",
+        "description": "Connect your account to work out tax at checkout, including local rates and business buyers.",
+        "unused_title": "{{name}} is connected",
+        "unused_description": "No market calculates tax through it yet. Choose it as the tax engine of a market to use it."
+      }
     },
     "mcp_connect": {
       "open_cta": "Connect an agent",
@@ -7196,6 +7449,16 @@
       "open_discussion": "Open discussion on GitHub",
       "copied_to_paste": "Too long for a link, so it was copied. Paste it on GitHub.",
       "copy_failed": "Too long for a link, and copying it failed. Shorten the message, or copy the report from Settings → System info."
+    },
+    "invoices": {
+      "search_placeholder": "Search by number",
+      "empty": "No invoices yet. Upload them from each order or seller payout.",
+      "number": "Number",
+      "kind": "Type",
+      "issuer": "Issued by",
+      "total": "Total",
+      "issued_on": "Issue date",
+      "sent_at": "Sent"
     }
   }
 }

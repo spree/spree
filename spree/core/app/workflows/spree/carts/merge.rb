@@ -102,10 +102,14 @@ module Spree
       end
 
       # A matching item absorbs the quantity; everything else is re-pointed
-      # at the surviving cart. Absorbed items are deleted only after the
-      # +after_items_moved+ hook.
+      # at the surviving cart, its custom fields with it. Absorbed items are
+      # deleted only after the +after_items_moved+ hook.
       def move_line_items
-        @line_item_map = other_cart.line_items.reload.to_a.index_with do |other_line_item|
+        # Matching reads each line's customer input.
+        other_line_items = other_cart.line_items.reload.includes(:custom_fields).to_a
+        ActiveRecord::Associations::Preloader.new(records: cart.line_items.to_a, associations: :custom_fields).call
+
+        @line_item_map = other_line_items.index_with do |other_line_item|
           existing = matching_line_item(other_line_item)
 
           if existing
@@ -127,16 +131,23 @@ module Spree
         end
       end
 
-      # Options-aware comparison (personalization, gift wrapping) with a
-      # variant-only fallback when a custom comparer raises.
+      # A line of the same variant holding the same shopper-written custom
+      # fields, with an options-aware comparison (gift wrapping) on top and a
+      # fallback to those two when a custom comparer raises.
       def matching_line_item(other_line_item)
+        signature = other_line_item.storefront_custom_field_signature
+
         cart.line_items.detect do |line_item|
-          line_item.variant_id == other_line_item.variant_id &&
-            Spree::Dependencies.cart_compare_line_items_service.constantize.call(
+          same_line = line_item.variant_id == other_line_item.variant_id && line_item.storefront_custom_field_signature == signature &&
+                      (!line_item.gift_card? || line_item.same_gift_card_recipient?(other_line_item))
+          begin
+            same_line && Spree::Dependencies.cart_compare_line_items_service.constantize.call(
               order: cart, line_item: line_item, options: {}
             ).value
-        rescue StandardError
-          line_item.variant_id == other_line_item.variant_id
+          rescue StandardError => e
+            Rails.error.report(e, source: 'spree.carts.merge')
+            same_line
+          end
         end
       end
 
@@ -155,7 +166,7 @@ module Spree
                  select { |_id, definition_id, updated_at| kept[definition_id].nil? || updated_at > kept[definition_id] }
         return if moving.empty?
 
-        cart.custom_fields.unscope(:includes).where(custom_field_definition_id: moving.map(&:second)).delete_all
+        cart.custom_fields.where(custom_field_definition_id: moving.map(&:second)).delete_all_with_translations
         Spree::CustomField.where(id: moving.map(&:first)).update_all(resource_id: cart.id)
         cart.reset_custom_fields
       end

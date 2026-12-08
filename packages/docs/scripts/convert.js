@@ -210,6 +210,8 @@ const DOCS_URL = 'https://spreecommerce.org/docs'
 
 // A page the package does not ship has no local file, so a link to it goes to the docs site.
 export function rewriteLinks(content, fileRelDir, isShipped = () => true) {
+  // Spree 5 pages are never shipped.
+  content = content.replace(/\]\(\/v5\/([^)]*)\)/g, `](${DOCS_URL}/v5/$1)`)
   return content.replace(
     /\[([^\]]*)\]\(\/(developer|api-reference|integrations)(\/[^)]*)\)/g,
     (_match, text, prefix, rest) => {

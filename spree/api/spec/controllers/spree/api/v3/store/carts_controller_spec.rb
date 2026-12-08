@@ -774,6 +774,38 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
       end
     end
 
+    context 'with custom fields on items' do
+      let(:product_type) { create(:product_type, store: store) }
+      let(:variant) { create(:variant, product: create(:product, store: store, product_type: product_type)) }
+      let!(:engraving) { create(:custom_field_definition, :for_line_item, store: store, namespace: 'custom', validations: { max: 12 }) }
+
+      before { product_type.product_type_custom_field_definitions.create!(custom_field_definition: engraving) }
+
+      it 'adds a line per set of values, and sets the quantity of the line holding the same values' do
+        items = [
+          { variant_id: variant.prefixed_id, quantity: 1, custom_fields: [{ key: 'custom.engraving', value: 'Anna' }] },
+          { variant_id: variant.prefixed_id, quantity: 2, custom_fields: [{ key: 'custom.engraving', value: 'Ben' }] }
+        ]
+        patch :update, params: { id: order.prefixed_id, items: items }, as: :json
+        patch :update, params: { id: order.prefixed_id, items: [items.first.merge(quantity: 3)] }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        lines = order.reload.line_items.select { |line| line.variant_id == variant.id }.
+                map { |line| [line.get_custom_field('custom.engraving').value, line.quantity] }
+        expect(lines).to contain_exactly(['Anna', 3], ['Ben', 2])
+      end
+
+      it 'refuses the update over a refused value, keyed to its item' do
+        items = [{ variant_id: variant.prefixed_id, custom_fields: [{ key: 'custom.engraving', value: 'A' * 13 }] }]
+        patch :update, params: { id: order.prefixed_id, items: items }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['details']).to have_key('items[0].custom_fields.custom.engraving')
+        expect(json_response['error']['message']).to include('Engraving is too long')
+        expect(order.reload.line_items.map(&:variant_id)).not_to include(variant.id)
+      end
+    end
+
     context 'with custom fields' do
       let!(:delivery_date) do
         create(:custom_field_definition, :for_order, :date_field, store: store, namespace: 'checkout', storefront_writable: true)
@@ -793,6 +825,21 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
           a_hash_including('key' => 'checkout.delivery_date', 'value' => '2026-10-12', 'field_type' => 'date'),
           a_hash_including('key' => 'checkout.gift_message', 'value' => 'Happy birthday')
         )
+      end
+
+      # The storefront sends the shopper's language with every request.
+      it 'stores what a shopper writes as the default-language value, whatever their language' do
+        configure_supported_locales(store, %w[en fr])
+        request.headers['x-spree-locale'] = 'fr'
+
+        patch :update, params: { id: order.prefixed_id, custom_fields: [{ key: 'checkout.gift_message', value: 'Joyeux anniversaire' }],
+                                 expand: 'custom_fields' }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expect(json_response['custom_fields'].sole).to include('value' => 'Joyeux anniversaire')
+        written = order.custom_fields.reload.sole
+        expect(written[:value]).to eq('Joyeux anniversaire')
+        expect(written.translations).to be_empty
       end
 
       it 'removes a field sent blank' do
@@ -1555,6 +1602,47 @@ RSpec.describe Spree::Api::V3::Store::CartsController, type: :controller do
         expect(response).to have_http_status(:unprocessable_content)
         expect(json_response['error']['code']).to eq('tax_calculation_refused')
         expect(json_response['error']['message']).to eq('Zip is not valid for the state.')
+      end
+    end
+
+    # SANDBOX-V2-2Q: the gateway took the money, then the cart could not
+    # become an order. The buyer is still on the page, so the money goes
+    # back now and they can pay again.
+    context 'when a paid cart cannot be completed' do
+      let(:payment_method) { create(:bogus_payment_method, store: store) }
+      let(:payment_session) { create(:bogus_payment_session, cart: order, payment_method: payment_method, amount: order.reload.total) }
+
+      before do
+        allow(Rails.error).to receive(:report)
+        payment_session.settle_payment!(captured: true)
+        payment_session.complete
+        order.update_column(:email, nil)
+      end
+
+      it 'returns the payment and tells the buyer to pay again' do
+        post :complete, params: { id: order.prefixed_id }
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['code']).to eq('payment_returned')
+        expect(json_response['error']['message']).to eq(I18n.t('spree.payment_returned'))
+
+        payment = payment_session.own_payment
+        expect(payment.status).to eq('invalid')
+        expect(payment.refunds.sole.amount).to eq(payment.amount)
+        expect(payment_session.reload.status).to eq('canceled')
+        expect(order.reload).not_to be_completion_claimed
+      end
+
+      # Stock held by another cart's reservation may come back; the webhook
+      # job waits for it before returning the money.
+      it 'keeps the payment while the cart is only out of stock' do
+        error = Spree::ServiceModule::ResultError.new({ code: 'validation_failed', errors: [{ code: 'out_of_stock', message: 'Sold out' }] })
+        allow(Spree::Carts::Complete).to receive(:call).and_return(Spree::ServiceModule::Result.new(false, order, error))
+
+        post :complete, params: { id: order.prefixed_id }
+
+        expect(json_response['error']['code']).to eq('cart_cannot_complete')
+        expect(payment_session.own_payment.status).to eq('completed')
       end
     end
 

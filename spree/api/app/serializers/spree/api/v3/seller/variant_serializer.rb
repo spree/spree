@@ -10,12 +10,17 @@ module Spree
         # those are marketplace configuration and the seller cannot write them,
         # so showing them would invite an edit that silently does nothing.
         class VariantSerializer < V3::VariantSerializer
+          # Back-office lists draw these at 40–48px: the 256px variant, not the
+          # full-size upload the storefront's product cards use (#15385).
+          attribute :thumbnail_url do |variant|
+            image_url_for(variant.primary_media, variant: :small)
+          end
+
           without_formatted_money(:seller)
 
           typelize position: :number,
                    cost_price: [:string, nullable: true],
                    cost_currency: [:string, nullable: true, enum: Spree::Money::Rounding::CURRENCY_CODES, enum_type_name: 'CurrencyCode'],
-                   barcode: [:string, nullable: true],
                    available_stock: [:number, nullable: true],
                    total_on_hand: [:number, nullable: true],
                    preorderable: :boolean,
@@ -29,7 +34,7 @@ module Spree
                    metadata: 'Record<string, unknown>'
 
           attributes :metadata, :position, :cost_currency,
-                     :barcode, :backorder_limit,
+                     :backorder_limit,
                      :hs_code, :country_of_origin, :customs_description,
                      preorder_ships_at: :iso8601,
                      created_at: :iso8601, updated_at: :iso8601

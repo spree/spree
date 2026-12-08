@@ -8,10 +8,13 @@ wholesale_group = store.customer_groups.find_or_create_by!(name: Spree::Seeds::C
 
 buyer = Spree.customer_class.find_by(email: 'wholesale@example.com')
 if buyer.nil?
+  # Sample data is also loaded into live stores (the setup screen offers it),
+  # so the well-known password exists in development and test only.
+  demo_password = Rails.env.local? ? 'spree123' : SecureRandom.base58(32)
   buyer = Spree.customer_class.new(
     email: 'wholesale@example.com',
-    password: 'spree123',
-    password_confirmation: 'spree123',
+    password: demo_password,
+    password_confirmation: demo_password,
     first_name: 'Wanda',
     last_name: 'Wholesale'
   )

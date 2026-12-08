@@ -23,7 +23,7 @@ const client = createAdminClient({
 })
 
 const { data: orders } = await client.orders.list({
-  status_eq: 'complete',
+  status_eq: 'placed',
   sort: '-completed_at',
   limit: 25,
 })
@@ -50,6 +50,12 @@ The full guides live on the docs site — this README intentionally stays short:
 ## Contributing
 
 The SDK lives in the [spree/spree monorepo](https://github.com/spree/spree) under `packages/admin-sdk` — see the repository docs for the development setup and the serializer → types → Zod generation pipeline.
+
+## For AI coding agents
+
+- [`AGENTS.md`](./AGENTS.md) in this package: what changed since Spree 4 and 5, old names and their replacements, and the conventions that cause most mistakes.
+- The full docs offline in the `@spree/docs` package (`node_modules/@spree/docs/dist/`), or online through [llms.txt](https://spreecommerce.org/docs/llms.txt).
+- The OpenAPI spec: [admin.yaml](https://spreecommerce.org/docs/api-reference/admin.yaml).
 
 ## License
 

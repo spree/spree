@@ -4,7 +4,7 @@ namespace :spree do
     task ensure_api_key: :environment do
       store = Spree::Store.default
       key = store.api_keys.active.publishable.first ||
-            store.api_keys.create!(name: 'Default', key_type: 'publishable')
+            store.api_keys.create!(name: 'Default', key_type: 'publishable', skip_admin_notification: true)
       print key.plaintext_token
     end
 
@@ -32,7 +32,9 @@ namespace :spree do
       Spree::Store.default.api_keys.order(created_at: :desc).each do |k|
         status = k.revoked_at ? 'revoked' : 'active'
         token = k.secret? ? k.token_prefix : k.token
-        puts [k.prefixed_id, k.name, k.key_type, token, k.created_at.strftime('%Y-%m-%d %H:%M'), status].join('|')
+        # A line break in a name would split the row in two.
+        name = k.name.gsub(/[\r\n]+/, ' ')
+        puts [k.prefixed_id, name, k.key_type, token, k.created_at.strftime('%Y-%m-%d %H:%M'), status].join('|')
       end
     end
 

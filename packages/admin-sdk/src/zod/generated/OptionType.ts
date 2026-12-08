@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { OPTION_TYPE_KINDS } from '@spree/sdk-core';
 import type OptionType from '../../types/generated/OptionType';
 import { CustomFieldSchema } from './CustomField';
 import { OptionValueSchema } from './OptionValue';
@@ -9,7 +10,7 @@ export const OptionTypeSchema = z.object({
   name: z.string(),
   label: z.string(),
   position: z.number(),
-  kind: z.string(),
+  kind: z.enum(OPTION_TYPE_KINDS),
   custom_fields: z.array(CustomFieldSchema).optional(),
   translations: z.record(z.string(), z.record(z.string(), z.union([z.string(), z.number()]).nullable())).optional(),
   metadata: z.record(z.string(), z.unknown()),

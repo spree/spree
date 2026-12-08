@@ -1,6 +1,7 @@
 import { writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import {
+  FIXTURE_BOGUS_CAPTURE_ID,
   FIXTURE_BOGUS_GATEWAY,
   FIXTURE_BOGUS_ORDER_EMAIL,
   FIXTURE_BOGUS_TRANSACTION_ID,
@@ -25,6 +26,8 @@ import {
   FIXTURE_INVENTORY_PRODUCT,
   FIXTURE_INVENTORY_RESERVED,
   FIXTURE_INVENTORY_SKU,
+  FIXTURE_LEDGER_ENGRAVED_PRODUCT,
+  FIXTURE_LEDGER_ENGRAVING,
   FIXTURE_LEDGER_GIFT_MESSAGE,
   FIXTURE_LEDGER_INTERNAL_NOTE,
   FIXTURE_LEDGER_OWED_AMOUNT,
@@ -33,6 +36,7 @@ import {
   FIXTURE_LEDGER_RETURNS_LOCATION,
   FIXTURE_LEDGER_SELLER,
   FIXTURE_PANEL_SELLER,
+  FIXTURE_POSTAL_ONLY_ORDER_EMAIL,
   FIXTURE_PROMO_CUSTOMER_EMAIL,
   FIXTURE_PROMO_CUSTOMER_FIRST_NAME,
   FIXTURE_PROMO_CUSTOMER_FULL_NAME,
@@ -87,6 +91,9 @@ const BOOTSTRAP_RUBY = [
   'admin = Spree.admin_user_class.first || Spree.admin_user_class.create!(email: "admin@example.com", password: "spree123", password_confirmation: "spree123")',
   'admin.update!(password: "spree123", password_confirmation: "spree123")',
   's.add_user(admin, Spree::Role.default_admin_role(s)) unless s.role_users.exists?(user: admin)',
+  // The company invoices are issued as. A merchant adds it from Getting
+  // Started; the invoice specs need it complete before they generate.
+  `s.default_business_entity || s.create_default_business_entity!(name: 'E2E Trading Inc.', address: { address1: '548 Market Street', city: 'San Francisco', state_abbr: 'CA', postal_code: '94104', country_code: 'US' })`,
   // Idempotent fixtures for promotion rule/action editor specs. Customer
   // groups have no admin UI yet, so this is the only path to seed one.
   // Looked up by permalink, not name: category names are not unique, so a name
@@ -164,6 +171,15 @@ const BOOTSTRAP_RUBY = [
   `ledger_order.set_custom_field(gift_message, '${FIXTURE_LEDGER_GIFT_MESSAGE}')`,
   `fraud_review = s.custom_field_definitions.where(resource_type: 'Spree::Order', namespace: 'e2e_internal', key: 'fraud_review').first_or_create!(label: 'Fraud review')`,
   `ledger_order.set_custom_field(fraud_review, '${FIXTURE_LEDGER_INTERNAL_NOTE}')`,
+  // A parcel holding one line the buyer engraved, which the seller reads
+  // under the line. Written directly, as the order above is: a seller's
+  // order only comes out of a split checkout.
+  `ledger_engraving = s.custom_field_definitions.where(resource_type: 'Spree::LineItem', namespace: 'e2e_lines', key: 'engraving').first_or_create!(label: 'Engraving', storefront_visible: true, storefront_writable: true)`,
+  `ledger_variant = Spree::Product.where(name: '${FIXTURE_LEDGER_ENGRAVED_PRODUCT}').first_or_create!(store: s, seller: ledger_seller, status: 'active').tap { |p| p.default_variant.set_price(s.default_currency, 10) }.default_variant`,
+  `ledger_parcel = ledger_order.fulfillments.first || ledger_order.fulfillments.new(stock_location: s.stock_locations.first).tap { |f| f.save!(validate: false) }`,
+  `ledger_line = ledger_order.line_items.first || ledger_order.line_items.new(variant: ledger_variant, quantity: 1, price: 10, currency: s.default_currency, seller: ledger_seller, target_fulfillment: ledger_parcel).tap { |li| li.save!(validate: false) }`,
+  `ledger_line.set_custom_field(ledger_engraving, '${FIXTURE_LEDGER_ENGRAVING}')`,
+  `ledger_parcel.fulfillment_items.exists? || ledger_parcel.fulfillment_items.create!(variant: ledger_variant, line_item: ledger_line, order: ledger_order, quantity: 1, status: 'on_hand')`,
   `ledger_seller.seller_transfers.first_or_create!(store: s, order: ledger_order, payout: ledger_payout, amount: ${FIXTURE_LEDGER_PAYOUT_AMOUNT}, currency: s.default_currency, kind: 'earning', provider: Spree::PayoutProvider::System.provider_key, status: 'completed')`,
   // In review on every run: a spec approves it, and update_columns skips the
   // review workflow that would otherwise be the only way back.
@@ -221,7 +237,11 @@ const BOOTSTRAP_RUBY = [
   `comma_bogus = comma_store.payment_methods.where(type: 'Spree::Gateway::Bogus').first_or_create!(name: '${FIXTURE_BOGUS_GATEWAY}', active: true, storefront_visible: false)`,
   `gateway_order = comma_store.orders.find_by(email: '${FIXTURE_BOGUS_ORDER_EMAIL}') || Spree::Order.create!(store: comma_store, currency: 'EUR', email: '${FIXTURE_BOGUS_ORDER_EMAIL}', status: 'placed', completed_at: Time.current, total: 10)`,
   "gateway_card = Spree::CreditCard.where(payment_method: comma_bogus, gateway_customer_profile_id: 'BGS-E2E').first_or_create!(number: '4111111111111111', verification_value: '123', month: 12, year: 1.year.from_now.year, name: 'E2E Customer', cc_type: 'visa')",
-  `gateway_order.payments.create!(payment_method: comma_bogus, source: gateway_card, amount: 10, status: 'completed', response_code: '${FIXTURE_BOGUS_TRANSACTION_ID}', avs_response: 'N', cvv_response_code: 'N', cvv_response_message: 'CVV does not match').capture_events.create!(amount: 10) unless gateway_order.payments.exists?`,
+  `gateway_order.payments.create!(payment_method: comma_bogus, source: gateway_card, amount: 10, status: 'completed', response_code: '${FIXTURE_BOGUS_TRANSACTION_ID}', avs_response: 'N', cvv_response_code: 'N', cvv_response_message: 'CVV does not match').capture_events.create!(amount: 10, transaction_id: '${FIXTURE_BOGUS_CAPTURE_ID}') unless gateway_order.payments.exists?`,
+  // A card payment whose postal code matched and whose street the issuer did
+  // not check (AVS P), as a card form that collects only the postal code gets.
+  `postal_order = comma_store.orders.find_by(email: '${FIXTURE_POSTAL_ONLY_ORDER_EMAIL}') || Spree::Order.create!(store: comma_store, currency: 'EUR', email: '${FIXTURE_POSTAL_ONLY_ORDER_EMAIL}', status: 'placed', completed_at: Time.current, total: 10)`,
+  `postal_order.payments.create!(payment_method: comma_bogus, source: gateway_card, amount: 10, status: 'completed', response_code: 'BGS-E2E-POSTAL', avs_response: 'P', cvv_response_code: 'M') unless postal_order.payments.exists?`,
   // The same gateway answers captures, voids and refunds as requested, the
   // way a provider that reports their outcome by webhook does; the payment
   // above is already captured, so it is unaffected.

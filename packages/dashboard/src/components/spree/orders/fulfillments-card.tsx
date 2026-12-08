@@ -71,6 +71,11 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useFulfillmentActions } from '../../../hooks/use-fulfillments'
 import { printPackingSlip } from '../../../lib/packing-slip'
+import {
+  CustomFieldsMenuItem,
+  type CustomFieldsSheet,
+  useCustomFieldsSheet,
+} from '../custom-fields/custom-fields-sheet'
 import { useProductLink } from '../variant-link'
 import { FulfillmentDeliveries } from './fulfillment-deliveries'
 import { FulfillmentDeliveryDialog } from './fulfillment-delivery-dialog'
@@ -78,21 +83,29 @@ import { FulfillmentEditDialog } from './fulfillment-edit-dialog'
 import { FulfillmentFulfillForm } from './fulfillment-fulfill-form'
 import { FulfillmentLabelUploadDialog } from './fulfillment-label-upload-dialog'
 import { FulfillmentMarkDeliveredDialog } from './fulfillment-mark-delivered-dialog'
+import { OrderLineItemCustomFields } from './line-item-custom-fields'
 import { LineItemPriceSource } from './line-item-price-source'
 import { ShippingDocuments } from './shipping-documents'
 import { ShippingLabelRow } from './shipping-label-row'
 
 /**
- * Hangs the agreement that priced each line off its row. Looked up by id from
- * the order's items, since the row carries only the narrow shape the grouping
- * reads; a row keyed by variant has no line item and gets nothing.
+ * Hangs the agreement that priced each line off its row, and what the buyer
+ * wrote on the line under it. Looked up by id from the order's items, since
+ * the row carries only the narrow shape the grouping reads; a row keyed by
+ * variant has no line item and gets nothing.
  */
 function withPriceSource(rows: FulfillmentItemRow[], order: Order): FulfillmentItemRowData[] {
   const byId = new Map((order.items ?? []).map((item) => [item.id, item]))
 
   return rows.map((row) => {
     const lineItem = byId.get(row.key)
-    return lineItem ? { ...row, priceSource: <LineItemPriceSource lineItem={lineItem} /> } : row
+    return lineItem
+      ? {
+          ...row,
+          priceSource: <LineItemPriceSource lineItem={lineItem} />,
+          details: <OrderLineItemCustomFields orderId={order.id} lineItem={lineItem} />,
+        }
+      : row
   })
 }
 
@@ -425,7 +438,15 @@ const CAN_MARK_DELIVERED = subsetOf(FULFILLMENT_STATUSES, ['fulfilled'])
 // Mirrors FulfillmentEmailSubscriber::NO_DELIVERED_EMAIL_TYPES in spree_emails.
 const NO_DELIVERED_EMAIL = ['pickup', 'digital']
 
-function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Fulfillment }) {
+function FulfillmentRow({
+  order,
+  fulfillment,
+  customFieldsSheet,
+}: {
+  order: Order
+  fulfillment: Fulfillment
+  customFieldsSheet: CustomFieldsSheet
+}) {
   const productLink = useProductLink()
   const { t } = useTranslation()
   const moneyLocale = useMoneyLocale()
@@ -525,6 +546,12 @@ function FulfillmentRow({ order, fulfillment }: { order: Order; fulfillment: Ful
                 {t('admin.orders.detail.fulfillments.upload_label')}
               </DropdownMenuItem>
             )}
+
+            <CustomFieldsMenuItem
+              sheet={customFieldsSheet}
+              id={fulfillment.id}
+              name={fulfillment.number}
+            />
 
             <ViewMetadataMenuItem
               metadata={fulfillment.metadata}
@@ -848,6 +875,9 @@ export function FulfillmentsCard({ order }: { order: Order }) {
   const fulfillments = order.fulfillments ?? []
   const lineItems = order.items ?? []
   const unfulfilled = unfulfilledItemRows(lineItems, fulfillments)
+  const customFieldsSheet = useCustomFieldsSheet('fulfillment', {
+    enabled: fulfillments.length > 0,
+  })
 
   // Manual creation is a completed-order operation: Fulfillments::Create
   // rejects it otherwise ("Fulfillments can only be created manually on
@@ -891,7 +921,12 @@ export function FulfillmentsCard({ order }: { order: Order }) {
               <UnfulfilledItems rows={unfulfilled} order={order} canCreate={canCreate} />
             )}
             {fulfillments.map((fulfillment) => (
-              <FulfillmentRow key={fulfillment.id} order={order} fulfillment={fulfillment} />
+              <FulfillmentRow
+                key={fulfillment.id}
+                order={order}
+                fulfillment={fulfillment}
+                customFieldsSheet={customFieldsSheet}
+              />
             ))}
           </div>
         )}
@@ -900,6 +935,7 @@ export function FulfillmentsCard({ order }: { order: Order }) {
       {createOpen && (
         <CreateFulfillmentDialog order={order} open={createOpen} onOpenChange={setCreateOpen} />
       )}
+      {customFieldsSheet.sheet}
     </>
   )
 }

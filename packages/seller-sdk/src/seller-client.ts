@@ -32,9 +32,12 @@ import type {
   ImportSort,
   Invitation,
   InvitationAcceptanceLink,
+  Invoice,
+  InvoiceRequest,
   Market,
   OptionType,
   Order,
+  OrderDocument,
   PackageType,
   Payout,
   PayoutAccountLink,
@@ -61,8 +64,12 @@ import type {
   DeliveryProfileSort,
   DigitalAssetFilters,
   DigitalAssetSort,
+  InvoiceFilters,
+  InvoiceSort,
   OptionTypeFilters,
   OptionTypeSort,
+  OrderDocumentFilters,
+  OrderDocumentSort,
   OrderFilters,
   OrderSort,
   PackageTypeFilters,
@@ -103,10 +110,13 @@ import type {
   ImportCompleteMappingParams,
   ImportCreateParams,
   InvitationAcceptParams,
+  InvoiceCreateParams,
   LoginParams,
   OnboardingPayoutAccountParams,
   OrderAddressCorrectionParams,
   OrderCancelParams,
+  OrderDocumentCreateParams,
+  OrderDocumentUpdateParams,
   OrderNotesParams,
   PackageTypeCreateParams,
   PackageTypeUpdateParams,
@@ -140,6 +150,8 @@ export type * from './types/params'
 /** @deprecated Renamed to `ProductVariantParams`. */
 export type SellerProductVariantParams = ProductVariantParams
 
+// `pnpm docs:examples` writes the `@example` and `@see` tags on the methods
+// below from examples/ and the API reference. Edit those, not the tags.
 /**
  * Resource methods for the Spree Seller API — the marketplace seller panel.
  *
@@ -154,19 +166,52 @@ export class SellerClient {
     /**
      * Signs a seller in. Fails for a store staff member who runs no seller —
      * authenticating is not enough, since staff share the same user class.
+     *
+     * @example
+     * ```ts
+     * const auth = await client.auth.login({
+     *   email: 'seller@example.com',
+     *   password: 'password123',
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/authentication/login | API reference}
      */
     login: (params: LoginParams, options?: RequestOptions): Promise<AuthTokens> =>
       this.request<AuthTokens>('POST', '/auth/login', { ...options, body: params }),
 
-    /** Exchanges the refresh cookie for a fresh access token. */
+    /**
+     * Exchanges the refresh cookie for a fresh access token.
+     *
+     * @example
+     * ```ts
+     * const auth = await client.auth.refresh()
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/authentication/refresh-token | API reference}
+     */
     refresh: (options?: RequestOptions): Promise<AuthTokens> =>
       this.request<AuthTokens>('POST', '/auth/refresh', options),
 
-    /** Clears the session server-side and drops the refresh cookie. */
+    /**
+     * Clears the session server-side and drops the refresh cookie.
+     *
+     * @example
+     * ```ts
+     * await client.auth.logout()
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/authentication/logout | API reference}
+     */
     logout: (options?: RequestOptions): Promise<void> =>
       this.request<void>('POST', '/auth/logout', options),
 
-    /** Sign-in methods this marketplace offers sellers, for the login page. */
+    /**
+     * Sign-in methods this marketplace offers sellers, for the login page.
+     *
+     * @example
+     * ```ts
+     * const { providers } = await client.auth.providers()
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/authentication/list-authentication-providers | API reference}
+     */
     providers: (options?: RequestOptions): Promise<AuthProvidersResponse> =>
       this.request<AuthProvidersResponse>('GET', '/auth/providers', options),
 
@@ -174,6 +219,12 @@ export class SellerClient {
      * Reads an invitation from the emailed link, before anyone signs in — the
      * page needs the invited address to decide whether it is asking someone to
      * set a password or to confirm the one they already have.
+     *
+     * @example
+     * ```ts
+     * const invitation = await client.auth.lookupInvitation('inv_xxx', 'token-from-email')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/authentication/look-up-an-invitation | API reference}
      */
     lookupInvitation: (
       invitationId: string,
@@ -188,6 +239,17 @@ export class SellerClient {
     /**
      * Accepts the invitation and returns a signed-in seller session, so the
      * new member lands in the panel rather than on a login form.
+     *
+     * @example
+     * ```ts
+     * const auth = await client.auth.acceptInvitation('inv_xxx', 'token-from-email', {
+     *   password: 'password123',
+     *   password_confirmation: 'password123',
+     *   first_name: 'Jane',
+     *   last_name: 'Doe',
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/authentication/accept-an-invitation | API reference}
      */
     acceptInvitation: (
       invitationId: string,
@@ -207,6 +269,15 @@ export class SellerClient {
      * accounts exist. The emailed link opens the seller panel — `redirect_url`
      * when it passes the store's allowed-origin check, otherwise the panel
      * origin the server resolves for itself.
+     *
+     * @example
+     * ```ts
+     * await client.auth.requestPasswordReset({
+     *   email: 'seller@example.com',
+     *   redirect_url: 'https://sellers.your-store.com/reset-password',
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/authentication/request-password-reset | API reference}
      */
     requestPasswordReset: (
       params: PasswordResetCreateParams,
@@ -219,6 +290,15 @@ export class SellerClient {
      * seller session, so they land in the panel rather than on a login form.
      * The token is single-use, and resetting revokes every other session the
      * account holds.
+     *
+     * @example
+     * ```ts
+     * const auth = await client.auth.resetPassword('reset-token-from-email', {
+     *   password: 'new-password-123',
+     *   password_confirmation: 'new-password-123',
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/authentication/reset-password | API reference}
      */
     resetPassword: (
       token: string,
@@ -265,6 +345,13 @@ export class SellerClient {
 
   /** The seller's own record, as they maintain it. */
   readonly profile = {
+    /**
+     * @example
+     * ```ts
+     * const profile = await client.profile.get()
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/profile/get-profile | API reference}
+     */
     get: (options?: RequestOptions): Promise<Profile> =>
       this.request<Profile>('GET', '/profile', options),
 
@@ -272,6 +359,16 @@ export class SellerClient {
      * Edits presentation, contact details and addresses. `status`, the
      * settlement terms and `slug` are readable but not writable — the
      * lifecycle belongs to the marketplace operator.
+     *
+     * @example
+     * ```ts
+     * const profile = await client.profile.update({
+     *   name: 'Acme Outfitters',
+     *   contact_email: 'hello@acme.example',
+     *   legal_name: 'Acme Outfitters Ltd',
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/profile/update-profile | API reference}
      */
     update: (params: ProfileUpdateParams, options?: RequestOptions): Promise<Profile> =>
       this.request<Profile>('PATCH', '/profile', { ...options, body: params }),
@@ -283,15 +380,41 @@ export class SellerClient {
    * business trading in several regimes holds a registration in each.
    */
   readonly taxIdentifiers = {
+    /**
+     * @example
+     * ```ts
+     * const { data: taxIdentifiers } = await client.taxIdentifiers.list()
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/tax-identifiers/list-tax-registrations | API reference}
+     */
     list: (options?: RequestOptions): Promise<{ data: TaxIdentifier[] }> =>
       this.request<{ data: TaxIdentifier[] }>('GET', '/tax_identifiers', options),
 
+    /**
+     * @example
+     * ```ts
+     * const taxIdentifier = await client.taxIdentifiers.create({
+     *   kind: 'eu_vat',
+     *   value: 'DE123456789',
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/tax-identifiers/add-a-tax-registration | API reference}
+     */
     create: (
       params: SellerTaxIdentifierCreateParams,
       options?: RequestOptions,
     ): Promise<TaxIdentifier> =>
       this.request<TaxIdentifier>('POST', '/tax_identifiers', { ...options, body: params }),
 
+    /**
+     * @example
+     * ```ts
+     * const taxIdentifier = await client.taxIdentifiers.update('txi_xxx', {
+     *   value: 'DE987654321',
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/tax-identifiers/correct-a-tax-registration | API reference}
+     */
     update: (
       id: string,
       params: SellerTaxIdentifierUpdateParams,
@@ -302,12 +425,25 @@ export class SellerClient {
         body: params,
       }),
 
+    /**
+     * @example
+     * ```ts
+     * await client.taxIdentifiers.delete('txi_xxx')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/tax-identifiers/remove-a-tax-registration | API reference}
+     */
     delete: (id: string, options?: RequestOptions): Promise<void> =>
       this.request<void>('DELETE', `/tax_identifiers/${id}`, options),
 
     /**
      * Asks the registry whether the number is still registered. A verdict
      * answers "valid now", so a number verified last year may have lapsed.
+     *
+     * @example
+     * ```ts
+     * const taxIdentifier = await client.taxIdentifiers.validate('txi_xxx')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/tax-identifiers/re-check-a-registration-against-its-registry | API reference}
      */
     validate: (id: string, options?: RequestOptions): Promise<TaxIdentifier> =>
       this.request<TaxIdentifier>('POST', `/tax_identifiers/${id}/validate`, options),
@@ -315,17 +451,40 @@ export class SellerClient {
 
   /** Who runs this seller. */
   readonly team = {
+    /**
+     * @example
+     * ```ts
+     * const { data: members } = await client.team.list()
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/team/list-team-members | API reference}
+     */
     list: (options?: RequestOptions): Promise<{ data: TeamMember[] }> =>
       this.request<{ data: TeamMember[] }>('GET', '/team', options),
 
     /**
      * Invites a colleague. They join when they accept; the seller's own
      * lifecycle is untouched, since hiring is not a transition.
+     *
+     * @example
+     * ```ts
+     * const invitation = await client.team.invite({
+     *   email: 'colleague@example.com',
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/team/invite-a-team-member | API reference}
      */
     invite: (params: TeamMemberCreateParams, options?: RequestOptions): Promise<Invitation> =>
       this.request<Invitation>('POST', '/team', { ...options, body: params }),
 
-    /** Revokes a member's access. The last remaining member cannot be removed. */
+    /**
+     * Revokes a member's access. The last remaining member cannot be removed.
+     *
+     * @example
+     * ```ts
+     * await client.team.delete('adm_xxx')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/team/remove-a-team-member | API reference}
+     */
     delete: (id: string, options?: RequestOptions): Promise<void> =>
       this.request<void>('DELETE', `/team/${id}`, options),
   }
@@ -335,6 +494,13 @@ export class SellerClient {
    * list the storefront serves.
    */
   readonly countries = {
+    /**
+     * @example
+     * ```ts
+     * const { data: countries } = await client.countries.list()
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/countries/list-countries | API reference}
+     */
     list: (options?: RequestOptions): Promise<{ data: SellerCountry[] }> =>
       this.request<{ data: SellerCountry[] }>('GET', '/countries', options),
   }
@@ -347,12 +513,25 @@ export class SellerClient {
    * so the panel and the operator cannot show different progress.
    */
   readonly onboarding = {
+    /**
+     * @example
+     * ```ts
+     * const onboarding = await client.onboarding.get()
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/onboarding/get-onboarding-checklist | API reference}
+     */
     get: (options?: RequestOptions): Promise<OnboardingResponse> =>
       this.request<OnboardingResponse>('GET', '/onboarding', options),
 
     /**
      * Says the seller is ready. Refused with the blocking requirements named
      * when something required is still outstanding.
+     *
+     * @example
+     * ```ts
+     * const onboarding = await client.onboarding.submitForReview()
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/onboarding/submit-for-review | API reference}
      */
     submitForReview: (options?: RequestOptions): Promise<OnboardingResponse> =>
       this.request<OnboardingResponse>('POST', '/onboarding/submit_for_review', options),
@@ -366,6 +545,15 @@ export class SellerClient {
      * while drawing a page is often dead before it is clicked. Answers
      * `{ url: null }` when the provider hosts no onboarding — a marketplace
      * paying by hand collects those details itself.
+     *
+     * @example
+     * ```ts
+     * const link = await client.onboarding.payoutAccount({
+     *   refresh_url: 'https://sellers.your-store.com/onboarding',
+     *   return_url: 'https://sellers.your-store.com/onboarding',
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/onboarding/get-a-payout-account-link | API reference}
      */
     payoutAccount: (
       data: OnboardingPayoutAccountParams,
@@ -385,6 +573,15 @@ export class SellerClient {
    * submits again rather than editing, and the latest one counts.
    */
   readonly requirementSubmissions = {
+    /**
+     * @example
+     * ```ts
+     * const submission = await client.requirementSubmissions.create('selreq_xxx', {
+     *   note: 'Confirmed.',
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/onboarding/submit-against-a-requirement | API reference}
+     */
     create: (
       requirementId: string,
       params: RequirementSubmissionParams,
@@ -403,19 +600,51 @@ export class SellerClient {
    * withdrawing one is bookkeeping on the offer itself.
    */
   readonly invitations = {
-    /** Pending only; an accepted invitation is a team member. */
+    /**
+     * Pending only; an accepted invitation is a team member.
+     *
+     * @example
+     * ```ts
+     * const { data: invitations } = await client.invitations.list()
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/team/list-pending-invitations | API reference}
+     */
     list: (options?: RequestOptions): Promise<{ data: Invitation[] }> =>
       this.request<{ data: Invitation[] }>('GET', '/invitations', options),
 
-    /** Sends the email again, for a colleague who never got the first one. */
+    /**
+     * Sends the email again, for a colleague who never got the first one.
+     *
+     * @example
+     * ```ts
+     * const invitation = await client.invitations.resend('inv_xxx')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/team/resend-an-invitation | API reference}
+     */
     resend: (id: string, options?: RequestOptions): Promise<Invitation> =>
       this.request<Invitation>('PATCH', `/invitations/${id}/resend`, options),
 
-    /** Withdraws an offer that has not been accepted. */
+    /**
+     * Withdraws an offer that has not been accepted.
+     *
+     * @example
+     * ```ts
+     * await client.invitations.delete('inv_xxx')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/team/revoke-an-invitation | API reference}
+     */
     delete: (id: string, options?: RequestOptions): Promise<void> =>
       this.request<void>('DELETE', `/invitations/${id}`, options),
 
-    /** The link a colleague opens to join; it carries the invitation's token. */
+    /**
+     * The link a colleague opens to join; it carries the invitation's token.
+     *
+     * @example
+     * ```ts
+     * const link = await client.invitations.acceptanceLink('inv_xxx')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/team/get-an-invitation-acceptance-link | API reference}
+     */
     acceptanceLink: (id: string, options?: RequestOptions): Promise<InvitationAcceptanceLink> =>
       this.request<InvitationAcceptanceLink>('GET', `/invitations/${id}/acceptance_link`, options),
   }
@@ -427,6 +656,17 @@ export class SellerClient {
    * separate surface.
    */
   readonly products = {
+    /**
+     * @example
+     * ```ts
+     * const { data: products, meta } = await client.products.list({
+     *   status_eq: 'draft',
+     *   sort: '-created_at',
+     *   limit: 25,
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/products/list-products | API reference}
+     */
     list: (
       params?: ListParams<ProductFilters, ProductSort>,
       options?: RequestOptions,
@@ -441,6 +681,11 @@ export class SellerClient {
      *   nested variant prices and stock levels (e.g.
      *   `variants.prices,variants.stock_levels`) alongside
      *   `variants,media,default_variant,submission`.
+     * @example
+     * ```ts
+     * const product = await client.products.get('prod_UkLWZg9DAJ', 'variants,media')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/products/get-a-product | API reference}
      */
     get: (id: string, expand?: string, options?: RequestOptions): Promise<Product> =>
       this.request<Product>('GET', `/products/${id}`, {
@@ -448,12 +693,39 @@ export class SellerClient {
         params: expand ? { expand } : undefined,
       }),
 
+    /**
+     * @example
+     * ```ts
+     * const product = await client.products.create({
+     *   name: 'Hand-thrown mug',
+     *   description: '<p>Stoneware, glazed by hand.</p>',
+     *   prices: [{ currency: 'USD', amount: '24.00' }],
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/products/create-a-product | API reference}
+     */
     create: (params: ProductCreateParams, options?: RequestOptions): Promise<Product> =>
       this.request<Product>('POST', '/products', { ...options, body: params }),
 
+    /**
+     * @example
+     * ```ts
+     * const product = await client.products.update('prod_UkLWZg9DAJ', {
+     *   name: 'Hand-thrown mug, large',
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/products/update-a-product | API reference}
+     */
     update: (id: string, params: ProductUpdateParams, options?: RequestOptions): Promise<Product> =>
       this.request<Product>('PATCH', `/products/${id}`, { ...options, body: params }),
 
+    /**
+     * @example
+     * ```ts
+     * await client.products.delete('prod_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/products/delete-a-product | API reference}
+     */
     delete: (id: string, options?: RequestOptions): Promise<void> =>
       this.request<void>('DELETE', `/products/${id}`, options),
 
@@ -462,14 +734,35 @@ export class SellerClient {
      *
      * Status is not an attribute a seller can send: whether a listing goes
      * live is the operator's decision, so it moves through these actions.
+     *
+     * @example
+     * ```ts
+     * const product = await client.products.submit('prod_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/products/submit-a-product-for-review | API reference}
      */
     submit: (id: string, options?: RequestOptions): Promise<Product> =>
       this.request<Product>('PATCH', `/products/${id}/submit`, options),
 
-    /** Take a listing back down. Withdrawing your own needs nobody's approval. */
+    /**
+     * Take a listing back down. Withdrawing your own needs nobody's approval.
+     *
+     * @example
+     * ```ts
+     * const product = await client.products.draft('prod_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/products/move-a-product-back-to-draft | API reference}
+     */
     draft: (id: string, options?: RequestOptions): Promise<Product> =>
       this.request<Product>('PATCH', `/products/${id}/draft`, options),
 
+    /**
+     * @example
+     * ```ts
+     * const product = await client.products.archive('prod_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/products/archive-a-product | API reference}
+     */
     archive: (id: string, options?: RequestOptions): Promise<Product> =>
       this.request<Product>('PATCH', `/products/${id}/archive`, options),
 
@@ -480,6 +773,14 @@ export class SellerClient {
      * selection moves what it can: `product_count` is what was submitted and
      * `skipped_count` — present only when something was skipped — is what was
      * already on sale, already in review, or archived.
+     *
+     * @example
+     * ```ts
+     * const result = await client.products.bulkSubmit({
+     *   ids: ['prod_UkLWZg9DAJ', 'prod_9XbR2kQwLm'],
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/products/submit-products-for-review | API reference}
      */
     bulkSubmit: (
       params: ProductBulkSubmitParams,
@@ -492,6 +793,15 @@ export class SellerClient {
      *
      * There is no bulk route onto `active`: a listing goes on sale when the
      * marketplace approves it, one at a time.
+     *
+     * @example
+     * ```ts
+     * const result = await client.products.bulkStatusUpdate({
+     *   ids: ['prod_UkLWZg9DAJ', 'prod_9XbR2kQwLm'],
+     *   status: 'archived',
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/products/change-the-status-of-products | API reference}
      */
     bulkStatusUpdate: (
       params: ProductBulkStatusParams,
@@ -499,7 +809,17 @@ export class SellerClient {
     ): Promise<BulkProductResult> =>
       this.request('POST', '/products/bulk_status_update', { ...options, body: params }),
 
-    /** Delete a selection. Ids outside this seller's catalog are ignored. */
+    /**
+     * Delete a selection. Ids outside this seller's catalog are ignored.
+     *
+     * @example
+     * ```ts
+     * const result = await client.products.bulkDestroy({
+     *   ids: ['prod_UkLWZg9DAJ', 'prod_9XbR2kQwLm'],
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/products/delete-products | API reference}
+     */
     bulkDestroy: (
       params: ProductBulkDestroyParams,
       options?: RequestOptions,
@@ -512,6 +832,13 @@ export class SellerClient {
      * `signed_id`.
      */
     digitalAssets: {
+      /**
+       * @example
+       * ```ts
+       * const { data: digitalAssets } = await client.products.digitalAssets.list('prod_UkLWZg9DAJ')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/products/list-product-digital-assets | API reference}
+       */
       list: (
         productId: string,
         params?: ListParams<DigitalAssetFilters, DigitalAssetSort>,
@@ -526,9 +853,28 @@ export class SellerClient {
           },
         ),
 
+      /**
+       * @example
+       * ```ts
+       * const digitalAsset = await client.products.digitalAssets.get('prod_UkLWZg9DAJ', 'dig_k5nR8xLqPz')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/products/get-a-product-digital-asset | API reference}
+       */
       get: (productId: string, id: string, options?: RequestOptions): Promise<DigitalAsset> =>
         this.request<DigitalAsset>('GET', `/products/${productId}/digital_assets/${id}`, options),
 
+      /**
+       * @example
+       * ```ts
+       * // `signed_id` comes from `files.upload()` with `visibility: 'private'`.
+       * const digitalAsset = await client.products.digitalAssets.create('prod_UkLWZg9DAJ', {
+       *   signed_id: 'eyJfcmFpbHMiOnsiZGF0YSI6MTIzfX0=--abc123',
+       *   authorized_clicks: 5,
+       *   authorized_days: 30,
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/products/create-a-product-digital-asset | API reference}
+       */
       create: (
         productId: string,
         params: DigitalAssetCreateParams,
@@ -539,6 +885,18 @@ export class SellerClient {
           body: params,
         }),
 
+      /**
+       * @example
+       * ```ts
+       * // `null` falls back to the marketplace's download settings.
+       * const digitalAsset = await client.products.digitalAssets.update(
+       *   'prod_UkLWZg9DAJ',
+       *   'dig_k5nR8xLqPz',
+       *   { authorized_clicks: 10, authorized_days: null },
+       * )
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/products/update-a-product-digital-asset | API reference}
+       */
       update: (
         productId: string,
         id: string,
@@ -550,6 +908,13 @@ export class SellerClient {
           body: params,
         }),
 
+      /**
+       * @example
+       * ```ts
+       * await client.products.digitalAssets.delete('prod_UkLWZg9DAJ', 'dig_k5nR8xLqPz')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/products/delete-a-product-digital-asset | API reference}
+       */
       delete: (productId: string, id: string, options?: RequestOptions): Promise<void> =>
         this.request<void>('DELETE', `/products/${productId}/digital_assets/${id}`, options),
     },
@@ -559,6 +924,13 @@ export class SellerClient {
      * product's own `media`; removing one is its own call.
      */
     media: {
+      /**
+       * @example
+       * ```ts
+       * await client.products.media.delete('prod_UkLWZg9DAJ', 'media_k5nR8xLqPz')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/products/delete-a-product-media-file | API reference}
+       */
       delete: (productId: string, id: string, options?: RequestOptions): Promise<void> =>
         this.request<void>('DELETE', `/products/${productId}/media/${id}`, options),
     },
@@ -570,6 +942,17 @@ export class SellerClient {
    * filtered view of somebody else's.
    */
   readonly orders = {
+    /**
+     * @example
+     * ```ts
+     * const { data: orders, meta } = await client.orders.list({
+     *   fulfillment_status_eq: 'unfulfilled',
+     *   sort: '-completed_at',
+     *   limit: 25,
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/orders/list-orders | API reference}
+     */
     list: (
       params?: ListParams<OrderFilters, OrderSort>,
       options?: RequestOptions,
@@ -589,6 +972,11 @@ export class SellerClient {
      * @param params `expand: ['payment_splits']` adds this order's share of
      *   the payment the buyer made for the whole basket. A basket placed with
      *   one seller only does not split and has no shares.
+     * @example
+     * ```ts
+     * const order = await client.orders.get('or_UkLWZg9DAJ', { expand: ['payment_splits'] })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/orders/get-an-order | API reference}
      */
     get: (id: string, params?: { expand?: string[] }, options?: RequestOptions): Promise<Order> =>
       this.request<Order>('GET', `/orders/${id}`, {
@@ -604,6 +992,16 @@ export class SellerClient {
      * checkout only that order's share is settled. There is no
      * `refund_amount`: withdrawing from the whole order returns what that
      * order was paid, and a partial figure is a return.
+     *
+     * @example
+     * ```ts
+     * const order = await client.orders.cancel('or_UkLWZg9DAJ', {
+     *   cancel_reason_id: 'ocr_UkLWZg9DAJ',
+     *   cancel_note: 'Out of stock with the supplier',
+     *   refund_payments: true,
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/orders/cancel-an-order | API reference}
      */
     cancel: (id: string, params?: OrderCancelParams, options?: RequestOptions): Promise<Order> =>
       this.request<Order>('PATCH', `/orders/${id}/cancel`, { ...options, body: params }),
@@ -613,6 +1011,14 @@ export class SellerClient {
      *
      * Send only the lines that change: the rest of the address is carried
      * over. Nothing else about the order is writable here.
+     *
+     * @example
+     * ```ts
+     * const order = await client.orders.address('or_UkLWZg9DAJ', {
+     *   shipping_address: { address1: '9 Corrected Way', city: 'Portland', postal_code: '97201' },
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/orders/correct-an-order-address | API reference}
      */
     address: (
       id: string,
@@ -629,6 +1035,13 @@ export class SellerClient {
      * note here is the seller's alone.
      */
     notes: {
+      /**
+       * @example
+       * ```ts
+       * const order = await client.orders.notes.get('or_UkLWZg9DAJ')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/orders/get-order-notes | API reference}
+       */
       get: (orderId: string, options?: RequestOptions): Promise<Order> =>
         this.request<Order>('GET', `/orders/${orderId}/notes`, options),
 
@@ -636,6 +1049,14 @@ export class SellerClient {
        * Send only the note that changes: an absent key leaves the other
        * alone, while an empty string clears it. `internal_note` takes HTML
        * and is sanitized on save — `internal_note_html` reads it back.
+       *
+       * @example
+       * ```ts
+       * const order = await client.orders.notes.update('or_UkLWZg9DAJ', {
+       *   internal_note: '<p>Packed with the fragile insert.</p>',
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/orders/update-order-notes | API reference}
        */
       update: (
         orderId: string,
@@ -647,15 +1068,39 @@ export class SellerClient {
 
     /** The parcels owed on one order. */
     fulfillments: {
+      /**
+       * @example
+       * ```ts
+       * const { data: fulfillments } = await client.orders.fulfillments.list('or_UkLWZg9DAJ')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/fulfillments/list-fulfillments | API reference}
+       */
       list: (orderId: string, options?: RequestOptions): Promise<{ data: Fulfillment[] }> =>
         this.request<{ data: Fulfillment[] }>('GET', `/orders/${orderId}/fulfillments`, options),
 
+      /**
+       * @example
+       * ```ts
+       * const fulfillment = await client.orders.fulfillments.get('or_UkLWZg9DAJ', 'ful_UkLWZg9DAJ')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/fulfillments/show-a-fulfillment | API reference}
+       */
       get: (orderId: string, id: string, options?: RequestOptions): Promise<Fulfillment> =>
         this.request<Fulfillment>('GET', `/orders/${orderId}/fulfillments/${id}`, options),
 
       /**
        * Ships the parcel. `items` narrows it to part of what the fulfillment
        * holds, which splits the rest onto a new one.
+       *
+       * @example
+       * ```ts
+       * const fulfillment = await client.orders.fulfillments.fulfill('or_UkLWZg9DAJ', 'ful_UkLWZg9DAJ', {
+       *   tracking: '1Z879E930346834440',
+       *   tracking_carrier: 'ups',
+       *   notify_customer: true,
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/fulfillments/fulfill-ship-a-parcel | API reference}
        */
       fulfill: (
         orderId: string,
@@ -671,6 +1116,15 @@ export class SellerClient {
       /**
        * The tracking pair, where the parcel ships from, and which quoted
        * service carries it.
+       *
+       * @example
+       * ```ts
+       * const fulfillment = await client.orders.fulfillments.update('or_UkLWZg9DAJ', 'ful_UkLWZg9DAJ', {
+       *   tracking: '1Z879E930346834440',
+       *   tracking_carrier: 'ups',
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/fulfillments/update-tracking | API reference}
        */
       update: (
         orderId: string,
@@ -683,7 +1137,15 @@ export class SellerClient {
           body: params,
         }),
 
-      /** A parcel this seller is not going to send after all. */
+      /**
+       * A parcel this seller is not going to send after all.
+       *
+       * @example
+       * ```ts
+       * const fulfillment = await client.orders.fulfillments.cancel('or_UkLWZg9DAJ', 'ful_UkLWZg9DAJ')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/fulfillments/cancel-a-parcel | API reference}
+       */
       cancel: (orderId: string, id: string, options?: RequestOptions): Promise<Fulfillment> =>
         this.request<Fulfillment>('PATCH', `/orders/${orderId}/fulfillments/${id}/cancel`, options),
 
@@ -691,6 +1153,19 @@ export class SellerClient {
        * Moves part of what this parcel holds onto one of its own, for goods
        * leaving separately. Answers with every fulfillment on the order, since
        * splitting rewrites more than one.
+       *
+       * @example
+       * ```ts
+       * const { data: fulfillments } = await client.orders.fulfillments.split(
+       *   'or_UkLWZg9DAJ',
+       *   'ful_UkLWZg9DAJ',
+       *   {
+       *     variant_id: 'variant_86Rf07xd4z',
+       *     quantity: 1,
+       *   },
+       * )
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/fulfillments/split-a-parcel | API reference}
        */
       split: (
         orderId: string,
@@ -709,6 +1184,16 @@ export class SellerClient {
        * ships on manual methods, so tracking numbers are entered here by hand.
        */
       deliveries: {
+        /**
+         * @example
+         * ```ts
+         * const { data: deliveries } = await client.orders.fulfillments.deliveries.list(
+         *   'or_UkLWZg9DAJ',
+         *   'ful_UkLWZg9DAJ',
+         * )
+         * ```
+         * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/fulfillments/list-deliveries | API reference}
+         */
         list: (
           orderId: string,
           fulfillmentId: string,
@@ -720,6 +1205,17 @@ export class SellerClient {
             options,
           ),
 
+        /**
+         * @example
+         * ```ts
+         * const delivery = await client.orders.fulfillments.deliveries.get(
+         *   'or_UkLWZg9DAJ',
+         *   'ful_UkLWZg9DAJ',
+         *   'dlv_UkLWZg9DAJ',
+         * )
+         * ```
+         * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/fulfillments/show-a-delivery | API reference}
+         */
         get: (
           orderId: string,
           fulfillmentId: string,
@@ -732,6 +1228,20 @@ export class SellerClient {
             options,
           ),
 
+        /**
+         * @example
+         * ```ts
+         * const delivery = await client.orders.fulfillments.deliveries.create(
+         *   'or_UkLWZg9DAJ',
+         *   'ful_UkLWZg9DAJ',
+         *   {
+         *     tracking_number: '1Z879E930346834440',
+         *     carrier: 'ups',
+         *   },
+         * )
+         * ```
+         * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/fulfillments/add-a-delivery | API reference}
+         */
         create: (
           orderId: string,
           fulfillmentId: string,
@@ -744,6 +1254,18 @@ export class SellerClient {
             { ...options, body: params },
           ),
 
+        /**
+         * @example
+         * ```ts
+         * const delivery = await client.orders.fulfillments.deliveries.update(
+         *   'or_UkLWZg9DAJ',
+         *   'ful_UkLWZg9DAJ',
+         *   'dlv_UkLWZg9DAJ',
+         *   { tracking_number: '1Z879E930346834441' },
+         * )
+         * ```
+         * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/fulfillments/correct-a-delivery | API reference}
+         */
         update: (
           orderId: string,
           fulfillmentId: string,
@@ -757,6 +1279,17 @@ export class SellerClient {
             { ...options, body: params },
           ),
 
+        /**
+         * @example
+         * ```ts
+         * await client.orders.fulfillments.deliveries.delete(
+         *   'or_UkLWZg9DAJ',
+         *   'ful_UkLWZg9DAJ',
+         *   'dlv_UkLWZg9DAJ',
+         * )
+         * ```
+         * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/fulfillments/delete-a-delivery | API reference}
+         */
         delete: (
           orderId: string,
           fulfillmentId: string,
@@ -779,6 +1312,16 @@ export class SellerClient {
        * `signed_id` as `file_signed_id`.
        */
       labels: {
+        /**
+         * @example
+         * ```ts
+         * const { data: labels } = await client.orders.fulfillments.labels.list(
+         *   'or_UkLWZg9DAJ',
+         *   'ful_UkLWZg9DAJ',
+         * )
+         * ```
+         * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/fulfillments/list-shipping-labels | API reference}
+         */
         list: (
           orderId: string,
           fulfillmentId: string,
@@ -790,6 +1333,17 @@ export class SellerClient {
             options,
           ),
 
+        /**
+         * @example
+         * ```ts
+         * const label = await client.orders.fulfillments.labels.get(
+         *   'or_UkLWZg9DAJ',
+         *   'ful_UkLWZg9DAJ',
+         *   'lbl_UkLWZg9DAJ',
+         * )
+         * ```
+         * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/fulfillments/show-a-shipping-label | API reference}
+         */
         get: (
           orderId: string,
           fulfillmentId: string,
@@ -802,6 +1356,18 @@ export class SellerClient {
             options,
           ),
 
+        /**
+         * @example
+         * ```ts
+         * const label = await client.orders.fulfillments.labels.create('or_UkLWZg9DAJ', 'ful_UkLWZg9DAJ', {
+         *   file_signed_id: 'signed_id_from_files_upload',
+         *   tracking_number: '1Z879E930346834440',
+         *   cost: '6.50',
+         *   currency: 'USD',
+         * })
+         * ```
+         * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/fulfillments/upload-a-shipping-label | API reference}
+         */
         create: (
           orderId: string,
           fulfillmentId: string,
@@ -814,6 +1380,13 @@ export class SellerClient {
             { ...options, body: params },
           ),
 
+        /**
+         * @example
+         * ```ts
+         * await client.orders.fulfillments.labels.delete('or_UkLWZg9DAJ', 'ful_UkLWZg9DAJ', 'lbl_UkLWZg9DAJ')
+         * ```
+         * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/fulfillments/delete-an-uploaded-label | API reference}
+         */
         delete: (
           orderId: string,
           fulfillmentId: string,
@@ -829,10 +1402,133 @@ export class SellerClient {
     },
 
     /**
+     * The order's invoices, issued in the seller's name. `create` records one
+     * from the seller's own invoicing software: upload the PDF with
+     * `files.upload()` (`visibility: 'private'`) and send its `signed_id`.
+     */
+    invoices: {
+      list: (
+        orderId: string,
+        params?: ListParams<InvoiceFilters, InvoiceSort>,
+        options?: RequestOptions,
+      ): Promise<PaginatedResponse<Invoice>> =>
+        this.request<PaginatedResponse<Invoice>>('GET', `/orders/${orderId}/invoices`, {
+          ...options,
+          params: params ? transformListParams(params) : undefined,
+        }),
+
+      /**
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/invoices/upload-an-invoice | API reference}
+       */
+      create: (
+        orderId: string,
+        params: InvoiceCreateParams,
+        options?: RequestOptions,
+      ): Promise<Invoice> =>
+        this.request<Invoice>('POST', `/orders/${orderId}/invoices`, { ...options, body: params }),
+    },
+
+    /** The buyer's requests for an invoice on this order. */
+    invoiceRequests: {
+      /**
+       * @example
+       * ```ts
+       * const { data: invoiceRequests } = await client.orders.invoiceRequests.list('or_UkLWZg9DAJ', {
+       *   status_eq: 'open',
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/invoices/list-an-orders-invoice-requests | API reference}
+       */
+      list: (
+        orderId: string,
+        params?: ListParams<{ status_eq?: 'open' | 'fulfilled' }>,
+        options?: RequestOptions,
+      ): Promise<PaginatedResponse<InvoiceRequest>> =>
+        this.request<PaginatedResponse<InvoiceRequest>>(
+          'GET',
+          `/orders/${orderId}/invoice_requests`,
+          {
+            ...options,
+            params: params ? transformListParams(params) : undefined,
+          },
+        ),
+    },
+
+    /** Other paperwork on the order, private unless `customer_visible` is set. */
+    documents: {
+      /**
+       * @example
+       * ```ts
+       * const { data: documents } = await client.orders.documents.list('or_UkLWZg9DAJ')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/order-documents/list-an-orders-documents | API reference}
+       */
+      list: (
+        orderId: string,
+        params?: ListParams<OrderDocumentFilters, OrderDocumentSort>,
+        options?: RequestOptions,
+      ): Promise<PaginatedResponse<OrderDocument>> =>
+        this.request<PaginatedResponse<OrderDocument>>('GET', `/orders/${orderId}/documents`, {
+          ...options,
+          params: params ? transformListParams(params) : undefined,
+        }),
+
+      /**
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/order-documents/upload-an-order-document | API reference}
+       */
+      create: (
+        orderId: string,
+        params: OrderDocumentCreateParams,
+        options?: RequestOptions,
+      ): Promise<OrderDocument> =>
+        this.request<OrderDocument>('POST', `/orders/${orderId}/documents`, {
+          ...options,
+          body: params,
+        }),
+
+      /**
+       * @example
+       * ```ts
+       * const document = await client.orders.documents.update('or_UkLWZg9DAJ', 'odoc_UkLWZg9DAJ', {
+       *   customer_visible: true,
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/order-documents/update-an-order-document | API reference}
+       */
+      update: (
+        orderId: string,
+        id: string,
+        params: OrderDocumentUpdateParams,
+        options?: RequestOptions,
+      ): Promise<OrderDocument> =>
+        this.request<OrderDocument>('PATCH', `/orders/${orderId}/documents/${id}`, {
+          ...options,
+          body: params,
+        }),
+
+      /**
+       * @example
+       * ```ts
+       * await client.orders.documents.delete('or_UkLWZg9DAJ', 'odoc_UkLWZg9DAJ')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/order-documents/delete-an-order-document | API reference}
+       */
+      delete: (orderId: string, id: string, options?: RequestOptions): Promise<void> =>
+        this.request<void>('DELETE', `/orders/${orderId}/documents/${id}`, options),
+    },
+
+    /**
      * Goods coming back. The seller is merchant of record for their own
      * child order, so approving, receiving and refunding are all theirs.
      */
     returns: {
+      /**
+       * @example
+       * ```ts
+       * const { data: returns } = await client.orders.returns.list('or_UkLWZg9DAJ')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/returns/list-returns | API reference}
+       */
       list: (orderId: string, options?: RequestOptions): Promise<{ data: Return[] }> =>
         this.request<{ data: Return[] }>('GET', `/orders/${orderId}/returns`, {
           ...options,
@@ -841,12 +1537,29 @@ export class SellerClient {
           params: { expand: 'return_line_items,return_line_items.variant,reason' },
         }),
 
+      /**
+       * @example
+       * ```ts
+       * const orderReturn = await client.orders.returns.get('or_UkLWZg9DAJ', 'ret_UkLWZg9DAJ')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/returns/show-a-return | API reference}
+       */
       get: (orderId: string, id: string, options?: RequestOptions): Promise<Return> =>
         this.request<Return>('GET', `/orders/${orderId}/returns/${id}`, {
           ...options,
           params: { expand: 'return_line_items,return_line_items.variant,reason' },
         }),
 
+      /**
+       * @example
+       * ```ts
+       * const orderReturn = await client.orders.returns.create('or_UkLWZg9DAJ', {
+       *   items: [{ fulfillment_item_id: 'fi_UkLWZg9DAJ', quantity: 1 }],
+       *   reason_id: 'rar_UkLWZg9DAJ',
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/returns/open-a-return | API reference}
+       */
       create: (
         orderId: string,
         params: ReturnCreateParams,
@@ -854,10 +1567,27 @@ export class SellerClient {
       ): Promise<Return> =>
         this.request<Return>('POST', `/orders/${orderId}/returns`, { ...options, body: params }),
 
+      /**
+       * @example
+       * ```ts
+       * const orderReturn = await client.orders.returns.approve('or_UkLWZg9DAJ', 'ret_UkLWZg9DAJ')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/returns/approve-a-return | API reference}
+       */
       approve: (orderId: string, id: string, options?: RequestOptions): Promise<Return> =>
         this.request<Return>('PATCH', `/orders/${orderId}/returns/${id}/approve`, options),
 
-      /** `items` carries what actually arrived; omit it to receive it all. */
+      /**
+       * `items` carries what actually arrived; omit it to receive it all.
+       *
+       * @example
+       * ```ts
+       * const orderReturn = await client.orders.returns.receive('or_UkLWZg9DAJ', 'ret_UkLWZg9DAJ', {
+       *   items: [{ return_line_item_id: 'rli_UkLWZg9DAJ', quantity: 1, resellable: true }],
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/returns/receive-a-return | API reference}
+       */
       receive: (
         orderId: string,
         id: string,
@@ -869,7 +1599,17 @@ export class SellerClient {
           body: params,
         }),
 
-      /** Bounded by the return, and by this order's share of a split payment. */
+      /**
+       * Bounded by the return, and by this order's share of a split payment.
+       *
+       * @example
+       * ```ts
+       * const orderReturn = await client.orders.returns.refund('or_UkLWZg9DAJ', 'ret_UkLWZg9DAJ', {
+       *   refund_method: 'original_payment',
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/returns/refund-a-return | API reference}
+       */
       refund: (
         orderId: string,
         id: string,
@@ -881,6 +1621,15 @@ export class SellerClient {
           body: params,
         }),
 
+      /**
+       * @example
+       * ```ts
+       * const orderReturn = await client.orders.returns.cancel('or_UkLWZg9DAJ', 'ret_UkLWZg9DAJ', {
+       *   reason: 'Customer decided to keep the goods',
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/returns/cancel-a-return | API reference}
+       */
       cancel: (
         orderId: string,
         id: string,
@@ -895,6 +1644,13 @@ export class SellerClient {
 
     /** Goods swapped for different ones. */
     exchanges: {
+      /**
+       * @example
+       * ```ts
+       * const { data: exchanges } = await client.orders.exchanges.list('or_UkLWZg9DAJ')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/exchanges/list-exchanges | API reference}
+       */
       list: (orderId: string, options?: RequestOptions): Promise<{ data: Exchange[] }> =>
         this.request<{ data: Exchange[] }>('GET', `/orders/${orderId}/exchanges`, {
           ...options,
@@ -906,6 +1662,13 @@ export class SellerClient {
           },
         }),
 
+      /**
+       * @example
+       * ```ts
+       * const exchange = await client.orders.exchanges.get('or_UkLWZg9DAJ', 'exch_UkLWZg9DAJ')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/exchanges/show-an-exchange | API reference}
+       */
       get: (orderId: string, id: string, options?: RequestOptions): Promise<Exchange> =>
         this.request<Exchange>('GET', `/orders/${orderId}/exchanges/${id}`, {
           ...options,
@@ -915,6 +1678,18 @@ export class SellerClient {
           },
         }),
 
+      /**
+       * @example
+       * ```ts
+       * const exchange = await client.orders.exchanges.create('or_UkLWZg9DAJ', {
+       *   items: [
+       *     { fulfillment_item_id: 'fi_UkLWZg9DAJ', new_variant_id: 'variant_86Rf07xd4z', quantity: 1 },
+       *   ],
+       *   reason_id: 'rar_UkLWZg9DAJ',
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/exchanges/open-an-exchange | API reference}
+       */
       create: (
         orderId: string,
         params: ExchangeCreateParams,
@@ -925,9 +1700,25 @@ export class SellerClient {
           body: params,
         }),
 
+      /**
+       * @example
+       * ```ts
+       * const exchange = await client.orders.exchanges.approve('or_UkLWZg9DAJ', 'exch_UkLWZg9DAJ')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/exchanges/approve-an-exchange | API reference}
+       */
       approve: (orderId: string, id: string, options?: RequestOptions): Promise<Exchange> =>
         this.request<Exchange>('PATCH', `/orders/${orderId}/exchanges/${id}/approve`, options),
 
+      /**
+       * @example
+       * ```ts
+       * const exchange = await client.orders.exchanges.receive('or_UkLWZg9DAJ', 'exch_UkLWZg9DAJ', {
+       *   items: [{ exchange_line_item_id: 'eli_UkLWZg9DAJ', quantity: 1, resellable: true }],
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/exchanges/receive-an-exchange | API reference}
+       */
       receive: (
         orderId: string,
         id: string,
@@ -939,7 +1730,15 @@ export class SellerClient {
           body: params,
         }),
 
-      /** Sends the replacement, settling any price difference. */
+      /**
+       * Sends the replacement, settling any price difference.
+       *
+       * @example
+       * ```ts
+       * const exchange = await client.orders.exchanges.fulfill('or_UkLWZg9DAJ', 'exch_UkLWZg9DAJ')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/exchanges/send-the-replacement | API reference}
+       */
       fulfill: (
         orderId: string,
         id: string,
@@ -951,6 +1750,15 @@ export class SellerClient {
           body: params,
         }),
 
+      /**
+       * @example
+       * ```ts
+       * const exchange = await client.orders.exchanges.cancel('or_UkLWZg9DAJ', 'exch_UkLWZg9DAJ', {
+       *   reason: 'Customer kept the original',
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/exchanges/cancel-an-exchange | API reference}
+       */
       cancel: (
         orderId: string,
         id: string,
@@ -968,6 +1776,13 @@ export class SellerClient {
      * asking for the goods back.
      */
     claims: {
+      /**
+       * @example
+       * ```ts
+       * const { data: claims } = await client.orders.claims.list('or_UkLWZg9DAJ')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/claims/list-claims | API reference}
+       */
       list: (orderId: string, options?: RequestOptions): Promise<{ data: Claim[] }> =>
         this.request<{ data: Claim[] }>('GET', `/orders/${orderId}/claims`, {
           ...options,
@@ -976,12 +1791,29 @@ export class SellerClient {
           params: { expand: 'claim_line_items,claim_line_items.variant,reason' },
         }),
 
+      /**
+       * @example
+       * ```ts
+       * const claim = await client.orders.claims.get('or_UkLWZg9DAJ', 'claim_UkLWZg9DAJ')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/claims/show-a-claim | API reference}
+       */
       get: (orderId: string, id: string, options?: RequestOptions): Promise<Claim> =>
         this.request<Claim>('GET', `/orders/${orderId}/claims/${id}`, {
           ...options,
           params: { expand: 'claim_line_items,claim_line_items.variant,reason' },
         }),
 
+      /**
+       * @example
+       * ```ts
+       * const claim = await client.orders.claims.create('or_UkLWZg9DAJ', {
+       *   items: [{ line_item_id: 'li_UkLWZg9DAJ', quantity: 1, description: 'Arrived damaged' }],
+       *   reason_id: 'clr_UkLWZg9DAJ',
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/claims/open-a-claim | API reference}
+       */
       create: (
         orderId: string,
         params: ClaimCreateParams,
@@ -989,10 +1821,29 @@ export class SellerClient {
       ): Promise<Claim> =>
         this.request<Claim>('POST', `/orders/${orderId}/claims`, { ...options, body: params }),
 
+      /**
+       * @example
+       * ```ts
+       * const claim = await client.orders.claims.approve('or_UkLWZg9DAJ', 'claim_UkLWZg9DAJ')
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/claims/approve-a-claim | API reference}
+       */
       approve: (orderId: string, id: string, options?: RequestOptions): Promise<Claim> =>
         this.request<Claim>('PATCH', `/orders/${orderId}/claims/${id}/approve`, options),
 
-      /** Money back, a replacement shipment, or both. */
+      /**
+       * Money back, a replacement shipment, or both.
+       *
+       * @example
+       * ```ts
+       * const claim = await client.orders.claims.resolve('or_UkLWZg9DAJ', 'claim_UkLWZg9DAJ', {
+       *   resolution: 'refund',
+       *   refund_method: 'original_payment',
+       *   amount: '19.99',
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/claims/resolve-a-claim | API reference}
+       */
       resolve: (
         orderId: string,
         id: string,
@@ -1004,6 +1855,15 @@ export class SellerClient {
           body: params,
         }),
 
+      /**
+       * @example
+       * ```ts
+       * const claim = await client.orders.claims.deny('or_UkLWZg9DAJ', 'claim_UkLWZg9DAJ', {
+       *   reason: 'Reported after the claim window closed',
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/claims/deny-a-claim | API reference}
+       */
       deny: (
         orderId: string,
         id: string,
@@ -1015,6 +1875,15 @@ export class SellerClient {
           body: params,
         }),
 
+      /**
+       * @example
+       * ```ts
+       * const claim = await client.orders.claims.cancel('or_UkLWZg9DAJ', 'claim_UkLWZg9DAJ', {
+       *   reason: 'Customer found the missing item',
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/claims/cancel-a-claim | API reference}
+       */
       cancel: (
         orderId: string,
         id: string,
@@ -1033,21 +1902,49 @@ export class SellerClient {
    * a seller picks from these, the operator decides what is in them.
    */
   readonly returnReasons = {
+    /**
+     * @example
+     * ```ts
+     * const { data: reasons } = await client.returnReasons.list()
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/returns/list-return-reasons | API reference}
+     */
     list: (options?: RequestOptions): Promise<{ data: Reason[] }> =>
       this.request<{ data: Reason[] }>('GET', '/return_reasons', options),
   }
 
   readonly claimReasons = {
+    /**
+     * @example
+     * ```ts
+     * const { data: reasons } = await client.claimReasons.list()
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/claims/list-claim-reasons | API reference}
+     */
     list: (options?: RequestOptions): Promise<{ data: Reason[] }> =>
       this.request<{ data: Reason[] }>('GET', '/claim_reasons', options),
   }
 
   readonly orderCancellationReasons = {
+    /**
+     * @example
+     * ```ts
+     * const { data: reasons } = await client.orderCancellationReasons.list()
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/orders/list-order-cancellation-reasons | API reference}
+     */
     list: (options?: RequestOptions): Promise<{ data: Reason[] }> =>
       this.request<{ data: Reason[] }>('GET', '/order_cancellation_reasons', options),
   }
 
   readonly trackingCarriers = {
+    /**
+     * @example
+     * ```ts
+     * const { data: carriers } = await client.trackingCarriers.list()
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/fulfillments/list-tracking-carriers | API reference}
+     */
     list: (options?: RequestOptions): Promise<{ data: Array<{ id: string; name: string }> }> =>
       this.request<{ data: Array<{ id: string; name: string }> }>(
         'GET',
@@ -1067,6 +1964,17 @@ export class SellerClient {
      * Creates an upload. JSON metadata returns `upload`, the storage target to
      * send the bytes to; a `FormData` body with a `file` part stores the bytes
      * directly and returns `upload: null`. `upload()` does both steps for you.
+     *
+     * @example
+     * ```ts
+     * const file = await client.files.create({
+     *   filename: 'registration.pdf',
+     *   content_type: 'application/pdf',
+     *   byte_size: 51234,
+     *   visibility: 'private',
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/files/upload-a-file | API reference}
      */
     create: (
       params: FileUploadCreateParams | FormData,
@@ -1074,7 +1982,20 @@ export class SellerClient {
     ): Promise<FileUpload> =>
       this.request<FileUpload>('POST', '/files', { ...options, body: params }),
 
-    /** Uploads a file and resolves to the response, whose `signed_id` the endpoint using the file takes. */
+    /**
+     * Uploads a file and resolves to the response, whose `signed_id` the endpoint using the file takes.
+     *
+     * @example
+     * ```ts
+     * declare const file: Blob
+     *
+     * const upload = await client.files.upload(file, { visibility: 'private' })
+     * const document = await client.orders.documents.create('or_UkLWZg9DAJ', {
+     *   label: 'CMR consignment note',
+     *   file_signed_id: upload.signed_id,
+     * })
+     * ```
+     */
     upload: (
       file: Blob,
       options: UploadFileOptions = {},
@@ -1094,9 +2015,26 @@ export class SellerClient {
    * contain their own rows however the request is filtered.
    */
   readonly exports = {
+    /**
+     * @example
+     * ```ts
+     * const exp = await client.exports.create({
+     *   type: 'orders',
+     *   search_params: { completed_at_gt: '2026-01-01' },
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/exports/create-an-export | API reference}
+     */
     create: (params: SellerExportCreateParams, options?: RequestOptions): Promise<Export> =>
       this.request<Export>('POST', '/exports', { ...options, body: params }),
 
+    /**
+     * @example
+     * ```ts
+     * const exp = await client.exports.get('exp_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/exports/get-an-export | API reference}
+     */
     get: (id: string, options?: RequestOptions): Promise<Export> =>
       this.request<Export>('GET', `/exports/${id}`, options),
   }
@@ -1107,6 +2045,16 @@ export class SellerClient {
    * that hands their product its option types and delivery profile.
    */
   readonly productTypes = {
+    /**
+     * @example
+     * ```ts
+     * const { data: productTypes } = await client.productTypes.list({
+     *   name_cont: 'apparel',
+     *   sort: 'name',
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/product-types/list-product-types | API reference}
+     */
     list: (
       params?: ListParams<ProductTypeFilters, ProductTypeSort>,
       options?: RequestOptions,
@@ -1116,6 +2064,13 @@ export class SellerClient {
         params: params ? transformListParams(params) : undefined,
       }),
 
+    /**
+     * @example
+     * ```ts
+     * const productType = await client.productTypes.get('pt_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/product-types/get-a-product-type | API reference}
+     */
     get: (id: string, options?: RequestOptions): Promise<ProductType> =>
       this.request<ProductType>('GET', `/product_types/${id}`, options),
   }
@@ -1126,6 +2081,16 @@ export class SellerClient {
    * `expand: ['option_values']` for the values a variant may take.
    */
   readonly optionTypes = {
+    /**
+     * @example
+     * ```ts
+     * const { data: optionTypes } = await client.optionTypes.list({
+     *   expand: ['option_values'],
+     *   sort: 'position',
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/option-types/list-option-types | API reference}
+     */
     list: (
       params?: ListParams<OptionTypeFilters, OptionTypeSort>,
       options?: RequestOptions,
@@ -1135,6 +2100,15 @@ export class SellerClient {
         params: params ? transformListParams(params) : undefined,
       }),
 
+    /**
+     * @example
+     * ```ts
+     * const optionType = await client.optionTypes.get('opt_UkLWZg9DAJ', {
+     *   expand: ['option_values'],
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/option-types/get-an-option-type | API reference}
+     */
     get: (
       id: string,
       params?: { expand?: string[] },
@@ -1151,6 +2125,22 @@ export class SellerClient {
    * only: send the chosen ids as a product's `market_ids`.
    */
   readonly markets = {
+    /**
+     * @example
+     * ```ts
+     * const { data: markets } = await client.markets.list()
+     * const [market] = markets
+     *
+     * // Sell everywhere except the first market, when the store has one.
+     * if (market) {
+     *   await client.products.update('prod_86Rf07xd4z', {
+     *     market_availability: 'all_except',
+     *     market_ids: [market.id],
+     *   })
+     * }
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/markets/list-markets | API reference}
+     */
     list: (params?: ListParams, options?: RequestOptions): Promise<PaginatedResponse<Market>> =>
       this.request<PaginatedResponse<Market>>('GET', '/markets', {
         ...options,
@@ -1164,6 +2154,13 @@ export class SellerClient {
    * product and never defines one.
    */
   readonly deliveryProfiles = {
+    /**
+     * @example
+     * ```ts
+     * const { data: deliveryProfiles } = await client.deliveryProfiles.list()
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/delivery-profiles/list-delivery-profiles | API reference}
+     */
     list: (
       params?: ListParams<DeliveryProfileFilters, DeliveryProfileSort>,
       options?: RequestOptions,
@@ -1181,6 +2178,15 @@ export class SellerClient {
    * zones under one profile, which is what the method form's picker asks for.
    */
   readonly deliveryZones = {
+    /**
+     * @example
+     * ```ts
+     * const { data: deliveryZones } = await client.deliveryZones.list({
+     *   delivery_profile_id: 'fp_UkLWZg9DAJ',
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/delivery-zones/list-delivery-zones | API reference}
+     */
     list: (
       params?: DeliveryZoneListParams,
       options?: RequestOptions,
@@ -1213,6 +2219,13 @@ export class SellerClient {
    * because carrier accounts belong to the marketplace.
    */
   readonly deliveryMethods = {
+    /**
+     * @example
+     * ```ts
+     * const { data: deliveryMethods } = await client.deliveryMethods.list()
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/delivery-methods/list-delivery-methods | API reference}
+     */
     list: (
       params?: ListParams<DeliveryMethodFilters, DeliveryMethodSort>,
       options?: RequestOptions,
@@ -1222,15 +2235,44 @@ export class SellerClient {
         params: params ? transformListParams(params) : undefined,
       }),
 
+    /**
+     * @example
+     * ```ts
+     * const deliveryMethod = await client.deliveryMethods.get('dm_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/delivery-methods/retrieve-a-delivery-method | API reference}
+     */
     get: (id: string, options?: RequestOptions): Promise<DeliveryMethod> =>
       this.request<DeliveryMethod>('GET', `/delivery_methods/${id}`, options),
 
+    /**
+     * @example
+     * ```ts
+     * const deliveryMethod = await client.deliveryMethods.create({
+     *   name: 'Next day',
+     *   delivery_profile_id: 'fp_UkLWZg9DAJ',
+     *   calculator: { type: 'flat_rate', preferences: { amount: '9.99', currency: 'USD' } },
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/delivery-methods/create-a-delivery-method | API reference}
+     */
     create: (
       params: DeliveryMethodCreateParams,
       options?: RequestOptions,
     ): Promise<DeliveryMethod> =>
       this.request<DeliveryMethod>('POST', '/delivery_methods', { ...options, body: params }),
 
+    /**
+     * @example
+     * ```ts
+     * const deliveryMethod = await client.deliveryMethods.update('dm_UkLWZg9DAJ', {
+     *   name: 'Next day (tracked)',
+     *   estimated_transit_business_days_min: 1,
+     *   estimated_transit_business_days_max: 2,
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/delivery-methods/update-a-delivery-method | API reference}
+     */
     update: (
       id: string,
       params: DeliveryMethodUpdateParams,
@@ -1241,10 +2283,25 @@ export class SellerClient {
         body: params,
       }),
 
+    /**
+     * @example
+     * ```ts
+     * await client.deliveryMethods.delete('dm_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/delivery-methods/retire-a-delivery-method | API reference}
+     */
     delete: (id: string, options?: RequestOptions): Promise<void> =>
       this.request<void>('DELETE', `/delivery_methods/${id}`, options),
 
-    /** The ways a method can be priced, with each one's preference schema. */
+    /**
+     * The ways a method can be priced, with each one's preference schema.
+     *
+     * @example
+     * ```ts
+     * const { data: calculators } = await client.deliveryMethods.calculators()
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/delivery-methods/list-the-ways-a-method-can-be-priced | API reference}
+     */
     calculators: (options?: RequestOptions): Promise<{ data: DeliveryCalculatorType[] }> =>
       this.request<{ data: DeliveryCalculatorType[] }>(
         'GET',
@@ -1252,7 +2309,15 @@ export class SellerClient {
         options,
       ),
 
-    /** The conditions a seller may put on their own method. */
+    /**
+     * The conditions a seller may put on their own method.
+     *
+     * @example
+     * ```ts
+     * const { data: ruleTypes } = await client.deliveryMethods.ruleTypes()
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/delivery-methods/list-the-conditions-a-method-can-carry | API reference}
+     */
     ruleTypes: (options?: RequestOptions): Promise<{ data: DeliveryMethodRuleType[] }> =>
       this.request<{ data: DeliveryMethodRuleType[] }>(
         'GET',
@@ -1268,6 +2333,13 @@ export class SellerClient {
    * fulfillments, so a seller retires one by setting `active` to false.
    */
   readonly stockLocations = {
+    /**
+     * @example
+     * ```ts
+     * const { data: stockLocations } = await client.stockLocations.list()
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/stock-locations/list-stock-locations | API reference}
+     */
     list: (
       params?: ListParams<StockLocationFilters, StockLocationSort>,
       options?: RequestOptions,
@@ -1277,12 +2349,43 @@ export class SellerClient {
         params: params ? transformListParams(params) : undefined,
       }),
 
+    /**
+     * @example
+     * ```ts
+     * const stockLocation = await client.stockLocations.get('sloc_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/stock-locations/get-a-stock-location | API reference}
+     */
     get: (id: string, options?: RequestOptions): Promise<StockLocation> =>
       this.request<StockLocation>('GET', `/stock_locations/${id}`, options),
 
+    /**
+     * @example
+     * ```ts
+     * const stockLocation = await client.stockLocations.create({
+     *   name: 'Brooklyn warehouse',
+     *   kind: 'warehouse',
+     *   country_code: 'US',
+     *   state_code: 'NY',
+     *   city: 'Brooklyn',
+     *   zipcode: '11201',
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/stock-locations/create-a-stock-location | API reference}
+     */
     create: (params: StockLocationCreateParams, options?: RequestOptions): Promise<StockLocation> =>
       this.request<StockLocation>('POST', '/stock_locations', { ...options, body: params }),
 
+    /**
+     * @example
+     * ```ts
+     * const stockLocation = await client.stockLocations.update('sloc_UkLWZg9DAJ', {
+     *   returns_enabled: true,
+     *   phone: '+1 718 555 0100',
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/stock-locations/update-a-stock-location | API reference}
+     */
     update: (
       id: string,
       params: StockLocationUpdateParams,
@@ -1305,6 +2408,13 @@ export class SellerClient {
    * are refused by every write.
    */
   readonly packageTypes = {
+    /**
+     * @example
+     * ```ts
+     * const { data: packageTypes } = await client.packageTypes.list({ owner: 'mine' })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/package-types/list-package-types | API reference}
+     */
     list: (
       params?: ListParams<PackageTypeFilters, PackageTypeSort> & { owner?: 'mine' },
       options?: RequestOptions,
@@ -1323,12 +2433,44 @@ export class SellerClient {
       })
     },
 
+    /**
+     * @example
+     * ```ts
+     * const packageType = await client.packageTypes.get('pkgtype_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/package-types/get-a-package-type | API reference}
+     */
     get: (id: string, options?: RequestOptions): Promise<PackageType> =>
       this.request<PackageType>('GET', `/package_types/${id}`, options),
 
+    /**
+     * @example
+     * ```ts
+     * const packageType = await client.packageTypes.create({
+     *   name: 'Medium box',
+     *   kind: 'box',
+     *   length: 40,
+     *   width: 30,
+     *   height: 20,
+     *   dimensions_unit: 'cm',
+     *   max_weight: 10,
+     *   weight_unit: 'kg',
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/package-types/create-a-package-type | API reference}
+     */
     create: (params: PackageTypeCreateParams, options?: RequestOptions): Promise<PackageType> =>
       this.request<PackageType>('POST', '/package_types', { ...options, body: params }),
 
+    /**
+     * @example
+     * ```ts
+     * const packageType = await client.packageTypes.update('pkgtype_UkLWZg9DAJ', {
+     *   max_weight: 15,
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/package-types/update-a-package-type | API reference}
+     */
     update: (
       id: string,
       params: PackageTypeUpdateParams,
@@ -1339,6 +2481,13 @@ export class SellerClient {
         body: params,
       }),
 
+    /**
+     * @example
+     * ```ts
+     * await client.packageTypes.delete('pkgtype_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/package-types/delete-a-package-type | API reference}
+     */
     delete: (id: string, options?: RequestOptions): Promise<void> =>
       this.request<void>('DELETE', `/package_types/${id}`, options),
   }
@@ -1349,6 +2498,13 @@ export class SellerClient {
    * confirmed. Computed from the ledger, so the rows carry no id.
    */
   readonly balances = {
+    /**
+     * @example
+     * ```ts
+     * const { data: balances } = await client.balances.list()
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/earnings/list-balances | API reference}
+     */
     list: (options?: RequestOptions): Promise<{ data: Balance[] }> =>
       this.request<{ data: Balance[] }>('GET', '/balances', options),
   }
@@ -1361,6 +2517,16 @@ export class SellerClient {
    * the earning. Filter with `q[order_id_eq]` or `q[payout_id_eq]`.
    */
   readonly transfers = {
+    /**
+     * @example
+     * ```ts
+     * const { data: transfers } = await client.transfers.list({
+     *   payout_id_eq: 'vpo_UkLWZg9DAJ',
+     *   sort: '-created_at',
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/earnings/list-transfers | API reference}
+     */
     list: (
       params?: ListParams<SellerTransferFilters, SellerTransferSort>,
       options?: RequestOptions,
@@ -1370,6 +2536,13 @@ export class SellerClient {
         params: params ? transformListParams(params) : undefined,
       }),
 
+    /**
+     * @example
+     * ```ts
+     * const transfer = await client.transfers.get('vtr_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/earnings/get-a-transfer | API reference}
+     */
     get: (id: string, options?: RequestOptions): Promise<Transfer> =>
       this.request<Transfer>('GET', `/transfers/${id}`, options),
   }
@@ -1380,6 +2553,16 @@ export class SellerClient {
    * the payout provider or the operator, so read-only here.
    */
   readonly payouts = {
+    /**
+     * @example
+     * ```ts
+     * const { data: payouts } = await client.payouts.list({
+     *   status_eq: 'completed',
+     *   sort: '-period_end',
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/earnings/list-payouts | API reference}
+     */
     list: (
       params?: ListParams<SellerPayoutFilters, SellerPayoutSort>,
       options?: RequestOptions,
@@ -1389,8 +2572,68 @@ export class SellerClient {
         params: params ? transformListParams(params) : undefined,
       }),
 
+    /**
+     * @example
+     * ```ts
+     * const payout = await client.payouts.get('vpo_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/earnings/get-a-payout | API reference}
+     */
     get: (id: string, options?: RequestOptions): Promise<Payout> =>
       this.request<Payout>('GET', `/payouts/${id}`, options),
+  }
+
+  /**
+   * Invoices on this seller's orders, and the commission invoices the
+   * marketplace issued them. Only an unsent upload on the seller's own order
+   * can be deleted or sent again.
+   */
+  readonly invoices = {
+    /**
+     * @example
+     * ```ts
+     * const { data: invoices } = await client.invoices.list()
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/invoices/list-invoices | API reference}
+     */
+    list: (
+      params?: ListParams<InvoiceFilters, InvoiceSort>,
+      options?: RequestOptions,
+    ): Promise<PaginatedResponse<Invoice>> =>
+      this.request<PaginatedResponse<Invoice>>('GET', '/invoices', {
+        ...options,
+        params: params ? transformListParams(params) : undefined,
+      }),
+
+    /**
+     * @example
+     * ```ts
+     * const invoice = await client.invoices.get('invc_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/invoices/get-an-invoice | API reference}
+     */
+    get: (id: string, options?: RequestOptions): Promise<Invoice> =>
+      this.request<Invoice>('GET', `/invoices/${id}`, options),
+
+    /**
+     * @example
+     * ```ts
+     * await client.invoices.delete('invc_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/invoices/delete-an-invoice | API reference}
+     */
+    delete: (id: string, options?: RequestOptions): Promise<void> =>
+      this.request<void>('DELETE', `/invoices/${id}`, options),
+
+    /**
+     * @example
+     * ```ts
+     * const invoice = await client.invoices.resend('invc_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/invoices/send-an-invoice-again | API reference}
+     */
+    resend: (id: string, options?: RequestOptions): Promise<Invoice> =>
+      this.request<Invoice>('POST', `/invoices/${id}/resend`, options),
   }
 
   /**
@@ -1400,6 +2643,13 @@ export class SellerClient {
    * Addressable by slug as well as prefixed id, matching the storefront.
    */
   readonly policies = {
+    /**
+     * @example
+     * ```ts
+     * const { data: policies } = await client.policies.list()
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/policies/list-policies | API reference}
+     */
     list: (
       params?: ListParams<PolicyFilters, PolicySort>,
       options?: RequestOptions,
@@ -1409,12 +2659,38 @@ export class SellerClient {
         params: params ? transformListParams(params) : undefined,
       }),
 
+    /**
+     * @example
+     * ```ts
+     * const policy = await client.policies.get('returns-policy')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/policies/get-a-policy | API reference}
+     */
     get: (idOrSlug: string, options?: RequestOptions): Promise<Policy> =>
       this.request<Policy>('GET', `/policies/${idOrSlug}`, options),
 
+    /**
+     * @example
+     * ```ts
+     * const policy = await client.policies.create({
+     *   name: 'Returns Policy',
+     *   body: '<p>Return anything unopened within 30 days.</p>',
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/policies/create-a-policy | API reference}
+     */
     create: (params: PolicyCreateParams, options?: RequestOptions): Promise<Policy> =>
       this.request<Policy>('POST', '/policies', { ...options, body: params }),
 
+    /**
+     * @example
+     * ```ts
+     * const policy = await client.policies.update('returns-policy', {
+     *   body: '<p>Return anything unopened within 60 days.</p>',
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/policies/update-a-policy | API reference}
+     */
     update: (
       idOrSlug: string,
       params: PolicyUpdateParams,
@@ -1422,6 +2698,13 @@ export class SellerClient {
     ): Promise<Policy> =>
       this.request<Policy>('PATCH', `/policies/${idOrSlug}`, { ...options, body: params }),
 
+    /**
+     * @example
+     * ```ts
+     * await client.policies.delete('returns-policy')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/policies/delete-a-policy | API reference}
+     */
     delete: (idOrSlug: string, options?: RequestOptions): Promise<void> =>
       this.request<void>('DELETE', `/policies/${idOrSlug}`, options),
   }
@@ -1443,6 +2726,16 @@ export class SellerClient {
    * `active` through review, never by uploading.
    */
   readonly imports = {
+    /**
+     * @example
+     * ```ts
+     * const { data: imports } = await client.imports.list({
+     *   status_eq: 'completed',
+     *   sort: '-created_at',
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/imports/list-imports | API reference}
+     */
     list: (
       params?: ListParams<ImportFilters, ImportSort>,
       options?: RequestOptions,
@@ -1452,12 +2745,38 @@ export class SellerClient {
         params: params ? transformListParams(params) : undefined,
       }),
 
+    /**
+     * @example
+     * ```ts
+     * const productImport = await client.imports.get('imp_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/imports/get-an-import | API reference}
+     */
     get: (id: string, options?: RequestOptions): Promise<Import> =>
       this.request<Import>('GET', `/imports/${id}`, options),
 
+    /**
+     * @example
+     * ```ts
+     * const productImport = await client.imports.create({
+     *   type: 'products',
+     *   attachment_signed_id: 'eyJfcmFpbHMiOnsiZGF0YSI6MTIzLCJwdXIiOiJibG9iX2lkIn19--4b9d',
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/imports/create-an-import | API reference}
+     */
     create: (params: ImportCreateParams, options?: RequestOptions): Promise<Import> =>
       this.request<Import>('POST', '/imports', { ...options, body: params }),
 
+    /**
+     * @example
+     * ```ts
+     * const productImport = await client.imports.completeMapping('imp_UkLWZg9DAJ', {
+     *   mappings: [{ schema_field: 'name', file_column: 'Product name' }],
+     * })
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/imports/complete-mapping-and-start-processing | API reference}
+     */
     completeMapping: (
       id: string,
       params?: ImportCompleteMappingParams,
@@ -1468,13 +2787,36 @@ export class SellerClient {
         body: params ?? {},
       }),
 
+    /**
+     * @example
+     * ```ts
+     * const productImport = await client.imports.retryFailedRows('imp_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/imports/retry-failed-rows | API reference}
+     */
     retryFailedRows: (id: string, options?: RequestOptions): Promise<Import> =>
       this.request<Import>('PATCH', `/imports/${id}/retry_failed_rows`, options),
 
+    /**
+     * @example
+     * ```ts
+     * await client.imports.delete('imp_UkLWZg9DAJ')
+     * ```
+     * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/imports/delete-an-import | API reference}
+     */
     delete: (id: string, options?: RequestOptions): Promise<void> =>
       this.request<void>('DELETE', `/imports/${id}`, options),
 
     rows: {
+      /**
+       * @example
+       * ```ts
+       * const { data: rows } = await client.imports.rows.list('imp_UkLWZg9DAJ', {
+       *   status_eq: 'failed',
+       * })
+       * ```
+       * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/imports/list-import-rows | API reference}
+       */
       list: (
         importId: string,
         params?: ListParams<ImportRowFilters, ImportRowSort>,
@@ -1596,7 +2938,15 @@ export interface MeResponse {
 export interface MeResource {
   /** @deprecated Use `me.get()` instead. Calling `me()` directly will be removed in a future release. */
   (options?: RequestOptions): Promise<MeResponse>
-  /** Reads the signed-in person, the sellers they may act for, and their permissions. */
+  /**
+   * Reads the signed-in person, the sellers they may act for, and their permissions.
+   *
+   * @example
+   * ```ts
+   * const me = await client.me.get()
+   * ```
+   * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/account/current-user | API reference}
+   */
   get(options?: RequestOptions): Promise<MeResponse>
   /**
    * Edits the signed-in person's own account — the name and photo their
@@ -1605,6 +2955,16 @@ export interface MeResource {
    *
    * `avatar` takes a direct-upload signed id to set the photo, or `null` to
    * remove it; omitting it leaves the current one alone.
+   *
+   * @example
+   * ```ts
+   * const me = await client.me.update({
+   *   first_name: 'Jane',
+   *   last_name: 'Doe',
+   *   selected_locale: 'en',
+   * })
+   * ```
+   * @see {@link https://spreecommerce.org/docs/api-reference/seller-api/account/update-your-account | API reference}
    */
   update(params: AccountUpdateParams, options?: RequestOptions): Promise<MeResponse>
 }

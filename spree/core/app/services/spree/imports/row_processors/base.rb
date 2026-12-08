@@ -14,6 +14,11 @@ module Spree
 
         attr_reader :row, :import, :attributes
 
+        # Whether this processor writes the row's `custom_field.*` columns
+        # (see #assign_custom_fields). An import offers those columns in its
+        # template only when it does.
+        class_attribute :writes_custom_fields, default: false
+
         def process!
           raise NotImplementedError, 'Subclasses must implement the process! method'
         end
@@ -27,6 +32,47 @@ module Spree
           return cache[key] if cache.key?(key)
 
           cache[key] = yield
+        end
+
+        # Writes the row's `custom_field.<namespace>.<key>` columns onto the
+        # record. A column naming no definition of the import's store is
+        # ignored. `clear_blank` says whether an empty cell removes the value
+        # the record has, or leaves it alone.
+        def assign_custom_fields(record, clear_blank: true)
+          return unless record.class.included_modules.include?(Spree::HasCustomFields)
+
+          values = custom_field_cells(record)
+          return if values.empty?
+
+          # A record this row created has no values yet.
+          stored = record.previously_new_record? ? {} : stored_custom_field_ids(record, values.keys)
+          nested_attrs = values.filter_map do |definition, value|
+            next if value.blank? && (!clear_blank || !stored.key?(definition.id))
+
+            { id: stored[definition.id], custom_field_definition_id: definition.id, value: value.to_s.strip,
+              type: definition.field_type_class_name }.compact
+          end
+
+          record.update!(custom_fields_attributes: nested_attrs) unless nested_attrs.empty?
+        end
+
+        # The row's cells, by the definition each column names.
+        def custom_field_cells(record)
+          attributes.each_with_object({}) do |(column, value), cells|
+            next unless column.to_s.start_with?('custom_field.')
+
+            namespace, key = record.extract_namespace_and_key(column.to_s.delete_prefix('custom_field.'))
+            definition = cached_lookup(:custom_field_definition, namespace, key, record.class.name) do
+              row.store.custom_field_definitions.find_by(namespace: namespace, key: key, resource_type: record.class.name)
+            end
+            cells[definition] = value if definition
+          end
+        end
+
+        # Definition id => id of the value the record holds.
+        def stored_custom_field_ids(record, definitions)
+          record.custom_fields.unscope(:includes).where(custom_field_definition_id: definitions.map(&:id)).
+            pluck(:custom_field_definition_id, :id).to_h
         end
 
         def build_schema_hash(row, mappings, schema_fields)

@@ -6,6 +6,7 @@ import {
   extensionRowValues,
   extensionSubmitValues,
   GeneralCard,
+  GiftCardCard,
   InventoryCard,
   isPlaceholderDefaultVariant,
   MarketAvailabilityCard,
@@ -260,6 +261,7 @@ function NewProductPage() {
               />
               <MarketAvailabilityCard form={form} />
               <CategorizationCard form={form} />
+              <GiftCardCard form={form} />
               <TaxCard form={form} />
               <SEOCard form={form} />
               <Slot name="product.form_sidebar" context={{ product: undefined, mode: 'new' }} />

@@ -283,7 +283,24 @@
         "placeholder": "Select a currency",
         "search_placeholder": "Search currencies…"
       },
+      "custom_field_input": {
+        "choose": "Choose…",
+        "no_choices": "No matching choices"
+      },
       "custom_fields": {
+        "errors": {
+          "after_max": "Must be on or before {{max}}",
+          "before_min": "Must be on or after {{min}}",
+          "choice_not_offered": "{{value}} is not one of the choices",
+          "greater_than_max": "Must be at most {{max}}",
+          "invalid_date_time": "Enter a valid date and time",
+          "invalid_number": "Enter a number",
+          "less_than_min": "Must be at least {{min}}",
+          "regex_mismatch": "Does not match the required format",
+          "required": "Enter a value",
+          "too_long": "Use at most {{count}} characters",
+          "too_short": "Use at least {{count}} characters"
+        },
         "json_placeholder": "{ \"example\": \"value\" }"
       },
       "date_range_picker": {
@@ -586,6 +603,7 @@
       "failed_to_update_staff": "Failed to update staff",
       "failed_to_update_store": "Failed to update store settings",
       "generic": "Something went wrong",
+      "download_failed": "Could not download the file",
       "label_download_failed": "Could not download the label",
       "network": "Network error — please retry",
       "not_found": "Not found",
@@ -908,6 +926,12 @@
         "discontinue_on": {
           "label": "Discontinue on"
         },
+        "gift_card": {
+          "label": "Gift card",
+          "switch": "This product is a gift card",
+          "help": "Each variant is a denomination priced at its face value. A paid order emails one card per unit to the recipient. Stock, tax, promotions and shipping don't apply.",
+          "locked": "This product has been ordered, so it can't be switched to or from a gift card."
+        },
         "make_active_at": {
           "label": "Make active at"
         },
@@ -1042,6 +1066,11 @@
         },
         "digital_asset_authorized_days": {
           "label": "Days available"
+        },
+        "gift_card_default_validity_days": {
+          "label": "Gift card validity (days)",
+          "placeholder": "Never expires",
+          "help": "How long a gift card bought on the storefront stays spendable. Leave empty so cards never expire."
         }
       },
       "seller": {
@@ -2313,6 +2342,79 @@
         "square_logo_help": "Used where a tight square is needed, such as an avatar."
       },
       "not_provided": "Not provided"
+    },
+    "order_documents": {
+      "request_load_failed": "The buyer's invoice request could not be loaded.",
+      "title": "Documents",
+      "invoices": "Invoices",
+      "upload_invoice": "Upload invoice",
+      "upload_document": "Upload document",
+      "upload": "Upload",
+      "upload_invoice_description": "Record an invoice, receipt or credit note issued in your invoicing software. Invoices cannot be edited once uploaded.",
+      "upload_document_description": "Add other paperwork to the order. It stays private to your team unless you show it to the customer.",
+      "credit_note_title": "Generate credit note",
+      "credit_note_description": "A credit note gives money back on the order's invoice. It cannot be edited once it exists.",
+      "more_details": "More details",
+      "more_details_help": "The issue date is today in the store's time zone, and the supply date is the day the order was placed. The totals of an invoice or receipt come from the order. Change them here, for example for an invoice issued on an earlier day or one that covers part of an order. If you change the total, enter the net total and the tax as well.",
+      "more_details_help_no_order": "The issue date is today in the store's time zone. Change it here, for example for an invoice issued on an earlier day.",
+      "no_invoices": "No invoices yet.",
+      "no_documents": "No other documents.",
+      "request_open": "The customer asked for an invoice",
+      "request_no_details": "No company details given.",
+      "generated": "Generated",
+      "sent": "Sent",
+      "not_sent": "Not sent yet",
+      "download": "Download",
+      "send_again": "Send again",
+      "visible": "Visible to customer",
+      "internal": "Internal",
+      "visibility": "Visibility",
+      "from_customer": "From customer",
+      "show_to_customer": "Show to customer",
+      "hide_from_customer": "Hide from customer",
+      "invoice_uploaded": "Invoice uploaded",
+      "invoice_resent": "Invoice sent",
+      "document_uploaded": "Document uploaded",
+      "document_generated": "Document generated",
+      "delete_invoice_title": "Delete invoice?",
+      "delete_invoice_message": "Delete {{number}}? Only an invoice the customer has not been sent can be deleted.",
+      "delete_document_title": "Delete document?",
+      "delete_document_message": "Delete {{label}}? This cannot be undone.",
+      "kinds": {
+        "invoice": "Invoice",
+        "receipt": "Receipt",
+        "credit_note": "Credit note"
+      },
+      "fields": {
+        "file": "PDF",
+        "kind": "Type",
+        "number": "Number",
+        "number_help": "The number your invoicing software gave it. Each number can be used once per type.",
+        "issued_on": "Issue date",
+        "replaced_receipt": "Replaces receipt",
+        "supplied_on": "Supply date",
+        "supplied_on_help": "When the goods were supplied, if not the issue date.",
+        "total": "Total",
+        "total_help": "The gross total. Enter a credit note as a negative amount.",
+        "net_total": "Net total",
+        "tax_total": "Tax",
+        "original_invoice": "Corrects",
+        "amount": "Amount",
+        "amount_help": "The amount to give back, tax included.",
+        "label": "Name",
+        "customer_visible": "Visible to customer",
+        "customer_visible_help": "Shown on the customer's order page and in their account."
+      },
+      "errors": {
+        "number_required": "Enter the invoice number",
+        "total_invalid": "Enter the total as a number",
+        "amount_invalid": "Enter the amount as a number",
+        "amount_positive": "Enter an amount greater than zero",
+        "file_required": "Choose a file",
+        "label_required": "Enter a name",
+        "credit_note_negative": "A credit note total is zero or negative",
+        "total_not_negative": "The total cannot be negative"
+      }
     }
   }
 }

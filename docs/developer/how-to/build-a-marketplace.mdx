@@ -14,6 +14,7 @@ So building a marketplace doesn't require weeks or months of development, it's j
 - **Commissions** — the platform's cut computed per seller, with EU commission taxation handled.
 - **Payouts** — a transfer and payout ledger, with Stripe Connect payouts (Express onboarding, on-fulfillment transfers) shipping in the open-source monorepo.
 - **Seller operations** — sellers work through their own dedicated API surface, scoped so a seller only ever sees their own trade.
+- **Storefront seller pages** — the [Next.js Storefront](/developer/storefront/nextjs/marketplace) ships a seller directory, seller profiles and "Sold by" links, switched on with one environment variable.
 
 ## Before you start
 
@@ -22,7 +23,8 @@ You need a running Spree 6 project and admin credentials. The marketplace surfac
 | Surface | Who uses it | Package |
 |---|---|---|
 | Admin dashboard | The marketplace operator | [`@spree/dashboard`](/developer/dashboard/overview) |
-| Seller panel | Each seller's own team | [`@spree/seller-dashboard`](#step-7-stand-up-the-seller-panel) |
+| Seller panel | Each seller's own team | [`@spree/seller-dashboard`](#stand-up-the-seller-panel) |
+| Storefront | Shoppers | [Next.js Storefront](#show-sellers-on-the-storefront) with `SPREE_MARKETPLACE_ENABLED=true` |
 | Admin API | Operator-side integrations | [`@spree/admin-sdk`](/api-reference/admin-api/introduction) |
 | Seller API | A signed-in seller only | [`@spree/seller-sdk`](/api-reference/seller-api/introduction) |
 
@@ -555,7 +557,36 @@ curl 'https://api.mystore.com/api/v3/admin/order_groups/ogrp_xxx?expand=orders' 
 
 </CodeGroup>
 
+The [Next.js Storefront](/developer/storefront/nextjs/quickstart) already does this: its order-placed page, order history and order detail pages accept either an order or an order group, and show a group as one purchase with each seller's part listed inside it.
+
 **Read more:** [One checkout, several sellers](/developer/core-concepts/sellers#one-checkout-several-sellers), [Orders](/developer/core-concepts/orders).
+
+## Show sellers on the storefront
+
+Checkout works on a marketplace without any storefront change. What a shopper doesn't get by default is a way to see *who* they are buying from. The [Next.js Storefront](/developer/storefront/nextjs/quickstart) ships seller pages for that, off by default so single-vendor stores never show them. Turn them on in the storefront's `.env.local` (or your host's environment settings):
+
+```env
+SPREE_MARKETPLACE_ENABLED=true
+```
+
+Redeploy the storefront (or restart `pnpm dev`) and it adds:
+
+- **`/sellers`** — a paginated directory of sellers
+- **`/sellers/[slug]`** — each seller's profile (cover photo, logo, about text, their own policies) and their products, with the usual filters and sorting
+- a **Sold by** link on product pages that belong to a seller
+- **Sellers** links in the header, mobile menu and footer, seller suggestions in the header search, and seller entries in `sitemap.xml` and `llms.txt`
+
+The pages read the public Store API, which only returns sellers a shopper can buy from: **approved** sellers that aren't on holiday. A seller still onboarding, suspended or on holiday has no profile page and is missing from the directory, and only their `active` products are listed.
+
+Building your own storefront? The same data is on any Store API client:
+
+```typescript
+const { data: sellers } = await client.sellers.list({ sort: 'name' })
+const seller = await client.sellers.get('acme-goods', { expand: ['policies'] })
+const { data: products } = await client.products.list({ seller_id_eq: seller.id })
+```
+
+**Read more:** [Marketplace seller pages](/developer/storefront/nextjs/marketplace), [Storefront environment variables](/developer/storefront/nextjs/environment-variables).
 
 ## Pay your sellers
 
@@ -821,6 +852,7 @@ What a seller's staff may do within all this is governed by [roles the seller ow
 - [Stripe Connect](/integrations/payments/stripe-connect) — the shipped payout provider
 - [Seller API](/api-reference/seller-api/introduction) — the full endpoint reference
 - [Dashboard overview](/developer/dashboard/overview) — customizing either panel
+- [Marketplace seller pages](/developer/storefront/nextjs/marketplace) — the storefront's seller directory and profiles
 - [Sellers (operator guide)](/user/sellers/sellers) — running a marketplace from the dashboard
 - [Seller requirements (operator guide)](/user/settings/seller-requirements) — building the checklist
 - [Payouts settings (operator guide)](/user/settings/marketplace) — who pays sellers and how often

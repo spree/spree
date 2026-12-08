@@ -238,6 +238,34 @@ RSpec.describe Spree::Api::V3::Admin::Products::VariantsController, type: :contr
 
       expect(response).to have_http_status(:unprocessable_content)
     end
+
+    context 'with saved customs fields' do
+      before { variant.update!(hs_code: '85101000', country_of_origin: 'BR') }
+
+      it 'rejects an hs code with no digits and keeps the saved one' do
+        patch :update, params: {
+          product_id: product.prefixed_id,
+          id: variant.prefixed_id,
+          hs_code: 'ABCDEF'
+        }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['details']).to have_key('hs_code')
+        expect(variant.reload.hs_code).to eq('85101000')
+      end
+
+      it 'rejects a country of origin that names no country and keeps the saved one' do
+        patch :update, params: {
+          product_id: product.prefixed_id,
+          id: variant.prefixed_id,
+          country_of_origin: 'XX'
+        }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['details']).to have_key('country_of_origin')
+        expect(variant.reload.country_of_origin).to eq('BR')
+      end
+    end
   end
 
   describe 'carton packing' do

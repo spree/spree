@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { CurrencyCode, LocaleCode } from '@spree/sdk-core';
 import { AddressSchema } from './Address';
 import { AppliedPromotionSchema } from './AppliedPromotion';
 import { CustomFieldSchema } from './CustomField';
@@ -27,8 +28,8 @@ export const CartSchema = z.object({
   email: z.string().nullable(),
   customer_note: z.string().nullable(),
   po_number: z.string().nullable(),
-  currency: z.string(),
-  locale: z.string().nullable(),
+  currency: z.enum(Object.values(CurrencyCode) as [CurrencyCode, ...CurrencyCode[]]),
+  locale: z.enum(Object.values(LocaleCode) as [LocaleCode, ...LocaleCode[]]).nullable(),
   total_quantity: z.number(),
   warnings: z.array(z.object({ code: z.string(), message: z.string(), line_item_id: z.string().optional(), variant_id: z.string().optional(), item_index: z.number().optional() })),
   coupon_code: z.string().nullable(),
@@ -60,7 +61,7 @@ export const CartSchema = z.object({
   display_adjustment_total: z.string().nullable(),
   current_step: z.string(),
   completed_steps: z.array(z.string()),
-  requirements: z.array(z.object({ step: z.string(), field: z.string(), code: z.string(), message: z.string() })),
+  requirements: z.array(z.object({ step: z.string(), field: z.string(), code: z.string(), message: z.string(), line_item_id: z.string().optional() })),
   order_minimum: z.string().nullable(),
   order_minimum_shortfall: z.string().nullable(),
   below_order_minimum: z.boolean().nullable(),

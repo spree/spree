@@ -4,7 +4,7 @@ sidebarTitle: Tools
 description: "Every tool the MCP server offers, what it is for and which permission it needs."
 ---
 
-104 tools ship with the server: 17 general ones, and one for each action the Admin API offers — cancel an order, capture a payment, approve a seller. An assistant is only ever shown the ones you approved, so a connection for products alone sees a fraction of them.
+111 tools ship with the server: 17 general ones, and one for each action the Admin API offers — cancel an order, capture a payment, approve a seller. An assistant is only ever shown the ones you approved, so a connection for products alone sees a fraction of them.
 
 The catalog is not a mirror of the API's 500-odd operations. Plain reads and writes of a record go through the generic tools under [creating, changing and deleting records](#creating-changing-and-deleting-records), and each [action](#actions) is a tool of its own, built from the Admin API operation it runs.
 
@@ -55,10 +55,11 @@ The catalog is not a mirror of the API's 500-odd operations. Plain reads and wri
 
 ### Creating, changing and deleting records
 
-Three tools cover everything your store can write — 38 kinds of record, from
-products and orders to markets, tax rates and delivery methods — rather than
-one tool each. Creating an order through an assistant does exactly what
-creating one in the dashboard does.
+Three tools cover everything your store can write, rather than one tool each:
+48 kinds of record on their own, from products and orders to markets, tax rates
+and delivery methods, plus the records that live inside another, described
+below. Creating an order through an assistant does exactly what creating one in
+the dashboard does.
 
 | Tool | Permission | |
 | --- | --- | --- |
@@ -77,7 +78,7 @@ quantity, sets a negotiated unit price or adds a discount on a draft order.
 
 ## Actions
 
-Every Admin API action that is not a plain create, update or delete is a tool, named after the record and the action. Its description, its arguments and the permission it needs are the operation's own, so the [Admin API reference](/api-reference/admin) is the full description of each one. Every action is a write, and asks your client to confirm before it runs, except `tax_providers_tax_codes`, which only reads.
+Every Admin API action that is not a plain create, update or delete is a tool, named after the record and the action. Its description, its arguments and the permission it needs are the operation's own, so the [Admin API reference](/api-reference/admin-api/introduction) is the full description of each one. Every action is a write, and asks your client to confirm before it runs, except `tax_providers_tax_codes`, which only reads.
 
 ### Catalogs
 
@@ -159,6 +160,8 @@ Every Admin API action that is not a plain create, update or delete is a tool, n
 | `exchanges_cancel` | `write_orders` |
 | `exchanges_fulfill` | `write_orders` |
 | `exchanges_receive` | `write_orders` |
+| `invoices_generate` | `write_orders` |
+| `invoices_resend` | `write_orders` |
 | `order_changes_cancel` | `write_orders` |
 | `order_changes_confirm` | `write_orders` |
 | `order_changes_preview` | `write_orders` |
@@ -179,6 +182,7 @@ Every Admin API action that is not a plain create, update or delete is a tool, n
 | --- | --- |
 | `payments_capture` | `write_payments` |
 | `payments_void` | `write_payments` |
+| `payments_authorize` | `write_payments` |
 
 ### Pricing
 
@@ -209,7 +213,6 @@ Every Admin API action that is not a plain create, update or delete is a tool, n
 | `products_bulk_remove_from_channels` | `write_products` |
 | `products_bulk_remove_from_collections` | `write_products` |
 | `products_bulk_remove_tags` | `write_products` |
-| `products_bulk_status_update` | `write_products` |
 | `products_clone` | `write_products` |
 | `products_draft` | `write_products` |
 | `products_reject` | `write_products` |
@@ -273,8 +276,18 @@ Beyond tools, the server offers MCP **resources** — files a client can fetch r
 | Resource | What it is |
 | --- | --- |
 | `spree+export://<id>` | A finished export, as CSV. Reading one costs the same permission as reading the records in it, and an export of gift cards or coupon codes is never readable here. |
+| `spree+invoice://<id>` | The file of an invoice, receipt or credit note, as a PDF. Needs `read_orders`; a commission invoice on a seller payout also needs `read_payouts`. |
+| `spree+order-document://<order id>/<id>` | The file of a document attached to an order. A CSV comes back as text, or as the file itself when it is not UTF-8. A PDF, an image, a Word file or a spreadsheet comes back as the file itself. Needs `read_orders`. |
 
-A product's media, an order's purchase order and an import's own file are things an assistant *puts* there rather than reads back, so they are uploads rather than files it can fetch.
+Exports are listed, so a client can show them in a picker. Invoice and order-document files are not, because a store has thousands: the server offers them as resource templates, and an assistant finds the record with `search_resources` and then reads the file by its id. An invoice's record already carries its number, dates and totals, so its file is only needed for what else is printed on it. An order document's record carries only its label, so its contents are in the file.
+
+A file larger than 5 MB is not sent. For a CSV the limit is 200 KB in either encoding, because a CSV is meant to go straight into the conversation. The assistant is told its name and size, and that it can be downloaded from the dashboard.
+
+<Note>
+  Whether an assistant can open one of these files depends on the client, and at the end of 2026 most cannot. Claude Code can: asked for an invoice, it reads the resource by its address, saves the file and opens it, so it sees the pages of a PDF. In a client where a person attaches resources, an unlisted file is reachable only when the client supports resource templates: VS Code asks for the ids, and claude.ai shows listed resources only. What the model then sees of a PDF is up to that client. A client that does not read resources at all, as ChatGPT does not, never reaches an invoice or order-document file. There the assistant works from the record.
+</Note>
+
+A product's media, an order's purchase order and an import's own file are things an assistant *puts* there rather than reads back, so they are uploads rather than files it can fetch. A shipping label is not a resource either: an assistant sees it on its fulfillment's record, through `get_resource`.
 
 ## What no tool will do
 
@@ -283,6 +296,7 @@ Some things are out of reach whatever you approve.
 - **Keys and codes.** API keys, integrations, webhooks and gift card codes are never shown. A gift card code is the money itself, and an integration's settings hold the passwords for another service.
 - **Making another way in.** An assistant cannot create API keys, roles, staff accounts or register another assistant — so it can never widen its own reach.
 - **Erasing a customer.** GDPR erasure is irreversible and is not something to put behind a single confirmation prompt. Do it in the dashboard.
+- **Uploading an invoice.** An uploaded invoice is a legal record that is never edited and is emailed to the buyer at once, so a mistaken one stays on the order until a credit note corrects it. An assistant generates invoices with `invoices_generate` instead, and searches, reads and exports them.
 - **Codes that spend money.** A gift card or coupon export carries live codes, so no tool creates or reads one. Download it from the dashboard.
 
 An action an assistant must not run is marked in the API reference with the reason. A contract spec fails when an admin action has no documented operation or an opt-out gives no reason.

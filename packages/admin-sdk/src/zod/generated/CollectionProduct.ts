@@ -1,5 +1,6 @@
 // This file is auto-generated. Do not edit directly.
 import { z } from 'zod';
+import { COLLECTION_MEMBERSHIP_SOURCES, PRODUCT_MARKET_AVAILABILITIES } from '@spree/sdk-core';
 import { CategorySchema } from './Category';
 import { ChannelSchema } from './Channel';
 import { CollectionSchema } from './Collection';
@@ -20,6 +21,7 @@ export const CollectionProductSchema = z.object({
   id: z.string(),
   name: z.string(),
   slug: z.string(),
+  gift_card: z.boolean(),
   meta_title: z.string().nullable(),
   meta_description: z.string().nullable(),
   meta_keywords: z.string().nullable(),
@@ -58,7 +60,8 @@ export const CollectionProductSchema = z.object({
   created_at: z.string(),
   updated_at: z.string(),
   delivery_profile_id: z.string().nullable(),
-  market_availability: z.string(),
+  sold: z.boolean().optional(),
+  market_availability: z.enum(PRODUCT_MARKET_AVAILABILITIES),
   market_ids: z.array(z.string()),
   submission: ProductSubmissionSchema.nullable().optional(),
   seller_name: z.string().nullable(),
@@ -72,7 +75,7 @@ export const CollectionProductSchema = z.object({
   product_publications: z.array(ProductPublicationSchema).optional(),
   channels: z.array(ChannelSchema).optional(),
   product_type: ProductTypeSchema.optional(),
-  membership_source: z.string(),
+  membership_source: z.enum(COLLECTION_MEMBERSHIP_SOURCES),
 });
 
 export type CollectionProduct = z.infer<typeof CollectionProductSchema>;

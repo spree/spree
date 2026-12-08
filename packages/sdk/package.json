@@ -50,6 +50,8 @@
   },
   "files": [
     "dist",
+    "flows",
+    "AGENTS.md",
     "README.md",
     "CHANGELOG.md",
     "LICENSE"
@@ -58,6 +60,7 @@
     "generate:zod": "tsx ../sdk-core/scripts/generate-zod.ts",
     "generate:filters": "tsx --conditions=@spree/source ../sdk-core/scripts/generate-filters.ts store",
     "generate:params": "tsx ../sdk-core/scripts/generate-params.ts store",
+    "docs:examples": "tsx ../sdk-core/scripts/generate-method-docs.ts store",
     "build": "tsup",
     "dev": "tsup --watch",
     "console": "tsx console.ts",

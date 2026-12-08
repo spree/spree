@@ -60,6 +60,7 @@ module Spree
         gift_card_redeem_workflow: 'Spree::GiftCards::Redeem',
         gift_card_cancel_workflow: 'Spree::GiftCards::Cancel',
         gift_card_destroy_workflow: 'Spree::GiftCards::Destroy',
+        gift_card_issue_from_order_workflow: 'Spree::GiftCards::IssueFromOrder',
 
         # order
         order_approve_service: 'Spree::Orders::Approve',
@@ -180,6 +181,12 @@ module Spree
 
         tax_exemption_certificate_verify_workflow: 'Spree::TaxExemptionCertificates::Verify',
 
+        # invoices (docs/plans/6.1-invoices-and-receipts.md)
+        invoice_create_workflow: 'Spree::Invoices::Create',
+        invoice_generate_workflow: 'Spree::Invoices::Generate',
+        invoice_renderer: 'Spree::Invoices::PdfRenderer',
+        invoice_request_create_workflow: 'Spree::InvoiceRequests::Create',
+
         # customers
         customer_create_workflow: 'Spree::Customers::Create',
         customer_anonymize_workflow: 'Spree::Customers::Anonymize',
@@ -281,6 +288,7 @@ module Spree
         payments_handle_webhook_workflow: 'Spree::Payments::HandleWebhook',
         payments_handle_modification_webhook_workflow: 'Spree::Payments::HandleModificationWebhook',
         payment_session_complete_workflow: 'Spree::PaymentSessions::Complete',
+        payment_session_return_payment_workflow: 'Spree::PaymentSessions::ReturnPayment',
         email_template_save_draft_workflow: 'Spree::EmailTemplates::SaveDraft',
         email_template_publish_workflow: 'Spree::EmailTemplates::Publish',
         email_template_revert_workflow: 'Spree::EmailTemplates::Revert',

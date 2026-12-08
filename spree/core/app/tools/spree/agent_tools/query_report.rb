@@ -6,6 +6,7 @@ module Spree
     # number means.
     class QueryReport < Spree::AgentTool
       tool_name 'query_report'
+      title 'Run a report'
       description 'Run a reporting query: pick metrics (net_sales, orders, units_sold) and ' \
                   'dimensions to group them by, and get the aggregated rows. Call ' \
                   'describe_reporting first for the exact names this store has.'

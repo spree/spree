@@ -57,11 +57,17 @@ RSpec.describe SpreeAdyen::SessionPresenter do
     end
 
     it 'asks Adyen to hold the money only when the store captures later' do
-      allow(gateway).to receive(:capture_at_checkout?).and_return(true)
-      expect(presenter.to_h).not_to have_key(:additionalData)
-
       allow(gateway).to receive(:capture_at_checkout?).and_return(false)
+
       expect(presenter.to_h[:additionalData]).to eq(manualCapture: 'true')
+      expect(presenter.to_h).not_to have_key(:captureDelayHours)
+    end
+
+    it "asks Adyen to capture at once when the store captures at checkout, whatever the account's capture delay" do
+      allow(gateway).to receive(:capture_at_checkout?).and_return(true)
+
+      expect(presenter.to_h[:captureDelayHours]).to eq(0)
+      expect(presenter.to_h).not_to have_key(:additionalData)
     end
 
     it 'sends line items that add up, delivery and discounts included' do

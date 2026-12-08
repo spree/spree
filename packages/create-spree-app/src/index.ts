@@ -3,11 +3,20 @@ import * as p from '@clack/prompts'
 import { Command, Option } from 'commander'
 import getPort, { portNumbers } from 'get-port'
 import pc from 'picocolors'
-import { DEFAULT_SPREE_PORT } from './constants.js'
+import { DEFAULT_SPREE_PORT, PNPM_VERSION } from './constants.js'
 import { runPrompts } from './prompts.js'
 import { scaffold } from './scaffold.js'
 import type { PackageManager } from './types.js'
-import { cdTarget, detectPackageManager, runCommand } from './utils.js'
+import {
+  cdTarget,
+  detectPackageManager,
+  isPnpmAvailable,
+  isPnpmViaNpx,
+  localCommand,
+  localRunCommand,
+  PNPM_INSTALL_COMMANDS,
+  usePnpmViaNpx,
+} from './utils.js'
 
 const program = new Command()
   .name('create-spree-app')
@@ -38,10 +47,16 @@ const program = new Command()
     if (flags.useNpm) packageManager = 'npm'
     if (flags.useYarn) packageManager = 'yarn'
     if (flags.usePnpm) packageManager = 'pnpm'
-    if (packageManager === 'npm' && !flags.useNpm) {
-      p.log.info(
-        `Using npm (pnpm not found — run ${pc.cyan('corepack enable')} to get pnpm, which Spree recommends).`,
-      )
+    // No pnpm on this machine (Node.js 25+ ships no Corepack): run the pinned
+    // release through npx rather than install anything behind the user's
+    // back. Yarn scaffolds need it too, for the pnpm-pinned storefront.
+    if (packageManager !== 'npm' && !(await isPnpmAvailable())) {
+      usePnpmViaNpx()
+      if (packageManager === 'pnpm') {
+        p.log.info(
+          `pnpm isn't installed — running pnpm ${PNPM_VERSION} through ${pc.cyan('npx')} for this setup. Nothing is installed globally.`,
+        )
+      }
     }
 
     try {
@@ -95,11 +110,14 @@ const program = new Command()
           [
             'Stopped. Next:',
             `  ${pc.cyan(`cd ${cdDir}`)}`,
-            `  ${pc.cyan(`${options.packageManager} run dev`)}     ${pc.dim('# start the store, finishing setup if needed')}`,
-            `  ${pc.cyan(`${runCommand(options.packageManager)} spree stop`)}  ${pc.dim('# stop containers that are still running')}`,
+            `  ${pc.cyan(`${localCommand(options.packageManager)} run dev`)}     ${pc.dim('# start the store, finishing setup if needed')}`,
+            `  ${pc.cyan(`${localRunCommand(options.packageManager)} spree stop`)}  ${pc.dim('# stop containers that are still running')}`,
+            ...pnpmInstallHint(),
           ].join('\n'),
         )
       } else {
+        const hint = pnpmInstallHint()
+        if (hint.length > 0) p.log.info(hint.join('\n').trim())
         p.outro('Happy selling!')
       }
     } catch (err) {
@@ -111,5 +129,20 @@ const program = new Command()
       process.exit(1)
     }
   })
+
+/**
+ * After a run that borrowed pnpm from npx: one way to install it for good.
+ * Suggested, never done for the user — the project works without it.
+ */
+function pnpmInstallHint(): string[] {
+  if (!isPnpmViaNpx()) return []
+  const [npx, curl] = PNPM_INSTALL_COMMANDS
+  return [
+    '',
+    `pnpm isn't installed, so this project's commands run as ${pc.cyan(`npx pnpm@${PNPM_VERSION}`)}. To type ${pc.cyan('pnpm')} instead, install it once:`,
+    `  ${pc.cyan(npx)}  ${pc.dim('# needs Node.js 22.13+ to run the installer')}`,
+    `  ${pc.cyan(curl)}`,
+  ]
+}
 
 program.parse()

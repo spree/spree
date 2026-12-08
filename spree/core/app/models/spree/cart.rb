@@ -53,6 +53,15 @@ module Spree
       raise ArgumentError, "A cart cannot create custom field definitions: define #{key_with_namespace.inspect} for orders instead"
     end
 
+    # @param key [String] a line item field's `namespace.key`
+    # @return [String, nil] its label, for an error on a line the request wrote
+    def storefront_line_item_custom_field_label(key)
+      return if store.nil?
+
+      namespace, field_key = self.class.extract_namespace_and_key(key)
+      store.line_item_custom_field_definitions.find_by(namespace: namespace, key: field_key)&.label
+    end
+
     # Concurrency is manual (the API's OrderLock semantics — compare
     # client-sent version, 409 on mismatch); Rails auto-locking must not
     # raise on internal saves.
@@ -195,11 +204,12 @@ module Spree
     # payment row holds the cart until it completes), and no valid payment
     # past +checkout+ from any session remains — a failed, canceled or
     # expired session does not release the cart while one does. A session
-    # still pending fences nothing. Nothing releases it on a timer — a
-    # settled cart whose completion keeps failing (see
-    # Spree::Payments::HandleWebhookJob) stays fenced until staff resolve the
-    # payment, because unfencing it would let the buyer change what they
-    # were charged for.
+    # still pending fences nothing. Nothing releases it on a timer: a
+    # settled cart that cannot complete is released when its payment is
+    # returned (see Spree::PaymentSessions::ReturnPayment), which invalidates
+    # a refunded payment at once and voids an authorised one, because
+    # unfencing it earlier would let the buyer change what they were charged
+    # for.
     #
     # A session and a payment belong together when the payment's
     # +response_code+ is the session's +external_id+ under the same payment
@@ -219,6 +229,20 @@ module Spree
       accepted.where.not(voided.arel.exists).exists? ||
         accepted.where(live.arel.exists).exists? ||
         payments.valid.where.not(status: 'checkout').where(payment_sessions.where(session_payment_match).arel.exists).exists?
+    end
+
+    # Sessions whose payment still holds money on this cart: recorded, past
+    # +checkout+, and neither returned, voided nor failed. Chosen by that
+    # payment rather than by session status, as +payment_session_settled?+
+    # fences the cart: a failed, canceled or expired session can still have
+    # been paid.
+    #
+    # @return [Array<Spree::PaymentSession>]
+    def payment_sessions_holding_money
+      payment_sessions.select do |payment_session|
+        payment = payment_session.own_payment
+        payment.present? && !payment.has_invalid_status? && !payment.checkout?
+      end
     end
 
     # Whether a payment session on this cart may be taking money right now:

@@ -3,12 +3,14 @@ module SpreeMeilisearch
   # index — one index per store, holding the documents
   # SpreeMeilisearch::ProductPresenter builds. Results are always intersected
   # with the caller's ActiveRecord scope, so a stale index can never widen
-  # what a customer is allowed to see.
+  # what a customer is allowed to see. Totals and facet counts come from the
+  # index alone, so everything that decides what a buyer sees is a condition
+  # on it — their catalogs included (+catalog_condition+).
   class SearchProvider < Spree::SearchProvider::Base
     PREFIXED_ID_PATTERN = /\A[a-z]+_[A-Za-z0-9]+\z/
     ALLOWED_STATUSES = %w[active draft archived paused].freeze
     BUILT_IN_FILTERABLE_ATTRIBUTES = %w[
-      product_id status in_stock preorder store_ids channel_ids market_availability market_ids locale currency
+      product_id status in_stock preorder store_ids channel_ids catalog_ids market_availability market_ids locale currency
       available_on discontinue_on price category_ids collection_ids grouping_id tags option_value_ids
       option_value_combination_ids in_stock_option_value_ids in_stock_option_value_combination_ids
     ].freeze
@@ -31,8 +33,7 @@ module SpreeMeilisearch
 
       filters = normalize_filters(filters)
       sort, filters = resolve_manual_sort(sort, filters)
-
-      ms_result, _ = execute_search(query: query, filters: filters, sort: sort, page: page, limit: limit)
+      ms_result, = execute_search(query: query, filters: filters, sort: sort, page: page, limit: limit)
       return empty_result(scope, page, limit) unless ms_result
 
       # Hits have composite prefixed_id (prod_abc_en_USD), extract product_id (prod_abc)
@@ -385,7 +386,7 @@ module SpreeMeilisearch
     # +build_facet_response+, so requesting them would be wasted work; of the
     # option fields only the one this request reads is asked for.
     def facet_attributes
-      BUILT_IN_FILTERABLE_ATTRIBUTES.grep_v(/option_value/) + [option_value_field]
+      BUILT_IN_FILTERABLE_ATTRIBUTES.grep_v(/option_value|catalog_ids/) + [option_value_field]
     end
 
     # Collapses the per-grouping membership docs to one row per product on
@@ -418,7 +419,18 @@ module SpreeMeilisearch
     # Combines system scoping (always applied) with user-facing filters.
     def build_filters(filters)
       conditions = system_filter_conditions
+      conditions.concat(page_conditions(filters))
       conditions.concat(user_filter_conditions(filters))
+      conditions
+    end
+
+    # The category or collection page the filters endpoint describes, which it
+    # hands over as records. Anything else under those keys came from a client.
+    def page_conditions(filters)
+      category, collection = filters.values_at('_category', '_collection')
+      conditions = []
+      conditions << "category_ids = '#{category.prefixed_id}'" if category.is_a?(Spree::Category)
+      conditions << "collection_ids = '#{collection.prefixed_id}'" if collection.is_a?(Spree::Collection)
       conditions
     end
 
@@ -430,6 +442,8 @@ module SpreeMeilisearch
       conditions << "store_ids = '#{store.id}'"
       conditions << "channel_ids = '#{Spree::Current.channel.id}'" if Spree::Current.channel
       conditions << market_availability_condition(Spree::Current.market) if Spree::Current.market
+      catalogs = narrowing_catalogs
+      conditions << catalog_condition(catalogs) if catalogs.any?
       conditions << "status = 'active'"
       conditions << "locale = '#{locale.to_s.gsub(/[^a-zA-Z_-]/, '')}'"
       conditions << "currency = '#{currency.to_s.gsub(/[^A-Z]/, '')}'"
@@ -454,6 +468,14 @@ module SpreeMeilisearch
       "(market_availability NOT EXISTS OR market_availability = 'all' OR " \
         "(market_availability = 'all_except' AND NOT market_ids = '#{market_id}') OR " \
         "(market_availability = 'only' AND market_ids = '#{market_id}'))"
+    end
+
+    # Mirrors Spree::Products::ForContext: a buyer narrowed to curated catalogs
+    # matches only the documents that list one of them. A document indexed
+    # before the attribute existed lists none, so such a buyer finds nothing
+    # until a reindex, rather than the whole store.
+    def catalog_condition(catalogs)
+      "catalog_ids IN [#{catalogs.map { |catalog| "'#{catalog.prefixed_id}'" }.join(', ')}]"
     end
 
     # User-facing filters — override to add custom filter pre/post processing.

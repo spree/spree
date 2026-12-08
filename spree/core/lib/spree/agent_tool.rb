@@ -20,7 +20,7 @@ module Spree
   #       # ...
   #     end
   #   end
-class AgentTool
+  class AgentTool
     # The parameter every generic resource tool takes for a resource that
     # lives under another record, such as an order's items.
     PARENT_ID_DESCRIPTION = 'For a resource reached through another record (describe_resource names ' \
@@ -34,6 +34,7 @@ class AgentTool
     # immediately, with no approval card, no permission gate and no argument
     # validation. Inheritance here is a safety property, not a convenience.
     class_attribute :declared_tool_name, instance_accessor: false
+    class_attribute :declared_title, instance_accessor: false
     class_attribute :declared_description, instance_accessor: false
     class_attribute :declared_permission, instance_accessor: false
     class_attribute :declared_mutating, instance_accessor: false, default: false
@@ -45,6 +46,15 @@ class AgentTool
       def tool_name(value = nil)
         self.declared_tool_name = value if value
         declared_tool_name
+      end
+
+      # A short name for people, shown by clients that list tools: "Approve
+      # an order" beside `orders_approve`.
+      #
+      # @return [String, nil]
+      def title(value = nil)
+        self.declared_title = value if value
+        declared_title
       end
 
       # @return [String] what the tool does, read by the model when choosing
@@ -186,7 +196,7 @@ class AgentTool
       @context = context
     end
 
-    delegate :tool_name, :description, :permission, :mutating?, :destructive?, :params, to: :class
+    delegate :tool_name, :title, :description, :permission, :mutating?, :destructive?, :params, to: :class
 
     # Runs the tool. Subclasses implement this with keyword arguments matching
     # their declared params.

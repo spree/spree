@@ -32,6 +32,15 @@ describe Spree::RefundReason do
       end
     end
 
+    describe '.payment_not_applied_reason' do
+      it 'finds or creates the reason in the given store' do
+        reason = described_class.payment_not_applied_reason(@default_store)
+
+        expect(reason.name).to eq('Payment Not Applied')
+        expect(described_class.payment_not_applied_reason(@default_store)).to eq(reason)
+      end
+    end
+
     describe '.shipment_canceled_reason' do
       context 'shipment canceled reason present' do
         let!(:refund_reason) { create(:refund_reason, name: 'Shipment Canceled') }

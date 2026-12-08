@@ -9,12 +9,15 @@ module Spree
     class HandleWebhook < Spree::Workflow
       hooks :after_handle
 
+      # Not processing: that is a capture in flight, which records its own outcome.
+      REFUSABLE_STATUSES = %w[checkout pending].freeze
+
       # The payment created or found for the session — nil for terminal
-      # actions (failed, canceled) and for replayed deliveries.
+      # actions (failed, canceled, refused) and for replayed deliveries.
       attr_reader :payment
 
       # @param payment_method [Spree::PaymentMethod] the method that received the webhook
-      # @param action [Symbol] normalized action (:captured, :authorized, :failed, :canceled)
+      # @param action [Symbol] normalized action (:captured, :authorized, :failed, :canceled, :refused)
       # @param payment_session [Spree::PaymentSession, nil] nil is a no-op —
       #   webhooks arrive for sessions this store does not own
       # @param metadata [Hash] gateway-specific payload (charge data, psp reference)
@@ -27,6 +30,7 @@ module Spree
         when :captured, :authorized then step :settle_session
         when :failed then step :fail_session
         when :canceled then step :cancel_session
+        when :refused then step :fail_refused_payment
         else failure(payment_session, "Unknown webhook action: #{action}")
         end
 
@@ -70,7 +74,14 @@ module Spree
         # the cart (and fences the cart, see Spree::Cart#payment_session_settled?),
         # and a retry or redelivery resumes at completion. Carts::Complete
         # takes its own lock and replays an order a concurrent delivery placed.
-        step :complete_owner unless order.reload.completed?
+        #
+        # Money Spree does not keep goes back instead, after the lock since
+        # that is gateway I/O; a retry or redelivery returns nothing twice.
+        if payment_session.own_payment&.unapplied?
+          step :return_unapplied_payment
+        else
+          step :complete_owner unless order.reload.completed?
+        end
       rescue Spree::Workflow::FailureSignal
         raise
       rescue StandardError => error
@@ -105,8 +116,35 @@ module Spree
         Spree.carts_complete_workflow.call(cart: completable)
       end
 
+      def return_unapplied_payment
+        # No reason given: a job retrying a blocked cart's failed return lands here too.
+        result = Spree.payment_session_return_payment_workflow.call(payment_session: payment_session)
+        failure(payment_session, result.error.to_s) if result.failure?
+      end
+
       def fail_session
         payment_session.fail if payment_session.can_fail?
+      end
+
+      # The provider refused a payment it reported before the money moved. The
+      # session decides whether the refusal names its payment, since the
+      # delivery may have been parsed before that payment was written. One
+      # captured, or waiting on a capture or void, is left to the answers for those.
+      def fail_refused_payment
+        payment = payment_session.own_payment
+        return if payment.nil?
+
+        failed = payment.with_lock do
+          # Under the lock, so an authorisation settling it meanwhile is seen.
+          next false unless payment_session.refused_payment?(payment, metadata)
+          next false unless payment.status.in?(REFUSABLE_STATUSES)
+
+          payment.skip_source_requirement = true if payment.source.blank?
+          payment.failure!
+          payment.add_gateway_processing_error(metadata.to_h['reason']) if metadata.to_h['reason'].present?
+          true
+        end
+        order.update_statuses! if failed && order.is_a?(Spree::Order)
       end
 
       def cancel_session

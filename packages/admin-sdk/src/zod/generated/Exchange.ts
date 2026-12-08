@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import type Exchange from '../../types/generated/Exchange';
 import { ActorSchema } from './Actor';
+import { CustomFieldSchema } from './CustomField';
 import { ExchangeLineItemSchema } from './ExchangeLineItem';
 import { OrderSchema } from './Order';
 import { RefundSchema } from './Refund';
@@ -21,6 +22,7 @@ export const ExchangeSchema = z.object({
   canceled_at: z.string().nullable(),
   reason: ReturnReasonSchema.optional(),
   exchange_line_items: z.array(ExchangeLineItemSchema).optional(),
+  custom_fields: z.array(CustomFieldSchema).optional(),
   memo: z.string().nullable(),
   metadata: z.record(z.string(), z.unknown()),
   created_at: z.string(),
@@ -45,6 +47,7 @@ export const ExchangeSchema = z.object({
   canceled_at: z.ZodType<Exchange['canceled_at']>;
   reason: z.ZodOptional<z.ZodType<Exclude<Exchange['reason'], undefined>>>;
   exchange_line_items: z.ZodOptional<z.ZodType<Exclude<Exchange['exchange_line_items'], undefined>>>;
+  custom_fields: z.ZodOptional<z.ZodType<Exclude<Exchange['custom_fields'], undefined>>>;
   memo: z.ZodType<Exchange['memo']>;
   metadata: z.ZodType<Exchange['metadata']>;
   created_at: z.ZodType<Exchange['created_at']>;

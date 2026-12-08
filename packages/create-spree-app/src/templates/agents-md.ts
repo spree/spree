@@ -1,16 +1,10 @@
+import { PNPM_VERSION } from '../constants.js'
 import type { PackageManager } from '../types.js'
 import { runCommand } from '../utils.js'
 
 /**
- * Root CLAUDE.md for a generated project. Claude Code reads CLAUDE.md, not
- * AGENTS.md, so it imports AGENTS.md — the one file every agent shares.
- */
-export function claudeMdContent(): string {
-  return '@AGENTS.md\n'
-}
-
-/**
- * Root AGENTS.md for a generated project. Command examples are rendered for
+ * Root AGENTS.md for a generated project — the one instruction file every
+ * agent reads, Claude Code included. Command examples are rendered for
  * the scaffold's package manager `pm` (default pnpm, matching detection).
  */
 export function agentsMdContent(
@@ -23,7 +17,7 @@ export function agentsMdContent(
   const lines = [
     '# Spree Commerce Project',
     '',
-    'Instructions for coding agents. `CLAUDE.md` only imports this file — edit this one.',
+    'Instructions for coding agents. This is the only agent instruction file in this project.',
     '',
     '## Project Structure',
     '',
@@ -43,7 +37,7 @@ export function agentsMdContent(
   }
 
   if (hasStorefront) {
-    lines.push('| `apps/storefront/` | Next.js storefront | `apps/storefront/CLAUDE.md` |')
+    lines.push('| `apps/storefront/` | Next.js storefront | `apps/storefront/AGENTS.md` |')
   }
 
   lines.push(
@@ -57,6 +51,12 @@ export function agentsMdContent(
     'way to run commands against the API.',
     '',
     `- Run it from this directory as \`${spree} <command>\`.`,
+    ...(pm === 'pnpm'
+      ? [
+          `  If \`pnpm\` is not installed, use \`npx pnpm@${PNPM_VERSION}\` in its place (the version \`package.json\` pins),`,
+          `  e.g. \`npx pnpm@${PNPM_VERSION} spree <command>\` — and the same in every \`pnpm\` command below.`,
+        ]
+      : []),
     '- **Never run `bin/rails`, `bin/rake`, `rake`, `bundle`, `rspec`, `bin/setup`, `bin/dev`, `ruby` or `rails` directly** —',
     '  not on the host and not through `docker compose exec`. They run against the wrong Ruby, the',
     '  wrong database, or no database at all.',
@@ -91,6 +91,15 @@ export function agentsMdContent(
     'need an ejected project ask before ejecting; with no terminal they stop and print the `--yes` command',
     'to run once the developer agrees. Edits you make by hand in `server/` take effect only in an ejected',
     'project, which is one whose `docker-compose.yml` mounts `./server:/rails`.',
+    '',
+    'Spree publishes its Docker images only at `ghcr.io/spree` (`ghcr.io/spree/spree`, `ghcr.io/spree/spree-base`).',
+    'Always write the registry host. Nothing on Docker Hub is official: `spree/...` and `spreecommerce/...` there',
+    'are not maintained by Spree.',
+    '',
+    'The project builds on the Spree base image (`ghcr.io/spree/spree-base:6`), which Spree rebuilds every week',
+    `with operating system, Ruby and Node.js fixes. Docker keeps using its cached copy until it pulls: \`${spree} build\``,
+    'pulls the newer one for development, and production images are built with `docker build --pull` (or',
+    `\`${spree} build --production\`). When \`${spree} dev\` reports a newer base image, tell the developer.`,
     '',
     '## Querying the Admin API',
     '',
@@ -135,6 +144,10 @@ export function agentsMdContent(
     '├── integrations/          # Stripe, Meilisearch, etc.',
     '└── CHANGELOG.md           # What each Spree release changed, newest first',
     '```',
+    '',
+    `\`${spree} docs <words>\` searches the Markdown pages and prints the matching ones, offline (\`--json\` for JSON).`,
+    `It does not search the \`.yaml\` specs: read those for endpoints and schemas, or run \`${spree} api schema "POST /orders"\``,
+    'for one Admin API operation.',
     '',
     `The \`@spree/docs\` range spans the Spree major, so check \`${spree} info\` first: when its`,
     "`@spree/docs` version differs from the server's Spree version, the running server wins. Otherwise,",

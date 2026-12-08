@@ -1,5 +1,14 @@
 import { expect, type Page, test } from '@playwright/test'
-import { FIXTURE_SUPPLIER, gotoIndex, login, openRowMenu, rowButton, section } from './helpers'
+import {
+  FIXTURE_SUPPLIER,
+  gotoIndex,
+  login,
+  openRowMenu,
+  rowButton,
+  saveCustomFieldOnCard,
+  section,
+  withCustomFieldDefinition,
+} from './helpers'
 
 const SUPPLIERS_PATH = (storeId: string) => `/${storeId}/suppliers`
 const CTA = /new supplier/i
@@ -21,6 +30,18 @@ test.describe('suppliers', () => {
     await gotoIndex(page, SUPPLIERS_PATH(creds.store_id), CTA)
 
     await expect(rowButton(page, FIXTURE_SUPPLIER)).toBeVisible()
+  })
+
+  test('records a custom field on the supplier', async ({ page }) => {
+    const creds = await login(page)
+    await withCustomFieldDefinition(page, creds, 'supplier', async (label) => {
+      await gotoIndex(page, SUPPLIERS_PATH(creds.store_id), CTA)
+      const name = `E2E Field Mill ${Date.now()}`
+      await createSupplier(page, { name })
+      await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible({ timeout: 15_000 })
+
+      await saveCustomFieldOnCard(page, label, 'Net 30')
+    })
   })
 
   test('a supplier needs a name', async ({ page }) => {

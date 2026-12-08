@@ -20,7 +20,7 @@ Following the [llms.txt convention](https://llmstxt.org), two indexes are publis
 Append `.md` to any docs URL to get the raw Markdown for that page — ideal for fetching a single authoritative page into context:
 
 ```text
-https://spreecommerce.org/docs/developer/cli/quickstart.md
+https://spreecommerce.org/docs/developer/cli/installation.md
 https://spreecommerce.org/docs/developer/core-concepts/orders.md
 ```
 
@@ -55,10 +55,12 @@ node_modules/@spree/docs/dist/
 
 Projects scaffolded with [create-spree-app](/developer/create-spree-app/quickstart) install it automatically.
 
+To find the page that covers a topic, run [`spree docs <words>`](/developer/cli/commands#spree-docs) in the project. It searches these files offline and prints each matching page's path, title and a line of context (`--json` for JSON).
+
 <Note>
   The package carries the Spree version: `@spree/docs@6.0.4` is the documentation for Spree 6.0.4. create-spree-app projects depend on the Spree major (`^6.0.0-0`), and `spree upgrade` moves the package along with the server. Prefer the [MCP server](/developer/agentic/docs-mcp) when you need docs for a newer Spree than your project runs.
 </Note>
 
 ## Generated agent instructions
 
-`create-spree-app` scaffolds every project with an `AGENTS.md` that tells coding agents where the local docs live, how to inspect live data with `spree api`, and that every command goes through the [Spree CLI](/developer/cli/quickstart) — `spree migrate`, `spree console`, `spree test` — never `bin/rails`, `bundle` or `rake` directly. `server/AGENTS.md` adds the customization patterns to follow. Each directory also has a `CLAUDE.md` that imports its `AGENTS.md`, so Claude Code reads the same instructions as every other agent. The scaffold also installs the [agent skills](/developer/agentic/agent-skills) unless you opt out.
+`create-spree-app` scaffolds every project with an `AGENTS.md` that tells coding agents where the local docs live, how to inspect live data with `spree api`, and that every command goes through the [Spree CLI](/developer/cli/installation) — `spree migrate`, `spree console`, `spree test` — never `bin/rails`, `bundle` or `rake` directly. `server/AGENTS.md` adds the customization patterns to follow. `AGENTS.md` is the only instruction file in each directory, so every agent follows the same instructions. Claude Code 2.1.281 and later reads it when a project has no `CLAUDE.md` (most sessions do from 2.1.277). On an older version, add a `CLAUDE.md` containing `@AGENTS.md` next to each `AGENTS.md`. The scaffold also installs the [agent skills](/developer/agentic/agent-skills) unless you opt out.

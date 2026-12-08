@@ -18,6 +18,11 @@ RSpec.describe Spree::Seeds::ApiKeys do
     expect(store.api_keys.active.publishable.where(channel: wholesale)).to exist
   end
 
+  it 'creates server-side keys without emailing admins' do
+    expect { subject }.not_to have_enqueued_mail(Spree::ApiKeyMailer)
+    expect(Spree::Store.default.api_keys.publishable).to all(be_server_side)
+  end
+
   it 'is idempotent' do
     described_class.call
 

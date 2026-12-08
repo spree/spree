@@ -22,6 +22,8 @@ module Spree
         attribute :logo_url do |store|
           image_url_for(store.logo)
         end
+
+        expandable_custom_fields
       end
     end
   end

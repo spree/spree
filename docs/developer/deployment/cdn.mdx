@@ -51,3 +51,7 @@ CDN_HOST=cdn.example.com
 ```
 
 Static asset URLs and image/attachment URLs (including those in API responses) will then use this host instead of [`SPREE_HOST`](/developer/deployment/environment_variables#urls-and-hosts). Host only, no protocol — URLs keep the scheme of your primary host.
+
+<Note>
+  Image URLs now carry a host the [Next.js storefront](/developer/storefront/nextjs/environment-variables#image-host) doesn't allow by default. Set `SPREE_IMAGES_URL=https://cdn.example.com` in the storefront — a full URL there, protocol included — and rebuild it.
+</Note>

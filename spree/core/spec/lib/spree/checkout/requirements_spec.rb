@@ -218,6 +218,18 @@ RSpec.describe Spree::Checkout::Requirements do
     end
   end
 
+  describe 'gift card paid with a balance' do
+    before do
+      create(:line_item, order: order, product: create(:gift_card_product, store: store))
+      order.update_columns(gift_card_id: create(:gift_card, store: store).id)
+      order.reload
+    end
+
+    it 'refuses a cart that buys a gift card with one' do
+      expect(subject).to include(a_hash_including(step: 'payment', code: 'gift_card_paid_with_balance'))
+    end
+  end
+
   describe 'po_number requirement' do
     let(:customer) { create(:user) }
     let(:company) { create(:company, store: store, po_number_required: true) }
@@ -269,6 +281,25 @@ RSpec.describe Spree::Checkout::Requirements do
     end
   end
 
+  describe 'company requirement' do
+    let(:customer) { create(:user) }
+    let(:company) { create(:company, store: store) }
+    let!(:membership) { create(:company_membership, company: company, customer: customer) }
+    let!(:cart) { create(:cart, store: store, customer: customer, company: company) }
+
+    it 'asks a buyer removed from the company their cart names to choose again' do
+      membership.destroy!
+
+      expect(described_class.new(cart.reload).call).to include(
+        a_hash_including(step: 'address', field: 'company', code: 'company_unavailable')
+      )
+    end
+
+    it 'does not ask while the buyer still belongs to it' do
+      expect(described_class.new(cart).call).not_to include(a_hash_including(field: 'company'))
+    end
+  end
+
   describe 'custom field requirement' do
     let!(:definition) do
       create(:custom_field_definition, :for_order, store: store, namespace: 'checkout', key: 'delivery_date',
@@ -317,6 +348,52 @@ RSpec.describe Spree::Checkout::Requirements do
       order.reload
 
       expect(subject).not_to include(a_hash_including(code: 'custom_field_required'))
+    end
+  end
+
+  describe 'line item custom field requirement' do
+    let(:cart) { create(:cart, store: store) }
+    let(:product_type) { create(:product_type, store: store) }
+    let(:product) { create(:product, store: store, product_type: product_type, name: 'Signet ring') }
+    let!(:line_item) { create(:line_item, cart: cart, variant: product.default_variant) }
+    let!(:definition) { create(:custom_field_definition, :for_line_item, store: store, namespace: 'custom') }
+
+    before { product_type.product_type_custom_field_definitions.create!(custom_field_definition: definition, required: true) }
+
+    subject { described_class.new(cart.reload).call }
+
+    it 'names each line that lacks a field its product requires' do
+      expect(subject).to include(
+        { step: 'cart', field: 'custom.engraving', code: 'custom_field_required', line_item_id: line_item.prefixed_id,
+          message: 'Engraving is required for Signet ring' }
+      )
+    end
+
+    it 'stops asking once the line has a value' do
+      line_item.set_custom_field(definition, 'Anna')
+
+      expect(subject).not_to include(a_hash_including(code: 'custom_field_required'))
+    end
+
+    it "asks when the field's own rule requires it, though the type does not" do
+      product_type.product_type_custom_field_definitions.update_all(required: false)
+      definition.update!(validations: { required: true })
+
+      expect(subject).to include(a_hash_including(field: 'custom.engraving', line_item_id: line_item.prefixed_id))
+    end
+
+    it 'does not ask for an optional field, or of a product whose type does not list it' do
+      product_type.product_type_custom_field_definitions.update_all(required: false)
+      create(:line_item, cart: cart)
+
+      expect(subject).not_to include(a_hash_including(code: 'custom_field_required'))
+    end
+
+    it 'does not ask of an order staff key in' do
+      create(:line_item, order: order, variant: product.default_variant)
+      order.update_columns(created_by_id: create(:admin_user).id)
+
+      expect(described_class.new(order.reload).call).not_to include(a_hash_including(code: 'custom_field_required'))
     end
   end
 

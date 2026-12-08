@@ -105,6 +105,16 @@ Admin serializers extend Store serializers; every serializer an Admin one refere
 - Leaving an action out takes `agent_tool false, reason: '…'` in its rswag spec. Irreversible, platform-wide or wizard-only steps qualify; "not done yet" doesn't. A custom GET is a tool only with `agent_tool true`. `spree/api/spec/lib/spree/api/agent_tools_contract_spec.rb` fails on an admin action with no operation, an opt-out with no reason, or two actions deriving one tool name; give one an `operationId`.
 - An operation's summary and description are how an agent learns the feature: say what it does and when to use it. Update `docs/developer/mcp/tools.mdx` with the new tool.
 
+## Invoices and receipts
+
+See `docs/plans/6.1-invoices-and-receipts.md`.
+
+- Every invoice, receipt and credit note is a `Spree::Invoice`, uploaded or generated — never an `OrderDocument` row or a loose attachment. Anonymization and seller deletion leave invoices untouched.
+- Invoices are never edited: corrections are credit notes, and an upload may be deleted only until it is sent.
+- An order, payment or other `HasNumber` value is never an invoice number. A generated number comes from `Spree::InvoiceSequence`, drawn inside the transaction that saves the invoice, never from `spree_number_sequences`.
+- The store's legal identity is a `Spree::BusinessEntity`, read through `Spree::Invoice.issuer_for(order)`; never add legal name or tax columns to the store. Core generates only for orders a business entity invoices, never in a seller's name.
+- A renderer takes a `Spree::Invoices::Document` of plain values, never records, and is replaced through `Spree::Dependencies.invoice_renderer`.
+
 ## Emails (Liquid + MJML)
 
 See `docs/plans/6.0-liquid-mjml-emails.md` and `docs/developer/customization/emails.mdx`.
@@ -120,6 +130,7 @@ See `docs/plans/6.0-liquid-mjml-emails.md` and `docs/developer/customization/ema
 - A store's locale and currency come from its default market: `store.default_market.default_locale`, `store.default_market.currency`. The store's own `default_locale`, `supported_locales` and `default_currency` attributes are legacy — never read or set them in new code or specs; give a spec's store its locale by updating its default market.
 - Money: `BigDecimal` only — no `.to_f`, `Float()` or float literals on amounts. Use `Spree::Money::Rounding`: `to_currency` to round (only when persisting, serializing or calling a gateway), `to_minor_units` / `from_minor_units`, `parse_canonical` for request input (canonical decimal strings, no locale parsing), `format` for output. A third party that needs a JSON number gets `.to_f` once, with a comment.
 - A payment whose gateway answered `requested?` waits in `requested` for the provider's webhook (`docs/plans/6.0-adyen-payment-provider.md`). Code that moves money refuses it, settlement leaves it alone, and code that sums money counts it as authorized. Captured and refunded money counts completed capture events and refunds only (an empty, not yet backfilled status counts as completed); balance checks subtract every refund that has not failed.
+- A gateway's `authorize` and `purchase` must be able to charge a saved source with no buyer present, and no provider gem uses its provider's own subscription or billing product: Spree will own recurring payments (`docs/plans/6.2-subscriptions.md`). A gateway that can says so with `unattended_payments_supported?`; never branch on a gateway's class to find out.
 - Store dates use the store's zone: `Time.find_zone(store.preferred_timezone) || Time.zone`. Never `Time.zone.parse` operator input meant as a fixed instant — use `iso8601`.
 - `I18n.t('spree.<key>')` with the full key (`Spree.t` is deprecated). Keys live in `config/locales/en.yml`. Before removing a key `i18n-tasks unused` reports, check it isn't built dynamically.
 
@@ -134,4 +145,5 @@ Use the official gem when one exists, record tests with VCR (filter secrets), an
 - Every API request in specs is checked for N+1 queries by Prosopite. Fix the query at the reported line (`collection_includes`, a loaded association, one grouped query) — never a per-record `count`, never disabling the guard. Every index spec includes `it_behaves_like 'a list without N+1 queries'` with at least two records.
 - Never update or save the shared `@default_store`; stub what the code reads or build another store. Registries and hooks a spec changes must be restored afterwards.
 - A response block needs no `schema` when the action renders its controller's serializer: `run_test!` documents it as that schema (`index` as the paginated list) and checks the response against it. Declare `schema` only for a response of another shape — in every response block of that status. `spec/lib/spree/api/testing_support/response_schema_spec.rb` fails on a JSON response the reference publishes without one.
+- Every operation in core's OpenAPI files gets an `operationId` from its path and controller action (`orders_cancel`, `products_list`) unless its spec declares one. Only a declared one names an agent tool, so never declare the generated id.
 - OpenAPI files in `docs/api-reference/` are generated (`bundle exec rake rswag:specs:swaggerize`) and deterministic: the clock is frozen, so a factory whose record must already be active needs a start in the past. Never edit them by hand; a diff means the API changed. Generate them on the default SQLite test app, which the checked-in files come from: PostgreSQL gives the same ids, but orders the keys of JSON columns and a few unordered lists differently.

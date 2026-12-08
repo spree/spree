@@ -62,11 +62,36 @@ RSpec.describe Spree::Api::V3::Admin::CustomFieldsController, type: :controller 
     delivery_methods: [:delivery_method, :delivery_method_id, 'Spree::DeliveryMethod'],
     tax_rates: [:tax_rate, :tax_rate_id, 'Spree::TaxRate'],
     product_types: [:product_type, :product_type_id, 'Spree::ProductType'],
-    media: [:media, :medium_id, 'Spree::Media']
+    media: [:media, :medium_id, 'Spree::Media'],
+    returns: [:return, :return_id, 'Spree::Return'],
+    exchanges: [:exchange, :exchange_id, 'Spree::Exchange'],
+    claims: [:claim, :claim_id, 'Spree::Claim'],
+    fulfillments: [:fulfillment, :fulfillment_id, 'Spree::Fulfillment'],
+    option_values: [:option_value, :option_value_id, 'Spree::OptionValue'],
+    suppliers: [:supplier, :supplier_id, 'Spree::Supplier']
   }.each do |name, (parent_factory, param_key, resource_type)|
     describe name.to_s do
       include_examples 'parent-from-route inference',
                        parent_factory: parent_factory, param_key: param_key, resource_type: resource_type
+    end
+  end
+
+  # A fulfillment and an option value reach their store through their order
+  # and their option type, so the definition is checked against the request's
+  # store rather than a `store_id` of their own.
+  { fulfillment: 'Spree::Fulfillment', option_value: 'Spree::OptionValue' }.each do |factory, resource_type|
+    describe "another store's definition on a #{factory}" do
+      let!(:parent) { create(factory) }
+      let!(:foreign_definition) { create(:custom_field_definition, resource_type: resource_type, store: create(:store)) }
+
+      it 'is refused' do
+        post :create,
+             params: { "#{factory}_id": parent.prefixed_id, custom_field_definition_id: foreign_definition.prefixed_id, value: 'x' },
+             as: :json
+
+        expect(response).to have_http_status(:not_found)
+        expect(parent.custom_fields.reload).to be_empty
+      end
     end
   end
 

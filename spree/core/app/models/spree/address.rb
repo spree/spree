@@ -269,12 +269,12 @@ module Spree
       owner_id if customer_owned?
     end
 
-    # A company node's or a seller's address: nobody is named on it, and the
-    # business is the part that cannot be left out.
+    # A company node's, a seller's or a business entity's address: nobody is
+    # named on it, and the business is the part that cannot be left out.
     #
     # @return [Boolean]
     def business_owned?
-      owner_type == 'Spree::Company' || owner_type == 'Spree::Seller'
+      %w[Spree::Company Spree::Seller Spree::BusinessEntity].include?(owner_type)
     end
 
     # The company line. A stored value wins, so an order's copied address keeps
@@ -287,7 +287,7 @@ module Spree
       stored = super
       return stored if stored.present?
 
-      owner&.name if owner_type == 'Spree::Company'
+      owner&.name if %w[Spree::Company Spree::BusinessEntity].include?(owner_type)
     end
 
     # Whether the owner prefills with this address. Every owner keeps the
@@ -554,6 +554,11 @@ module Spree
     # +state_validate+ decides whether that is acceptable.
     def normalize_state
       return if country_code.blank?
+
+      # A code carried over from the country the address just moved off can
+      # name a subdivision there too (NY is Nyíregyháza in Hungary), so a
+      # state_name sent with the move decides instead.
+      self[:state_code] = nil if state_name.present? && country_code_changed? && !state_code_changed?
 
       submitted_abbr = self[:state_code].presence
 

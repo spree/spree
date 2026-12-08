@@ -8,11 +8,15 @@ const client = createSellerClient({
 
 // region:example
 const { data: markets } = await client.markets.list()
+const [market] = markets
 
-await client.products.update('prod_86Rf07xd4z', {
-  market_availability: 'all_except',
-  market_ids: [markets[0].id],
-})
+// Sell everywhere except the first market, when the store has one.
+if (market) {
+  await client.products.update('prod_86Rf07xd4z', {
+    market_availability: 'all_except',
+    market_ids: [market.id],
+  })
+}
 
 // endregion:example
 

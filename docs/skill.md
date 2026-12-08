@@ -53,7 +53,7 @@ It installs the agent skills and connects the docs MCP server for Claude Code, C
 | [Agent skills](https://github.com/spree/agent-skills) | 39 skills, loaded on demand: conventions, the customization decision tree, the v3 APIs, generators, SDKs, the dashboard and upgrades. They work in Claude Code, Codex, Cursor, Copilot and 60+ other tools. Outside a scaffolded project: `npx skills add spree/agent-skills` |
 | Claude Code plugin | The skills plus `/spree:doctor`, `/spree:audit-upgrade` and two safety hooks that block destructive database commands and flag hardcoded secrets. Install with `/plugin marketplace add spree/agent-skills`, then `/plugin install spree@spree`. Use the plugin or the skills install, not both |
 | Docs MCP server | Search and read the latest docs: `claude mcp add --transport http spree-docs https://spreecommerce.org/docs/mcp` |
-| `AGENTS.md` and `CLAUDE.md` | Generated in every scaffolded project. They tell an agent where the local docs are and to run every command through the Spree CLI |
+| `AGENTS.md` | Generated in every scaffolded project. It tells an agent where the local docs are and to run every command through the Spree CLI |
 | `@spree/docs` | The docs and OpenAPI specs for the installed version, as local Markdown |
 | `spree api` | The Admin API from a terminal. It needs no setup in a local project, prints JSON, and describes endpoints and request shapes offline |
 
@@ -291,7 +291,7 @@ Moving an existing project? See the [Spree 6.0 upgrade guide](https://spreecomme
 
 - [Architecture and core concepts](https://spreecommerce.org/docs/developer/core-concepts/architecture.md)
 - [Store API](https://spreecommerce.org/docs/api-reference/store-api/introduction.md), [Admin API](https://spreecommerce.org/docs/api-reference/admin-api/introduction.md) and [Seller API](https://spreecommerce.org/docs/api-reference/seller-api/introduction.md)
-- [TypeScript SDK](https://spreecommerce.org/docs/developer/sdk/quickstart.md) and [Spree CLI](https://spreecommerce.org/docs/developer/cli/quickstart.md)
+- [TypeScript SDK](https://spreecommerce.org/docs/developer/sdk/quickstart.md) and [Spree CLI](https://spreecommerce.org/docs/developer/cli/installation.md)
 - [Customization](https://spreecommerce.org/docs/developer/customization/quickstart.md), [workflows and hooks](https://spreecommerce.org/docs/developer/customization/workflows.md), [events](https://spreecommerce.org/docs/developer/core-concepts/events.md) and [webhooks](https://spreecommerce.org/docs/developer/core-concepts/webhooks.md)
 - [Dashboard customization](https://spreecommerce.org/docs/developer/dashboard/customization/quickstart.md)
 - [Build a marketplace](https://spreecommerce.org/docs/developer/how-to/build-a-marketplace.md) and [build a B2B store](https://spreecommerce.org/docs/developer/how-to/build-a-b2b-store.md)

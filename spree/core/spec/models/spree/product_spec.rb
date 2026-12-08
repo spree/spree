@@ -47,6 +47,68 @@ describe Spree::Product, type: :model do
     end
   end
 
+  describe 'gift card' do
+    it 'switches off everything that does not apply to prepaid money' do
+      product = create(:product, store: store, track_inventory: true)
+      product.update!(gift_card: true)
+
+      expect(product).not_to be_discountable
+      expect(product.delivery_profile).to be_a(Spree::DeliveryProfiles::Digital)
+      expect(product.variants.reload.map(&:track_inventory)).to all(be(false))
+    end
+
+    it 'creates the digital delivery when the store has none' do
+      Spree::DeliveryProfiles::Digital.where(store: store).destroy_all
+
+      product = create(:product, store: store, gift_card: true)
+
+      expect(product.delivery_profile).to be_a(Spree::DeliveryProfiles::Digital)
+      expect(store.delivery_methods.where(fulfillment_provider: 'Spree::FulfillmentProvider::Digital')).to exist
+    end
+
+    it 'never tracks the stock of a denomination added later' do
+      product = create(:gift_card_product, store: store)
+      variant = create(:variant, product: product, track_inventory: true)
+
+      expect(variant.reload.track_inventory).to be(false)
+    end
+
+    describe '#sold?' do
+      let(:product) { create(:product, store: store) }
+
+      it 'is false until an order holds one of its variants' do
+        expect(product).not_to be_sold
+
+        create(:line_item, product: product)
+
+        expect(product).to be_sold
+      end
+    end
+
+    it 'cannot be switched once the product has been ordered' do
+      product = create(:product, store: store)
+      create(:line_item, product: product)
+
+      expect(product.update(gift_card: true)).to be(false)
+      expect(product.errors.details[:gift_card]).to include(error: :already_sold)
+    end
+
+    it 'cannot carry a listing that belongs to a seller' do
+      product = create(:gift_card_product, store: store)
+      variant = build(:variant, product: product, seller: create(:seller, store: store))
+
+      expect(variant).not_to be_valid
+      expect(variant.errors.details[:seller]).to include(error: :gift_card_not_allowed)
+    end
+
+    it 'cannot belong to a seller' do
+      product = build(:product, store: store, gift_card: true, seller: create(:seller, store: store))
+
+      expect(product).not_to be_valid
+      expect(product.errors.details[:gift_card]).to include(error: :seller_not_allowed)
+    end
+  end
+
   context 'product instance' do
     let(:product) { create(:product) }
     let(:variant) { create(:variant, product: product) }
@@ -2545,6 +2607,30 @@ describe Spree::Product, type: :model do
 
       expect(described_class.search('hong-ku', store, audience: :store)).not_to include(matching)
       expect(described_class.search('hong-ku', store)).to include(matching)
+    end
+  end
+
+  describe '#line_item_custom_field_definitions' do
+    let(:product_type) { create(:product_type) }
+    let(:product) { create(:product, product_type: product_type) }
+    let(:store) { product_type.store }
+
+    it "lists the fields customers fill in, in the type's order, required as the type says" do
+      gift_note = create(:custom_field_definition, :for_line_item, store: store, key: 'gift_note')
+      engraving = create(:custom_field_definition, :for_line_item, store: store)
+      own_field = create(:custom_field_definition, store: store, key: 'material')
+      product_type.product_type_custom_field_definitions.create!(custom_field_definition: engraving, sort_order: 0, required: true)
+      product_type.product_type_custom_field_definitions.create!(custom_field_definition: gift_note, sort_order: 1)
+      product_type.product_type_custom_field_definitions.create!(custom_field_definition: own_field, sort_order: 2)
+
+      fields = product.reload.line_item_custom_field_definitions
+
+      expect(fields.map(&:key)).to eq(%w[engraving gift_note])
+      expect(fields.map(&:required?)).to eq([true, false])
+    end
+
+    it 'is empty for a product without a type' do
+      expect(create(:product).line_item_custom_field_definitions).to eq([])
     end
   end
 end

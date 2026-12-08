@@ -68,7 +68,7 @@ export const MANUAL_FEE_KINDS = subsetOf(FEE_KINDS, [
 /**
  * One row of the order edit table. Everything here is a primitive on purpose:
  * embedding an SDK entity would make react-hook-form's `Path<T>` walk the whole
- * order graph (see CLAUDE.md), so the display columns are copied in flat.
+ * order graph (see packages/AGENTS.md), so the display columns are copied in flat.
  *
  * `removed` and `added` are staging flags — they say what the merchant has
  * asked for, not what the server holds. Nothing leaves the browser until Save.

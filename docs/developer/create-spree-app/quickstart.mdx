@@ -86,7 +86,6 @@ my-store/
 ├── .cursor/mcp.json          # …for Cursor
 ├── .vscode/mcp.json          # …for VS Code (Copilot)
 ├── AGENTS.md                 # Instructions for coding agents
-├── CLAUDE.md                 # Imports AGENTS.md for Claude Code
 └── README.md                 # How to run everything
 ```
 
@@ -119,7 +118,7 @@ See the [Customization Guide](/developer/customization) for more details.
 
 ### Spree CLI Commands
 
-The project includes [@spree/cli](/developer/cli/quickstart) for managing your Spree backend:
+The project includes [@spree/cli](/developer/cli/installation) for managing your Spree backend:
 
 | Command | Description |
 |---------|-------------|
@@ -166,7 +165,7 @@ To update to the latest Spree version:
 spree upgrade
 ```
 
-This updates the server (the Docker image, or the Spree gems on an ejected project) and the `@spree/*` packages of the project and its dashboard apps, then runs database migrations and data backfills. See [`spree upgrade`](/developer/cli/quickstart#spree-upgrade) for details.
+This updates the server (the Docker image, or the Spree gems on an ejected project) and the `@spree/*` packages of the project and its dashboard apps, then runs database migrations and data backfills. See [`spree upgrade`](/developer/cli/commands#spree-upgrade) for details.
 
 To pin a specific version, edit `SPREE_VERSION_TAG` in `.env`:
 

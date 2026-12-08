@@ -37,6 +37,23 @@ module Spree
 
     context 'raise error' do
       let(:other_variant) { create(:variant) }
+
+      it "takes a quantity from the variant's lines without customer input, in turn, and leaves the shopper's own" do
+        line_item.update!(quantity: 1)
+        line_item.set_custom_field(create(:custom_field_definition, :for_line_item, store: cart.store), 'Anna')
+        create(:line_item, cart: cart, variant: variant, quantity: 1)
+        create(:line_item, cart: cart, variant: variant, quantity: 1)
+
+        expect(described_class.call(cart: cart.reload, variant: variant, quantity: 2)).to be_success
+        expect(cart.reload.line_items).to eq([line_item])
+      end
+
+      it 'leaves a line the shopper wrote on alone, without failing' do
+        line_item.set_custom_field(create(:custom_field_definition, :for_line_item, store: cart.store), 'Anna')
+
+        expect(described_class.call(cart: cart.reload, variant: variant)).to be_success
+        expect(cart.reload.line_items).to eq([line_item])
+      end
       let(:execute) { subject.call cart: cart, variant: other_variant }
 
       it 'when trying to remove a non-existing item' do

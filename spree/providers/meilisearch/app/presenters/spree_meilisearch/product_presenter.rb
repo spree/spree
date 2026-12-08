@@ -84,6 +84,9 @@ module SpreeMeilisearch
         preorder: product.preorder?,
         store_ids: Array(product.store_id).map(&:to_s),
         channel_ids: channel_ids_for_store,
+        # Every catalog listing the product, active or not: the query names
+        # the buyer's active ones, so switching a catalog on needs no reindex.
+        catalog_ids: product.catalog_products.map { |membership| Spree::Catalog.prefixed_id_for(membership.catalog_id) },
         market_availability: product.market_availability_mode,
         market_ids: market_ids_for_index,
         discontinue_on: product.discontinue_on&.to_i || 0,
@@ -110,13 +113,19 @@ module SpreeMeilisearch
     # Flat cf_* hash for searchable ∪ sortable custom_fields (Meilisearch docs).
     # Storefront-visible ones only: the index is the storefront's, and a value
     # the serializer withholds has no business in a document it can search.
+    #
+    # Read in the default language for every document: search, filters and
+    # sorting compare that value in whatever language a shopper browses, as
+    # the database provider does.
     def custom_field_document_attributes
-      @custom_field_document_attributes ||= product.custom_fields.filter_map do |custom_field|
-        definition = custom_field.custom_field_definition
-        next unless definition&.storefront_visible? && (definition.searchable? || definition.sortable?)
+      @custom_field_document_attributes ||= Mobility.with_locale(default_locale) do
+        product.custom_fields.filter_map do |custom_field|
+          definition = custom_field.custom_field_definition
+          next unless definition&.storefront_visible? && (definition.searchable? || definition.sortable?)
 
-        [definition.filter_key, custom_field_index_value(custom_field, definition.field_type)]
-      end.to_h
+          [definition.filter_key, custom_field_index_value(custom_field, definition.field_type)]
+        end.to_h
+      end
     end
 
     def custom_field_index_value(custom_field, field_type)

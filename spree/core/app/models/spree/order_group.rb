@@ -40,7 +40,7 @@ module Spree
 
     publishes_lifecycle_events
     publishes_events :completed, :resend_confirmation_email
-    self.event_payload_expands = %w[orders.custom_fields]
+    self.event_payload_expands = %w[orders.custom_fields orders.items.custom_fields]
 
     #
     # Associations
@@ -146,7 +146,7 @@ module Spree
     #
     # @return [Array<Spree::CustomField>] storefront-visible values only
     def storefront_custom_fields
-      Spree::CustomField.storefront_visible.includes(:custom_field_definition).
+      Spree::CustomField.storefront_visible.includes(Spree::CustomField.display_includes).
         where(resource_type: Spree::Order.polymorphic_name, resource_id: orders.select(:id)).
         order(:custom_field_definition_id, :resource_id).to_a.uniq(&:custom_field_definition_id)
     end

@@ -19,6 +19,8 @@ module Spree
                    cvv_risky: [:boolean, comment: 'Whether the card issuer reported that the security code did not match.'],
                    can_void: [:boolean, comment: 'Whether the payment can be voided now, as decided by its payment method.'],
                    can_capture: [:boolean, comment: 'Whether the payment can be captured now, as decided by its payment method.'],
+                   can_authorize: [:boolean, comment: 'Whether the payment can be authorized on its saved payment source now, ' \
+                                                      'with no buyer present: it has never been authorized.'],
                    requested_action: [:string, nullable: true,
                                                comment: 'What the payment provider is still answering for a `requested` payment: ' \
                                                         '`capture` or `void`. Null otherwise.']
@@ -31,9 +33,17 @@ module Spree
           attribute(:cvv_risky, &:is_cvv_risky?)
           attribute(:can_void, &:can_void?)
           attribute(:can_capture, &:can_capture?)
+          attribute(:can_authorize, &:can_authorize?)
 
           money_attributes :captured_amount
           typelize captured_amount: [:string, nullable: false]
+
+          typelize refundable_amount: [:string, comment: 'What can still be refunded: the amount less offsets and ' \
+                                                         'every refund that has not failed. Zero unless the payment is completed.']
+          attribute :refundable_amount do |payment|
+            left = payment.completed? ? [payment.credit_allowed, 0].max : 0
+            Spree::Money::Rounding.format(left, payment.currency)
+          end
 
           prefixed_id_attributes :order
 

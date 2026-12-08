@@ -16,6 +16,12 @@ module Spree
         variant: [{ product: %i[store product_publications] }, { stock_levels: %i[stock_location active_stock_reservations] }]
       }.freeze
 
+      # Everything the line item field check reads, so a cart's lines are checked at once.
+      LINE_ITEM_FIELD_ASSOCIATIONS = [
+        :custom_fields,
+        { variant: { product: { product_type: { product_type_custom_field_definitions: :custom_field_definition } } } }
+      ].freeze
+
       # @param cart [Spree::Cart]
       def initialize(cart)
         @cart = cart
@@ -23,7 +29,8 @@ module Spree
 
       # @param completion [Boolean] include the completion-only checks
       # @return [Array<Hash{Symbol => String}>] unmet requirements as
-      #   +{ step:, field:, code:, message: }+ hashes
+      #   +{ step:, field:, code:, message: }+ hashes; one about a single line
+      #   also names it as +line_item_id+
       def call(completion: false)
         requirements = advisory_requirements
         return requirements unless completion
@@ -43,8 +50,11 @@ module Spree
           r.concat(undeliverable_errors)
           r.concat(market_exclusion_errors)
           r << req('payment', 'payment', I18n.t('spree.checkout_requirements.payment_required')) if payment_required? && !payment_satisfied?
+          r << gift_card_paid_with_balance_requirement if gift_card_paid_with_balance?
           r << req('address', 'po_number', I18n.t('spree.checkout_requirements.po_number_required')) if po_number_missing?
+          r << company_unavailable_requirement if @cart.company_standing_lost?
           r.concat(missing_custom_field_requirements)
+          r.concat(missing_line_item_custom_field_requirements)
           r << order_minimum_requirement if below_order_minimum?
         end
       end
@@ -118,6 +128,17 @@ module Spree
           end
           excluded.reject { |line_item| discontinued?(line_item) }
         end
+      end
+
+      # The apply paths refuse a balance on a cart that buys a gift card, but
+      # a gift card product added after the balance was applied gets past
+      # them, so completion checks again.
+      def gift_card_paid_with_balance?
+        !@cart.payable_with_balance? && (@cart.gift_card_id.present? || @cart.using_store_credit?)
+      end
+
+      def gift_card_paid_with_balance_requirement
+        req('payment', 'payment', I18n.t('spree.checkout_requirements.gift_card_paid_with_balance'), code: 'gift_card_paid_with_balance')
       end
 
       # Advisory rather than completion-only: a buyer has to be able to build
@@ -202,6 +223,14 @@ module Spree
              code: 'payment_method_unavailable')]
       end
 
+      # Advisory, so a buyer removed from the company their cart names reads
+      # it while they can still choose another or remove it.
+      # Placing it as a consumer sale instead would leave the draft order to
+      # resolve to their remaining membership, which this purchase was not for.
+      def company_unavailable_requirement
+        req('address', 'company', I18n.t('spree.checkout_requirements.company_unavailable'), code: 'company_unavailable')
+      end
+
       def delivery_step_required?
         @cart.delivery_step_required?
       end
@@ -216,12 +245,14 @@ module Spree
 
       # What checkout has to collect, which is the whole total unless an
       # arrangement collects only part of it up front.
+      # A payment Spree is returning pays for nothing.
       def payment_satisfied?
-        paid = if @cart.read_association_in_memory?(:payments)
-                 @cart.payments.reject(&:has_invalid_status?).sum(BigDecimal('0'), &:amount)
-               else
-                 @cart.payments.valid.sum(:amount)
-               end
+        payments = if @cart.read_association_in_memory?(:payments)
+                     @cart.payments.reject(&:has_invalid_status?)
+                   else
+                     @cart.payments.valid
+                   end
+        paid = payments.reject(&:unapplied?).sum(BigDecimal('0'), &:amount)
 
         paid >= @cart.amount_due_at_checkout
       end
@@ -252,6 +283,28 @@ module Spree
         required.reject { |definition| filled.include?(definition.id) }.map do |definition|
           req(step, definition.full_key, I18n.t('spree.checkout_requirements.custom_field_required', label: definition.label),
               code: 'custom_field_required')
+        end
+      end
+
+      # One per line that lacks a field its product requires. Reported on the
+      # cart step, beside the line, where the shopper types it in.
+      def missing_line_item_custom_field_requirements
+        return [] if keyed_in_by_staff?
+
+        return [] unless @cart.store&.line_item_custom_fields_offered?
+
+        line_items = @cart.line_items.to_a
+        return [] if line_items.empty?
+
+        ActiveRecord::Associations::Preloader.new(records: line_items, associations: LINE_ITEM_FIELD_ASSOCIATIONS).call
+
+        line_items.flat_map do |line_item|
+          filled = line_item.filled_custom_field_definition_ids
+          missing = line_item.required_storefront_writable_custom_field_definitions.reject { |definition| filled.include?(definition.id) }
+          missing.map do |definition|
+            message = I18n.t('spree.checkout_requirements.line_item_custom_field_required', label: definition.label, item: line_item.name)
+            req('cart', definition.full_key, message, code: 'custom_field_required').merge(line_item_id: line_item.prefixed_id)
+          end
         end
       end
 

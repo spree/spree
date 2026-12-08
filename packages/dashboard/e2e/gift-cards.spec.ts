@@ -49,7 +49,7 @@ test.describe('gift cards', () => {
     await gotoIndex(page, GIFT_CARDS_PATH(creds.store_id), CTA)
 
     // Per-test unique amount so leftover rows from earlier tests don't
-    // satisfy this assertion accidentally (suite is serial — see CLAUDE.md).
+    // satisfy this assertion accidentally (suite is serial).
     const cents = (Date.now() % 9000) + 100
     const amount = (cents / 100).toFixed(2)
     await createGiftCard(page, { amount })

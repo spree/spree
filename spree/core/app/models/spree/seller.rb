@@ -182,6 +182,10 @@ module Spree
     has_many :tax_identifiers, class_name: 'Spree::TaxIdentifier', as: :owner,
                                dependent: nil, inverse_of: :owner
 
+    # Invoices issued in the seller's name, for their seller orders. Kept when
+    # the seller is soft-deleted, like the legal identity they print.
+    has_many :issued_invoices, class_name: 'Spree::Invoice', as: :issuer, dependent: nil
+
     # Products and stock survive the seller leaving: the operator decides what
     # happens to a departed seller's catalog, so it is never cascade-deleted.
     # Both levels are released — a variant can carry the seller on its own
@@ -262,6 +266,10 @@ module Spree
     # goes: its roles govern nothing else. Dissolving the team first lets the
     # cascade through, so an invited seller stays deletable.
     before_destroy :dissolve_team, prepend: true
+    # A seller is paranoid, so the row and its slug outlive the destroy. The
+    # slug's unique index does not know about `deleted_at`, so the slug is
+    # released for a new seller rather than reserved by a departed one.
+    after_destroy :punch_slug
 
     # Which audience of the permission catalog this seller's own super-role is
     # born holding. A seller's role cannot take the store super-role's
@@ -583,6 +591,12 @@ module Spree
 
     def normalize_slug
       self.slug = (slug.presence || name).to_s.parameterize.presence
+    end
+
+    def punch_slug
+      return if frozen?
+
+      update_column(:slug, "deleted-#{slug}-#{SecureRandom.uuid}"[..254])
     end
 
     # Memberships and outstanding invitations are what make a role undeletable.

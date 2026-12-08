@@ -50,9 +50,11 @@ import {
 import {
   BoxesIcon,
   DownloadIcon,
+  GiftIcon,
   HashIcon,
   LanguagesIcon,
   PackageIcon,
+  ReceiptTextIcon,
   SearchIcon,
   Share2Icon,
   StoreIcon,
@@ -63,6 +65,10 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Controller, FormProvider, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
+import {
+  BusinessEntityNotice,
+  useBusinessEntityIncomplete,
+} from '../../../../components/spree/business-entity-notice'
 import {
   DraftCustomFieldsCard,
   useCustomFieldsDraft,
@@ -126,10 +132,14 @@ function storeToFormValues(store: Store): StoreSettingsFormValues {
     order_number_prefix: store.order_number_prefix ?? 'R',
     order_number_suffix: store.order_number_suffix ?? '',
     order_number_sequence_start: Number(store.order_number_sequence_start ?? 1001),
+    auto_issue_invoices: store.auto_issue_invoices ?? false,
+    send_invoice_email: store.send_invoice_email ?? true,
+    invoice_request_window_days: Number(store.invoice_request_window_days ?? 90),
     limit_digital_download_count: store.limit_digital_download_count ?? true,
     digital_asset_authorized_clicks: store.digital_asset_authorized_clicks ?? 5,
     limit_digital_download_days: store.limit_digital_download_days ?? true,
     digital_asset_authorized_days: store.digital_asset_authorized_days ?? 7,
+    gift_card_default_validity_days: store.gift_card_default_validity_days ?? null,
   }
 }
 
@@ -207,6 +217,9 @@ function StoreSettingsForm({ store }: { store: Store }) {
     numberFormat === 'random' ? '482910375' : (numberStart ?? 1001)
   }${numberSuffix ?? ''}`
 
+  const autoIssue = form.watch('auto_issue_invoices')
+  const entityIncomplete = useBusinessEntityIncomplete()
+
   // When unit_system flips, reset weight_unit to the first valid option for
   // that system so the form never holds an inconsistent pair.
   const unitSystem = form.watch('unit_system')
@@ -264,10 +277,14 @@ function StoreSettingsForm({ store }: { store: Store }) {
           order_number_prefix: values.order_number_prefix,
           order_number_suffix: values.order_number_suffix,
           order_number_sequence_start: values.order_number_sequence_start,
+          auto_issue_invoices: values.auto_issue_invoices,
+          send_invoice_email: values.send_invoice_email,
+          invoice_request_window_days: values.invoice_request_window_days,
           limit_digital_download_count: values.limit_digital_download_count,
           digital_asset_authorized_clicks: values.digital_asset_authorized_clicks,
           limit_digital_download_days: values.limit_digital_download_days,
           digital_asset_authorized_days: values.digital_asset_authorized_days,
+          gift_card_default_validity_days: values.gift_card_default_validity_days,
           ...extensionValues,
         })
         // Reset FIRST so the form is no longer dirty — otherwise the language
@@ -639,6 +656,57 @@ function StoreSettingsForm({ store }: { store: Store }) {
               </SettingsSection>
 
               <SettingsSection
+                title={t('admin.pages.settings.store.tab_invoices')}
+                icon={<ReceiptTextIcon />}
+              >
+                <CardContent>
+                  <SettingsFieldGroup>
+                    <SettingsSwitchField
+                      id="store-auto-issue-invoices"
+                      label={t('admin.fields.store.auto_issue_invoices.label')}
+                      help={t('admin.fields.store.auto_issue_invoices.help')}
+                      name="auto_issue_invoices"
+                      control={form.control}
+                    />
+                    {autoIssue && entityIncomplete && (
+                      <p className="text-base text-destructive" role="alert">
+                        <BusinessEntityNotice />
+                      </p>
+                    )}
+                    <SettingsSwitchField
+                      id="store-send-invoice-email"
+                      label={t('admin.fields.store.send_invoice_email.label')}
+                      help={t('admin.fields.store.send_invoice_email.help')}
+                      name="send_invoice_email"
+                      control={form.control}
+                    />
+                    <SettingsRow
+                      label={t('admin.fields.store.invoice_request_window_days.label')}
+                      htmlFor="store-invoice-request-window-days"
+                      help={t('admin.fields.store.invoice_request_window_days.help')}
+                      error={errors.invoice_request_window_days}
+                    >
+                      <InputGroup className="@md/field-group:w-40">
+                        <InputGroupInput
+                          id="store-invoice-request-window-days"
+                          type="number"
+                          min={0}
+                          step={1}
+                          aria-invalid={!!errors.invoice_request_window_days || undefined}
+                          {...form.register('invoice_request_window_days')}
+                        />
+                        <InputGroupAddon align="inline-end">
+                          <InputGroupText>
+                            {t('admin.fields.store.invoice_request_window_days.suffix')}
+                          </InputGroupText>
+                        </InputGroupAddon>
+                      </InputGroup>
+                    </SettingsRow>
+                  </SettingsFieldGroup>
+                </CardContent>
+              </SettingsSection>
+
+              <SettingsSection
                 title={t('admin.pages.settings.store.tab_inventory')}
                 icon={<WarehouseIcon />}
               >
@@ -833,6 +901,42 @@ function StoreSettingsForm({ store }: { store: Store }) {
                         />
                       </SettingsRow>
                     )}
+                  </SettingsFieldGroup>
+                </CardContent>
+              </SettingsSection>
+              <SettingsSection
+                title={t('admin.pages.settings.store.tab_gift_cards')}
+                icon={<GiftIcon />}
+              >
+                <CardContent>
+                  <SettingsFieldGroup>
+                    <SettingsRow
+                      label={t('admin.fields.store.gift_card_default_validity_days.label')}
+                      htmlFor="store-gift-card-validity"
+                      help={t('admin.fields.store.gift_card_default_validity_days.help')}
+                      error={form.formState.errors.gift_card_default_validity_days}
+                    >
+                      {/* Empty is stored as null — never expires — so a cleared
+                          field reads as saved rather than as a pending edit. */}
+                      <Controller
+                        name="gift_card_default_validity_days"
+                        control={form.control}
+                        render={({ field }) => (
+                          <Input
+                            id="store-gift-card-validity"
+                            type="number"
+                            min={1}
+                            className="@md/field-group:w-40"
+                            placeholder={t(
+                              'admin.fields.store.gift_card_default_validity_days.placeholder',
+                            )}
+                            value={field.value ?? ''}
+                            onChange={(event) => field.onChange(event.target.value || null)}
+                            onBlur={field.onBlur}
+                          />
+                        )}
+                      />
+                    </SettingsRow>
                   </SettingsFieldGroup>
                 </CardContent>
               </SettingsSection>
