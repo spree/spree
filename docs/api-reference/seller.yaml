@@ -16714,40 +16714,120 @@ paths:
             application/json:
               example:
                 data:
+                - id: amazon
+                  name: Amazon Logistics
+                  country:
+                - id: an_post
+                  name: An Post
+                  country: IE
                 - id: australia_post
                   name: Australia Post
+                  country: AU
                 - id: canada_post
                   name: Canada Post
+                  country: CA
                 - id: chronopost
                   name: Chronopost
+                  country: FR
                 - id: colissimo
                   name: Colissimo
+                  country: FR
+                - id: correos
+                  name: Correos
+                  country: ES
                 - id: dhl
                   name: DHL Express
+                  country:
+                - id: dhl_ecommerce_gb
+                  name: DHL eCommerce
+                  country: GB
+                - id: dhl_ecommerce_nl
+                  name: DHL eCommerce
+                  country: NL
                 - id: dpd
                   name: DPD
+                  country:
+                - id: dpd_de
+                  name: DPD
+                  country: DE
+                - id: dpd_fr
+                  name: DPD
+                  country: FR
+                - id: dpd_gb
+                  name: DPD
+                  country: GB
+                - id: dpd_pl
+                  name: DPD
+                  country: PL
                 - id: deutsche_post
                   name: Deutsche Post DHL
+                  country: DE
                 - id: evri
                   name: Evri
+                  country: GB
                 - id: fedex
                   name: FedEx
+                  country:
                 - id: gls
                   name: GLS
+                  country:
+                - id: gls_de
+                  name: GLS
+                  country: DE
+                - id: gls_pl
+                  name: GLS
+                  country: PL
+                - id: inpost_gb
+                  name: InPost
+                  country: GB
+                - id: inpost_it
+                  name: InPost
+                  country: IT
                 - id: inpost
-                  name: InPost (Poland)
-                - id: inpost_uk
-                  name: InPost (United Kingdom)
+                  name: InPost
+                  country: PL
+                - id: nz_post
+                  name: NZ Post
+                  country: NZ
+                - id: orlen_paczka
+                  name: ORLEN Paczka
+                  country: PL
+                - id: ontrac
+                  name: OnTrac
+                  country: US
+                - id: packeta
+                  name: Packeta
+                  country:
                 - id: poczta_polska
                   name: Poczta Polska
+                  country: PL
+                - id: pocztex
+                  name: Pocztex
+                  country: PL
                 - id: postnl
                   name: PostNL
+                  country: NL
                 - id: royal_mail
                   name: Royal Mail
+                  country: GB
+                - id: startrack
+                  name: StarTrack
+                  country: AU
                 - id: ups
                   name: UPS
+                  country:
                 - id: usps
                   name: USPS
+                  country: US
+                - id: yodel
+                  name: Yodel
+                  country: GB
+                - id: austrian_post
+                  name: Österreichische Post
+                  country: AT
+                - id: czech_post
+                  name: Česká pošta
+                  country: CZ
               schema:
                 type: object
                 properties:
@@ -16760,6 +16840,11 @@ paths:
                           type: string
                         name:
                           type: string
+                        country:
+                          type: string
+                          nullable: true
+                          description: ISO 3166-1 alpha-2 code of the one country
+                            the carrier serves; null when it works everywhere.
                       required:
                       - id
                       - name

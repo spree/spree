@@ -1,0 +1,215 @@
+# Carriers a tracking number can be pinned to, loaded into
+# Spree.tracking_carriers. Hosts and extensions add their own in Ruby:
+#   Spree.tracking_carriers['my_courier'] = { name: '...', url: '...' }
+#
+# One entry per tracking site, not per brand: a brand that runs a separate
+# site in each country (InPost, DPD, GLS) gets an entry for each.
+#
+#   slug           What a delivery stores and the API sends, so it never
+#                  changes once released. The brand in snake_case, followed by
+#                  the lower-case ISO country code when the brand has several
+#                  sites (inpost_gb). An entry without a suffix is the brand's
+#                  international or original site. Slugs match the
+#                  tracking_number gem's courier codes where both know the
+#                  carrier, so a number detected from its format lands on the
+#                  entry a merchant would have picked by hand.
+#   name           The brand as a shopper reads it in emails and on the
+#                  storefront. Never put a country in it: the dashboard adds
+#                  the country to the picker when two entries share a name.
+#   country        ISO 3166-1 alpha-2 code of the one country the site serves.
+#                  Leave it out when the link works everywhere.
+#   url            Public https tracking page, with :tracking where the number
+#                  goes. Prefer the link that lets the carrier choose the
+#                  visitor's language; pin a language only on a country's own
+#                  site.
+#   national_post  true on a country's postal operator. International postal
+#                  numbers (RR123456785PL) carry the country that issued them,
+#                  and detection pins them to that country's operator.
+
+# Work everywhere
+amazon:
+  name: Amazon Logistics
+  url: https://track.amazon.com/tracking/:tracking
+dhl:
+  name: DHL Express
+  url: https://www.dhl.com/track?tracking-id=:tracking
+dpd:
+  name: DPD
+  url: https://tracking.dpd.de/status/en_US/parcel/:tracking
+fedex:
+  name: FedEx
+  url: https://www.fedex.com/fedextrack/?trknbr=:tracking
+gls:
+  name: GLS
+  url: https://gls-group.eu/EU/en/parcel-tracking?match=:tracking
+packeta:
+  name: Packeta
+  url: https://tracking.packeta.com/:tracking
+ups:
+  name: UPS
+  url: https://www.ups.com/track?tracknum=:tracking
+
+# Australia
+australia_post:
+  name: Australia Post
+  country: AU
+  national_post: true
+  url: https://auspost.com.au/mypost/track/details/:tracking
+startrack:
+  name: StarTrack
+  country: AU
+  url: https://startrack.com.au/track/details/:tracking
+
+# Austria
+austrian_post:
+  name: Österreichische Post
+  country: AT
+  national_post: true
+  url: https://www.post.at/sv/sendungsdetails?snr=:tracking
+
+# Canada
+canada_post:
+  name: Canada Post
+  country: CA
+  national_post: true
+  url: https://www.canadapost-postescanada.ca/track-reperage/en#/search?searchFor=:tracking
+
+# Czechia
+czech_post:
+  name: Česká pošta
+  country: CZ
+  national_post: true
+  url: https://www.postaonline.cz/trackandtrace/-/zasilka/cislo?parcelNumbers=:tracking
+
+# France
+chronopost:
+  name: Chronopost
+  country: FR
+  url: https://www.chronopost.fr/tracking-no-cms/suivi-page?listeNumerosLT=:tracking
+colissimo:
+  name: Colissimo
+  country: FR
+  national_post: true
+  url: https://www.laposte.fr/outils/suivre-vos-envois?code=:tracking
+dpd_fr:
+  name: DPD
+  country: FR
+  url: https://www.dpd.fr/trace/:tracking
+
+# Germany
+deutsche_post:
+  name: Deutsche Post DHL
+  country: DE
+  national_post: true
+  url: https://www.dhl.de/de/privatkunden/pakete-empfangen/verfolgen.html?piececode=:tracking
+dpd_de:
+  name: DPD
+  country: DE
+  url: https://www.dpd.com/de/de/empfangen/sendungsverfolgung-und-live-tracking/?parcelNumber=:tracking
+gls_de:
+  name: GLS
+  country: DE
+  url: https://www.gls-pakete.de/sendungsverfolgung?match=:tracking
+
+# Ireland
+an_post:
+  name: An Post
+  country: IE
+  national_post: true
+  url: https://www.anpost.com/Post-Parcels/Track/History?item=:tracking
+
+# Italy
+inpost_it:
+  name: InPost
+  country: IT
+  url: https://inpost.it/trova-il-tuo-pacco?number=:tracking
+
+# Netherlands
+dhl_ecommerce_nl:
+  name: DHL eCommerce
+  country: NL
+  url: https://my.dhlecommerce.nl/home/tracktrace/:tracking
+postnl:
+  name: PostNL
+  country: NL
+  national_post: true
+  url: https://jouw.postnl.nl/track-and-trace/:tracking
+
+# New Zealand
+nz_post:
+  name: NZ Post
+  country: NZ
+  national_post: true
+  url: https://www.nzpost.co.nz/tools/tracking?trackid=:tracking
+
+# Poland
+dpd_pl:
+  name: DPD
+  country: PL
+  url: https://tracktrace.dpd.com.pl/parcelDetails?typ=1&p1=:tracking
+gls_pl:
+  name: GLS
+  country: PL
+  url: https://gls-group.com/PL/pl/sledzenie-paczek/?match=:tracking
+inpost:
+  name: InPost
+  country: PL
+  url: https://inpost.pl/sledzenie-przesylek?number=:tracking
+orlen_paczka:
+  name: ORLEN Paczka
+  country: PL
+  url: https://www.orlenpaczka.pl/sledz-paczke/?numer=:tracking
+poczta_polska:
+  name: Poczta Polska
+  country: PL
+  national_post: true
+  url: https://emonitoring.poczta-polska.pl/?numer=:tracking
+pocztex:
+  name: Pocztex
+  country: PL
+  url: https://www.pocztex.pl/sledzenie-przesylek/?numer=:tracking
+
+# Spain
+correos:
+  name: Correos
+  country: ES
+  national_post: true
+  url: https://www.correos.es/es/es/herramientas/localizador/envios/detalle?tracking-number=:tracking
+
+# United Kingdom
+dhl_ecommerce_gb:
+  name: DHL eCommerce
+  country: GB
+  url: https://track.dhlecommerce.co.uk/?con=:tracking
+dpd_gb:
+  name: DPD
+  country: GB
+  url: https://www.dpd.co.uk/apps/tracking/?reference=:tracking
+evri:
+  name: Evri
+  country: GB
+  url: https://www.evri.com/track/parcel/:tracking
+inpost_gb:
+  name: InPost
+  country: GB
+  url: https://inpost.co.uk/tracking/result?parcel_code=:tracking
+royal_mail:
+  name: Royal Mail
+  country: GB
+  national_post: true
+  url: https://www.royalmail.com/track-your-item#/tracking-results/:tracking
+yodel:
+  name: Yodel
+  country: GB
+  url: https://www.yodel.co.uk/tracking/:tracking
+
+# United States
+ontrac:
+  name: OnTrac
+  country: US
+  url: https://www.ontrac.com/tracking/?number=:tracking
+usps:
+  name: USPS
+  country: US
+  national_post: true
+  url: https://tools.usps.com/go/TrackConfirmAction?tLabels=:tracking

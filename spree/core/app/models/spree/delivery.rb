@@ -148,9 +148,18 @@ module Spree
     end
 
     def detect_carrier
-      return if pasted_link?
+      return if pasted_link? || !tracking_service&.valid?
 
-      self.carrier = tracking_service.tracking.courier_code.to_s if tracking_service&.valid?
+      code = tracking_service.tracking.courier_code.to_s
+      self.carrier = code == 's10' ? national_post_slug : code
+    end
+
+    # An international postal number (RR123456785PL) names a format every
+    # postal operator shares, not a carrier; its last two letters are the
+    # country that issued it.
+    def national_post_slug
+      country = tracking_number.last(2).upcase
+      Spree.tracking_carriers.find { |_slug, entry| entry[:national_post] && entry[:country] == country }&.first
     end
 
     # Parsing a number runs the gem's whole carrier battery, and both the

@@ -578,7 +578,14 @@ RSpec.describe 'Seller Fulfillments API', type: :request, swagger_doc: 'api-refe
                    type: :array,
                    items: {
                      type: :object,
-                     properties: { id: { type: :string }, name: { type: :string } },
+                     properties: {
+                       id: { type: :string },
+                       name: { type: :string },
+                       country: {
+                         type: :string, nullable: true,
+                         description: 'ISO 3166-1 alpha-2 code of the one country the carrier serves; null when it works everywhere.'
+                       }
+                     },
                      required: %w[id name]
                    }
                  }

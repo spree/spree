@@ -4,6 +4,7 @@ import {
   type DeliveryFormValues,
   deliveryFormSchema,
   mapSpreeErrorsToForm,
+  useTrackingCarrierOptions,
 } from '@spree/dashboard-core'
 import { DeliveryFormDialog } from '@spree/dashboard-ui'
 import { useForm } from 'react-hook-form'
@@ -27,10 +28,7 @@ export function FulfillmentDeliveryDialog({
   const { createDelivery, updateDelivery } = useFulfillmentActions(orderId)
   const { data: carriersData } = useTrackingCarriers(open)
 
-  const carriers = carriersData?.data ?? []
-  const carrierKeys = carriers.map((carrier) => carrier.id)
-  const carrierLabel = (value: string) =>
-    carriers.find((carrier) => carrier.id === value)?.name ?? value
+  const { carrierKeys, carrierLabel } = useTrackingCarrierOptions(carriersData?.data)
 
   const form = useForm<DeliveryFormValues>({
     resolver: zodResolver(deliveryFormSchema),

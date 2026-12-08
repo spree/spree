@@ -35,7 +35,29 @@ RSpec.describe Spree::Delivery, type: :model do
       delivery = create(:delivery, owner: fulfillment, tracking_number: '1Z879E930346834440', carrier: 'inpost')
 
       expect(delivery.carrier).to eq('inpost')
-      expect(delivery.carrier_name).to eq('InPost (Poland)')
+      expect(delivery.carrier_name).to eq('InPost')
+    end
+
+    # The country an entry serves is for the merchant's picker; a shopper
+    # reads the brand alone.
+    it 'names a country entry by its brand' do
+      delivery = build(:delivery, owner: fulfillment, tracking_number: 'CS123456789', carrier: 'inpost_gb')
+
+      expect(delivery.carrier_name).to eq('InPost')
+      expect(delivery.resolved_tracking_url).to eq('https://inpost.co.uk/tracking/result?parcel_code=CS123456789')
+    end
+
+    it 'pins an international postal number to the operator of the country that issued it' do
+      delivery = create(:delivery, owner: fulfillment, tracking_number: 'RR123456785PL')
+
+      expect(delivery.carrier).to eq('poczta_polska')
+      expect(delivery.resolved_tracking_url).to eq('https://emonitoring.poczta-polska.pl/?numer=RR123456785PL')
+    end
+
+    it 'pins nothing for a postal number from a country with no registered operator' do
+      delivery = create(:delivery, owner: fulfillment, tracking_number: 'RR123456785AF')
+
+      expect(delivery.carrier).to be_nil
     end
 
     it 'pins nothing for an unrecognisable number' do

@@ -109,8 +109,14 @@ export interface StoreDataSources {
 export interface TrackingCarrierOption {
   /** Registry slug — what `tracking_carrier` stores */
   id: string
-  /** Carrier display name */
+  /** The brand, as a shopper reads it */
   name: string
+  /**
+   * ISO 3166-1 alpha-2 code of the one country this entry's tracking site
+   * serves; `null` when it works everywhere. A brand with several sites has an
+   * entry per country under the same `name`.
+   */
+  country: string | null
 }
 
 /** @deprecated Renamed to `ShippingLabelCreateParams`. */

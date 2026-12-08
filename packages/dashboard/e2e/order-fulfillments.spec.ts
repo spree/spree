@@ -116,6 +116,10 @@ test.describe('order fulfillments', () => {
       'href',
       `https://inpost.co.uk/tracking/result?parcel_code=${trackingNumber}`,
     )
+    // The country tells the two picker entries apart; the parcel itself is
+    // labelled with the brand a shopper reads.
+    await expect(card).toContainText('InPost:')
+    await expect(card).not.toContainText('InPost (')
   })
 
   // A label bought elsewhere goes to private storage, under the
