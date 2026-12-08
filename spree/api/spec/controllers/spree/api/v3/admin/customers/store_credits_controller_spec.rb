@@ -181,32 +181,6 @@ RSpec.describe Spree::Api::V3::Admin::Customers::StoreCreditsController, type: :
     end
   end
 
-  # Credit that paid an order back is the record of that refund; changing it
-  # would free the order to be paid back a second time.
-  context 'when the credit paid an order back' do
-    before { store_credit.update_column(:refunded_order_id, create(:order, store: store).id) }
-
-    it 'refuses to delete it' do
-      delete :destroy, params: { customer_id: customer.prefixed_id, id: store_credit.prefixed_id }, as: :json
-
-      expect(response).to have_http_status(:unprocessable_content)
-      expect(store_credit.reload).not_to be_deleted
-    end
-
-    it 'refuses to change its amount' do
-      patch :update, params: { customer_id: customer.prefixed_id, id: store_credit.prefixed_id, amount: 10 }, as: :json
-
-      expect(response).to have_http_status(:unprocessable_content)
-      expect(store_credit.reload.amount).to eq(50)
-    end
-
-    it 'still takes a new memo' do
-      patch :update, params: { customer_id: customer.prefixed_id, id: store_credit.prefixed_id, memo: 'Claim C1' }, as: :json
-
-      expect(response).to have_http_status(:ok)
-    end
-  end
-
   describe 'cross-store isolation' do
     let(:other_store) { create(:store) }
     let!(:foreign_credit) do

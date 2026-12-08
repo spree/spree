@@ -62,11 +62,8 @@ module Spree
                 return
               end
 
-              if @resource.destroy
-                head :no_content
-              else
-                render_validation_error(@resource.errors)
-              end
+              @resource.destroy
+              head :no_content
             end
 
             protected

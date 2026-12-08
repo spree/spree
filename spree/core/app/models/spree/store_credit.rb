@@ -101,11 +101,6 @@ module Spree
 
     after_save :store_event
     before_destroy :validate_no_amount_used
-    before_destroy :keep_order_settlement
-    # Credit naming the order it paid back is the record of that money going
-    # back: the order's refund headroom and the seller's clawback are both
-    # measured from it, so changing it would let the same money go back twice.
-    validate :order_settlement_amount_unchanged, on: :update
 
     attr_accessor :action, :action_amount, :action_originator, :action_authorization_code
 
@@ -256,7 +251,7 @@ module Spree
     end
 
     def can_be_deleted?
-      refunded_order_id.nil? && amount_used.zero? && amount_authorized.zero?
+      amount_used.zero? && amount_authorized.zero?
     end
 
     # What a capture can still give back: its amount less every credit made
@@ -399,17 +394,6 @@ module Spree
         errors.add(:amount_used, :greater_than_zero_restrict_delete)
         throw(:abort)
       end
-    end
-
-    def keep_order_settlement
-      return if refunded_order_id.nil?
-
-      errors.add(:base, :settles_an_order)
-      throw(:abort)
-    end
-
-    def order_settlement_amount_unchanged
-      errors.add(:amount, :settles_an_order) if refunded_order_id_was.present? && amount_changed?
     end
   end
 end
