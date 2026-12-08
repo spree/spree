@@ -80,7 +80,7 @@ module Spree
       # @param token [String, nil]
       # @return [Boolean]
       def sign_in_required?(record, token: nil)
-        user.nil? && purchase?(record) && record.customer_id.present? && token_matches?(record, token)
+        user.nil? && purchase?(record) && adopted?(record) && token_matches?(record, token)
       end
 
       # Narrows a relation to the records the caller may list: the caller's
@@ -114,7 +114,7 @@ module Spree
         if user.present?
           base.where(customer: user)
         elsif token.present?
-          base.where(token: token, customer_id: nil)
+          guest_token_scope(base, token)
         else
           base.none
         end
@@ -124,12 +124,42 @@ module Spree
         user.present? && purchase.customer == user
       end
 
-      # The guest token opens only a purchase no customer holds. Once a
-      # customer adopts a cart, whoever started it keeps the token, and the
-      # cart and the order it becomes are the customer's alone. Read from the
-      # column: a purchase whose customer was deleted must not fall back to it.
       def purchase_token_match?(purchase, token)
-        purchase.customer_id.nil? && token_matches?(purchase, token)
+        !adopted?(purchase) && token_matches?(purchase, token)
+      end
+
+      # Whether a customer held the purchase while it was still a cart. Once a
+      # customer adopts a cart, whoever started it keeps the token, and the
+      # cart and the order it becomes are the customer's alone. A customer
+      # linked only after placement, such as a guest who signed up at
+      # checkout, leaves the token working for the guest who placed it.
+      # Read from the columns: a deleted customer must not reopen it.
+      def adopted?(purchase)
+        return false if purchase.customer_id.nil?
+
+        cart = source_cart(purchase)
+        cart.nil? || cart.customer_id.present?
+      end
+
+      def source_cart(purchase)
+        case purchase
+        when Spree::Cart then purchase
+        when Spree::OrderGroup then purchase.cart
+        else purchase.cart || purchase.order_group&.cart
+        end
+      end
+
+      # {#adopted?} as a query, for listing by token.
+      def guest_token_scope(base, token)
+        tokened = base.where(token: token)
+        unclaimed = tokened.where(customer_id: nil)
+        return unclaimed if base.klass <= Spree::Cart
+
+        guest_carts = Spree::Cart.where(customer_id: nil).select(:id)
+        scope = unclaimed.or(tokened.where(cart_id: guest_carts))
+        return scope if base.klass <= Spree::OrderGroup
+
+        scope.or(tokened.where(cart_id: nil, order_group_id: Spree::OrderGroup.where(cart_id: guest_carts).select(:id)))
       end
 
       def token_matches?(purchase, token)

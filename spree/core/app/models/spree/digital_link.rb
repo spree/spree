@@ -42,11 +42,19 @@ module Spree
     end
 
     # Digital goods are fulfilled the moment an order is placed, payment or
-    # not. The download waits while the order owes money that no payment has
-    # captured or authorized, such as an order placed with its payment still
-    # to come, and opens once the payment arrives.
+    # not. The download waits while the order owes money that nothing has
+    # captured and no gateway holds: an order placed with its payment still to
+    # come, or paid by check or bank transfer that staff have not yet marked
+    # received. It opens once the payment arrives. The legacy +failed+, +void+
+    # and +balance_due+ values read like their 6.0 counterparts.
     def awaiting_payment?
-      order.payment_status == 'none' && order.payment_required?
+      return false unless order.payment_required?
+      return true if order.payment_status.in?(%w[none failed void])
+      return false unless order.payment_status.in?(%w[authorized balance_due])
+
+      payments = (order.grouped? ? order.order_group.payments : order.payments).valid
+      payments.completed.none? &&
+        payments.with_status(:pending, :requested).includes(:payment_method).none? { |payment| funds_held_by?(payment.payment_method) }
     end
 
     def expired?
@@ -90,6 +98,12 @@ module Spree
     end
 
     private
+
+    # An offline method (check, bank transfer) takes neither a card nor a
+    # payment session: its pending payment is a promise, not money held.
+    def funds_held_by?(payment_method)
+      payment_method.nil? || payment_method.source_required? || payment_method.session_required?
+    end
 
     def set_defaults
       self.access_counter ||= 0

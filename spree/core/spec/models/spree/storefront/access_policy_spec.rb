@@ -57,6 +57,23 @@ RSpec.describe Spree::Storefront::AccessPolicy, type: :model do
         expect(described_class.new(user: create(:user), store: store).sign_in_required?(cart, token: 'secret')).to be false
       end
 
+      it 'keeps working for a guest whose order was linked to an account after placement' do
+        guest_cart = create(:cart, store: store, customer: nil)
+        order = create(:completed_order_with_totals, store: store, customer: user, cart: guest_cart)
+
+        expect(guest_policy.readable?(order, token: order.token)).to be true
+        expect(guest_policy.sign_in_required?(order, token: order.token)).to be false
+        expect(guest_policy.scope(store.orders.complete, token: order.token)).to contain_exactly(order)
+      end
+
+      it 'stays closed for an order whose cart the customer adopted' do
+        adopted_cart = create(:cart, store: store, customer: user)
+        order = create(:completed_order_with_totals, store: store, customer: user, cart: adopted_cart)
+
+        expect(guest_policy.readable?(order, token: order.token)).to be false
+        expect(guest_policy.scope(store.orders.complete, token: order.token)).to be_empty
+      end
+
       it 'stays closed when the customer was deleted' do
         orphaned_cart = build(:cart, customer: nil, token: 'secret')
         orphaned_cart.customer_id = 0

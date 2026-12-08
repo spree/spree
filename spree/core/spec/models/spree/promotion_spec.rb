@@ -815,6 +815,14 @@ describe Spree::Promotion, type: :model do
       expect(described_class.lock_redemptions_for(discounted_by(promotion))).to eq([promotion.id])
     end
 
+    it "also returns the store's running automatic limited promotions, which a recalculation may bring in" do
+      order = create(:order_with_line_items, customer: create(:user))
+      running = create(:promotion, :with_order_adjustment, kind: :automatic, usage_limit: 5, store: order.store)
+      create(:promotion, :with_order_adjustment, kind: :automatic, usage_limit: 5, store: order.store, expires_at: 1.day.ago, starts_at: 2.days.ago)
+
+      expect(described_class.lock_redemptions_for(order)).to eq([running.id])
+    end
+
     it 'leaves out a promotion nothing rations' do
       promotion = create(:promotion, :with_order_adjustment, kind: :automatic)
       expect(described_class.lock_redemptions_for(discounted_by(promotion))).to be_empty

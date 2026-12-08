@@ -74,9 +74,9 @@ module Spree
             # delete it — so a cart with no override of its own reports nothing
             # to delete even when GET returns an inherited one.
             def destroy
-              return head :not_found if @cart.tax_identifier.nil?
-
               with_order_lock do
+                next head :not_found if @cart.tax_identifier.nil?
+
                 @cart.tax_identifier.destroy!
                 @cart.reload.recalculate_totals!
                 head :no_content

@@ -145,13 +145,40 @@ describe Spree::DigitalLink, type: :model do
       it 'refuses the download until a payment arrives' do
         expect(digital_link.authorizable?).to be false
 
-        order.update_columns(payment_status: 'authorized')
+        order.update_columns(payment_status: 'paid')
         expect(digital_link.reload.authorizable?).to be true
       end
 
       it 'allows a free order' do
         order.update_columns(total: 0)
         expect(digital_link.reload.authorizable?).to be true
+      end
+
+      it 'refuses a legacy unpaid status' do
+        order.update_columns(payment_status: 'failed')
+        expect(digital_link.reload.authorizable?).to be false
+      end
+
+      context 'when the only authorization is an offline payment' do
+        let(:check) { create(:check_payment_method, store: store) }
+
+        before do
+          order.payments.delete_all
+          order.update_columns(payment_status: 'authorized')
+          create(:payment, order: order, payment_method: check, source: nil, amount: order.total, status: 'pending')
+        end
+
+        it 'refuses until the payment is received' do
+          expect(digital_link.reload.authorizable?).to be false
+
+          order.payments.first.update_columns(status: 'completed')
+          expect(digital_link.reload.authorizable?).to be true
+        end
+
+        it 'allows a card authorization' do
+          create(:payment, order: order, amount: order.total, status: 'pending')
+          expect(digital_link.reload.authorizable?).to be true
+        end
       end
     end
   end

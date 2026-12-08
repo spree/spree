@@ -94,7 +94,8 @@ module Spree
         locked_ids = Spree::Promotion.lock_redemptions_for(order)
         return if locked_ids.empty?
 
-        exhausted = Spree::Promotion.where(id: locked_ids).select { |promotion| promotion.redemption_limit_reached?(order) }
+        held = Spree::Promotion.where(id: locked_ids).where(id: order.discounts.promotion.select(:promotion_id))
+        exhausted = held.select { |promotion| promotion.redemption_limit_reached?(order) }
         return if exhausted.empty?
 
         failure(order, I18n.t('spree.promotion_redemption_limit_reached', names: exhausted.map(&:name).to_sentence))

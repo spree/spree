@@ -213,8 +213,9 @@ module Spree
         newly_locked
       end
 
-      # The in-lock recalculation can bring in a limited promotion the cart did
-      # not carry before; it is locked now and the cart recalculated once more.
+      # The in-lock recalculation can bring in a limited coupon promotion the
+      # cart held a code for but did not qualify for before. Automatic ones were
+      # locked up front. It is locked now and the cart recalculated once more.
       def recheck_limited_promotions
         recalculate_in_lock if lock_limited_promotions.any?
       end
