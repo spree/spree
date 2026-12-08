@@ -99,7 +99,7 @@ module Spree
 
       def render_text(template, assigns, html, secrets)
         text_template = @resolver.find_text(template.key)
-        return Spree::Emails::TextConverter.call(html) unless text_template
+        return Spree::Emails::TextConverter.call(html).tap { |text| secrets.refuse_joined_text(text) } unless text_template
 
         secrets.reveal_text(render_liquid(text_template.body, assigns, escape: false))
       end
