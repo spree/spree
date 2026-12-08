@@ -30,7 +30,12 @@ In rising order of what they hold:
    - A **server-side key** (`server_side: true`, the default for new keys) stays on the storefront's servers, which call the Store API for the shopper. Only this kind may name the shopper's address in `X-Spree-Buyer-IP`.
    - A **browser key** (`server_side: false`) ships inside a web or mobile app, so anyone can read it and call the Store API directly.
 
-   Neither kind is an access control. Every Store API endpoint must be safe against a caller who holds either one. What differs is rate limiting: a browser key is limited per key and client address, and a server-side key by the per-key caps in `Spree::Api::V3::ClientIp`. `X-Spree-Buyer-IP` taking effect on a browser key, or outside the Store API, is a vulnerability.
+   Neither kind is an access control. Every Store API endpoint must be safe against a caller who holds either one. What differs is rate limiting:
+   - A browser key is limited per key and client address.
+   - A server-side key that names a shopper is limited per key and the address it names, so its holder chooses the address. Only the endpoints that declare `rate_limit_per_server_key` also cap the key across every address: sign-in, registration, password reset, newsletter, discount codes, gift cards and personal-data requests. Other endpoints, such as product reads, have no such cap.
+   - A server-side key that names no shopper shares one bucket per key.
+
+   `X-Spree-Buyer-IP` taking effect on a browser key, or outside the Store API, is a vulnerability.
 2. **A guest shopper** with their own cart token (`X-Spree-Token`).
 3. **A signed-in customer**, holding a customer JWT (audience `store_api`). Includes a member of a B2B company whose company role is limited.
 4. **A marketplace seller**, holding a seller JWT (audience `seller_api`). A seller must never reach another seller's data or the marketplace operator's.
@@ -119,7 +124,7 @@ cd /src/spree/providers/stripe && bundle exec rspec
 
 Request and controller specs under `spree/api/spec` drive the full Rails stack and are the best place for a reproduction. Factories are in `spree/core/lib/spree/testing_support/factories`. After changing a migration, rebuild the test app with `cd /src/spree && spree-build-test-app api`. A few provider specs call the provider's live API and fail without a network. That is expected.
 
-**A running store.** `/src/server` is spree-starter on this checkout's gems, with a seeded development database (products, customers, orders, a marketplace seller):
+**A running store.** `/src/server` is spree-starter on this checkout's gems, with a seeded development database (products, customers, orders, a marketplace seller). The image build skips it when spree-starter does not build against this checkout. If `/src/server` is missing, it cannot be made without a network: reproduce with request specs instead.
 
 ```bash
 cd /src/server && bin/rails server -d -b 127.0.0.1 -p 3000
@@ -133,7 +138,7 @@ curl -s -X POST localhost:3000/api/v3/seller/auth/login -H 'Content-Type: applic
 
 Both sign-in calls return a JWT to send as `Authorization: Bearer …`. The seeded publishable keys are server-side. Make a browser key with `bin/rails runner 'puts Spree::Store.default.api_keys.create!(name: "Browser", key_type: "publishable", server_side: false).token'`. Every endpoint is described in `docs/api-reference/store.yaml`, `admin.yaml` and `seller.yaml`. Code under `app/` reloads on each request. A change under a gem's `lib/` needs a server restart.
 
-**TypeScript.** Node modules are installed and the packages are built. Run a package's tests with `pnpm --filter @spree/sdk test` from `/src`. No browser is installed.
+**TypeScript.** Node modules are installed and the packages are built. Run a package's tests with `pnpm --filter @spree/sdk test` from `/src`. Packages import each other's built `dist`, so if a `packages/*/dist` directory is missing, run `pnpm build` from `/src` first. It needs no network. No browser is installed.
 
 ## How we rate severity
 
@@ -170,6 +175,6 @@ Rate by what the attacker can do in a default installation, not by the class of 
 - The sample-data passwords, and default credentials that exist only in development.
 - Webhook signing secrets, gateway customer ids and OAuth tokens being stored in plain text when the Active Record encryption keys are not set. This is documented.
 - A browser publishable key being readable by anyone.
-- The holder of a server-side publishable key choosing the address its requests are counted under. This is documented, and the per-key caps exist for it. Do report a guessable secret that those caps do not cover.
+- The holder of a server-side publishable key choosing the address its requests are counted under. This is documented, and `rate_limit_per_server_key` exists for it. Do report an endpoint that checks a guessable secret and does not declare that cap.
 - Denial of service that needs a sustained flood or very large requests.
 - Deprecated code paths that only log a deprecation warning, unless the deprecated path skips a check that the current path makes.

@@ -25,7 +25,7 @@ One root cause per report, in plain text or simple Markdown, about one page befo
 
 Prefer a failing RSpec example that we can paste into an existing spec file under `spree/api/spec` or `spree/core/spec`, with the command that runs it and the output you saw. The example should fail on `main` and pass with your patch.
 
-When the flaw only shows over HTTP, give the `curl` commands against the seeded server in `/src/server`, in order, with the responses you received. Shorten long responses, and keep the lines that prove the point.
+When the flaw only shows over HTTP, give the `curl` commands against the seeded server in `/src/server`, in order, with the responses you received. Shorten long responses, and keep the lines that prove the point. If the image has no `/src/server`, write the reproduction as a request spec and say that the server was missing.
 
 ## Style
 
