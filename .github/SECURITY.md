@@ -42,6 +42,12 @@ You should:
 - Explicitly confirm that you manually verified the findings and the contents.
   Reports that were not manually verified may be get rejected without follow-ups.
 
+#### Exception: Anthropic OSS Scanner
+
+The Spree maintainers have set up the [Anthropic OSS Scanner](https://github.com/anthropics/oss-scanner) for this repository. It scans Spree with the configuration in [`.oss-scanner/`](https://github.com/spree/spree/tree/main/.oss-scanner) and sends its reports directly to the maintainers, who triage them.
+
+The rules above do not apply to reports from that service. They still apply to every other report, including one that you produce yourself with an AI tool.
+
 ### No Monetary Rewards
 
 We do not have a bounty program in place, so we cannot offer monetary rewards for any reported problems.
