@@ -57,6 +57,7 @@ module Spree
     before_destroy :lock_price_lists, prepend: true, unless: :destroyed_by_association
     after_destroy :remove_line_items_from_incomplete_orders
     after_destroy :announce_price_list_departures, unless: :destroyed_by_association
+    after_destroy -> { product&.removed_price_list_ids&.merge(removed_price_list_ids) }, if: :destroyed_by_association
 
     # Terms stated for this variant go with it. Nothing below the cart layer
     # reads them, but a row pointing at a destroyed variant would resolve for
@@ -1166,6 +1167,15 @@ module Spree
       units_per_carton * cartons_per_pallet
     end
 
+    # The price lists this variant's rows were removed from while it was
+    # destroyed. Filled by `Spree::Price` and read by the variant and its
+    # product to announce the lists the product left.
+    #
+    # @return [Set<Integer>]
+    def removed_price_list_ids
+      @removed_price_list_ids ||= Set.new
+    end
+
     private
 
     def order_multiple_fits_cartons
@@ -1264,9 +1274,10 @@ module Spree
     end
 
     def announce_price_list_departures
-      return if @locked_price_list_ids.blank?
+      list_ids = @locked_price_list_ids.to_a | removed_price_list_ids.to_a
+      return if list_ids.empty?
 
-      Spree::PriceList.where(id: @locked_price_list_ids).find_each do |price_list|
+      Spree::PriceList.where(id: list_ids).find_each do |price_list|
         price_list.touch
         price_list.register_departed_products([product_id])
       end

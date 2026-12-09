@@ -140,6 +140,40 @@ RSpec.describe Spree::PriceList, 'membership events', events: true do
       expect(events.size).to eq(2)
     end
 
+    # A price writer committed a row on a list the delete had not locked.
+    context 'when a list prices the product after the delete took its locks' do
+      let(:late_list) { create(:price_list, store: store) }
+
+      before do
+        late_list
+        priced = false
+        allow(Spree::PriceList).to receive(:lock_for_membership_change).and_wrap_original do |original, ids|
+          locked = original.call(ids)
+          unless priced
+            priced = true
+            Spree::Price.insert_all([{ variant_id: product.default_variant.id, currency: 'USD', amount: 5,
+                                       price_list_id: late_list.id, min_quantity: 1,
+                                       created_at: Time.current, updated_at: Time.current }])
+          end
+          locked
+        end
+      end
+
+      it 'announces that list too when the product is deleted' do
+        events = published('price_list_product.deleted') { product.destroy! }
+
+        expect(events.map { |event| event.payload['id'] }).to include(late_list.prefixed_id)
+      end
+
+      it 'announces that list too when the variant is deleted' do
+        create(:variant, product: product)
+
+        events = published('price_list_product.deleted') { product.default_variant.destroy! }
+
+        expect(events.map { |event| event.payload['id'] }).to include(late_list.prefixed_id)
+      end
+    end
+
     it 'stays silent inside an Spree::Events.disable block' do
       events = published('price_list_product.deleted') { Spree::Events.disable { product.destroy! } }
 

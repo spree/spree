@@ -1062,6 +1062,15 @@ module Spree
       Spree::LineItem.where(variant_id: Spree::Variant.with_deleted.where(product_id: id)).where.not(order_id: nil).exists?
     end
 
+    # The price lists its variants' rows were removed from while it was
+    # destroyed, handed up by each variant, so it can announce every list the
+    # product left.
+    #
+    # @return [Set<Integer>]
+    def removed_price_list_ids
+      @removed_price_list_ids ||= Set.new
+    end
+
     private
 
     # Drops preloaded variants (and their prices) once the locks are held, so
@@ -1076,9 +1085,10 @@ module Spree
     # The catalogs the product was in announce it leaving the lists they own,
     # as their own `catalog_product.deleted`.
     def announce_price_list_departures
-      return if @locked_price_list_ids.blank?
+      list_ids = @locked_price_list_ids.to_a | removed_price_list_ids.to_a
+      return if list_ids.empty?
 
-      Spree::PriceList.where(id: @locked_price_list_ids).find_each do |price_list|
+      Spree::PriceList.where(id: list_ids).find_each do |price_list|
         price_list.touch
         price_list.register_departed_products([id], defer_to_catalog: true)
       end

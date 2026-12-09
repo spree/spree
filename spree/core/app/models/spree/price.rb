@@ -284,6 +284,10 @@ module Spree
     def announce_price_list_removal
       return if @removed_elsewhere
 
+      # The variant or product announces the membership, for every list a row
+      # went from, including one priced after it took its locks.
+      variant&.removed_price_list_ids&.add(price_list_id) if destroyed_by_association
+
       row = destroyed_by_association ? attributes.slice(*REMOVAL_FIELDS) : @removed_row
       price_list = Spree::PriceList.find_by(id: row['price_list_id'])
       product_id = if row['variant_id'] == variant_id
