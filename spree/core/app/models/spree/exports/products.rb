@@ -3,7 +3,7 @@ module Spree
     class Products < Spree::Export
       # to avoid N+1 queries
       def scope_includes
-        includes = [:tax_category, :option_types, :categories, { variants: variant_includes }]
+        includes = [:tax_category, :option_types, :categories, :seller, { variants: variant_includes }]
         includes << { media: media_includes }
         includes << { custom_fields: :custom_field_definition }
         includes

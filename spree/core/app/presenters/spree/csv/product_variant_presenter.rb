@@ -89,7 +89,7 @@ module Spree
           index.zero? ? product.name : nil,
           product.slug,
           index.zero? ? product.status : nil,
-          index.zero? ? product.try(:seller_name) : nil,
+          index.zero? ? product.seller&.name : nil,
           index.zero? ? product.description : nil,
           index.zero? ? product.meta_title : nil,
           index.zero? ? product.meta_description : nil,
