@@ -97,6 +97,11 @@ module Spree
             # refund to answer with. With no reason named, the return's own
             # default (return processing) applies, as it does from the return.
             def create_for_return(payment, refund)
+              # Returns are an `orders` subject. The ability alone is the
+              # staffer's whole authority, which a key or an OAuth grant
+              # scoped to refunds must not stretch to closing a return.
+              return render_missing_permission('write_orders') unless holds_permission?('write_orders')
+
               unless params[:amount].to_s.to_d.positive?
                 refund.errors.add(:amount, :greater_than, count: 0)
                 return render_validation_error(refund.errors)

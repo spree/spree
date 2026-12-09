@@ -94,6 +94,17 @@ RSpec.describe Spree::Api::V3::Admin::Orders::RefundsController, type: :controll
         expect(return_record.refunds.sole.reason).to eq(Spree::RefundReason.return_processing_reason(store))
       end
 
+      it 'refuses an OAuth grant that covers refunds but not orders' do
+        allow(controller).to receive(:current_oauth_token).and_return(
+          instance_double(Spree::OauthAccessToken, scopes: Doorkeeper::OAuth::Scopes.from_array(%w[write_refunds]))
+        )
+
+        expect { refund_return }.not_to change(Spree::Refund, :count)
+
+        expect(response).to have_http_status(:forbidden)
+        expect(return_record.reload).to be_received
+      end
+
       it 'refuses a return from another order' do
         other_return = create(:received_return, store: store)
 
