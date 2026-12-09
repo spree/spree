@@ -20,6 +20,13 @@ import { useTenantId } from '../providers/tenant-provider'
 
 export type { TaggableType }
 
+// The API reuses a tag whatever its letter case, so typed text that matches a
+// known tag resolves to it rather than offering to create a near-duplicate.
+function resolveTag(typed: string, knownTags: string[]) {
+  const lowered = typed.toLowerCase()
+  return knownTags.find((tag) => tag.toLowerCase() === lowered) ?? typed
+}
+
 export function TagCombobox({
   taggableType,
   value,
@@ -58,14 +65,14 @@ export function TagCombobox({
   const items = useMemo(() => {
     const set = new Set([...existingTags, ...value])
     const trimmed = inputValue.trim()
-    if (trimmed) set.add(trimmed)
+    if (trimmed) set.add(resolveTag(trimmed, [...value, ...existingTags]))
     return Array.from(set)
   }, [existingTags, value, inputValue])
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter' && inputValue.trim()) {
       e.preventDefault()
-      const tag = inputValue.trim()
+      const tag = resolveTag(inputValue.trim(), [...value, ...existingTags])
       if (!value.includes(tag)) onChange([...value, tag])
       setInputValue('')
     }
