@@ -1,3 +1,4 @@
+import { resolve } from 'node:path'
 import { expect, test } from '@playwright/test'
 import {
   FIXTURE_LEDGER_CONTESTED_AMOUNT,
@@ -8,9 +9,30 @@ import {
   FIXTURE_LEDGER_UNPAYABLE_AMOUNT,
   login,
 } from './helpers'
+import { API_GEM_DIR, runRailsBootstrap } from './rails'
 
 const TRANSFERS_PATH = (storeId: string) => `/${storeId}/sellers/transfers`
 const PAYOUTS_PATH = (storeId: string) => `/${storeId}/sellers/payouts`
+
+const railsEnv = {
+  ...process.env,
+  RAILS_ENV: 'test',
+  DATABASE_URL: `sqlite3:${resolve(API_GEM_DIR, 'spec/dummy/db/spree_test_e2e.sqlite3')}`,
+}
+
+// The refused-reference spec completes this payout, so every attempt, a CI
+// retry included, puts it back to owed first.
+function resetContestedPayout() {
+  runRailsBootstrap(
+    `
+    payout = Spree::SellerPayout.joins(:seller).
+      find_by!(spree_sellers: { name: '${FIXTURE_LEDGER_SELLER}' }, amount: ${FIXTURE_LEDGER_CONTESTED_AMOUNT})
+    payout.update_columns(status: 'pending', reference: nil)
+    puts({ id: payout.id }.to_json)
+    `,
+    railsEnv,
+  )
+}
 
 test.describe('seller ledger', () => {
   test('lists what a seller earned', async ({ page }) => {
@@ -73,6 +95,7 @@ test.describe('seller ledger', () => {
   test('refuses a reference another payout already holds, then takes a corrected one', async ({
     page,
   }) => {
+    resetContestedPayout()
     const creds = await login(page)
     await page.goto(PAYOUTS_PATH(creds.store_id))
 
