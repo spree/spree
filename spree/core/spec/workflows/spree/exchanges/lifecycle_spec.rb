@@ -261,6 +261,17 @@ RSpec.describe 'Spree::Exchanges workflows' do
         expect(result.error.value[:base].join).to include('original_payment')
       end
 
+      # An order whose payment was only authorized has nothing to refund to.
+      it 'stays received when the order has no captured payment to refund' do
+        cheap_exchange.order.payments.update_all(status: 'pending')
+
+        result = Spree::Exchanges::Fulfill.call(exchange: cheap_exchange, refund_method: 'original_payment')
+
+        expect(result.error.value).to eq(:no_refundable_payments)
+        expect(cheap_exchange.reload).to be_received
+        expect(cheap_exchange.order.fulfillment_items.where(replacement: true)).to be_empty
+      end
+
       # Only the units that came back are replaced, so only they are credited.
       it 'credits only the units that were received' do
         line = cheap_exchange.exchange_line_items.first
