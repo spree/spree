@@ -1,11 +1,20 @@
 store = Spree::Current.store
 
-# Find products created by the product import
-product_1 = store.products.find_by(name: 'Automatic Espresso Machine')
-product_2 = store.products.find_by(name: 'Drip Coffee Maker 1.5L')
+# Find products created by the product import. By SKU, not name: the import
+# writes names in the store's own language, which need not be English.
+product_1 = store.variants.find_by(sku: 'AUTOMATIC-ESPRESSO-MACHINE-MATTE-BLACK')&.product
+product_2 = store.variants.find_by(sku: 'DRIP-COFFEE-MAKER-BLACK')&.product
 
 unless product_1 && product_2
   puts '  Skipping orders: required products not found'
+  return
+end
+
+# The sample catalog is priced in USD and EUR only, so a store selling in any
+# other currency has nothing to put on an order.
+currency = store.default_currency
+unless [product_1, product_2].all? { |product| product.default_variant.amount_in(currency) }
+  puts "  Skipping orders: the sample products have no #{currency} price"
   return
 end
 
@@ -43,9 +52,9 @@ orders = []
 
 orders << store.orders.where(
   number: 'R1001',
-  email: 'spree@example.com',
-  currency: 'USD'
+  email: 'spree@example.com'
 ).first_or_create! do |order|
+  order.currency = currency
   order.item_total = product_1.default_variant.amount_in(order.currency)
   order.adjustment_total = product_1.default_variant.amount_in(order.currency)
   order.total = product_1.default_variant.amount_in(order.currency) * 2
@@ -53,9 +62,9 @@ end
 
 orders << store.orders.where(
   number: 'R1002',
-  email: 'spree@example.com',
-  currency: 'USD'
+  email: 'spree@example.com'
 ).first_or_create! do |order|
+  order.currency = currency
   order.item_total = product_2.default_variant.amount_in(order.currency)
   order.adjustment_total = product_2.default_variant.amount_in(order.currency)
   order.total = product_2.default_variant.amount_in(order.currency) * 2

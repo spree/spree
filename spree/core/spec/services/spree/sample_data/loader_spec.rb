@@ -17,10 +17,13 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
 
     # Loaded into a store that is not the default one, so the default store
     # has to stay empty. It exists before the seeds so they provision it too.
+    # It is set up for Germany the way first-run setup does it, so it sells in
+    # EUR only and the sample data must follow it rather than assume USD.
     Spree::Seeds::Stores.call
-    @store = create(:store, default: false)
+    @store = create(:store, default: false, supported_currencies: nil)
     Spree::Seeds::All.call
     @store.add_user(Spree.admin_user_class.first)
+    Spree::Stores::ProvisionDefaults.call(store: @store, country: Spree::Country.by_iso('DE'))
 
     described_class.call(store: @store)
   ensure
@@ -34,6 +37,13 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
 
   it 'creates products' do
     expect(Spree::Product.count).to be > 30
+  end
+
+  it 'places the sample orders in the currency the store sells in' do
+    aggregate_failures do
+      expect(@store.supported_currencies_list.map(&:iso_code)).to eq(['EUR'])
+      expect(@store.orders.complete.pluck(:currency).uniq).to eq(['EUR'])
+    end
   end
 
   it 'loads everything into the given store and leaves the default store empty' do
@@ -151,7 +161,8 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
 
     expect(product).to be_gift_card
     expect(product.delivery_profile).to be_digital
-    expect(product.variants.filter_map { |variant| variant.amount_in('USD') }).to contain_exactly(25, 50, 100)
+    expect(product.variants.filter_map { |variant| variant.amount_in('EUR') }).to contain_exactly(25, 50, 100)
+    expect(product.variants.flat_map(&:option_values).map(&:label)).to contain_exactly('€25', '€50', '€100')
   end
 
   it 'creates customers' do
@@ -239,7 +250,7 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
       price_list = store.price_lists.find_by(name: 'Wholesale')
       toaster = Spree::Variant.find_by(sku: '2-SLICE-TOASTER-WHITE')
 
-      ladder = price_list.prices.where(variant: toaster, currency: 'USD').order(:min_quantity).pluck(:min_quantity, :amount)
+      ladder = price_list.prices.where(variant: toaster, currency: 'EUR').order(:min_quantity).pluck(:min_quantity, :amount)
       expect(ladder).to eq([[1, 23.99], [24, 21.99], [96, 19.99]])
       expect(Spree::Imports::PriceListPrices.sample_csv_url).to end_with('/price_list_prices.csv')
     end
