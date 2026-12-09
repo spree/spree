@@ -2,8 +2,10 @@ store = Spree::Current.store
 
 # Find products created by the product import. By SKU, not name: the import
 # writes names in the store's own language, which need not be English.
-product_1 = store.variants.find_by(sku: 'AUTOMATIC-ESPRESSO-MACHINE-MATTE-BLACK')&.product
-product_2 = store.variants.find_by(sku: 'DRIP-COFFEE-MAKER-BLACK')&.product
+# A SKU is unique per seller, so the lookup keeps to the store's own listings.
+own_variants = Spree::Variant.for_seller(nil).where(Spree::Product.table_name => { store_id: store.id })
+product_1 = own_variants.find_by(sku: 'AUTOMATIC-ESPRESSO-MACHINE-MATTE-BLACK')&.product
+product_2 = own_variants.find_by(sku: 'DRIP-COFFEE-MAKER-BLACK')&.product
 
 unless product_1 && product_2
   puts '  Skipping orders: required products not found'
@@ -20,14 +22,13 @@ end
 
 # Build addresses for orders
 us_iso = 'US'
-ny_abbr = 'NY'
 
 billing_address = Spree::Address.find_or_create_by!(
   first_name: 'John',
   last_name: 'Doe',
   address1: '7735 Old Georgetown Rd',
   city: 'Bethesda',
-  state_abbr: ny_abbr,
+  state_abbr: 'MD',
   postal_code: '20814',
   country_code: us_iso,
   phone: '555-0199'
@@ -38,7 +39,7 @@ shipping_address = Spree::Address.find_or_create_by!(
   last_name: 'Doe',
   address1: '1600 Pennsylvania Ave NW',
   city: 'Washington',
-  state_abbr: ny_abbr,
+  state_abbr: 'DC',
   postal_code: '20500',
   country_code: us_iso,
   phone: '555-0199'

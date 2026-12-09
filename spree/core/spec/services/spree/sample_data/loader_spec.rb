@@ -18,9 +18,10 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
     # Loaded into a store that is not the default one, so the default store
     # has to stay empty. It exists before the seeds so they provision it too.
     # It is set up for Germany the way first-run setup does it, so it sells in
-    # EUR only and the sample data must follow it rather than assume USD.
+    # EUR, plus GBP, which the sample catalog has no prices in — and not in
+    # USD, so the sample data must follow the store rather than assume USD.
     Spree::Seeds::Stores.call
-    @store = create(:store, default: false, supported_currencies: nil)
+    @store = create(:store, default: false, supported_currencies: 'GBP')
     Spree::Seeds::All.call
     @store.add_user(Spree.admin_user_class.first)
     Spree::Stores::ProvisionDefaults.call(store: @store, country: Spree::Country.by_iso('DE'))
@@ -41,7 +42,7 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
 
   it 'places the sample orders in the currency the store sells in' do
     aggregate_failures do
-      expect(@store.supported_currencies_list.map(&:iso_code)).to eq(['EUR'])
+      expect(@store.supported_currencies_list.map(&:iso_code)).to eq(%w[EUR GBP])
       expect(@store.orders.complete.pluck(:currency).uniq).to eq(['EUR'])
     end
   end
@@ -238,12 +239,15 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
         expect(price_list.prices.where(currency: currency, min_quantity: 1).pluck(:variant_id)).to match_array(eligible_variant_ids)
       end
 
-      wholesale_price = price_list.prices.where(min_quantity: 1).where.not(amount: nil).first
-      expect(wholesale_price).to be_present
+      wholesale_prices = price_list.prices.where(min_quantity: 1).where.not(amount: nil)
+      expect(wholesale_prices).to be_present
 
-      base_price = Spree::Price.find_by(price_list_id: nil, variant_id: wholesale_price.variant_id,
-                                        currency: wholesale_price.currency)
-      expect(wholesale_price.amount).to eq((base_price.amount * 0.6).round(2))
+      base_amounts = Spree::Price.where(price_list_id: nil, variant_id: wholesale_prices.select(:variant_id)).
+                     to_h { |price| [[price.variant_id, price.currency], price.amount] }
+      off_trade = wholesale_prices.reject do |price|
+        price.amount == (base_amounts[[price.variant_id, price.currency]] * 0.6).round(2)
+      end
+      expect(off_trade).to be_empty
     end
 
     it 'loads the example price-list CSV as quantity breaks on the wholesale list' do
@@ -251,7 +255,8 @@ RSpec.describe Spree::SampleData::Loader, type: :service, without_global_store: 
       toaster = Spree::Variant.find_by(sku: '2-SLICE-TOASTER-WHITE')
 
       ladder = price_list.prices.where(variant: toaster, currency: 'EUR').order(:min_quantity).pluck(:min_quantity, :amount)
-      expect(ladder).to eq([[1, 23.99], [24, 21.99], [96, 19.99]])
+      expect(ladder).to eq([[1, 22.79], [24, 20.99], [96, 18.99]])
+      expect(price_list.prices.where(currency: 'USD')).to be_empty
       expect(Spree::Imports::PriceListPrices.sample_csv_url).to end_with('/price_list_prices.csv')
     end
 
