@@ -18,13 +18,13 @@ RSpec.describe SpreePaypalCheckout::Gateway::Webhooks do
     }
   end
 
-  def event_body(event_type, order_id: 'ORDER1234567890AB')
+  def event_body(event_type, order_id: 'ORDER1234567890AB', **related_ids)
     {
       id: 'WH-EVENT-1',
       event_type: event_type,
       resource: {
         id: 'CAPTURE123456789A', amount: { value: '10.00', currency_code: 'USD' },
-        supplementary_data: { related_ids: { order_id: order_id } }
+        supplementary_data: { related_ids: { order_id: order_id, **related_ids } }
       }
     }.to_json
   end
@@ -55,6 +55,13 @@ RSpec.describe SpreePaypalCheckout::Gateway::Webhooks do
           metadata: { 'amount' => '10.00', 'currency' => 'USD', 'reference' => 'CAPTURE123456789A' }
         )
       end
+    end
+
+    # Core records a capture of the authorization the payment holds at what was captured.
+    it 'names the authorization a capture was taken from' do
+      result = gateway.parse_webhook_event(event_body('PAYMENT.CAPTURE.COMPLETED', authorization_id: 'AUTHORIZ123456789'), headers)
+
+      expect(result[:metadata]).to include('reference' => 'CAPTURE123456789A', 'authorization' => 'AUTHORIZ123456789')
     end
 
     it 'sends the delivery, its signature headers and the webhook id to PayPal' do

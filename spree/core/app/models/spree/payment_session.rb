@@ -35,8 +35,10 @@ module Spree
     # with or a webhook outcome carries: 'amount' (a decimal string in major
     # units), 'currency', and 'reference', the provider's id for the charge or
     # capture. Settlement checks the first two against the session, and a
-    # later failure names the payment by the third.
-    PROVIDER_KEYS = %w[amount currency reference].freeze
+    # later failure names the payment by the third. A capture taken from an
+    # authorization also names that authorization's reference under
+    # 'authorization'.
+    PROVIDER_KEYS = %w[amount currency reference authorization].freeze
 
     # The provider took another amount or currency than the session asked for.
     class SettlementMismatch < StandardError; end
@@ -365,8 +367,28 @@ module Spree
       return if payment.unapplied? || !payment.status.in?(%w[checkout pending])
 
       held = payment.metadata.to_h[Spree::Payment::PROVIDER_REFERENCE]
-      return if held.present? && reported['reference'].present? && held != reported['reference'].to_s
+      if held.present? && reported['reference'].present? && held != reported['reference'].to_s
+        return unless reported['authorization'].to_s == held
 
+        return record_capture_of_held_authorization(payment, reported)
+      end
+
+      return_if_not_what_was_asked(payment, reported)
+    end
+
+    # A capture taken at the provider from the authorization the payment
+    # holds, which may be for less than was authorized: the payment is what
+    # was captured. In another currency, or for an amount that cannot be
+    # read, it is not the payment's.
+    def record_capture_of_held_authorization(payment, reported)
+      taken = reported['amount'].present? ? BigDecimal(reported['amount'].to_s, exception: false) : nil
+      in_currency = reported['currency'].blank? || reported['currency'].to_s.casecmp?(currency.to_s)
+      return return_if_not_what_was_asked(payment, reported) unless in_currency && taken&.positive?
+
+      payment.update_columns(amount: taken, updated_at: Time.current) unless taken == payment.amount
+    end
+
+    def return_if_not_what_was_asked(payment, reported)
       before = [payment.amount, payment.metadata.to_h]
       record_what_provider_took(payment, reported)
       payment.metadata = payment.metadata.to_h.merge(Spree::Payment::UNAPPLIED => true) if @settlement_mismatch

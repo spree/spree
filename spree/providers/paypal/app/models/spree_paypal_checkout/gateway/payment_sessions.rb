@@ -222,14 +222,20 @@ module SpreePaypalCheckout
       end
 
       # What a capture or authorization took and its id, which core checks
-      # against the session (Spree::PaymentSession::PROVIDER_KEYS).
+      # against the session (Spree::PaymentSession::PROVIDER_KEYS). A capture
+      # PayPal reports by webhook names the authorization it was taken from.
       #
       # @param moved [Hash, nil] a capture or authorization, from an order or a webhook
       # @return [Hash{String => String}]
       def provider_metadata(moved)
         return {} if moved.nil?
 
-        { 'amount' => moved.dig('amount', 'value'), 'currency' => moved.dig('amount', 'currency_code'), 'reference' => moved['id'] }.compact
+        {
+          'amount' => moved.dig('amount', 'value'),
+          'currency' => moved.dig('amount', 'currency_code'),
+          'reference' => moved['id'],
+          'authorization' => moved.dig('supplementary_data', 'related_ids', 'authorization_id')
+        }.compact
       end
 
       def paypal_result(paypal_order)

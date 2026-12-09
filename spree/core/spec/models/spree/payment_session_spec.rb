@@ -233,6 +233,20 @@ RSpec.describe Spree::PaymentSession, type: :model do
           expect(Rails.error).not_to have_received(:report)
         end
 
+        # Captured at the provider, possibly for less than was authorized.
+        it 'records a capture taken from the authorization it holds at what was captured' do
+          payment_session.settle_payment!(
+            captured: true,
+            metadata: { 'amount' => '40.0', 'currency' => order.currency, 'reference' => 'cap_1', 'authorization' => 'psp_1' }
+          )
+
+          expect(payment.reload).to be_completed
+          expect(payment).not_to be_unapplied
+          expect(payment.amount).to eq(40)
+          expect(payment.capture_events.sum(:amount)).to eq(40)
+          expect(Rails.error).not_to have_received(:report)
+        end
+
         it 'keeps it when the settling report matches' do
           payment_session.settle_payment!(captured: true, metadata: { 'amount' => '50.0', 'currency' => order.currency })
 
