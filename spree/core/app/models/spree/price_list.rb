@@ -403,13 +403,28 @@ module Spree
       end
     end
 
-    # Announces products that left the list without passing through
-    # #remove_products, such as a deleted product taking its prices with it.
+    # Locks these lists in id order, so a write that may change which
+    # products they price cannot race another such write or deadlock with one.
     #
-    # @param product_ids [Array<Integer>]
+    # @param ids [Array<Integer>, ActiveRecord::Relation] price list ids
+    # @return [Array<Integer>] the ids locked
+    def self.lock_for_membership_change(ids)
+      where(id: ids).order(:id).lock.pluck(:id)
+    end
+
+    # Announces the products that the list priced before a write and no
+    # longer does. A product a catalog's assortment still holds is left to
+    # the catalog, which announces it as its own.
+    #
+    # @param product_ids_before [Array<Integer>] products the list priced before the write
     # @return [void]
-    def publish_products_removed(product_ids)
-      publish_membership_events(product_ids, 'deleted')
+    def register_departed_products(product_ids_before)
+      return if product_ids_before.blank? || !Spree::Events.enabled?
+
+      departed = product_ids_before - products.where(id: product_ids_before).ids
+      departed -= catalog.catalog_products.where(product_id: departed).pluck(:product_id) if catalog && departed.any?
+
+      publish_membership_events(departed, 'deleted')
     end
 
     # @param product_ids [Array<Integer>] the products the write touched

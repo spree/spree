@@ -144,4 +144,24 @@ RSpec.describe Spree::PriceList, 'price events', events: true do
       expect(events['price_list_price.deleted']).to be_empty
     end
   end
+
+  describe 'deleting the variant' do
+    it 'announces each price the list charged for it' do
+      write(10)
+      write(8, min_quantity: 6)
+      create(:variant, product: product)
+
+      events = published('price_list_price.deleted') { variant.destroy! }
+
+      expect(events['price_list_price.deleted'].size).to eq(2)
+    end
+
+    it 'says nothing for a placeholder row, which charged nothing' do
+      price_list.add_products([product.id])
+
+      events = published('price_list_price.deleted') { product.destroy! }
+
+      expect(events['price_list_price.deleted']).to be_empty
+    end
+  end
 end

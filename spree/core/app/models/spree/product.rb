@@ -82,6 +82,8 @@ module Spree
     # we need to have this callback before any dependent: :destroy associations
     # https://github.com/rails/rails/issues/3458
     before_destroy :ensure_not_in_complete_orders
+    # Takes the locks each price row would take one by one, in a fixed order.
+    before_destroy :lock_price_lists
 
     has_many :product_option_types, -> { order(:position) }, dependent: :destroy, inverse_of: :product
     has_many :option_types, through: :product_option_types
@@ -1059,6 +1061,14 @@ module Spree
     end
 
     private
+
+    def lock_price_lists
+      return unless Spree::Events.enabled?
+
+      Spree::PriceList.lock_for_membership_change(
+        Spree::Price.where(variant_id: Spree::Variant.where(product_id: id).select(:id)).select(:price_list_id)
+      )
+    end
 
     # Stock-only rows for every other location the importer can name back. A
     # row the import cannot route to its variant is left out: with no SKU it
