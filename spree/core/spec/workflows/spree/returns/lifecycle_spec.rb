@@ -579,6 +579,26 @@ RSpec.describe 'Spree::Returns workflows' do
       expect(return_record.credited_tax_total).to eq(2.27)
     end
 
+    it 'puts the tax back when a short refund fails' do
+      return_record = received_return
+      elsewhere = create(:shipped_order, store: store).payments.first
+
+      result = Spree::Returns::Refund.call(return_record: return_record, amount: 25, payment: elsewhere)
+
+      expect(result).to be_failure
+      expect(return_record.reload.credited_tax_total).to eq(2.5)
+    end
+
+    it 'refunds through the one payment it is given' do
+      return_record = received_return
+      payment = order.payments.completed.first
+
+      result = Spree::Returns::Refund.call(return_record: return_record, payment: payment)
+
+      expect(result).to be_success
+      expect(return_record.refunds.sole.payment).to eq(payment)
+    end
+
     it 'gives back only the tax on the units that arrived' do
       line_item.update_columns(quantity: 3, price: 10)
       fulfillment_items.first.update_columns(quantity: 3)

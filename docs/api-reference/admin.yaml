@@ -100959,12 +100959,14 @@ components:
           pattern: "^-?\\d+(\\.\\d+)?$"
         refund_reason_id:
           type: string
-          description: Defaults to the store's first refund reason.
+          description: Defaults to the store's first refund reason, or to return processing
+            for a refund naming a return.
         originator_id:
           type: string
           description: The return on this order (`ret_…`) the refund pays for. The
             refund is linked to it, cannot exceed what the return is still owed, and
-            marks the return refunded.
+            marks the return refunded. A return paid by several payments is refunded
+            through its own refund action instead.
       required:
       - payment_id
       - amount

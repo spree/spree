@@ -103,15 +103,19 @@ module Spree
         tax_remaining = tax_amount.to_d
         refunds = []
         shares = refundable_shares(order)
-        shares = shares.slice(payment) if payment
-        # With no payment to draw on the caller reports that instead.
-        failure(record, :refund_exceeds_paid) if shares.any? && remaining > refundable_balance(order, shares)
+        drawn = payment ? shares.slice(payment) : shares
+        # With no payment to draw on the caller reports that instead. The
+        # order's headroom is read across all its payments, since credit
+        # already issued is not tied to any one of them; a named payment must
+        # also cover the amount alone, or the drain would refund less.
+        exceeds = remaining > refundable_balance(order, shares) || remaining > drawn.values.sum(0.to_d) if drawn.any?
+        failure(record, :refund_exceeds_paid) if exceeds
         # Resolved once rather than per payment — but only once there is
         # something to refund, since it is a find_or_create_by and a run that
         # refunds nothing should leave no reason row behind.
-        reason ||= Spree::RefundReason.return_processing_reason(record.store) if shares.any?
+        reason ||= Spree::RefundReason.return_processing_reason(record.store) if drawn.any?
 
-        shares.each do |payment, refundable|
+        drawn.each do |share_payment, refundable|
           break unless remaining.positive?
 
           creditable = [refundable, remaining].min
@@ -125,7 +129,7 @@ module Spree
                     end
 
           result = Spree.refund_create_workflow.call(
-            payment: payment,
+            payment: share_payment,
             amount: creditable,
             order: order,
             reason: reason,

@@ -80,6 +80,20 @@ RSpec.describe Spree::Api::V3::Admin::Orders::RefundsController, type: :controll
         expect(return_record.reload).to be_received
       end
 
+      it 'refuses a zero amount without closing the return' do
+        refund_return(amount: '0')
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(return_record.reload).to be_received
+      end
+
+      it 'takes the return-processing reason when none is named' do
+        create(:refund_reason, store: store, name: 'Damaged')
+        refund_return
+
+        expect(return_record.refunds.sole.reason).to eq(Spree::RefundReason.return_processing_reason(store))
+      end
+
       it 'refuses a return from another order' do
         other_return = create(:received_return, store: store)
 

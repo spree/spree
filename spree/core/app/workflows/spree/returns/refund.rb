@@ -35,7 +35,7 @@ module Spree
         run_hooks :validate
         run_hooks :before_refund
 
-        step :settle_tax unless @amount_to_refund.zero?
+        step :settle_tax, on_flow_failure: :restore_tax unless @amount_to_refund.zero?
 
         # Nothing is owed (a free gift sent back), so the return closes
         # without a refund row, store credit or tax credit.
@@ -92,6 +92,14 @@ module Spree
 
         with_tax_provider(return_record) { return_record.settle_tax!(amounts: amounts) }
         @tax_amount = return_record.credited_tax_total
+      end
+
+      # Puts the credit rows back to the whole of what arrived when the refund
+      # fails, so a short amount that never went back is not left on record.
+      def restore_tax
+        return unless @amount_to_refund < return_record.refund_total
+
+        with_tax_provider(return_record) { return_record.settle_tax! }
       end
 
       def internal_refund?

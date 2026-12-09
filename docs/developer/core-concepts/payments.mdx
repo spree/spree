@@ -781,7 +781,9 @@ defaults to what is left on the payment.
 
 To pay back a return, name it as `originator_id`. The refund is linked to the
 return, cannot exceed what the return is still owed, and marks the return
-refunded, as refunding it from the return does:
+refunded, as refunding it from the return does. It settles the return in one
+refund, so a return paid by several payments is refunded from the return's own
+refund action instead:
 
 ```typescript Admin SDK
 await adminClient.orders.refunds.create(orderId, {

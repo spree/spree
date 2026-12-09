@@ -9,11 +9,13 @@ module Spree
             request_params :refund do |body|
               body.attribute :payment_id, :id, required: true, on: :create
               body.attribute :amount, :decimal, required: true, on: :create
-              body.attribute :refund_reason_id, :id, description: "Defaults to the store's first refund reason."
+              body.attribute :refund_reason_id, :id,
+                             description: "Defaults to the store's first refund reason, or to return processing for a refund naming a return."
               body.attribute :originator_id, :id,
                              only: :create,
                              description: 'The return on this order (`ret_…`) the refund pays for. The refund is linked to it, ' \
-                                          'cannot exceed what the return is still owed, and marks the return refunded.'
+                                          'cannot exceed what the return is still owed, and marks the return refunded. A return paid by ' \
+                                          'several payments is refunded through its own refund action instead.'
             end
 
             # POST /api/v3/admin/orders/:order_id/refunds
@@ -40,7 +42,7 @@ module Spree
                 return render_validation_error(refund.errors)
               end
 
-              return create_for_return(payment, reason) if params[:originator_id].present?
+              return create_for_return(payment, refund) if params[:originator_id].present?
 
               result = Spree.refund_create_workflow.call(
                 payment: payment,
@@ -89,7 +91,17 @@ module Spree
             # workflow, so the return is marked refunded, its tax credited and
             # `return.refunded` published — as refunding it from the return
             # does. Changing the return takes the right to update it.
-            def create_for_return(payment, reason)
+            #
+            # A zero amount is refused up front: the workflow would close a
+            # return that owes nothing without writing a refund, leaving no
+            # refund to answer with. With no reason named, the return's own
+            # default (return processing) applies, as it does from the return.
+            def create_for_return(payment, refund)
+              unless params[:amount].to_s.to_d.positive?
+                refund.errors.add(:amount, :greater_than, count: 0)
+                return render_validation_error(refund.errors)
+              end
+
               return_record = @parent.returns.accessible_by(current_ability, :update).find_by_prefix_id!(params[:originator_id])
               workflow = Spree.return_refund_workflow.new
               result = workflow.call(
@@ -98,7 +110,7 @@ module Spree
                 refund_method: 'original_payment',
                 refunder: current_actor,
                 payment: payment,
-                reason: reason
+                reason: (refund.reason if params[:refund_reason_id].present?)
               )
               return render_result_error(result) if result.failure?
 
