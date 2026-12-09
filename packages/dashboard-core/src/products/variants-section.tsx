@@ -459,7 +459,12 @@ export function VariantsSection({
           )}
         </CardContent>
 
-        <BulkVariantsDialog form={form} open={bulkOpen} onOpenChange={setBulkOpen} />
+        <BulkVariantsDialog
+          form={form}
+          open={bulkOpen}
+          onOpenChange={setBulkOpen}
+          readOnly={readOnly}
+        />
 
         {pickingImagesFor !== null && (
           <VariantImagesPicker
@@ -476,6 +481,7 @@ export function VariantsSection({
             variantIndex={editingIndex}
             formKey={formKey}
             open={sheetOpen}
+            readOnly={readOnly}
             onOpenChange={(o) => {
               setSheetOpen(o)
               if (!o) setEditingIndex(null)

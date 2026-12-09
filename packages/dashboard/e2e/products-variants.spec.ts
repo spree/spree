@@ -167,18 +167,26 @@ test.describe('product variants', () => {
     })
 
     await page.getByLabel(/^name$/i).fill(`${productName} (renamed)`)
-    await page.getByRole('button', { name: /save product/i }).click()
+    // Save from inside an open variant sheet, which sits outside the card.
+    await variantsCard.getByRole('button', { name: /^edit .*\bred$/i }).click()
+    const sheet = page.getByRole('dialog')
+    const sheetSku = sheet.getByLabel(/^sku$/i)
+    await expect(sheetSku).toBeEnabled()
+    await page.keyboard.press('ControlOrMeta+s')
 
-    const editOption = variantsCard.getByRole('button', { name: 'Edit', exact: true }).first()
-    const addOption = variantsCard.getByRole('button', { name: /add option/i })
-    await expect(editOption).toBeDisabled()
-    await expect(addOption).toBeDisabled()
-    await expect(skuInputs.first()).toBeDisabled()
+    await expect(sheetSku).toBeDisabled()
+    // The open sheet hides the card from the accessibility tree, so check the
+    // fieldset that holds every one of the card's controls.
+    const cardControls = variantsCard.locator('fieldset').first()
+    await expect(cardControls).toHaveAttribute('disabled')
 
     releaseSave()
     await expect(page.getByText(/product saved/i).last()).toBeVisible({ timeout: 30_000 })
-    await expect(editOption).toBeEnabled()
-    await expect(addOption).toBeEnabled()
+    await expect(sheetSku).toBeEnabled()
+    await sheet.getByRole('button', { name: /^done$/i }).click()
+    await expect(sheet).toBeHidden()
+    await expect(cardControls).not.toHaveAttribute('disabled')
+    await expect(variantsCard.getByRole('button', { name: /add option/i })).toBeEnabled()
   })
 
   test('opens the per-variant edit sheet and edits SKU, weight and dimension unit', async ({
