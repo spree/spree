@@ -98962,15 +98962,25 @@ components:
         currency:
           allOf:
           - "$ref": "#/components/schemas/CurrencyCode"
+          description: 'Set when the order is created and fixed for its life, like
+            `market_id` and `channel_id`: an update naming another value is refused
+            with 422. Create a new order to sell in another currency.'
           example: USD
         market_id:
           type: string
+          description: 'Set when the order is created and fixed for its life: an update
+            naming another market is refused with 422. Create a new order to sell
+            in another market.'
         channel_id:
           type: string
-          description: Defaults to the store primary channel when omitted.
+          description: 'Defaults to the store primary channel when omitted. Set when
+            the order is created and fixed for its life: an update naming another
+            channel is refused with 422.'
         locale:
           allOf:
           - "$ref": "#/components/schemas/LocaleCode"
+          description: One of the languages the order's market offers. Can be changed
+            on update.
           example: en-US
         customer_note:
           type: string
@@ -99141,15 +99151,25 @@ components:
         currency:
           allOf:
           - "$ref": "#/components/schemas/CurrencyCode"
+          description: 'Set when the order is created and fixed for its life, like
+            `market_id` and `channel_id`: an update naming another value is refused
+            with 422. Create a new order to sell in another currency.'
           example: USD
         market_id:
           type: string
+          description: 'Set when the order is created and fixed for its life: an update
+            naming another market is refused with 422. Create a new order to sell
+            in another market.'
         channel_id:
           type: string
-          description: Defaults to the store primary channel when omitted.
+          description: 'Defaults to the store primary channel when omitted. Set when
+            the order is created and fixed for its life: an update naming another
+            channel is refused with 422.'
         locale:
           allOf:
           - "$ref": "#/components/schemas/LocaleCode"
+          description: One of the languages the order's market offers. Can be changed
+            on update.
           example: en-US
         customer_note:
           type: string

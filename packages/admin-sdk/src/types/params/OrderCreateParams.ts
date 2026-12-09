@@ -26,10 +26,23 @@ export type OrderCreateParams = {
    * external reference.
    */
   use_customer_default_address?: boolean
+  /**
+   * Set when the order is created and fixed for its life, like `market_id` and `channel_id`: an
+   * update naming another value is refused with 422. Create a new order to sell in another
+   * currency.
+   */
   currency?: CurrencyCode
+  /**
+   * Set when the order is created and fixed for its life: an update naming another market is
+   * refused with 422. Create a new order to sell in another market.
+   */
   market_id?: string
-  /** Defaults to the store primary channel when omitted. */
+  /**
+   * Defaults to the store primary channel when omitted. Set when the order is created and fixed for
+   * its life: an update naming another channel is refused with 422.
+   */
   channel_id?: string
+  /** One of the languages the order's market offers. Can be changed on update. */
   locale?: LocaleCode
   /** Public, customer-visible note. */
   customer_note?: string
