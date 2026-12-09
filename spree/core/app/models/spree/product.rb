@@ -1227,14 +1227,10 @@ module Spree
     end
 
     # A variant's own category is checked when it is written, so moving the
-    # product to another store is the one way it could end up foreign. Reads
-    # what this save will write when the variants are loaded.
+    # product to another store is the one way it could end up foreign. Loading
+    # the variants merges in what this save will write, nested changes included.
     def variant_tax_categories_must_belong_to_store
-      category_ids = if association(:variants).loaded?
-                       variants.reject(&:marked_for_destruction?).filter_map { |variant| variant[:tax_category_id] }
-                     else
-                       Spree::Variant.where(product_id: id).where.not(tax_category_id: nil).pluck(:tax_category_id)
-                     end.uniq
+      category_ids = variants.reject(&:marked_for_destruction?).filter_map { |variant| variant[:tax_category_id] }.uniq
       return if category_ids.empty?
 
       errors.add(:tax_category, :invalid) if store.tax_categories.with_deleted.where(id: category_ids).count < category_ids.size

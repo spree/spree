@@ -2513,6 +2513,19 @@ describe Spree::Product, type: :model do
       expect(product.errors[:tax_category]).to be_empty
     end
 
+    it 'accepts a store move that destroys the foreign-category variant through nested attributes' do
+      product = create(:product, store: store)
+      variant = create(:variant, product: product, tax_category: product.tax_category)
+      other_store = create(:store)
+      product = Spree::Product.find(product.id)
+
+      product.variants_attributes = [{ id: variant.id, _destroy: '1', prices_attributes: [{ id: variant.prices.first.id }] }]
+      product.assign_attributes(store: other_store, tax_category: create(:tax_category, store: other_store))
+      product.valid?
+
+      expect(product.errors[:tax_category]).to be_empty
+    end
+
     it "takes the final store's default when the store changes again after a validation" do
       store_default = create(:tax_category, store: store, is_default: true)
       other_store = create(:store)
