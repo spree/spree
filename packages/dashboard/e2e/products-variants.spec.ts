@@ -78,6 +78,52 @@ test.describe('product variants', () => {
     await expect(variantsCard.getByText('Blue')).toHaveCount(0)
   })
 
+  test('removes the variants that no longer match the options when the product is saved', async ({
+    page,
+  }) => {
+    const creds = await login(page)
+
+    const colorLabel = await seedOptionType(page, creds.store_id, 'color', ['red', 'blue'])
+    const sizeLabel = await seedOptionType(page, creds.store_id, 'size', ['s', 'm'])
+
+    const productName = `E2E Variant Orphans ${Date.now()}`
+    await createProduct(page, creds.store_id, productName)
+    await addOptionToVariants(page, colorLabel, ['Red', 'Blue'])
+
+    const variantsCard = variantsCardLocator(page)
+    const skuInputs = variantsCard.getByRole('textbox', { name: /^sku$/i })
+    await expect(skuInputs).toHaveCount(2, { timeout: 15_000 })
+    const suffix = Date.now()
+    await skuInputs.nth(0).fill(`OLD-RED-${suffix}`)
+    await skuInputs.nth(1).fill(`OLD-BLUE-${suffix}`)
+
+    await page.getByRole('button', { name: /save product/i }).click()
+    await expect(page.getByRole('button', { name: /save product/i })).toBeDisabled({
+      timeout: 30_000,
+    })
+    await page.reload()
+    await expect(skuInputs).toHaveCount(2, { timeout: 15_000 })
+
+    // Neither Keep all nor Remove is pressed: the banner's word stands.
+    await addOptionToVariants(page, sizeLabel, ['S', 'M'])
+    await expect(
+      variantsCard.getByText(/2 existing variants no longer match the selected options/i),
+    ).toBeVisible()
+    await expect(skuInputs).toHaveCount(4)
+
+    await page.getByRole('button', { name: /save product/i }).click()
+    await expect(page.getByRole('button', { name: /save product/i })).toBeDisabled({
+      timeout: 30_000,
+    })
+    await expect(variantsCard.getByText(/no longer match the selected options/i)).toHaveCount(0)
+
+    await page.reload()
+    await expect(skuInputs).toHaveCount(4, { timeout: 15_000 })
+    for (const input of await skuInputs.all()) {
+      await expect(input).not.toHaveValue(new RegExp(`^OLD-.*-${suffix}$`))
+    }
+  })
+
   test('opens the per-variant edit sheet and edits SKU, weight and dimension unit', async ({
     page,
   }) => {

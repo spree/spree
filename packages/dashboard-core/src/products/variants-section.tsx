@@ -46,7 +46,7 @@ import {
   XIcon,
 } from '@spree/dashboard-ui/icons'
 import { type CSSProperties, useEffect, useMemo, useState } from 'react'
-import { type UseFormReturn, useFieldArray, useFormState, useWatch } from 'react-hook-form'
+import { type UseFormReturn, useFieldArray, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import type { PanelOptionType as OptionType } from '../api-client'
 import { MediaPickerDialog } from '../components/media-picker-dialog'
@@ -163,22 +163,17 @@ export function VariantsSection({ form, seedFromType = false, formKey = 'product
   // form's variants, so a save removes them, unless the merchant keeps them.
   const [orphans, setOrphans] = useState<VariantFormValues[]>([])
 
-  // A save or discard settles the pending removal. A discard resets the form;
-  // a save does too on the admin page, but the seller panel keeps the form
-  // dirty after saving, so a successful submit settles it as well. Otherwise
-  // the banner would outlive the save and "Keep all" would put back variants
-  // the server has already deleted.
-  const { isDirty, isSubmitSuccessful, submitCount } = useFormState({ control: form.control })
+  // A form reset settles the pending removal: a discard puts the variants
+  // back, and a page resets to the saved product once a save succeeds, when
+  // they are gone. Keyed on the reset baseline rather than the dirty or submit
+  // state, so a failed save, or a change made while one is in flight, keeps
+  // them. Reading `isDirty` here would also start RHF tracking it for the
+  // whole form, which changes when the seller page re-hydrates after a save.
+  const baseline = form.formState.defaultValues
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs on each new baseline
   useEffect(() => {
-    if (!isDirty) setOrphans([])
-  }, [isDirty])
-  useEffect(() => {
-    // A page that maps a rejected save onto the fields still reports the
-    // submit as successful; the removal is not settled then.
-    if (submitCount === 0 || !isSubmitSuccessful) return
-    if (Object.keys(form.formState.errors).length > 0) return
     setOrphans([])
-  }, [submitCount, isSubmitSuccessful, form])
+  }, [baseline])
 
   // `selected` is fully derived from the current variants array + the global
   // option-type registry. Changes flow: builder → handleOptionsChange writes
