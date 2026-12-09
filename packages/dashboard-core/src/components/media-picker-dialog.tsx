@@ -123,6 +123,8 @@ export interface MediaPickerDialogProps<T extends MediaPickerOption> {
    * that order, such as a variant's thumbnail — and moves as files are ticked.
    */
   firstSelectedBadge?: string
+  /** Holds confirming, for example while the host form is saving. */
+  confirmDisabled?: boolean
 }
 
 export type MediaView = 'grid' | 'list'
@@ -260,6 +262,7 @@ export function MediaPickerDialog<T extends MediaPickerOption>({
   allowEmptyConfirm = false,
   browseControls = true,
   firstSelectedBadge,
+  confirmDisabled = false,
 }: MediaPickerDialogProps<T>) {
   const { t } = useTranslation()
   const tenantId = useTenantId()
@@ -336,7 +339,7 @@ export function MediaPickerDialog<T extends MediaPickerOption>({
   }
 
   async function submit(media: T[]) {
-    if (media.length === 0 && !allowEmptyConfirm) return
+    if (confirmDisabled || (media.length === 0 && !allowEmptyConfirm)) return
     setSubmitting(true)
     try {
       await onConfirm(media)
@@ -565,7 +568,9 @@ export function MediaPickerDialog<T extends MediaPickerOption>({
               </Button>
               <Button
                 type="button"
-                disabled={(staged.size === 0 && !allowEmptyConfirm) || submitting}
+                disabled={
+                  confirmDisabled || (staged.size === 0 && !allowEmptyConfirm) || submitting
+                }
                 onClick={() => submit(Array.from(staged.values()))}
               >
                 {submitting && <Loader2Icon className="size-4 animate-spin" />}

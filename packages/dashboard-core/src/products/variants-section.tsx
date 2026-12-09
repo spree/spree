@@ -471,6 +471,7 @@ export function VariantsSection({
             form={form}
             variantIndex={pickingImagesFor}
             optionTypes={allOptionTypes}
+            readOnly={readOnly}
             onClose={() => setPickingImagesFor(null)}
           />
         )}
@@ -671,12 +672,15 @@ function VariantImagesPicker({
   form,
   variantIndex,
   optionTypes,
+  readOnly,
   onClose,
 }: {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   form: UseFormReturn<ProductFormValues, any, any>
   variantIndex: number
   optionTypes: OptionType[]
+  /** Portaled out of the card's fieldset, so it holds Done itself during a save. */
+  readOnly: boolean
   onClose: () => void
 }) {
   const { t } = useTranslation()
@@ -732,6 +736,7 @@ function VariantImagesPicker({
       title={t('admin.products.variants.images_title', { name: label })}
       description={t('admin.products.variants.images_description')}
       confirmLabel={t('admin.actions.done')}
+      confirmDisabled={readOnly}
       onConfirm={(picked) => {
         const ticked = new Set(picked.map((media) => media.id))
         const next = (form.getValues('media') ?? []).map((m) => {
