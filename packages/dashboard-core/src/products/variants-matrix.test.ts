@@ -7,6 +7,7 @@ import {
   generateVariantCombinations,
   orphanTimes,
   pendingOrphans,
+  pendingTimes,
   reconcileVariants,
   type SelectedOptionType,
   settleOrphans,
@@ -269,6 +270,13 @@ describe('stillPending', () => {
 
     const requeued = orphanTimes([large], discarded.times, 30)
     expect(settleOrphans([large], requeued, { before: 20 }).orphans).toEqual([large])
+  })
+
+  it('gives a fresh time to a variant queued again after the form took it back', () => {
+    const queued = orphanTimes([large], new Map(), 10)
+    // A reset after a save put Large back in the form, so it is no longer pending.
+    const requeued = orphanTimes([large], pendingTimes(queued, []), 30)
+    expect(stillPending([large], requeued, { before: 20 })).toEqual([large])
   })
 
   it('settles all of them on a discard', () => {

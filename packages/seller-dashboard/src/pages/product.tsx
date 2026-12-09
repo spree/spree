@@ -115,18 +115,20 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
   //
   // Never over unsaved work: submitting for review or saving invalidates this
   // query, and a plain reset would throw away whatever the seller had typed
-  // but not saved. A dirty form keeps those values and only takes the record
-  // as its saved state, so Discard goes back to what was last saved rather
-  // than to the page as first loaded.
+  // but not saved. A dirty form keeps every value as it is and only takes the
+  // record as its saved state, so Discard goes back to what was last saved
+  // rather than to the page as first loaded. Values are kept whole, not by
+  // field path, so an edit can't land on a different variant.
   useEffect(() => {
     if (!product) return
 
+    const dirty = form.formState.isDirty
     form.reset(
       {
         ...productToFormValues(product as PanelProduct, product.media, 'seller.product'),
         ...extensionFormValues('seller.product', product),
       },
-      { keepDirtyValues: form.formState.isDirty },
+      { keepValues: dirty, keepDirty: dirty },
     )
   }, [product, form])
 

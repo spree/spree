@@ -166,6 +166,15 @@ export function orphanTimes(
   )
 }
 
+/** The queue times of the orphans still pending, forgetting the rest. */
+export function pendingTimes(
+  times: ReadonlyMap<string, number>,
+  pending: Pick<VariantFormValues, 'options'>[],
+): Map<string, number> {
+  const keys = new Set(pending.map((v) => optionsKey(v.options)))
+  return new Map([...times].filter(([key]) => keys.has(key)))
+}
+
 /**
  * The orphans a settle leaves pending: those queued after the save was
  * submitted, which it did not cover. A discard covers all of them.

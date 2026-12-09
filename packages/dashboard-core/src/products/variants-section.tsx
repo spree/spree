@@ -62,6 +62,7 @@ import {
   optionsKey,
   orphanTimes,
   pendingOrphans,
+  pendingTimes,
   reconcileVariants,
   type SelectedOptionType,
   type SettledVariants,
@@ -179,8 +180,14 @@ export function VariantsSection({
   // form's variants, so a save removes them, unless the merchant keeps them.
   const [orphanCandidates, setOrphanCandidates] = useState<VariantFormValues[]>([])
   const orphanTimesRef = useRef<Map<string, number>>(new Map())
+  // Only a removal that stayed pending keeps its time: one the form took back
+  // (a reset after a save, or a discard) starts afresh if queued again.
   const setOrphans = (next: VariantFormValues[]) => {
-    orphanTimesRef.current = orphanTimes(next, orphanTimesRef.current, performance.now())
+    orphanTimesRef.current = orphanTimes(
+      next,
+      pendingTimes(orphanTimesRef.current, orphans),
+      performance.now(),
+    )
     setOrphanCandidates(next)
   }
   useEffect(() => {
