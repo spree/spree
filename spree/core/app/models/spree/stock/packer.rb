@@ -69,18 +69,14 @@ module Spree
             on_hand, backordered = stock_location.fill_status(variant, units.sum(&:quantity),
                                                               stock_level: stock_level, held: @held.fetch(stock_level.id, 0))
             # Two lines of one variant draw on one shelf, so it is split
-            # between them in order rather than offered to each in full. A
-            # line an earlier location already covers goes last, so a shelf
-            # too short for both serves the other one.
-            units = units.sort_by.with_index { |unit, index| [@unmet && !@unmet[unit].positive? ? 1 : 0, index] }
+            # between them in order rather than offered to each in full.
+            on_hand_by_unit = split_on_hand(units, on_hand)
             units.each do |original|
               # Can be used by others, do not use directly
               unit = original.dup
-              unit_on_hand = [on_hand, unit.quantity].min
+              unit_on_hand = on_hand_by_unit[original]
               unit_backordered = [backordered, unit.quantity - unit_on_hand].min
-              on_hand -= unit_on_hand
               backordered -= unit_backordered
-              @unmet[original] -= unit_on_hand if @unmet
 
               package.add(FulfillmentItem.split(unit, unit_backordered), :backordered) if unit_backordered.positive?
               package.add(FulfillmentItem.split(unit, unit_on_hand), :on_hand) if unit_on_hand.positive?
@@ -104,6 +100,29 @@ module Spree
       end
 
       private
+
+      # What each unit still lacks after the locations packed before this one
+      # is served first, so a shelf too short for every line covers them all
+      # before one gets more. What is left is offered up to each unit's full
+      # quantity, the alternative the Prioritizer falls back to when an
+      # earlier location cannot deliver.
+      def split_on_hand(units, on_hand)
+        shares = Hash.new(0).compare_by_identity
+        if @unmet
+          units.each do |unit|
+            share = [on_hand, @unmet[unit].clamp(0, unit.quantity)].min
+            shares[unit] += share
+            on_hand -= share
+            @unmet[unit] -= share
+          end
+        end
+        units.each do |unit|
+          share = [on_hand, unit.quantity - shares[unit]].min
+          shares[unit] += share
+          on_hand -= share
+        end
+        shares
+      end
 
       # The units' own variants when they carry them, so a cart's variants are
       # read once however many locations are packed.
