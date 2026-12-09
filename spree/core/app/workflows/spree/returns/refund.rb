@@ -21,7 +21,11 @@ module Spree
       #   is still owed
       # @param refund_method [String] 'original_payment' or 'store_credit'
       # @param refunder [Object, nil] who is issuing it (see Spree.actor_classes)
-      def perform(return_record:, amount: nil, refund_method: 'original_payment', refunder: nil)
+      # @param payment [Spree::Payment, nil] refunds through this one payment
+      #   rather than the order's payments oldest first; original_payment only
+      # @param reason [Spree::RefundReason, nil] defaults to the store's
+      #   return-processing reason
+      def perform(return_record:, amount: nil, refund_method: 'original_payment', refunder: nil, payment: nil, reason: nil)
         super
 
         @refunds = []
@@ -31,20 +35,30 @@ module Spree
         run_hooks :validate
         run_hooks :before_refund
 
-        step :settle_tax unless @amount_to_refund.zero?
-
         # Nothing is owed (a free gift sent back), so the return closes
         # without a refund row, store credit or tax credit.
         if @amount_to_refund.zero?
-          step :mark_refunded
+          ApplicationRecord.transaction do
+            step :claim_for_refund
+            step :mark_refunded
+          end
         elsif internal_refund?
           ApplicationRecord.transaction do
+            step :claim_for_refund
+            step :settle_tax, on_flow_failure: :restore_tax
             step :issue_store_credit
             step :mark_refunded
           end
         else
+          # Marked refunded before the gateway is asked, so a second request
+          # for the same return is refused rather than paid a second time —
+          # without holding the row lock across the network call.
+          ApplicationRecord.transaction do
+            step :claim_for_refund
+            step :settle_tax, on_flow_failure: :restore_tax
+            step :mark_refunded, on_flow_failure: :reopen
+          end
           external_step :refund_at_gateway
-          step :mark_refunded
         end
 
         external_step :refund_tax unless @amount_to_refund.zero?
@@ -88,6 +102,73 @@ module Spree
 
         with_tax_provider(return_record) { return_record.settle_tax!(amounts: amounts) }
         @tax_amount = return_record.credited_tax_total
+      end
+
+      # Puts the credit rows back to the whole of what arrived when the refund
+      # fails, so a short amount that never went back is not left on record.
+      # Once money has moved, or may have, the rows stay as the refund
+      # recorded them.
+      #
+      # Called without {#with_tax_provider}: its failure signal is not a
+      # StandardError, so it would escape the undo runner and replace the
+      # failure being reported with an exception.
+      def restore_tax
+        return if @tax_restored
+        return unless @amount_to_refund < return_record.refund_total
+        return if money_may_have_moved?
+
+        return_record.settle_tax!
+      end
+
+      # Reopens the return when the gateway gave nothing back, so it can be
+      # refunded again. Not when money moved, or might have: a refund that
+      # went through, or whose outcome is unknown, must not be paid twice.
+      #
+      # The tax rows are put back under the same lock, before the return is
+      # received again: restored afterwards, they could overwrite the rows a
+      # new refund of the reopened return had just written. A tax service
+      # outage is reported rather than left to keep the return closed with
+      # nothing refunded; the next refund rewrites the rows anyway.
+      def reopen
+        ApplicationRecord.transaction do
+          return_record.lock!
+          next if money_may_have_moved?
+
+          put_back_tax if @amount_to_refund < return_record.refund_total
+          return_record.update!(status: 'received', refunded_at: nil)
+          @tax_restored = true
+        end
+      end
+
+      def put_back_tax
+        ApplicationRecord.transaction(requires_new: true) { return_record.settle_tax! }
+      rescue Spree::Tax::ProviderError => e
+        Rails.error.report(e, handled: true, context: tax_report_context(return_record), source: 'spree.post_sale')
+      end
+
+      # Locks the return and re-reads it, so a request admitted on a stale
+      # copy — a second refund racing this one — is refused before it writes
+      # anything.
+      def claim_for_refund
+        return_record.lock!
+        failure(return_record, :not_received) unless return_record.received?
+        failure(return_record, :refund_exceeds_balance) if @amount_to_refund > return_record.refundable_total.to_d
+
+        @settled_ids = settled_ids
+      end
+
+      # The refunds and credits standing against this return. Read from the
+      # database rather than {#refunds}, which stays empty when a drain across
+      # several payments fails after its first refund committed.
+      def settled_ids
+        [
+          Spree::Refund.not_failed.where(originator: return_record).ids.sort,
+          Spree::StoreCredit.where(originator: return_record).ids.sort
+        ]
+      end
+
+      def money_may_have_moved?
+        @refund_outcome_unknown || settled_ids != @settled_ids
       end
 
       def internal_refund?
@@ -139,10 +220,25 @@ module Spree
           amount: @amount_to_refund,
           record: return_record,
           refunder: refunder,
-          tax_amount: @tax_amount
+          tax_amount: @tax_amount,
+          payment: payment,
+          reason: reason
         )
 
         failure(return_record, :no_refundable_payments) if @refunds.empty?
+      rescue ActiveRecord::RecordInvalid => e
+        # An unsaved refund row was refused before the gateway was asked — a
+        # concurrent refund took the balance — so nothing moved.
+        unless e.record.is_a?(Spree::Refund) && e.record.new_record?
+          # Any other record can fail after the gateway accepted the credit.
+          @refund_outcome_unknown = true
+          raise
+        end
+
+        failure(return_record, :refund_exceeds_balance)
+      rescue StandardError
+        @refund_outcome_unknown = true
+        raise
       end
 
       # A refunded gift card line takes its unused cards back with it, up to
