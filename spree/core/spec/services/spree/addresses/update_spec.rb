@@ -382,5 +382,38 @@ RSpec.describe Spree::Addresses::Update do
       expect(result).to be_success
       expect(company.reload.default_ship_address_id).to eq(entry.id)
     end
+
+    # An order used the entry, so the edit archives it and books a new row.
+    context 'when the edit replaces an entry an order used' do
+      before do
+        create(:company_address, owner: company, label: 'Dock')
+        company.update!(default_bill_address: entry, default_ship_address: entry)
+        create(:completed_order_with_totals, bill_address: entry, ship_address: entry)
+      end
+
+      let(:edit) do
+        entry.attributes.slice(*%w[first_name last_name address1 postal_code phone country_code state_code]).
+          symbolize_keys.merge(city: 'Shelbyville')
+      end
+
+      it 'hands the defaults to the replacement' do
+        result = Spree.address_update_service.call(address: entry, address_params: edit)
+
+        expect(result).to be_success
+        expect(entry.reload.deleted_at).to be_present
+        expect(company.reload.default_bill_address_id).to eq(result.value.id)
+        expect(company.default_ship_address_id).to eq(result.value.id)
+      end
+
+      it 'gives up the slot the request releases' do
+        result = Spree.address_update_service.call(
+          address: entry, address_params: edit, default_billing: false
+        )
+
+        expect(result).to be_success
+        expect(company.reload.default_bill_address_id).to be_nil
+        expect(company.default_ship_address_id).to eq(result.value.id)
+      end
+    end
   end
 end

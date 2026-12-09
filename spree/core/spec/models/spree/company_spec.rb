@@ -244,6 +244,63 @@ describe Spree::Company, type: :model do
     it 'is nil when nobody set one' do
       expect(division.default_billing_address).to be_nil
     end
+
+    # Deleting the entry a node defaults to behaves like a customer's address
+    # book: the most recent remaining entry takes its place, or the slot clears.
+    describe 'when the default entry is deleted' do
+      let!(:older) { create(:company_address, owner: division, label: 'Older') }
+      let!(:newer) { create(:company_address, owner: division, label: 'Newer') }
+      let!(:default) { create(:company_address, owner: division, label: 'Default') }
+
+      before { division.update!(default_bill_address: default, default_ship_address: default) }
+
+      it 'moves both slots to the most recent remaining entry' do
+        default.destroy
+
+        expect(division.reload.default_bill_address_id).to eq(newer.id)
+        expect(division.default_ship_address_id).to eq(newer.id)
+      end
+
+      it 'clears both slots when no entry remains' do
+        [older, newer].each(&:destroy)
+        default.destroy
+
+        expect(division.reload.default_bill_address_id).to be_nil
+        expect(division.default_ship_address_id).to be_nil
+      end
+
+      it 'skips a soft-deleted entry' do
+        newer.update_columns(deleted_at: Time.current)
+        default.destroy
+
+        expect(division.reload.default_bill_address_id).to eq(older.id)
+      end
+
+      it 'moves only the slot the entry held' do
+        division.update!(default_ship_address: older)
+        default.destroy
+
+        expect(division.reload.default_bill_address_id).to eq(newer.id)
+        expect(division.default_ship_address_id).to eq(older.id)
+      end
+
+      it 'does the same when the entry is only archived because an order used it' do
+        create(:completed_order_with_totals, bill_address: default, ship_address: default)
+        default.destroy
+
+        expect(default.reload.deleted_at).to be_present
+        expect(division.reload.default_bill_address_id).to eq(newer.id)
+        expect(division.default_ship_address_id).to eq(newer.id)
+      end
+
+      it 'leaves the ancestor default alone' do
+        inherited = create(:company_address, owner: root)
+        root.update!(default_bill_address: inherited)
+        default.destroy
+
+        expect(root.reload.default_bill_address_id).to eq(inherited.id)
+      end
+    end
   end
 
   describe 'deletion' do
@@ -276,6 +333,15 @@ describe Spree::Company, type: :model do
       create(:cart, store: store).update_columns(company_id: company.id)
 
       expect(company.destroy).to be_truthy
+    end
+
+    it 'deletes a node together with the entry it defaults to' do
+      company = create(:company, store: store)
+      entry = create(:company_address, owner: company)
+      company.update!(default_bill_address: entry, default_ship_address: entry)
+
+      expect(company.destroy).to be_truthy
+      expect(Spree::Address.where(id: entry.id)).not_to exist
     end
   end
 end

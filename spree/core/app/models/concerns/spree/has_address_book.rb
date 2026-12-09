@@ -65,6 +65,25 @@ module Spree
       public_send(default_address_columns.fetch(kind))
     end
 
+    # Moves every default slot an address holds onto another entry, or clears
+    # it when there is none — for when that address leaves the book.
+    #
+    # Conditional per slot, like a release: a slot that moved on in the
+    # meantime is not matched, so it is left where it is.
+    #
+    # @param from_address_id [Integer] the address giving its slots up
+    # @param to_address_id [Integer, nil] the entry taking them over
+    def reassign_default_address(from_address_id:, to_address_id:)
+      default_address_columns.each_value do |column|
+        self.class.where(id: id, column => from_address_id).
+          update_all(column => to_address_id, updated_at: Time.current)
+        next unless self[column] == from_address_id
+
+        self[column] = to_address_id
+        clear_attribute_changes([column])
+      end
+    end
+
     private
 
     def promote_default_columns(columns)

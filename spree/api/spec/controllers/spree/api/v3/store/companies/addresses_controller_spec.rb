@@ -107,6 +107,19 @@ RSpec.describe Spree::Api::V3::Store::Companies::AddressesController, type: :con
       expect(response).to have_http_status(:ok)
       expect(company.reload.default_bill_address_id).to be_nil
     end
+  end
 
+  describe 'DELETE #destroy' do
+    let!(:entry) { create(:company_address, owner: company, label: 'HQ') }
+
+    it 'clears the defaults the last entry held' do
+      company.update!(default_bill_address: entry, default_ship_address: entry)
+
+      delete :destroy, params: { company_id: company.prefixed_id, id: entry.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:no_content)
+      expect(company.reload.default_bill_address_id).to be_nil
+      expect(company.default_ship_address_id).to be_nil
+    end
   end
 end

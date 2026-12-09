@@ -490,6 +490,7 @@ module Spree
 
     def destroy
       assign_new_default_address_to_user
+      assign_new_default_address_to_book_owner
 
       if can_be_deleted?
         unassign_from_incomplete_orders
@@ -669,6 +670,22 @@ module Spree
 
     def assign_new_default_address_to_user_scope
       customer_owner.addresses.not_quick_checkout.reorder(created_at: :desc)
+    end
+
+    # A company node keeps its defaults as pointers into its own book, so an
+    # entry leaving the book hands them to the most recent remaining entry, or
+    # clears them — the same as a customer's book. Skipped when the owner
+    # itself is being deleted and takes the whole book with it.
+    def assign_new_default_address_to_book_owner
+      return if customer_owned? || destroyed_by_association
+      return unless owner.respond_to?(:reassign_default_address)
+
+      held = owner.class.where(id: owner.id).pick(*owner.default_address_columns.values)
+      return unless Array(held).include?(id)
+
+      replacement = owner.addresses.not_deleted.not_quick_checkout.where.not(id: id).
+                    reorder(created_at: :desc, id: :desc).find(&:valid?)
+      owner.reassign_default_address(from_address_id: id, to_address_id: replacement&.id)
     end
 
     def unassign_from_incomplete_orders
