@@ -98,9 +98,16 @@ module Spree
       end
 
       context 'when the same name is stored in several letter cases' do
-        let!(:upper_tag) { ActsAsTaggableOn::Tag.create!(name: 'Sale') }
-        let!(:lower_tag) { ActsAsTaggableOn::Tag.create!(name: 'sale') }
         let(:tag_names) { ['sale'] }
+
+        before do
+          # MySQL's default collation compares case-insensitively, so its unique
+          # index can't hold both spellings, and the case cannot arise there.
+          skip 'the tag name index is case-insensitive on MySQL' if ActiveRecord::Base.connection.adapter_name.match?(/mysql/i)
+
+          ActsAsTaggableOn::Tag.create!(name: 'Sale')
+          ActsAsTaggableOn::Tag.create!(name: 'sale')
+        end
 
         it 'uses the tag spelled exactly as given' do
           subject

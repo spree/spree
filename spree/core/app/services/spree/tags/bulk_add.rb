@@ -28,6 +28,9 @@ module Spree
           # Locks the records so a concurrent bulk add for the same records
           # waits and then sees these taggings instead of inserting them again.
           record_class.where(id: record_ids).order(:id).lock.pluck(:id)
+          # Locks the tags so a concurrent bulk change to other records waits
+          # to recount them until these taggings are committed.
+          ActsAsTaggableOn::Tag.where(id: tags.map(&:id)).order(:id).lock.pluck(:id)
 
           taggings_to_insert = taggings_attributes(tags, records, context: context, record_class: record_class)
           next if taggings_to_insert.empty?

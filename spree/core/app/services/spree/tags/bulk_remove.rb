@@ -31,8 +31,10 @@ module Spree
         record_ids = records.pluck(:id).uniq.sort
 
         record_class.transaction do
-          # Same lock order as BulkAdd, so the two never wait on each other in a cycle.
+          # Records then tags, each in id order, the same as BulkAdd, so the two
+          # never wait on each other in a cycle and recount committed taggings.
           record_class.where(id: record_ids).order(:id).lock.pluck(:id)
+          ActsAsTaggableOn::Tag.where(id: tag_ids).order(:id).lock.pluck(:id)
 
           taggings = ActsAsTaggableOn::Tagging.where(
             taggable_id: record_ids,
