@@ -8,7 +8,7 @@ if ENV['COVERAGE']
     add_group 'Jobs', 'app/jobs'
     add_filter '/spec/'
 
-    suffix = [ENV.fetch('CI_SHARD', '1'), ENV['TEST_ENV_NUMBER']].compact.reject(&:empty?).join('_')
+    suffix = [ENV.fetch('CI_SHARD', '1'), ENV.fetch('TEST_ENV_NUMBER', nil)].compact.reject(&:empty?).join('_')
     coverage_dir "#{ENV['COVERAGE_DIR']}/vies_#{suffix}" if ENV['COVERAGE_DIR']
     command_name "vies_shard_#{suffix}"
   end
@@ -17,7 +17,7 @@ end
 ENV['RAILS_ENV'] ||= 'test'
 
 begin
-  require File.expand_path('../dummy/config/environment', __FILE__)
+  require File.expand_path('dummy/config/environment', __dir__)
 rescue LoadError
   puts 'Could not load dummy application. Please ensure you have run `bundle exec rake test_app`'
 end
@@ -26,7 +26,7 @@ require 'rspec/rails'
 require 'ffaker'
 require 'webmock/rspec'
 
-Dir['./spec/support/**/*.rb'].sort.each { |f| require f }
+Dir['./spec/support/**/*.rb'].each { |f| require f }
 
 require 'spree/testing_support/factories'
 require 'spree/testing_support/jobs'
@@ -55,9 +55,12 @@ RSpec.configure do |config|
   # transaction: an update! inside an example rolls back in the database but
   # stays mutated in memory, and the next example's save re-persists the stale
   # preferences. Reload drops the leak.
+  config.around do |example|
+    I18n.with_locale(:en) { example.run }
+  end
+
   config.before do
     Spree::Current.reset
-    I18n.locale = :en
     @default_store.reload if defined?(@default_store) && @default_store&.persisted?
   end
 

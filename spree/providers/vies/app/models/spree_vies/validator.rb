@@ -58,12 +58,8 @@ module SpreeVies
     # @return [Spree::TaxIdentifiers::ValidationResult]
     def call(tax_identifier:)
       @tax_identifier = tax_identifier
-      unless self.class.valid_format?(tax_identifier.value)
-        return answered(nil, message: 'Not a well-formed EU VAT number')
-      end
-      if cool_off_remaining.positive?
-        return deferred('VIES asked for fewer concurrent requests; waiting before asking again')
-      end
+      return answered(nil, message: 'Not a well-formed EU VAT number') unless self.class.valid_format?(tax_identifier.value)
+      return deferred('VIES asked for fewer concurrent requests; waiting before asking again') if cool_off_remaining.positive?
 
       details = Valvat::Lookup.validate(
         tax_identifier.value,
@@ -72,11 +68,11 @@ module SpreeVies
         http: { open_timeout: TIMEOUT.to_i, read_timeout: TIMEOUT.to_i }
       )
       answered(details.presence)
-    rescue Valvat::RateLimitError => error
+    rescue Valvat::RateLimitError => e
       Rails.cache.write(COOL_OFF_KEY, COOL_OFF.from_now, expires_in: COOL_OFF)
-      unanswered(error.message)
-    rescue *UNANSWERED_ERRORS => error
-      unanswered(error.message)
+      unanswered(e.message)
+    rescue *UNANSWERED_ERRORS => e
+      unanswered(e.message)
     end
 
     private

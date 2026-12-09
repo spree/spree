@@ -146,8 +146,8 @@ RSpec.describe SpreeVies::Validator do
       validate
       other = create(:tax_identifier, value: 'DE123456788')
 
-      expect { Spree::TaxIdentifiers::Validate.call(tax_identifier: other) }
-        .to have_enqueued_job(Spree::TaxIdentifiers::ValidateJob).with(other.id)
+      expect { Spree::TaxIdentifiers::Validate.call(tax_identifier: other) }.
+        to have_enqueued_job(Spree::TaxIdentifiers::ValidateJob).with(other.id)
 
       expect(a_request(:post, vies_url)).to have_been_made.once
       expect(other.reload.validation_status).to eq('unavailable')
@@ -169,9 +169,9 @@ RSpec.describe SpreeVies::Validator do
         other = create(:tax_identifier, value: 'DE123456788')
         allow_any_instance_of(described_class).to receive(:rand).with(described_class::COOL_OFF.to_i).and_return(123)
 
-        expect { Spree::TaxIdentifiers::Validate.call(tax_identifier: other) }
-          .to have_enqueued_job(Spree::TaxIdentifiers::ValidateJob).with(other.id)
-          .at(described_class::COOL_OFF.from_now + 123.seconds)
+        expect { Spree::TaxIdentifiers::Validate.call(tax_identifier: other) }.
+          to have_enqueued_job(Spree::TaxIdentifiers::ValidateJob).with(other.id).
+          at(described_class::COOL_OFF.from_now + 123.seconds)
       end
     end
   end
@@ -180,8 +180,8 @@ RSpec.describe SpreeVies::Validator do
     def identifier(status, validated_at, updated_at: Time.current, **attributes)
       # update_all, because an order's snapshot is read-only once saved
       create(:tax_identifier, **attributes).tap do |record|
-        Spree::TaxIdentifier.where(id: record.id)
-                            .update_all(validation_status: status, validated_at: validated_at, updated_at: updated_at)
+        Spree::TaxIdentifier.where(id: record.id).
+          update_all(validation_status: status, validated_at: validated_at, updated_at: updated_at)
       end.reload
     end
 
