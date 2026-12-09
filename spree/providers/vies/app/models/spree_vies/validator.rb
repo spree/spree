@@ -39,21 +39,31 @@ module SpreeVies
       true
     end
 
-    # EU VAT numbers that should be asked about again: never asked, answered
-    # longer ago than {SpreeVies.freshness}, left unanswered after every retry
-    # of a day, or changed and still pending {PENDING_GRACE} later. Order
-    # snapshots are never re-checked.
+    # EU VAT numbers that should be asked about again: never asked — including
+    # a verdict that arrived with no date — answered longer ago than
+    # {SpreeVies.freshness}, left without an answer after every retry of a day,
+    # or changed and still pending {PENDING_GRACE} later. Order snapshots are
+    # never re-checked.
     #
     # @return [ActiveRecord::Relation<Spree::TaxIdentifier>]
     def self.due_for_check
       identifiers = Spree::TaxIdentifier.for_kind('eu_vat').where.not(owner_type: 'Spree::Order')
 
-      answered = identifiers.where(validation_status: %w[verified unverified], validated_at: ...SpreeVies.freshness.ago)
-      exhausted = identifiers.where(validation_status: 'unavailable', validated_at: ...1.day.ago)
+      answered = not_asked_since(identifiers.where(validation_status: %w[verified unverified]), SpreeVies.freshness.ago)
+      unanswered = not_asked_since(identifiers.where(validation_status: 'unavailable'), 1.day.ago)
       stuck = identifiers.where(validation_status: 'pending', updated_at: ...PENDING_GRACE.ago)
 
-      identifiers.where(validation_status: nil).or(answered).or(exhausted).or(stuck)
+      identifiers.where(validation_status: nil).or(answered).or(unanswered).or(stuck)
     end
+
+    # No date means nobody here ever asked, which is true since any moment: an
+    # imported number keeps the verdict it arrived with
+    # (Spree::TaxIdentifier#reset_validation_verdict) and an import has no date
+    # to give it.
+    def self.not_asked_since(scope, moment)
+      scope.where(validated_at: ...moment).or(scope.where(validated_at: nil))
+    end
+    private_class_method :not_asked_since
 
     # @param tax_identifier [Spree::TaxIdentifier]
     # @return [Spree::TaxIdentifiers::ValidationResult]

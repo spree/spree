@@ -242,5 +242,11 @@ RSpec.describe SpreeVies::Validator do
 
       expect(described_class.due_for_check).to contain_exactly(answered)
     end
+
+    it 'selects a verdict carrying no date at all' do
+      imported = identifier('verified', nil)
+
+      expect(described_class.due_for_check).to contain_exactly(imported)
+    end
   end
 end
