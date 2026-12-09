@@ -21,7 +21,6 @@ import {
   productToFormValues,
   RecordMetadataCard,
   SEOCard,
-  type SettledVariants,
   Slot,
   StatusCard,
   TaxCard,
@@ -129,8 +128,8 @@ function ProductForm({ product }: { product: Product }) {
 
   const formStatus = useWatch({ control: form.control, name: 'status' }) ?? product?.status
   const assignableVariants = useAssignableVariants(form.control, product.variants)
-  // Set on a successful save or a discard; settles the Variants card's pending removals.
-  const [variantsSettled, setVariantsSettled] = useState<SettledVariants | null>(null)
+  // Bumped on a successful save or a discard; settles the Variants card's pending removals.
+  const [variantsSettled, setVariantsSettled] = useState(0)
 
   // Reset the form whenever the source data changes — product itself (PATCH
   // refetch) and media (separate query). Both queries invalidate on save so
@@ -185,8 +184,6 @@ function ProductForm({ product }: { product: Product }) {
     if (!(await customFieldsAllowSubmit(form))) return
     // Media and variant rows get their extension fields back from live form
     // state, which the parse behind `submitted` stripped.
-    // Removals the Variants card queues after this point are not in this save.
-    const submittedAt = performance.now()
     const data = withExtensionRowValues('product', submitted, form.getValues())
     const { variants, media, removed_media_ids: removedMediaIds, ...rest } = data
     // Extension fields come from live form state: the Zod parse behind
@@ -258,7 +255,7 @@ function ProductForm({ product }: { product: Product }) {
         ),
       }
       form.reset(baseline)
-      setVariantsSettled({ before: submittedAt })
+      setVariantsSettled((n) => n + 1)
 
       // New uploads and library picks gain their ids only in the persisted
       // list. The save's own invalidation refetch can land while the form is
@@ -322,7 +319,7 @@ function ProductForm({ product }: { product: Product }) {
                   saveLabel={t('admin.products.save_label')}
                   onDiscard={() => {
                     form.reset()
-                    setVariantsSettled({ before: Number.POSITIVE_INFINITY })
+                    setVariantsSettled((n) => n + 1)
                   }}
                 />
               }

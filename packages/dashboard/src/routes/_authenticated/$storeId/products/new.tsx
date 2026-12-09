@@ -19,7 +19,6 @@ import {
   prepareVariantsTaxForProductSave,
   productFormSchema,
   SEOCard,
-  type SettledVariants,
   Slot,
   StatusCard,
   TaxCard,
@@ -58,8 +57,8 @@ function NewProductPage() {
   const { storeId } = Route.useParams()
   const navigate = useNavigate()
   const create = useCreateProduct()
-  // Set on a discard; settles the Variants card's pending removals.
-  const [variantsSettled, setVariantsSettled] = useState<SettledVariants | null>(null)
+  // Bumped on a discard; settles the Variants card's pending removals.
+  const [variantsSettled, setVariantsSettled] = useState(0)
 
   const form = useForm<ProductFormValues>({
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -232,7 +231,7 @@ function NewProductPage() {
                   saveLabel={t('admin.pages.products.new.save_label')}
                   onDiscard={() => {
                     form.reset()
-                    setVariantsSettled({ before: Number.POSITIVE_INFINITY })
+                    setVariantsSettled((n) => n + 1)
                   }}
                 />
               }

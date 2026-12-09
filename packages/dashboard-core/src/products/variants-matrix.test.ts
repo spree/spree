@@ -5,13 +5,9 @@ import {
   blankVariant,
   composeOptionsText,
   generateVariantCombinations,
-  orphanTimes,
   pendingOrphans,
-  pendingTimes,
   reconcileVariants,
   type SelectedOptionType,
-  settleOrphans,
-  stillPending,
 } from './variants-matrix'
 
 // composeOptionsText only reads name/label/position/option_values; cast minimal
@@ -243,44 +239,5 @@ describe('pendingOrphans', () => {
 
   it('drops the ones a discard put back in the form', () => {
     expect(pendingOrphans([red, blue], [red, blue])).toEqual([])
-  })
-})
-
-describe('stillPending', () => {
-  const red = { ...blankVariant([{ name: 'color', value: 'red' }], 0), id: 'variant_1' }
-  const blue = { ...blankVariant([{ name: 'color', value: 'blue' }], 1), id: 'variant_2' }
-  const large = { ...blankVariant([{ name: 'size', value: 'large' }], 2), sku: 'LARGE' }
-
-  it('settles the ones queued before the save was submitted', () => {
-    const times = orphanTimes([red, blue], new Map(), 10)
-    const withLarge = orphanTimes([red, blue, large], times, 30)
-    expect(stillPending([red, blue, large], withLarge, { before: 20 })).toEqual([large])
-  })
-
-  it('keeps the time an orphan was first queued', () => {
-    const times = orphanTimes([red], new Map(), 10)
-    expect(orphanTimes([red, blue], times, 30).get('color=red')).toBe(10)
-  })
-
-  it('forgets a settled orphan, so the same variant queued during a later save stays', () => {
-    const queued = orphanTimes([large], new Map(), 10)
-    const discarded = settleOrphans([large], queued, { before: Number.POSITIVE_INFINITY })
-    expect(discarded.orphans).toEqual([])
-    expect(discarded.times.size).toBe(0)
-
-    const requeued = orphanTimes([large], discarded.times, 30)
-    expect(settleOrphans([large], requeued, { before: 20 }).orphans).toEqual([large])
-  })
-
-  it('gives a fresh time to a variant queued again after the form took it back', () => {
-    const queued = orphanTimes([large], new Map(), 10)
-    // A reset after a save put Large back in the form, so it is no longer pending.
-    const requeued = orphanTimes([large], pendingTimes(queued, []), 30)
-    expect(stillPending([large], requeued, { before: 20 })).toEqual([large])
-  })
-
-  it('settles all of them on a discard', () => {
-    const times = orphanTimes([red, large], new Map(), 30)
-    expect(stillPending([red, large], times, { before: Number.POSITIVE_INFINITY })).toEqual([])
   })
 })

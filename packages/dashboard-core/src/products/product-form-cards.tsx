@@ -118,7 +118,6 @@ import {
   useFormProductTypes as useProductTypes,
   useFormTaxCategories as useTaxCategories,
 } from './use-product-form-data'
-import type { SettledVariants } from './variants-matrix'
 import { VariantsSection } from './variants-section'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -199,7 +198,7 @@ export function VariantsCard({
 }: FormCardProps & {
   seedFromType?: boolean
   formKey?: string
-  settled?: SettledVariants | null
+  settled?: number
   saving?: boolean
 }) {
   return (

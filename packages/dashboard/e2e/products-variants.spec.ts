@@ -141,9 +141,7 @@ test.describe('product variants', () => {
     }
   })
 
-  test('keeps a variant removed while a save is in flight waiting, with its SKU', async ({
-    page,
-  }) => {
+  test('makes the Variants card read-only while a save is in flight', async ({ page }) => {
     const creds = await login(page)
     const colorLabel = await seedOptionType(page, creds.store_id, 'color', ['red', 'blue'])
 
@@ -158,7 +156,7 @@ test.describe('product variants', () => {
     await page.reload()
     await expect(skuInputs).toHaveCount(1, { timeout: 15_000 })
 
-    // Hold the next product save until the builder has been used.
+    // Hold the next product save, so the card can be checked while it is in flight.
     let releaseSave: () => void = () => {}
     const saveHeld = new Promise<void>((resolve) => {
       releaseSave = resolve
@@ -171,28 +169,16 @@ test.describe('product variants', () => {
     await page.getByLabel(/^name$/i).fill(`${productName} (renamed)`)
     await page.getByRole('button', { name: /save product/i }).click()
 
-    // While it is in flight: add Blue, give it a SKU, then deselect it.
-    const colorValues = async () => {
-      await variantsCard.getByRole('button', { name: 'Edit', exact: true }).first().click()
-      await variantsCard.getByRole('button', { name: 'Blue', exact: true }).click()
-      await variantsCard.getByRole('button', { name: /^done$/i }).click()
-    }
-    await colorValues()
-    await expect(skuInputs).toHaveCount(2)
-    const sku = `BLUE-${Date.now()}`
-    await skuInputs.nth(1).fill(sku)
-    await colorValues()
-    const banner = variantsCard.getByText(/1 existing variant no longer matches/i)
-    await expect(banner).toBeVisible()
-    // The save decides what it deletes, so the banner waits for it.
-    await expect(variantsCard.getByRole('button', { name: /^keep all$/i })).toBeDisabled()
+    const editOption = variantsCard.getByRole('button', { name: 'Edit', exact: true }).first()
+    const addOption = variantsCard.getByRole('button', { name: /add option/i })
+    await expect(editOption).toBeDisabled()
+    await expect(addOption).toBeDisabled()
+    await expect(skuInputs.first()).toBeDisabled()
 
     releaseSave()
     await expect(page.getByText(/product saved/i).last()).toBeVisible({ timeout: 30_000 })
-    await expect(banner).toBeVisible()
-    await variantsCard.getByRole('button', { name: /^keep all$/i }).click()
-    await expect(skuInputs).toHaveCount(2)
-    await expect(skuInputs.nth(1)).toHaveValue(sku)
+    await expect(editOption).toBeEnabled()
+    await expect(addOption).toBeEnabled()
   })
 
   test('opens the per-variant edit sheet and edits SKU, weight and dimension unit', async ({

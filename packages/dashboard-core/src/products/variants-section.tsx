@@ -45,7 +45,7 @@ import {
   TriangleAlertIcon,
   XIcon,
 } from '@spree/dashboard-ui/icons'
-import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react'
+import { type CSSProperties, useEffect, useMemo, useState } from 'react'
 import { type UseFormReturn, useFieldArray, useFormState, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import type { PanelOptionType as OptionType } from '../api-client'
@@ -60,13 +60,9 @@ import { VariantEditSheet } from './variant-edit-sheet'
 import {
   generateVariantCombinations,
   optionsKey,
-  orphanTimes,
   pendingOrphans,
-  pendingTimes,
   reconcileVariants,
   type SelectedOptionType,
-  type SettledVariants,
-  settleOrphans,
   variantDisplayLabel,
 } from './variants-matrix'
 import { VariantsOptionsBuilder } from './variants-options-builder'
@@ -83,12 +79,10 @@ interface Props {
   /** The product form's key — names the variant sheet's slot. */
   formKey?: string
   /**
-   * Set by the page, as a new object, when a save succeeds or the form is
-   * discarded. Settles the variants queued for removal before it, so one
-   * queued while a save is in flight stays. Row and sheet resets settle
-   * nothing.
+   * Bumped by the page when a save succeeds or the form is discarded, which
+   * settles the variants waiting to be removed. Row and sheet resets don't.
    */
-  settled?: SettledVariants | null
+  settled?: number
   /**
    * The page's save request is in flight. Holds Keep all and Remove even if a
    * refetch resets the form, which clears its submitting state.
@@ -159,7 +153,7 @@ export function VariantsSection({
   form,
   seedFromType = false,
   formKey = 'product',
-  settled = null,
+  settled = 0,
   saving = false,
 }: Props) {
   const { t } = useTranslation()
@@ -184,31 +178,16 @@ export function VariantsSection({
   const [bulkOpen, setBulkOpen] = useState(false)
   // Variants that no longer match the selected options. They are out of the
   // form's variants, so a save removes them, unless the merchant keeps them.
-  const [orphanCandidates, setOrphanCandidates] = useState<VariantFormValues[]>([])
-  const orphanTimesRef = useRef<Map<string, number>>(new Map())
-  // Keep all and Remove wait while a save is in flight: the save decides
-  // which of these variants it deletes.
-  const { isSubmitting } = useFormState({ control: form.control })
-  const actionsHeld = isSubmitting || saving
-  // Only a removal that stayed pending keeps its time: one the form took back
-  // (a reset after a save, or a discard) starts afresh if queued again.
-  const setOrphans = (next: VariantFormValues[]) => {
-    orphanTimesRef.current = orphanTimes(
-      next,
-      pendingTimes(orphanTimesRef.current, orphans),
-      performance.now(),
-    )
-    setOrphanCandidates(next)
-  }
+  const [orphanCandidates, setOrphans] = useState<VariantFormValues[]>([])
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs on each settle
   useEffect(() => {
-    if (settled) {
-      setOrphanCandidates((prev) => {
-        const next = settleOrphans(prev, orphanTimesRef.current, settled)
-        orphanTimesRef.current = next.times
-        return next.orphans
-      })
-    }
+    setOrphans([])
   }, [settled])
+  // The card is read-only while a save is in flight, so nothing changes the
+  // variants the save is deciding on. `saving` outlasts a form reset, which
+  // clears `isSubmitting`.
+  const { isSubmitting } = useFormState({ control: form.control })
+  const readOnly = isSubmitting || saving
 
   // `selected` is fully derived from the current variants array + the global
   // option-type registry. Changes flow: builder → handleOptionsChange writes
@@ -360,6 +339,7 @@ export function VariantsSection({
   )
 
   const handleDragEnd = (event: DragEndEvent) => {
+    if (readOnly) return
     const { active, over } = event
     if (!over || active.id === over.id) return
     const fromIndex = fields.findIndex((f) => f._key === active.id)
@@ -376,137 +356,133 @@ export function VariantsSection({
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0">
-        <CardTitle>
-          <SwatchBookIcon className="size-4" />
-          {t('admin.products.variants.title')}
-        </CardTitle>
-        {fields.length > 0 && (
-          <Button type="button" variant="outline" size="sm" onClick={() => setBulkOpen(true)}>
-            {t('admin.products.variants.bulk_edit.trigger')}
-          </Button>
-        )}
-      </CardHeader>
-      <CardContent className="flex flex-col gap-6">
-        <VariantsOptionsBuilder
-          selected={selected}
-          onChange={handleOptionsChange}
-          extraOptionTypes={typeOptionTypes}
-        />
+      {/* A disabled fieldset disables every control inside it at once. */}
+      <fieldset disabled={readOnly} className="contents">
+        <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0">
+          <CardTitle>
+            <SwatchBookIcon className="size-4" />
+            {t('admin.products.variants.title')}
+          </CardTitle>
+          {fields.length > 0 && (
+            <Button type="button" variant="outline" size="sm" onClick={() => setBulkOpen(true)}>
+              {t('admin.products.variants.bulk_edit.trigger')}
+            </Button>
+          )}
+        </CardHeader>
+        <CardContent className="flex flex-col gap-6">
+          <VariantsOptionsBuilder
+            selected={selected}
+            onChange={handleOptionsChange}
+            extraOptionTypes={typeOptionTypes}
+          />
 
-        {orphans.length > 0 && (
-          <Alert variant="warning">
-            <TriangleAlertIcon />
-            <AlertTitle>
-              {t('admin.products.variants.orphan_warning', { count: orphans.length })}
-            </AlertTitle>
-            <AlertDescription>
-              <ul className="list-disc pl-5">
-                {orphans.map((variant) => (
-                  <li key={optionsKey(variant.options)}>
-                    {variantDisplayLabel(
-                      variant,
-                      t('admin.products.variants.default_variant'),
-                      allOptionTypes,
-                    )}
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-2 flex items-center justify-end gap-2">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={actionsHeld}
-                  onClick={handleKeepOrphans}
-                >
-                  {t('admin.products.variants.keep')}
-                </Button>
-                <Button
-                  type="button"
-                  variant="destructive"
-                  size="sm"
-                  disabled={actionsHeld}
-                  onClick={() => setOrphans([])}
-                >
-                  {t('admin.actions.remove')}
-                </Button>
-              </div>
-            </AlertDescription>
-          </Alert>
-        )}
-
-        {fields.length > 0 && !awaitingOptionValues && (
-          <div className="overflow-hidden rounded-lg border border-border-subtle">
-            <DndContext
-              sensors={sensors}
-              collisionDetection={closestCenter}
-              onDragEnd={handleDragEnd}
-            >
-              <SortableContext
-                items={fields.map((f) => f._key)}
-                strategy={verticalListSortingStrategy}
-              >
-                <Table roundedTop>
-                  <TableHeader>
-                    <TableRow>
-                      {!isSimpleProduct && (
-                        <TableHead className="w-8" aria-label={t('admin.a11y.reorder')} />
+          {orphans.length > 0 && (
+            <Alert variant="warning">
+              <TriangleAlertIcon />
+              <AlertTitle>
+                {t('admin.products.variants.orphan_warning', { count: orphans.length })}
+              </AlertTitle>
+              <AlertDescription>
+                <ul className="list-disc pl-5">
+                  {orphans.map((variant) => (
+                    <li key={optionsKey(variant.options)}>
+                      {variantDisplayLabel(
+                        variant,
+                        t('admin.products.variants.default_variant'),
+                        allOptionTypes,
                       )}
-                      <TableHead>
-                        {isSimpleProduct
-                          ? t('admin.products.variants.default_variant')
-                          : t('admin.products.variants.variant_label')}
-                      </TableHead>
-                      <TableHead>{t('admin.fields.variant.sku.label')}</TableHead>
-                      <TableHead className="w-24" aria-label={t('admin.actions.actions_menu')} />
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {fields.map((field, index) => (
-                      <SortableVariantRow
-                        key={field._key}
-                        sortableId={field._key}
-                        form={form}
-                        index={index}
-                        isSimpleProduct={isSimpleProduct}
-                        optionTypes={allOptionTypes}
-                        onEdit={() => handleEditRow(index)}
-                        onRemove={() => handleRowRemove(index)}
-                        onPickImages={() => setPickingImagesFor(index)}
-                      />
-                    ))}
-                  </TableBody>
-                </Table>
-              </SortableContext>
-            </DndContext>
-          </div>
+                    </li>
+                  ))}
+                </ul>
+                <div className="mt-2 flex items-center justify-end gap-2">
+                  <Button type="button" variant="ghost" size="sm" onClick={handleKeepOrphans}>
+                    {t('admin.products.variants.keep')}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="sm"
+                    onClick={() => setOrphans([])}
+                  >
+                    {t('admin.actions.remove')}
+                  </Button>
+                </div>
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {fields.length > 0 && !awaitingOptionValues && (
+            <div className="overflow-hidden rounded-lg border border-border-subtle">
+              <DndContext
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                onDragEnd={handleDragEnd}
+              >
+                <SortableContext
+                  items={fields.map((f) => f._key)}
+                  strategy={verticalListSortingStrategy}
+                >
+                  <Table roundedTop>
+                    <TableHeader>
+                      <TableRow>
+                        {!isSimpleProduct && (
+                          <TableHead className="w-8" aria-label={t('admin.a11y.reorder')} />
+                        )}
+                        <TableHead>
+                          {isSimpleProduct
+                            ? t('admin.products.variants.default_variant')
+                            : t('admin.products.variants.variant_label')}
+                        </TableHead>
+                        <TableHead>{t('admin.fields.variant.sku.label')}</TableHead>
+                        <TableHead className="w-24" aria-label={t('admin.actions.actions_menu')} />
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {fields.map((field, index) => (
+                        <SortableVariantRow
+                          key={field._key}
+                          sortableId={field._key}
+                          form={form}
+                          index={index}
+                          isSimpleProduct={isSimpleProduct}
+                          optionTypes={allOptionTypes}
+                          onEdit={() => handleEditRow(index)}
+                          onRemove={() => handleRowRemove(index)}
+                          onPickImages={() => setPickingImagesFor(index)}
+                        />
+                      ))}
+                    </TableBody>
+                  </Table>
+                </SortableContext>
+              </DndContext>
+            </div>
+          )}
+        </CardContent>
+
+        <BulkVariantsDialog form={form} open={bulkOpen} onOpenChange={setBulkOpen} />
+
+        {pickingImagesFor !== null && (
+          <VariantImagesPicker
+            form={form}
+            variantIndex={pickingImagesFor}
+            optionTypes={allOptionTypes}
+            onClose={() => setPickingImagesFor(null)}
+          />
         )}
-      </CardContent>
 
-      <BulkVariantsDialog form={form} open={bulkOpen} onOpenChange={setBulkOpen} />
-
-      {pickingImagesFor !== null && (
-        <VariantImagesPicker
-          form={form}
-          variantIndex={pickingImagesFor}
-          optionTypes={allOptionTypes}
-          onClose={() => setPickingImagesFor(null)}
-        />
-      )}
-
-      {editingIndex !== null && (
-        <VariantEditSheet
-          form={form}
-          variantIndex={editingIndex}
-          formKey={formKey}
-          open={sheetOpen}
-          onOpenChange={(o) => {
-            setSheetOpen(o)
-            if (!o) setEditingIndex(null)
-          }}
-        />
-      )}
+        {editingIndex !== null && (
+          <VariantEditSheet
+            form={form}
+            variantIndex={editingIndex}
+            formKey={formKey}
+            open={sheetOpen}
+            onOpenChange={(o) => {
+              setSheetOpen(o)
+              if (!o) setEditingIndex(null)
+            }}
+          />
+        )}
+      </fieldset>
     </Card>
   )
 }

@@ -140,66 +140,6 @@ export function pendingOrphans(
   return orphans.filter((v) => !formKeys.has(optionsKey(v.options)))
 }
 
-/**
- * What a page reports when a save succeeds or the form is discarded: the
- * `performance.now()` time the save was submitted, or `Infinity` for a discard.
- * The removals queued before it are settled.
- */
-export interface SettledVariants {
-  before: number
-}
-
-/**
- * When each orphan was queued, keeping the time of one that was already
- * queued, so a later settle can tell which ones a save covered.
- */
-export function orphanTimes(
-  orphans: VariantFormValues[],
-  previous: ReadonlyMap<string, number>,
-  now: number,
-): Map<string, number> {
-  return new Map(
-    orphans.map((v) => {
-      const key = optionsKey(v.options)
-      return [key, previous.get(key) ?? now]
-    }),
-  )
-}
-
-/** The queue times of the orphans still pending, forgetting the rest. */
-export function pendingTimes(
-  times: ReadonlyMap<string, number>,
-  pending: Pick<VariantFormValues, 'options'>[],
-): Map<string, number> {
-  const keys = new Set(pending.map((v) => optionsKey(v.options)))
-  return new Map([...times].filter(([key]) => keys.has(key)))
-}
-
-/**
- * The orphans a settle leaves pending: those queued after the save was
- * submitted, which it did not cover. A discard covers all of them.
- */
-export function stillPending(
-  orphans: VariantFormValues[],
-  times: ReadonlyMap<string, number>,
-  settled: SettledVariants,
-): VariantFormValues[] {
-  return orphans.filter((v) => (times.get(optionsKey(v.options)) ?? 0) >= settled.before)
-}
-
-/**
- * Applies a settle to the orphans and their queue times together, so a settled
- * orphan's time is forgotten and the same variant queued later starts afresh.
- */
-export function settleOrphans(
-  orphans: VariantFormValues[],
-  times: ReadonlyMap<string, number>,
-  settled: SettledVariants,
-): { orphans: VariantFormValues[]; times: Map<string, number> } {
-  const remaining = stillPending(orphans, times, settled)
-  return { orphans: remaining, times: orphanTimes(remaining, times, 0) }
-}
-
 // Does this variant carry merchant data we'd lose if dropped?
 //
 // Server-propagated default variants come back with `weight: 0` (NOT NULL

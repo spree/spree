@@ -17,7 +17,6 @@ import {
   type ProductFormValues,
   productFormSchema,
   productToFormValues,
-  type SettledVariants,
   Slot,
   useAssignableVariants,
   useCommitRemovedProductMedia,
@@ -29,7 +28,7 @@ import { FormActions, ResourceLayout, StatusBadge, toastManager } from '@spree/d
 import type { ProductCreateParams } from '@spree/seller-sdk'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useParams } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { FormProvider, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { sellerClient } from '../api-client'
@@ -104,8 +103,8 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
   })
 
   const assignableVariants = useAssignableVariants(form.control, product?.variants)
-  // Set on a successful save or a discard; settles the Variants card's pending removals.
-  const [variantsSettled, setVariantsSettled] = useState<SettledVariants | null>(null)
+  // Bumped on a successful save or a discard; settles the Variants card's pending removals.
+  const [variantsSettled, setVariantsSettled] = useState(0)
   // Whether this marketplace lets sellers upload files, and of which types,
   // comes with the account the panel already holds.
   const marketplace = useAccount().data?.store
@@ -193,8 +192,12 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
   //
   // Not while a save is in flight: a reset there would also clear the form's
   // submitting state. The save's own refetch re-runs this once it settles.
+  // Only for a product not applied yet: a save the API rejected leaves it as
+  // it was, and resetting again would clear the errors mapped onto the form.
+  const hydratedRef = useRef<typeof product>(undefined)
   useEffect(() => {
-    if (!product || savePending) return
+    if (!product || savePending || product === hydratedRef.current) return
+    hydratedRef.current = product
 
     const dirty = form.formState.isDirty
     form.reset(
@@ -207,8 +210,6 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
   }, [product, form, savePending])
 
   async function onSubmit(values: ProductFormValues) {
-    // Removals the Variants card queues after this point are not in this save.
-    const submittedAt = performance.now()
     try {
       // Raw form state, not `values`: the Zod parse strips keys the schema
       // doesn't know, which is every field a slot widget registered.
@@ -216,7 +217,7 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
         values: withExtensionRowValues('seller.product', values, form.getValues()),
         extensionValues: extensionSubmitValues('seller.product', form),
       })
-      setVariantsSettled({ before: submittedAt })
+      setVariantsSettled((n) => n + 1)
       // Files the seller removed go only once the product itself saved.
       if (productId && values.removed_media_ids?.length) {
         const failed = await commitRemovedMedia(values.removed_media_ids)
@@ -280,7 +281,7 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
                   saveLabel={t('common.save')}
                   onDiscard={() => {
                     form.reset()
-                    setVariantsSettled({ before: Number.POSITIVE_INFINITY })
+                    setVariantsSettled((n) => n + 1)
                   }}
                 />
               }
