@@ -216,6 +216,42 @@ test.describe('seller panel — products', () => {
     }
   })
 
+  // Discard goes back to what was last saved, not to the page as first loaded.
+  test('discards back to the saved variants after a save', async ({ page }) => {
+    const { admin, label } = await marketplaceOptionType(page)
+    const home = await sellerLogin(page, FIXTURE_SELLER_WRITER_EMAIL)
+    const name = `E2E Trimmed Lamp ${Date.now()}`
+
+    await page.goto(`${home}/products/new`)
+    await page.locator('#product-name').fill(name)
+    await addOptionToVariants(page, label, ['Small', 'Large'])
+    const card = variantsCard(page)
+    const skuInputs = card.getByRole('textbox', { name: /^sku$/i })
+    await expect(skuInputs).toHaveCount(2, { timeout: 15_000 })
+    await page.getByRole('button', { name: /^save$/i }).click()
+    await expect(page).toHaveURL(/\/products\/prod_/, { timeout: 20_000 })
+    const productId = page.url().match(/\/products\/(prod_[^/?#]+)/)?.[1]
+    try {
+      await page.reload()
+      await expect(skuInputs).toHaveCount(2, { timeout: 30_000 })
+
+      await card.getByRole('button', { name: /^remove .*\blarge$/i }).click()
+      await expect(skuInputs).toHaveCount(1)
+      await page.getByRole('button', { name: /^save$/i }).click()
+      await expect(page.getByText(/product saved/i).last()).toBeVisible({ timeout: 15_000 })
+
+      await page.locator('#product-name').fill(`${name} (desk)`)
+      await page.getByRole('button', { name: /^discard$/i }).click()
+      await expect(page.locator('#product-name')).toHaveValue(name)
+      await expect(skuInputs).toHaveCount(1)
+      await expect(card.getByRole('button', { name: /^remove .*\blarge$/i })).toHaveCount(0)
+    } finally {
+      if (productId) {
+        await adminRequest(page, admin, 'delete', `/products/${productId}`).catch(() => undefined)
+      }
+    }
+  })
+
   // Read only: a seller picks from the vocabulary, and the builder offers no
   // way to add to it.
   test('offers no way to add an option type or value', async ({ page }) => {

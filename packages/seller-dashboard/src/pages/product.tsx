@@ -113,18 +113,21 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
   // Reset once the record arrives, so the inputs show what was last saved
   // rather than the blank defaults the form mounted with.
   //
-  // Never over unsaved work: submitting for review invalidates this query,
-  // and an unguarded reset would throw away whatever the seller had typed
-  // but not saved. After a save RHF has already cleared isDirty, so the
-  // round-trip still re-hydrates.
+  // Never over unsaved work: submitting for review or saving invalidates this
+  // query, and a plain reset would throw away whatever the seller had typed
+  // but not saved. A dirty form keeps those values and only takes the record
+  // as its saved state, so Discard goes back to what was last saved rather
+  // than to the page as first loaded.
   useEffect(() => {
     if (!product) return
-    if (form.formState.isDirty) return
 
-    form.reset({
-      ...productToFormValues(product as PanelProduct, product.media, 'seller.product'),
-      ...extensionFormValues('seller.product', product),
-    })
+    form.reset(
+      {
+        ...productToFormValues(product as PanelProduct, product.media, 'seller.product'),
+        ...extensionFormValues('seller.product', product),
+      },
+      { keepDirtyValues: form.formState.isDirty },
+    )
   }, [product, form])
 
   const save = useMutation({
