@@ -35,7 +35,7 @@ module Spree
       # `content` or `all`.
       MOVES_TEXT = /
         (?<![-\w])
-        (?:display\s*:\s*+(?!(?:block|flex|grid|table|table-row|table-cell|list-item|flow-root|none)\s*(?:!\s*important\s*)?(?:[;}"']|\z))
+        (?:display\s*:\s*+(?!(?:block|flex|grid|table|list-item|flow-root|none)\s*(?:!\s*important\s*)?(?:[;}"']|\z))
           |float\s*:|position\s*:|content\s*:|all\s*:)
       /ix
       CSS_COMMENT = %r{/\*.*?\*/}m
@@ -56,6 +56,9 @@ module Spree
       CONDITIONAL = /<!--\[if[^\]]*\]>/i
       SHOWN_CONDITIONAL = /<!--\[if[^\]]*\]><!-->(.*?)<!--<!\[endif\]-->/im
       HIDDEN_CONDITIONAL = /<!--\[if[^\]]*\]>(.*?)<!\[endif\]-->/im
+      CONDITIONAL_MARKER = /<!--\[if[^\]]*\]>(?:<!-->)?|(?:<!--)?<!\[endif\]-->/i
+      # Opening conditional comments one level at a time, deeper ones need further passes.
+      MAX_CONDITIONAL_DEPTH = 20
 
       def initialize
         @values = {}
@@ -82,9 +85,13 @@ module Spree
         refuse_changed(html)
         return html unless placeholder?(html)
 
-        outlook_views(html).each { |view| check(parse(view)) } if html.match?(CONDITIONAL)
         document = parse(html)
-        links, shown = check(document)
+        views = [document]
+        views += outlook_views(html).map { |view| parse(view) } if html.match?(CONDITIONAL)
+        found = views.map { |view| [secret_links(view), shown_text(view)] }
+        refuse_unsafe_pages(views, linked: found.any? { |links, _| links.any? }, shown: found.any? { |_, shown| shown.any? })
+
+        links, shown = found.first
         reveal_links(links)
         shown.each { |node| node.content = swap(node.content) }
 
@@ -152,19 +159,30 @@ module Spree
       # checked together, and once without it, so what Outlook may hide is
       # checked missing. No condition is read.
       def outlook_views(html)
-        [
-          html.gsub(SHOWN_CONDITIONAL) { Regexp.last_match(1) },
-          html.gsub(SHOWN_CONDITIONAL, '')
-        ].map { |view| view.gsub(HIDDEN_CONDITIONAL) { Regexp.last_match(1) } }
+        [true, false].map do |keep_shown|
+          view = html
+          MAX_CONDITIONAL_DEPTH.times do
+            opened = view.gsub(SHOWN_CONDITIONAL) { keep_shown ? Regexp.last_match(1) : '' }.
+                     gsub(HIDDEN_CONDITIONAL) { Regexp.last_match(1) }
+            break if opened == view
+
+            view = opened
+          end
+          view.gsub(CONDITIONAL_MARKER, '')
+        end
       end
 
-      # @return [Array] the links to a secret and the text nodes showing one
-      def check(document)
-        links = document.xpath('//*[local-name()="a"][@href]').select { |link| @values.key?(link['href']) }
-        shown = shown_text(document)
-        refuse_base(document) if links.any?
-        refuse_readers(document, linked: links.any?, shown: shown.any?) if links.any? || shown.any?
-        [links, shown]
+      def secret_links(document)
+        document.xpath('//*[local-name()="a"][@href]').select { |link| @values.key?(link['href']) }
+      end
+
+      # A secret in any view of the email makes every view's base address
+      # and styles matter, wherever each sits.
+      def refuse_unsafe_pages(views, linked:, shown:)
+        views.each do |view|
+          refuse_base(view) if linked
+          refuse_readers(view, linked: linked, shown: shown) if linked || shown
+        end
       end
 
       def reveal_links(links)
