@@ -65,7 +65,7 @@ import {
   reconcileVariants,
   type SelectedOptionType,
   type SettledVariants,
-  stillPending,
+  settleOrphans,
   variantDisplayLabel,
 } from './variants-matrix'
 import { VariantsOptionsBuilder } from './variants-options-builder'
@@ -185,7 +185,11 @@ export function VariantsSection({
   }
   useEffect(() => {
     if (settled) {
-      setOrphanCandidates((prev) => stillPending(prev, orphanTimesRef.current, settled))
+      setOrphanCandidates((prev) => {
+        const next = settleOrphans(prev, orphanTimesRef.current, settled)
+        orphanTimesRef.current = next.times
+        return next.orphans
+      })
     }
   }, [settled])
 

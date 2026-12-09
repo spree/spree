@@ -178,6 +178,19 @@ export function stillPending(
   return orphans.filter((v) => (times.get(optionsKey(v.options)) ?? 0) >= settled.before)
 }
 
+/**
+ * Applies a settle to the orphans and their queue times together, so a settled
+ * orphan's time is forgotten and the same variant queued later starts afresh.
+ */
+export function settleOrphans(
+  orphans: VariantFormValues[],
+  times: ReadonlyMap<string, number>,
+  settled: SettledVariants,
+): { orphans: VariantFormValues[]; times: Map<string, number> } {
+  const remaining = stillPending(orphans, times, settled)
+  return { orphans: remaining, times: orphanTimes(remaining, times, 0) }
+}
+
 // Does this variant carry merchant data we'd lose if dropped?
 //
 // Server-propagated default variants come back with `weight: 0` (NOT NULL

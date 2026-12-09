@@ -9,6 +9,7 @@ import {
   pendingOrphans,
   reconcileVariants,
   type SelectedOptionType,
+  settleOrphans,
   stillPending,
 } from './variants-matrix'
 
@@ -258,6 +259,16 @@ describe('stillPending', () => {
   it('keeps the time an orphan was first queued', () => {
     const times = orphanTimes([red], new Map(), 10)
     expect(orphanTimes([red, blue], times, 30).get('color=red')).toBe(10)
+  })
+
+  it('forgets a settled orphan, so the same variant queued during a later save stays', () => {
+    const queued = orphanTimes([large], new Map(), 10)
+    const discarded = settleOrphans([large], queued, { before: Number.POSITIVE_INFINITY })
+    expect(discarded.orphans).toEqual([])
+    expect(discarded.times.size).toBe(0)
+
+    const requeued = orphanTimes([large], discarded.times, 30)
+    expect(settleOrphans([large], requeued, { before: 20 }).orphans).toEqual([large])
   })
 
   it('settles all of them on a discard', () => {
