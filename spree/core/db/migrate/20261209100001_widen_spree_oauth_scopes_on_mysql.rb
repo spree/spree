@@ -1,7 +1,8 @@
 class WidenSpreeOauthScopesOnMysql < ActiveRecord::Migration[8.1]
   # A grant naming the whole permission catalog runs past 800 characters, and
   # MySQL caps a string at 255; PostgreSQL and SQLite set no limit. Widened
-  # rather than made TEXT so MySQL alters in place and keeps the '' default.
+  # rather than made TEXT to keep the '' default and, on a utf8mb4 or utf8mb3
+  # column, to alter in place (a latin1 column still copies the table).
   def up
     return unless mysql?
 
