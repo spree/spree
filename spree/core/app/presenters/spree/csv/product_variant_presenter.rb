@@ -89,7 +89,7 @@ module Spree
           index.zero? ? product.name : nil,
           product.slug,
           index.zero? ? product.status : nil,
-          index.zero? ? product.seller&.name : nil,
+          seller_name,
           index.zero? ? product.description : nil,
           index.zero? ? product.meta_title : nil,
           index.zero? ? product.meta_description : nil,
@@ -148,6 +148,15 @@ module Spree
       end
 
       private
+
+      # An owned product's seller is product-level, so it goes on the first
+      # row only. A shared-catalog product (no product seller) has a seller
+      # per variant, so each row names its own offer's seller.
+      def seller_name
+        return variant.seller&.name unless product.seller_id
+
+        index.zero? ? product.seller&.name : nil
+      end
 
       def unit_price(amount)
         Spree::Money::Rounding.format(amount, currency, unit_price: true)

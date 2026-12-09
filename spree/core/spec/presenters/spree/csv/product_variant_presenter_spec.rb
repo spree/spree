@@ -131,6 +131,17 @@ RSpec.describe Spree::CSV::ProductVariantPresenter do
       end
     end
 
+    context 'when a shared-catalog variant is sold by a seller' do
+      let(:seller) { create(:seller, :approved, store: store, name: 'Offer Co') }
+
+      before { variant.update!(seller: seller) }
+
+      it "writes the variant's own seller on its row, whatever the index" do
+        expect(subject[5]).to eq 'Offer Co'
+        expect(described_class.new(product, variant, 1, properties, taxons, store, custom_fields).call[5]).to eq 'Offer Co'
+      end
+    end
+
     context 'when the variant does not track inventory' do
       before { variant.update!(track_inventory: false) }
 

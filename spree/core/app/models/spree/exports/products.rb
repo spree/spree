@@ -11,7 +11,7 @@ module Spree
 
       def variant_includes
         [
-          :prices, :variant_media,
+          :prices, :variant_media, :seller,
           { images: media_includes, associated_media: media_includes, stock_levels: :stock_location, option_values: [:option_type] }
         ]
       end
