@@ -90,6 +90,32 @@ describe('isMoneyInput', () => {
     expect(isMoneyInput('5-', 'en')).toBe(false)
   })
 
+  it('refuses malformed grouping that normalizeMoneyInput would collapse into another amount', () => {
+    expect(isMoneyInput('1,234,56', 'en')).toBe(false)
+    expect(isMoneyInput('1.2.3', 'en')).toBe(false)
+    expect(isMoneyInput('5 5', 'en')).toBe(false)
+    expect(isMoneyInput('1.234,56', 'en')).toBe(false)
+    expect(isMoneyInput('1,234.56', 'de')).toBe(false)
+    expect(isMoneyInput('1,00,000.50', 'en')).toBe(true)
+    expect(isMoneyInput('19.50', 'de')).toBe(true)
+    expect(isMoneyInput('.5', 'en')).toBe(true)
+  })
+
+  it('reads the currency’s code or a symbol written in letters when the currency is given', () => {
+    expect(isMoneyInput('12,50 zł', 'pl', 'PLN')).toBe(true)
+    expect(isMoneyInput('CHF 12.50', 'de-CH', 'CHF')).toBe(true)
+    expect(isMoneyInput('12 usd', 'en', 'USD')).toBe(true)
+    expect(isMoneyInput('12,50 zł', 'pl')).toBe(false)
+    expect(isMoneyInput('12abc', 'en', 'USD')).toBe(false)
+    expect(isMoneyInput('zł', 'pl', 'PLN')).toBe(false)
+  })
+
+  it('reads a long pasted value in linear time', () => {
+    const started = Date.now()
+    expect(isMoneyInput(`${'1 '.repeat(50_000)}x`, 'en')).toBe(false)
+    expect(Date.now() - started).toBeLessThan(1000)
+  })
+
   it('does not count a blank field as an amount', () => {
     expect(isMoneyInput('', 'en')).toBe(false)
     expect(isMoneyInput('   ', 'en')).toBe(false)

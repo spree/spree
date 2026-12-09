@@ -4421,6 +4421,7 @@
             "save_success_other": "Saved {{count}} prices",
             "search_placeholder": "Search by product, SKU, or option…",
             "tier_needs_price": "Enter a price for the quantity break starting at {{quantity}}, or clear the quantity to remove it.",
+            "tier_needs_quantity": "A quantity break has a price but no quantity. Enter a whole number of 2 or more, or remove the break.",
             "title": "Edit prices — {{name}}",
             "variant_default": "Default"
           },

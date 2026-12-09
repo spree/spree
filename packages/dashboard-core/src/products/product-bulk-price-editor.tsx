@@ -38,8 +38,14 @@ export function ProductBulkPriceEditor({ form, currency, productName }: Props) {
   // state, like the API value it hydrates from, is always canonical "1234.56",
   // so an untouched price is never re-read on save.
   const moneyLocale = useMoneyLocale()
-  // Why the last cell was refused, shown above the grid.
+  // Why the last cell was refused, shown above the grid. It names a cell of
+  // this currency's sheet, so it goes when the currency does.
   const [cellError, setCellError] = useState<string | null>(null)
+  const [errorCurrency, setErrorCurrency] = useState(currency)
+  if (errorCurrency !== currency) {
+    setErrorCurrency(currency)
+    setCellError(null)
+  }
   const { symbol, decimal } = useMemo(
     () => currencyParts(currency, moneyLocale),
     [currency, moneyLocale],
@@ -85,7 +91,7 @@ export function ProductBulkPriceEditor({ form, currency, productName }: Props) {
       // refused and the cell keeps its value: read as blank, it would remove
       // the price (V-3901).
       const trimmed = next == null ? '' : next.trim()
-      if (trimmed !== '' && !isMoneyInput(trimmed, moneyLocale)) {
+      if (trimmed !== '' && !isMoneyInput(trimmed, moneyLocale, currency)) {
         setCellError(
           t('admin.pages.products.price_lists.edit_prices.invalid_amount', { value: trimmed }),
         )

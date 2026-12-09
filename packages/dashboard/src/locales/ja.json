@@ -4420,6 +4420,7 @@
             "save_success_other": "価格を {{count}} 件保存しました",
             "search_placeholder": "商品・SKU・オプションで検索…",
             "tier_needs_price": "数量 {{quantity}} から始まる数量割引の価格を入れるか、数量を消して削除してください。",
+            "tier_needs_quantity": "数量割引に価格はありますが数量がありません。2 以上の整数を入れるか、数量割引を削除してください。",
             "title": "価格を編集 — {{name}}",
             "variant_default": "既定"
           },

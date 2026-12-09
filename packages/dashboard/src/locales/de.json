@@ -4421,6 +4421,7 @@
             "save_success_other": "{{count}} Preise gespeichert",
             "search_placeholder": "Nach Produkt, SKU oder Option suchen…",
             "tier_needs_price": "Geben Sie einen Preis für die Mengenstaffel ab {{quantity}} ein, oder löschen Sie die Menge, um sie zu entfernen.",
+            "tier_needs_quantity": "Eine Mengenstaffel hat einen Preis, aber keine Menge. Geben Sie eine ganze Zahl ab 2 ein oder entfernen Sie die Staffel.",
             "title": "Preise bearbeiten — {{name}}",
             "variant_default": "Standard"
           },

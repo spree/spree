@@ -461,7 +461,7 @@ export function BulkPriceEditor({
       // shows exactly what Save will send. Text that is not an amount is
       // refused here: read as blank, it would go out as a deletion (V-3901).
       // Nothing is recorded, so the cell goes back to the value it had.
-      const read = readAmountCell(next, moneyLocale)
+      const read = readAmountCell(next, moneyLocale, currency)
       if (!read.ok) {
         setSaveError(
           t('admin.pages.products.price_lists.edit_prices.invalid_amount', { value: read.input }),
@@ -512,7 +512,7 @@ export function BulkPriceEditor({
         return out
       })
     },
-    [baselineRows, moneyLocale, promoteBlankRow, t],
+    [baselineRows, moneyLocale, currency, promoteBlankRow, t],
   )
 
   // The plus on the blank row does the same thing a keystroke does — it is
@@ -637,12 +637,33 @@ export function BulkPriceEditor({
       )
       return false
     }
+    // A break's quantity is blank (`''`) when it was never typed or was
+    // cleared; a variant's own price has none at all. Sent without a quantity,
+    // a break would land on the bottom rung and replace the variant's price.
+    const unplaced = savedKeys.find((key) => {
+      const edit = edits.get(key)
+      return edit?.minQuantity === '' && !edit.storedMinQuantity && Boolean(edit.amount)
+    })
+    if (unplaced) {
+      setSaveError(t('admin.pages.products.price_lists.edit_prices.tier_needs_quantity'))
+      return false
+    }
     // Ship the unique-key triple `(variant_id, currency, price_list_id)`
     // — that's what the server upserts on. `id` is not used by the bulk
     // endpoint; we already have the lookup columns on screen so there's
     // no point making the server backfill them.
     const payload: PriceBulkUpsertRowParams[] = savedKeys.flatMap((priceId) => {
       const edit = edits.get(priceId) as CellEdit
+      const clearStored: PriceBulkUpsertRowParams = {
+        variant_id: edit.variantId,
+        currency,
+        ...(priceListId ? { price_list_id: priceListId } : {}),
+        min_quantity: Number(edit.storedMinQuantity),
+        amount: null,
+      }
+      // A stored break whose quantity was cleared is removed, as the
+      // tier_needs_price message tells the merchant.
+      if (edit.minQuantity === '') return edit.storedMinQuantity ? [clearStored] : []
       const row: PriceBulkUpsertRowParams = {
         variant_id: edit.variantId,
         currency,
@@ -658,17 +679,9 @@ export function BulkPriceEditor({
       // is what the endpoint keys on — so the row it left behind is cleared
       // in the same batch, or the merchant ends up with the rung twice.
       if (!edit.storedMinQuantity) return [row]
-      return [
-        row,
-        {
-          variant_id: edit.variantId,
-          currency,
-          ...(priceListId ? { price_list_id: priceListId } : {}),
-          min_quantity: Number(edit.storedMinQuantity),
-          amount: null,
-        },
-      ]
+      return [row, clearStored]
     })
+    if (payload.length === 0) return false
     setSaveError(null)
     try {
       const res = await bulkUpsertAsync({ prices: payload })

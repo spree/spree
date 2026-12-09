@@ -4420,6 +4420,7 @@
             "save_success_other": "Đã lưu {{count}} giá",
             "search_placeholder": "Tìm kiếm theo sản phẩm, SKU hoặc tùy chọn…",
             "tier_needs_price": "Nhập giá cho mức giảm số lượng bắt đầu từ {{quantity}} hoặc xóa số lượng để xóa.",
+            "tier_needs_quantity": "Một mức giảm số lượng có giá nhưng chưa có số lượng. Nhập số nguyên từ 2 trở lên hoặc xóa mức này.",
             "title": "Chỉnh sửa giá — {{name}}",
             "variant_default": "Mặc định"
           },
