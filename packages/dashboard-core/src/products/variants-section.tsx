@@ -188,6 +188,11 @@ export function VariantsSection({
   // clears `isSubmitting`.
   const { isSubmitting } = useFormState({ control: form.control })
   const readOnly = isSubmitting || saving
+  // The image picker is portaled out of the card, and its staged picks are
+  // keyed by ids a save can replace, so a save closes it rather than holding it.
+  useEffect(() => {
+    if (readOnly) setPickingImagesFor(null)
+  }, [readOnly])
 
   // `selected` is fully derived from the current variants array + the global
   // option-type registry. Changes flow: builder → handleOptionsChange writes
@@ -471,7 +476,6 @@ export function VariantsSection({
             form={form}
             variantIndex={pickingImagesFor}
             optionTypes={allOptionTypes}
-            readOnly={readOnly}
             onClose={() => setPickingImagesFor(null)}
           />
         )}
@@ -672,15 +676,12 @@ function VariantImagesPicker({
   form,
   variantIndex,
   optionTypes,
-  readOnly,
   onClose,
 }: {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   form: UseFormReturn<ProductFormValues, any, any>
   variantIndex: number
   optionTypes: OptionType[]
-  /** Portaled out of the card's fieldset, so it holds Done itself during a save. */
-  readOnly: boolean
   onClose: () => void
 }) {
   const { t } = useTranslation()
@@ -736,7 +737,6 @@ function VariantImagesPicker({
       title={t('admin.products.variants.images_title', { name: label })}
       description={t('admin.products.variants.images_description')}
       confirmLabel={t('admin.actions.done')}
-      confirmDisabled={readOnly}
       onConfirm={(picked) => {
         const ticked = new Set(picked.map((media) => media.id))
         const next = (form.getValues('media') ?? []).map((m) => {

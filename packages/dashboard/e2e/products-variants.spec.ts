@@ -156,11 +156,14 @@ test.describe('product variants', () => {
     await page.reload()
     await expect(skuInputs).toHaveCount(1, { timeout: 15_000 })
 
-    // Hold the next product save, so the card can be checked while it is in flight.
+    // Hold each product save until released, so the card can be checked while
+    // it is in flight.
     let releaseSave: () => void = () => {}
-    const saveHeld = new Promise<void>((resolve) => {
-      releaseSave = resolve
-    })
+    const holdNextSave = () =>
+      new Promise<void>((resolve) => {
+        releaseSave = resolve
+      })
+    let saveHeld = holdNextSave()
     await page.route(/\/api\/v3\/admin\/products\/prod_[^/?]+(\?.*)?$/, async (route) => {
       if (route.request().method() === 'PATCH') await saveHeld
       await route.continue()
@@ -187,6 +190,18 @@ test.describe('product variants', () => {
     await expect(sheet).toBeHidden()
     await expect(cardControls).not.toHaveAttribute('disabled')
     await expect(variantsCard.getByRole('button', { name: /add option/i })).toBeEnabled()
+
+    // The image picker sits outside the card too: a save started from it closes it.
+    saveHeld = holdNextSave()
+    await page.getByLabel(/^name$/i).fill(`${productName} (again)`)
+    await variantsCard.getByRole('button', { name: /^images for .*\bred$/i }).click()
+    const picker = page.getByRole('dialog', { name: /^images for .*\bred$/i })
+    await expect(picker).toBeVisible()
+    await page.keyboard.press('ControlOrMeta+s')
+    await expect(picker).toBeHidden()
+    await expect(cardControls).toHaveAttribute('disabled')
+    releaseSave()
+    await expect(page.getByText(/product saved/i).last()).toBeVisible({ timeout: 30_000 })
   })
 
   test('opens the per-variant edit sheet and edits SKU, weight and dimension unit', async ({
