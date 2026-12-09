@@ -265,18 +265,26 @@ module Spree
       price_list_id.present? && !destroyed_by_association
     end
 
+    # Reads the row again once the lock is held: a concurrent request may have
+    # removed it, or repriced it, while this one waited.
     def lock_price_list
       Spree::PriceList.lock_for_membership_change([price_list_id])
+      live = self.class.where(id: id).pick(:id, :amount)
+      @removed_elsewhere = live.nil?
+      @amount_at_removal = live&.last
     end
 
     def announce_price_list_removal
+      return if @removed_elsewhere
+
       price_list = Spree::PriceList.find_by(id: price_list_id)
       product_id = variant&.product_id
       return if price_list.nil? || product_id.nil?
 
-      if amount.present?
+      removed_amount = destroyed_by_association ? amount : @amount_at_removal
+      if removed_amount.present?
         price_list.publish_price_events([{ variant_id: variant_id.to_s, product_id: product_id, currency: currency,
-                                           min_quantity: min_quantity, amount: nil, previous_amount: amount }])
+                                           min_quantity: min_quantity, amount: nil, previous_amount: removed_amount }])
       end
       return if destroyed_by_association
 

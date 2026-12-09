@@ -156,6 +156,26 @@ RSpec.describe Spree::PriceList, 'price events', events: true do
       expect(events['price_list_price.deleted'].size).to eq(2)
     end
 
+    it 'announces a row removed by two requests at once only once, at its latest amount' do
+      write(10)
+      first, second = Array.new(2) { price_list.prices.find_by(variant_id: variant.id, min_quantity: 1) }
+      write(12)
+      announced = []
+      allow_any_instance_of(Spree::PriceList).to receive(:publish_price_events).
+        and_wrap_original do |original, changes|
+          announced.concat(changes)
+          original.call(changes)
+        end
+
+      events = published('price_list_price.deleted') do
+        second.destroy!
+        first.destroy!
+      end
+
+      expect(events['price_list_price.deleted'].size).to eq(1)
+      expect(announced.pluck(:previous_amount)).to eq([12])
+    end
+
     it 'says nothing for a placeholder row, which charged nothing' do
       price_list.add_products([product.id])
 

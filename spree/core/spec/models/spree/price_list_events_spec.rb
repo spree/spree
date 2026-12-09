@@ -129,6 +129,17 @@ RSpec.describe Spree::PriceList, 'membership events', events: true do
       )
     end
 
+    it 'announces a product deleted by two requests at once only once' do
+      stale = Spree::Product.find(product.id)
+
+      events = published('price_list_product.deleted') do
+        product.destroy!
+        stale.destroy!
+      end
+
+      expect(events.size).to eq(2)
+    end
+
     it 'stays silent inside an Spree::Events.disable block' do
       events = published('price_list_product.deleted') { Spree::Events.disable { product.destroy! } }
 
@@ -175,6 +186,22 @@ RSpec.describe Spree::PriceList, 'membership events', events: true do
 
       events = published('price_list_product.deleted') do
         price_list.prices.where(variant_id: product.default_variant.id).find_each(&:destroy!)
+      end
+
+      expect(events.size).to eq(1)
+    end
+
+    # The second request waited on the list lock with a stale copy of a row
+    # the first already removed.
+    it 'announces a row removed by two requests at once only once' do
+      first, second = Array.new(2) do
+        price_list.prices.find_by(variant_id: product.default_variant.id, currency: 'USD', min_quantity: 1)
+      end
+      price_list.prices.where(variant_id: product.default_variant.id).where.not(id: first.id).delete_all
+
+      events = published('price_list_product.deleted') do
+        first.destroy!
+        second.destroy!
       end
 
       expect(events.size).to eq(1)
