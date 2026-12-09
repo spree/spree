@@ -35,7 +35,7 @@ export function EmailIntegrationPromo() {
             name: type.name,
           })}
           action={
-            <Button size="sm" onClick={() => connect({ type, integration })}>
+            <Button type="button" size="sm" onClick={() => connect({ type, integration })}>
               {t('admin.integrations.connect_cta')}
             </Button>
           }
