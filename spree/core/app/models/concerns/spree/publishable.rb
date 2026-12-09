@@ -59,30 +59,35 @@ module Spree
       super
     end
 
-    # The rows, as `[base class name, id]`, whose update event a committing
-    # child write carries. Kept per row rather than on one instance, since
-    # Rails may run the commit callbacks on another instance of the row.
-    #
-    # @return [Set<Array>]
-    def self.child_updates
-      ActiveSupport::IsolatedExecutionState[:spree_child_updates_for_events] ||= Set.new
-    end
-
     # Counts this record's commit as an update even when its only write is
     # the touch a child causes, because its update event carries the child's
-    # change (a custom field value). Applies when the transaction the child
-    # wrote in commits, so a savepoint or transaction that rolls back takes
-    # it back, and a write made while lifecycle events are off is not noted.
+    # change (a custom field value). Applied when the transaction the child
+    # wrote in commits, to every instance of this row in that transaction,
+    # since Rails may run the commit callbacks on any of them. A savepoint or
+    # transaction that rolls back drops it, and a write made while lifecycle
+    # events are off is not noted.
     #
     # @return [void]
     def note_child_update_for_events
       return unless self.class.lifecycle_event_actions.include?(:updated) && lifecycle_publishing_enabled?
 
-      key = [self.class.base_class.name, id]
-      transaction = self.class.connection.current_transaction
-      transaction.before_commit { Spree::Publishable.child_updates << key }
-      transaction.after_commit { Spree::Publishable.child_updates.delete(key) }
-      transaction.after_rollback { Spree::Publishable.child_updates.delete(key) }
+      model = self.class.base_class
+      row_id = id
+      self.class.connection.current_transaction.before_commit do
+        # Still the committing transaction here, with the records it commits.
+        Array(model.connection.current_transaction.records).each do |record|
+          record.accept_child_update_for_events if record.is_a?(model) && record.id == row_id
+        end
+      end
+    end
+
+    # @see #note_child_update_for_events
+    # @return [void]
+    def accept_child_update_for_events
+      @_spree_updated_for_events = true
+      reopen_lifecycle_write
+      @_spree_lifecycle_write_enabled = true
+      try(:reset_custom_fields_for_events)
     end
 
     class_methods do
@@ -393,7 +398,7 @@ module Spree
     # commit so a later genuine update publishes normally.
     def touch_only_update?
       touched = @_spree_touched_for_events
-      updated = @_spree_updated_for_events || Spree::Publishable.child_updates.include?([self.class.base_class.name, id])
+      updated = @_spree_updated_for_events
       @_spree_touched_for_events = @_spree_updated_for_events = nil
       touched && !updated
     end

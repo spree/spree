@@ -397,7 +397,9 @@ RSpec.describe Spree::CustomField, type: :model do
   end
 
   describe 'events', :events do
-    let(:store) { @default_store }
+    # Not the shared default store: placing orders memoizes its locales,
+    # which the translation examples then change.
+    let(:store) { create(:store) }
     let(:order) { create(:completed_order_with_totals, store: store) }
     let(:definition) { create(:custom_field_definition, :for_order, :date_field, store: store) }
     let!(:custom_field) { order.set_custom_field(definition, '2026-12-01') }
@@ -514,6 +516,69 @@ RSpec.describe Spree::CustomField, type: :model do
       end
 
       expect(order_updated_events).to be_empty
+    end
+
+    it 'publishes once when a subscriber touches the order again while the event is dispatched' do
+      touches = 0
+      subscriber = Spree::Events.subscribe('order.updated') do |event|
+        touches += 1
+        Spree::Order.find_by_prefix_id!(event.payload['id']).touch if touches < 5
+      end
+
+      Spree::CustomField.find(custom_field.id).update!(value: '2026-12-24')
+
+      expect(order_updated_events.size).to eq(1)
+    ensure
+      Spree::Events.unsubscribe('order.updated', subscriber)
+    end
+
+    it "keeps another order's update when a subscriber's own write to it rolls back" do
+      other_order = create(:completed_order_with_totals, store: store)
+      other_field = other_order.set_custom_field(definition, '2026-12-01')
+      subscriber = Spree::Events.subscribe('order.updated') do |event|
+        next unless event.payload['id'] == order.prefixed_id
+
+        ActiveRecord::Base.transaction(requires_new: true) do
+          Spree::CustomField.find(other_field.id).update!(value: '2027-01-01')
+          raise ActiveRecord::Rollback
+        end
+      end
+      published.clear
+
+      ActiveRecord::Base.transaction do
+        Spree::CustomField.find(custom_field.id).update!(value: '2026-12-24')
+        Spree::CustomField.find(other_field.id).update!(value: '2026-12-25')
+      end
+
+      expect(order_updated_events.size).to eq(2)
+    ensure
+      Spree::Events.unsubscribe('order.updated', subscriber)
+    end
+
+    it 'publishes for a value change after an earlier save of the same order instance with events off' do
+      Spree::Events.disable_lifecycle { order.update!(considered_risky: true) }
+      field = order.custom_fields.find(custom_field.id)
+
+      field.update!(value: '2026-12-24')
+
+      expect(order_updated_events.size).to eq(1)
+    end
+
+    it 'publishes the new value when the committing order had its values loaded' do
+      payloads = []
+      allow(order).to receive(:publish_event).and_wrap_original do |original, name, *rest|
+        payloads << order.storefront_custom_fields.map(&:value) if name == 'order.updated'
+        original.call(name, *rest)
+      end
+      order.storefront_custom_fields.load
+
+      ActiveRecord::Base.transaction do
+        order.update!(considered_risky: true)
+        Spree::CustomField.find(custom_field.id).update!(value: '2026-12-24')
+        order.touch
+      end
+
+      expect(payloads).to eq([['2026-12-24']])
     end
 
     it 'publishes nothing when a save changes nothing' do
