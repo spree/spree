@@ -747,7 +747,6 @@
         "customer_since": "Kunde seit",
         "delete_confirm_message": "Damit wird das Konto vollständig entfernt; nach einer abgeschlossenen Bestellung ist das nicht mehr möglich. Für eine Löschanfrage einer Person, die bereits gekauft hat, nutzen Sie stattdessen „Personenbezogene Daten löschen“.",
         "edit_profile_description": "Aktualisieren Sie die Profilinformationen des Kunden.",
-        "email_admin_only": "Nur ein Shop-Administrator kann die E-Mail-Adresse eines Kunden ändern.",
         "groups": {
           "edit_description": "Gruppen hinzufügen oder entfernen, denen dieser Kunde angehört.",
           "edit_title": "Kundengruppen bearbeiten",

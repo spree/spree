@@ -4506,7 +4506,6 @@
         "customer_since": "Cliente desde",
         "delete_confirm_message": "Esto elimina la cuenta por completo y se rechaza una vez que el cliente completó un pedido. Para responder un pedido de borrado de alguien que compró algo, usá Borrar datos personales.",
         "edit_profile_description": "Actualizá la información del perfil del cliente.",
-        "email_admin_only": "Solo un administrador de la tienda puede cambiar el email de un cliente.",
         "groups": {
           "edit_description": "Agregá o quitá los grupos a los que pertenece este cliente.",
           "edit_title": "Editar grupos de clientes",

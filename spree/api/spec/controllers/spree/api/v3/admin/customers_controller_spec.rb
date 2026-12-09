@@ -220,7 +220,7 @@ RSpec.describe Spree::Api::V3::Admin::CustomersController, type: :controller do
     end
 
     # Whoever holds the account's email can reset its password, so a staff
-    # change signs the customer out and carries the previous address.
+    # change signs the customer out and announces the previous address.
     it 'signs the customer out and announces the change when staff change the email', events: true do
       create(:refresh_token, user: customer)
       previous_email = customer.email
@@ -232,54 +232,6 @@ RSpec.describe Spree::Api::V3::Admin::CustomersController, type: :controller do
       expect(Spree::RefreshToken.where(user: customer)).to be_empty
       expect(Spree::Events).to have_received(:publish).
         with('customer.email_changed', anything, hash_including(previous_email: previous_email))
-    end
-
-    context 'as a staff member who manages customers without the admin role' do
-      let(:admin_user) do
-        create(:admin_user, :without_admin_role).tap do |user|
-          create(:role_user, user: user,
-                             role: create(:role, name: 'Support', resource: store, permissions: %w[write_customers]))
-        end
-      end
-
-      it 'refuses an email change' do
-        previous_email = customer.email
-
-        patch :update, params: { id: customer.prefixed_id, email: 'new-address@example.com' }, as: :json
-
-        expect(response).to have_http_status(:forbidden)
-        expect(customer.reload.email).to eq(previous_email)
-      end
-
-      it 'leaves group membership alone when refusing an email change' do
-        group = create(:customer_group, store: store)
-        customer.customer_groups << group
-
-        patch :update, params: {
-          id: customer.prefixed_id, email: 'new-address@example.com', customer_group_ids: []
-        }, as: :json
-
-        expect(response).to have_http_status(:forbidden)
-        expect(customer.reload.customer_groups).to contain_exactly(group)
-      end
-
-      it 'accepts the unchanged email alongside other edits' do
-        patch :update, params: { id: customer.prefixed_id, email: customer.email, first_name: 'Updated' }, as: :json
-
-        expect(response).to have_http_status(:ok)
-        expect(customer.reload.first_name).to eq('Updated')
-      end
-    end
-
-    context 'with a key limited to customers' do
-      let(:secret_api_key) { create(:api_key, :secret, store: store, scopes: %w[write_customers]) }
-      let(:headers) { api_key_headers }
-
-      it 'refuses an email change' do
-        patch :update, params: { id: customer.prefixed_id, email: 'new-address@example.com' }, as: :json
-
-        expect(response).to have_http_status(:forbidden)
-      end
     end
 
     context 'with customer_group_ids' do

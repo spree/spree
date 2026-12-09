@@ -747,7 +747,6 @@
         "customer_since": "Customer since",
         "delete_confirm_message": "This removes the account entirely and is refused once the customer has completed an order. To answer an erasure request from someone who has bought something, use Erase personal data instead.",
         "edit_profile_description": "Update the customer's profile information.",
-        "email_admin_only": "Only a store admin can change a customer's email.",
         "groups": {
           "edit_description": "Add or remove the groups this customer belongs to.",
           "edit_title": "Edit customer groups",

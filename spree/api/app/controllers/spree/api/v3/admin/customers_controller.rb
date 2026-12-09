@@ -4,13 +4,11 @@ module Spree
       module Admin
         class CustomersController < ResourceController
           include Spree::Api::V3::BulkOperations
-          include Spree::Api::V3::Admin::RoleGrantGuard
 
           scoped_resource :customers
 
           request_params :customer do |body|
-            body.attribute :email, :string, required: true, on: :create, example: 'new@example.com',
-                                            description: "Changing an existing customer's email needs the admin role or a key with `write_all`."
+            body.attribute :email, :string, required: true, on: :create, example: 'new@example.com'
             body.attribute :first_name, :string
             body.attribute :last_name, :string
             body.attribute :phone, :string
@@ -77,18 +75,6 @@ module Spree
             # gesture they never made.
             @resource.consent_source = Spree::ConsentRecord::ADMIN
             @resource.changed_by_staff = true
-
-            # Whoever holds the account's email can reset its password, so
-            # pointing it elsewhere hands over the account: only a store admin,
-            # or a key with `write_all`, may do it. Checked before anything is
-            # assigned, since assigning group ids writes memberships at once.
-            if email_change_requested? && !caller_holds_admin_role?
-              return render_error(
-                code: ERROR_CODES[:access_denied],
-                message: "Only a store admin can change a customer's email",
-                status: :forbidden
-              )
-            end
 
             if @resource.update(permitted_params)
               render json: serialize_resource(@resource.reload)
@@ -203,11 +189,6 @@ module Spree
           end
 
           protected
-
-          def email_change_requested?
-            permitted_params.key?(:email) &&
-              Spree.customer_class.normalize_value_for(:email, permitted_params[:email]) != @resource.email
-          end
 
           def model_class
             Spree.customer_class

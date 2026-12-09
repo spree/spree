@@ -1,12 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { Customer } from '@spree/admin-sdk'
-import {
-  Action,
-  mapSpreeErrorsToForm,
-  Subject,
-  TagCombobox,
-  usePermissions,
-} from '@spree/dashboard-core'
+import { mapSpreeErrorsToForm, TagCombobox } from '@spree/dashboard-core'
 import {
   Button,
   Card,
@@ -15,7 +9,6 @@ import {
   CardHeader,
   CardTitle,
   Field,
-  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
@@ -121,9 +114,6 @@ function EditProfileSheet({
   })
   const { errors } = form.formState
   const mutation = useUpdateCustomer(customer.id)
-  // Whoever holds the email can reset the password, so only an admin moves it.
-  const { permissions } = usePermissions()
-  const canChangeEmail = permissions.can(Action.Manage, Subject.All)
 
   // Re-seed from the latest server values each time the sheet opens, so stale
   // edits from a previous session are discarded.
@@ -169,15 +159,9 @@ function EditProfileSheet({
                 <Input
                   id="email"
                   type="email"
-                  readOnly={!canChangeEmail}
                   aria-invalid={!!errors.email || undefined}
                   {...form.register('email')}
                 />
-                {!canChangeEmail && (
-                  <FieldDescription>
-                    {t('admin.customers.detail.email_admin_only')}
-                  </FieldDescription>
-                )}
                 <FieldError errors={[errors.email]} />
               </Field>
               <Field>

@@ -745,7 +745,6 @@
         "customer_since": "注册时间",
         "delete_confirm_message": "此操作会完全移除账户，客户完成订单后将不再可用。若要回应已购买客户的删除请求，请改用“抹除个人数据”。",
         "edit_profile_description": "更新客户的个人资料信息。",
-        "email_admin_only": "只有店铺管理员可以更改客户的电子邮件。",
         "groups": {
           "edit_description": "添加或移除此客户所属的群组。",
           "edit_title": "编辑客户群组",
