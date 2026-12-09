@@ -171,10 +171,12 @@ module Spree
             # nested write cannot reach one the dedicated endpoint could not.
             # A caller who may not read customers is sent no audience, so the
             # empty one its form saves back leaves the audience alone rather
-            # than clearing it.
+            # than clearing it. An audience it may not see stays assigned,
+            # judged as each row is withdrawn rather than from a list read
+            # earlier, since withdrawing one by id answers not found.
             if permitted.key?(:assignments) && (params[:assignments].present? || holds_permission?('read_customers'))
               permitted[:assignables] = requested_assignables
-              permitted[:retained_assignables] = hidden_assignables if @resource&.persisted?
+              permitted[:retain_assignable] = method(:hidden_from_caller?) if @resource&.persisted?
             end
             permitted.delete(:assignments)
 
@@ -208,12 +210,8 @@ module Spree
             end
           end
 
-          # Audiences already assigned that this caller may not see. A set
-          # write leaves them alone, as withdrawing one by id answers not
-          # found, and does not restore one withdrawn meanwhile.
-          def hidden_assignables
-            @resource.catalog_assignments.includes(:assignable).map(&:assignable).compact.
-              select { |assignable| current_ability.cannot?(:show, assignable) }
+          def hidden_from_caller?(assignable)
+            current_ability.cannot?(:show, assignable)
           end
 
           # The audience is companies and customer groups, which are customer
