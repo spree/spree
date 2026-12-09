@@ -360,7 +360,10 @@ module Spree
           def names_another_customer?
             return false if params[:customer_id].blank?
 
-            @resource.nil? || Spree.customer_class.decode_prefixed_id(params[:customer_id]) != @resource.customer_id
+            # An id that does not decode is never the current customer, so it
+            # goes on to the lookup and its 404.
+            customer_id = Spree.customer_class.decode_prefixed_id(params[:customer_id])
+            @resource.nil? || customer_id.nil? || customer_id != @resource.customer_id
           end
 
           def resolve_customer

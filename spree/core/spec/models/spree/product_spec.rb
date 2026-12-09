@@ -2475,6 +2475,44 @@ describe Spree::Product, type: :model do
       expect(product.reload.tax_category).to eq(other_default)
     end
 
+    it 'keeps an explicitly written category that matches the automatic default' do
+      default_category = create(:tax_category, store: store, is_default: true)
+      product = Spree::Product.new(name: 'Test', store: store)
+
+      product.assign_attributes(tax_category_id: default_category.id, store: create(:store))
+
+      expect(product).not_to be_valid
+      expect(product.errors[:tax_category]).to be_present
+    end
+
+    it "restores the store's default after passing through a store that has none" do
+      store_default = create(:tax_category, store: store, is_default: true)
+      product = Spree::Product.new(name: 'Test', store: store)
+
+      store_without_default = create(:store)
+      store_without_default.tax_categories.update_all(is_default: false)
+
+      product.store = store_without_default
+      product.valid?
+      product.store = store
+      product.valid?
+
+      expect(product[:tax_category_id]).to eq(store_default.id)
+    end
+
+    it "accepts a store move that corrects its variants' categories in the same save" do
+      product = create(:product, store: store)
+      variant = create(:variant, product: product, tax_category: product.tax_category)
+      other_store = create(:store)
+      other_category = create(:tax_category, store: other_store)
+
+      product.variants.detect { |loaded| loaded.id == variant.id }.tax_category = other_category
+      product.assign_attributes(store: other_store, tax_category: other_category)
+      product.valid?
+
+      expect(product.errors[:tax_category]).to be_empty
+    end
+
     it "takes the final store's default when the store changes again after a validation" do
       store_default = create(:tax_category, store: store, is_default: true)
       other_store = create(:store)

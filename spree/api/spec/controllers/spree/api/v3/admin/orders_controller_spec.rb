@@ -852,6 +852,15 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
       end
     end
 
+    it 'refuses a customer id that does not decode on a guest order' do
+      guest_order = create(:order, store: store, customer: nil, email: 'guest@example.com', state: 'cart')
+
+      patch :update, params: { id: guest_order.prefixed_id, customer_id: 'invalid', customer_note: 'Ring twice' }, as: :json
+
+      expect(response).to have_http_status(:not_found)
+      expect(guest_order.reload.customer_note).not_to eq('Ring twice')
+    end
+
     context 'with customer reassignment via customer_id' do
       let(:original_customer) { create(:user) }
       let(:new_customer) { create(:user) }

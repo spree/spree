@@ -717,6 +717,20 @@ module Spree
       description
     end
 
+    # An explicit write replaces the automatic default, which then no longer
+    # follows the store.
+    def tax_category=(value)
+      @tax_category_defaulted = false
+      @tax_category = nil
+      super
+    end
+
+    def tax_category_id=(value)
+      @tax_category_defaulted = false
+      @tax_category = nil
+      super
+    end
+
     # Returns tax category for Product
     # @return [Spree::TaxCategory, nil]
     def tax_category
@@ -1142,17 +1156,18 @@ module Spree
     def assign_default_tax_category
       return unless new_record? && self[:tax_category_id].blank?
 
-      self.tax_category = Spree::TaxCategory.default(assignable_store)
-      @assigned_default_tax_category_id = self[:tax_category_id]
-      @tax_category = nil
+      apply_default_tax_category
     end
 
+    # A store change before the first save carries an automatic default along,
+    # even through a store with no default of its own.
     def reassign_default_tax_category
-      return if @assigned_default_tax_category_id.nil? || self[:tax_category_id] != @assigned_default_tax_category_id
+      apply_default_tax_category if @tax_category_defaulted
+    end
 
+    def apply_default_tax_category
       self.tax_category = Spree::TaxCategory.default(assignable_store)
-      @assigned_default_tax_category_id = self[:tax_category_id]
-      @tax_category = nil
+      @tax_category_defaulted = true
     end
 
     def stamp_template_delivery_profile
@@ -1212,11 +1227,17 @@ module Spree
     end
 
     # A variant's own category is checked when it is written, so moving the
-    # product to another store is the one way it could end up foreign.
+    # product to another store is the one way it could end up foreign. Reads
+    # what this save will write when the variants are loaded.
     def variant_tax_categories_must_belong_to_store
-      foreign = Spree::Variant.where(product_id: id).where.not(tax_category_id: nil).
-                where.not(tax_category_id: store.tax_categories.select(:id))
-      errors.add(:tax_category, :invalid) if foreign.exists?
+      category_ids = if association(:variants).loaded?
+                       variants.reject(&:marked_for_destruction?).filter_map { |variant| variant[:tax_category_id] }
+                     else
+                       Spree::Variant.where(product_id: id).where.not(tax_category_id: nil).pluck(:tax_category_id)
+                     end.uniq
+      return if category_ids.empty?
+
+      errors.add(:tax_category, :invalid) if store.tax_categories.with_deleted.where(id: category_ids).count < category_ids.size
     end
 
     # A seller from another store would put one store's catalog inside another
