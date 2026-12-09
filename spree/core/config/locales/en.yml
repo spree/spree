@@ -1527,6 +1527,7 @@ en:
         description: Order includes specified product(s)
         name: Product(s)
     promotions: Promotions
+    promotions_changed_during_completion: The order's promotions changed while it was being completed. Try again.
     purchase_order:
       errors:
         already_closed: This purchase order has already been received or cancelled

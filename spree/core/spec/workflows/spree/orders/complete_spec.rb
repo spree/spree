@@ -334,6 +334,16 @@ module Spree
         expect(draft.reload).to be_draft
       end
 
+      it 'refuses it when the promotion was added after the promotion lock was taken' do
+        allow(Spree::Promotion).to receive(:lock_redemptions_for).with(draft).and_return([])
+
+        result = described_class.call(order: draft, payment_pending: true)
+
+        expect(result).to be_failure
+        expect(result.error.to_s).to include('changed while it was being completed')
+        expect(draft.reload).to be_draft
+      end
+
       # Under MySQL's repeatable read, the order's first read fixes what the
       # recheck sees, so it must come after the promotion lock.
       it 'locks the promotions before it reads the order' do

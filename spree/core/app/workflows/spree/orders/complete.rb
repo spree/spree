@@ -101,11 +101,15 @@ module Spree
       # Another order may have redeemed the last use of a limited promotion
       # since, so the promotion rows are locked, which queues drafts and
       # checkouts completed at once, and the limits are counted again.
-      # Checkout counted them under its own lock before taking payment.
+      # Checkout counted them under its own lock before taking payment. A
+      # limited promotion added to the order after the promotion lock was
+      # taken was neither locked nor counted, so the completion stops rather
+      # than lock it out of order.
       def ensure_promotions_within_limits
-        return if @locked_promotion_ids.empty?
+        held = Spree::Promotion.redemption_limited.where(id: order.discounts.promotion.select(:promotion_id)).to_a
+        unlocked = held.reject { |promotion| @locked_promotion_ids.include?(promotion.id) }
+        return failure(order, I18n.t('spree.promotions_changed_during_completion')) if unlocked.any?
 
-        held = Spree::Promotion.where(id: @locked_promotion_ids).where(id: order.discounts.promotion.select(:promotion_id))
         exhausted = held.select { |promotion| promotion.redemption_limit_reached?(order) }
         return if exhausted.empty?
 

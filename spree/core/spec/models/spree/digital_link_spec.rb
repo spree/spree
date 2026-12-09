@@ -213,6 +213,12 @@ describe Spree::DigitalLink, type: :model do
           expect(digital_link.authorizable?).to be false
         end
 
+        it 'refuses a payment the provider received but has not authorized' do
+          create(:payment, order: order, amount: order.total, status: 'pending', metadata: { 'bogus_awaiting_authorization' => true })
+
+          expect(digital_link.reload.authorizable?).to be false
+        end
+
         it 'refuses a pending payment whose source has yet to send the money' do
           card_payment = create(:payment, order: order, amount: order.total, status: 'pending')
           allow_any_instance_of(card_payment.source.class).to receive(:holds_funds?).and_return(false)
