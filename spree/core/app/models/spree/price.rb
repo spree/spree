@@ -34,14 +34,14 @@ module Spree
 
     before_validation :ensure_currency
     before_save :remove_compare_at_amount_if_equals_amount
-    # A list row destroyed one at a time (its variant or product deleted, or
-    # the row deleted through the API) is announced here. Bulk writers skip
-    # callbacks and announce their own.
-    before_destroy :lock_price_list, if: :announces_on_price_list?
+    # A list row destroyed on its own (through the API) is announced here; a
+    # deleted variant or product announces its rows' memberships once, after
+    # they are all gone. Bulk writers skip callbacks and announce their own.
+    before_destroy :lock_price_list, if: :destroyed_alone_from_price_list?
     after_save :record_price_history, if: :should_record_price_history?
     after_save :touch_variant, if: -> { saved_changes? && (amount.present? || amount_before_last_save.present?) }
     after_destroy :touch_variant, if: -> { amount.present? }
-    after_destroy :announce_price_list_removal, if: :announces_on_price_list?
+    after_destroy :announce_price_list_removal, if: -> { price_list_id.present? }
 
     # legacy behavior
     validates :amount, allow_nil: true, numericality: {
@@ -261,8 +261,8 @@ module Spree
 
     private
 
-    def announces_on_price_list?
-      price_list_id.present? && Spree::Events.enabled?
+    def destroyed_alone_from_price_list?
+      price_list_id.present? && !destroyed_by_association
     end
 
     def lock_price_list
@@ -271,15 +271,16 @@ module Spree
 
     def announce_price_list_removal
       price_list = Spree::PriceList.find_by(id: price_list_id)
-      return if price_list.nil?
-
       product_id = variant&.product_id
-      return if product_id.nil?
+      return if price_list.nil? || product_id.nil?
 
       if amount.present?
         price_list.publish_price_events([{ variant_id: variant_id.to_s, product_id: product_id, currency: currency,
                                            min_quantity: min_quantity, amount: nil, previous_amount: amount }])
       end
+      return if destroyed_by_association
+
+      price_list.touch
       price_list.register_departed_products([product_id])
     end
 

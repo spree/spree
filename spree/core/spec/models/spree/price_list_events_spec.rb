@@ -170,6 +170,22 @@ RSpec.describe Spree::PriceList, 'membership events', events: true do
       expect(price_list.reload.product_ids).to eq([other_product.id])
     end
 
+    it "announces it on a catalog's list even though the assortment keeps the product" do
+      create(:catalog, store: store, price_list: price_list).catalog_products.create!(product: product)
+
+      events = published('price_list_product.deleted') do
+        price_list.prices.where(variant_id: product.default_variant.id).find_each(&:destroy!)
+      end
+
+      expect(events.size).to eq(1)
+    end
+
+    it 'touches the list so its cache key moves' do
+      expect do
+        price_list.prices.where(variant_id: product.default_variant.id).find_each(&:destroy!)
+      end.to(change { price_list.reload.updated_at })
+    end
+
     it 'says nothing while another row keeps the product on the list' do
       create(:price, variant: product.default_variant, price_list: price_list, currency: 'USD',
                      min_quantity: 6, amount: 5)

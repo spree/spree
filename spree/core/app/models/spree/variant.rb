@@ -51,9 +51,12 @@ module Spree
     # we need to have this callback before any dependent: :destroy associations
     # https://github.com/rails/rails/issues/3458
     before_destroy :ensure_not_in_complete_orders
-    # Takes the locks each price row would take one by one, in a fixed order.
-    before_destroy :lock_price_lists, unless: :destroyed_by_association
+    # The first read of the destroy, so a MySQL snapshot cannot hide a price
+    # write committed while it waited for the lock. A product being deleted
+    # takes these locks and announces for all its variants at once.
+    before_destroy :lock_price_lists, prepend: true, unless: :destroyed_by_association
     after_destroy :remove_line_items_from_incomplete_orders
+    after_destroy :announce_price_list_departures, unless: :destroyed_by_association
 
     # Terms stated for this variant go with it. Nothing below the cart layer
     # reads them, but a row pointing at a destroyed variant would resolve for
@@ -1254,9 +1257,16 @@ module Spree
     end
 
     def lock_price_lists
-      return unless Spree::Events.enabled?
+      @locked_price_list_ids = Spree::PriceList.lock_for_membership_change(prices.select(:price_list_id))
+    end
 
-      Spree::PriceList.lock_for_membership_change(prices.select(:price_list_id))
+    def announce_price_list_departures
+      return if @locked_price_list_ids.blank?
+
+      Spree::PriceList.where(id: @locked_price_list_ids).find_each do |price_list|
+        price_list.touch
+        price_list.register_departed_products([product_id])
+      end
     end
 
     def quantifier

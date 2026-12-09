@@ -413,16 +413,18 @@ module Spree
     end
 
     # Announces the products that the list priced before a write and no
-    # longer does. A product a catalog's assortment still holds is left to
-    # the catalog, which announces it as its own.
+    # longer does.
     #
     # @param product_ids_before [Array<Integer>] products the list priced before the write
+    # @param defer_to_catalog [Boolean] leave a product the owning catalog's
+    #   assortment holds to the catalog, which is removing it too and announces
+    #   that as its own `catalog_product.deleted`
     # @return [void]
-    def register_departed_products(product_ids_before)
+    def register_departed_products(product_ids_before, defer_to_catalog: false)
       return if product_ids_before.blank? || !Spree::Events.enabled?
 
       departed = product_ids_before - products.where(id: product_ids_before).ids
-      departed -= catalog.catalog_products.where(product_id: departed).pluck(:product_id) if catalog && departed.any?
+      departed -= catalog.catalog_products.where(product_id: departed).pluck(:product_id) if defer_to_catalog && catalog
 
       publish_membership_events(departed, 'deleted')
     end

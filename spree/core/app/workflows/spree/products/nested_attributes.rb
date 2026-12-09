@@ -37,7 +37,11 @@ module Spree
         end
 
         if variant_ids_in_payload.any?
-          removed = product.variants.where.not(id: variant_ids_in_payload).destroy_all
+          doomed = product.variants.where.not(id: variant_ids_in_payload)
+          # Each variant locks its own price lists; taking them all first, in
+          # id order, keeps two variants from locking in opposite orders.
+          Spree::PriceList.lock_for_membership_change(Spree::Price.where(variant_id: doomed.reorder(nil).select(:id)).select(:price_list_id))
+          removed = doomed.destroy_all
           mutated ||= removed.any?
         end
 

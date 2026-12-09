@@ -82,8 +82,10 @@ module Spree
     # we need to have this callback before any dependent: :destroy associations
     # https://github.com/rails/rails/issues/3458
     before_destroy :ensure_not_in_complete_orders
-    # Takes the locks each price row would take one by one, in a fixed order.
-    before_destroy :lock_price_lists
+    # The first read of the destroy, so a MySQL snapshot cannot hide a price
+    # write committed while it waited for the lock.
+    before_destroy :lock_price_lists, prepend: true
+    after_destroy :announce_price_list_departures
 
     has_many :product_option_types, -> { order(:position) }, dependent: :destroy, inverse_of: :product
     has_many :option_types, through: :product_option_types
@@ -1063,11 +1065,20 @@ module Spree
     private
 
     def lock_price_lists
-      return unless Spree::Events.enabled?
-
-      Spree::PriceList.lock_for_membership_change(
+      @locked_price_list_ids = Spree::PriceList.lock_for_membership_change(
         Spree::Price.where(variant_id: Spree::Variant.where(product_id: id).select(:id)).select(:price_list_id)
       )
+    end
+
+    # The catalogs the product was in announce it leaving the lists they own,
+    # as their own `catalog_product.deleted`.
+    def announce_price_list_departures
+      return if @locked_price_list_ids.blank?
+
+      Spree::PriceList.where(id: @locked_price_list_ids).find_each do |price_list|
+        price_list.touch
+        price_list.register_departed_products([id], defer_to_catalog: true)
+      end
     end
 
     # Stock-only rows for every other location the importer can name back. A
