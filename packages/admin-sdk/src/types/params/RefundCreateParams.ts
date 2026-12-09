@@ -5,4 +5,9 @@ export type RefundCreateParams = {
   amount: string
   /** Defaults to the store's first refund reason. */
   refund_reason_id?: string
+  /**
+   * The return on this order (`ret_…`) the refund pays for. The refund is linked to it, cannot
+   * exceed what the return is still owed, and marks the return refunded.
+   */
+  originator_id?: string
 }

@@ -53246,7 +53246,7 @@ paths:
       - api_key: []
         bearer_auth: []
       description: |-
-        Creates a refund for a payment on the order. The refund is automatically processed via the payment gateway.
+        Creates a refund for a payment on the order. The refund is automatically processed via the payment gateway. To pay back a return, name it as `originator_id`: the refund is linked to it and the return is marked refunded.
 
         **Required scope:** `write_refunds` (for API-key authentication).
       x-codeSamples:
@@ -53310,6 +53310,19 @@ paths:
                 refunder_type: admin_user
               schema:
                 "$ref": "#/components/schemas/Refund"
+        '422':
+          description: amount missing
+          content:
+            application/json:
+              example:
+                error:
+                  code: validation_error
+                  message: Amount can't be blank
+                  details:
+                    amount:
+                    - code: blank
+                      message: can't be blank
+                      specific: false
       requestBody:
         content:
           application/json:
@@ -100947,6 +100960,11 @@ components:
         refund_reason_id:
           type: string
           description: Defaults to the store's first refund reason.
+        originator_id:
+          type: string
+          description: The return on this order (`ret_…`) the refund pays for. The
+            refund is linked to it, cannot exceed what the return is still owed, and
+            marks the return refunded.
       required:
       - payment_id
       - amount

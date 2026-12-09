@@ -21,7 +21,11 @@ module Spree
       #   is still owed
       # @param refund_method [String] 'original_payment' or 'store_credit'
       # @param refunder [Object, nil] who is issuing it (see Spree.actor_classes)
-      def perform(return_record:, amount: nil, refund_method: 'original_payment', refunder: nil)
+      # @param payment [Spree::Payment, nil] refunds through this one payment
+      #   rather than the order's payments oldest first; original_payment only
+      # @param reason [Spree::RefundReason, nil] defaults to the store's
+      #   return-processing reason
+      def perform(return_record:, amount: nil, refund_method: 'original_payment', refunder: nil, payment: nil, reason: nil)
         super
 
         @refunds = []
@@ -139,7 +143,9 @@ module Spree
           amount: @amount_to_refund,
           record: return_record,
           refunder: refunder,
-          tax_amount: @tax_amount
+          tax_amount: @tax_amount,
+          payment: payment,
+          reason: reason
         )
 
         failure(return_record, :no_refundable_payments) if @refunds.empty?

@@ -93,18 +93,23 @@ module Spree
       # @param refunder [Object, nil] whoever is issuing it
       # @param tax_amount [BigDecimal] the tax inside +amount+, divided across
       #   the rows in proportion to what each refunds
+      # @param payment [Spree::Payment, nil] refunds this one payment only,
+      #   rather than draining the order's payments oldest first
+      # @param reason [Spree::RefundReason, nil] defaults to the store's
+      #   return-processing reason
       # @return [Array<Spree::Refund>] the refunds written, in drain order
-      def refund_order_payments(order:, amount:, record:, refunder: nil, tax_amount: 0)
+      def refund_order_payments(order:, amount:, record:, refunder: nil, tax_amount: 0, payment: nil, reason: nil)
         remaining = amount.to_d
         tax_remaining = tax_amount.to_d
         refunds = []
         shares = refundable_shares(order)
+        shares = shares.slice(payment) if payment
         # With no payment to draw on the caller reports that instead.
         failure(record, :refund_exceeds_paid) if shares.any? && remaining > refundable_balance(order, shares)
         # Resolved once rather than per payment — but only once there is
         # something to refund, since it is a find_or_create_by and a run that
         # refunds nothing should leave no reason row behind.
-        reason = Spree::RefundReason.return_processing_reason(record.store) if shares.any?
+        reason ||= Spree::RefundReason.return_processing_reason(record.store) if shares.any?
 
         shares.each do |payment, refundable|
           break unless remaining.positive?

@@ -10,6 +10,10 @@ module Spree
               body.attribute :payment_id, :id, required: true, on: :create
               body.attribute :amount, :decimal, required: true, on: :create
               body.attribute :refund_reason_id, :id, description: "Defaults to the store's first refund reason."
+              body.attribute :originator_id, :id,
+                             only: :create,
+                             description: 'The return on this order (`ret_…`) the refund pays for. The refund is linked to it, ' \
+                                          'cannot exceed what the return is still owed, and marks the return refunded.'
             end
 
             # POST /api/v3/admin/orders/:order_id/refunds
@@ -26,7 +30,17 @@ module Spree
               reason = current_store.refund_reasons.accessible_by(current_ability, :show).find_by_prefix_id!(params[:refund_reason_id]) if params[:refund_reason_id].present?
               reason ||= current_store.refund_reasons.accessible_by(current_ability, :show).first
 
-              authorize_resource!(payment.refunds.build(amount: params[:amount], reason: reason), :create)
+              refund = payment.refunds.build(amount: params[:amount], reason: reason)
+              authorize_resource!(refund, :create)
+
+              # Required rather than defaulted: what is left on a payment
+              # includes delivery and goods the customer kept.
+              if params[:amount].blank?
+                refund.errors.add(:amount, :blank)
+                return render_validation_error(refund.errors)
+              end
+
+              return create_for_return(payment, reason) if params[:originator_id].present?
 
               result = Spree.refund_create_workflow.call(
                 payment: payment,
@@ -67,6 +81,28 @@ module Spree
 
             def collection_includes
               [:payment, :reason]
+            end
+
+            private
+
+            # A refund for a return settles the return through its own
+            # workflow, so the return is marked refunded, its tax credited and
+            # `return.refunded` published — as refunding it from the return
+            # does. Changing the return takes the right to update it.
+            def create_for_return(payment, reason)
+              return_record = @parent.returns.accessible_by(current_ability, :update).find_by_prefix_id!(params[:originator_id])
+              workflow = Spree.return_refund_workflow.new
+              result = workflow.call(
+                return_record: return_record,
+                amount: params[:amount],
+                refund_method: 'original_payment',
+                refunder: current_actor,
+                payment: payment,
+                reason: reason
+              )
+              return render_result_error(result) if result.failure?
+
+              render json: serialize_resource(workflow.refunds.last), status: :created
             end
           end
         end

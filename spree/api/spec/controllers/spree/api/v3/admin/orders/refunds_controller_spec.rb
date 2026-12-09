@@ -39,5 +39,54 @@ RSpec.describe Spree::Api::V3::Admin::Orders::RefundsController, type: :controll
       expect(response).to have_http_status(:created)
       expect(json_response['amount']).to eq('5.00')
     end
+
+    it 'refuses a refund with no amount rather than refunding the whole payment' do
+      expect {
+        post :create, params: { order_id: order.prefixed_id, payment_id: payment.prefixed_id }, as: :json
+      }.not_to change(Spree::Refund, :count)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['details']).to have_key('amount')
+    end
+
+    context 'for a return' do
+      let!(:order) { create(:shipped_order, store: store) }
+      let!(:return_record) { create(:received_return, store: store, order: order) }
+
+      def refund_return(amount: return_record.refundable_total.to_s, originator_id: return_record.prefixed_id)
+        post :create, params: {
+          order_id: order.prefixed_id,
+          payment_id: payment.prefixed_id,
+          originator_id: originator_id,
+          amount: amount
+        }, as: :json
+      end
+
+      it 'links the refund to the return and marks it refunded' do
+        refund_return
+
+        expect(response).to have_http_status(:created)
+        expect(json_response['originator_id']).to eq(return_record.prefixed_id)
+        expect(json_response['originator_type']).to eq('return')
+        expect(return_record.reload).to be_refunded
+        expect(return_record.refunded_at).to be_present
+        expect(return_record.refundable_total).to eq(0)
+      end
+
+      it 'refuses more than the return is still owed' do
+        expect { refund_return(amount: (return_record.refundable_total + 1).to_s) }.not_to change(Spree::Refund, :count)
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(return_record.reload).to be_received
+      end
+
+      it 'refuses a return from another order' do
+        other_return = create(:received_return, store: store)
+
+        expect { refund_return(originator_id: other_return.prefixed_id) }.not_to change(Spree::Refund, :count)
+
+        expect(response).to have_http_status(:not_found)
+      end
+    end
   end
 end

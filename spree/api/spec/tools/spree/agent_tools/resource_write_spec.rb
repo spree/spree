@@ -110,6 +110,34 @@ RSpec.describe 'agent generic record writes' do
     end
   end
 
+  describe 'a refund for a return' do
+    let(:order) { create(:shipped_order, store: store) }
+    let(:payment) { order.payments.first }
+    let(:return_record) { create(:received_return, store: store, order: order) }
+
+    def create_refund(attributes)
+      tool('create_resource').call(resource: 'refunds', parent_id: order.prefixed_id,
+                                   attributes: { 'payment_id' => payment.prefixed_id }.merge(attributes))
+    end
+
+    it 'links the refund to the return, which then reads refunded' do
+      result = create_refund('originator_id' => return_record.prefixed_id,
+                             'amount' => Spree::Money::Rounding.format(return_record.refundable_total, order.currency))
+
+      expect(result[:error]).to be_nil
+      expect(return_record.reload).to be_refunded
+      expect(return_record.refunds.sole.amount).to eq(return_record.refund_total)
+    end
+
+    it 'refuses a refund with no amount' do
+      result = nil
+      expect { result = create_refund('originator_id' => return_record.prefixed_id) }.not_to change(Spree::Refund, :count)
+
+      expect(result[:error]).to be_present
+      expect(return_record.reload).to be_received
+    end
+  end
+
   # An order's items, discounts and fees exist only under their order, so
   # the generic tools take the order as parent_id and fill it into the path.
   describe 'a resource nested under an order' do
