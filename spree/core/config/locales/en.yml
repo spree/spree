@@ -400,6 +400,10 @@ en:
               not_allowed_content_type: has not allowed content type
             external_video_url:
               unsupported_video_provider: must be a YouTube or Vimeo link
+        spree/order:
+          attributes:
+            currency:
+              cannot_change_once_placed: can't be changed once the order is placed
         spree/package_type:
           attributes:
             default:

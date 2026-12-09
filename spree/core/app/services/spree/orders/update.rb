@@ -26,9 +26,12 @@ module Spree
           ship_address_id_before = @order.ship_address_id
           assign_addresses(address_params)
 
+          @order.assign_attributes(@params)
+          align_with_market if @order.market_id_changed? || @order.currency_changed?
+
           # Raised rather than returned: a `return` from inside the block commits
           # the transaction, leaving the address rows written above behind.
-          raise ActiveRecord::RecordInvalid, @order unless @order.update(@params)
+          raise ActiveRecord::RecordInvalid, @order unless @order.save
 
           # An address row edited in place keeps its id, so an edit to the fields a quote reads counts too.
           # Read before releasing the previous customer's balance: the removal
@@ -87,6 +90,35 @@ module Spree
 
           @params[key] = @order.store.public_send(association).find_by_param!(@params[key]).id
         end
+      end
+
+      # A market fixes the currency and languages a sale may use, and an
+      # update is held to that as Orders::Create is. A draft moved to another
+      # market takes that market's currency, which reprices its lines when the
+      # order saves, and its default language when the current one is not
+      # spoken there. A currency or language sent with the move must suit it.
+      # A placed order keeps the currency it was sold in.
+      def align_with_market
+        if @order.completed? && @order.currency_changed?
+          @order.errors.add(:currency, :cannot_change_once_placed)
+          raise ActiveRecord::RecordInvalid, @order
+        end
+
+        if @order.market_id_changed?
+          market = @order.market
+          if !@order.completed? && market
+            @order.currency = market.currency unless @params.key?(:currency)
+            @order.locale = market.default_locale unless @params.key?(:locale) || market.supported_locales_list.include?(@order.locale)
+          end
+        else
+          @order.resolve_market_from_currency
+        end
+
+        sales_context = Spree::SalesContext.from_order(@order)
+        return if sales_context.valid?
+
+        sales_context.errors.each { |error| @order.errors.add(error.attribute, error.type, message: error.message) }
+        raise ActiveRecord::RecordInvalid, @order
       end
 
       def assign_addresses(address_params)

@@ -44,6 +44,89 @@ module Spree
         end
       end
 
+      context 'moving a draft to a market with another currency' do
+        let!(:eur_market) { create(:market, :eu, store: store, supported_locales: 'en') }
+        let!(:gbp_market) { create(:market, name: 'United Kingdom', currency: 'GBP', default_locale: 'en', store: store) }
+        let(:order) { create(:order, customer: user, store: store, market: eur_market, currency: 'EUR', locale: 'en') }
+        let!(:line_item) { create(:line_item, order: order, variant: variant, currency: 'EUR', price: 20) }
+        let(:params) { { market_id: gbp_market.prefixed_id } }
+
+        before do
+          variant.set_price('EUR', 20)
+          variant.set_price('GBP', 17)
+        end
+
+        it "takes the market's currency and reprices the lines in it" do
+          expect(subject).to be_success
+
+          order.reload
+          expect(order.market).to eq(gbp_market)
+          expect(order.currency).to eq('GBP')
+          expect(line_item.reload).to have_attributes(currency: 'GBP', price: 17)
+          expect(order.item_total).to eq(17)
+        end
+
+        it "switches to the market's default language when the current one is not spoken there" do
+          order.update_column(:locale, 'de')
+
+          expect(subject).to be_success
+          expect(order.reload.locale).to eq('en')
+        end
+
+        context 'with a currency the market does not use' do
+          let(:params) { { market_id: gbp_market.prefixed_id, currency: 'EUR' } }
+
+          it 'refuses the change, as creating the order would' do
+            expect(subject).to be_failure
+            expect(order.errors[:currency]).to include(I18n.t('spree.currency_does_not_match_market', currency: 'GBP'))
+            expect(order.reload).to have_attributes(market: eur_market, currency: 'EUR')
+            expect(line_item.reload).to have_attributes(currency: 'EUR', price: 20)
+          end
+        end
+
+        context 'with a language the market does not speak' do
+          let(:params) { { market_id: gbp_market.prefixed_id, locale: 'de' } }
+
+          it 'refuses the change' do
+            expect(subject).to be_failure
+            expect(order.errors[:locale]).to include(I18n.t('spree.locale_not_supported_by_market'))
+            expect(order.reload.market).to eq(eur_market)
+          end
+        end
+
+        context 'when the order is placed' do
+          before { order.update_columns(status: 'placed', completed_at: Time.current) }
+
+          it 'refuses a move that would change what the order was sold in' do
+            expect(subject).to be_failure
+            expect(order.errors[:currency]).to include(I18n.t('spree.currency_does_not_match_market', currency: 'GBP'))
+            expect(order.reload).to have_attributes(market: eur_market, currency: 'EUR')
+            expect(line_item.reload.price).to eq(20)
+          end
+
+          it 'refuses a currency change' do
+            result = described_class.call(order: order, params: { currency: 'GBP' })
+
+            expect(result).to be_failure
+            expect(order.errors.of_kind?(:currency, :cannot_change_once_placed)).to be(true)
+            expect(order.reload).to have_attributes(market: eur_market, currency: 'EUR')
+            expect(line_item.reload).to have_attributes(currency: 'EUR', price: 20)
+          end
+        end
+
+        context 'changing the currency alone' do
+          let(:params) { { currency: 'GBP' } }
+
+          it 'moves the draft to the market selling it and reprices the lines' do
+            expect(subject).to be_success
+
+            order.reload
+            expect(order).to have_attributes(market: gbp_market, currency: 'GBP')
+            expect(line_item.reload).to have_attributes(currency: 'GBP', price: 17)
+          end
+        end
+      end
+
       context 'moving a draft to another customer' do
         let(:other_customer) { create(:user) }
         let(:order) { create(:order_with_totals, customer: user, store: store, line_items_price: 90) }
