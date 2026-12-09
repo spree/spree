@@ -58,9 +58,9 @@ module Spree
               description: 'When true, copies the shipping address to the billing address.'
             body.attribute :items, :array,
                            description: 'Line items to upsert, keyed by variant. An entry sets that variant\'s quantity, ' \
-                                        'creating the line item when the order has none; `quantity: 0` removes it, and is refused when ' \
-                                        'creating an order. ' \
-                                        'Variants you do not send are left alone. On a placed order the edit is applied ' \
+                                        'creating the line item when the order has none; `quantity: 0` removes it. When creating an ' \
+                                        'order, every `quantity` must be at least 1. Variants you do not send are left ' \
+                                        'alone. On a placed order the edit is applied ' \
                                         'as an order change, so it is recorded in the order\'s changes and refused while ' \
                                         'another change is open.' do |item|
               item.attribute :variant_id, :id, required: true

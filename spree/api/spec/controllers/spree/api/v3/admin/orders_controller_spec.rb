@@ -332,7 +332,7 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
         expect { subject }.not_to change(Spree::Order, :count)
 
         expect(response).to have_http_status(:unprocessable_content)
-        expect(json_response['error']['message']).to eq('Quantity must be at least 1')
+        expect(json_response['error']['message']).to eq('Quantity must be at least 1 (item 1)')
       end
     end
 

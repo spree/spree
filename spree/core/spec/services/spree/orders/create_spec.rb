@@ -325,7 +325,21 @@ module Spree
         it 'refuses the order and saves nothing' do
           expect { subject }.not_to change(Spree::Order, :count)
           expect(subject).to be_failure
-          expect(subject.error.to_s).to eq('Quantity must be at least 1')
+          expect(subject.error.to_s).to eq('Quantity must be at least 1 (item 1)')
+        end
+      end
+
+      context 'with a quantity that is not a number' do
+        let(:params) do
+          {
+            email: 'new@example.com',
+            items: [{ variant_id: variant.prefixed_id, quantity: 1 }, { variant_id: variant.prefixed_id, quantity: true }]
+          }
+        end
+
+        it 'refuses the order and names the item' do
+          expect { subject }.not_to change(Spree::Order, :count)
+          expect(subject.error.to_s).to eq('Quantity must be at least 1 (item 2)')
         end
       end
 
