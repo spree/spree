@@ -1,6 +1,13 @@
 import type { OptionType } from '@spree/admin-sdk'
 import { describe, expect, it } from 'vitest'
-import { autoExpandIndex, composeOptionsText, type SelectedOptionType } from './variants-matrix'
+import {
+  autoExpandIndex,
+  blankVariant,
+  composeOptionsText,
+  generateVariantCombinations,
+  reconcileVariants,
+  type SelectedOptionType,
+} from './variants-matrix'
 
 // composeOptionsText only reads name/label/position/option_values; cast minimal
 // fixtures rather than fabricating timestamps + ids that the helper ignores.
@@ -150,5 +157,63 @@ describe('autoExpandIndex', () => {
 
   it('offers nothing when there are no rows', () => {
     expect(autoExpandIndex([], new Set())).toBe(-1)
+  })
+})
+
+describe('reconcileVariants', () => {
+  const colorVariant = (value: string, id: string) => ({
+    ...blankVariant([{ name: 'color', value }], 0),
+    id,
+    prices: [{ currency: 'USD' as const, amount: '10.00' }],
+  })
+  const optionRow = (name: string, values: string[], position: number) => ({
+    id: `ot_${name}`,
+    name,
+    label: name,
+    position,
+    values: values.map((value) => ({ name: value })),
+  })
+  const color = optionRow('color', ['red', 'blue'], 0)
+  const size = optionRow('size', ['s', 'm'], 1)
+  const condition = optionRow('condition', ['new', 'used'], 2)
+
+  it('leaves variants that no longer match out of the saved list', () => {
+    const existing = [colorVariant('red', 'variant_1'), colorVariant('blue', 'variant_2')]
+
+    const { next, orphaned } = reconcileVariants(
+      existing,
+      generateVariantCombinations([color, size]),
+    )
+
+    expect(next).toHaveLength(4)
+    expect(next.some((variant) => variant.id)).toBe(false)
+    expect(orphaned.map((variant) => variant.id)).toEqual(['variant_1', 'variant_2'])
+  })
+
+  it('still lists the old variants after a further option is added', () => {
+    const existing = [colorVariant('red', 'variant_1'), colorVariant('blue', 'variant_2')]
+    const afterSize = reconcileVariants(existing, generateVariantCombinations([color, size]))
+
+    const { next, orphaned } = reconcileVariants(
+      [...afterSize.next, ...afterSize.orphaned],
+      generateVariantCombinations([color, size, condition]),
+    )
+
+    expect(next).toHaveLength(8)
+    expect(next.some((variant) => variant.id)).toBe(false)
+    expect(orphaned.map((variant) => variant.id)).toEqual(['variant_1', 'variant_2'])
+  })
+
+  it('brings an old variant back when its options are selected again', () => {
+    const existing = [colorVariant('red', 'variant_1'), colorVariant('blue', 'variant_2')]
+    const afterSize = reconcileVariants(existing, generateVariantCombinations([color, size]))
+
+    const { next, orphaned } = reconcileVariants(
+      [...afterSize.next, ...afterSize.orphaned],
+      generateVariantCombinations([color]),
+    )
+
+    expect(next.map((variant) => variant.id)).toEqual(['variant_1', 'variant_2'])
+    expect(orphaned).toEqual([])
   })
 })

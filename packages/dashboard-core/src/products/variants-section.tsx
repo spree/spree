@@ -46,7 +46,7 @@ import {
   XIcon,
 } from '@spree/dashboard-ui/icons'
 import { type CSSProperties, useEffect, useMemo, useState } from 'react'
-import { type UseFormReturn, useFieldArray, useWatch } from 'react-hook-form'
+import { type UseFormReturn, useFieldArray, useFormState, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import type { PanelOptionType as OptionType } from '../api-client'
 import { MediaPickerDialog } from '../components/media-picker-dialog'
@@ -159,7 +159,26 @@ export function VariantsSection({ form, seedFromType = false, formKey = 'product
   const [pickingImagesFor, setPickingImagesFor] = useState<number | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [bulkOpen, setBulkOpen] = useState(false)
-  const [orphanedKeys, setOrphanedKeys] = useState<string[]>([])
+  // Variants that no longer match the selected options. They are out of the
+  // form's variants, so a save removes them, unless the merchant keeps them.
+  const [orphans, setOrphans] = useState<VariantFormValues[]>([])
+
+  // A save or discard settles the pending removal. A discard resets the form;
+  // a save does too on the admin page, but the seller panel keeps the form
+  // dirty after saving, so a successful submit settles it as well. Otherwise
+  // the banner would outlive the save and "Keep all" would put back variants
+  // the server has already deleted.
+  const { isDirty, isSubmitSuccessful, submitCount } = useFormState({ control: form.control })
+  useEffect(() => {
+    if (!isDirty) setOrphans([])
+  }, [isDirty])
+  useEffect(() => {
+    // A page that maps a rejected save onto the fields still reports the
+    // submit as successful; the removal is not settled then.
+    if (submitCount === 0 || !isSubmitSuccessful) return
+    if (Object.keys(form.formState.errors).length > 0) return
+    setOrphans([])
+  }, [submitCount, isSubmitSuccessful, form])
 
   // `selected` is fully derived from the current variants array + the global
   // option-type registry. Changes flow: builder → handleOptionsChange writes
@@ -228,7 +247,10 @@ export function VariantsSection({ form, seedFromType = false, formKey = 'product
       // a persisted id when possible so the existing default is reused, and
       // carry stock_levels forward. The inventory grid fills any gaps for
       // locations the default doesn't already cover (find-or-create on edit).
-      const carry = existing[0]
+      // Prefer the option-less default variant, which may be waiting in the
+      // pending orphans after options were added, over a generated row, so
+      // its id, SKU and prices survive the round trip.
+      const carry = [...existing, ...orphans].find((v) => v.options.length === 0) ?? existing[0]
       const defaultRow: VariantFormValues = {
         ...(carry?.id ? { id: carry.id } : {}),
         sku: carry?.sku ?? null,
@@ -260,45 +282,27 @@ export function VariantsSection({ form, seedFromType = false, formKey = 'product
         stock_levels: carry?.stock_levels ?? [],
       }
       form.setValue('variants', [defaultRow], { shouldDirty: true })
-      setOrphanedKeys([])
+      setOrphans([])
       return
     }
-    const { next: nextVariants, orphanedKeys: nextOrphaned } = reconcileVariants(
-      existing,
+    // Pending orphans go back in, so one whose options are selected again
+    // matches its combination instead of becoming a blank row.
+    const { next: nextVariants, orphaned } = reconcileVariants(
+      [...existing, ...orphans],
       combinations,
     )
     form.setValue('variants', nextVariants, { shouldDirty: true })
-    setOrphanedKeys(nextOrphaned)
-  }
-
-  const handleConfirmDropOrphans = () => {
-    const existing = form.getValues('variants') ?? []
-    const orphanedSet = new Set(orphanedKeys)
-    const filtered = existing.filter((v) => !orphanedSet.has(optionsKey(v.options)))
-    const reindexed = filtered.map((v, i) => ({ ...v, position: i }))
-    form.setValue('variants', reindexed, { shouldDirty: true })
-    setOrphanedKeys([])
+    setOrphans(orphaned)
   }
 
   const handleKeepOrphans = () => {
-    // Re-merge orphaned variants back in. They were never actually removed
-    // from form state — orphanedKeys is just a list of options-keys that
-    // DON'T match a generated combination. Clearing the banner is the only
-    // action needed.
-    setOrphanedKeys([])
+    const existing = form.getValues('variants') ?? []
+    const kept = [...existing, ...orphans].map((v, i) => ({ ...v, position: i }))
+    form.setValue('variants', kept, { shouldDirty: true })
+    setOrphans([])
   }
 
   const handleRowRemove = (index: number) => {
-    // If the removed row was in the orphan list, drop its key from
-    // `orphanedKeys` too — otherwise the banner's count ("N variants no
-    // longer match…") outlives the row and reports a stale number. The
-    // visible list filters missing rows out via `orphanedEntries`, but the
-    // count reads `orphanedKeys.length` directly so the two get out of sync.
-    const removed = form.getValues(`variants.${index}`)
-    if (removed) {
-      const removedKey = optionsKey(removed.options ?? [])
-      setOrphanedKeys((prev) => prev.filter((k) => k !== removedKey))
-    }
     variantsArray.remove(index)
     // Reindex remaining rows so position reflects array order.
     const remaining = form.getValues('variants') ?? []
@@ -332,31 +336,6 @@ export function VariantsSection({ form, seedFromType = false, formKey = 'product
     })
   }
 
-  // Pair each orphan key with its display label so the list can key by the
-  // options-key (uniquely identifies an orphan row in form state regardless
-  // of save status).
-  const orphanedEntries = useMemo(() => {
-    const existing = form.getValues('variants') ?? []
-    const byKey = new Map<string, VariantFormValues>()
-    existing.forEach((v) => {
-      byKey.set(optionsKey(v.options), v)
-    })
-    return orphanedKeys
-      .map((key) => {
-        const variant = byKey.get(key)
-        if (!variant) return null
-        return {
-          key,
-          label: variantDisplayLabel(
-            variant,
-            t('admin.products.variants.default_variant'),
-            allOptionTypes,
-          ),
-        }
-      })
-      .filter((entry): entry is { key: string; label: string } => entry !== null)
-  }, [orphanedKeys, form, t, allOptionTypes])
-
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0">
@@ -377,20 +356,24 @@ export function VariantsSection({ form, seedFromType = false, formKey = 'product
           extraOptionTypes={typeOptionTypes}
         />
 
-        {orphanedKeys.length > 0 && (
+        {orphans.length > 0 && (
           <Alert variant="warning">
             <TriangleAlertIcon />
             <AlertTitle>
-              {t('admin.products.variants.orphan_warning', { count: orphanedKeys.length })}
+              {t('admin.products.variants.orphan_warning', { count: orphans.length })}
             </AlertTitle>
             <AlertDescription>
-              {orphanedEntries.length > 0 && (
-                <ul className="list-disc pl-5">
-                  {orphanedEntries.map((entry) => (
-                    <li key={entry.key}>{entry.label}</li>
-                  ))}
-                </ul>
-              )}
+              <ul className="list-disc pl-5">
+                {orphans.map((variant) => (
+                  <li key={optionsKey(variant.options)}>
+                    {variantDisplayLabel(
+                      variant,
+                      t('admin.products.variants.default_variant'),
+                      allOptionTypes,
+                    )}
+                  </li>
+                ))}
+              </ul>
               <div className="mt-2 flex items-center justify-end gap-2">
                 <Button type="button" variant="ghost" size="sm" onClick={handleKeepOrphans}>
                   {t('admin.products.variants.keep')}
@@ -399,7 +382,7 @@ export function VariantsSection({ form, seedFromType = false, formKey = 'product
                   type="button"
                   variant="destructive"
                   size="sm"
-                  onClick={handleConfirmDropOrphans}
+                  onClick={() => setOrphans([])}
                 >
                   {t('admin.actions.remove')}
                 </Button>
