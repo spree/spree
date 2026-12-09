@@ -113,6 +113,15 @@ module Spree
       end
     end
 
+    # The record whose update event carries this record's storefront custom
+    # fields, so a change to one of them is an update of it: this record when
+    # its own payload expands them.
+    #
+    # @return [Spree::Publishable, nil]
+    def custom_fields_event_owner
+      self if respond_to?(:event_payload_expands) && event_payload_expands.include?('custom_fields')
+    end
+
     included do
       # The explicit inverse lets a custom field built on an unsaved owner find that owner when
       # it is saved. Rails cannot infer it for a scoped association, so without it the row is
@@ -351,16 +360,6 @@ module Spree
         end
 
         self.custom_fields_attributes = translated
-      end
-
-      # Called when one of this record's custom field values is written or
-      # removed. The value is its own row and only touches this record, and a
-      # touch publishes no update event, so a record whose update event
-      # carries its custom fields counts the touch as an update.
-      #
-      # @return [void]
-      def custom_field_values_changed
-        note_update_for_events if event_payload_expands.include?('custom_fields')
       end
 
       private

@@ -448,6 +448,27 @@ RSpec.describe Spree::CustomField, type: :model do
       expect(order_updated_events.size).to eq(1)
     end
 
+    it 'publishes nothing for an admin-only value, which the payload does not carry' do
+      hidden = order.set_custom_field(create(:custom_field_definition, :for_order, :admin_only, store: store), 'Fragile')
+      published.clear
+
+      Spree::CustomField.find(hidden.id).update!(value: 'Handle with care')
+
+      expect(order_updated_events).to be_empty
+    end
+
+    it 'leaves no update behind for a later touch when the write rolls back' do
+      order_record = Spree::Order.find(order.id)
+      ActiveRecord::Base.transaction do
+        order_record.custom_fields.find(custom_field.id).update!(value: '2026-12-24')
+        raise ActiveRecord::Rollback
+      end
+
+      order_record.touch
+
+      expect(order_updated_events).to be_empty
+    end
+
     it 'publishes nothing when a save changes nothing' do
       Spree::CustomField.find(custom_field.id).update!(value: '2026-12-01')
 

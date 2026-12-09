@@ -47,6 +47,10 @@ module Spree
       class_attribute :event_payload_expands, default: []
 
       after_update :note_update_for_events
+      # A commit that publishes no update event must not leave the flags for
+      # a later touch-only commit to read.
+      after_commit :forget_update_for_events, on: :create
+      after_rollback :forget_update_for_events
     end
 
     # A bare `touch` (variant → product, price → variant, asset → variants)
@@ -66,6 +70,14 @@ module Spree
     # @return [void]
     def note_update_for_events
       @_spree_updated_for_events = true
+    end
+
+    # Drops what {#note_update_for_events} and a touch recorded, for a write
+    # that rolled back or a commit that publishes no update event.
+    #
+    # @return [void]
+    def forget_update_for_events
+      @_spree_touched_for_events = @_spree_updated_for_events = nil
     end
 
     class_methods do
@@ -377,7 +389,7 @@ module Spree
     def touch_only_update?
       touched = @_spree_touched_for_events
       updated = @_spree_updated_for_events
-      @_spree_touched_for_events = @_spree_updated_for_events = nil
+      forget_update_for_events
       touched && !updated
     end
 
