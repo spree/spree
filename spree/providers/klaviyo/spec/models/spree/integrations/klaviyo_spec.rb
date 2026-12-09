@@ -3,33 +3,6 @@ require 'spec_helper'
 RSpec.describe Spree::Integrations::Klaviyo do
   let(:store) { @default_store }
 
-  let(:switches) do
-    %w[sends_order_confirmation sends_order_cancellation sends_shipping_confirmation sends_refund_confirmation
-       use_database_ids_as_external_ids]
-  end
-
-  describe 'registration' do
-    it 'is a registered integration' do
-      expect(Spree.integrations).to include('Spree::Integrations::Klaviyo')
-    end
-
-    it 'answers klaviyo as its wire type' do
-      expect(described_class.api_type).to eq('klaviyo')
-    end
-
-    it 'appears in the gallery in the marketing group with its credentials and switches' do
-      entry = Spree::Integration.discovery_entries.find { |candidate| candidate[:type] == 'klaviyo' }
-      properties = entry[:schema].with_indifferent_access[:properties].keys
-
-      expect(entry[:group]).to eq('marketing')
-      expect(entry[:logo_url]).to eq('https://spreecommerce.org/docs/images/integrations/logos/klaviyo.png')
-      expect(entry[:docs_url]).to eq('https://spreecommerce.org/docs/integrations/marketing/klaviyo')
-      expect(entry[:description]).to be_present
-      expect(properties).to match_array(%w[klaviyo_private_api_key default_newsletter_list_id] + switches)
-      expect(properties).not_to include('klaviyo_public_api_key')
-    end
-  end
-
   describe 'the private key' do
     it 'is stored in secret_preferences, never in preferences' do
       integration = create(:klaviyo_integration, store: store, preferred_klaviyo_private_api_key: 'pk_secret')

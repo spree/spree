@@ -4651,6 +4651,10 @@
               "lato": "Lato",
               "merriweather": "Merriweather"
             }
+          },
+          "integration_promo": {
+            "title": "使用 {{name}} 发送客户邮件",
+            "description": "连接您的账户，将客户、新闻订阅和订单同步到 {{name}}，并由其流程代替 Spree 发送订单和发货邮件。"
           }
         },
         "imports": {

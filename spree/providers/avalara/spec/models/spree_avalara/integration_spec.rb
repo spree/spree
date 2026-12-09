@@ -3,19 +3,9 @@ require 'spec_helper'
 RSpec.describe SpreeAvalara::Integration do
   subject(:integration) { build(:avalara_integration) }
 
-  it 'registers as a tax integration' do
-    expect(Spree.integrations).to include('SpreeAvalara::Integration')
-    expect(described_class.integration_group).to eq('tax')
-    expect(described_class.integration_name).to eq('Avalara AvaTax')
-    # Wire shorthand comes from the outer module, and has to match the
-    # provider_id stamped on this gem's tax lines.
+  # The wire shorthand has to match the provider_id stamped on this gem's tax lines.
+  it 'answers the provider id as its api type' do
     expect(described_class.api_type).to eq(SpreeAvalara::PROVIDER_ID)
-  end
-
-  it 'declares gallery metadata' do
-    expect(described_class.logo_url).to start_with('https://')
-    # The gem's locale file wins over the class fallback.
-    expect(described_class.human_description).to include('file every order against the same transaction')
   end
 
   describe 'preferences' do

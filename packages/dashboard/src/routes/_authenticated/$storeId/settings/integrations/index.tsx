@@ -1,7 +1,6 @@
 import type { Integration, IntegrationTypeDefinition } from '@spree/admin-sdk'
 import { PageHeader, Subject, typeDescription, usePermissions } from '@spree/dashboard-core'
 import {
-  Badge,
   Button,
   Empty,
   EmptyDescription,
@@ -34,7 +33,10 @@ import {
   useUpdateIntegration,
 } from '../../../../../hooks/use-integrations'
 import { usePaymentMethods, usePaymentMethodTypes } from '../../../../../hooks/use-payment-methods'
-import { filterPaymentMethodProviderTypes } from '../../../../../schemas/payment-method'
+import {
+  filterPaymentMethodProviderTypes,
+  isTestGateway,
+} from '../../../../../schemas/payment-method'
 
 const PAYMENTS_GROUP = 'payments'
 const ALL_TAB = 'all'
@@ -86,11 +88,13 @@ function IntegrationsPage() {
     [integrationsResponse],
   )
   // Only methods backed by an external provider belong with integrations;
-  // checks, store credit and the like are only on the Payments page.
+  // checks, store credit and test gateways are only on the Payments page.
   const paymentMethods = useMemo(
     () =>
       canReadPayments
-        ? (paymentMethodsResponse?.data ?? []).filter((method) => method.third_party)
+        ? (paymentMethodsResponse?.data ?? []).filter(
+            (method) => method.third_party && !isTestGateway(method.type),
+          )
         : [],
     [canReadPayments, paymentMethodsResponse],
   )
@@ -100,7 +104,11 @@ function IntegrationsPage() {
   const availablePaymentTypes = useMemo(
     () =>
       filterPaymentMethodProviderTypes(paymentTypesResponse?.data ?? []).filter(
-        (type) => type.third_party && !type.superseded && type.installed_count === 0,
+        (type) =>
+          type.third_party &&
+          !type.superseded &&
+          !isTestGateway(type.type) &&
+          type.installed_count === 0,
       ),
     [paymentTypesResponse],
   )
@@ -203,7 +211,6 @@ function IntegrationsPage() {
             <PaymentMethodCard
               key={paymentMethod.id}
               paymentMethod={paymentMethod}
-              groupTag={<GroupTag>{groupLabel(t, PAYMENTS_GROUP)}</GroupTag>}
               onConfigure={() => updateSearch({ payment_method: paymentMethod.id })}
             />
           ))}
@@ -211,7 +218,6 @@ function IntegrationsPage() {
             <PaymentProviderCard
               key={type.type}
               type={type}
-              groupTag={<GroupTag>{groupLabel(t, PAYMENTS_GROUP)}</GroupTag>}
               onSetUp={() => updateSearch({ add_payment_method: type.type })}
             />
           ))}
@@ -284,14 +290,6 @@ function GallerySection({
   )
 }
 
-function GroupTag({ children }: { children: ReactNode }) {
-  return (
-    <Badge variant="secondary" className="uppercase tracking-wide">
-      {children}
-    </Badge>
-  )
-}
-
 function ServiceIntegrationCard({
   type,
   integration,
@@ -323,7 +321,6 @@ function ServiceIntegrationCard({
         not_connected: t('admin.integrations.status.not_connected'),
       }}
       description={typeDescription('integration', type.type, type.description)}
-      tags={<GroupTag>{groupLabel(t, type.group ?? 'other')}</GroupTag>}
       toggle={{
         checked: integration?.active ?? false,
         disabled: !canWrite,

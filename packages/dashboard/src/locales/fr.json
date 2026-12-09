@@ -4665,6 +4665,10 @@
               "lato": "Lato",
               "merriweather": "Merriweather"
             }
+          },
+          "integration_promo": {
+            "title": "Envoyez les e-mails clients avec {{name}}",
+            "description": "Connectez votre compte pour synchroniser les clients, les inscriptions à la newsletter et les commandes avec {{name}}, et laissez ses flows envoyer les e-mails de commande et d'expédition à la place de Spree."
           }
         },
         "imports": {

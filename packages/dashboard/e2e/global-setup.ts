@@ -271,6 +271,8 @@ export default async function globalSetup() {
   // One setting of each kind the connect form renders, so the integrations
   // spec can prove each saves and reads back. Registered after Spree's own
   // integrations list is set up, the way a provider gem registers its own.
+  // `E2E Gateway` stands in for a payment provider gem: the gallery hides
+  // test gateways such as Bogus, and the test app installs no real one.
   writeFileSync(
     TEST_INTEGRATION_INITIALIZER,
     [
@@ -288,6 +290,13 @@ export default async function globalSetup() {
       '      end',
       '    end',
       "    Spree.integrations << 'E2eRelay' unless Spree.integrations.include?('E2eRelay')",
+      '',
+      '    unless defined?(::E2eGateway)',
+      '      class ::E2eGateway < Spree::Gateway::Bogus',
+      "        def self.display_name = 'E2E Gateway'",
+      '      end',
+      '    end',
+      '    Spree.payment_methods << ::E2eGateway unless Spree.payment_methods.include?(::E2eGateway)',
       '  end',
       'end',
       '',
