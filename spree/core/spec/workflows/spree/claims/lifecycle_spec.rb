@@ -227,6 +227,20 @@ RSpec.describe 'Spree::Claims workflows' do
       expect(claim.reload).to be_resolved
     end
 
+    it "leaves a settled claim's replacement choice alone when a stale resolve picks other lines" do
+      claim = create(:approved_claim, store: store, order: order, line_items_count: 2, send_replacement: true)
+      claim.claim_line_items.each { |line| line.variant.stock_levels.first&.set_count_on_hand(10) }
+      first, second = claim.claim_line_items.order(:id).to_a
+      stale = Spree::Claim.find(claim.id)
+      Spree::Claims::Resolve.call(claim: claim, resolution: 'replacement', replacement_line_item_ids: [first.id])
+
+      result = Spree::Claims::Resolve.call(claim: stale, resolution: 'replacement', replacement_line_item_ids: [second.id])
+
+      expect(result).to be_failure
+      expect(first.reload.send_replacement).to be(true)
+      expect(second.reload.send_replacement).to be(false)
+    end
+
     it 'ships a replacement' do
       claim = create(:approved_claim, store: store, order: order, send_replacement: true)
       claim.claim_line_items.each { |line| line.variant.stock_levels.first&.set_count_on_hand(10) }
@@ -240,8 +254,7 @@ RSpec.describe 'Spree::Claims workflows' do
       expect(order.fulfillment_items.where(fulfillment_id: nil)).to be_empty
     end
 
-    # Settling tax writes outside the transaction a refused replacement rolls
-    # back, so the refusal has to come first.
+    # The refusal comes before the claim is locked or anything is written.
     it 'refuses a replacement before settling tax while another change to the order is open' do
       claim = create(:approved_claim, store: store, order: order, send_replacement: true)
       Spree::OrderChanges::Begin.call(order: order)

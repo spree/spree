@@ -30,14 +30,15 @@ module Spree
         @refunds = []
         @fulfillments = []
         step :ensure_resolvable
-        step :apply_replacement_selection unless replacement_line_item_ids.nil?
         step :resolve_amount if refunding?
-        run_hooks :validate
 
-        # The lock comes before the tax rows are rewritten, so a resolve
-        # refused as stale rolls its rewrite back.
+        # The lock comes before the replacement flags and the tax rows are
+        # rewritten, so a resolve refused as stale rolls both back and the
+        # accepted one ships the lines it chose.
         ApplicationRecord.transaction do
           step :claim_for_settlement
+          step :apply_replacement_selection unless replacement_line_item_ids.nil?
+          run_hooks :validate
           step :settle_tax
           run_hooks :before_settle
           step :build_replacement_fulfillments if replacing?
