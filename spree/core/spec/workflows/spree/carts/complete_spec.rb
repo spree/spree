@@ -234,6 +234,32 @@ module Spree
       end
     end
 
+    describe 'store credit applied, removed and applied again' do
+      let(:customer) { create(:user) }
+      let(:cart) { create(:cart_ready_for_delivery, store: store, line_items_count: 1, customer: customer) }
+      let!(:store_credit) { create(:store_credit, store: store, customer: customer, amount: 100) }
+
+      before do
+        create(:store_credit_payment_method, store: store) unless Spree::PaymentMethod::StoreCredit.exists?
+        cart.recalculate_totals!
+        Spree::StoreCredits::Apply.call(order: cart)
+        Spree::StoreCredits::Remove.call(order: cart)
+        Spree::StoreCredits::Apply.call(order: cart.reload)
+      end
+
+      it 'places the order with one completed store credit payment' do
+        result = described_class.call(cart: cart.reload)
+
+        expect(result).to be_success
+        order = result.value
+        expect(order.status).to eq('placed')
+        expect(order.payments.store_credits.completed.sum(:amount)).to eq(order.total)
+        expect(order.payments.store_credits.where.not(status: 'invalid').count).to eq(1)
+        expect(store_credit.reload.amount_used).to eq(order.total)
+        expect(store_credit.amount_authorized).to eq(0)
+      end
+    end
+
     describe 'tax lifecycle' do
       it 'tells the tax engine the sale is final' do
         provider = instance_double(Spree::TaxProvider::Internal, estimate: nil, commit: nil)

@@ -201,6 +201,22 @@ describe Spree::PaymentMethod::StoreCredit do
       expect(response.message).to include I18n.t('spree.store_credit_payment_method.successful_action',
                                                   action: Spree::StoreCredit::CAPTURE_ACTION)
     end
+
+    it "captures under the payment's own code when a removed payment left an eligibility for the same amount" do
+      amount = BigDecimal('49.99')
+      store_credit = create(:store_credit, store: store, amount: 100, customer: order.customer)
+      store_credit_method = create(:store_credit_payment_method, store: store)
+      removed = create(:store_credit_payment, order: order, source: store_credit, payment_method: store_credit_method,
+                                              amount: amount, response_code: store_credit.generate_authorization_code)
+      removed.invalidate!
+      reapplied = create(:store_credit_payment, order: order, source: store_credit, payment_method: store_credit_method,
+                                                amount: amount, response_code: store_credit.generate_authorization_code)
+
+      response = subject.purchase(money(amount), store_credit, reapplied.gateway_options)
+
+      expect(response.success?).to be true
+      expect(response.authorization).to eq(reapplied.response_code)
+    end
   end
 
   context '#credit' do

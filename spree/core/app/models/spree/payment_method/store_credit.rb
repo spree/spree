@@ -56,6 +56,11 @@ module Spree
         amount: money.to_d,
         action: Spree::StoreCredit::ELIGIBLE_ACTION
       )
+      # A payment removed from the cart leaves an untaken eligibility for the
+      # same credit and amount. Taking it would capture under a code another
+      # payment of the order already holds, so the payment's own code wins.
+      response_code = store_credit.payments.find_by_prefix_id(gateway_options[:payment_prefixed_id])&.response_code
+      eligible_events = eligible_events.where(authorization_code: response_code) if response_code.present?
       event = eligible_events.detect do |eligible_event|
         store_credit.store_credit_events.where(authorization_code: eligible_event.authorization_code).
           where.not(action: Spree::StoreCredit::ELIGIBLE_ACTION).empty?
