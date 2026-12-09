@@ -1,4 +1,5 @@
 import type { Order, OrderChange, OrderChangeAction } from '@spree/admin-sdk'
+import { type CurrencyCode, toCurrencyCode } from '@spree/core'
 import {
   type ActivityKind,
   type ActivityProps,
@@ -247,7 +248,7 @@ function PaymentDetails({ activity }: ActivityProps<Order>) {
 
 function describeAction(
   action: OrderChangeAction,
-  currency: string,
+  currency: CurrencyCode,
   moneyLocale: string,
   t: TFunction,
 ): string {
@@ -290,7 +291,7 @@ function group(
 function CustomerKindSummary({ activity }: ActivityProps) {
   const { t } = useTranslation()
   const moneyLocale = useMoneyLocale()
-  const currency = detail(activity, 'currency')
+  const currency = toCurrencyCode(detail(activity, 'currency'))
   const amount = detail(activity, 'amount')
   const total = detail(activity, 'total')
   const orderId = detail(activity, 'order_id')
