@@ -27,13 +27,12 @@ module Spree
           assign_addresses(address_params)
 
           @order.assign_attributes(@params)
-          align_with_market if @order.market_id_changed? || @order.currency_changed? || @order.locale_changed?
+          market_moved = @order.market_id_changed? || @order.currency_changed?
+          align_with_market if market_moved || @order.locale_changed?
 
           # Raised rather than returned: a `return` from inside the block commits
           # the transaction, leaving the address rows written above behind.
           raise ActiveRecord::RecordInvalid, @order unless @order.save
-
-          reprice_lines if !@order.completed? && (@order.saved_change_to_market_id? || @order.saved_change_to_currency?)
 
           # An address row edited in place keeps its id, so an edit to the fields a quote reads counts too.
           # Read before releasing the previous customer's balance: the removal
@@ -43,7 +42,7 @@ module Spree
           release_previous_customer_balance if @order.saved_change_to_customer_id? && !@order.completed?
           process_items(items_param) if items_param
 
-          build_fulfillments(keep_selection: !destination_changed) if items_param || destination_changed
+          build_fulfillments(keep_selection: !destination_changed) if items_param || destination_changed || market_moved
 
           @order.recalculate_totals!
           @order.update_statuses!
@@ -96,9 +95,8 @@ module Spree
 
       # A market fixes the currency and languages a sale may use, and an
       # update is held to that as Orders::Create is. A draft moved to another
-      # market takes that market's currency, which reprices its lines when the
-      # order saves, and its default language when the current one is not
-      # spoken there. A currency or language sent with the move must suit it.
+      # market takes that market's currency, and its default language when the
+      # current one is not spoken there. A currency or language sent with the move must suit it.
       # A placed order keeps the market and currency it was sold in.
       def align_with_market
         if @order.completed?
@@ -122,32 +120,48 @@ module Spree
 
         sales_context = Spree::SalesContext.from_order(@order)
         sales_context.errors.each { |error| @order.errors.add(error.attribute, error.type, message: error.message) } unless sales_context.valid?
-        refuse_lines_unpriced_in_currency if @order.currency_changed?
+        refuse_currency_change_with_payments if @order.currency_changed?
         raise ActiveRecord::RecordInvalid, @order if @order.errors.any?
+
+        price_lines_in_market unless @order.completed?
       end
 
-      # The save drops a line its variant has no price for in the new
-      # currency, so the move is refused instead of losing it.
-      def refuse_lines_unpriced_in_currency
-        priced = Spree::Price.base_prices.where(currency: @order.currency).where.not(amount: nil).select(:variant_id)
-        @order.line_items.where.not(variant_id: priced).find_each do |line_item|
-          @order.errors.add(:base, I18n.t('spree.cart_line_item.currency_unavailable', li_name: line_item.name, currency: @order.currency))
-        end
+      # Payments, store credit and a gift card were taken in the old currency,
+      # and nothing converts them.
+      def refuse_currency_change_with_payments
+        return unless @order.gift_card.present? || @order.payments.valid.exists?
+
+        @order.errors.add(:currency, :cannot_change_with_payments)
       end
 
-      # The save re-prices lines in a new currency from base prices alone, so
-      # the lines are priced again as the new market sells them: its price
-      # lists and the buyer's catalogs. A negotiated price was agreed in the
-      # old currency, so it goes back to catalog pricing.
-      def reprice_lines
-        if @order.saved_change_to_currency?
-          @order.line_items.where(price_source: Spree::LineItem::MANUAL_PRICE_SOURCE).update_all(price_source: nil, price_list_id: nil)
+      # Prices the lines as the new market sells them, through the pricing
+      # provider, so its price lists and the buyer's catalogs apply. Written
+      # before the save, so the save's own base-price re-pricing finds every
+      # line already in the new currency and drops none. A negotiated price
+      # was agreed in the old currency, so it goes back to catalog pricing,
+      # and a line nothing prices in the new currency refuses the move.
+      def price_lines_in_market
+        currency_changed = @order.currency_changed?
+        lines = @order.line_items.to_a
+        if currency_changed
+          lines.each do |line_item|
+            line_item.assign_attributes(currency: @order.currency)
+            line_item.assign_attributes(price_source: nil, price_list_id: nil) if line_item.manual_price?
+          end
         end
 
-        result = Spree::Carts::PriceItems.call(cart: @order, line_items: @order.line_items.reload.to_a)
+        result = Spree::Carts::PriceItems.call(cart: @order, line_items: lines)
         propagate_step_failure!(result, fallback: 'Failed to price items on order') if result.failure?
 
-        Spree::Carts::PriceItems.apply(result.value)
+        resolutions = result.value.select { |_line_item, price| price.price.present? }
+        if currency_changed
+          (lines - resolutions.map(&:first)).each do |line_item|
+            @order.errors.add(:base, I18n.t('spree.cart_line_item.currency_unavailable', li_name: line_item.name, currency: @order.currency))
+          end
+          raise ActiveRecord::RecordInvalid, @order if @order.errors.any?
+        end
+
+        Spree::Carts::PriceItems.apply(resolutions)
       end
 
       def assign_addresses(address_params)

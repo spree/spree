@@ -404,6 +404,7 @@ en:
           attributes:
             currency:
               cannot_change_once_placed: can't be changed once the order is placed
+              cannot_change_with_payments: can't be changed while the order holds payments or a gift card — remove them first
             market_id:
               cannot_change_once_placed: can't be changed once the order is placed
         spree/package_type:

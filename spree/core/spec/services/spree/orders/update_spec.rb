@@ -177,6 +177,39 @@ module Spree
           end
         end
 
+        context 'when only a price list of the new market prices the line' do
+          let(:price_list) { create(:price_list, :active, store: store) }
+
+          before do
+            variant.prices.base_prices.where(currency: 'GBP').delete_all
+            create(:market_price_rule, price_list: price_list, market_ids: [gbp_market.id])
+            create(:price, variant: variant, currency: 'GBP', amount: 15, price_list: price_list)
+          end
+
+          it 'moves the draft and keeps the line at that price' do
+            expect(subject).to be_success
+            expect(order.reload.currency).to eq('GBP')
+            expect(line_item.reload).to have_attributes(currency: 'GBP', price: 15, price_list_id: price_list.id)
+          end
+        end
+
+        context 'with store credit applied' do
+          let!(:store_credit) { create(:store_credit, customer: user, store: store, amount: 5, currency: 'EUR') }
+
+          before do
+            create(:store_credit_payment_method, store: store)
+            order.recalculate_totals!
+            expect(Spree::StoreCredits::Apply.call(order: order)).to be_success
+          end
+
+          it 'refuses the move, as nothing converts what was taken in the old currency' do
+            expect(subject).to be_failure
+            expect(order.errors.of_kind?(:currency, :cannot_change_with_payments)).to be(true)
+            expect(order.reload).to have_attributes(market: eur_market, currency: 'EUR')
+            expect(order.payments.store_credits.valid.sum(:amount)).to eq(5)
+          end
+        end
+
         context 'with a line the new currency has no price for' do
           let(:unpriced) { create(:variant) }
           let!(:unpriced_line) { create(:line_item, order: order, variant: unpriced, currency: 'EUR', price: 9) }
@@ -414,6 +447,28 @@ module Spree
         it 'starts with shipments built from the seeded data' do
           expect(order.shipments).not_to be_empty
           expect(order.delivery_total).to eq(5)
+        end
+
+        context 'when the draft moves to a market that sells its lines for less' do
+          let(:outlet_market) { create(:market, name: 'Outlet', currency: order.currency, store: store) }
+          let(:price_list) { create(:price_list, :active, store: store) }
+          let(:params) { { market_id: outlet_market.prefixed_id } }
+
+          before do
+            shipping_method.calculator = Spree::Calculator::Shipping::FlatPercentItemTotal.new(preferred_flat_percent: 10)
+            shipping_method.save!
+            create(:market_price_rule, price_list: price_list, market_ids: [outlet_market.id])
+            create(:price, variant: variant, currency: order.currency, amount: 5, price_list: price_list)
+            described_class.call(order: order, params: { items: [{ variant_id: variant.prefixed_id, quantity: 1 }] })
+          end
+
+          it 'quotes delivery again on the new prices' do
+            expect(subject).to be_success
+
+            order.reload
+            expect(order.item_total).to eq(5)
+            expect(order.delivery_total).to eq(0.5)
+          end
         end
 
         context 'when items change' do
