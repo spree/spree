@@ -347,7 +347,7 @@ module Spree
       end
       return if reported['amount'].blank? && reported['currency'].blank?
 
-      taken = reported['amount'].present? ? BigDecimal(reported['amount'].to_s, exception: false) : nil
+      taken = reported_amount(reported)
       taken_in = reported['currency'].presence&.to_s&.upcase || currency.to_s.upcase
       # An amount that cannot be read is not the session's either.
       return if taken_in.casecmp?(currency.to_s) && (reported['amount'].blank? || taken == amount)
@@ -385,7 +385,7 @@ module Spree
     # for, in another currency, or for an amount that cannot be read, it is
     # not the payment's.
     def record_capture_of_held_authorization(payment, reported)
-      taken = reported['amount'].present? ? BigDecimal(reported['amount'].to_s, exception: false) : nil
+      taken = reported_amount(reported)
       in_currency = reported['currency'].blank? || reported['currency'].to_s.casecmp?(currency.to_s)
       return return_if_not_what_was_asked(payment, reported) unless in_currency && taken&.positive? && taken <= amount
 
@@ -404,6 +404,9 @@ module Spree
       return if reported['reference'].blank? || reported['reference'].to_s == payment.metadata.to_h[Spree::Payment::PROVIDER_REFERENCE]
 
       record_what_provider_took(payment, reported)
+      # What it holds may be an earlier partial capture's amount, while this one took the session's.
+      taken = reported_amount(reported)
+      payment.amount = taken if taken&.positive? && !payment.metadata.to_h.key?(Spree::Payment::PROVIDER_CURRENCY)
       @settlement_mismatch = "Payment session #{id} took a payment after its payment failed, so it is being returned"
       payment.metadata = payment.metadata.to_h.merge(Spree::Payment::UNAPPLIED => true)
       payment.update_columns(status: 'processing', amount: payment.amount, metadata: payment.metadata, updated_at: Time.current)
@@ -416,6 +419,11 @@ module Spree
       return if [payment.amount, payment.metadata.to_h] == before
 
       payment.update_columns(amount: payment.amount, metadata: payment.metadata, updated_at: Time.current)
+    end
+
+    # nil when the provider named no amount, or one that cannot be read.
+    def reported_amount(reported)
+      BigDecimal(reported['amount'].to_s, exception: false) if reported['amount'].present?
     end
 
     # After the lock: a settlement rolled back reports nothing.

@@ -368,6 +368,20 @@ RSpec.describe Spree::Payments::HandleWebhook do
             with(an_instance_of(Spree::PaymentSession::SettlementMismatch), anything)
         end
 
+        # An earlier partial capture left it at less than the session asked.
+        it 'returns all the retry took' do
+          order.payments.last.update_columns(amount: order.total - 10)
+
+          subject.call(
+            payment_method: payment_method, action: :captured, payment_session: payment_session.reload,
+            metadata: { 'amount' => order.total.to_s, 'currency' => order.currency, 'reference' => 'ch_retry' }
+          )
+
+          payment = order.payments.reload.last
+          expect(payment.amount).to eq(order.total)
+          expect(payment.refunds.sum(:amount)).to eq(order.total)
+        end
+
         it 'leaves it failed for a report of the charge that failed' do
           subject.call(
             payment_method: payment_method, action: :captured, payment_session: payment_session.reload,

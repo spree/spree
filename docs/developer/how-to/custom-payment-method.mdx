@@ -327,6 +327,7 @@ when 'payment.succeeded'
 Spree uses them as follows:
 
 - A payment in another amount or currency than its session asked for is recorded at what was taken, does not count towards the order, and is returned. A payment taken in another currency is left for staff to refund at the provider.
+- A capture that names the authorization the payment holds, in the session's currency and for no more than the session asked for, counts towards the order at the amount captured. This lets staff capture less than was authorized at the provider.
 - A `:failed` webhook fails a payment the session already recorded only when its `reference` names that payment, so a late decline of an earlier attempt changes nothing.
 
 These keys are not passed to `apply_settlement_metadata`, so don't use them for your own data.
