@@ -1030,6 +1030,38 @@ test.describe('order addresses', () => {
       timeout: 15_000,
     })
   })
+
+  // The New Order form never sends a quantity below 1, so this goes through
+  // the API the form uses: such an item used to be dropped, leaving an empty
+  // draft behind.
+  test('refuses to create an order with an item at quantity zero', async ({ page }) => {
+    const creds = await login(page)
+    const variants = await adminRequest<{ data: { id: string }[] }>(
+      page,
+      creds,
+      'get',
+      '/variants?per_page=1',
+    )
+    const email = `e2e-order-zero-quantity-${Date.now()}@example.com`
+
+    const res = await page.request.post('/api/v3/admin/orders', {
+      headers: {
+        Authorization: `Bearer ${creds.accessToken}`,
+        'X-Spree-Store-Id': creds.store_id,
+      },
+      data: { email, items: [{ variant_id: variants.data[0].id, quantity: 0 }] },
+    })
+
+    expect(res.status()).toBe(422)
+    expect((await res.json()).error.message).toBe('Quantity must be at least 1 (item 1)')
+    const orders = await adminRequest<{ data: unknown[] }>(
+      page,
+      creds,
+      'get',
+      `/orders?q[email_eq]=${encodeURIComponent(email)}`,
+    )
+    expect(orders.data).toHaveLength(0)
+  })
 })
 
 test.describe('order customer', () => {

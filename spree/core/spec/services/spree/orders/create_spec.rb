@@ -343,6 +343,24 @@ module Spree
         end
       end
 
+      context 'with a quantity that only starts with a number' do
+        let(:params) { { email: 'new@example.com', items: [{ variant_id: variant.prefixed_id, quantity: '1abc' }] } }
+
+        it 'refuses the order' do
+          expect { subject }.not_to change(Spree::Order, :count)
+          expect(subject.error.to_s).to eq('Quantity must be at least 1 (item 1)')
+        end
+      end
+
+      context 'with a quantity sent as a string of digits' do
+        let(:params) { { email: 'new@example.com', items: [{ variant_id: variant.prefixed_id, quantity: '2' }] } }
+
+        it 'creates the order with that quantity' do
+          expect(subject).to be_success
+          expect(subject.value.line_items.first.quantity).to eq(2)
+        end
+      end
+
       context 'when add_items fails because the variant is out of stock' do
         # Product factory propagates stock items as +backorderable: true+ by
         # default. Strip both so the LineItem +quantity_available+ validation

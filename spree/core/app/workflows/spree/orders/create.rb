@@ -101,13 +101,14 @@ module Spree
       end
 
       # Zero removes a line in the upsert vocabulary, but a new order has no
-      # line to remove: the item would be dropped without a word.
+      # line to remove: the item would be dropped without a word. The whole
+      # value must be a whole number, or "1abc" would be read as 1.
       #
       # @return [Integer, nil] the position of the first such item, from 1
       def item_without_quantity
         index = Array.wrap(@params[:items]).index do |item|
           quantity = item[:quantity] if item.is_a?(Hash)
-          !quantity.nil? && quantity.to_s.to_i < 1
+          !quantity.nil? && !(quantity.to_s.match?(/\A\d+\z/) && quantity.to_s.to_i >= 1)
         end
         index && (index + 1)
       end
