@@ -85,7 +85,10 @@ module Spree
     # The update event also carries each item's storefront values.
     def reset_custom_fields_for_events
       super
-      line_items.each { |line_item| line_item.storefront_custom_fields.reset } if line_items.loaded?
+      return unless line_items.loaded?
+
+      line_items.each { |line_item| line_item.storefront_custom_fields.reset }
+      ActiveRecord::Associations::Preloader.new(records: line_items.to_a, associations: :storefront_custom_fields).call
     end
 
     # Removes out-of-stock/discontinued items and populates warnings.

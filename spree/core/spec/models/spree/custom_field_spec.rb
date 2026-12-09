@@ -520,10 +520,11 @@ RSpec.describe Spree::CustomField, type: :model do
 
     it 'publishes once when a subscriber touches the order again while the event is dispatched' do
       touches = 0
-      subscriber = Spree::Events.subscribe('order.updated') do |event|
+      subscriber = proc do |event|
         touches += 1
         Spree::Order.find_by_prefix_id!(event.payload['id']).touch if touches < 5
       end
+      Spree::Events.subscribe('order.updated', subscriber)
 
       Spree::CustomField.find(custom_field.id).update!(value: '2026-12-24')
 
@@ -535,7 +536,7 @@ RSpec.describe Spree::CustomField, type: :model do
     it "keeps another order's update when a subscriber's own write to it rolls back" do
       other_order = create(:completed_order_with_totals, store: store)
       other_field = other_order.set_custom_field(definition, '2026-12-01')
-      subscriber = Spree::Events.subscribe('order.updated') do |event|
+      subscriber = proc do |event|
         next unless event.payload['id'] == order.prefixed_id
 
         ActiveRecord::Base.transaction(requires_new: true) do
@@ -543,6 +544,7 @@ RSpec.describe Spree::CustomField, type: :model do
           raise ActiveRecord::Rollback
         end
       end
+      Spree::Events.subscribe('order.updated', subscriber)
       published.clear
 
       ActiveRecord::Base.transaction do
@@ -579,6 +581,47 @@ RSpec.describe Spree::CustomField, type: :model do
       end
 
       expect(payloads).to eq([['2026-12-24']])
+    end
+
+    it 'leaves no update behind on an order created in the same transaction' do
+      new_order = nil
+      ActiveRecord::Base.transaction do
+        new_order = create(:order, store: store)
+        new_order.set_custom_field(definition, '2026-12-24')
+      end
+      published.clear
+
+      new_order.touch
+
+      expect(order_updated_events).to be_empty
+    end
+
+    it 'keeps a destroy made with events off silent' do
+      allow(Spree::Current).to receive(:store).and_return(store)
+      customer = create(:user)
+      customer_field = customer.set_custom_field(create(:custom_field_definition, :for_user, store: store), 'Gold')
+      published.clear
+
+      ActiveRecord::Base.transaction do
+        customer.custom_fields.find(customer_field.id).update!(value: 'Silver')
+        Spree::Events.disable_lifecycle { customer.destroy! }
+      end
+
+      expect(published.grep(/\.deleted\z/)).to be_empty
+    end
+
+    it "reloads the order's loaded items' values together" do
+      order.line_items.each { |line_item| line_item.storefront_custom_fields.load }
+      item_field = order.line_items.first.set_custom_field(create(:custom_field_definition, :for_line_item, store: store), 'Engrave')
+
+      ActiveRecord::Base.transaction do
+        order.update!(considered_risky: true)
+        Spree::CustomField.find(item_field.id).update!(value: 'Engrave B')
+        order.touch
+      end
+
+      expect(order.line_items.map { |line_item| line_item.association(:storefront_custom_fields).loaded? }).to all(be(true))
+      expect(order.line_items.flat_map(&:storefront_custom_fields).map(&:value)).to eq(['Engrave B'])
     end
 
     it 'publishes nothing when a save changes nothing' do

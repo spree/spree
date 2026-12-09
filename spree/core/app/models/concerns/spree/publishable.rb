@@ -73,12 +73,22 @@ module Spree
 
       model = self.class.base_class
       row_id = id
-      self.class.connection.current_transaction.before_commit do
+      marked = []
+      transaction = self.class.connection.current_transaction
+      transaction.before_commit do
         # Still the committing transaction here, with the records it commits.
         Array(model.connection.current_transaction.records).each do |record|
-          record.accept_child_update_for_events if record.is_a?(model) && record.id == row_id
+          next unless record.is_a?(model) && record.id == row_id && !record.destroyed?
+
+          record.accept_child_update_for_events
+          marked << record
         end
       end
+      # Runs after the records' own commit callbacks, so the note lasts only
+      # for this commit, also on an instance whose commit was a create or that
+      # Rails did not pick to run the callbacks.
+      transaction.after_commit { marked.each(&:forget_child_update_for_events) }
+      transaction.after_rollback { marked.each(&:forget_child_update_for_events) }
     end
 
     # @see #note_child_update_for_events
@@ -88,6 +98,12 @@ module Spree
       reopen_lifecycle_write
       @_spree_lifecycle_write_enabled = true
       try(:reset_custom_fields_for_events)
+    end
+
+    # @see #note_child_update_for_events
+    # @return [void]
+    def forget_child_update_for_events
+      @_spree_updated_for_events = nil
     end
 
     class_methods do
