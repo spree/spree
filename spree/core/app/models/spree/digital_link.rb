@@ -42,10 +42,10 @@ module Spree
     end
 
     # Digital goods are fulfilled the moment an order is placed, payment or
-    # not. The download waits while captured money does not cover the order
-    # and no gateway holds the rest: an order placed with its payment still to
-    # come, or paid in part by check or bank transfer that staff have not yet
-    # marked received. It opens once the payment arrives. The legacy +failed+,
+    # not. The download waits while captured money, together with what a card
+    # or payment provider holds, does not cover the order: an order placed with
+    # its payment still to come, or paid in part by check or bank transfer that
+    # has not arrived. It opens once the payment arrives. The legacy +failed+,
     # +void+ and +balance_due+ values read like their 6.0 counterparts.
     def awaiting_payment?
       return false unless order.payment_required?
@@ -55,9 +55,9 @@ module Spree
       # A split checkout paid once, against its group.
       payer = order.grouped? ? order.order_group : order
       payments = payer.payments.valid
-      return false if payments.completed.sum(:amount) >= payer.total
+      held = payments.with_status(:pending, :requested).includes(:payment_method, :source).select { |payment| funds_held?(payment) }
 
-      payments.with_status(:pending, :requested).includes(:payment_method).none? { |payment| funds_held_by?(payment.payment_method) }
+      payments.completed.sum(:amount) + held.sum(&:amount) < payer.total
     end
 
     def expired?
@@ -103,9 +103,13 @@ module Spree
     private
 
     # An offline method (check, bank transfer) takes neither a card nor a
-    # payment session: its pending payment is a promise, not money held.
-    def funds_held_by?(payment_method)
-      payment_method.nil? || payment_method.source_required? || payment_method.session_required?
+    # payment session: its pending payment is a promise, not money held. Nor
+    # is a provider's transfer still on its way.
+    def funds_held?(payment)
+      method = payment.payment_method
+      return false unless method.nil? || method.source_required? || method.session_required?
+
+      payment.source.try(:holds_funds?) != false
     end
 
     def set_defaults

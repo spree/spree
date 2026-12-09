@@ -310,10 +310,15 @@ module Spree
     end
 
     # Whether this promotion's usage limit, or a rule allowing one redemption
-    # per customer, now refuses +promotable+.
+    # per customer, now refuses +promotable+. Under the "any" match policy a
+    # failed rule refuses only when no other rule qualifies.
     def redemption_limit_reached?(promotable)
-      usage_limit_exceeded?(promotable) ||
-        rules.any? { |rule| rule.type.in?(redemption_limiting_rule_types) && !rule.eligible?(promotable) }
+      return true if usage_limit_exceeded?(promotable)
+
+      limit_failed = rules.any? do |rule|
+        rule.type.in?(redemption_limiting_rule_types) && rule.applicable?(promotable) && !rule.eligible?(promotable)
+      end
+      limit_failed && (match_all? || eligible_rules(promotable).nil?)
     end
 
     def usage_limit_exceeded?(promotable)

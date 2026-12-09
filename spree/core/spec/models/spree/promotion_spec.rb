@@ -829,6 +829,34 @@ describe Spree::Promotion, type: :model do
     end
   end
 
+  describe '#redemption_limit_reached?' do
+    let(:customer) { create(:user) }
+    let(:order) { create(:order_with_line_items, customer: customer) }
+    let(:promotion) { create(:promotion, :with_order_adjustment, kind: :automatic, match_policy: match_policy) }
+
+    before do
+      create(:completed_order_with_totals, customer: customer, store: order.store)
+      promotion.rules << Spree::Promotion::Rules::FirstOrder.new
+      promotion.rules << Spree::Promotion::Rules::ItemTotal.new(preferred_amount_min: 0, preferred_operator_min: 'gte')
+    end
+
+    context 'when every rule must hold' do
+      let(:match_policy) { 'all' }
+
+      it 'refuses a returning customer' do
+        expect(promotion.redemption_limit_reached?(order)).to be true
+      end
+    end
+
+    context 'when any rule may hold' do
+      let(:match_policy) { 'any' }
+
+      it 'accepts a returning customer another rule qualifies' do
+        expect(promotion.redemption_limit_reached?(order)).to be false
+      end
+    end
+  end
+
   describe '#used_by?' do
     subject { promotion.used_by? user, [excluded_order] }
 

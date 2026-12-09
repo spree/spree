@@ -187,6 +187,22 @@ describe Spree::DigitalLink, type: :model do
           create(:payment, order: order, amount: order.total, status: 'pending')
           expect(digital_link.reload.authorizable?).to be true
         end
+
+        it 'refuses a card authorization that covers only part of the check still owed' do
+          order.payments.first.update_columns(amount: order.total - 2)
+          create(:payment, order: order, payment_method: check, source: nil, amount: 1, status: 'completed')
+          create(:payment, order: order, amount: 1, status: 'pending')
+          order.update_columns(payment_status: 'partially_paid')
+
+          expect(digital_link.reload.authorizable?).to be false
+        end
+
+        it 'refuses a pending payment whose source has yet to send the money' do
+          card_payment = create(:payment, order: order, amount: order.total, status: 'pending')
+          allow_any_instance_of(card_payment.source.class).to receive(:holds_funds?).and_return(false)
+
+          expect(digital_link.reload.authorizable?).to be false
+        end
       end
     end
   end

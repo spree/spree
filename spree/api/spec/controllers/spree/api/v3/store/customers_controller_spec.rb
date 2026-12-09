@@ -525,6 +525,15 @@ RSpec.describe Spree::Api::V3::Store::CustomersController, type: :controller do
 
         expect(Spree::RefreshToken.exists?(refresh_token.id)).to be(true)
       end
+
+      it 'updates the profile of a customer class that keeps no password digest' do
+        allow_any_instance_of(Spree.customer_class).to receive(:saved_change_to_password_digest?).and_raise(NoMethodError)
+
+        patch :update, params: { first_name: 'Updated' }
+
+        expect(response).to have_http_status(:ok)
+        expect(user.reload.first_name).to eq('Updated')
+      end
     end
 
     context 'validation errors' do

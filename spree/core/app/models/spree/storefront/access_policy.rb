@@ -133,12 +133,11 @@ module Spree
       # cart and the order it becomes are the customer's alone. A customer
       # linked only after placement, such as a guest who signed up at
       # checkout, leaves the token working for the guest who placed it.
-      # Read from the columns: a deleted customer must not reopen it.
+      # Read from the columns: a deleted customer, or one staff detached from
+      # the order, must not reopen it.
       def adopted?(purchase)
-        return false if purchase.customer_id.nil?
-
         cart = source_cart(purchase)
-        cart.nil? || cart.customer_id.present?
+        cart ? cart.customer_id.present? : purchase.customer_id.present?
       end
 
       def source_cart(purchase)
@@ -152,14 +151,17 @@ module Spree
       # {#adopted?} as a query, for listing by token.
       def guest_token_scope(base, token)
         tokened = base.where(token: token)
-        unclaimed = tokened.where(customer_id: nil)
-        return unclaimed if base.klass <= Spree::Cart
+        return tokened.where(customer_id: nil) if base.klass <= Spree::Cart
 
         guest_carts = Spree::Cart.where(customer_id: nil).select(:id)
-        scope = unclaimed.or(tokened.where(cart_id: guest_carts))
-        return scope if base.klass <= Spree::OrderGroup
+        from_guest_cart = tokened.where(cart_id: guest_carts)
+        return from_guest_cart.or(tokened.where(cart_id: nil, customer_id: nil)) if base.klass <= Spree::OrderGroup
 
-        scope.or(tokened.where(cart_id: nil, order_group_id: Spree::OrderGroup.where(cart_id: guest_carts).select(:id)))
+        cartless_groups = Spree::OrderGroup.where(cart_id: nil).select(:id)
+        from_guest_cart.
+          or(tokened.where(cart_id: nil, order_group_id: Spree::OrderGroup.where(cart_id: guest_carts).select(:id))).
+          or(tokened.where(cart_id: nil, customer_id: nil, order_group_id: nil)).
+          or(tokened.where(cart_id: nil, customer_id: nil, order_group_id: cartless_groups))
       end
 
       def token_matches?(purchase, token)

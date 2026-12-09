@@ -74,6 +74,15 @@ RSpec.describe Spree::Storefront::AccessPolicy, type: :model do
         expect(guest_policy.scope(store.orders.complete, token: order.token)).to be_empty
       end
 
+      it 'stays closed after staff detach the customer from the order' do
+        adopted_cart = create(:cart, store: store, customer: user)
+        order = create(:completed_order_with_totals, store: store, customer: user, cart: adopted_cart)
+        order.update_columns(customer_id: nil)
+
+        expect(guest_policy.readable?(order.reload, token: order.token)).to be false
+        expect(guest_policy.scope(store.orders.complete, token: order.token)).to be_empty
+      end
+
       it 'stays closed when the customer was deleted' do
         orphaned_cart = build(:cart, customer: nil, token: 'secret')
         orphaned_cart.customer_id = 0
