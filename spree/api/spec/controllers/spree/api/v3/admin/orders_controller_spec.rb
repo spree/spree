@@ -985,6 +985,25 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
       end
     end
 
+    context 'moving a draft order to another market' do
+      let!(:eur_market) { create(:market, :eu, store: store, supported_locales: 'en') }
+      let!(:gbp_market) { create(:market, name: 'United Kingdom', currency: 'GBP', default_locale: 'en', store: store) }
+      let(:channel) { create(:channel, store: store) }
+      let!(:order) { create(:order, store: store, market: eur_market, channel: channel, currency: 'EUR', locale: 'en') }
+
+      it 'does not take market, channel or currency: they are fixed when the order is created' do
+        patch :update, params: {
+          id: order.prefixed_id, market_id: gbp_market.prefixed_id, channel_id: create(:channel, store: store).prefixed_id,
+          currency: 'GBP', customer_note: 'Leave at the door'
+        }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        order.reload
+        expect([order.market, order.channel, order.currency]).to eq([eur_market, channel, 'EUR'])
+        expect(order.customer_note).to eq('Leave at the door')
+      end
+    end
+
     context 'adding items to a draft order with a shipping address' do
       let(:country) { @default_country }
       let(:state)   { country.states.first || create(:state, country: country) }
