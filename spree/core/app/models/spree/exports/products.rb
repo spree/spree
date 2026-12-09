@@ -29,8 +29,15 @@ module Spree
       def to_csv_options
         @to_csv_options ||= {
           seller: seller,
-          default_stock_location: Spree::StockLocation.owned_by(store_id: store.id, seller_id: seller&.id).active.order_default.first || store.default_stock_location
+          custom_field_definitions: custom_field_definitions,
+          default_stock_location: default_stock_location
         }
+      end
+
+      # A seller's own location, never the marketplace's warehouse.
+      def default_stock_location
+        store.stock_locations.where(seller_id: seller&.id).active.order_default.first ||
+          (store.default_stock_location if seller.blank?)
       end
 
       # when doing full product export, we want to exclude archived products

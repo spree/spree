@@ -11,7 +11,7 @@ RSpec.describe Spree::Import, :job, type: :model do
 
   before do
     # Stub the file content reading since ActiveStorage doesn't persist files properly in transactional tests
-    allow(import).to receive(:attachment_file_content).and_return(csv_content)
+    allow(import).to receive(:csv_preview).and_return(csv_content)
   end
 
   describe 'Validations' do
@@ -29,6 +29,14 @@ RSpec.describe Spree::Import, :job, type: :model do
     end
 
     context 'attachment validation' do
+      it 'refuses a file larger than the installation allows' do
+        allow(Spree::Config).to receive(:max_import_file_size).and_return(10)
+        import.attachment.attach(io: StringIO.new("slug,sku\nmug,MUG-1\n"), filename: 'big.csv', content_type: 'text/csv')
+
+        expect(import).not_to be_valid
+        expect(import.errors[:attachment]).to be_present
+      end
+
       it 'validates attachment content type' do
         import.attachment.attach(
           io: StringIO.new('test'),
@@ -131,6 +139,69 @@ RSpec.describe Spree::Import, :job, type: :model do
                                        ])
     end
 
+    # Listing imports reads these for every import being mapped, so they
+    # come from the start of the file, never the whole of it.
+    context 'with a file larger than the preview' do
+      let(:big_import) { create(:product_import, store: store, user: user) }
+      let(:line) { "mug,MUG-1,Mug,#{'x' * 100}\n" }
+
+      before do
+        big_import.attachment.attach(io: StringIO.new("slug,sku,name,price\n#{line * 2000}"),
+                                     filename: 'big.csv', content_type: 'text/csv')
+      end
+
+      it 'reads the headers and example row from a bounded prefix' do
+        expect_any_instance_of(ActiveStorage::Blob).not_to receive(:download)
+
+        expect(big_import.csv_headers).to eq(%w[slug sku name price])
+        expect(big_import.sample_row).to eq('slug' => 'mug', 'sku' => 'MUG-1', 'name' => 'Mug', 'price' => 'x' * 100)
+        expect(big_import.csv_preview.bytesize).to be <= described_class::CSV_PREVIEW_BYTES
+        expect(big_import.csv_preview).to end_with("\n")
+      end
+
+      context 'when the rows hold multibyte characters' do
+        let(:line) { "kubek,KUBEK-1,Kubek,#{'€' * 100}\n" }
+
+        it 'cuts after a whole line' do
+          expect(big_import.csv_headers).to eq(%w[slug sku name price])
+          expect(big_import.csv_preview).to be_valid_encoding
+          expect(big_import.csv_preview).to end_with("\n")
+        end
+      end
+    end
+
+    # Offering a cut-off column name would map a column the rows do not have.
+    context 'with a header row longer than the preview' do
+      let(:long_header_import) { build(:product_import, store: store, user: user) }
+
+      before do
+        header = (1..8000).map { |index| "column_#{index}" }.join(',')
+        # Uploaded first, as a direct upload is, so validation can read it.
+        long_header_import.attachment.attach(
+          ActiveStorage::Blob.create_and_upload!(io: StringIO.new("#{header}\nvalue\n"), filename: 'wide.csv', content_type: 'text/csv')
+        )
+      end
+
+      it 'offers no columns and is refused' do
+        expect(long_header_import.csv_headers).to eq([])
+        expect(long_header_import).not_to be_valid
+        expect(long_header_import.errors[:attachment].join).to include('header row longer than')
+      end
+    end
+
+    context 'with an empty file' do
+      let(:empty_import) { create(:product_import, store: store, user: user) }
+
+      before do
+        empty_import.attachment.attach(io: StringIO.new(''), filename: 'empty.csv', content_type: 'text/csv')
+      end
+
+      it 'has no headers or example row' do
+        expect(empty_import.csv_headers).to eq([])
+        expect(empty_import.sample_row).to eq({})
+      end
+    end
+
     context 'with custom delimiter' do
       let(:csv_content) { "slug;sku;name;price\ntest;SKU1;Test;9.99" }
 
@@ -186,6 +257,22 @@ RSpec.describe Spree::Import, :job, type: :model do
         custom_field_count = 2
 
         expect(all_fields.count).to eq(base_field_count + custom_field_count)
+      end
+    end
+
+    # A seller's import drops custom field columns, so it does not offer them.
+    context 'when a seller runs the import' do
+      let(:import) { build(:product_import, :for_seller, store: store, user: user) }
+
+      it 'offers no custom field columns' do
+        create(:custom_field_definition, resource_type: 'Spree::Product', store: store)
+
+        expect(import.schema_fields.pluck(:name).grep(/\Acustom_field\./)).to be_empty
+      end
+
+      it 'offers none of the columns the import ignores' do
+        expect(import.schema_fields.pluck(:name)).not_to include('status', 'tags', 'tax_category', 'image1_src', 'category1')
+        expect(import.schema_fields.pluck(:name)).to include('slug', 'price', 'inventory_count', 'product_type')
       end
     end
 

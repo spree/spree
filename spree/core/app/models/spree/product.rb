@@ -965,22 +965,14 @@ module Spree
     # @param default_stock_location [Spree::StockLocation, nil] the location
     #   the full rows carry; further locations get stock-only rows. The
     #   store's default when nil
-    def to_csv(store = nil, seller: nil, default_stock_location: nil)
+    # @param custom_field_definitions [Array<Spree::CustomFieldDefinition>, nil]
+    #   the export's custom field columns; every definition of the store when nil
+    def to_csv(store = nil, seller: nil, default_stock_location: nil, custom_field_definitions: nil)
       store ||= self.store
-      properties_for_csv = if respond_to?(:product_properties) && Spree::Config.respond_to?(:product_properties_enabled) && Spree::Config[:product_properties_enabled]
-                             Spree::Property.order(:position).flat_map do |property|
-                               [
-                                 property.name,
-                                 product_properties.find { |pp| pp.property_id == property.id }&.value
-                               ]
-                             end
-                           else
-                             []
-                           end
       # Through the shared helper so the value row is built from exactly the
       # definitions, in exactly the order, that Export#custom_fields_headers
       # used for the header row — a mismatch shifts every value column.
-      custom_field_values = custom_fields_for_csv(self, store)
+      custom_field_values = custom_fields_for_csv(self, store, custom_field_definitions)
       categories_for_csv ||= categories.reorder(depth: :desc).first(3).pluck(:pretty_name)
       categories_for_csv.fill(nil, categories_for_csv.size...3)
 
@@ -988,12 +980,13 @@ module Spree
       all_variants = variants.to_a
       default_currency = store.default_currency
       additional_currencies = store.supported_currencies_list.map(&:iso_code) - [default_currency]
-      default_stock_location ||= store.default_stock_location
+      # A seller's rows never read the marketplace's warehouse.
+      default_stock_location ||= store.default_stock_location unless seller
 
       # Primary rows in the store's default currency
       all_variants.each_with_index do |variant, index|
-        csv_lines << Spree::CSV::ProductVariantPresenter.new(self, variant, index, properties_for_csv, categories_for_csv, store,
-                                                             custom_field_values, default_stock_location: default_stock_location).call
+        csv_lines << Spree::CSV::ProductVariantPresenter.new(self, variant, index, [], categories_for_csv, store,
+                                                             custom_field_values, default_stock_location: default_stock_location || false).call
       end
 
       # Price-only rows for each additional currency
@@ -1006,26 +999,7 @@ module Spree
         end
       end
 
-      # Stock-only rows for every other location the importer can name back. A
-      # row the import cannot route to its variant is left out: with no SKU it
-      # would land on the default variant.
-      location_owner_ids = seller ? [seller.id] : [nil, seller_id].uniq
-      all_variants.each do |variant|
-        next unless variant.should_track_inventory?
-        next if variant.sku.blank? && variant != default_variant
-
-        variant.stock_levels.sort_by(&:id).each do |stock_level|
-          location = stock_level.stock_location
-          next if location.nil? || location == default_stock_location
-          next unless location.store_id == store.id && location_owner_ids.include?(location.seller_id)
-          next if stock_level.count_on_hand.zero?
-
-          csv_lines << Spree::CSV::ProductVariantPresenter.new(self, variant, 0, [], [], store,
-                                                               stock_level: stock_level).call
-        end
-      end
-
-      csv_lines
+      csv_lines + stock_only_csv_lines(all_variants, store, seller, default_stock_location)
     end
 
     def to_translation_csv(store = nil, locales = [])
@@ -1062,6 +1036,26 @@ module Spree
     end
 
     private
+
+    # Stock-only rows for every other location the importer can name back. A
+    # row the import cannot route to its variant is left out: with no SKU it
+    # would land on the default variant.
+    def stock_only_csv_lines(all_variants, store, seller, default_stock_location)
+      location_owner_ids = seller ? [seller.id] : [nil, seller_id].uniq
+      all_variants.select { |variant| variant.should_track_inventory? && (variant.sku.present? || variant == default_variant) }.
+        flat_map do |variant|
+          variant.stock_levels.sort_by(&:id).filter_map do |stock_level|
+            location = stock_level.stock_location
+            next if location.nil? || location == default_stock_location
+            next unless location.store_id == store.id && location_owner_ids.include?(location.seller_id)
+            # A seller's import refuses an inactive location, so their file leaves it out.
+            next if seller && !location.active?
+            next if stock_level.count_on_hand.zero?
+
+            Spree::CSV::ProductVariantPresenter.new(self, variant, 0, [], [], store, stock_level: stock_level).call
+          end
+        end
+    end
 
     # Determines which variant should be used for displaying media.
     # Priority: default_variant > first variant with media
