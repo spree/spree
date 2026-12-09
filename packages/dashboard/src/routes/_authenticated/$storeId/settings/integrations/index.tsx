@@ -2,11 +2,15 @@ import type { Integration, IntegrationTypeDefinition } from '@spree/admin-sdk'
 import { PageHeader, Subject, typeDescription, usePermissions } from '@spree/dashboard-core'
 import {
   Button,
+  Card,
+  CardContent,
+  CardFooter,
   Empty,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
+  Skeleton,
   Tabs,
   TabsList,
   TabsTrigger,
@@ -74,7 +78,7 @@ function IntegrationsPage() {
   const canCreatePayments = permissions.can('create', Subject.PaymentMethod)
 
   const { data: typesResponse, isLoading: loadingTypes } = useIntegrationTypes()
-  const { data: integrationsResponse } = useIntegrations()
+  const { data: integrationsResponse, isLoading: loadingIntegrations } = useIntegrations()
   const { data: paymentMethodsResponse, isLoading: loadingPaymentMethods } = usePaymentMethods({
     enabled: canReadPayments,
   })
@@ -152,9 +156,11 @@ function IntegrationsPage() {
   const addingPaymentType = availablePaymentTypes.find(
     (type) => type.type === search.add_payment_method,
   )
-  // Every list feeding the gallery has to land before it can be called empty.
+  // Every list feeding the gallery lands before any of it shows, so sections
+  // and card states do not shift in one after another.
   const loading =
     loadingTypes ||
+    loadingIntegrations ||
     (canReadPayments && loadingPaymentMethods) ||
     (canCreatePayments && loadingPaymentTypes)
 
@@ -178,7 +184,9 @@ function IntegrationsPage() {
         </Empty>
       )}
 
-      {tabs.length > 2 && (
+      {loading && <GallerySkeleton />}
+
+      {!loading && tabs.length > 2 && (
         <Tabs
           value={activeTab}
           onValueChange={(value) =>
@@ -196,7 +204,7 @@ function IntegrationsPage() {
         </Tabs>
       )}
 
-      {hasPayments && showGroup(PAYMENTS_GROUP) && (
+      {!loading && hasPayments && showGroup(PAYMENTS_GROUP) && (
         <GallerySection
           title={groupLabel(t, PAYMENTS_GROUP)}
           action={
@@ -224,22 +232,23 @@ function IntegrationsPage() {
         </GallerySection>
       )}
 
-      {integrationGroups
-        .filter(([group]) => showGroup(group))
-        .map(([group, groupTypes]) => (
-          <GallerySection key={group} title={groupLabel(t, group)}>
-            {groupTypes.map((type) => (
-              <ServiceIntegrationCard
-                key={type.type}
-                type={type}
-                integration={integrationsByType.get(type.type)}
-                onConfigure={(activate) =>
-                  updateSearch({ configure: type.type, activate: activate || undefined })
-                }
-              />
-            ))}
-          </GallerySection>
-        ))}
+      {!loading &&
+        integrationGroups
+          .filter(([group]) => showGroup(group))
+          .map(([group, groupTypes]) => (
+            <GallerySection key={group} title={groupLabel(t, group)}>
+              {groupTypes.map((type) => (
+                <ServiceIntegrationCard
+                  key={type.type}
+                  type={type}
+                  integration={integrationsByType.get(type.type)}
+                  onConfigure={(activate) =>
+                    updateSearch({ configure: type.type, activate: activate || undefined })
+                  }
+                />
+              ))}
+            </GallerySection>
+          ))}
 
       {configuringType && (
         <ConfigureIntegrationSheet
@@ -267,6 +276,41 @@ function IntegrationsPage() {
         />
       )}
     </div>
+  )
+}
+
+// Mirrors the tabs and a section of IntegrationCards, so nothing moves when the
+// lists land.
+function GallerySkeleton() {
+  return (
+    <>
+      <Skeleton className="h-8 w-80 rounded-lg" />
+      <section className="flex flex-col gap-3">
+        <div className="flex h-6 items-center">
+          <Skeleton className="h-4 w-24" />
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {['a', 'b', 'c'].map((slot) => (
+            <Card key={slot}>
+              <CardContent className="flex flex-1 flex-col gap-3">
+                <div className="flex items-start gap-3">
+                  <Skeleton className="aspect-video h-10 w-auto shrink-0 rounded-lg" />
+                  <div className="flex flex-1 flex-col gap-1.5">
+                    <Skeleton className="h-5 w-28" />
+                    <Skeleton className="h-3 w-20" />
+                  </div>
+                  <Skeleton className="h-5 w-9 rounded-full" />
+                </div>
+              </CardContent>
+              <CardFooter className="mx-0 justify-between gap-2 rounded-b-[calc(var(--radius-card)-1px)] bg-muted/40 px-4 py-2">
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="h-8 w-20" />
+              </CardFooter>
+            </Card>
+          ))}
+        </div>
+      </section>
+    </>
   )
 }
 
