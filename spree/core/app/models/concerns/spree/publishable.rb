@@ -47,10 +47,9 @@ module Spree
       class_attribute :event_payload_expands, default: []
 
       after_update :note_update_for_events
-      # A commit that publishes no update event must not leave the flags for
-      # a later touch-only commit to read.
+      # A create commit publishes no update event, so it must not leave the
+      # flags for a later touch-only commit to read.
       after_commit :forget_update_for_events, on: :create
-      after_rollback :forget_update_for_events
     end
 
     # A bare `touch` (variant → product, price → variant, asset → variants)
@@ -64,20 +63,29 @@ module Spree
     end
 
     # Counts this record's next commit as an update even when the only write
-    # is a touch. A child whose change this record's update event carries
-    # calls it before touching the record.
+    # is a touch.
     #
     # @return [void]
     def note_update_for_events
       @_spree_updated_for_events = true
     end
 
-    # Drops what {#note_update_for_events} and a touch recorded, for a write
-    # that rolled back or a commit that publishes no update event.
+    # Counts this record's next commit as an update because a child whose
+    # change its update event carries was written; the child touches it.
+    # Counted per write, so a child write that rolls back in a savepoint
+    # takes back its own note and leaves the others.
     #
     # @return [void]
-    def forget_update_for_events
-      @_spree_touched_for_events = @_spree_updated_for_events = nil
+    def note_child_update_for_events
+      @_spree_child_updates_for_events = (@_spree_child_updates_for_events || 0) + 1
+    end
+
+    # Takes back one {#note_child_update_for_events} for a child write that
+    # rolled back.
+    #
+    # @return [void]
+    def retract_child_update_for_events
+      @_spree_child_updates_for_events = [(@_spree_child_updates_for_events || 0) - 1, 0].max
     end
 
     class_methods do
@@ -388,9 +396,13 @@ module Spree
     # commit so a later genuine update publishes normally.
     def touch_only_update?
       touched = @_spree_touched_for_events
-      updated = @_spree_updated_for_events
+      updated = @_spree_updated_for_events || @_spree_child_updates_for_events.to_i.positive?
       forget_update_for_events
       touched && !updated
+    end
+
+    def forget_update_for_events
+      @_spree_touched_for_events = @_spree_updated_for_events = @_spree_child_updates_for_events = nil
     end
 
     def publish_create_event

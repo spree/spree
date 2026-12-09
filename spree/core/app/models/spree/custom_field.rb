@@ -320,11 +320,11 @@ module Spree
 
       resource.storefront_custom_fields.reset
       @event_owner = resource.custom_fields_event_owner
-      @event_owner&.note_update_for_events
+      @event_owner&.note_child_update_for_events
     end
 
     def forget_owner_update_for_events
-      @event_owner&.forget_update_for_events
+      @event_owner&.retract_child_update_for_events
     end
 
     def written_value_must_follow_definition_rules
