@@ -336,13 +336,25 @@ RSpec.describe 'Spree::Claims workflows' do
       expect(claim.credited_tax_total).to eq(2.5)
     end
 
+    it 'leaves the tax of a settled claim alone when a stale resolve is refused' do
+      claim = approved_claim(refund_amount: 27.5)
+      stale = Spree::Claim.find(claim.id)
+      Spree::Claims::Resolve.call(claim: claim, resolution: 'refund')
+
+      expect(Spree::Claims::Resolve.call(claim: stale, resolution: 'replacement')).to be_failure
+
+      expect(claim.reload.credited_tax_total).to eq(2.5)
+    end
+
     it 'gives no tax back when only a replacement goes out' do
       claim = approved_claim(refund_amount: 0)
       line_item.variant.stock_levels.first&.set_count_on_hand(10)
 
-      Spree::Claims::Resolve.call(claim: claim, resolution: 'replacement')
+      result = Spree::Claims::Resolve.call(claim: claim, resolution: 'replacement',
+                                           replacement_line_item_ids: claim.claim_line_items.ids)
 
-      expect(claim.credited_tax_total).to eq(0)
+      expect(result).to be_success
+      expect(claim.reload.credited_tax_total).to eq(0)
     end
 
     it 'takes the credit back when the claim is denied' do

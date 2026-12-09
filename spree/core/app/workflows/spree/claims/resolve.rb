@@ -34,10 +34,11 @@ module Spree
         step :resolve_amount if refunding?
         run_hooks :validate
 
-        step :settle_tax
-
+        # The lock comes before the tax rows are rewritten, so a resolve
+        # refused as stale rolls its rewrite back.
         ApplicationRecord.transaction do
           step :claim_for_settlement
+          step :settle_tax
           run_hooks :before_settle
           step :build_replacement_fulfillments if replacing?
           step :issue_store_credit if refunding? && internal_refund?
@@ -78,8 +79,8 @@ module Spree
           failure(claim)
         end
         failure(claim, :not_approved) unless claim.approved?
-        # Asked before settle_tax writes the credit rows, which run outside
-        # the transaction a refused replacement would roll back.
+        # Asked up front so a refused replacement fails before anything is
+        # locked or written.
         refusal = Spree::OrderChanges::Begin.refusal_for(claim.order) if replacing?
         failure(claim, refusal) if refusal
       end
