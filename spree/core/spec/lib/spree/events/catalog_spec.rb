@@ -32,13 +32,16 @@ RSpec.describe Spree::Events::Catalog do
       late.define_singleton_method(:event_prefix) { 'late' }
       reader = catalog
       eager = stub_const('EagerModel', Class.new)
+      autoloaded = false
       eager.define_singleton_method(:event_prefix) do
-        reader.declare(late, :created)
+        reader.declare(late, :created) unless autoloaded
+        autoloaded = true
         'eager'
       end
       catalog.declare(eager, :created)
 
       expect(catalog.find('eager.created')).to be_present
+      expect(catalog.find('late.created')).to be_present
     end
   end
 
