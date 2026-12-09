@@ -1091,7 +1091,7 @@ module Spree
       return if list_ids.empty?
 
       Spree::PriceList.where(id: list_ids).find_each do |price_list|
-        price_list.touch
+        price_list.touch_in_lock_order(@locked_price_list_ids.to_a)
         price_list.register_departed_products([id], defer_to_catalog: true)
       end
     end

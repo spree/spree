@@ -412,6 +412,18 @@ module Spree
       where(id: ids).order(:id).lock.pluck(:id)
     end
 
+    # Touches the list now when this transaction already holds its lock, and
+    # otherwise once it commits: waiting for a list's lock while holding price
+    # rows would reverse the list-then-row order the price writers use.
+    #
+    # @param locked_list_ids [Array<Integer>] the lists this transaction has locked
+    # @return [void]
+    def touch_in_lock_order(locked_list_ids)
+      return touch if locked_list_ids.include?(id)
+
+      ActiveRecord.after_all_transactions_commit { touch }
+    end
+
     # Announces the products that the list priced before a write and no
     # longer does.
     #

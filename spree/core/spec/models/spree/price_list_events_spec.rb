@@ -165,6 +165,10 @@ RSpec.describe Spree::PriceList, 'membership events', events: true do
         expect(events.map { |event| event.payload['id'] }).to include(late_list.prefixed_id)
       end
 
+      it 'still touches that list, once the delete no longer holds its rows' do
+        expect { product.destroy! }.to(change { late_list.reload.updated_at })
+      end
+
       it 'announces that list too when the variant is deleted' do
         create(:variant, product: product)
 
@@ -202,6 +206,32 @@ RSpec.describe Spree::PriceList, 'membership events', events: true do
   end
 
   describe 'deleting a variant' do
+    # The dependent destroy announces the rows as a lock taken after the list
+    # locks reads them, so a concurrent update waits instead of going unseen.
+    it 'locks its price rows after its lists and before removing them' do
+      price_list.add_products([product.id])
+      variant = product.default_variant
+      create(:variant, product: product)
+      steps = []
+      allow(Spree::PriceList).to receive(:lock_for_membership_change).and_wrap_original do |original, ids|
+        steps << :list_lock
+        original.call(ids)
+      end
+      allow_any_instance_of(ActiveRecord::Relation).to receive(:lock).and_wrap_original do |original, *args|
+        steps << :row_lock if original.receiver.klass <= Spree::Price
+        original.call(*args)
+      end
+      quoted_prices = Spree::Price.connection.quote_table_name(Spree::Price.table_name)
+      on_sql = lambda do |*, payload|
+        steps << :row_write if payload[:sql].match?(/\AUPDATE #{Regexp.escape(quoted_prices)}/i)
+      end
+
+      ActiveSupport::Notifications.subscribed(on_sql, 'sql.active_record') { variant.destroy! }
+
+      expect(steps.index(:list_lock)).to be < steps.index(:row_lock)
+      expect(steps.index(:row_lock)).to be < steps.index(:row_write)
+    end
+
     let!(:variant) { create(:variant, product: product) }
     let!(:other_variant) { create(:variant, product: product) }
 
@@ -274,7 +304,7 @@ RSpec.describe Spree::PriceList, 'membership events', events: true do
 
     # Price writers lock a list and then write its rows, so a destroy must
     # never hold the row while it waits for a list.
-    it 'locks every list it reads the row on before its own UPDATE takes the row' do
+    it 'locks every list it reads the row on before it locks or writes the row' do
       other = create(:product, store: store)
       base = other.default_variant.prices.base_prices.find_by!(currency: 'USD')
       Spree::Price.where(id: base.id).update_all(price_list_id: price_list.id)
@@ -287,15 +317,17 @@ RSpec.describe Spree::PriceList, 'membership events', events: true do
         steps << [:row_lock] if original.receiver.klass <= Spree::Price
         original.call(*args)
       end
+      quoted_prices = Spree::Price.connection.quote_table_name(Spree::Price.table_name)
       on_sql = lambda do |*, payload|
-        steps << [:row_write] if payload[:sql].match?(/\AUPDATE "spree_prices"/i)
+        steps << [:row_write] if payload[:sql].match?(/\AUPDATE #{Regexp.escape(quoted_prices)}/i)
       end
 
       ActiveSupport::Notifications.subscribed(on_sql, 'sql.active_record') { base.destroy! }
 
-      expect(steps).not_to include([:row_lock])
-      expect(steps.first).to eq([:list_lock, [price_list.id]])
-      expect(steps.index([:row_write])).to be > steps.index([:list_lock, [price_list.id]])
+      list_lock = steps.index([:list_lock, [price_list.id]])
+      expect(steps.index([:row_lock])).to be > list_lock
+      expect(steps.index([:row_write])).to be > list_lock
+      expect(steps.rindex { |step| step.first == :list_lock }).to be < steps.index([:row_lock])
     end
 
     it 'touches the list so its cache key moves' do

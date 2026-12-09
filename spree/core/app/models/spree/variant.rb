@@ -51,6 +51,9 @@ module Spree
     # we need to have this callback before any dependent: :destroy associations
     # https://github.com/rails/rails/issues/3458
     before_destroy :ensure_not_in_complete_orders
+    # After the list locks above and before `prices` below: the dependent
+    # destroy removes, and announces, the rows as this lock reads them.
+    before_destroy :lock_price_rows
     # The first read of the destroy, so a MySQL snapshot cannot hide a price
     # write committed while it waited for the lock. A product being deleted
     # takes these locks and announces for all its variants at once.
@@ -1272,7 +1275,16 @@ module Spree
     # removes, and announces, the rows as they are now.
     def lock_price_lists
       @locked_price_list_ids = Spree::PriceList.lock_for_membership_change(prices.select(:price_list_id))
-      prices.reset
+    end
+
+    # Replaces any preloaded prices with the rows as they are once locked, so
+    # a concurrent update waits for this destroy instead of changing a row
+    # after it was read. A row priced on a list after the list locks were
+    # taken is still removed and announced; its list is not waited for.
+    def lock_price_rows
+      rows = Spree::Price.where(variant_id: id).lock.to_a
+      rows.each { |price| price.association(:variant).target = self }
+      association(:prices).target = rows
     end
 
     def announce_price_list_departures
@@ -1280,7 +1292,7 @@ module Spree
       return if list_ids.empty?
 
       Spree::PriceList.where(id: list_ids).find_each do |price_list|
-        price_list.touch
+        price_list.touch_in_lock_order(@locked_price_list_ids.to_a)
         price_list.register_departed_products([product_id])
       end
     end

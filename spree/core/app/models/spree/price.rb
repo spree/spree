@@ -275,29 +275,26 @@ module Spree
       destroyed_by_association ? price_list_id.present? : @removed_row&.fetch('price_list_id').present?
     end
 
-    # Locks the row's list and reads the row under that lock: a concurrent
-    # request may have removed it, changed it, or moved it on or off a list
-    # while this one waited, and the event must name the row as it was
-    # removed. A row found on a list not yet locked takes that lock and is
-    # read again. Only lists are locked here; the destroy's own UPDATE takes
-    # the row after them, the list-then-row order the price writers use.
+    # Locks the lists the row is on, then the row, the list-then-row order the
+    # price writers use, and names the removal by the row as that locked read
+    # returns it: a concurrent request may have removed it, changed it, or
+    # moved it on or off a list while this one waited. Plain reads find the
+    # lists to lock first; a row moved again before the row lock is announced
+    # on its new list without waiting for that list's lock.
     def lock_price_list
-      locked_list_ids = []
-      list_id = price_list_id
+      @locked_list_ids = []
+      list_id = price_list_id || self.class.where(id: id).pick(:price_list_id)
 
       MAX_LIST_LOCK_ATTEMPTS.times do
-        if list_id && locked_list_ids.exclude?(list_id)
-          Spree::PriceList.lock_for_membership_change([list_id])
-          locked_list_ids << list_id
-        end
+        break if list_id.nil? || @locked_list_ids.include?(list_id)
 
-        live = self.class.where(id: id).pick(*REMOVAL_FIELDS)
-        @removed_row = live && REMOVAL_FIELDS.zip(live).to_h
-        list_id = @removed_row&.fetch('price_list_id')
-        break if list_id.nil? || locked_list_ids.include?(list_id)
+        @locked_list_ids.concat(Spree::PriceList.lock_for_membership_change([list_id]))
+        list_id = self.class.where(id: id).pick(:price_list_id)
       end
 
-      @removed_elsewhere = @removed_row.nil?
+      live = self.class.where(id: id).lock.pick(*REMOVAL_FIELDS)
+      @removed_row = live && REMOVAL_FIELDS.zip(live).to_h
+      @removed_elsewhere = live.nil?
     end
 
     def announce_price_list_removal
@@ -323,7 +320,7 @@ module Spree
       end
       return if destroyed_by_association
 
-      price_list.touch
+      price_list.touch_in_lock_order(@locked_list_ids)
       price_list.register_departed_products([product_id])
     end
 
