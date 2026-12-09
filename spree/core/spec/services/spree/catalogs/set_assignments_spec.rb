@@ -25,11 +25,13 @@ RSpec.describe Spree::Catalogs::SetAssignments do
     expect(catalog.catalog_assignments.reload.map(&:assignable)).to eq([company])
   end
 
-  describe 'a retained audience' do
+  describe 'an audience the caller retains' do
+    let(:hidden) { ->(assignable) { assignable == group } }
+
     it 'keeps it assigned' do
       apply([company, group])
 
-      described_class.call(catalog: catalog, assignables: [], retained: [group])
+      described_class.call(catalog: catalog, assignables: [], retain: hidden)
 
       expect(catalog.catalog_assignments.reload.map(&:assignable)).to eq([group])
     end
@@ -37,7 +39,7 @@ RSpec.describe Spree::Catalogs::SetAssignments do
     it 'does not assign it again once withdrawn' do
       apply([company])
 
-      described_class.call(catalog: catalog, assignables: [company], retained: [group])
+      described_class.call(catalog: catalog, assignables: [company], retain: hidden)
 
       expect(catalog.catalog_assignments.reload.map(&:assignable)).to eq([company])
     end
