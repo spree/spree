@@ -56,6 +56,9 @@ module Spree
     # `saved_changes` can't (a touch replays the previous save's changeset).
     def touch(*names, time: nil)
       @_spree_touched_for_events = true
+      # A child note is accepted after the commit's own touch, so one still
+      # set here is left over from a commit whose callbacks raised.
+      @_spree_child_updated_for_events = nil
       super
     end
 
@@ -80,8 +83,7 @@ module Spree
         Array(model.connection.current_transaction.records).each do |record|
           next unless record.is_a?(model) && record.id == row_id && !record.destroyed?
 
-          record.accept_child_update_for_events
-          marked << record
+          marked << record if record.accept_child_update_for_events
         end
       end
       # Runs after the records' own commit callbacks, so the note lasts only
@@ -91,19 +93,24 @@ module Spree
       transaction.after_rollback { marked.each(&:forget_child_update_for_events) }
     end
 
+    # Once per commit, however many child writes noted it.
+    #
     # @see #note_child_update_for_events
-    # @return [void]
+    # @return [Boolean] false when this commit already accepted one
     def accept_child_update_for_events
-      @_spree_updated_for_events = true
+      return false if @_spree_child_updated_for_events
+
+      @_spree_child_updated_for_events = true
       reopen_lifecycle_write
       @_spree_lifecycle_write_enabled = true
       try(:reset_custom_fields_for_events)
+      true
     end
 
     # @see #note_child_update_for_events
     # @return [void]
     def forget_child_update_for_events
-      @_spree_updated_for_events = nil
+      @_spree_child_updated_for_events = nil
     end
 
     class_methods do
@@ -414,8 +421,8 @@ module Spree
     # commit so a later genuine update publishes normally.
     def touch_only_update?
       touched = @_spree_touched_for_events
-      updated = @_spree_updated_for_events
-      @_spree_touched_for_events = @_spree_updated_for_events = nil
+      updated = @_spree_updated_for_events || @_spree_child_updated_for_events
+      @_spree_touched_for_events = @_spree_updated_for_events = @_spree_child_updated_for_events = nil
       touched && !updated
     end
 

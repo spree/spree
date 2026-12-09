@@ -624,6 +624,40 @@ RSpec.describe Spree::CustomField, type: :model do
       expect(order.line_items.flat_map(&:storefront_custom_fields).map(&:value)).to eq(['Engrave B'])
     end
 
+    it 'refreshes a committing order once for several value writes' do
+      other = order.set_custom_field(create(:custom_field_definition, :for_order, :short_text_field, store: store), 'Gift')
+      published.clear
+      expect(order).to receive(:reset_custom_fields_for_events).once.and_call_original
+
+      ActiveRecord::Base.transaction do
+        order.custom_fields.find(custom_field.id).update!(value: '2026-12-24')
+        order.custom_fields.find(other.id).update!(value: 'Not a gift')
+      end
+
+      expect(order_updated_events.size).to eq(1)
+    end
+
+    it 'leaves no update behind when a subscriber raises at commit' do
+      subscriber = proc { raise 'subscriber failed' }
+      Spree::Events.subscribe('order.updated', subscriber)
+      order_record = Spree::Order.find(order.id)
+
+      expect do
+        ActiveRecord::Base.transaction do
+          order_record.custom_fields.find(custom_field.id).update!(value: '2026-12-24')
+          Spree::Order.find(order.id).touch
+        end
+      end.to raise_error(RuntimeError, 'subscriber failed')
+      Spree::Events.unsubscribe('order.updated', subscriber)
+      published.clear
+
+      order_record.touch
+
+      expect(order_updated_events).to be_empty
+    ensure
+      Spree::Events.unsubscribe('order.updated', subscriber)
+    end
+
     it 'publishes nothing when a save changes nothing' do
       Spree::CustomField.find(custom_field.id).update!(value: '2026-12-01')
 
