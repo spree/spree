@@ -396,6 +396,20 @@ RSpec.describe Spree::Addresses::Update do
         expect(company.default_bill_address_id).to eq(warehouse.id)
         expect(company.default_ship_address_id).to eq(warehouse.id)
       end
+
+      it 'keeps a promotion of another entry that landed after the owner was loaded' do
+        expect(entry.owner.default_bill_address_id).to eq(entry.id)
+        Spree::Company.where(id: company.id).update_all(default_bill_address_id: dock.id)
+
+        result = Spree.address_update_service.call(
+          address: entry, address_params: { address1: '1 Warehouse Road' }
+        )
+
+        expect(result).to be_success
+        company.reload
+        expect(company.default_bill_address_id).to eq(dock.id)
+        expect(company.default_ship_address_id).to eq(warehouse.id)
+      end
     end
 
     it 'moves only the pointer when nothing about the address changed' do

@@ -67,6 +67,11 @@ module Spree
             # Read and released before the destroy: destroying hands the old
             # row's slots to whichever entry is newest, which need not be the
             # replacement (a duplicate found in the book can be older).
+            #
+            # The owner stays locked until the replacement takes the slots,
+            # so a promotion of another entry landing in between waits for
+            # this request instead of being overwritten by it.
+            address.owner.reload(lock: true)
             default_billing = true if default_billing.nil? && address.is_default_billing?
             default_shipping = true if default_shipping.nil? && address.is_default_shipping?
 

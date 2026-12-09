@@ -685,7 +685,8 @@ module Spree
     # it never points at an address that is gone, whether this one is
     # hard-deleted or only soft-deleted. Customers keep their own path above.
     def assign_new_default_address_to_owner
-      return if customer_owned? || destroyed_by_association
+      # An unsaved entry holds no slot; its nil id would match empty ones.
+      return if new_record? || customer_owned? || destroyed_by_association
 
       book_owner = owner
       return unless book_owner.respond_to?(:default_address_columns) && book_owner.respond_to?(:addresses)

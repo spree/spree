@@ -736,6 +736,16 @@ describe Spree::Address, type: :model do
       expect(company.default_ship_address_id).to be_nil
     end
 
+    it 'leaves empty slots alone when an unsaved entry is destroyed' do
+      company.update!(default_bill_address: nil, default_ship_address: nil)
+
+      company.addresses.build.destroy
+
+      company.reload
+      expect(company.default_bill_address_id).to be_nil
+      expect(company.default_ship_address_id).to be_nil
+    end
+
     context 'when it is the last entry' do
       before { remaining.destroy }
 
