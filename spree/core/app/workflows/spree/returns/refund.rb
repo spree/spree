@@ -113,6 +113,7 @@ module Spree
       # StandardError, so it would escape the undo runner and replace the
       # failure being reported with an exception.
       def restore_tax
+        return if @tax_restored
         return unless @amount_to_refund < return_record.refund_total
         return if money_may_have_moved?
 
@@ -122,10 +123,27 @@ module Spree
       # Reopens the return when the gateway gave nothing back, so it can be
       # refunded again. Not when money moved, or might have: a refund that
       # went through, or whose outcome is unknown, must not be paid twice.
+      #
+      # The tax rows are put back under the same lock, before the return is
+      # received again: restored afterwards, they could overwrite the rows a
+      # new refund of the reopened return had just written. A tax service
+      # outage is reported rather than left to keep the return closed with
+      # nothing refunded; the next refund rewrites the rows anyway.
       def reopen
-        return if money_may_have_moved?
+        ApplicationRecord.transaction do
+          return_record.lock!
+          next if money_may_have_moved?
 
-        return_record.update!(status: 'received', refunded_at: nil)
+          put_back_tax if @amount_to_refund < return_record.refund_total
+          return_record.update!(status: 'received', refunded_at: nil)
+          @tax_restored = true
+        end
+      end
+
+      def put_back_tax
+        ApplicationRecord.transaction(requires_new: true) { return_record.settle_tax! }
+      rescue Spree::Tax::ProviderError => e
+        Rails.error.report(e, handled: true, context: tax_report_context(return_record), source: 'spree.post_sale')
       end
 
       # Locks the return and re-reads it, so a request admitted on a stale
@@ -208,6 +226,12 @@ module Spree
         )
 
         failure(return_record, :no_refundable_payments) if @refunds.empty?
+      rescue ActiveRecord::RecordInvalid => e
+        # An unsaved refund row was refused before the gateway was asked — a
+        # concurrent refund took the balance — so nothing moved.
+        raise unless e.record.is_a?(Spree::Refund) && e.record.new_record?
+
+        failure(return_record, :refund_exceeds_balance)
       rescue StandardError
         @refund_outcome_unknown = true
         raise

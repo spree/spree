@@ -784,6 +784,39 @@ RSpec.describe 'Spree::Returns workflows' do
       expect(return_record.credited_tax_total).to eq(2.5)
     end
 
+    # Reopened first, the return could take a new refund whose tax rows the
+    # late restore would then overwrite.
+    it 'puts the tax back before the return can be refunded again' do
+      return_record = received_return
+      allow_any_instance_of(Spree::Refund).to receive(:perform!).and_raise(Spree::Core::GatewayError, 'declined')
+      status_at_restore = []
+      allow(return_record).to receive(:settle_tax!).and_wrap_original do |original, **options|
+        status_at_restore << Spree::Return.find(return_record.id).status if options.empty?
+        original.call(**options)
+      end
+
+      expect(Spree::Returns::Refund.call(return_record: return_record, amount: 25)).to be_failure
+      expect(status_at_restore).to eq(['refunded'])
+      expect(return_record.reload).to be_received
+      expect(return_record.credited_tax_total).to eq(2.5)
+    end
+
+    # A concurrent refund took the payment's balance after the pre-flight
+    # check, so the row was refused before the gateway was asked.
+    it 'leaves the return refundable when the refund row is refused before the gateway' do
+      return_record = received_return
+      refused = Spree::Refund.new
+      allow(Spree).to receive(:refund_create_workflow).and_return(->(**) { raise ActiveRecord::RecordInvalid, refused })
+
+      result = Spree::Returns::Refund.call(return_record: return_record, amount: 25)
+
+      expect(result).to be_failure
+      expect(result.error.value).to eq(:refund_exceeds_balance)
+      expect(return_record.reload).to be_received
+      expect(return_record.refunded_at).to be_nil
+      expect(return_record.credited_tax_total).to eq(2.5)
+    end
+
     # The gateway may have credited the card; reopening would let it be paid twice.
     it 'keeps the return refunded when the gateway outcome is unknown' do
       return_record = received_return
