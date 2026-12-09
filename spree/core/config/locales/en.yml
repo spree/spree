@@ -402,11 +402,12 @@ en:
               unsupported_video_provider: must be a YouTube or Vimeo link
         spree/order:
           attributes:
+            channel_id:
+              cannot_change_after_create: can't be changed once the order is created — create a new order instead
             currency:
-              cannot_change_once_placed: can't be changed once the order is placed
-              cannot_change_with_payments: can't be changed while the order holds payments or a gift card — remove them first
+              cannot_change_after_create: can't be changed once the order is created — create a new order instead
             market_id:
-              cannot_change_once_placed: can't be changed once the order is placed
+              cannot_change_after_create: can't be changed once the order is created — create a new order instead
         spree/package_type:
           attributes:
             default:

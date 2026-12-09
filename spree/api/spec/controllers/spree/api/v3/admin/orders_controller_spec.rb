@@ -985,34 +985,24 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
       end
     end
 
-    context 'moving a draft order to a market with another currency' do
+    context 'moving a draft order to another market' do
       let!(:eur_market) { create(:market, :eu, store: store, supported_locales: 'en') }
       let!(:gbp_market) { create(:market, name: 'United Kingdom', currency: 'GBP', default_locale: 'en', store: store) }
-      let(:variant) { create(:variant) }
       let!(:order) { create(:order, store: store, market: eur_market, currency: 'EUR', locale: 'en') }
-      let!(:line_item) { create(:line_item, order: order, variant: variant, currency: 'EUR', price: 20) }
 
-      before do
-        variant.set_price('EUR', 20)
-        variant.set_price('GBP', 17)
-      end
-
-      it "takes the market's currency and reprices the lines" do
+      it 'refuses it: market, channel and currency are fixed when the order is created' do
         patch :update, params: { id: order.prefixed_id, market_id: gbp_market.prefixed_id }, as: :json
 
-        expect(response).to have_http_status(:ok)
-        expect(json_response).to include('market_id' => gbp_market.prefixed_id, 'currency' => 'GBP', 'item_total' => '17.00')
-        line_item.reload
-        expect([line_item.currency, line_item.price]).to eq(['GBP', 17])
-      end
-
-      it 'refuses a currency the market does not use, as creating the order does' do
-        patch :update, params: { id: order.prefixed_id, market_id: gbp_market.prefixed_id, currency: 'EUR' }, as: :json
-
         expect(response).to have_http_status(:unprocessable_content)
-        expect(response.body).to include(I18n.t('spree.currency_does_not_match_market', currency: 'GBP'))
+        expect(response.body).to include(I18n.t('activerecord.errors.models.spree/order.attributes.market_id.cannot_change_after_create'))
         order.reload
         expect([order.market, order.currency]).to eq([eur_market, 'EUR'])
+      end
+
+      it 'accepts the market the order already has' do
+        patch :update, params: { id: order.prefixed_id, market_id: eur_market.prefixed_id, currency: 'EUR' }, as: :json
+
+        expect(response).to have_http_status(:ok)
       end
     end
 

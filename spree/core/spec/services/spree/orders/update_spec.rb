@@ -44,196 +44,97 @@ module Spree
         end
       end
 
-      context 'moving a draft to a market with another currency' do
-        let!(:eur_market) { create(:market, :eu, store: store, supported_locales: 'en') }
+      context 'changing the market, channel or currency' do
+        let!(:eur_market) { create(:market, :eu, store: store, supported_locales: 'en,de') }
         let!(:gbp_market) { create(:market, name: 'United Kingdom', currency: 'GBP', default_locale: 'en', store: store) }
-        let(:order) { create(:order, customer: user, store: store, market: eur_market, currency: 'EUR', locale: 'en') }
+        let(:channel) { create(:channel, store: store) }
+        let(:other_channel) { create(:channel, store: store) }
+        let(:order) { create(:order, customer: user, store: store, market: eur_market, channel: channel, currency: 'EUR', locale: 'en') }
         let!(:line_item) { create(:line_item, order: order, variant: variant, currency: 'EUR', price: 20) }
-        let(:params) { { market_id: gbp_market.prefixed_id } }
 
         before do
           variant.set_price('EUR', 20)
           variant.set_price('GBP', 17)
-        end
-
-        it "takes the market's currency and reprices the lines in it" do
-          expect(subject).to be_success
-
+          # The store memoizes the languages its markets offer; read it afresh.
           order.reload
-          expect(order.market).to eq(gbp_market)
-          expect(order.currency).to eq('GBP')
-          expect(line_item.reload).to have_attributes(currency: 'GBP', price: 17)
-          expect(order.item_total).to eq(17)
         end
 
-        it "switches to the market's default language when the current one is not spoken there" do
-          order.update_column(:locale, 'de')
-
-          expect(subject).to be_success
-          expect(order.reload.locale).to eq('en')
-        end
-
-        context 'with a currency the market does not use' do
-          let(:params) { { market_id: gbp_market.prefixed_id, currency: 'EUR' } }
-
-          it 'refuses the change, as creating the order would' do
+        shared_examples 'a locked sales context' do |attribute|
+          it 'refuses the change and leaves the order as it was' do
             expect(subject).to be_failure
-            expect(order.errors[:currency]).to include(I18n.t('spree.currency_does_not_match_market', currency: 'GBP'))
-            expect(order.reload).to have_attributes(market: eur_market, currency: 'EUR')
+            expect(order.errors.of_kind?(attribute, :cannot_change_after_create)).to be(true)
+            expect(order.reload).to have_attributes(market: eur_market, channel: channel, currency: 'EUR')
             expect(line_item.reload).to have_attributes(currency: 'EUR', price: 20)
           end
         end
 
-        context 'with a language the market does not speak' do
-          let(:params) { { market_id: gbp_market.prefixed_id, locale: 'de' } }
+        context 'moving a draft to another market' do
+          let(:params) { { market_id: gbp_market.prefixed_id } }
 
-          it 'refuses the change' do
+          it_behaves_like 'a locked sales context', :market_id
+        end
+
+        context 'moving a draft to another channel' do
+          let(:params) { { channel_id: other_channel.prefixed_id } }
+
+          it_behaves_like 'a locked sales context', :channel_id
+        end
+
+        context 'changing the currency of a draft' do
+          let(:params) { { currency: 'GBP' } }
+
+          it_behaves_like 'a locked sales context', :currency
+        end
+
+        context 'clearing the market' do
+          let(:params) { { market_id: nil } }
+
+          it_behaves_like 'a locked sales context', :market_id
+        end
+
+        context 'with other changes sent alongside' do
+          let(:params) { { market_id: gbp_market.prefixed_id, customer_note: 'Leave at the door' } }
+
+          it 'applies none of them' do
             expect(subject).to be_failure
-            expect(order.errors[:locale]).to include(I18n.t('spree.locale_not_supported_by_market'))
-            expect(order.reload.market).to eq(eur_market)
+            expect(order.reload.customer_note).to be_blank
           end
         end
 
         context 'when the order is placed' do
+          let(:params) { { market_id: gbp_market.prefixed_id, currency: 'GBP' } }
+
           before { order.update_columns(status: 'placed', completed_at: Time.current) }
 
-          it 'refuses a move to another market' do
-            expect(subject).to be_failure
-            expect(order.errors.of_kind?(:market_id, :cannot_change_once_placed)).to be(true)
-            expect(order.reload).to have_attributes(market: eur_market, currency: 'EUR')
-            expect(line_item.reload.price).to eq(20)
-          end
-
-          it 'refuses a currency change' do
-            result = described_class.call(order: order, params: { currency: 'GBP' })
-
-            expect(result).to be_failure
-            expect(order.errors.of_kind?(:currency, :cannot_change_once_placed)).to be(true)
-            expect(order.reload).to have_attributes(market: eur_market, currency: 'EUR')
-            expect(line_item.reload).to have_attributes(currency: 'EUR', price: 20)
-          end
+          it_behaves_like 'a locked sales context', :market_id
+          it_behaves_like 'a locked sales context', :currency
         end
 
-        context 'changing the currency alone' do
-          let(:params) { { currency: 'GBP' } }
+        context 'sending the values the order already has' do
+          let(:params) { { market_id: eur_market.prefixed_id, channel_id: channel.prefixed_id, currency: 'eur', customer_note: 'Leave at the door' } }
 
-          it 'moves the draft to the market selling it and reprices the lines' do
+          it 'accepts the update' do
             expect(subject).to be_success
-
-            order.reload
-            expect(order).to have_attributes(market: gbp_market, currency: 'GBP')
-            expect(line_item.reload).to have_attributes(currency: 'GBP', price: 17)
+            expect(order.reload).to have_attributes(market: eur_market, channel: channel, currency: 'EUR', customer_note: 'Leave at the door')
           end
+        end
 
-          it "switches to the new market's default language when the current one is not spoken there" do
-            order.update_column(:locale, 'de')
+        context 'changing the language to one the market offers' do
+          let(:params) { { locale: 'de' } }
 
+          it 'changes it' do
             expect(subject).to be_success
-            expect(order.reload).to have_attributes(market: gbp_market, locale: 'en')
+            expect(order.reload.locale).to eq('de')
           end
         end
 
-        context 'with the current market named and another currency' do
-          let(:params) { { market_id: eur_market.prefixed_id, currency: 'GBP' } }
-
-          it 'keeps the named market and refuses the currency' do
-            expect(subject).to be_failure
-            expect(order.errors[:currency]).to include(I18n.t('spree.currency_does_not_match_market', currency: 'EUR'))
-            expect(order.reload).to have_attributes(market: eur_market, currency: 'EUR')
-          end
-        end
-
-        context 'changing the language alone to one the market does not speak' do
+        context 'changing the language to one the market does not offer' do
           let(:params) { { locale: 'fr' } }
 
           it 'refuses the change' do
             expect(subject).to be_failure
             expect(order.errors[:locale]).to include(I18n.t('spree.locale_not_supported_by_market'))
             expect(order.reload.locale).to eq('en')
-          end
-        end
-
-        context 'clearing the market' do
-          let(:params) { { market_id: nil } }
-
-          it 'falls back to the default market and takes its currency' do
-            default_market = store.default_market
-            expect(subject).to be_success
-            expect(order.reload).to have_attributes(market: default_market, currency: default_market.currency)
-          end
-        end
-
-        context 'when the new market has a price list' do
-          let(:price_list) { create(:price_list, :active, store: store) }
-
-          before do
-            create(:market_price_rule, price_list: price_list, market_ids: [gbp_market.id])
-            create(:price, variant: variant, currency: 'GBP', amount: 15, price_list: price_list)
-          end
-
-          it 'prices the lines as the market sells them' do
-            expect(subject).to be_success
-            expect(line_item.reload).to have_attributes(currency: 'GBP', price: 15, price_list_id: price_list.id)
-          end
-        end
-
-        context 'when only a price list of the new market prices the line' do
-          let(:price_list) { create(:price_list, :active, store: store) }
-
-          before do
-            variant.prices.base_prices.where(currency: 'GBP').delete_all
-            create(:market_price_rule, price_list: price_list, market_ids: [gbp_market.id])
-            create(:price, variant: variant, currency: 'GBP', amount: 15, price_list: price_list)
-          end
-
-          it 'moves the draft and keeps the line at that price' do
-            expect(subject).to be_success
-            expect(order.reload.currency).to eq('GBP')
-            expect(line_item.reload).to have_attributes(currency: 'GBP', price: 15, price_list_id: price_list.id)
-          end
-        end
-
-        context 'with store credit applied' do
-          let!(:store_credit) { create(:store_credit, customer: user, store: store, amount: 5, currency: 'EUR') }
-
-          before do
-            create(:store_credit_payment_method, store: store)
-            order.recalculate_totals!
-            expect(Spree::StoreCredits::Apply.call(order: order)).to be_success
-          end
-
-          it 'refuses the move, as nothing converts what was taken in the old currency' do
-            expect(subject).to be_failure
-            expect(order.errors.of_kind?(:currency, :cannot_change_with_payments)).to be(true)
-            expect(order.reload).to have_attributes(market: eur_market, currency: 'EUR')
-            expect(order.payments.store_credits.valid.sum(:amount)).to eq(5)
-          end
-        end
-
-        context 'with a line the new currency has no price for' do
-          let(:unpriced) { create(:variant) }
-          let!(:unpriced_line) { create(:line_item, order: order, variant: unpriced, currency: 'EUR', price: 9) }
-
-          before do
-            unpriced.set_price('EUR', 9)
-            unpriced.prices.where(currency: 'GBP').delete_all
-          end
-
-          it 'refuses the move rather than dropping the line' do
-            expect(subject).to be_failure
-            expect(subject.error.to_s).to include(I18n.t('spree.cart_line_item.currency_unavailable', li_name: unpriced_line.name, currency: 'GBP'))
-            expect(order.reload).to have_attributes(market: eur_market, currency: 'EUR')
-            expect(order.line_items.count).to eq(2)
-          end
-        end
-
-        context 'with a negotiated line price' do
-          before { line_item.update_columns(price: 12, price_source: Spree::LineItem::MANUAL_PRICE_SOURCE) }
-
-          it 'returns the line to catalog pricing in the new currency' do
-            expect(subject).to be_success
-            expect(line_item.reload).to have_attributes(currency: 'GBP', price: 17)
-            expect(line_item).not_to be_manual_price
           end
         end
       end
@@ -447,28 +348,6 @@ module Spree
         it 'starts with shipments built from the seeded data' do
           expect(order.shipments).not_to be_empty
           expect(order.delivery_total).to eq(5)
-        end
-
-        context 'when the draft moves to a market that sells its lines for less' do
-          let(:outlet_market) { create(:market, name: 'Outlet', currency: order.currency, store: store) }
-          let(:price_list) { create(:price_list, :active, store: store) }
-          let(:params) { { market_id: outlet_market.prefixed_id } }
-
-          before do
-            shipping_method.calculator = Spree::Calculator::Shipping::FlatPercentItemTotal.new(preferred_flat_percent: 10)
-            shipping_method.save!
-            create(:market_price_rule, price_list: price_list, market_ids: [outlet_market.id])
-            create(:price, variant: variant, currency: order.currency, amount: 5, price_list: price_list)
-            described_class.call(order: order, params: { items: [{ variant_id: variant.prefixed_id, quantity: 1 }] })
-          end
-
-          it 'quotes delivery again on the new prices' do
-            expect(subject).to be_success
-
-            order.reload
-            expect(order.item_total).to eq(5)
-            expect(order.delivery_total).to eq(0.5)
-          end
         end
 
         context 'when items change' do

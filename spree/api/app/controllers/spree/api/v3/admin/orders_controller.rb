@@ -29,10 +29,17 @@ module Spree
                                         "when the company holds none of its own; otherwise it takes the customer's. " \
                                         'Needs the `read_customers` permission. Applies only when an order is created, ' \
                                         'so it is ignored when the request matches an existing order by external reference.'
-            body.attribute :currency, :currency, example: 'USD'
-            body.attribute :market_id, :id
-            body.attribute :channel_id, :id, description: 'Defaults to the store primary channel when omitted.'
-            body.attribute :locale, :locale, example: 'en-US'
+            body.attribute :currency, :currency, example: 'USD',
+                           description: 'Set when the order is created and fixed for its life, like `market_id` and `channel_id`: ' \
+                                        'an update naming another value is refused with 422. Create a new order to sell in another currency.'
+            body.attribute :market_id, :id,
+                           description: 'Set when the order is created and fixed for its life: an update naming another market ' \
+                                        'is refused with 422. Create a new order to sell in another market.'
+            body.attribute :channel_id, :id,
+                           description: 'Defaults to the store primary channel when omitted. Set when the order is created and ' \
+                                        'fixed for its life: an update naming another channel is refused with 422.'
+            body.attribute :locale, :locale, example: 'en-US',
+                           description: "One of the languages the order's market offers. Can be changed on update."
             body.attribute :customer_note, :string, description: 'Public, customer-visible note.'
             body.attribute :internal_note, :string,
               description: 'Staff-only note. Rich text HTML; reads come back as this plus `internal_note_html`.'

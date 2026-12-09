@@ -173,7 +173,7 @@ When a cart moves to another market, a shipping address the new market does not 
 
 A cart can still come to hold an address outside its market, for example when a country is taken out of the market later. Its [requirements](/developer/core-concepts/carts#checkout-requirements) then report `ship_address_outside_market`, and checkout cannot complete until the address is replaced.
 
-A draft order created by staff accepts any address while it is being edited, and is refused when it is completed if the address is outside its market. When you create orders through the Admin API, send the `market_id` of the market that sells to the shipping country.
+A draft order created by staff accepts any address while it is being edited, and is refused when it is completed if the address is outside its market. When you create orders through the Admin API, send the `market_id` of the market that sells to the shipping country. An order's market, channel and currency are set when it is created and cannot be changed afterwards, even on a draft: an update naming another one is refused. To sell in another market, create a new order.
 
 You can also fetch countries flat (across all markets) or include the market on a country:
 
