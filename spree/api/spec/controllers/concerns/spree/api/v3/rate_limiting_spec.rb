@@ -202,6 +202,21 @@ RSpec.describe 'Rate Limiting', type: :controller do
 
       include_context 'API v3 Admin'
 
+      # The throttle runs before authentication, so a key nobody issued must
+      # not buy a fresh bucket per request.
+      %w[sk_not_a_real_key pk_not_a_real_key].each do |made_up_key|
+        it "counts a made-up #{made_up_key[0, 2]}_ key under the client IP" do
+          request.headers['Authorization'] = "Bearer #{admin_jwt_token}"
+          request.headers['X-Spree-Api-Key'] = made_up_key
+          allow(Rails.cache).to receive(:increment).and_return(1)
+
+          get :index
+
+          expect(Rails.cache).to have_received(:increment).
+            with('rate-limit:api_v3:0.0.0.0', 1, expires_in: 60.seconds)
+        end
+      end
+
       it 'counts against a per-IP bucket when no API key is present' do
         request.headers['Authorization'] = "Bearer #{admin_jwt_token}"
         allow(Rails.cache).to receive(:increment).and_return(1)

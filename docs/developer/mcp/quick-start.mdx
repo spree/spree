@@ -18,6 +18,11 @@ https://your-store.com/api/v3/admin/mcp
   [`SPREE_HOST`](/developer/deployment/environment_variables#urls-and-hosts),
   which assistants check your store's sign-in responses against. Set it to
   the address they connect to.
+
+  Signing in also needs Spree mounted at the root of its host —
+  `mount Spree::Core::Engine, at: '/'`, as installed. Assistants look for
+  the sign-in details at the root, so a store mounted under a path such as
+  `/shop` cannot be connected.
 </Note>
 
 Upgrading an older store, or deliberately removed it? Add the gem back:
@@ -135,6 +140,10 @@ Just ask it. It can list everything it reaches, and your assistant's own setting
 <AccordionGroup>
   <Accordion title="The client says the server needs authorization and nothing happens">
     Your assistant asks the store where to send you to sign in. If your store sits behind a proxy or a tunnel that changes the address, the one it is given has to be an address your browser can actually open — so check that your store's configured URL matches the one you reach it on.
+  </Accordion>
+
+  <Accordion title="The sign-in page says 'Missing required parameter: scope'">
+    Your assistant could not read which permissions to ask for. It looks for them at `https://your-store.com/.well-known/oauth-protected-resource/api/v3/admin/mcp`; open that address in a browser and check it shows a document rather than an error. A proxy or CDN in front of the store has to pass `/.well-known/` paths through, and Spree has to be mounted at the root.
   </Accordion>
 
   <Accordion title="Connected, but it says it cannot do something">

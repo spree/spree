@@ -168,6 +168,25 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, 'upsert by external id',
     expect(order.reload.email).to eq('buyer@example.com')
     expect(order.ship_address&.address1).to eq('1 Main St')
   end
+
+  context 'with a key that writes orders but cannot read customers' do
+    let(:orders_key) { create(:api_key, :secret, store: store, scopes: ['write_orders']) }
+    let(:headers) { { 'x-spree-api-key' => orders_key.plaintext_token } }
+
+    it 'refuses to reassign the matched order to another customer' do
+      original_customer = create(:user)
+      order = create(:order, store: store, customer: original_customer)
+      order.set_external_id('erp', 'SO-2')
+
+      post :create, params: {
+        customer_id: create(:user).prefixed_id,
+        external_references: [{ system: 'erp', external_id: 'SO-2' }]
+      }, as: :json
+
+      expect(response).to have_http_status(:forbidden)
+      expect(order.reload.customer).to eq(original_customer)
+    end
+  end
 end
 
 RSpec.describe Spree::Api::V3::Admin::MediaController, 'upsert by external id', type: :controller do

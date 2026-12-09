@@ -429,6 +429,13 @@ describe Spree::DeliveryMethod, type: :model do
       expect(delivery_method.errors[:seller]).to be_present
     end
 
+    it 'refuses a tax category from another store' do
+      delivery_method = build(:delivery_method, store: @default_store, tax_category: create(:tax_category, store: create(:store)))
+
+      expect(delivery_method).not_to be_valid
+      expect(delivery_method.errors[:tax_category]).to be_present
+    end
+
     it 'refuses a carrier rate provider on a seller’s method' do
       carrier_provider = Class.new(Spree::DeliveryRateProvider::Base) do
         def self.provider_name = 'Carrier'
