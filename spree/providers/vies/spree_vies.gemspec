@@ -20,9 +20,7 @@ Gem::Specification.new do |s|
 
   s.required_ruby_version = '>= 3.2'
 
-  s.files = Dir['{app,config,db,lib,vendor}/**/*', 'Rakefile', 'LICENSE', 'README.md'].reject do |f|
-    f.match(/^spec/) && !f.match(%r{^spec/fixtures})
-  end
+  s.files = Dir['{app,config,db,lib,vendor}/**/*', 'Rakefile', 'LICENSE', 'README.md']
   s.require_path = 'lib'
 
   s.add_dependency 'spree_core', s.version
