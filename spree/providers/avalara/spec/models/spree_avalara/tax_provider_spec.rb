@@ -264,6 +264,59 @@ RSpec.describe SpreeAvalara::TaxProvider do
       expect { provider.estimate(cart) }.to raise_error(Spree::Tax::CalculationRefused, /Company not found/)
     end
 
+    describe 'naming the address Avalara refused' do
+      let(:sent) do
+        { shipFrom: { line1: '100 Ravine Lane NE' }, shipTo: { line1: '350 5th Ave' }, billTo: { line1: '9999 Nowhere Blvd' } }
+      end
+
+      def refusal(refers_to, request: { addresses: sent })
+        details = { 'message' => 'Zip is not valid for the state.',
+                    'details' => [{ 'refersTo' => refers_to, 'message' => 'Zip is not valid for the state.' }] }
+        SpreeAvalara::RequestError.new('Zip is not valid for the state.', status: 400, details: details, request: request)
+      end
+
+      def refused_with(error)
+        allow(client).to receive(:create_transaction).and_raise(error)
+        provider.estimate(cart)
+      rescue Spree::Tax::CalculationRefused => e
+        e.message
+      end
+
+      it 'names the billing address' do
+        expect(refused_with(refusal('Addresses[2]; Line["li_1"] : CA 10001'))).
+          to eq('Check your billing address. Zip is not valid for the state.')
+      end
+
+      it 'names the shipping address' do
+        expect(refused_with(refusal('Addresses[1]; Line["li_1"] : CA 10001'))).
+          to eq('Check your shipping address. Zip is not valid for the state.')
+      end
+
+      # Avalara counts only the addresses sent, so the billing address moves up.
+      it 'counts without an origin' do
+        request = { addresses: sent.except(:shipFrom) }
+
+        expect(refused_with(refusal('Addresses[1] : CA 10001', request: request))).
+          to eq('Check your billing address. Zip is not valid for the state.')
+      end
+
+      it 'reads a filing, which nests its transaction' do
+        request = { createTransactionModel: { addresses: sent } }
+
+        expect(refused_with(refusal('Addresses[2] : CA 10001', request: request))).
+          to eq('Check your billing address. Zip is not valid for the state.')
+      end
+
+      # The origin is the merchant's stock location, which a customer cannot correct.
+      it "leaves Avalara's message alone for the origin" do
+        expect(refused_with(refusal('Addresses[0] : WA 98110'))).to eq('Zip is not valid for the state.')
+      end
+
+      it "leaves Avalara's message alone when it names no address" do
+        expect(refused_with(refusal('Line["li_1"]'))).to eq('Zip is not valid for the state.')
+      end
+    end
+
     it 'reports a service it could not reach as unavailable, so a retry is worth offering' do
       allow(integration.client).to receive(:create_transaction).
         and_raise(SpreeAvalara::RequestError.new('Failed to open TCP connection', status: nil))

@@ -14,6 +14,13 @@ module SpreeAvalara
     # would have worked is the wrong end of the contract.
     RETRYABLE_STATUSES = [408, 429].freeze
 
+    # How a refusal's `refersTo` ("Addresses[2]") numbers the addresses sent,
+    # skipping absent ones and ignoring request order — verified against the sandbox.
+    ADDRESS_ORDER = %w[shipFrom shipTo billTo].freeze
+
+    # The addresses a customer can correct; the origin is the merchant's.
+    CUSTOMER_ADDRESSES = { 'shipTo' => :shipping_address, 'billTo' => :billing_address }.freeze
+
     # Avalara's tax code catalogue changes rarely, and a merchant types several
     # searches in a row while classifying a category.
     TAX_CODES_EXPIRE_IN = 1.hour
@@ -175,9 +182,44 @@ module SpreeAvalara
       status = error.try(:status).to_i
       unavailable = error.try(:status).nil? || status >= 500 || RETRYABLE_STATUSES.include?(status)
 
-      failure = unavailable ? Spree::Tax::ProviderUnavailable : Spree::Tax::CalculationRefused
-      failure.new(error.message, provider_key: SpreeAvalara::PROVIDER_ID)
+      return Spree::Tax::ProviderUnavailable.new(error.message, provider_key: SpreeAvalara::PROVIDER_ID) if unavailable
+
+      Spree::Tax::CalculationRefused.new(refused_address_message(error), provider_key: SpreeAvalara::PROVIDER_ID)
     end
+
+    # Avalara's message alone does not say which of the customer's two addresses to correct.
+    def self.refused_address_message(error)
+      address = refused_address(error)
+      return error.message if address.nil?
+
+      I18n.t('spree.integrations.avalara.errors.address_refused',
+             address: I18n.t("spree.integrations.avalara.errors.addresses.#{address}"),
+             message: error.message)
+    end
+
+    def self.refused_address(error)
+      details = error.try(:details)
+      addresses = refused_request_addresses(error)
+      return if !details.is_a?(Hash) || addresses.blank?
+
+      index = Array(details['details']).filter_map do |entry|
+        entry['refersTo'].to_s[/\AAddresses\[(\d+)\]/, 1] if entry.is_a?(Hash)
+      end.first
+      return if index.nil?
+
+      sent = ADDRESS_ORDER.select { |slot| addresses[slot].present? }
+      CUSTOMER_ADDRESSES[sent[index.to_i]]
+    end
+
+    # A filing nests its transaction one level down.
+    def self.refused_request_addresses(error)
+      request = error.try(:request)
+      return unless request.is_a?(Hash)
+
+      request = request.with_indifferent_access
+      (request[:addresses] || request.dig(:createTransactionModel, :addresses))&.with_indifferent_access
+    end
+    private_class_method :refused_address_message, :refused_address, :refused_request_addresses
 
     # Fails closed on a service failure — an Avalara that refuses or cannot be
     # reached raises, because silently under-collecting is a liability the
