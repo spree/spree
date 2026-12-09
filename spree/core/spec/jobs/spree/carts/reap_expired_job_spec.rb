@@ -21,6 +21,22 @@ RSpec.describe Spree::Carts::ReapExpiredJob do
     expect(Spree::Cart.where(id: carts.map(&:id))).to be_empty
   end
 
+  # Its payment is the only record of money staff still have to refund.
+  it 'keeps an expired cart while a payment on it awaits a refund by hand' do
+    kept = create(:cart, store: store, updated_at: 1.year.ago)
+    reaped = create(:cart, store: store, updated_at: 1.year.ago)
+    by_hand = { skip_amount_limit: true, metadata: { Spree::Payment::REFUND_BY_HAND => true } }
+    create(:payment, cart: kept, order: nil, status: 'invalid', **by_hand)
+    refunded = create(:payment, cart: reaped, order: nil, status: 'completed', **by_hand)
+    create(:refund, payment: refunded, amount: refunded.amount)
+    refunded.update_columns(status: 'invalid')
+
+    described_class.perform_now
+
+    expect(Spree::Cart.exists?(kept.id)).to be(true)
+    expect(Spree::Cart.exists?(reaped.id)).to be(false)
+  end
+
   it 'keeps a cart that has not expired' do
     cart = create(:cart, store: store)
 

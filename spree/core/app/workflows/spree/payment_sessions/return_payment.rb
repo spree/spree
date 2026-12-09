@@ -76,8 +76,9 @@ module Spree
       def foreign_currency_capture?
         return false unless payment.completed?
 
+        # The amount recorded is the session's unless all three agree.
         taken_in = payment.metadata.to_h[Spree::Payment::PROVIDER_CURRENCY].presence || payment_session.currency
-        !taken_in.to_s.casecmp?(payment.currency.to_s)
+        [taken_in, payment_session.currency].any? { |currency| !currency.to_s.casecmp?(payment.currency.to_s) }
       end
 
       # Captured money not yet refunded, or an authorisation still standing.

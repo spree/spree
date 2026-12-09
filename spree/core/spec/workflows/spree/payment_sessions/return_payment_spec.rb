@@ -64,6 +64,24 @@ RSpec.describe Spree::PaymentSessions::ReturnPayment do
     end
   end
 
+  # The provider's currency matches the cart's, but the session's does not,
+  # so the amount recorded is the session's, not what the provider took.
+  context 'when only the session\'s currency differs from the cart\'s and the provider\'s' do
+    let!(:payment) do
+      payment_session.update_columns(currency: 'EUR')
+      payment_session.settle_payment!(captured: true, metadata: { Spree::Payment::PROVIDER_CURRENCY => 'USD' })
+      payment_session.complete
+      payment_session.own_payment
+    end
+
+    it 'leaves the refund to staff' do
+      expect(call).to be_success
+
+      expect(payment.refunds).to be_empty
+      expect(payment.reload.metadata).to include(Spree::Payment::REFUND_BY_HAND => true)
+    end
+  end
+
   context 'when the payment is captured' do
     let!(:payment) do
       payment_session.settle_payment!(captured: true)

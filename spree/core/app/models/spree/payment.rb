@@ -687,6 +687,14 @@ module Spree
     # Whether Spree returns this payment's money instead of keeping it.
     #
     # @return [Boolean]
+    # Whether staff still have to refund this payment at its provider: Spree
+    # could not, and records no refund of it yet.
+    #
+    # @return [Boolean]
+    def awaiting_refund_by_hand?
+      metadata.to_h.key?(REFUND_BY_HAND) && refunds.none?
+    end
+
     def unapplied?
       metadata.to_h.key?(UNAPPLIED)
     end
