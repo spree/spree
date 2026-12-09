@@ -40,13 +40,13 @@ You should:
 - Clearly disclose if you used AI to create the vulnerability report.
   This ensures transparency and accountability.
 - Explicitly confirm that you manually verified the findings and the contents.
-  Reports that were not manually verified may be get rejected without follow-ups.
+  Reports that were not manually verified may be rejected without follow-ups.
 
 #### Exception: Anthropic OSS Scanner
 
-The Spree maintainers have set up the [Anthropic OSS Scanner](https://github.com/anthropics/oss-scanner) for this repository. It scans Spree with the configuration in [`.oss-scanner/`](https://github.com/spree/spree/tree/main/.oss-scanner) and sends its reports directly to the maintainers, who triage them.
+We accept reports from the [Anthropic OSS Scanner](https://github.com/anthropics/oss-scanner), a service that the Spree maintainers configure in [`.oss-scanner/`](https://github.com/spree/spree/tree/main/.oss-scanner). An AI model generates its reports and nobody verifies them before they are sent. The rule against generated reports and the requirement to verify findings manually do not apply to them. Every other part of this policy still applies.
 
-The rules above do not apply to reports from that service. They still apply to every other report, including one that you produce yourself with an AI tool.
+The service sends its reports itself, directly to the maintainers. This exception does not cover a report that anyone else submits or forwards, even one produced with the same tool or one that says it comes from the scanner.
 
 ### No Monetary Rewards
 
