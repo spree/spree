@@ -35,6 +35,7 @@ module Spree
           locale: @params[:locale]
         )
         return refuse_sales_context unless @sales_context.valid?
+        return refuse_item_quantity if item_without_quantity?
 
         order = nil
         ApplicationRecord.transaction do
@@ -94,6 +95,18 @@ module Spree
       def refuse_sales_context
         order = @store.orders.new
         order.errors.merge!(@sales_context.errors)
+        failure(order, order.errors.full_messages.to_sentence)
+      end
+
+      # Zero removes a line in the upsert vocabulary, but a new order has no
+      # line to remove: the item would be dropped without a word.
+      def item_without_quantity?
+        Array(@params[:items]).any? { |item| (item.to_h[:quantity] || 1).to_i < 1 }
+      end
+
+      def refuse_item_quantity
+        order = @store.orders.new
+        order.errors.add(:base, :item_quantity_must_be_positive, message: I18n.t('spree.order_item_quantity_must_be_positive'))
         failure(order, order.errors.full_messages.to_sentence)
       end
 

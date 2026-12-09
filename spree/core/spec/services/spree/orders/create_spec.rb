@@ -312,6 +312,23 @@ module Spree
         end
       end
 
+      # On a new order there is no line to remove, so zero would be dropped
+      # without a word and leave an empty draft.
+      context 'with an item at quantity zero' do
+        let(:params) do
+          {
+            email: 'new@example.com',
+            items: [{ variant_id: variant.prefixed_id, quantity: 0 }]
+          }
+        end
+
+        it 'refuses the order and saves nothing' do
+          expect { subject }.not_to change(Spree::Order, :count)
+          expect(subject).to be_failure
+          expect(subject.error.to_s).to eq('Quantity must be at least 1')
+        end
+      end
+
       context 'when add_items fails because the variant is out of stock' do
         # Product factory propagates stock items as +backorderable: true+ by
         # default. Strip both so the LineItem +quantity_available+ validation

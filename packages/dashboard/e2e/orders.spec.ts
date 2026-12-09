@@ -1005,6 +1005,31 @@ test.describe('order addresses', () => {
       timeout: 15_000,
     })
   })
+
+  // An empty draft would place a 0.00 order and email the customer about it.
+  test('refuses to complete a draft with no items', async ({ page }) => {
+    const creds = await login(page)
+    const order = await adminRequest<{ id: string }>(page, creds, 'post', '/orders', {
+      email: `e2e-order-empty-${Date.now()}@example.com`,
+    })
+
+    await page.goto(`${ORDERS_PATH(creds.store_id)}/${order.id}`)
+    const complete = page.getByRole('button', { name: /^complete order$/i })
+    await expect(complete).toBeVisible({ timeout: 15_000 })
+    await complete.click()
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^complete order$/i })
+      .click()
+
+    await expect(page.getByText(/add at least one item to the order/i)).toBeVisible({
+      timeout: 15_000,
+    })
+    await page.reload()
+    await expect(page.getByRole('button', { name: /^complete order$/i })).toBeVisible({
+      timeout: 15_000,
+    })
+  })
 })
 
 test.describe('order customer', () => {
