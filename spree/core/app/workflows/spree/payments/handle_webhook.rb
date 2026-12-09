@@ -9,6 +9,10 @@ module Spree
     class HandleWebhook < Spree::Workflow
       hooks :after_handle
 
+      # The provider could not be asked to cancel a session whose payment
+      # failed; HandleWebhookJob retries it.
+      class CancelFailed < StandardError; end
+
       # Not processing: that is a capture in flight, which records its own outcome.
       REFUSABLE_STATUSES = %w[checkout pending].freeze
 
@@ -122,8 +126,33 @@ module Spree
         failure(payment_session, result.error.to_s) if result.failure?
       end
 
+      # A session that already recorded its payment, such as a bank debit
+      # accepted at checkout, fails through that payment: the order may have
+      # been placed on it.
       def fail_session
-        payment_session.fail if payment_session.can_fail?
+        if payment_session.own_payment
+          fail_refused_payment
+          retire_failed_payment if payment_session.own_payment&.failed?
+        elsif payment_session.can_fail?
+          payment_session.fail
+        end
+      end
+
+      # A session still open would keep the buyer from paying again. The
+      # provider is asked to cancel it too: paid again, its money would land
+      # on a payment that has already failed, and go unrecorded. Run again on
+      # a redelivery, so a cancel that could not reach the provider is retried.
+      def retire_failed_payment
+        payment_session.fail_with_payment
+        payment_session.payment_method.cancel_payment_session(payment_session: payment_session)
+      rescue Spree::Core::GatewayError => e
+        raise CancelFailed, e.message if e.is_a?(Spree::Core::AmbiguousGatewayError)
+
+        # A refusal: asking again cannot change it.
+        Rails.error.report(e, handled: true, context: { payment_session_id: payment_session.id }, source: 'spree.payments.webhook')
+      rescue StandardError => e
+        # The provider could not be asked, so the job asks again.
+        raise CancelFailed, e.message
       end
 
       # The provider refused a payment it reported before the money moved. The

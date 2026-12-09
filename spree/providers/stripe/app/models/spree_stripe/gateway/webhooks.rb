@@ -59,7 +59,7 @@ module SpreeStripe
         )
         return nil unless payment_session
 
-        { action: action, payment_session: payment_session }
+        { action: action, payment_session: payment_session, metadata: provider_metadata(event.data.object) }
       end
 
       def create_webhook_endpoint

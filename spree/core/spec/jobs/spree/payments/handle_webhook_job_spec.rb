@@ -83,6 +83,43 @@ RSpec.describe Spree::Payments::HandleWebhookJob, type: :job do
     end
   end
 
+  # A delayed debit failed after the session settled: its payment is failed,
+  # and the provider is asked to cancel the session so it cannot be paid again.
+  context 'when the provider cannot be reached to cancel a session whose payment failed' do
+    let(:payment) do
+      payment_session.settle_payment!(captured: false)
+      payment_session.own_payment
+    end
+
+    def perform_job
+      described_class.perform_now(payment_method_id: payment_method.id, action: 'failed', payment_session_id: payment_session.id,
+                                  metadata: { 'charge_id' => 'ch_123' })
+    end
+
+    before do
+      payment
+      allow_any_instance_of(Spree::PaymentSessions::Bogus).to receive(:refused_payment?).and_return(true)
+    end
+
+    it 'fails the payment once and retries the cancel until the provider answers' do
+      calls = 0
+      # Bogus cancels at the provider by canceling the session.
+      allow_any_instance_of(Spree::PaymentSessions::Bogus).to receive(:cancel).and_wrap_original do |original|
+        calls += 1
+        raise Errno::ECONNRESET if calls == 1
+
+        original.call
+      end
+
+      expect { perform_job }.to have_enqueued_job(described_class)
+      expect(payment.reload).to be_failed
+
+      expect { perform_job }.not_to(change { order.payments.count })
+      expect(calls).to eq(2)
+      expect(payment_session.reload.status).to eq('canceled')
+    end
+  end
+
   describe 'error handling' do
     it 'discards on ActiveRecord::RecordNotFound' do
       expect {

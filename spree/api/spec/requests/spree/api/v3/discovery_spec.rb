@@ -203,7 +203,7 @@ RSpec.describe 'API discovery', type: :request do
     it 'says it for a database number sent in the body' do
       order = create(:order, store: store)
 
-      patch "/api/v3/admin/orders/#{order.prefixed_id}", params: { market_id: '123' }, headers: api_key_headers, as: :json
+      patch "/api/v3/admin/orders/#{order.prefixed_id}", params: { preferred_stock_location_id: '123' }, headers: api_key_headers, as: :json
 
       expect(response).to have_http_status(:not_found)
       expect(response.parsed_body['error']['message']).to include(hint)

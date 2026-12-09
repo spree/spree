@@ -37683,6 +37683,8 @@ paths:
 
         Set `notify_customer: true` to send the order confirmation email.
 
+        An order with no items is refused with `422`.
+
         An order with goods to ship needs a shipping address first, and is
         refused with `422` without one. Digital and pickup orders need none.
 
@@ -98962,15 +98964,22 @@ components:
         currency:
           allOf:
           - "$ref": "#/components/schemas/CurrencyCode"
+          description: 'Fixed for the life of the order, like `market_id` and `channel_id`:
+            an update cannot change it. Create a new order to sell in another currency.'
           example: USD
         market_id:
           type: string
+          description: 'Fixed for the life of the order: an update cannot change it.
+            Create a new order to sell in another market.'
         channel_id:
           type: string
-          description: Defaults to the store primary channel when omitted.
+          description: 'Defaults to the store primary channel when omitted. Fixed
+            for the life of the order: an update cannot change it.'
         locale:
           allOf:
           - "$ref": "#/components/schemas/LocaleCode"
+          description: One of the languages the order's market offers. Can be changed
+            on update.
           example: en-US
         customer_note:
           type: string
@@ -99047,7 +99056,7 @@ components:
             - variant_id
           description: 'Line items to upsert, keyed by variant. An entry sets that
             variant''s quantity, creating the line item when the order has none; `quantity:
-            0` removes it. Variants you do not send are left alone. On a placed order
+            0` removes it. When creating an order, every `quantity` must be at least 1. Variants you do not send are left alone. On a placed order
             the edit is applied as an order change, so it is recorded in the order''s
             changes and refused while another change is open.'
     OrderDocumentCreateParams:
@@ -99138,18 +99147,11 @@ components:
             `email`. Naming a customer other than the order's current one needs the
             `read_customers` permission.
           nullable: true
-        currency:
-          allOf:
-          - "$ref": "#/components/schemas/CurrencyCode"
-          example: USD
-        market_id:
-          type: string
-        channel_id:
-          type: string
-          description: Defaults to the store primary channel when omitted.
         locale:
           allOf:
           - "$ref": "#/components/schemas/LocaleCode"
+          description: One of the languages the order's market offers. Can be changed
+            on update.
           example: en-US
         customer_note:
           type: string
@@ -99215,7 +99217,7 @@ components:
             - variant_id
           description: 'Line items to upsert, keyed by variant. An entry sets that
             variant''s quantity, creating the line item when the order has none; `quantity:
-            0` removes it. Variants you do not send are left alone. On a placed order
+            0` removes it. When creating an order, every `quantity` must be at least 1. Variants you do not send are left alone. On a placed order
             the edit is applied as an order change, so it is recorded in the order''s
             changes and refused while another change is open.'
     PackageTypeCreateParams:

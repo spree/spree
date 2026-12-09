@@ -324,6 +324,18 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
       expect(json_response['email']).to eq('test@example.com')
     end
 
+    context 'with an item at quantity zero' do
+      let(:variant) { create(:product_in_stock).default_variant }
+      let(:create_params) { { email: 'test@example.com', items: [{ variant_id: variant.prefixed_id, quantity: 0 }] } }
+
+      it 'refuses with 422 and creates nothing' do
+        expect { subject }.not_to change(Spree::Order, :count)
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['message']).to eq('Quantity must be at least 1 (item 1)')
+      end
+    end
+
     it 'stamps created_by from the authenticated admin' do
       subject
 
@@ -985,6 +997,25 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
       end
     end
 
+    context 'moving a draft order to another market' do
+      let!(:eur_market) { create(:market, :eu, store: store, supported_locales: 'en') }
+      let!(:gbp_market) { create(:market, name: 'United Kingdom', currency: 'GBP', default_locale: 'en', store: store) }
+      let(:channel) { create(:channel, store: store) }
+      let!(:order) { create(:order, store: store, market: eur_market, channel: channel, currency: 'EUR', locale: 'en') }
+
+      it 'does not take market, channel or currency: they are fixed when the order is created' do
+        patch :update, params: {
+          id: order.prefixed_id, market_id: gbp_market.prefixed_id, channel_id: create(:channel, store: store).prefixed_id,
+          currency: 'GBP', customer_note: 'Leave at the door'
+        }, as: :json
+
+        expect(response).to have_http_status(:ok)
+        order.reload
+        expect([order.market, order.channel, order.currency]).to eq([eur_market, channel, 'EUR'])
+        expect(order.customer_note).to eq('Leave at the door')
+      end
+    end
+
     context 'adding items to a draft order with a shipping address' do
       let(:country) { @default_country }
       let(:state)   { country.states.first || create(:state, country: country) }
@@ -1176,6 +1207,20 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
         body = JSON.parse(response.body)
         expect(body['error']['code']).to eq('order_cannot_complete')
         expect(body['error']['message']).to eq('Order is canceled')
+      end
+    end
+
+    context 'when the draft has no items' do
+      let!(:order) { Spree::Order.create!(store: store, email: 'test@example.com', status: 'draft') }
+
+      it 'refuses with 422 and leaves the order a draft' do
+        patch :complete, params: { id: order.prefixed_id, notify_customer: true }, as: :json
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(json_response['error']['code']).to eq('order_cannot_complete')
+        expect(json_response['error']['message']).to eq('Add at least one item to the order')
+        expect(order.reload).to be_draft
+        expect(order.completed_at).to be_nil
       end
     end
 

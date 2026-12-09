@@ -49,6 +49,17 @@ module Spree
     # Metadata key on a session payment Spree does not keep: its money goes
     # back to the buyer (see Spree::PaymentSessions::ReturnPayment).
     UNAPPLIED = 'spree_unapplied'.freeze
+    # Metadata key settlement sets when the provider took the money in another
+    # currency than the session asked for, so it is refunded by hand.
+    PROVIDER_CURRENCY = 'spree_provider_currency'.freeze
+    # Metadata key on a payment Spree does not keep but cannot refund itself:
+    # staff refund it at the provider (see Spree::PaymentSessions::ReturnPayment).
+    REFUND_BY_HAND = 'spree_refund_by_hand'.freeze
+    # The provider's id for the charge or capture a payment session settled with.
+    PROVIDER_REFERENCE = 'spree_provider_reference'.freeze
+    # The provider's id for a capture taken later from the authorization
+    # PROVIDER_REFERENCE names, so a decline of that capture fails the payment.
+    PROVIDER_CAPTURE_REFERENCE = 'spree_provider_capture_reference'.freeze
 
     with_options inverse_of: :payments do
       belongs_to :order, class_name: 'Spree::Order', touch: true, optional: true
@@ -681,6 +692,14 @@ module Spree
     # Whether Spree returns this payment's money instead of keeping it.
     #
     # @return [Boolean]
+    # Whether staff still have to refund this payment at its provider: Spree
+    # could not, and records no refund of it yet.
+    #
+    # @return [Boolean]
+    def awaiting_refund_by_hand?
+      metadata.to_h.key?(REFUND_BY_HAND) && refunds.none?(&:completed?)
+    end
+
     def unapplied?
       metadata.to_h.key?(UNAPPLIED)
     end

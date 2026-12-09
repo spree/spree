@@ -27,7 +27,11 @@ module Spree
         if payment
           step :mark_unapplied
           step :ensure_returnable
-          external_step :return_money if money_held?
+          if foreign_currency_capture?
+            step :hand_to_staff
+          elsif money_held?
+            external_step :return_money
+          end
           step :stop_counting
         end
         step :retire_session
@@ -64,6 +68,17 @@ module Spree
       # money can be refunded.
       def ensure_returnable
         failure(payment, I18n.t('spree.payment_requested_awaiting_provider')) if payment.requested_action == 'capture'
+      end
+
+      # Captured in another currency than its owner's, which a refund would
+      # read the payment's amount in. Left for staff to refund at the provider,
+      # and stops counting at once like a refunded one.
+      def foreign_currency_capture?
+        return false unless payment.completed?
+
+        # The amount recorded is the session's unless all three agree.
+        taken_in = payment.metadata.to_h[Spree::Payment::PROVIDER_CURRENCY].presence || payment_session.currency
+        [taken_in, payment_session.currency].any? { |currency| !currency.to_s.casecmp?(payment.currency.to_s) }
       end
 
       # Captured money not yet refunded, or an authorisation still standing.
@@ -104,7 +119,7 @@ module Spree
       # to confirm the refund. It stays listed with its refund. An authorised
       # one stops counting when its void is confirmed.
       def stop_counting
-        return unless payment.completed? && payment.refunds.exists?
+        return unless payment.completed? && (payment.refunds.exists? || foreign_currency_capture?)
 
         owner = payment.owner
         # Under the lock settlement holds while it reads what is owed, and in
@@ -117,15 +132,36 @@ module Spree
         end
       end
 
+      # Kept on the payment, where staff find it with the order, as well as
+      # reported. Run again on a replay, which records it once.
+      def hand_to_staff
+        unless payment.metadata.to_h.key?(Spree::Payment::REFUND_BY_HAND)
+          payment.add_gateway_processing_error(foreign_currency_message)
+          payment.update_columns(metadata: payment.metadata.to_h.merge(Spree::Payment::REFUND_BY_HAND => true), updated_at: Time.current)
+        end
+        report_return
+      end
+
+      def return_message
+        "Payment session #{payment_session.id} took #{payment.amount.to_s('F')} #{payment_session.currency} " \
+          "that Spree does not keep#{" (#{reason})" if reason.present?}, so it is being returned"
+      end
+
+      # What the provider took is in its own currency, which Spree does not
+      # record an amount in; the session's amount is only what was asked for.
+      def foreign_currency_message
+        taken_in = payment.metadata.to_h[Spree::Payment::PROVIDER_CURRENCY].presence || payment_session.currency
+        "Payment session #{payment_session.id} was for #{payment_session.amount.to_d.to_s('F')} #{payment_session.currency} " \
+          "and paid in #{taken_in.to_s.upcase}, for a payment in #{payment.currency}, " \
+          'so check the amount at the payment provider and refund it there'
+      end
+
       def retire_session
         payment_session.cancel_returned
       end
 
       def report_return
-        error = PaymentReturned.new(
-          "Payment session #{payment_session.id} took #{payment.amount.to_s('F')} #{payment_session.currency} " \
-          "that Spree does not keep#{" (#{reason})" if reason.present?}, so it is being returned"
-        )
+        error = PaymentReturned.new(foreign_currency_capture? ? foreign_currency_message : return_message)
         Rails.error.report(
           error,
           handled: true,

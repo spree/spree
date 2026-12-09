@@ -10,6 +10,7 @@ en:
         charge_unanswered: Payment %{number} on this order was sent to Adyen and has no answer yet. Authorize or capture it again to get Adyen's answer, or check it in your Adyen Customer Area, before charging another.
         charge_unconfirmed: Adyen received this payment but has not confirmed it (%{result}). Check it in your Adyen Customer Area before charging again.
         invalid_api_key: Adyen rejected this API key. Check it in your Customer Area under Developers, API credentials.
+        invalid_live_url_prefix: must be the live URL prefix from your Customer Area, such as 1797a841fbb37ca7-AdyenDemo
         merchant_account_unreachable: This API key cannot reach the merchant account %{merchant_account}. Check the account name, or use a credential that has access to it.
         no_answer: 'Adyen did not answer: %{message}'
         not_authorised: Adyen has not authorised this payment, so it cannot be captured.
@@ -23,7 +24,6 @@ en:
       payment_session_errors:
         already_paid: This cart has already been paid through Adyen.
         amount_locked: This Adyen session can no longer change its amount. Create a new payment session.
-        amount_mismatch: Adyen reports a payment of %{paid} for a session of %{expected}, so it was not recorded.
         amount_stale: The amount due has changed since this Adyen session was set up. Update its amount or create a new payment session.
         not_open: This Adyen payment session can no longer be paid.
         payments_count: Adyen reports %{count} payments for this session, so none was recorded. Check the session in your Adyen Customer Area.
