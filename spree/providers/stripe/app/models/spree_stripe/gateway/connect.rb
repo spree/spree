@@ -226,7 +226,14 @@ module SpreeStripe
           # A redelivery of a settlement already completed changes nothing.
           return if payout.completed?
 
-          Spree.seller_payout_complete_workflow.call(seller_payout: payout, reference: object.id)
+          result = Spree.seller_payout_complete_workflow.call(seller_payout: payout, reference: object.id)
+          # Refused (a reference another settlement already holds, or a payout
+          # no longer payable) leaves it for a person to reconcile, so say so.
+          if result.failure?
+            Rails.error.report(Spree::Core::GatewayError.new(result.error.to_s),
+                               handled: true, context: { seller_payout_id: payout.id, stripe_payout_id: object.id },
+                               source: 'spree_stripe')
+          end
         else
           # Answered even on a completed settlement. A bank can return a payout
           # days after it was paid, and the money is back in the seller's

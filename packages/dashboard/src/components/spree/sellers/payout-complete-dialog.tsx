@@ -1,4 +1,4 @@
-import type { SellerPayout } from '@spree/admin-sdk'
+import { type SellerPayout, SpreeError } from '@spree/admin-sdk'
 import { formatAmount, useMoneyLocale } from '@spree/dashboard-core'
 import {
   Button,
@@ -45,9 +45,12 @@ export function PayoutCompleteDialog({
     event.preventDefault()
     try {
       await complete.mutateAsync({ reference: reference.trim() || undefined })
-    } catch {
-      // Already toasted; staying open keeps the reference to correct.
-      return
+    } catch (error) {
+      // Already toasted. Staying open keeps the reference to correct or the
+      // request to retry, except for a payout that can no longer be paid,
+      // where there is nothing left to correct.
+      const unpayable = error instanceof SpreeError && !!error.details && 'base' in error.details
+      if (!unpayable) return
     }
     onOpenChange(false)
   }
