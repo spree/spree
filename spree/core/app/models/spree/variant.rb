@@ -53,10 +53,10 @@ module Spree
     # we need to have this callback before any dependent: :destroy associations
     # https://github.com/rails/rails/issues/3458
     before_destroy :ensure_not_in_complete_orders
-    after_destroy :remove_line_items_from_incomplete_orders
     # A product's own destroy announces its lists once, so a variant going
     # with it stays quiet.
     before_destroy :remember_price_lists, unless: :destroyed_by_association
+    after_destroy :remove_line_items_from_incomplete_orders
     after_destroy :announce_price_list_departures, unless: :destroyed_by_association
 
     # Terms stated for this variant go with it. Nothing below the cart layer
