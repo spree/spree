@@ -20,6 +20,12 @@ RSpec.describe Spree::PriceList, 'membership events', events: true do
     event_names.one? ? captured[event_names.first] : captured
   end
 
+  # The `price_list_product` serializer ships with spree_api; core alone
+  # falls back to the price list's own payload.
+  def list_id(event)
+    event.payload['price_list_id'] || event.payload['id']
+  end
+
   describe 'adding products' do
     it 'announces one event per product that joined' do
       events = published('price_list_product.created') do
@@ -95,7 +101,7 @@ RSpec.describe Spree::PriceList, 'membership events', events: true do
     it 'announces one event per list the product was on' do
       events = published('price_list_product.deleted') { product.destroy! }
 
-      expect(events.map { |event| event.payload['price_list_id'] }).to contain_exactly(
+      expect(events.map { |event| list_id(event) }).to contain_exactly(
         price_list.prefixed_id, other_list.prefixed_id
       )
       expect(price_list.reload.product_ids).to eq([other_product.id])
@@ -108,7 +114,7 @@ RSpec.describe Spree::PriceList, 'membership events', events: true do
 
       events = published('price_list_product.deleted') { product.destroy! }
 
-      expect(events.count { |event| event.payload['price_list_id'] == price_list.prefixed_id }).to eq(1)
+      expect(events.count { |event| list_id(event) == price_list.prefixed_id }).to eq(1)
     end
 
     it 'leaves a list a catalog owns to the catalog' do
@@ -116,7 +122,7 @@ RSpec.describe Spree::PriceList, 'membership events', events: true do
 
       events = published('price_list_product.deleted') { product.destroy! }
 
-      expect(events.map { |event| event.payload['price_list_id'] }).to eq([price_list.prefixed_id])
+      expect(events.map { |event| list_id(event) }).to eq([price_list.prefixed_id])
     end
 
     it 'stays silent inside an Spree::Events.disable block' do
