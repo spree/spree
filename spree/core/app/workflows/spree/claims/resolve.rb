@@ -40,7 +40,7 @@ module Spree
           run_hooks :before_settle
           step :build_replacement_fulfillments if replacing?
           step :issue_store_credit if refunding? && internal_refund?
-          step :mark_resolved
+          step :mark_resolved, on_flow_failure: :reopen
         end
 
         external_step :refund_at_gateway if refunding? && !internal_refund?
@@ -112,6 +112,17 @@ module Spree
 
         failure(claim, :nothing_to_refund) unless @amount_to_refund.positive?
         failure(claim, :refund_exceeds_paid) if @amount_to_refund > ceiling
+        ensure_payments_can_refund unless internal_refund?
+      end
+
+      # The gateway refund runs after the claim is marked resolved, so what
+      # can be known up front is refused before anything is written: an order
+      # whose payment was only authorized has nothing to refund to.
+      def ensure_payments_can_refund
+        shares = refundable_shares(claim.order)
+
+        failure(claim, :no_refundable_payments) if shares.empty?
+        failure(claim, :refund_exceeds_paid) if @amount_to_refund > refundable_balance(claim.order, shares)
       end
 
       # Flags exactly the chosen lines, so resolving twice with different
@@ -159,6 +170,16 @@ module Spree
 
       def mark_resolved
         claim.update!(status: 'resolved', resolution: resolution, resolved_at: Time.current)
+      end
+
+      # A refund the gateway declined leaves the claim approved for another
+      # attempt — unless a replacement went out or some of the money already
+      # moved (store credit, or an earlier payment in the drain), which a
+      # second resolve would send again.
+      def reopen
+        return if @fulfillments.any? || @refunds.any? || Spree::Refund.not_failed.exists?(originator: claim)
+
+        claim.update!(status: 'approved', resolution: nil, resolved_at: nil)
       end
 
       def recalculate_order

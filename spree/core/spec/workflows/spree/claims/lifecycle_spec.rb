@@ -165,6 +165,30 @@ RSpec.describe 'Spree::Claims workflows' do
       expect(result).to be_failure
       expect(result.error.value).to eq(:refund_exceeds_paid)
       expect(Spree::Refund.where(originator: claim)).to be_empty
+      expect(claim.reload).to have_attributes(status: 'approved', resolution: nil, resolved_at: nil)
+    end
+
+    # An order whose payment was only authorized has nothing to refund to, and
+    # the refusal must leave the claim open for another way of settling it.
+    it 'leaves the claim approved when the order has no captured payment to refund' do
+      order.payments.update_all(status: 'pending')
+
+      result = Spree::Claims::Resolve.call(claim: claim, resolution: 'refund', refund_method: 'original_payment')
+
+      expect(result).to be_failure
+      expect(result.error.value).to eq(:no_refundable_payments)
+      expect(claim.reload).to have_attributes(status: 'approved', resolution: nil, resolved_at: nil)
+      expect(Spree::Refund.where(originator: claim)).to be_empty
+    end
+
+    it 'reopens the claim when the gateway declines the refund' do
+      declined = Spree::ServiceModule::Result.new(false, claim, Spree::ServiceModule::ResultError.new(:refund_declined))
+      allow(Spree.refund_create_workflow).to receive(:call).and_return(declined)
+
+      result = Spree::Claims::Resolve.call(claim: claim, resolution: 'refund', refund_method: 'original_payment')
+
+      expect(result).to be_failure
+      expect(claim.reload).to have_attributes(status: 'approved', resolution: nil, resolved_at: nil)
     end
 
     it 'ships a replacement' do

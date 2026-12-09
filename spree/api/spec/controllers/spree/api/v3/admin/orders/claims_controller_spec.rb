@@ -116,6 +116,22 @@ RSpec.describe Spree::Api::V3::Admin::Orders::ClaimsController, type: :controlle
       expect(response).to have_http_status(:unprocessable_content)
     end
 
+    it 'leaves the claim approved when the order has no captured payment to refund' do
+      order.payments.update_all(status: 'pending')
+
+      patch :resolve, params: {
+        order_id: order.prefixed_id,
+        id: claim.prefixed_id,
+        resolution: 'refund',
+        refund_method: 'original_payment'
+      }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      claim.reload
+      expect(claim.status).to eq('approved')
+      expect([claim.resolution, claim.resolved_at]).to eq([nil, nil])
+    end
+
     # The merchant decides what to send when resolving, so a claim opened
     # without replacement flags can still be resolved with one.
     it 'sends a replacement for the lines chosen at resolve time' do
