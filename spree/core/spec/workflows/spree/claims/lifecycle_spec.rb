@@ -231,6 +231,17 @@ RSpec.describe 'Spree::Claims workflows' do
       expect(claim.reload).to have_attributes(status: 'approved', resolution: nil, resolved_at: nil)
     end
 
+    # Another record can fail after the gateway accepted the credit (an
+    # override of the refund tracking hook, say), so the money may have moved.
+    it 'keeps the claim resolved when a record other than the refund row is refused' do
+      allow(Spree.refund_create_workflow).to receive(:call).and_raise(ActiveRecord::RecordInvalid.new(order))
+
+      expect do
+        Spree::Claims::Resolve.call(claim: claim, resolution: 'refund', refund_method: 'original_payment')
+      end.to raise_error(ActiveRecord::RecordInvalid)
+      expect(claim.reload).to be_resolved
+    end
+
     it 'keeps the claim resolved when the gateway call raises' do
       allow(Spree.refund_create_workflow).to receive(:call).and_raise(Spree::Core::GatewayConnectionError)
 
