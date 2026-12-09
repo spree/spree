@@ -817,6 +817,17 @@ RSpec.describe 'Spree::Returns workflows' do
       expect(return_record.credited_tax_total).to eq(2.5)
     end
 
+    # Another record can fail after the gateway accepted the credit (an
+    # override of the refund tracking hook, say), so the money may have moved.
+    it 'keeps the return refunded when a record other than the refund row is refused' do
+      return_record = received_return
+      allow(Spree).to receive(:refund_create_workflow).and_return(->(**) { raise ActiveRecord::RecordInvalid, return_record.order })
+
+      expect { Spree::Returns::Refund.call(return_record: return_record, amount: 25) }.to raise_error(ActiveRecord::RecordInvalid)
+      expect(return_record.reload).to be_refunded
+      expect(return_record.credited_tax_total).to eq(2.27)
+    end
+
     # The gateway may have credited the card; reopening would let it be paid twice.
     it 'keeps the return refunded when the gateway outcome is unknown' do
       return_record = received_return

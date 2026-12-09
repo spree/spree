@@ -229,7 +229,11 @@ module Spree
       rescue ActiveRecord::RecordInvalid => e
         # An unsaved refund row was refused before the gateway was asked — a
         # concurrent refund took the balance — so nothing moved.
-        raise unless e.record.is_a?(Spree::Refund) && e.record.new_record?
+        unless e.record.is_a?(Spree::Refund) && e.record.new_record?
+          # Any other record can fail after the gateway accepted the credit.
+          @refund_outcome_unknown = true
+          raise
+        end
 
         failure(return_record, :refund_exceeds_balance)
       rescue StandardError
