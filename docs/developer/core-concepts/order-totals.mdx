@@ -46,7 +46,7 @@ curl 'https://api.mystore.com/api/v3/store/orders/or_xxx' \
 | Attribute | What it sums |
 |---|---|
 | `item_total` | Line item prices, before tax and discounts |
-| `discount_total` | Every [discount](/developer/core-concepts/discounts) |
+| `discount_total` | What [promotions](/developer/core-concepts/promotions) take off. A placed order's manual discounts are not in it: see below |
 | `delivery_total` | Delivery charges |
 | `fee_total` | Every [fee](/developer/core-concepts/fees) |
 | `tax_total` | All [tax](/developer/core-concepts/taxes) |
@@ -115,6 +115,15 @@ The totals are worked out again at the moment the cart is completed, so a price 
 ## Once an order is placed
 
 The rows stop being regenerated. Editing a placed order re-adds the rows it already has rather than starting over, so today's promotions and rates can't rewrite what a customer agreed to last week.
+
+Staff can still give a discount or add a fee on a placed order. A fee counts in `fee_total` like any other, and each one is listed in `fees`. A manual discount is not counted in `discount_total`, so a placed order lists each one in `manual_discounts`, with its label and amount. Show both lists as their own lines, or the order summary won't add up to `total`:
+
+```typescript Store SDK
+const order = await client.orders.get('or_xxx')
+
+order.manual_discounts // [{ label: "Goodwill", amount: "-10.00", line_item_id: "li_xxx", ... }]
+order.fees             // [{ label: "Import duty", kind: "duty", amount: "5.00", ... }]
+```
 
 ## Where each row attaches
 

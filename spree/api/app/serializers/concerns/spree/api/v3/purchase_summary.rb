@@ -26,7 +26,8 @@ module Spree
                            :amount_due, :display_amount_due,
                            descriptions: {
                              item_total: 'The line items: each price times its quantity, before discounts, fees and delivery.',
-                             discount_total: 'What promotions take off, as a negative amount. Manual discounts are not included.',
+                             discount_total: 'What promotions take off, as a negative amount. ' \
+                                             'Manual discounts are not included: an order lists them in `manual_discounts`.',
                              tax_total: 'All tax, both included in prices and added on top.',
                              included_tax_total: 'Tax already included in the prices, as in a store whose prices are tax-inclusive.',
                              additional_tax_total: 'Tax added on top of the prices.',

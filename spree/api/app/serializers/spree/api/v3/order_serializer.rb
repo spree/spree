@@ -70,6 +70,11 @@ module Spree
                          descriptions: { adjustment_total: 'Every discount, fee and added tax together, as one amount.' }
 
         many :order_promotions, key: :discounts, resource: proc { Spree.api.applied_promotion_serializer }
+        # Discounts staff gave on the placed order. `discount_total` counts
+        # promotions only, so without these rows the order's lines would not
+        # add up to its total. Filtered in Ruby so a list preloads them once.
+        many :discounts, proc { |discounts| discounts.select(&:manual?) },
+             key: :manual_discounts, resource: proc { Spree.api.discount_serializer }
         # Itemized charges (duties, surcharges, COD, handling) — see the cart
         # serializer; the order keeps them visible after placement.
         many :fees, resource: proc { Spree.api.fee_serializer }
