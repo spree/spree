@@ -1672,6 +1672,23 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
       expect(response).to have_http_status(:no_content)
       expect(product.reload.deleted_at).not_to be_nil
     end
+
+    it 'announces the product leaving every price list it was on', events: true do
+      create(:variant, product: product)
+      price_lists = create_list(:price_list, 2, store: store)
+      price_lists.each { |price_list| price_list.add_products([product.id]) }
+      published = []
+      Spree::Events.subscribe('price_list_product.deleted', async: false) { |event| published << event.payload }
+      Spree::Events.activate!
+
+      subject
+
+      expect(response).to have_http_status(:no_content)
+      expect(published.pluck('price_list_id')).to match_array(price_lists.map(&:prefixed_id))
+      expect(published.pluck('product_id').uniq).to eq([product.prefixed_id])
+    ensure
+      Spree::Events.reset!
+    end
   end
 
   # Closing a review a seller opened

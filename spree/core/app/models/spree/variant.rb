@@ -51,7 +51,11 @@ module Spree
     # we need to have this callback before any dependent: :destroy associations
     # https://github.com/rails/rails/issues/3458
     before_destroy :ensure_not_in_complete_orders
+    # Read before `prices` below goes: the rows that put the product on a
+    # price list are what tell which lists it may now have left.
+    before_destroy :remember_price_list_ids
     after_destroy :remove_line_items_from_incomplete_orders
+    after_destroy :announce_price_list_departures
 
     # Terms stated for this variant go with it. Nothing below the cart layer
     # reads them, but a row pointing at a destroyed variant would resolve for
@@ -1249,6 +1253,27 @@ module Spree
 
     def remove_line_items_from_incomplete_orders
       Spree::Variants::RemoveFromIncompleteOrdersJob.perform_later(self)
+    end
+
+    def remember_price_list_ids
+      return unless Spree::Events.enabled?
+
+      @price_list_ids_before_destroy = prices.where.not(price_list_id: nil).distinct.pluck(:price_list_id)
+    end
+
+    # The product leaves a list once none of its variants is priced there. A
+    # list a catalog owns is left out: the catalog announces that membership
+    # as its own `catalog_product.deleted`.
+    def announce_price_list_departures
+      return if @price_list_ids_before_destroy.blank?
+
+      still_priced = Spree::Price.where(price_list_id: @price_list_ids_before_destroy,
+                                        variant_id: Spree::Variant.where(product_id: product_id).where.not(id: id).select(:id)).
+                     distinct.pluck(:price_list_id)
+
+      Spree::PriceList.where(id: @price_list_ids_before_destroy - still_priced, catalog_id: nil).find_each do |price_list|
+        price_list.publish_products_removed([product_id])
+      end
     end
 
     def quantifier

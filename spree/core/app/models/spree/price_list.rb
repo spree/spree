@@ -403,6 +403,15 @@ module Spree
       end
     end
 
+    # Announces products that left the list without passing through
+    # #remove_products, such as a deleted product taking its prices with it.
+    #
+    # @param product_ids [Array<Integer>]
+    # @return [void]
+    def publish_products_removed(product_ids)
+      publish_membership_events(product_ids, 'deleted')
+    end
+
     # @param product_ids [Array<Integer>] the products the write touched
     # @param product_ids_before [Array<Integer>] the products it already priced
     # @return [void]

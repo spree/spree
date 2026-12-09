@@ -84,6 +84,70 @@ RSpec.describe Spree::PriceList, 'membership events', events: true do
     end
   end
 
+  describe 'deleting the product' do
+    let(:other_list) { create(:price_list, store: store) }
+
+    before do
+      price_list.add_products([product.id, other_product.id])
+      other_list.add_products([product.id])
+    end
+
+    it 'announces one event per list the product was on' do
+      events = published('price_list_product.deleted') { product.destroy! }
+
+      expect(events.map { |event| event.payload['id'] }).to contain_exactly(
+        price_list.prefixed_id, other_list.prefixed_id
+      )
+      expect(price_list.reload.product_ids).to eq([other_product.id])
+    end
+
+    it 'announces it once when several variants were priced on the list' do
+      variant = create(:variant, product: product)
+      price_list.add_products([product.id])
+      expect(price_list.prices.where(variant_id: variant.id)).to exist
+
+      events = published('price_list_product.deleted') { product.destroy! }
+
+      expect(events.count { |event| event.payload['id'] == price_list.prefixed_id }).to eq(1)
+    end
+
+    it 'leaves a list the catalog owns to the catalog' do
+      create(:catalog, store: store, price_list: other_list)
+
+      events = published('price_list_product.deleted') { product.destroy! }
+
+      expect(events.map { |event| event.payload['id'] }).to eq([price_list.prefixed_id])
+    end
+
+    it 'stays silent inside an Spree::Events.disable block' do
+      events = published('price_list_product.deleted') { Spree::Events.disable { product.destroy! } }
+
+      expect(events).to be_empty
+    end
+  end
+
+  describe 'deleting a variant' do
+    let!(:variant) { create(:variant, product: product) }
+    let!(:other_variant) { create(:variant, product: product) }
+
+    before { price_list.add_products([product.id]) }
+
+    it 'says nothing while another variant of the product is still on the list' do
+      events = published('price_list_product.deleted') { variant.destroy! }
+
+      expect(events).to be_empty
+      expect(price_list.reload.product_ids).to eq([product.id])
+    end
+
+    it 'announces the product leaving when its last priced variant goes' do
+      price_list.prices.where.not(variant_id: variant.id).delete_all
+
+      events = published('price_list_product.deleted') { variant.destroy! }
+
+      expect(events.map { |event| event.payload['id'] }).to eq([price_list.prefixed_id])
+    end
+  end
+
   describe 'through the catalog that owns the list' do
     let(:catalog) { create(:catalog, store: store, price_list: price_list) }
 
