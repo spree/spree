@@ -23,6 +23,10 @@ module SpreeStripe
       connect_webhook_signing_secret
     ].freeze
 
+    # Codes for a bank that wants the buyer to authenticate: asked to, or
+    # failed the check it asked for.
+    AUTHENTICATION_CODES = %w[authentication_required payment_intent_authentication_failure].freeze
+
     # Card errors Stripe raises when the saved card itself can no longer be
     # charged, as its error code or its decline code.
     SOURCE_INVALID_CODES = %w[
@@ -472,7 +476,7 @@ module SpreeStripe
       saved_source_missing = codes.include?('resource_missing') &&
                              %w[payment_method customer].include?((error.try(:param) || details.try(:param)).to_s)
 
-      if codes.include?('authentication_required')
+      if codes.intersect?(AUTHENTICATION_CODES)
         :action_required
       elsif saved_source_missing || codes.intersect?(SOURCE_INVALID_CODES)
         :source_invalid

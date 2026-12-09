@@ -840,6 +840,20 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
         expect(metadata).to eq('failure_kind' => 'declined', 'reason' => 'Your card has insufficient funds.')
       end
 
+      context 'when the buyer failed the authentication the bank asked for' do
+        let(:stripe_event) do
+          Stripe::StripeObject.construct_from(
+            type: 'payment_intent.payment_failed',
+            data: { object: { id: 'pi_failed_123', status: 'requires_payment_method',
+                              last_payment_error: { type: 'invalid_request_error', code: 'payment_intent_authentication_failure' } } }
+          )
+        end
+
+        it 'names the failure as needing customer authentication' do
+          expect(gateway.parse_webhook_event(raw_body, headers)[:metadata]).to eq('failure_kind' => 'action_required')
+        end
+      end
+
       context 'when the card was reported stolen' do
         let(:stripe_event) do
           Stripe::StripeObject.construct_from(

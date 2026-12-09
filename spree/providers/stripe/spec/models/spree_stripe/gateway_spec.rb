@@ -880,6 +880,7 @@ RSpec.describe SpreeStripe::Gateway do
           'a generic decline' => [{ code: 'card_declined', decline_code: 'insufficient_funds' }, :declined],
           'a bank asking for the buyer' => [{ code: 'authentication_required' }, :action_required],
           'a bank asking for the buyer, as a decline code' => [{ code: 'card_declined', decline_code: 'authentication_required' }, :action_required],
+          'a buyer who failed the check' => [{ code: 'payment_intent_authentication_failure' }, :action_required],
           'an expired card' => [{ code: 'expired_card' }, :source_invalid],
           'a card reported lost' => [{ code: 'card_declined', decline_code: 'lost_card' }, :source_invalid]
         }.each do |description, (error, kind)|
