@@ -147,6 +147,18 @@ module Spree
           end
         end
 
+        context 'retrying on the same instance after a refused language' do
+          let(:params) { { customer_note: 'Leave at the door' } }
+
+          it 'keeps nothing from the refused request' do
+            expect(described_class.call(order: order, params: { locale: 'fr', customer_note: 'Refused' })).to be_failure
+            expect(order.errors[:locale]).to include(I18n.t('spree.locale_not_supported_by_market'))
+
+            expect(subject).to be_success
+            expect(order.reload).to have_attributes(locale: 'en', customer_note: 'Leave at the door')
+          end
+        end
+
         context 'changing the language to one the market does not offer' do
           let(:params) { { locale: 'fr' } }
 

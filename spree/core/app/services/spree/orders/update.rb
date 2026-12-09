@@ -65,6 +65,10 @@ module Spree
 
         success(@order.reload)
       rescue ActiveRecord::RecordInvalid => e
+        # The transaction rolled the rows back; the order's own unsaved
+        # assignments go too, so a retry on this instance starts from what is
+        # stored. Its errors stay, to report the refusal.
+        @order.restore_attributes
         failure(e.record, e.record.errors.full_messages.to_sentence)
       end
 
