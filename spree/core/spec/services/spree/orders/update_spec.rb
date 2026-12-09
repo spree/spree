@@ -174,6 +174,35 @@ module Spree
             expect(subject).to be_success
             expect(order.reload.ship_address.address1).to eq('1 Stored Street')
           end
+
+          context 'moving it to a taxed country' do
+            let(:tax_category) { create(:tax_category) }
+            let(:address) { create(:address, customer: user, country: other_country, state: other_state) }
+            let(:to_taxed_country) { { id: address.id, country_code: country.iso, state_code: state.abbr, postal_code: '10001' } }
+
+            before do
+              create(:tax_rate, store: store, country_code: country.iso, amount: 0.1, tax_category: tax_category)
+              variant.update!(tax_category: tax_category)
+              line_item.reload.update!(tax_category: tax_category)
+              order.reload.recalculate_totals!
+            end
+
+            it 'taxes the retry for the stored destination' do
+              expect(order.tax_total).to eq(0)
+
+              refused = { locale: 'fr', shipping_address: to_taxed_country }
+              expect(described_class.call(order: order, params: refused)).to be_failure
+
+              expect(subject).to be_success
+              expect(order.reload.ship_address.country).to eq(other_country)
+              expect(order.tax_total).to eq(0)
+
+              # The same move, accepted, is taxed: the retry above was taxed for
+              # where the order ships, not for a destination nobody saved.
+              expect(described_class.call(order: order, params: { shipping_address: to_taxed_country })).to be_success
+              expect(order.reload.tax_total).to be_positive
+            end
+          end
         end
 
         context 'changing the language to one the market does not offer' do
