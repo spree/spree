@@ -151,8 +151,8 @@ module Spree
       # record an amount in; the session's amount is only what was asked for.
       def foreign_currency_message
         taken_in = payment.metadata.to_h[Spree::Payment::PROVIDER_CURRENCY].presence || payment_session.currency
-        "Payment session #{payment_session.id} was paid in #{taken_in.to_s.upcase}, not in #{payment.currency} " \
-          "(the session was for #{payment_session.amount.to_d.to_s('F')} #{payment_session.currency}), " \
+        "Payment session #{payment_session.id} was for #{payment_session.amount.to_d.to_s('F')} #{payment_session.currency} " \
+          "and paid in #{taken_in.to_s.upcase}, for a payment in #{payment.currency}, " \
           'so check the amount at the payment provider and refund it there'
       end
 

@@ -49,7 +49,7 @@ RSpec.describe Spree::PaymentSessions::ReturnPayment do
 
       expect(payment.refunds).to be_empty
       expect(Rails.error).to have_received(:report).
-        with(having_attributes(message: /was paid in EUR, not in USD \(the session was for .* USD\)/), anything)
+        with(having_attributes(message: /was for [\d.]+ USD and paid in EUR, for a payment in USD/), anything)
     end
 
     # The report may reach no error tracker, so the payment carries it too.
@@ -58,7 +58,7 @@ RSpec.describe Spree::PaymentSessions::ReturnPayment do
       call
 
       expect(payment.reload.metadata).to include(Spree::Payment::REFUND_BY_HAND => true)
-      expect(payment.gateway_processing_error_messages).to contain_exactly(/was paid in EUR.*refund it there/)
+      expect(payment.gateway_processing_error_messages).to contain_exactly(/paid in EUR.*refund it there/)
       expect(Rails.error).to have_received(:report).
         with(an_instance_of(described_class::PaymentReturned), hash_including(source: 'spree.payments.return'))
     end
@@ -79,6 +79,8 @@ RSpec.describe Spree::PaymentSessions::ReturnPayment do
 
       expect(payment.refunds).to be_empty
       expect(payment.reload.metadata).to include(Spree::Payment::REFUND_BY_HAND => true)
+      expect(payment.gateway_processing_error_messages).
+        to contain_exactly(/was for [\d.]+ EUR and paid in USD, for a payment in USD/)
     end
   end
 

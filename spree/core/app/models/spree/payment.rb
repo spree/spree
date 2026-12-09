@@ -692,7 +692,7 @@ module Spree
     #
     # @return [Boolean]
     def awaiting_refund_by_hand?
-      metadata.to_h.key?(REFUND_BY_HAND) && refunds.none?
+      metadata.to_h.key?(REFUND_BY_HAND) && refunds.none?(&:completed?)
     end
 
     def unapplied?
