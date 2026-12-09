@@ -66,6 +66,9 @@ module Spree
       'cost_currency' => 'read_products'
     }.freeze
 
+    # Ransack params holding a list of conditions or groups.
+    NESTED_LISTS = %w[c g].freeze
+
     # @yieldparam key [String] a catalog key, such as `read_orders`
     # @yieldreturn [Boolean] whether the caller holds it
     def initialize(&holds)
@@ -95,12 +98,9 @@ module Spree
     #
     # The attributes each parse keeps are compared by name: Ransack drops a
     # refused attribute from a condition naming several and keeps the
-    # condition, which a later run without the caller restores.
-    #
-    #
-    # Attributes are counted, not conditions: Ransack drops a refused
-    # attribute from a condition naming several and keeps the condition,
-    # which a later run without the caller restores.
+    # condition, which a later run without the caller restores. Each entry
+    # of a condition list (`c`) or group list (`g`) is judged on its own, so
+    # one refused entry does not take its siblings with it.
     #
     # @param model [Class] the model the query runs against
     # @param params [Hash, nil] Ransack params
@@ -108,13 +108,22 @@ module Spree
     def permitted_search_params(model, params)
       return params unless params.is_a?(Hash) && model.respond_to?(:ransack)
 
-      params.select do |key, value|
-        query = { key => value }
-        reach(model.ransack(query, auth_object: self)) == reach(model.ransack(query))
+      params.each_with_object({}) do |(key, value), permitted|
+        if NESTED_LISTS.include?(key.to_s) && (value.is_a?(Array) || value.is_a?(Hash))
+          entries = value.is_a?(Hash) ? value.to_a : value.each_with_index.map { |entry, index| [index, entry] }
+          kept = entries.select { |_, entry| runs_whole?(model, key => [entry]) }
+          permitted[key] = value.is_a?(Hash) ? kept.to_h : kept.map(&:last) if kept.any?
+        elsif runs_whole?(model, key => value)
+          permitted[key] = value
+        end
       end
     end
 
     private
+
+    def runs_whole?(model, query)
+      reach(model.ransack(query, auth_object: self)) == reach(model.ransack(query))
+    end
 
     def reach(search)
       (attributes_in(search.base) + search.sorts.select(&:valid?).map(&:name)).sort

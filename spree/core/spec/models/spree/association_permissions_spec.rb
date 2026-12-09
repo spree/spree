@@ -75,6 +75,18 @@ RSpec.describe Spree::AssociationPermissions do
       expect(permissions.permitted_search_params(Spree::Order, params)).to eq({})
     end
 
+    it 'keeps the groups and conditions beside a guarded one' do
+      params = {
+        'g' => [{ 'customer_email_start' => 'a' }, { 'number_eq' => 'R1' }],
+        'c' => { '0' => { 'a' => %w[customer_email], 'p' => 'eq', 'v' => ['x'] }, '1' => { 'a' => %w[number], 'p' => 'eq', 'v' => ['R1'] } }
+      }
+
+      expect(permissions.permitted_search_params(Spree::Order, params)).to eq(
+        'g' => [{ 'number_eq' => 'R1' }],
+        'c' => { '1' => { 'a' => %w[number], 'p' => 'eq', 'v' => ['R1'] } }
+      )
+    end
+
     it 'drops a raw condition naming a guarded attribute among others' do
       params = { 'c' => [{ 'a' => %w[number customer_email], 'p' => 'eq', 'm' => 'or', 'v' => ['R1'] }] }
 
