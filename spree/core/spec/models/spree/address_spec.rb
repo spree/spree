@@ -692,6 +692,97 @@ describe Spree::Address, type: :model do
     end
   end
 
+  describe 'destroying a company address book default' do
+    let(:company) { create(:company) }
+    let!(:remaining) { create(:company_address, owner: company, created_at: 2.days.ago) }
+    let!(:address) { create(:company_address, owner: company, created_at: 1.day.ago) }
+
+    before { company.update!(default_bill_address: address, default_ship_address: address) }
+
+    it 'hands both defaults to the most recent remaining entry' do
+      address.destroy
+
+      company.reload
+      expect(company.default_bill_address_id).to eq(remaining.id)
+      expect(company.default_ship_address_id).to eq(remaining.id)
+    end
+
+    it 'only moves the slots the deleted address held' do
+      other = create(:company_address, owner: company)
+      company.update!(default_bill_address: other)
+
+      address.destroy
+
+      company.reload
+      expect(company.default_bill_address_id).to eq(other.id)
+      expect(company.default_ship_address_id).to eq(other.id)
+    end
+
+    it 'leaves the defaults alone when the deleted address held neither' do
+      company.update!(default_bill_address: remaining, default_ship_address: remaining)
+
+      expect { address.destroy }.not_to(change { company.reload.slice(:default_bill_address_id, :default_ship_address_id) })
+    end
+
+    it 'skips a soft-deleted entry when picking the replacement' do
+      remaining.update_column(:deleted_at, Time.current)
+
+      address.destroy
+
+      company.reload
+      expect(company.default_bill_address_id).to be_nil
+      expect(company.default_ship_address_id).to be_nil
+    end
+
+    context 'when it is the last entry' do
+      before { remaining.destroy }
+
+      it 'clears both defaults' do
+        address.destroy
+
+        company.reload
+        expect(company.default_bill_address_id).to be_nil
+        expect(company.default_ship_address_id).to be_nil
+      end
+    end
+
+    context 'when a placed order used the address, so it is only soft-deleted' do
+      before do
+        order = create(:completed_order_with_totals)
+        order.update_column(:bill_address_id, address.id)
+      end
+
+      it 'still hands the defaults over' do
+        address.destroy
+
+        expect(address.reload.deleted_at).to be_present
+        company.reload
+        expect(company.default_bill_address_id).to eq(remaining.id)
+        expect(company.default_ship_address_id).to eq(remaining.id)
+      end
+    end
+
+    context 'on a division' do
+      let(:company) { create(:company_division) }
+
+      it "hands the defaults to the division's own remaining entry" do
+        create(:company_address, owner: company.parent, created_at: Time.current)
+
+        address.destroy
+
+        company.reload
+        expect(company.default_bill_address_id).to eq(remaining.id)
+        expect(company.default_ship_address_id).to eq(remaining.id)
+      end
+    end
+
+    context 'when the company itself is destroyed' do
+      it 'destroys its addresses without touching the defaults on the way out' do
+        expect { company.destroy! }.to change(Spree::Address, :count).by(-2)
+      end
+    end
+  end
+
   describe '#normalized_postal_code' do
     it 'strips spaces and dashes and upcases' do
       expect(build(:address, postal_code: ' sw1a 1-aa ').normalized_postal_code).to eq('SW1A1AA')

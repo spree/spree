@@ -490,6 +490,7 @@ module Spree
 
     def destroy
       assign_new_default_address_to_user
+      assign_new_default_address_to_owner
 
       if can_be_deleted?
         unassign_from_incomplete_orders
@@ -665,6 +666,26 @@ module Spree
       customer.bill_address = last_address if customer.bill_address == self
       customer.ship_address = last_address if customer.ship_address == self
       customer.save!
+    end
+
+    # The same hand-over for any other owner keeping an address book (a
+    # company node): a default slot held by this address passes to the
+    # owner's most recent remaining entry, or clears when none is left — so
+    # it never points at an address that is gone, whether this one is
+    # hard-deleted or only soft-deleted. Customers keep their own path above.
+    def assign_new_default_address_to_owner
+      return if customer_owned? || destroyed_by_association
+
+      book_owner = owner
+      return unless book_owner.respond_to?(:default_address_columns) && book_owner.respond_to?(:addresses)
+
+      book_owner.reload
+      return unless %i[bill ship].any? { |kind| book_owner.default_address_id(kind) == id }
+
+      replacement = book_owner.addresses.not_deleted.where.not(id: id).
+                    reorder(created_at: :desc, id: :desc).find(&:valid?)
+
+      book_owner.replace_default_address(address_id: id, replacement_id: replacement&.id)
     end
 
     def assign_new_default_address_to_user_scope
