@@ -218,6 +218,21 @@ describe Spree::PaymentMethod::StoreCredit do
       expect(response.authorization).to eq(reapplied.response_code)
     end
 
+    it "captures under the named payment's code ahead of an older untaken eligibility for the same amount" do
+      amount = BigDecimal('49.99')
+      store_credit = create(:store_credit, store: store, amount: 100, customer: order.customer)
+      store_credit_method = create(:store_credit_payment_method, store: store)
+      store_credit.store_credit_events.create!(action: Spree::StoreCredit::ELIGIBLE_ACTION,
+                                               amount: amount, authorization_code: store_credit.generate_authorization_code)
+      payment = create(:store_credit_payment, order: order, source: store_credit, payment_method: store_credit_method,
+                                              amount: amount, response_code: store_credit.generate_authorization_code)
+
+      response = subject.purchase(money(amount), store_credit, payment.gateway_options)
+
+      expect(response.success?).to be true
+      expect(response.authorization).to eq(payment.response_code)
+    end
+
     it "never captures under a removed payment's code when the options do not name a store credit payment" do
       amount = BigDecimal('49.99')
       store_credit = create(:store_credit, store: store, amount: 100, customer: order.customer)
