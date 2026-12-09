@@ -4,7 +4,7 @@ module Spree
       prepend Spree::ServiceModule::Base
 
       def call(tag_names: [], records: [], context: 'tags')
-        names = tag_names.map(&:strip).reject(&:blank?)
+        names = tag_names.map(&:strip).compact_blank
         return if names.empty? || records.empty?
 
         # Matches tag names whatever their letter case, the same as BulkAdd.

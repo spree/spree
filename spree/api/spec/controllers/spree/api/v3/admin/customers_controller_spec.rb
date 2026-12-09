@@ -438,6 +438,16 @@ RSpec.describe Spree::Api::V3::Admin::CustomersController, type: :controller do
       expect(json_response['customer_count']).to eq(0)
     end
 
+    it 'refuses tags that are not tag names' do
+      post :bulk_add_tags, params: {
+        ids: [alice.prefixed_id], tags: [{ name: 'vip' }]
+      }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response.dig('error', 'code')).to eq('parameter_invalid')
+      expect(alice.reload.tag_list).to be_empty
+    end
+
     it 'is a no-op when tags is empty' do
       post :bulk_add_tags, params: {
         ids: [alice.prefixed_id], tags: []

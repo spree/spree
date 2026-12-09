@@ -12,19 +12,27 @@ module Spree
       # @param context [String] default: 'tags'
       # @return [Spree::ServiceModule::Base::Result]
       def call(tag_names: [], records: [], context: 'tags')
-        names = tag_names.map(&:strip).reject(&:blank?).uniq { |name| comparable_name(name) }
+        names = tag_names.map(&:strip).compact_blank.uniq { |name| comparable_name(name) }
         return if names.empty? || records.empty?
 
-        tags = ActsAsTaggableOn::Tag.find_or_create_all_with_like_by_name(names)
+        # A name the tag fails to validate with (eg. too long) comes back unsaved.
+        tags = ActsAsTaggableOn::Tag.find_or_create_all_with_like_by_name(names).select(&:persisted?)
+        return if tags.empty?
 
         record_class = records.first.class
-        taggings_to_insert = taggings_attributes(tags, records, context: context, record_class: record_class)
+        record_ids = records.pluck(:id).uniq.sort
 
-        return if taggings_to_insert.empty?
+        record_class.transaction do
+          # Locks the records so a concurrent bulk add for the same records
+          # waits and then sees these taggings instead of inserting them again.
+          record_class.where(id: record_ids).order(:id).lock.pluck(:id)
 
-        ActsAsTaggableOn::Tagging.insert_all(taggings_to_insert)
+          taggings_to_insert = taggings_attributes(tags, records, context: context, record_class: record_class)
+          next if taggings_to_insert.empty?
 
-        record_class.where(id: taggings_to_insert.pluck(:taggable_id).uniq).touch_all
+          ActsAsTaggableOn::Tagging.insert_all(taggings_to_insert)
+          record_class.where(id: taggings_to_insert.pluck(:taggable_id).uniq).touch_all
+        end
       end
 
       private

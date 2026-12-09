@@ -70,12 +70,23 @@ module Spree
 
       context 'when a tag exists in another letter case' do
         let!(:existing_tag) { ActsAsTaggableOn::Tag.create!(name: 'sale') }
-        let(:tag_names) { ['Sale', 'SALE'] }
+        let(:tag_names) { %w[Sale SALE] }
 
         it 'reuses the existing tag instead of creating a new one' do
           expect { subject }.not_to change { ActsAsTaggableOn::Tag.count }
 
           products.each { |product| expect(product.reload.tag_list).to eq(['sale']) }
+        end
+      end
+
+      context 'when a tag name is too long to save' do
+        let(:tag_names) { ['a' * 256, 'tag1'] }
+
+        it 'tags the records with the valid names only' do
+          subject
+
+          expect(ActsAsTaggableOn::Tagging.where(tag_id: nil)).to be_empty
+          products.each { |product| expect(product.reload.tag_list).to eq(['tag1']) }
         end
       end
 

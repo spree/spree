@@ -35,7 +35,7 @@ module Spree
         it 'removes the matching tag' do
           subject
 
-          products.each { |product| expect(product.reload.tag_list).to match_array(['tag2', 'tag3']) }
+          products.each { |product| expect(product.reload.tag_list).to match_array(%w[tag2 tag3]) }
         end
       end
 

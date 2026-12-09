@@ -11,6 +11,7 @@ module Spree
           # Guards the concern's two actions; host controllers add their own
           # bulk actions to the filter with `before_action :require_ids!, only: [...]`.
           before_action :require_ids!, only: [:bulk_add_tags, :bulk_remove_tags]
+          before_action :require_tag_names!, only: [:bulk_add_tags, :bulk_remove_tags]
         end
 
         # POST /api/v3/admin/<resource>/bulk_add_tags
@@ -18,7 +19,7 @@ module Spree
         def bulk_add_tags
           authorize! :update, model_class
 
-          Spree::Tags::BulkAdd.call(tag_names: Array(params[:tags]), records: bulk_collection)
+          Spree::Tags::BulkAdd.call(tag_names: bulk_tag_names, records: bulk_collection)
           after_bulk_tags_change
 
           render json: bulk_tags_response
@@ -29,7 +30,7 @@ module Spree
         def bulk_remove_tags
           authorize! :update, model_class
 
-          Spree::Tags::BulkRemove.call(tag_names: Array(params[:tags]), records: bulk_collection)
+          Spree::Tags::BulkRemove.call(tag_names: bulk_tag_names, records: bulk_collection)
           after_bulk_tags_change
 
           render json: bulk_tags_response
@@ -50,6 +51,20 @@ module Spree
             message: 'ids is required (send an empty array to no-op).',
             status: :unprocessable_content
           )
+        end
+
+        def require_tag_names!
+          return if bulk_tag_names.all?(String)
+
+          render_error(
+            code: 'parameter_invalid',
+            message: 'tags must be a list of tag names.',
+            status: :unprocessable_content
+          )
+        end
+
+        def bulk_tag_names
+          @bulk_tag_names ||= Array.wrap(params[:tags])
         end
 
         # Hook for controllers to perform additional work after bulk tag
@@ -78,7 +93,7 @@ module Spree
         def bulk_tags_response
           {
             bulk_record_count_key => bulk_collection.size,
-            tag_count: Array(params[:tags]).size
+            tag_count: bulk_tag_names.size
           }
         end
 
