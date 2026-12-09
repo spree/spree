@@ -358,9 +358,14 @@ module Spree
 
     # A payment created from a report that named no amount, such as one Adyen
     # had only received, is checked against the report that settles it. Not
-    # once it is settled or already being returned.
+    # once it is settled or already being returned, nor by a report about
+    # another charge or authorization, such as a late one for an expired
+    # authorization the provider replaced.
     def recheck_provider_report(payment, reported)
       return if payment.unapplied? || !payment.status.in?(%w[checkout pending])
+
+      held = payment.metadata.to_h[Spree::Payment::PROVIDER_REFERENCE]
+      return if held.present? && reported['reference'].present? && held != reported['reference'].to_s
 
       before = [payment.amount, payment.metadata.to_h]
       record_what_provider_took(payment, reported)

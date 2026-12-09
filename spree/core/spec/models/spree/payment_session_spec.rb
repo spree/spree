@@ -225,6 +225,14 @@ RSpec.describe Spree::PaymentSession, type: :model do
             with(an_instance_of(described_class::SettlementMismatch), anything)
         end
 
+        it 'leaves it alone for a report about another charge or authorization' do
+          payment_session.settle_payment!(captured: false, metadata: { 'amount' => '49.0', 'currency' => order.currency, 'reference' => 'psp_old' })
+
+          expect(payment.reload).not_to be_unapplied
+          expect(payment.amount).to eq(50)
+          expect(Rails.error).not_to have_received(:report)
+        end
+
         it 'keeps it when the settling report matches' do
           payment_session.settle_payment!(captured: true, metadata: { 'amount' => '50.0', 'currency' => order.currency })
 
