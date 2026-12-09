@@ -708,14 +708,16 @@ describe Spree::Address, type: :model do
     end
 
     it 'only moves the slots the deleted address held' do
-      other = create(:company_address, owner: company)
+      # Older than `remaining`, so a wrongly moved billing slot would land on
+      # `remaining` instead of staying here.
+      other = create(:company_address, owner: company, created_at: 3.days.ago)
       company.update!(default_bill_address: other)
 
       address.destroy
 
       company.reload
       expect(company.default_bill_address_id).to eq(other.id)
-      expect(company.default_ship_address_id).to eq(other.id)
+      expect(company.default_ship_address_id).to eq(remaining.id)
     end
 
     it 'leaves the defaults alone when the deleted address held neither' do
@@ -778,6 +780,8 @@ describe Spree::Address, type: :model do
 
     context 'when the company itself is destroyed' do
       it 'destroys its addresses without touching the defaults on the way out' do
+        expect_any_instance_of(Spree::Company).not_to receive(:replace_default_address)
+
         expect { company.destroy! }.to change(Spree::Address, :count).by(-2)
       end
     end

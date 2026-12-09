@@ -488,16 +488,27 @@ module Spree
       shipments.empty? && Order.complete.where('bill_address_id = ? OR ship_address_id = ?', id, id).none?
     end
 
+    # The default hand-over commits with the removal: a destroy that is
+    # refused or fails leaves the owner's slots on this address. A savepoint,
+    # so a refusal inside a caller's transaction rolls back only this part.
     def destroy
-      assign_new_default_address_to_user
-      assign_new_default_address_to_owner
+      destroyed = nil
 
-      if can_be_deleted?
-        unassign_from_incomplete_orders
-        super
-      else
-        update_column :deleted_at, Time.current
+      self.class.transaction(requires_new: true) do
+        assign_new_default_address_to_user
+        assign_new_default_address_to_owner
+
+        destroyed = if can_be_deleted?
+                      unassign_from_incomplete_orders
+                      super
+                    else
+                      update_column :deleted_at, Time.current
+                    end
+
+        raise ActiveRecord::Rollback unless destroyed
       end
+
+      destroyed
     end
 
     def async_geocode
@@ -679,7 +690,9 @@ module Spree
       book_owner = owner
       return unless book_owner.respond_to?(:default_address_columns) && book_owner.respond_to?(:addresses)
 
-      book_owner.reload
+      # Locked so two entries leaving the book at once take turns: otherwise
+      # one could hand the slots to the other just as that one is removed.
+      book_owner.reload(lock: true)
       return unless %i[bill ship].any? { |kind| book_owner.default_address_id(kind) == id }
 
       replacement = book_owner.addresses.not_deleted.where.not(id: id).
