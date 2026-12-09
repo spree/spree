@@ -101,14 +101,7 @@ module SpreeStripe
         )
       end
 
-      # A session opened before its cart changed currency is refused: its
-      # intent is in the old currency, and it is canceled for a new one.
       def update_payment_session(payment_session:, amount: nil, external_data: {})
-        unless payment_session.currency.casecmp?(payment_session.owner.currency.to_s)
-          payment_session.errors.add(:currency, :currency_changed, message: I18n.t('spree.stripe.payment_session_errors.currency_changed'))
-          return payment_session
-        end
-
         attrs = {}
         stripe_amount = nil
 
@@ -149,9 +142,6 @@ module SpreeStripe
           return payment_session
         end
 
-        problem = settlement_problem(payment_session, stripe_payment_intent)
-        report_settlement_problem(payment_session, problem) if problem
-
         payment_session.process if payment_session.can_process?
 
         charge = payment_session.stripe_charge
@@ -164,7 +154,7 @@ module SpreeStripe
         # explicit capture.
         payment_session.settle_payment!(
           captured: payment_intent_successful?(stripe_payment_intent),
-          metadata: settlement_metadata(payment_session, stripe_payment_intent, problem)
+          metadata: provider_metadata(stripe_payment_intent)
         )
 
         payment_session.complete unless payment_session.completed?
@@ -226,40 +216,19 @@ module SpreeStripe
         payment_intent.status.in?(statuses)
       end
 
-      # The intent must be for the session's amount and currency, or what
-      # Stripe took is not what the session records.
+      # What the intent took and the charge it took it with, which core checks
+      # against the session (Spree::PaymentSession::PROVIDER_KEYS).
       #
       # @param payment_intent [Stripe::PaymentIntent, Hash] the intent, or a webhook event's copy of it
-      # @return [String, nil] what is wrong, or nil
-      def settlement_problem(payment_session, payment_intent)
-        expected = SpreeStripe::Units.to_stripe(payment_session.amount, payment_session.currency)
-        return if payment_intent[:amount].to_i == expected && payment_intent[:currency].to_s.casecmp?(payment_session.currency.to_s)
-
-        I18n.t('spree.stripe.payment_session_errors.amount_mismatch')
-      end
-
-      # A payment that is not the session's is still recorded, as one Spree
-      # does not keep, so it is returned rather than left at Stripe. In the
-      # session's currency it is recorded at what the intent took.
-      #
-      # @return [Hash]
-      def settlement_metadata(payment_session, payment_intent, problem)
-        return {} unless problem
-
-        metadata = { Spree::Payment::UNAPPLIED => true }
-        if payment_intent[:currency].to_s.casecmp?(payment_session.currency.to_s)
-          metadata['stripe_amount'] = payment_intent[:amount].to_i
-        else
-          metadata[Spree::Payment::PROVIDER_CURRENCY] = payment_intent[:currency].to_s.upcase
-        end
-        metadata
-      end
-
-      def report_settlement_problem(payment_session, problem)
-        Rails.error.report(
-          Spree::Core::GatewayError.new(problem),
-          handled: true, context: { payment_session_id: payment_session.id }, source: 'spree_stripe'
-        )
+      # @return [Hash{String => String}]
+      def provider_metadata(payment_intent)
+        currency = payment_intent[:currency].to_s.upcase
+        charge = payment_intent[:latest_charge]
+        {
+          'amount' => (SpreeStripe::Units.from_stripe(payment_intent[:amount], currency).to_s('F') if payment_intent[:amount] && currency.present?),
+          'currency' => currency.presence,
+          'reference' => charge.is_a?(String) ? charge : charge&.[](:id)
+        }.compact
       end
 
       def payment_intent_successful?(payment_intent)

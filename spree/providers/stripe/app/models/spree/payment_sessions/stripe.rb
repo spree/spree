@@ -77,20 +77,9 @@ module Spree
       end
     end
 
-    # A bank debit is recorded when checkout accepts it and fails days later.
-    # Only a failure of the charge the payment recorded names it.
-    def refused_payment?(payment, metadata)
-      charge_id = payment.metadata.to_h['stripe_charge_id']
-      charge_id.present? && charge_id == metadata.to_h['stripe_charge_id']
-    end
-
-    # Keeps the charge reference alongside whatever the caller passed. An
-    # intent that did not match its session is recorded at what it took, so
-    # returning the payment refunds that amount.
+    # Keeps the charge reference alongside whatever the caller passed.
     def apply_settlement_metadata(payment, metadata)
       super
-      taken = metadata.to_h.stringify_keys['stripe_amount']
-      payment.amount = SpreeStripe::Units.from_stripe(taken, currency) if taken.present?
       charge = stripe_charge
       payment.metadata['stripe_charge_id'] = charge.id if charge.present?
     end

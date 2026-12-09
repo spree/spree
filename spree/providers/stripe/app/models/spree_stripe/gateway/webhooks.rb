@@ -58,17 +58,8 @@ module SpreeStripe
           external_id: event.data.object[:id]
         )
         return nil unless payment_session
-        if action == :failed
-          # The charge the failure is for, so a late decline of an earlier
-          # attempt is not taken for the failure of the payment that settled.
-          metadata = { 'stripe_charge_id' => event.data.object[:latest_charge] }.compact
-        else
-          problem = settlement_problem(payment_session, event.data.object)
-          report_settlement_problem(payment_session, problem) if problem
-          metadata = settlement_metadata(payment_session, event.data.object, problem)
-        end
 
-        { action: action, payment_session: payment_session, metadata: metadata }
+        { action: action, payment_session: payment_session, metadata: provider_metadata(event.data.object) }
       end
 
       def create_webhook_endpoint

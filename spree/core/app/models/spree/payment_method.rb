@@ -204,6 +204,10 @@ module Spree
     #   { action: :captured/:authorized/:failed/:canceled/:refused,
     #     payment_session: <Spree::PaymentSession>,
     #     metadata: {} }
+    #   metadata also carries what the provider took ('amount', 'currency')
+    #   and its id for the charge or capture ('reference'), see
+    #   Spree::PaymentSession::PROVIDER_KEYS. Settlement checks the first two;
+    #   a failure names the payment it fails by the third.
     #   +:refused+ fails the session's uncaptured payment when the session's
     #   +refused_payment?+ agrees: a refusal that came after settlement.
     #   +:failed+ does the same once the session has a payment, such as a

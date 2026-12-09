@@ -349,18 +349,6 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
       expect(payment_session.reload.amount).to eq(30.0)
     end
 
-    context 'when the order changed currency after the session opened' do
-      before { payment_session.update_columns(currency: 'EUR') }
-
-      it 'refuses the update without asking Stripe' do
-        gateway.update_payment_session(payment_session: payment_session, amount: 30.0)
-
-        expect(gateway).not_to have_received(:update_payment_intent)
-        expect(payment_session.errors.details[:currency]).to include(a_hash_including(error: :currency_changed))
-        expect(payment_session.reload.amount).to eq(20.0)
-      end
-    end
-
     context 'when Stripe refuses the payment method the client named' do
       before do
         allow(gateway).to receive(:update_payment_intent).and_call_original
@@ -700,7 +688,9 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
         payment = payment_session.reload.own_payment
         expect(payment).to be_unapplied
         expect(payment.amount).to eq(payment_session.amount + 5)
-        expect(Rails.error).to have_received(:report).with(an_instance_of(Spree::Core::GatewayError), hash_including(source: 'spree_stripe'))
+        expect(payment.metadata).to include(Spree::Payment::PROVIDER_REFERENCE => 'ch_test_123')
+        expect(Rails.error).to have_received(:report).
+          with(an_instance_of(Spree::PaymentSession::SettlementMismatch), hash_including(source: 'spree.payment_sessions.settle'))
       end
     end
 
@@ -804,13 +794,11 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
           )
         end
 
-        # Its amount is in a currency Spree cannot refund in, so it goes to staff.
-        it 'records the currency Stripe took' do
-          allow(Rails.error).to receive(:report)
-
+        # Core checks it against the session, so it can tell the currency apart.
+        it 'reports the currency Stripe took' do
           result = gateway.parse_webhook_event(raw_body, headers)
 
-          expect(result[:metadata]).to eq(Spree::Payment::UNAPPLIED => true, Spree::Payment::PROVIDER_CURRENCY => 'EUR')
+          expect(result[:metadata]).to include('currency' => 'EUR')
         end
       end
 
@@ -822,13 +810,11 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
           )
         end
 
-        it 'settles it as a payment Spree does not keep, and reports it' do
-          allow(Rails.error).to receive(:report)
-
+        it 'reports the amount Stripe took, in major units' do
           result = gateway.parse_webhook_event(raw_body, headers)
 
-          expect(result[:metadata]).to eq(Spree::Payment::UNAPPLIED => true, 'stripe_amount' => intent_money[:amount] - 1)
-          expect(Rails.error).to have_received(:report).with(an_instance_of(Spree::Core::GatewayError), hash_including(source: 'spree_stripe'))
+          taken = SpreeStripe::Units.from_stripe(intent_money[:amount] - 1, intent_money[:currency])
+          expect(result[:metadata]).to include('amount' => taken.to_s('F'), 'currency' => intent_money[:currency].upcase)
         end
       end
     end
@@ -853,7 +839,7 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
 
         expect(result[:action]).to eq(:failed)
         expect(result[:payment_session]).to eq(payment_session)
-        expect(result[:metadata]).to eq('stripe_charge_id' => 'ch_failed_123')
+        expect(result[:metadata]).to eq('reference' => 'ch_failed_123')
       end
     end
 

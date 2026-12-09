@@ -22,7 +22,10 @@ RSpec.describe SpreePaypalCheckout::Gateway::Webhooks do
     {
       id: 'WH-EVENT-1',
       event_type: event_type,
-      resource: { id: 'CAPTURE123456789A', supplementary_data: { related_ids: { order_id: order_id } } }
+      resource: {
+        id: 'CAPTURE123456789A', amount: { value: '10.00', currency_code: 'USD' },
+        supplementary_data: { related_ids: { order_id: order_id } }
+      }
     }.to_json
   end
 
@@ -49,7 +52,7 @@ RSpec.describe SpreePaypalCheckout::Gateway::Webhooks do
       it "translates #{event_type} into #{action} for the order's session" do
         expect(gateway.parse_webhook_event(event_body(event_type), headers)).to eq(
           action: action, payment_session: payment_session,
-          metadata: action == :failed ? { 'paypal_capture_id' => 'CAPTURE123456789A' } : {}
+          metadata: { 'amount' => '10.00', 'currency' => 'USD', 'reference' => 'CAPTURE123456789A' }
         )
       end
     end

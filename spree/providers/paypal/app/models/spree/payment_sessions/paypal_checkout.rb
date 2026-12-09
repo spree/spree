@@ -44,14 +44,6 @@ module Spree
       )
     end
 
-    # A capture PayPal left pending (an eCheck, a review) can be denied after
-    # checkout recorded it. Only a denial of the capture the payment recorded
-    # names it.
-    def refused_payment?(payment, metadata)
-      capture_id = payment.metadata.to_h['paypal_capture_id']
-      capture_id.present? && capture_id == metadata.to_h['paypal_capture_id']
-    end
-
     # Records what PayPal issued against the order, which refunds and the
     # dashboard link cannot read from the order id alone, and the card checks
     # the issuer answered with.

@@ -254,15 +254,19 @@ RSpec.describe SpreePaypalCheckout::Gateway::PaymentSessions do
       expect(gateway).not_to have_received(:capture_paypal_order)
     end
 
-    it 'settles and reports a captured amount that still differs' do
+    # PayPal took the money, so it is recorded at what PayPal took and returned.
+    it 'records a captured amount that still differs as a payment Spree does not keep, and reports it' do
       allow(gateway).to receive(:capture_paypal_order).and_return(captured_order(value: '9.99'))
       allow(Rails.error).to receive(:report)
 
       complete
 
-      expect(payment_session.reload).to be_completed
+      payment = payment_session.reload.own_payment
+      expect(payment_session).to be_completed
+      expect(payment).to be_unapplied
+      expect(payment.amount).to eq(BigDecimal('9.99'))
       expect(Rails.error).to have_received(:report).with(
-        an_instance_of(Spree::Core::GatewayError), hash_including(source: 'spree_paypal_checkout.complete_payment_session')
+        an_instance_of(Spree::PaymentSession::SettlementMismatch), hash_including(source: 'spree.payment_sessions.settle')
       )
     end
 

@@ -207,11 +207,12 @@ module SpreePaypalCheckout
         payment_session.update!(
           external_data: payment_session.external_data.merge('paypal_result' => paypal_result(paypal_order))
         )
-        report_amount_mismatch(payment_session, paypal_order)
-
         payment_session.process if payment_session.can_process?
         capture = captures(paypal_order).first
-        payment_session.settle_payment!(captured: capture.present? && capture['status'] == 'COMPLETED')
+        payment_session.settle_payment!(
+          captured: capture.present? && capture['status'] == 'COMPLETED',
+          metadata: provider_metadata(first_payment(paypal_order))
+        )
         payment_session.complete unless payment_session.completed?
         payment_session
       end
@@ -220,20 +221,15 @@ module SpreePaypalCheckout
         amount_matches?(Array(paypal_order['purchase_units']).first&.dig('amount'), payment_session.amount, payment_session.currency)
       end
 
-      def report_amount_mismatch(payment_session, paypal_order)
-        moved = first_payment(paypal_order)
-        return if moved.nil? || amount_matches?(moved['amount'], payment_session.amount, payment_session.currency)
+      # What a capture or authorization took and its id, which core checks
+      # against the session (Spree::PaymentSession::PROVIDER_KEYS).
+      #
+      # @param moved [Hash, nil] a capture or authorization, from an order or a webhook
+      # @return [Hash{String => String}]
+      def provider_metadata(moved)
+        return {} if moved.nil?
 
-        expected = SpreePaypalCheckout::Amounts.to_paypal(payment_session.amount, payment_session.currency)
-
-        Rails.error.report(
-          Spree::Core::GatewayError.new(
-            "PayPal took #{moved.dig('amount', 'value')} #{moved.dig('amount', 'currency_code')} " \
-            "for a session of #{expected} #{payment_session.currency.upcase}"
-          ),
-          context: { payment_session_id: payment_session.id, paypal_order_id: payment_session.external_id },
-          source: 'spree_paypal_checkout.complete_payment_session'
-        )
+        { 'amount' => moved.dig('amount', 'value'), 'currency' => moved.dig('amount', 'currency_code'), 'reference' => moved['id'] }.compact
       end
 
       def paypal_result(paypal_order)

@@ -135,22 +135,15 @@ module SpreeAdyen
         !SpreeAdyen::Variants.held_for_capture?(result.variant)
       end
 
-      # The checks every report must pass before it settles anything: one
-      # payment, for the session's amount and currency. Adyen reports a
-      # pending payment of a session without either; it pays a session only
-      # at the amount Spree made it payable for, so that one stands.
+      # A report must describe one payment before it settles anything. Its
+      # amount and currency are checked by core's settlement, which records a
+      # payment that does not match and returns it.
       #
       # @return [String, nil] what is wrong, or nil
-      def settlement_problem(payment_session, result)
-        if result.payments_count.to_i != 1
-          I18n.t('spree.adyen.payment_session_errors.payments_count', count: result.payments_count.to_i)
-        elsif result.pending? && result.amount.nil? && result.currency.nil?
-          nil
-        elsif result.amount != payment_session.amount || result.currency.to_s.upcase != payment_session.currency.to_s.upcase
-          I18n.t('spree.adyen.payment_session_errors.amount_mismatch',
-                 paid: "#{result.amount&.to_s('F')} #{result.currency}",
-                 expected: "#{payment_session.amount.to_d.to_s('F')} #{payment_session.currency}")
-        end
+      def settlement_problem(_payment_session, result)
+        return if result.payments_count.to_i == 1
+
+        I18n.t('spree.adyen.payment_session_errors.payments_count', count: result.payments_count.to_i)
       end
 
       # A saved card, from a report that carries Adyen's stored payment method

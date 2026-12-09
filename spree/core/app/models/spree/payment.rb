@@ -49,12 +49,14 @@ module Spree
     # Metadata key on a session payment Spree does not keep: its money goes
     # back to the buyer (see Spree::PaymentSessions::ReturnPayment).
     UNAPPLIED = 'spree_unapplied'.freeze
-    # Metadata key a gateway sets when its provider took the money in another
-    # currency than the payment's owner, so it is refunded by hand.
+    # Metadata key settlement sets when the provider took the money in another
+    # currency than the session asked for, so it is refunded by hand.
     PROVIDER_CURRENCY = 'spree_provider_currency'.freeze
     # Metadata key on a payment Spree does not keep but cannot refund itself:
     # staff refund it at the provider (see Spree::PaymentSessions::ReturnPayment).
     REFUND_BY_HAND = 'spree_refund_by_hand'.freeze
+    # The provider's id for the charge or capture a payment session settled with.
+    PROVIDER_REFERENCE = 'spree_provider_reference'.freeze
 
     with_options inverse_of: :payments do
       belongs_to :order, class_name: 'Spree::Order', touch: true, optional: true

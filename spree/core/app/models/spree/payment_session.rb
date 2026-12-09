@@ -31,6 +31,16 @@ module Spree
     # leave its intent payable (see +unused+).
     RETIRED_STATUSES = %w[canceled expired].freeze
 
+    # What the provider reports it took, in the metadata a gateway settles
+    # with or a webhook outcome carries: 'amount' (a decimal string in major
+    # units), 'currency', and 'reference', the provider's id for the charge or
+    # capture. Settlement checks the first two against the session, and a
+    # later failure names the payment by the third.
+    PROVIDER_KEYS = %w[amount currency reference].freeze
+
+    # The provider took another amount or currency than the session asked for.
+    class SettlementMismatch < StandardError; end
+
     scope :not_expired, -> { where('expires_at IS NULL OR expires_at > ?', Time.current) }
     scope :active, -> { not_expired.where(status: %w[pending processing]) }
     # A declined confirm marks the session failed while its intent can still
@@ -98,11 +108,15 @@ module Spree
         new_payment.skip_source_requirement = true
         new_payment.skip_amount_limit = true
         new_payment.source = payment_source_for_settlement
-        apply_settlement_metadata(new_payment, metadata)
-        # Money in another currency than the owner's, or more than the owner
-        # still owes, such as a second session paid after the order was
-        # placed: recorded, then returned.
-        new_payment.metadata = new_payment.metadata.to_h.merge(Spree::Payment::UNAPPLIED => true) unless applies_to_owner?
+        reported = metadata.to_h.stringify_keys
+        apply_settlement_metadata(new_payment, reported.except(*PROVIDER_KEYS))
+        record_what_provider_took(new_payment, reported)
+        # Not what the session asked for, in another currency than the
+        # owner's, or more than the owner still owes, such as a second session
+        # paid after the order was placed: recorded, then returned.
+        unless @settlement_mismatch.nil? && applies_to_owner?
+          new_payment.metadata = new_payment.metadata.to_h.merge(Spree::Payment::UNAPPLIED => true)
+        end
       end
 
       skip_source_requirement(created)
@@ -152,14 +166,16 @@ module Spree
 
     # Whether a +:refused+ webhook, or a +:failed+ one once the session has a
     # payment, names this session's payment, read when the job runs rather
-    # than when the delivery is parsed. No gateway refuses a payment it
-    # settled unless it says so here.
+    # than when the delivery is parsed: the outcome's 'reference' must be the
+    # one the payment settled with, so a late decline of an earlier attempt
+    # fails nothing. Gateways may narrow it further.
     #
     # @param payment [Spree::Payment] the session's own payment
     # @param metadata [Hash] the outcome's metadata
     # @return [Boolean]
-    def refused_payment?(_payment, _metadata)
-      false
+    def refused_payment?(payment, metadata)
+      reference = payment.metadata.to_h[Spree::Payment::PROVIDER_REFERENCE]
+      reference.present? && reference == metadata.to_h.stringify_keys['reference'].to_s
     end
 
     # Fetches whatever settlement will need from the provider, so a caller
@@ -185,10 +201,12 @@ module Spree
     #
     # @param captured [Boolean] whether the gateway reports the funds as
     #   captured; false means authorized only, so the payment pends
-    # @param metadata [Hash] gateway-specific metadata for payment creation
+    # @param metadata [Hash] gateway-specific metadata for payment creation,
+    #   and what the provider took (see PROVIDER_KEYS)
     # @return [Spree::Payment, nil]
     def settle_payment!(captured:, metadata: {})
-      owner.with_lock do
+      @settlement_mismatch = nil
+      settled = owner.with_lock do
         # A split checkout's sessions all read what the whole group owes.
         payments_owner.lock! unless payments_owner == owner
         settled_payment = find_or_create_payment!(metadata)
@@ -210,6 +228,8 @@ module Spree
 
         settled_payment
       end
+      report_settlement_mismatch
+      settled
     end
 
     # Fails the session and keeps the declined attempt as a failed payment,
@@ -308,6 +328,41 @@ module Spree
     # more than the owner still owes.
     def applies_to_owner?
       currency.to_s.casecmp?(payments_owner.currency.to_s) && amount <= amount_still_owed
+    end
+
+    # Keeps the provider's reference, and records a payment that is not what
+    # the session asked for at what the provider took: its amount, or, in
+    # another currency, that currency, since Spree holds no amount in it.
+    def record_what_provider_took(payment, reported)
+      if reported['reference'].present?
+        payment.metadata = payment.metadata.to_h.merge(Spree::Payment::PROVIDER_REFERENCE => reported['reference'].to_s)
+      end
+      return if reported['amount'].blank? && reported['currency'].blank?
+
+      taken = BigDecimal(reported['amount'].to_s, exception: false) if reported['amount'].present?
+      taken_in = reported['currency'].presence&.to_s&.upcase || currency.to_s.upcase
+      # An amount that cannot be read is not the session's either.
+      return if taken_in.casecmp?(currency.to_s) && (reported['amount'].blank? || taken == amount)
+
+      @settlement_mismatch = "Payment session #{id} took #{reported['amount'] || '?'} #{taken_in} " \
+                             "for #{amount.to_d.to_s('F')} #{currency}, so it is being returned"
+      if !taken_in.casecmp?(currency.to_s)
+        payment.metadata = payment.metadata.to_h.merge(Spree::Payment::PROVIDER_CURRENCY => taken_in)
+      elsif taken&.positive?
+        payment.amount = taken
+      end
+    end
+
+    # After the lock: a settlement rolled back reports nothing.
+    def report_settlement_mismatch
+      return if @settlement_mismatch.nil?
+
+      Rails.error.report(
+        SettlementMismatch.new(@settlement_mismatch),
+        handled: true, severity: :warning,
+        context: { payment_session_id: id, payment_session_external_id: external_id },
+        source: 'spree.payment_sessions.settle'
+      )
     end
 
     # Only for payments with no Spree-side source — a gateway that does record
