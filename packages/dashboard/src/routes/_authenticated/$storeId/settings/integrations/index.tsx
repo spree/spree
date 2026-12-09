@@ -1,13 +1,16 @@
 import type { Integration, IntegrationTypeDefinition } from '@spree/admin-sdk'
 import { PageHeader, Subject, typeDescription, usePermissions } from '@spree/dashboard-core'
 import {
-  Badge,
   Button,
+  Card,
+  CardContent,
+  CardFooter,
   Empty,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
+  Skeleton,
   Tabs,
   TabsList,
   TabsTrigger,
@@ -34,7 +37,10 @@ import {
   useUpdateIntegration,
 } from '../../../../../hooks/use-integrations'
 import { usePaymentMethods, usePaymentMethodTypes } from '../../../../../hooks/use-payment-methods'
-import { filterPaymentMethodProviderTypes } from '../../../../../schemas/payment-method'
+import {
+  filterPaymentMethodProviderTypes,
+  isTestGateway,
+} from '../../../../../schemas/payment-method'
 
 const PAYMENTS_GROUP = 'payments'
 const ALL_TAB = 'all'
@@ -67,12 +73,12 @@ function IntegrationsPage() {
   const navigate = useNavigate()
   const search = Route.useSearch()
   const { storeId } = Route.useParams()
-  const { permissions } = usePermissions()
+  const { permissions, isLoading: loadingPermissions } = usePermissions()
   const canReadPayments = permissions.can('read', Subject.PaymentMethod)
   const canCreatePayments = permissions.can('create', Subject.PaymentMethod)
 
   const { data: typesResponse, isLoading: loadingTypes } = useIntegrationTypes()
-  const { data: integrationsResponse } = useIntegrations()
+  const { data: integrationsResponse, isLoading: loadingIntegrations } = useIntegrations()
   const { data: paymentMethodsResponse, isLoading: loadingPaymentMethods } = usePaymentMethods({
     enabled: canReadPayments,
   })
@@ -86,11 +92,13 @@ function IntegrationsPage() {
     [integrationsResponse],
   )
   // Only methods backed by an external provider belong with integrations;
-  // checks, store credit and the like are only on the Payments page.
+  // checks, store credit and test gateways are only on the Payments page.
   const paymentMethods = useMemo(
     () =>
       canReadPayments
-        ? (paymentMethodsResponse?.data ?? []).filter((method) => method.third_party)
+        ? (paymentMethodsResponse?.data ?? []).filter(
+            (method) => method.third_party && !isTestGateway(method.type),
+          )
         : [],
     [canReadPayments, paymentMethodsResponse],
   )
@@ -100,7 +108,11 @@ function IntegrationsPage() {
   const availablePaymentTypes = useMemo(
     () =>
       filterPaymentMethodProviderTypes(paymentTypesResponse?.data ?? []).filter(
-        (type) => type.third_party && !type.superseded && type.installed_count === 0,
+        (type) =>
+          type.third_party &&
+          !type.superseded &&
+          !isTestGateway(type.type) &&
+          type.installed_count === 0,
       ),
     [paymentTypesResponse],
   )
@@ -144,9 +156,12 @@ function IntegrationsPage() {
   const addingPaymentType = availablePaymentTypes.find(
     (type) => type.type === search.add_payment_method,
   )
-  // Every list feeding the gallery has to land before it can be called empty.
+  // Every list feeding the gallery lands before any of it shows, so sections
+  // and card states do not shift in one after another.
   const loading =
+    loadingPermissions ||
     loadingTypes ||
+    loadingIntegrations ||
     (canReadPayments && loadingPaymentMethods) ||
     (canCreatePayments && loadingPaymentTypes)
 
@@ -170,7 +185,9 @@ function IntegrationsPage() {
         </Empty>
       )}
 
-      {tabs.length > 2 && (
+      {loading && <GallerySkeleton />}
+
+      {!loading && tabs.length > 2 && (
         <Tabs
           value={activeTab}
           onValueChange={(value) =>
@@ -188,7 +205,7 @@ function IntegrationsPage() {
         </Tabs>
       )}
 
-      {hasPayments && showGroup(PAYMENTS_GROUP) && (
+      {!loading && hasPayments && showGroup(PAYMENTS_GROUP) && (
         <GallerySection
           title={groupLabel(t, PAYMENTS_GROUP)}
           action={
@@ -203,7 +220,6 @@ function IntegrationsPage() {
             <PaymentMethodCard
               key={paymentMethod.id}
               paymentMethod={paymentMethod}
-              groupTag={<GroupTag>{groupLabel(t, PAYMENTS_GROUP)}</GroupTag>}
               onConfigure={() => updateSearch({ payment_method: paymentMethod.id })}
             />
           ))}
@@ -211,29 +227,29 @@ function IntegrationsPage() {
             <PaymentProviderCard
               key={type.type}
               type={type}
-              groupTag={<GroupTag>{groupLabel(t, PAYMENTS_GROUP)}</GroupTag>}
               onSetUp={() => updateSearch({ add_payment_method: type.type })}
             />
           ))}
         </GallerySection>
       )}
 
-      {integrationGroups
-        .filter(([group]) => showGroup(group))
-        .map(([group, groupTypes]) => (
-          <GallerySection key={group} title={groupLabel(t, group)}>
-            {groupTypes.map((type) => (
-              <ServiceIntegrationCard
-                key={type.type}
-                type={type}
-                integration={integrationsByType.get(type.type)}
-                onConfigure={(activate) =>
-                  updateSearch({ configure: type.type, activate: activate || undefined })
-                }
-              />
-            ))}
-          </GallerySection>
-        ))}
+      {!loading &&
+        integrationGroups
+          .filter(([group]) => showGroup(group))
+          .map(([group, groupTypes]) => (
+            <GallerySection key={group} title={groupLabel(t, group)}>
+              {groupTypes.map((type) => (
+                <ServiceIntegrationCard
+                  key={type.type}
+                  type={type}
+                  integration={integrationsByType.get(type.type)}
+                  onConfigure={(activate) =>
+                    updateSearch({ configure: type.type, activate: activate || undefined })
+                  }
+                />
+              ))}
+            </GallerySection>
+          ))}
 
       {configuringType && (
         <ConfigureIntegrationSheet
@@ -264,6 +280,41 @@ function IntegrationsPage() {
   )
 }
 
+// Mirrors the tabs and a section of IntegrationCards, so nothing moves when the
+// lists land.
+function GallerySkeleton() {
+  return (
+    <>
+      <Skeleton className="h-8 w-80 rounded-lg" />
+      <section className="flex flex-col gap-3">
+        <div className="flex h-6 items-center">
+          <Skeleton className="h-4 w-24" />
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {['a', 'b', 'c'].map((slot) => (
+            <Card key={slot}>
+              <CardContent className="flex flex-1 flex-col gap-3">
+                <div className="flex items-start gap-3">
+                  <Skeleton className="aspect-video h-10 w-auto shrink-0 rounded-lg" />
+                  <div className="flex flex-1 flex-col gap-1.5">
+                    <Skeleton className="h-5 w-28" />
+                    <Skeleton className="h-3 w-20" />
+                  </div>
+                  <Skeleton className="h-5 w-9 rounded-full" />
+                </div>
+              </CardContent>
+              <CardFooter className="mx-0 justify-between gap-2 rounded-b-[calc(var(--radius-card)-1px)] bg-muted/40 px-4 py-2">
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="h-8 w-20" />
+              </CardFooter>
+            </Card>
+          ))}
+        </div>
+      </section>
+    </>
+  )
+}
+
 function GallerySection({
   title,
   action,
@@ -281,14 +332,6 @@ function GallerySection({
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">{children}</div>
     </section>
-  )
-}
-
-function GroupTag({ children }: { children: ReactNode }) {
-  return (
-    <Badge variant="secondary" className="uppercase tracking-wide">
-      {children}
-    </Badge>
   )
 }
 
@@ -323,7 +366,6 @@ function ServiceIntegrationCard({
         not_connected: t('admin.integrations.status.not_connected'),
       }}
       description={typeDescription('integration', type.type, type.description)}
-      tags={<GroupTag>{groupLabel(t, type.group ?? 'other')}</GroupTag>}
       toggle={{
         checked: integration?.active ?? false,
         disabled: !canWrite,

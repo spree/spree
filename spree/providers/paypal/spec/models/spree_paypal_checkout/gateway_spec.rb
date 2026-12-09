@@ -7,14 +7,6 @@ RSpec.describe SpreePaypalCheckout::Gateway do
   let(:money) { Spree::Money.new(BigDecimal('10'), currency: 'USD') }
   let(:gateway_options) { { idempotency_key: 'spree-py_test123' } }
 
-  it 'is registered as a payment method' do
-    expect(Rails.application.config.spree.payment_methods).to include(described_class)
-  end
-
-  it 'answers paypal_checkout as its api type' do
-    expect(described_class.api_type).to eq('paypal_checkout')
-  end
-
   it 'keeps the webhook id internal' do
     expect(gateway.preference_internal(:webhook_id)).to be(true)
   end

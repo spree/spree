@@ -4663,6 +4663,10 @@
               "lato": "Lato",
               "merriweather": "Merriweather"
             }
+          },
+          "integration_promo": {
+            "title": "Send customer emails with {{name}}",
+            "description": "Connect your account to sync customers, newsletter sign-ups and orders to {{name}}, and let its flows send order and shipping emails in place of Spree's."
           }
         },
         "imports": {

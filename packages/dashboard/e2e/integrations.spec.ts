@@ -3,15 +3,15 @@ import { login } from './helpers'
 
 const INTEGRATIONS_PATH = (storeId: string) => `/${storeId}/settings/integrations`
 
-// Seeds its own payment method rather than toggling a shared one. Bogus is the
-// only third-party gateway the test app ships, and only third-party methods
-// are listed here. payment-methods.spec.ts installs Bogus from its card
-// too, so every test deletes the one it seeded — a deleted method no longer
-// counts as installed.
+// Seeds its own payment method rather than toggling a shared one. Only
+// third-party methods other than test gateways are listed here, so it seeds
+// `E2E Gateway`, which global-setup registers in place of a provider gem.
+// Every test deletes the one it seeded — a deleted method no longer counts
+// as installed.
 async function seedPaymentMethod(page: Page, storeId: string, accessToken: string, name: string) {
   const res = await page.request.post('/api/v3/admin/payment_methods', {
     headers: { 'X-Spree-Store-Id': storeId, Authorization: `Bearer ${accessToken}` },
-    data: { type: 'bogus', name, active: true },
+    data: { type: 'e2e_gateway', name, active: true },
   })
   if (!res.ok()) {
     throw new Error(`Failed to seed payment method "${name}": ${res.status()} ${await res.text()}`)
@@ -31,9 +31,8 @@ function paymentMethodCard(page: Page, name: string) {
 }
 
 test.describe('integrations', () => {
-  // The test app installs no provider gems, but core ships a third-party
-  // gateway (Bogus), so the gallery always has a Payments section. Methods
-  // the store handles itself, like store credit, stay off it.
+  // Methods the store handles itself, like store credit, stay off the
+  // gallery, and so does Bogus: it only simulates payments.
   test('lists third-party payment providers alongside integrations', async ({ page }) => {
     const creds = await login(page)
     await page.goto(INTEGRATIONS_PATH(creds.store_id))
@@ -43,9 +42,9 @@ test.describe('integrations', () => {
     })
     await expect(page.getByRole('heading', { name: /^payments$/i })).toBeVisible()
     await expect(page.getByRole('link', { name: /manage payments/i })).toBeVisible()
+    await expect(page.getByRole('switch', { name: /^turn e2e gateway on or off$/i })).toBeVisible()
     await expect(page.getByRole('switch', { name: /store credit/i })).toHaveCount(0)
-    // Bogus only simulates payments, and its card says so.
-    await expect(page.getByText(/^test gateway$/i).first()).toBeVisible()
+    await expect(page.getByRole('switch', { name: /bogus/i })).toHaveCount(0)
   })
 
   // `E2E Relay` is registered by global-setup for this test: one setting of
@@ -122,14 +121,14 @@ test.describe('integrations', () => {
     page,
   }) => {
     const creds = await login(page)
-    await page.goto(`${INTEGRATIONS_PATH(creds.store_id)}?add_payment_method=bogus`)
+    await page.goto(`${INTEGRATIONS_PATH(creds.store_id)}?add_payment_method=e2e_gateway`)
 
     const sheet = page.getByRole('dialog')
-    await expect(sheet.getByRole('heading', { name: /^set up bogus$/i })).toBeVisible({
+    await expect(sheet.getByRole('heading', { name: /^set up e2e gateway$/i })).toBeVisible({
       timeout: 15_000,
     })
     await expect(sheet.locator('#type')).toHaveCount(0)
-    await expect(sheet.locator('#name')).toHaveValue('Bogus')
+    await expect(sheet.locator('#name')).toHaveValue('E2E Gateway')
   })
 
   test('switches a payment method off and back on from its card', async ({ page }) => {

@@ -4662,6 +4662,10 @@
               "lato": "Lato",
               "merriweather": "Merriweather"
             }
+          },
+          "integration_promo": {
+            "title": "{{name}} で顧客メールを送信",
+            "description": "アカウントを接続すると、顧客、ニュースレター登録、注文を {{name}} に同期し、注文・配送メールを Spree の代わりにそのフローから送信できます。"
           }
         },
         "imports": {

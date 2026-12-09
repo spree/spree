@@ -1,50 +1,28 @@
-import type { Integration, IntegrationTypeDefinition } from '@spree/admin-sdk'
-import { Subject, usePermissions, useResourceKey } from '@spree/dashboard-core'
-import {
-  Button,
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemMedia,
-  ItemTitle,
-} from '@spree/dashboard-ui'
-import { useQueryClient } from '@tanstack/react-query'
+import type { IntegrationTypeDefinition } from '@spree/admin-sdk'
+import { useResourceKey } from '@spree/dashboard-core'
+import { Button } from '@spree/dashboard-ui'
 import { Link, useParams } from '@tanstack/react-router'
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useIntegrations, useIntegrationTypes } from '../../../hooks/use-integrations'
+import { useIntegrationTypes } from '../../../hooks/use-integrations'
 import { useTaxProviders } from '../../../hooks/use-tax-rates'
-import { ConfigureIntegrationSheet } from '../integrations/configure-integration-sheet'
-import { IntegrationLogo } from '../integrations/integration-card'
+import {
+  type ConnectableIntegration,
+  IntegrationPromoItem,
+  useConnectableIntegrations,
+  useConnectIntegration,
+} from '../integrations/integration-promo'
 import { INTERNAL_PROVIDER, useMarketTaxProviders } from './market-tax-providers'
 
-export interface TaxIntegration {
-  type: IntegrationTypeDefinition
-  /** The store's record for it, active or not; none until it is first connected. */
-  integration?: Integration
-}
+const isTaxType = (type: IntegrationTypeDefinition) => type.group === 'tax'
 
 /**
  * Tax services installed on this installation (Avalara AvaTax by default)
  * that the store has not switched on yet and the staff member may connect.
  * An integration's `type` is the same shorthand as its tax engine's id.
  */
-export function useConnectableTaxIntegrations(): TaxIntegration[] {
-  const { permissions } = usePermissions()
-  const canCreate = permissions.can('create', Subject.Integration)
-  const canUpdate = permissions.can('update', Subject.Integration)
-  const { data: types } = useIntegrationTypes()
-  const { data: integrations } = useIntegrations()
-
-  return useMemo(() => {
-    const byType = new Map((integrations?.data ?? []).map((record) => [record.type, record]))
-
-    return (types?.data ?? [])
-      .filter((type) => type.group === 'tax')
-      .map((type) => ({ type, integration: byType.get(type.type) }))
-      .filter(({ integration }) => (integration ? !integration.active && canUpdate : canCreate))
-  }, [types, integrations, canCreate, canUpdate])
+export function useConnectableTaxIntegrations(): ConnectableIntegration[] {
+  return useConnectableIntegrations(isTaxType)
 }
 
 /**
@@ -53,29 +31,7 @@ export function useConnectableTaxIntegrations(): TaxIntegration[] {
  * `onConnected` runs only when the sheet saved, never on Cancel.
  */
 export function useConnectTaxIntegration(onConnected?: (type: string) => void) {
-  const queryClient = useQueryClient()
-  const taxProvidersKey = useResourceKey('tax-providers')
-  const integrationsKey = useResourceKey('integrations')
-  const [connecting, setConnecting] = useState<TaxIntegration | null>(null)
-
-  const sheet = connecting ? (
-    <ConfigureIntegrationSheet
-      key={connecting.type.type}
-      type={connecting.type}
-      integration={connecting.integration}
-      defaultActive
-      open
-      onSaved={() => onConnected?.(connecting.type.type)}
-      onOpenChange={(open) => {
-        if (open) return
-        setConnecting(null)
-        queryClient.invalidateQueries({ queryKey: taxProvidersKey })
-        queryClient.invalidateQueries({ queryKey: integrationsKey })
-      }}
-    />
-  ) : null
-
-  return { connect: setConnecting, sheet }
+  return useConnectIntegration({ onConnected, invalidate: [useResourceKey('tax-providers')] })
 }
 
 /**
@@ -119,46 +75,36 @@ export function TaxIntegrationPromo() {
   return (
     <>
       {connectable.map(({ type, integration }) => (
-        <Item key={type.type} variant="outline">
-          <ItemMedia>
-            <IntegrationLogo name={type.name} logoUrl={type.logo_url} />
-          </ItemMedia>
-          <ItemContent>
-            <ItemTitle>{t('admin.taxes.integration_promo.title', { name: type.name })}</ItemTitle>
-            <ItemDescription>
-              {type.description ?? t('admin.taxes.integration_promo.description')}
-            </ItemDescription>
-          </ItemContent>
-          <ItemActions>
+        <IntegrationPromoItem
+          key={type.type}
+          name={type.name}
+          logoUrl={type.logo_url}
+          title={t('admin.taxes.integration_promo.title', { name: type.name })}
+          description={type.description ?? t('admin.taxes.integration_promo.description')}
+          action={
             <Button size="sm" onClick={() => connect({ type, integration })}>
               {t('admin.integrations.connect_cta')}
             </Button>
-          </ItemActions>
-        </Item>
+          }
+        />
       ))}
       {unused.map((provider) => {
         const type = types?.data.find((candidate) => candidate.type === provider.id)
         return (
-          <Item key={provider.id} variant="outline">
-            <ItemMedia>
-              <IntegrationLogo name={provider.name} logoUrl={type?.logo_url ?? null} />
-            </ItemMedia>
-            <ItemContent>
-              <ItemTitle>
-                {t('admin.taxes.integration_promo.unused_title', { name: provider.name })}
-              </ItemTitle>
-              <ItemDescription>
-                {t('admin.taxes.integration_promo.unused_description')}
-              </ItemDescription>
-            </ItemContent>
-            <ItemActions>
+          <IntegrationPromoItem
+            key={provider.id}
+            name={provider.name}
+            logoUrl={type?.logo_url ?? null}
+            title={t('admin.taxes.integration_promo.unused_title', { name: provider.name })}
+            description={t('admin.taxes.integration_promo.unused_description')}
+            action={
               <Button variant="outline" size="sm" asChild>
                 <Link to="/$storeId/settings/markets" params={{ storeId }}>
                   {t('admin.taxes.manage_markets')}
                 </Link>
               </Button>
-            </ItemActions>
-          </Item>
+            }
+          />
         )
       })}
       {sheet}

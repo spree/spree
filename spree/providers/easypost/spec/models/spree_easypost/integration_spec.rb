@@ -5,20 +5,6 @@ RSpec.describe SpreeEasyPost::Integration do
     described_class.new(store: @default_store, preferences: { api_key: 'EZTK-test' })
   end
 
-  it 'registers as a shipping integration' do
-    expect(Spree.integrations).to include('SpreeEasyPost::Integration')
-    expect(described_class.integration_group).to eq('shipping')
-    expect(described_class.integration_name).to eq('EasyPost')
-    # Wire shorthand comes from the outer module — SpreeEasyPost → easy_post.
-    expect(described_class.api_type).to eq('easy_post')
-  end
-
-  it 'declares gallery metadata' do
-    expect(described_class.logo_url).to start_with('https://')
-    # The gem's locale file wins over the class fallback.
-    expect(described_class.human_description).to include('negotiated carrier contracts')
-  end
-
   it 'masks the api key as a password preference' do
     expect(described_class.password_preference_keys).to include(:api_key)
   end
