@@ -43,7 +43,12 @@ export function PayoutCompleteDialog({
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
-    await complete.mutateAsync({ reference: reference.trim() || undefined })
+    try {
+      await complete.mutateAsync({ reference: reference.trim() || undefined })
+    } catch {
+      // Already toasted; staying open keeps the reference to correct.
+      return
+    }
     onOpenChange(false)
   }
 

@@ -43,7 +43,7 @@ module Spree
       # and the completion event — public API a subscriber may act on — would
       # fire twice for one settlement.
       def mark_completed
-        halt!(seller_payout) if reference_taken_by_another_settlement?
+        refuse_reference_taken_by_another_settlement
 
         attributes = { status: 'completed', updated_at: Time.current }
         attributes[:reference] = reference if reference.present?
@@ -53,9 +53,27 @@ module Spree
         claimed = Spree::SellerPayout.where(id: seller_payout.id, status: %w[pending processing unresolved]).
                   update_all(attributes)
 
-        halt!(seller_payout.reload) if claimed.zero?
+        refuse_unclaimable if claimed.zero?
 
         seller_payout.reload
+      end
+
+      # Refused rather than halted: a halt answers success, and the caller
+      # would report a payout paid that still reads as owed.
+      def refuse_reference_taken_by_another_settlement
+        return unless reference_taken_by_another_settlement?
+
+        seller_payout.errors.add(:reference, :taken_by_another_payout, reference: reference)
+        failure(seller_payout)
+      end
+
+      # Lost the race to another caller completing it, which is the replay
+      # above arriving late; anything else (a failed settlement) cannot be paid.
+      def refuse_unclaimable
+        halt!(seller_payout) if seller_payout.reload.completed?
+
+        seller_payout.errors.add(:base, :cannot_complete, status: seller_payout.status)
+        failure(seller_payout)
       end
 
       # Whether this reference already names a different settlement, in which

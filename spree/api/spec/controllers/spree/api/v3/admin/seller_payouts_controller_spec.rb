@@ -58,6 +58,18 @@ RSpec.describe Spree::Api::V3::Admin::SellerPayoutsController, type: :controller
       expect(payout.reload.reference).to eq('BACS-9912')
     end
 
+    it 'answers 422 naming the reference when another payout already holds it' do
+      create(:seller_payout, seller: seller, currency: 'USD', reference: 'REF-1', status: 'completed')
+
+      patch :complete, params: { id: payout.prefixed_id, reference: 'REF-1' }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['message']).to include('REF-1')
+      expect(json_response['error']['details']).to have_key('reference')
+      expect(payout.reload).to be_pending
+      expect(payout.reference).to be_nil
+    end
+
     it "404s on another marketplace's settlement" do
       other = create(:seller_payout, seller: create(:seller, store: create(:store)))
 

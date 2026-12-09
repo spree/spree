@@ -71,6 +71,9 @@ export function useCompletePayout(payoutId: string) {
       adminClient.sellerPayouts.complete(payoutId, params),
     invalidate: [['seller-payouts'], ['seller-payouts', payoutId], ['sellers']],
     successMessage: i18n.t('admin.payouts.marked_paid'),
+    // The dialog has no form to hang a refusal on, and a reference another
+    // payout already holds is refused field by field.
+    showValidationErrors: true,
   })
 }
 

@@ -459,6 +459,12 @@ en:
           attributes:
             amount:
               greater_than_allowed: is greater than the allowed amount.
+        spree/seller_payout:
+          attributes:
+            base:
+              cannot_complete: This payout is %{status}, so it cannot be marked as paid.
+            reference:
+              taken_by_another_payout: "%{reference} already belongs to another payout"
         spree/store:
           attributes:
             base:

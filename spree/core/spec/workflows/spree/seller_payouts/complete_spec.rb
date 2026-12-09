@@ -84,5 +84,37 @@ RSpec.describe Spree::SellerPayouts::Complete do
 
       expect(already_filed.reload.reference).to eq('po_X')
     end
+
+    # Answering success would tell the operator the payout is paid while it
+    # still reads as owed.
+    it 'refuses it, naming the reference' do
+      result = described_class.call(seller_payout: stuck, reference: 'po_X')
+
+      expect(result).to be_failure
+      expect(result.error.value).to be_a(ActiveModel::Errors)
+      expect(result.error.value.full_messages.to_sentence).to include('po_X')
+    end
+
+    it 'refuses it on a pending payout too' do
+      pending_payout = create(:seller_payout, seller: seller, currency: 'USD', reference: nil)
+
+      result = described_class.call(seller_payout: pending_payout, reference: 'po_X')
+
+      expect(result).to be_failure
+      expect(result.error.value.of_kind?(:reference, :taken_by_another_payout)).to be(true)
+      expect(pending_payout.reload).to be_pending
+    end
+  end
+
+  describe 'when the payout can no longer be completed' do
+    let(:failed_payout) { create(:seller_payout, seller: seller, amount: 40, status: 'failed') }
+
+    it 'refuses it rather than answering with a payout that is not paid' do
+      result = described_class.call(seller_payout: failed_payout)
+
+      expect(result).to be_failure
+      expect(result.error.value.of_kind?(:base, :cannot_complete)).to be(true)
+      expect(failed_payout.reload).to be_failed
+    end
   end
 end
