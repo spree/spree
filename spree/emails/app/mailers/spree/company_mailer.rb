@@ -22,7 +22,7 @@ module Spree
 
       with_store_locale(store) do
         mail_template(
-          { company: email_data(@company, Spree.api.company_serializer), accept_url: Spree::Emails::Secret.wrap(@accept_url) },
+          { company: email_data(@company, Spree.api.company_serializer), accept_url: @accept_url },
           to: @invitation.email, store_url: store.storefront_url
         )
       end

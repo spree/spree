@@ -14,9 +14,7 @@ module Spree
         mail_template(
           # The one email that carries the code in full: it is how the card
           # reaches the person who will spend it.
-          { gift_card: Spree::Emails::Secret.wrap_field(
-            email_data(@gift_card, Spree::Emails::GiftCardSerializer, hide_credentials: false), 'code'
-          ),
+          { gift_card: email_data(@gift_card, Spree::Emails::GiftCardSerializer, hide_credentials: false),
             recipient_name: recipient&.name,
             message: recipient&.message,
             sender_name: @order.full_name },

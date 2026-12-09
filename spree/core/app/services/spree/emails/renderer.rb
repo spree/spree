@@ -53,18 +53,13 @@ module Spree
       # @param template [Spree::Emails::Template] a Liquid template
       # @param assigns [Hash] the template's variables
       # @return [Spree::Emails::RenderedEmail]
-      # @raise [Spree::Emails::Secrets::Misused] when the template uses a secret
-      #   value anywhere but a link's address or visible text
       def render(template, assigns = {})
-        secrets = Spree::Emails::Secrets.new
-        assigns = secrets.conceal(variables(assigns))
+        assigns = variables(assigns)
         subject = subject_for(template, assigns)
         body = render_liquid(template.body, assigns)
-        concealed_html = render_layout(body, assigns.merge('subject' => subject))
-        html = secrets.reveal(concealed_html)
+        html = render_layout(body, assigns.merge('subject' => subject))
 
-        Spree::Emails::RenderedEmail.new(subject: secrets.reveal_text(subject), html: html,
-                                         text: render_text(template, assigns, concealed_html, secrets))
+        Spree::Emails::RenderedEmail.new(subject: subject, html: html, text: render_text(template, assigns, html))
       end
 
       # Wraps HTML a mailer rendered some other way — its own ERB views — in
@@ -101,14 +96,11 @@ module Spree
         render_liquid(template.subject.to_s, assigns, escape: false).squish
       end
 
-      # The generated text is made from the HTML still holding placeholders,
-      # so each secret is checked where it sits rather than wherever its
-      # value happens to appear.
-      def render_text(template, assigns, concealed_html, secrets)
+      def render_text(template, assigns, html)
         text_template = @resolver.find_text(template.key)
-        return secrets.reveal_generated_text(Spree::Emails::TextConverter.call(concealed_html)) unless text_template
+        return Spree::Emails::TextConverter.call(html) unless text_template
 
-        secrets.reveal_text(render_liquid(text_template.body, assigns, escape: false))
+        render_liquid(text_template.body, assigns, escape: false)
       end
 
       def render_liquid(source, assigns, escape: true)

@@ -70,10 +70,8 @@ module Spree
           Spree::Emails::TemplateData.call(object, serializer, store: store, currency: currency)
         end
 
-        # Wrapped like the token-carrying link it stands in for, so a preview
-        # and the check before publishing hold the template to the same rules.
         def placeholder_url(path)
-          Spree::Emails::Secret.new("#{store.storefront_url.to_s.chomp('/')}/#{path}?token=preview")
+          "#{store.storefront_url.to_s.chomp('/')}/#{path}?token=preview"
         end
       end
     end

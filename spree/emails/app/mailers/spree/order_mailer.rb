@@ -21,7 +21,7 @@ module Spree
       # Carries the order token, so it is built here and never serialized.
       @checkout_payment_url = URI.join(@current_store.storefront_url, "/checkout/#{@order.token}/payment").to_s
 
-      deliver_order_email(to: @order.email, locale: @order.locale, payment_url: Spree::Emails::Secret.wrap(@checkout_payment_url))
+      deliver_order_email(to: @order.email, locale: @order.locale, payment_url: @checkout_payment_url)
     end
 
     private

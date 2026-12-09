@@ -28,7 +28,7 @@ module Spree
       @digital_links.map do |digital_link|
         {
           filename: digital_link.filename.to_s,
-          url: Spree::Emails::Secret.wrap(Spree::Api::DigitalLinkUrls.download_url(digital_link, @download_host)),
+          url: Spree::Api::DigitalLinkUrls.download_url(digital_link, @download_host),
           expires_at: digital_link.expires_at&.iso8601
         }
       end

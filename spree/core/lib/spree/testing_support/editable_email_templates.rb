@@ -31,7 +31,7 @@ module Spree
         {
           user: { 'first_name' => 'Ann', 'email' => 'ann@example.com' },
           order: { 'number' => 'R123456789', 'customer_name' => 'Ann Lee' },
-          reset_url: Spree::Emails::Secret.new("#{@store.storefront_url}/reset-password?token=preview")
+          reset_url: "#{@store.storefront_url}/reset-password?token=preview"
         }
       end
     end
