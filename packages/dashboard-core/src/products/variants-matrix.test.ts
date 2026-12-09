@@ -5,8 +5,10 @@ import {
   blankVariant,
   composeOptionsText,
   generateVariantCombinations,
+  pendingOrphans,
   reconcileVariants,
   type SelectedOptionType,
+  stillPending,
 } from './variants-matrix'
 
 // composeOptionsText only reads name/label/position/option_values; cast minimal
@@ -215,5 +217,41 @@ describe('reconcileVariants', () => {
 
     expect(next.map((variant) => variant.id)).toEqual(['variant_1', 'variant_2'])
     expect(orphaned).toEqual([])
+  })
+})
+
+describe('pendingOrphans', () => {
+  const red = { ...blankVariant([{ name: 'color', value: 'red' }], 0), id: 'variant_1' }
+  const blue = { ...blankVariant([{ name: 'color', value: 'blue' }], 1), id: 'variant_2' }
+  const unsaved = { ...blankVariant([{ name: 'color', value: 'green' }], 2), sku: 'GREEN' }
+  const sizes = [
+    blankVariant(
+      [
+        { name: 'color', value: 'red' },
+        { name: 'size', value: 's' },
+      ],
+      0,
+    ),
+  ]
+
+  it('keeps them while the form does not hold them', () => {
+    expect(pendingOrphans([red, blue, unsaved], sizes)).toEqual([red, blue, unsaved])
+  })
+
+  it('drops the ones a discard put back in the form', () => {
+    expect(pendingOrphans([red, blue], [red, blue])).toEqual([])
+  })
+})
+
+describe('stillPending', () => {
+  const red = { ...blankVariant([{ name: 'color', value: 'red' }], 0), id: 'variant_1' }
+  const blue = { ...blankVariant([{ name: 'color', value: 'blue' }], 1), id: 'variant_2' }
+
+  it('settles the ones the save left out', () => {
+    expect(stillPending([red, blue], [blue])).toEqual([blue])
+  })
+
+  it('settles all of them on a discard', () => {
+    expect(stillPending([red, blue], [])).toEqual([])
   })
 })

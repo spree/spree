@@ -104,11 +104,32 @@ test.describe('product variants', () => {
     await page.reload()
     await expect(skuInputs).toHaveCount(2, { timeout: 15_000 })
 
+    const banner = variantsCard.getByText(
+      /2 existing variants no longer match the selected options/i,
+    )
+    await addOptionToVariants(page, sizeLabel, ['S', 'M'])
+    await expect(banner).toBeVisible()
+    await expect(skuInputs).toHaveCount(4)
+
+    // Cancelling one row's edit sheet leaves the pending removal alone.
+    await variantsCard
+      .getByRole('button', { name: /^edit /i })
+      .first()
+      .click()
+    const sheet = page.getByRole('dialog')
+    await sheet.getByRole('button', { name: /^cancel$/i }).click()
+    await expect(sheet).toBeHidden()
+    await expect(banner).toBeVisible()
+
+    // Discard puts the old variants back and settles the banner.
+    await page.getByRole('button', { name: /^discard$/i }).click()
+    await expect(banner).toBeHidden()
+    await expect(skuInputs).toHaveCount(2)
+    await expect(skuInputs.nth(0)).toHaveValue(`OLD-RED-${suffix}`)
+
     // Neither Keep all nor Remove is pressed: the banner's word stands.
     await addOptionToVariants(page, sizeLabel, ['S', 'M'])
-    await expect(
-      variantsCard.getByText(/2 existing variants no longer match the selected options/i),
-    ).toBeVisible()
+    await expect(banner).toBeVisible()
     await expect(skuInputs).toHaveCount(4)
 
     await page.getByRole('button', { name: /save product/i }).click()

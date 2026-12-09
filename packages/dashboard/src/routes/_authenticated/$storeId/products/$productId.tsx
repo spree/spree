@@ -21,6 +21,7 @@ import {
   productToFormValues,
   RecordMetadataCard,
   SEOCard,
+  type SettledVariants,
   Slot,
   StatusCard,
   TaxCard,
@@ -40,7 +41,7 @@ import {
   useFormSubmitShortcut,
 } from '@spree/dashboard-ui'
 import { createFileRoute, useRouter } from '@tanstack/react-router'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { FormProvider, useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import {
@@ -128,6 +129,8 @@ function ProductForm({ product }: { product: Product }) {
 
   const formStatus = useWatch({ control: form.control, name: 'status' }) ?? product?.status
   const assignableVariants = useAssignableVariants(form.control, product.variants)
+  // Set on a successful save or a discard; settles the Variants card's pending removals.
+  const [variantsSettled, setVariantsSettled] = useState<SettledVariants | null>(null)
 
   // Reset the form whenever the source data changes — product itself (PATCH
   // refetch) and media (separate query). Both queries invalidate on save so
@@ -253,6 +256,7 @@ function ProductForm({ product }: { product: Product }) {
         ),
       }
       form.reset(baseline)
+      setVariantsSettled({ variants: data.variants ?? [] })
 
       // New uploads and library picks gain their ids only in the persisted
       // list. The save's own invalidation refetch can land while the form is
@@ -310,7 +314,16 @@ function ProductForm({ product }: { product: Product }) {
               title={product.name}
               backTo="products"
               badges={<StatusBadge status={product.status} />}
-              actions={<FormActions form={form} saveLabel={t('admin.products.save_label')} />}
+              actions={
+                <FormActions
+                  form={form}
+                  saveLabel={t('admin.products.save_label')}
+                  onDiscard={() => {
+                    form.reset()
+                    setVariantsSettled({ variants: [] })
+                  }}
+                />
+              }
               resource={product}
               onDelete={handleDelete}
               deleteConfirmMessage={t('admin.products.delete_confirm')}
@@ -324,7 +337,7 @@ function ProductForm({ product }: { product: Product }) {
               {/* Media before variants, so a variant's image square points back
                   at a gallery already on screen above it. */}
               <MediaCard productId={productId} variants={assignableVariants} form={form} />
-              <VariantsCard form={form} />
+              <VariantsCard form={form} settled={variantsSettled} />
               <PricesCard form={form} productName={product.name} />
               <InventoryCard
                 form={form}

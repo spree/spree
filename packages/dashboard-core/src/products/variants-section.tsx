@@ -60,8 +60,11 @@ import { VariantEditSheet } from './variant-edit-sheet'
 import {
   generateVariantCombinations,
   optionsKey,
+  pendingOrphans,
   reconcileVariants,
   type SelectedOptionType,
+  type SettledVariants,
+  stillPending,
   variantDisplayLabel,
 } from './variants-matrix'
 import { VariantsOptionsBuilder } from './variants-options-builder'
@@ -77,6 +80,13 @@ interface Props {
   seedFromType?: boolean
   /** The product form's key — names the variant sheet's slot. */
   formKey?: string
+  /**
+   * Set by the page, as a new object, when a save succeeds (the variants it
+   * sent) or the form is discarded (no variants). Settles the variants waiting
+   * to be removed, except those the save still sent, which were removed while
+   * it was in flight. Row and sheet resets don't settle anything.
+   */
+  settled?: SettledVariants | null
 }
 
 // Derive the initial selected option types from current variant rows so the
@@ -138,7 +148,12 @@ function seedFromProductType(
     .filter((entry): entry is SelectedOptionType => entry !== null)
 }
 
-export function VariantsSection({ form, seedFromType = false, formKey = 'product' }: Props) {
+export function VariantsSection({
+  form,
+  seedFromType = false,
+  formKey = 'product',
+  settled = null,
+}: Props) {
   const { t } = useTranslation()
   const { data: optionTypesData } = useOptionTypes()
   const allOptionTypes = useMemo(() => optionTypesData?.data ?? [], [optionTypesData])
@@ -161,19 +176,10 @@ export function VariantsSection({ form, seedFromType = false, formKey = 'product
   const [bulkOpen, setBulkOpen] = useState(false)
   // Variants that no longer match the selected options. They are out of the
   // form's variants, so a save removes them, unless the merchant keeps them.
-  const [orphans, setOrphans] = useState<VariantFormValues[]>([])
-
-  // A form reset settles the pending removal: a discard puts the variants
-  // back, and a page resets to the saved product once a save succeeds, when
-  // they are gone. Keyed on the reset baseline rather than the dirty or submit
-  // state, so a failed save, or a change made while one is in flight, keeps
-  // them. Reading `isDirty` here would also start RHF tracking it for the
-  // whole form, which changes when the seller page re-hydrates after a save.
-  const baseline = form.formState.defaultValues
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs on each new baseline
+  const [orphanCandidates, setOrphans] = useState<VariantFormValues[]>([])
   useEffect(() => {
-    setOrphans([])
-  }, [baseline])
+    if (settled) setOrphans((prev) => stillPending(prev, settled.variants))
+  }, [settled])
 
   // `selected` is fully derived from the current variants array + the global
   // option-type registry. Changes flow: builder → handleOptionsChange writes
@@ -183,6 +189,11 @@ export function VariantsSection({ form, seedFromType = false, formKey = 'product
   const derived = useMemo(
     () => deriveSelectedFromVariants(watchedVariants ?? [], allOptionTypes),
     [watchedVariants, allOptionTypes],
+  )
+  // A discard that resets the form puts them back, which settles them.
+  const orphans = useMemo(
+    () => pendingOrphans(orphanCandidates, watchedVariants ?? []),
+    [orphanCandidates, watchedVariants],
   )
 
   // A product type's option types are *offered* as empty rows, once, when the

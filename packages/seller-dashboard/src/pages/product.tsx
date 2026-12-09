@@ -17,6 +17,7 @@ import {
   type ProductFormValues,
   productFormSchema,
   productToFormValues,
+  type SettledVariants,
   Slot,
   useAssignableVariants,
   useCommitRemovedProductMedia,
@@ -28,7 +29,7 @@ import { FormActions, ResourceLayout, StatusBadge, toastManager } from '@spree/d
 import type { ProductCreateParams } from '@spree/seller-sdk'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useParams } from '@tanstack/react-router'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { FormProvider, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { sellerClient } from '../api-client'
@@ -103,6 +104,8 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
   })
 
   const assignableVariants = useAssignableVariants(form.control, product?.variants)
+  // Set on a successful save or a discard; settles the Variants card's pending removals.
+  const [variantsSettled, setVariantsSettled] = useState<SettledVariants | null>(null)
   // Whether this marketplace lets sellers upload files, and of which types,
   // comes with the account the panel already holds.
   const marketplace = useAccount().data?.store
@@ -201,6 +204,7 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
         values: withExtensionRowValues('seller.product', values, form.getValues()),
         extensionValues: extensionSubmitValues('seller.product', form),
       })
+      setVariantsSettled({ variants: values.variants ?? [] })
       // Files the seller removed go only once the product itself saved.
       if (productId && values.removed_media_ids?.length) {
         const failed = await commitRemovedMedia(values.removed_media_ids)
@@ -258,7 +262,16 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
                   />
                 ) : undefined
               }
-              actions={<FormActions form={form} saveLabel={t('common.save')} />}
+              actions={
+                <FormActions
+                  form={form}
+                  saveLabel={t('common.save')}
+                  onDiscard={() => {
+                    form.reset()
+                    setVariantsSettled({ variants: [] })
+                  }}
+                />
+              }
             />
           }
           main={
@@ -270,7 +283,12 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
                 form={form}
                 formKey="seller.product"
               />
-              <VariantsCard form={form} formKey="seller.product" seedFromType={mode === 'new'} />
+              <VariantsCard
+                form={form}
+                formKey="seller.product"
+                seedFromType={mode === 'new'}
+                settled={variantsSettled}
+              />
               <PricesCard
                 form={form}
                 productName={product?.name ?? ''}

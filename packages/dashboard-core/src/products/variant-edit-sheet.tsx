@@ -59,6 +59,27 @@ interface Props {
 // form — no own form state. Save closes the sheet (changes are already in
 // form state; the product Save button commits them). Cancel restores the
 // snapshot captured when the sheet opened.
+/**
+ * Put a variant row back to how it was when a sheet or dialog opened. A row
+ * that matches its saved value is reset, which clears its dirty bit; any
+ * other row is set, because re-baselining it with `resetField`'s
+ * `defaultValue` would overwrite the saved row at that index, and a later
+ * Discard would then bring back the wrong variant.
+ */
+export function restoreVariantRow(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  form: UseFormReturn<ProductFormValues, any, any>,
+  index: number,
+  value: VariantFormValues,
+) {
+  const saved = form.formState.defaultValues?.variants?.[index]
+  if (JSON.stringify(saved) === JSON.stringify(value)) {
+    form.resetField(`variants.${index}`)
+  } else {
+    form.setValue(`variants.${index}`, value, { shouldDirty: true })
+  }
+}
+
 export function VariantEditSheet({ form, variantIndex, formKey, open, onOpenChange }: Props) {
   const { t } = useTranslation()
   const { data: taxCategoriesResponse } = useTaxCategories()
@@ -139,12 +160,7 @@ export function VariantEditSheet({ form, variantIndex, formKey, open, onOpenChan
         if (found === -1) return onOpenChange(false)
         targetIndex = found
       }
-      // Restore the snapshot via resetField so the variant's dirty bit is
-      // cleared too — `setValue` with `shouldDirty: true` would leave the
-      // form falsely dirty after a no-op cancel (same trap MediaEditSheet
-      // hit). `resetField` re-baselines just this subtree, leaving sibling
-      // dirty fields elsewhere on the form untouched.
-      form.resetField(`variants.${targetIndex}`, { defaultValue: snap.value })
+      restoreVariantRow(form, targetIndex, snap.value)
     }
     onOpenChange(false)
   }

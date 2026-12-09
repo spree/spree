@@ -22,6 +22,7 @@ import {
   useFormOptionTypes as useOptionTypes,
   useFormTaxCategories as useTaxCategories,
 } from './use-product-form-data'
+import { restoreVariantRow } from './variant-edit-sheet'
 import { composeOptionsText } from './variants-matrix'
 
 interface Props {
@@ -79,11 +80,9 @@ export function BulkVariantsDialog({ form, open, onOpenChange }: Props) {
   const handleCancel = useCallback(() => {
     const snapshot = snapshotRef.current
     if (snapshot) {
-      // Restore element-by-element via resetField so each variant's dirty
-      // bit clears too (the edit sheet's Cancel does the same). The bulk
-      // editor never adds or removes rows, so indices are stable.
+      // The bulk editor never adds or removes rows, so indices are stable.
       snapshot.forEach((value, index) => {
-        form.resetField(`variants.${index}`, { defaultValue: value })
+        restoreVariantRow(form, index, value)
       })
     }
     snapshotRef.current = null

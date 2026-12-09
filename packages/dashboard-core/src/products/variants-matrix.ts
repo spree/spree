@@ -131,6 +131,32 @@ export function reconcileVariants(
   return { next, orphaned }
 }
 
+/** The orphans still waiting on a save: those the form doesn't hold again. */
+export function pendingOrphans(
+  orphans: VariantFormValues[],
+  formVariants: Pick<VariantFormValues, 'options'>[],
+): VariantFormValues[] {
+  const formKeys = new Set(formVariants.map((v) => optionsKey(v.options ?? [])))
+  return orphans.filter((v) => !formKeys.has(optionsKey(v.options)))
+}
+
+/** What a page reports when a save succeeds or the form is discarded. */
+export interface SettledVariants {
+  variants: Pick<VariantFormValues, 'options'>[]
+}
+
+/**
+ * The orphans a settle leaves pending: those the save still sent, because they
+ * were removed while it was in flight. A discard sends none, so none stay.
+ */
+export function stillPending(
+  orphans: VariantFormValues[],
+  sent: Pick<VariantFormValues, 'options'>[],
+): VariantFormValues[] {
+  const sentKeys = new Set(sent.map((v) => optionsKey(v.options ?? [])))
+  return orphans.filter((v) => sentKeys.has(optionsKey(v.options)))
+}
+
 // Does this variant carry merchant data we'd lose if dropped?
 //
 // Server-propagated default variants come back with `weight: 0` (NOT NULL
