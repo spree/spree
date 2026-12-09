@@ -510,6 +510,32 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
       end
     end
 
+    # Naming a customer, or copying their addresses, reads them.
+    context 'with a key that writes orders but cannot read customers' do
+      let(:orders_key) { create(:api_key, :secret, store: store, scopes: ['write_orders']) }
+      let(:headers) { { 'x-spree-api-key' => orders_key.plaintext_token } }
+      let(:customer) { create(:user) }
+
+      it 'refuses to attach a customer' do
+        post :create, params: { customer_id: customer.prefixed_id }, as: :json
+
+        expect(response).to have_http_status(:forbidden)
+        expect(json_response['error']['details']).to eq('required_permission' => 'read_customers')
+      end
+
+      it "refuses to copy a customer's default addresses" do
+        post :create, params: { email: 'test@example.com', use_customer_default_address: true }, as: :json
+
+        expect(response).to have_http_status(:forbidden)
+      end
+
+      it 'still creates a guest order' do
+        post :create, params: { email: 'test@example.com' }, as: :json
+
+        expect(response).to have_http_status(:created)
+      end
+    end
+
     context 'with metadata' do
       let(:create_params) do
         {
@@ -826,6 +852,15 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
       end
     end
 
+    it 'refuses a customer id that does not decode on a guest order' do
+      guest_order = create(:order, store: store, customer: nil, email: 'guest@example.com', state: 'cart')
+
+      patch :update, params: { id: guest_order.prefixed_id, customer_id: 'invalid', customer_note: 'Ring twice' }, as: :json
+
+      expect(response).to have_http_status(:not_found)
+      expect(guest_order.reload.customer_note).not_to eq('Ring twice')
+    end
+
     context 'with customer reassignment via customer_id' do
       let(:original_customer) { create(:user) }
       let(:new_customer) { create(:user) }
@@ -851,6 +886,49 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
 
         expect(response).to have_http_status(:not_found)
         expect(order.reload.customer).to eq(original_customer)
+      end
+
+      context 'with a key that writes orders but cannot read customers' do
+        let(:orders_key) { create(:api_key, :secret, store: store, scopes: ['write_orders']) }
+        let(:headers) { { 'x-spree-api-key' => orders_key.plaintext_token } }
+
+        it 'refuses to reassign the order' do
+          patch :update, params: { id: order.prefixed_id, customer_id: new_customer.prefixed_id }, as: :json
+
+          expect(response).to have_http_status(:forbidden)
+          expect(order.reload.customer).to eq(original_customer)
+        end
+
+        it 'checks the customer again once the order is locked' do
+          # Another request assigns a new customer between the first check and the lock.
+          allow(controller).to receive(:with_order_lock).and_wrap_original do |original, &block|
+            order.update_column(:customer_id, new_customer.id)
+            original.call(&block)
+          end
+
+          patch :update, params: { id: order.prefixed_id, customer_id: original_customer.prefixed_id }, as: :json
+
+          expect(response).to have_http_status(:forbidden)
+          expect(order.reload.customer).to eq(new_customer)
+        end
+
+        it "accepts the order's own customer from staff who cannot see that customer" do
+          restricted = Spree::Ability.new(admin_user)
+          restricted.cannot :show, Spree.customer_class, id: original_customer.id
+          allow_any_instance_of(described_class).to receive(:current_ability).and_return(restricted)
+
+          patch :update, params: { id: order.prefixed_id, customer_id: original_customer.prefixed_id, customer_note: 'Ring twice' }, as: :json
+
+          expect(response).to have_http_status(:ok)
+          expect(order.reload.customer).to eq(original_customer)
+        end
+
+        it "accepts the order's own customer sent back unchanged" do
+          patch :update, params: { id: order.prefixed_id, customer_id: original_customer.prefixed_id, customer_note: 'Ring twice' }, as: :json
+
+          expect(response).to have_http_status(:ok)
+          expect(order.reload.customer_note).to eq('Ring twice')
+        end
       end
     end
 

@@ -12,6 +12,7 @@ module Spree
     include Spree::HasExternalReferences
     include Spree::Searchable
     include Spree::StorePreferences
+    include Spree::StoreOwnedTaxCategory
 
     publishes_lifecycle_events
 
@@ -41,6 +42,7 @@ module Spree
 
     delegate :name, :name=, :description, :slug, :available_on, :make_active_at, :product_type_id,
              :meta_description, :meta_keywords, :product_type, :store_id, to: :product
+    delegate :store, to: :product, allow_nil: true
 
     normalizes :sku, with: ->(value) { value&.to_s&.strip }
     # Strips separators only: a value with letters must fail the format check,
@@ -126,6 +128,7 @@ module Spree
     validate :seller_must_belong_to_store, if: -> { will_save_change_to_seller_id? }
     validate :delivery_profile_must_belong_to_store, if: -> { will_save_change_to_delivery_profile_id? }
     validate :carton_package_type_must_belong_to_store, if: -> { will_save_change_to_carton_package_type_id? }
+    validate :tax_category_must_belong_to_store, if: -> { will_save_change_to_tax_category_id? || will_save_change_to_product_id? }
 
     # On an owned product the variant's own seller and profile columns carry
     # no meaning — every variant is the product's seller's and ships as the

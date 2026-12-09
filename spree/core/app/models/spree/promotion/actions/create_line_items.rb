@@ -193,6 +193,12 @@ module Spree
           promotion.store.variants
         end
 
+        def raw_variant_id(value)
+          return Spree::Variant.decode_prefixed_id(value) if Spree::PrefixedId.prefixed_id?(value)
+
+          Integer(value.to_s, 10, exception: false)
+        end
+
         # Handles the creation, updating, and pruning of promotion action
         # line items. The submitted list is the *desired* set — variants
         # not present are deleted, ones that are get upserted. Accepts
@@ -204,18 +210,13 @@ module Spree
           rows = promotion_action_line_items_attributes.is_a?(Hash) ? promotion_action_line_items_attributes.values : promotion_action_line_items_attributes
           rows = rows.map { |row| row.respond_to?(:to_h) ? row.to_h.with_indifferent_access : row.with_indifferent_access }
 
-          # Resolved through the promotion's own store, so a variant from
-          # another store's catalog resolves to nothing and is dropped rather
-          # than gifted by a promotion that cannot sell it. An unresolvable id
-          # is dropped for the same reason a nil one always was — the upsert
-          # would otherwise write a row with no variant.
-          rows = rows.filter_map do |row|
-            variant_id = row['variant_id']
-            variant_id = promotion_variants_scope.find_by_param(variant_id)&.id if Spree::PrefixedId.prefixed_id?(variant_id)
-            next if variant_id.blank?
-
-            row.merge('variant_id' => variant_id)
-          end
+          # Every id, raw or prefixed, is resolved through the promotion's own
+          # store, so a variant the store does not sell is dropped rather than
+          # gifted. An unresolvable id is dropped for the same reason a nil one
+          # always was — the upsert would otherwise write a row with no variant.
+          rows = rows.map { |row| row.merge('variant_id' => raw_variant_id(row['variant_id'])) }
+          store_variant_ids = promotion_variants_scope.where(id: rows.filter_map { |row| row['variant_id'] }).pluck(:id).to_set
+          rows = rows.select { |row| store_variant_ids.include?(row['variant_id']) }
 
           desired_variant_ids = rows.map { |row| row['variant_id'] }.compact
           promotion_action_line_items.where.not(variant_id: desired_variant_ids).delete_all

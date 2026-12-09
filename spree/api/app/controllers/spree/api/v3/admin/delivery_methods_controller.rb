@@ -229,7 +229,9 @@ module Spree
           def assignable_params
             attributes = permitted_params.except(:tax_category_id, :delivery_profile_id, :delivery_origin_group_id, :delivery_zone_id, :stock_location_ids, :calculator)
             if params.key?(:tax_category_id)
-              attributes[:tax_category] = params[:tax_category_id].present? ? Spree::TaxCategory.accessible_by(current_ability, :show).find_by_prefix_id!(params[:tax_category_id]) : nil
+              attributes[:tax_category] =
+                params[:tax_category_id].presence &&
+                current_store.tax_categories.accessible_by(current_ability, :show).find_by_prefix_id!(params[:tax_category_id])
             end
             if params.key?(:delivery_profile_id)
               attributes[:delivery_profile] = current_store.delivery_profiles.accessible_by(current_ability, :show).find_by_prefix_id!(params[:delivery_profile_id])
