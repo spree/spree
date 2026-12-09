@@ -98,9 +98,7 @@ test.describe('product variants', () => {
     await skuInputs.nth(1).fill(`OLD-BLUE-${suffix}`)
 
     await page.getByRole('button', { name: /save product/i }).click()
-    await expect(page.getByRole('button', { name: /save product/i })).toBeDisabled({
-      timeout: 30_000,
-    })
+    await expect(page.getByText(/product saved/i).last()).toBeVisible({ timeout: 30_000 })
     await page.reload()
     await expect(skuInputs).toHaveCount(2, { timeout: 15_000 })
 
@@ -133,9 +131,7 @@ test.describe('product variants', () => {
     await expect(skuInputs).toHaveCount(4)
 
     await page.getByRole('button', { name: /save product/i }).click()
-    await expect(page.getByRole('button', { name: /save product/i })).toBeDisabled({
-      timeout: 30_000,
-    })
+    await expect(page.getByText(/product saved/i).last()).toBeVisible({ timeout: 30_000 })
     await expect(variantsCard.getByText(/no longer match the selected options/i)).toHaveCount(0)
 
     await page.reload()
@@ -158,9 +154,7 @@ test.describe('product variants', () => {
     const skuInputs = variantsCard.getByRole('textbox', { name: /^sku$/i })
     await expect(skuInputs).toHaveCount(1, { timeout: 15_000 })
     await page.getByRole('button', { name: /save product/i }).click()
-    await expect(page.getByRole('button', { name: /save product/i })).toBeDisabled({
-      timeout: 30_000,
-    })
+    await expect(page.getByText(/product saved/i).last()).toBeVisible({ timeout: 30_000 })
     await page.reload()
     await expect(skuInputs).toHaveCount(1, { timeout: 15_000 })
 
@@ -190,6 +184,8 @@ test.describe('product variants', () => {
     await colorValues()
     const banner = variantsCard.getByText(/1 existing variant no longer matches/i)
     await expect(banner).toBeVisible()
+    // The save decides what it deletes, so the banner waits for it.
+    await expect(variantsCard.getByRole('button', { name: /^keep all$/i })).toBeDisabled()
 
     releaseSave()
     await expect(page.getByText(/product saved/i).last()).toBeVisible({ timeout: 30_000 })

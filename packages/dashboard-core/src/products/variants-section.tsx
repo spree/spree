@@ -46,7 +46,7 @@ import {
   XIcon,
 } from '@spree/dashboard-ui/icons'
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react'
-import { type UseFormReturn, useFieldArray, useWatch } from 'react-hook-form'
+import { type UseFormReturn, useFieldArray, useFormState, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import type { PanelOptionType as OptionType } from '../api-client'
 import { MediaPickerDialog } from '../components/media-picker-dialog'
@@ -180,6 +180,9 @@ export function VariantsSection({
   // form's variants, so a save removes them, unless the merchant keeps them.
   const [orphanCandidates, setOrphanCandidates] = useState<VariantFormValues[]>([])
   const orphanTimesRef = useRef<Map<string, number>>(new Map())
+  // Keep all and Remove wait while a save is in flight: the save decides
+  // which of these variants it deletes.
+  const { isSubmitting } = useFormState({ control: form.control })
   // Only a removal that stayed pending keeps its time: one the form took back
   // (a reset after a save, or a discard) starts afresh if queued again.
   const setOrphans = (next: VariantFormValues[]) => {
@@ -328,6 +331,9 @@ export function VariantsSection({
   }
 
   const handleRowRemove = (index: number) => {
+    // Forget a removal the form had taken back, so Keep all can't restore a
+    // stale copy of the row removed here.
+    setOrphans(orphans)
     variantsArray.remove(index)
     // Reindex remaining rows so position reflects array order.
     const remaining = form.getValues('variants') ?? []
@@ -400,13 +406,20 @@ export function VariantsSection({
                 ))}
               </ul>
               <div className="mt-2 flex items-center justify-end gap-2">
-                <Button type="button" variant="ghost" size="sm" onClick={handleKeepOrphans}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={isSubmitting}
+                  onClick={handleKeepOrphans}
+                >
                   {t('admin.products.variants.keep')}
                 </Button>
                 <Button
                   type="button"
                   variant="destructive"
                   size="sm"
+                  disabled={isSubmitting}
                   onClick={() => setOrphans([])}
                 >
                   {t('admin.actions.remove')}
