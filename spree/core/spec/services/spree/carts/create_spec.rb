@@ -130,8 +130,8 @@ module Spree
       before do
         variant.stock_levels.first.update!(count_on_hand: 10)
         variant2.stock_levels.first.update!(count_on_hand: 10)
-        store.products << variant.product unless store.products.include?(variant.product)
-        store.products << variant2.product unless store.products.include?(variant2.product)
+        variant.product.update!(store: store, tax_category: nil)
+        variant2.product.update!(store: store, tax_category: nil)
       end
 
       let(:items) do
@@ -157,7 +157,7 @@ module Spree
 
       before do
         variant.stock_levels.first.update!(count_on_hand: 10)
-        store.products << variant.product unless store.products.include?(variant.product)
+        variant.product.update!(store: store, tax_category: nil)
       end
 
       let(:items) { [{ variant_id: variant.prefixed_id }] }

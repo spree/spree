@@ -54,9 +54,9 @@ module Spree
         distinct
     }
 
-    # Option values are owned through their option type, and the store has no
-    # `option_values` association for `Spree::Base.for_store` to follow, which
-    # would otherwise fall back to every store's values.
+    # Option values are owned through their option type. Unlike
+    # `Store#option_values`, this adds no ordering by option type, so it
+    # combines with `distinct` scopes such as `filterable`.
     scope :for_store, lambda { |store|
       joins(:option_type).where(Spree::OptionType.table_name => { store_id: store.id })
     }

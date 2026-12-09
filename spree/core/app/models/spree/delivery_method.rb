@@ -4,6 +4,7 @@ module Spree
 
     acts_as_paranoid
     include Spree::SingleStoreResource
+    include Spree::StoreOwnedTaxCategory
     include Spree::CalculatedAdjustments
     include Spree::HasCustomFields
     include Spree::Metadata
@@ -166,6 +167,7 @@ module Spree
     validate :rate_provider_must_ship,
              if: -> { rate_provider_changed? || fulfillment_provider_changed? }
     validate :seller_must_belong_to_store, if: -> { seller_id_changed? || store_id_changed? }
+    validate :tax_category_must_belong_to_store, if: -> { tax_category_id_changed? || store_id_changed? }
     # Carrier credentials live on the store-scoped `Spree::Integration`, so a
     # seller's method prices through the internal rate provider and ships
     # through the manual one. Refused at save time rather than surfacing as a
