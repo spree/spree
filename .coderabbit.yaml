@@ -8,3 +8,10 @@ reviews:
   # Inline comments for critical and major findings only. Minor, trivial and
   # informational findings are folded into the review summary.
   profile: quiet
+
+  # Leave docs and Markdown files out of reviews; a PR that only touches
+  # these files is not reviewed at all.
+  path_filters:
+    - "!docs/**"
+    - "!**/*.md"
+    - "!**/*.mdx"
