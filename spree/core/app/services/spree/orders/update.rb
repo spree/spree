@@ -8,15 +8,6 @@ module Spree
     class Update
       prepend Spree::ServiceModule::Base
 
-      # Market, channel and currency are chosen when the order is created and
-      # kept for its life, draft or placed. Its prices, price lists, catalogs,
-      # taxes and any payment were all decided in that context, and nothing
-      # carries them to another one: an order for another market is a new
-      # order. Sending the current value is not a change, so a client echoing
-      # the order back is accepted, and the value it sent is dropped rather
-      # than written in its own spelling.
-      SALES_CONTEXT_ATTRIBUTES = %i[market_id channel_id currency].freeze
-
       # @param requested_by [Object, nil] who made the edit, recorded on the
       #   order change a placed order's item edits become
       def call(order:, params: {}, requested_by: nil)
@@ -38,7 +29,6 @@ module Spree
           ship_address_id_before = @order.ship_address_id
           assign_addresses(address_params)
 
-          refuse_sales_context_change
           @order.assign_attributes(@params)
           refuse_unsupported_locale if @order.locale_changed?
 
@@ -103,26 +93,6 @@ module Spree
 
           @params[key] = @order.store.public_send(association).find_by_param!(@params[key]).id
         end
-      end
-
-      def refuse_sales_context_change
-        # A Ruby caller can name the market or channel itself rather than its
-        # id; judged as the id, it is held to the same rule.
-        { market: :market_id, channel: :channel_id }.each do |association, attribute|
-          @params[attribute] = @params.delete(association)&.id if @params.key?(association)
-        end
-
-        refused = SALES_CONTEXT_ATTRIBUTES.select do |attribute|
-          next false unless @params.key?(attribute)
-
-          requested = @params.delete(attribute).presence
-          requested = requested.to_s.upcase if attribute == :currency && requested
-          requested != @order.public_send(attribute)
-        end
-        return if refused.empty?
-
-        refused.each { |attribute| @order.errors.add(attribute, :cannot_change_after_create) }
-        raise ActiveRecord::RecordInvalid, @order
       end
 
       # The language may still change, within the ones the order's market offers.

@@ -44,96 +44,12 @@ module Spree
         end
       end
 
-      context 'changing the market, channel or currency' do
+      context "changing the order's language" do
         let!(:eur_market) { create(:market, :eu, store: store, supported_locales: 'en,de') }
-        let!(:gbp_market) { create(:market, name: 'United Kingdom', currency: 'GBP', default_locale: 'en', store: store) }
-        let(:channel) { create(:channel, store: store) }
-        let(:other_channel) { create(:channel, store: store) }
-        let(:order) { create(:order, customer: user, store: store, market: eur_market, channel: channel, currency: 'EUR', locale: 'en') }
-        let!(:line_item) { create(:line_item, order: order, variant: variant, currency: 'EUR', price: 20) }
+        let(:order) { create(:order, customer: user, store: store, market: eur_market, currency: 'EUR', locale: 'en') }
 
-        before do
-          variant.set_price('EUR', 20)
-          variant.set_price('GBP', 17)
-          # The store memoizes the languages its markets offer; read it afresh.
-          order.reload
-        end
-
-        shared_examples 'a locked sales context' do |attribute|
-          it 'refuses the change and leaves the order as it was' do
-            expect(subject).to be_failure
-            expect(order.errors.of_kind?(attribute, :cannot_change_after_create)).to be(true)
-            expect(order.reload).to have_attributes(market: eur_market, channel: channel, currency: 'EUR')
-            expect(line_item.reload).to have_attributes(currency: 'EUR', price: 20)
-          end
-        end
-
-        context 'moving a draft to another market' do
-          let(:params) { { market_id: gbp_market.prefixed_id } }
-
-          it_behaves_like 'a locked sales context', :market_id
-        end
-
-        context 'moving a draft to another channel' do
-          let(:params) { { channel_id: other_channel.prefixed_id } }
-
-          it_behaves_like 'a locked sales context', :channel_id
-        end
-
-        context 'changing the currency of a draft' do
-          let(:params) { { currency: 'GBP' } }
-
-          it_behaves_like 'a locked sales context', :currency
-        end
-
-        context 'naming another market or channel rather than its id' do
-          let(:params) { { market: gbp_market, channel: other_channel } }
-
-          it_behaves_like 'a locked sales context', :market_id
-          it_behaves_like 'a locked sales context', :channel_id
-        end
-
-        context 'naming the market and channel the order already has' do
-          let(:params) { { market: eur_market, channel: channel, customer_note: 'Leave at the door' } }
-
-          it 'accepts the update' do
-            expect(subject).to be_success
-            expect(order.reload).to have_attributes(market: eur_market, channel: channel, customer_note: 'Leave at the door')
-          end
-        end
-
-        context 'clearing the market' do
-          let(:params) { { market_id: nil } }
-
-          it_behaves_like 'a locked sales context', :market_id
-        end
-
-        context 'with other changes sent alongside' do
-          let(:params) { { market_id: gbp_market.prefixed_id, customer_note: 'Leave at the door' } }
-
-          it 'applies none of them' do
-            expect(subject).to be_failure
-            expect(order.reload.customer_note).to be_blank
-          end
-        end
-
-        context 'when the order is placed' do
-          let(:params) { { market_id: gbp_market.prefixed_id, currency: 'GBP' } }
-
-          before { order.update_columns(status: 'placed', completed_at: Time.current) }
-
-          it_behaves_like 'a locked sales context', :market_id
-          it_behaves_like 'a locked sales context', :currency
-        end
-
-        context 'sending the values the order already has' do
-          let(:params) { { market_id: eur_market.prefixed_id, channel_id: channel.prefixed_id, currency: 'eur', customer_note: 'Leave at the door' } }
-
-          it 'accepts the update' do
-            expect(subject).to be_success
-            expect(order.reload).to have_attributes(market: eur_market, channel: channel, currency: 'EUR', customer_note: 'Leave at the door')
-          end
-        end
+        # The store memoizes the languages its markets offer; read it afresh.
+        before { order.reload }
 
         context 'changing the language to one the market offers' do
           let(:params) { { locale: 'de' } }
