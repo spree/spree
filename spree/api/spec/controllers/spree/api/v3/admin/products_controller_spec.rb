@@ -1678,8 +1678,11 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
       price_lists = create_list(:price_list, 2, store: store)
       price_lists.each { |price_list| price_list.add_products([product.id]) }
       published = []
-      Spree::Events.subscribe('price_list_product.deleted', async: false) { |event| published << event.payload }
+      handler = ->(event) { published << event.payload }
+      # Activated before subscribing, so the app's own subscribers stay
+      # registered for the specs that run after this one.
       Spree::Events.activate!
+      Spree::Events.subscribe('price_list_product.deleted', handler, async: false)
 
       subject
 
@@ -1687,7 +1690,7 @@ RSpec.describe Spree::Api::V3::Admin::ProductsController, type: :controller do
       expect(published.pluck('price_list_id')).to match_array(price_lists.map(&:prefixed_id))
       expect(published.pluck('product_id').uniq).to eq([product.prefixed_id])
     ensure
-      Spree::Events.reset!
+      Spree::Events.unsubscribe('price_list_product.deleted', handler) if handler
     end
   end
 
