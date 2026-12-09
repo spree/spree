@@ -9,8 +9,6 @@ description: Guide to upgrading a Spree 6.0 application to Spree 6.1
 
 ## How to upgrade
 
-If your `Gemfile` pins the Spree gems to 6.0 (for example `~> 6.0.0`), change the constraint to `~> 6.1.0` first. Otherwise the update stays on 6.0.
-
 <Tabs>
   <Tab title="Spree CLI">
     ```bash
@@ -321,6 +319,6 @@ Everything the previous search matched is still returned. Admin product search, 
 
 To keep the previous behavior:
 
-```ruby config/initializers/spree.rb
+```ruby server/config/initializers/spree.rb
 Spree.search_provider = 'Spree::SearchProvider::Database'
 ```
