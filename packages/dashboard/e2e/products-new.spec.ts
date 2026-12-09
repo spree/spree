@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page, test } from '@playwright/test'
 import { gotoIndex, login } from './helpers'
 import {
+  addOptionToVariants,
   inventoryCard,
   PRODUCTS_PATH,
   pricesCard,
@@ -54,6 +55,29 @@ test.describe('new product — simple', () => {
 // ---------------------------------------------------------------------------
 
 test.describe('new product — multi-variant', () => {
+  test('Discard settles the variants waiting to be removed', async ({ page }) => {
+    const creds = await login(page)
+    const colorLabel = await seedOptionType(page, creds.store_id, 'color', ['red', 'blue'])
+    const sizeLabel = await seedOptionType(page, creds.store_id, 'size', ['s', 'm'])
+
+    await openNewProduct(page, creds.store_id)
+    await page.getByLabel(/^name$/i).fill(`E2E New Discard ${Date.now()}`)
+    await addOptionToVariants(page, colorLabel, ['Red', 'Blue'])
+    const card = variantsCard(page)
+    const skuInputs = card.getByRole('textbox', { name: /^sku$/i })
+    await expect(skuInputs).toHaveCount(2)
+    await skuInputs.nth(0).fill('NEW-RED')
+    await skuInputs.nth(1).fill('NEW-BLUE')
+
+    await addOptionToVariants(page, sizeLabel, ['S', 'M'])
+    const banner = card.getByText(/2 existing variants no longer match the selected options/i)
+    await expect(banner).toBeVisible()
+
+    await page.getByRole('button', { name: /^discard$/i }).click()
+    await expect(banner).toBeHidden()
+    await expect(card.getByRole('button', { name: /^keep all$/i })).toHaveCount(0)
+  })
+
   test('creates with options, SKUs, inline inventory, and prices in one save', async ({ page }) => {
     const creds = await login(page)
     const colorLabel = await seedOptionType(page, creds.store_id, 'color', ['red', 'blue'])
