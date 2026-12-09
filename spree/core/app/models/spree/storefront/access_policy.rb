@@ -45,7 +45,8 @@ module Spree
       end
 
       # Whether the caller may read a record: its owner by default; for carts
-      # and orders, the owner (by JWT) or the bearer of the guest token.
+      # and orders, the owner (by JWT) or, while no customer holds it, the
+      # bearer of the guest token.
       #
       # @param record [ActiveRecord::Base]
       # @param token [String, nil] the X-Spree-Token header value
@@ -68,6 +69,18 @@ module Spree
         return company_standing?(record) if company_record?(record)
 
         owned?(record)
+      end
+
+      # Whether a refused caller holds the guest token of a cart or order a
+      # customer has adopted, without signing in. Most likely that customer
+      # with a lapsed session, so the API asks them to sign in instead of
+      # refusing ({Spree::Storefront::SignInRequired}).
+      #
+      # @param record [ActiveRecord::Base]
+      # @param token [String, nil]
+      # @return [Boolean]
+      def sign_in_required?(record, token: nil)
+        user.nil? && purchase?(record) && adopted?(record) && token_matches?(record, token)
       end
 
       # Narrows a relation to the records the caller may list: the caller's
@@ -101,7 +114,7 @@ module Spree
         if user.present?
           base.where(customer: user)
         elsif token.present?
-          base.where(token: token)
+          guest_token_scope(base, token)
         else
           base.none
         end
@@ -112,7 +125,47 @@ module Spree
       end
 
       def purchase_token_match?(purchase, token)
-        purchase.token.present? && token == purchase.token
+        !adopted?(purchase) && token_matches?(purchase, token)
+      end
+
+      # Whether a customer held the purchase while it was still a cart. Once a
+      # customer adopts a cart, whoever started it keeps the token, and the
+      # cart and the order it becomes are the customer's alone. A customer
+      # linked only after placement, such as a guest who signed up at
+      # checkout, leaves the token working for the guest who placed it.
+      # Read from the columns: a deleted customer, or one staff detached from
+      # the order, must not reopen it.
+      def adopted?(purchase)
+        cart = source_cart(purchase)
+        cart ? cart.customer_id.present? : purchase.customer_id.present?
+      end
+
+      def source_cart(purchase)
+        case purchase
+        when Spree::Cart then purchase
+        when Spree::OrderGroup then purchase.cart
+        else purchase.cart || purchase.order_group&.cart
+        end
+      end
+
+      # {#adopted?} as a query, for listing by token.
+      def guest_token_scope(base, token)
+        tokened = base.where(token: token)
+        return tokened.where(customer_id: nil) if base.klass <= Spree::Cart
+
+        guest_carts = Spree::Cart.where(customer_id: nil).select(:id)
+        from_guest_cart = tokened.where(cart_id: guest_carts)
+        return from_guest_cart.or(tokened.where(cart_id: nil, customer_id: nil)) if base.klass <= Spree::OrderGroup
+
+        cartless_groups = Spree::OrderGroup.where(cart_id: nil).select(:id)
+        from_guest_cart.
+          or(tokened.where(cart_id: nil, order_group_id: Spree::OrderGroup.where(cart_id: guest_carts).select(:id))).
+          or(tokened.where(cart_id: nil, customer_id: nil, order_group_id: nil)).
+          or(tokened.where(cart_id: nil, customer_id: nil, order_group_id: cartless_groups))
+      end
+
+      def token_matches?(purchase, token)
+        purchase.token.present? && token.present? && ActiveSupport::SecurityUtils.secure_compare(token, purchase.token)
       end
 
       # An order group is a purchase for access purposes: it carries the same

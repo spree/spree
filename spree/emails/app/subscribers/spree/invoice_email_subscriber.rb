@@ -36,6 +36,8 @@ module Spree
       return if invoice.recipient_email.blank?
 
       if invoice.order
+        return unless invoice.store.sends_customer_email?('spree/invoice_mailer/invoice_email')
+
         InvoiceMailer.invoice_email(invoice.id, resend: resend).deliver_later
       else
         InvoiceMailer.commission_invoice_email(invoice.id, resend: resend).deliver_later

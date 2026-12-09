@@ -792,6 +792,39 @@ STEP=register_paypal_webhooks bundle exec rake spree:upgrade
 
 </CodeGroup>
 
+## Klaviyo
+
+`spree_klaviyo` 1.x does not run on Spree 6.0. Klaviyo now ships with Spree as a provider gem of the same name, released with Spree and pinned to its version (`spree add klaviyo` pins it for you). The integration keeps its stored class, `Spree::Integrations::Klaviyo`, and its preference names, so a store's Klaviyo connection works the moment the gem is installed. See the [Klaviyo guide](/integrations/marketing/klaviyo) for what it sends.
+
+| 1.x | 6.0 |
+|---|---|
+| The integration row, its private key and its list id | Kept. If you upgraded to 6.0 before adding the gem, the private key is still in the plain `preferences` column. It works, and `spree upgrade --step preferences_json`, then `--step encrypt_secret_preferences`, move and encrypt it |
+| Profiles' external id is the customer's database id | Turn on **Match profiles by database ID** to keep matching them. With it off, profiles carry the customer's Spree id (`cust_…`) |
+| Orders and sign-ups synced even with the integration switched off | Only an active integration syncs. Check it is on |
+| Public API key in the integration form | Set it as the storefront's `KLAVIYO_COMPANY_ID`. See the [Klaviyo guide](/integrations/marketing/klaviyo#storefront-tracking) |
+| Private key scopes: Events, Lists, Profiles, Subscriptions | Add **Data Privacy (write)**. Without it, deleting an erased customer's profile fails with 403 and is only reported to your error tracker |
+| Spree sent the newsletter confirmation | Klaviyo sends it on a double opt-in list. On a single opt-in list nobody does |
+| Metric names | Re-point flows, segments and templates, using the table below. A refund flow moves to Return Refunded |
+| `klaviyo_id` in the customer's metadata | No longer read or written. You can remove it |
+| `klaviyo.subscribed` custom field on newsletter subscribers | No longer written. You can delete the definition and its values |
+| Rails storefront tracking (product lists, search, coupons, checkout steps) | Viewed Product, Added to Cart and Started Checkout come from the storefront's Klaviyo script. The rest are not sent |
+| `create_back_in_stock_subscription` | Gone |
+
+Klaviyo matches a profile by its external id before its email. With **Match profiles by database ID** off, every customer the 1.x extension synced therefore gets a second profile with the same email and their Spree id, and their 1.x history stays on the first one. Events keep going to the older profile, while profile updates go to the new one. Decide on the switch before the first sync, and use the same setting in every store that shares the Klaviyo account.
+
+The events now use Klaviyo's standard ecommerce metric names, so Klaviyo's flow templates and lifetime-value reports recognise them:
+
+| 1.x | 6.0 |
+|---|---|
+| Order Completed | Placed Order |
+| (none) | Ordered Product, one per line |
+| Package Shipped | Fulfilled Order, one per package |
+| Order Cancelled | Canceled Order |
+| Reimbursement Paid | Return Refunded |
+| Checkout Started | Started Checkout, from the storefront |
+
+The old metrics keep their history in Klaviyo but stop receiving events.
+
 ## Adyen
 
 `spree_adyen` 0.x does not run on Spree 6.0. Adyen now ships with Spree as a provider gem of the same name, released with Spree and pinned to its version (`spree add adyen` pins it for you). It needs **Ruby 3.3 or newer**, because Adyen's current library does; move a store on Ruby 3.2 to 3.3 before adding it. It keeps every stored class name, so existing payment methods, payment sessions and the payment sources 0.x wrote carry over.
@@ -1298,6 +1331,9 @@ Two enforcement changes on the Admin API:
 - **JWT staff pass the same per-controller key gate as secret keys.** A request whose principal lacks `<read|write>_<resource>` gets a 403 with `details.required_permission` naming the missing key.
 - **Staff endpoints moved out of the `settings` scope.** `/admin_users`, `/invitations`, and `/roles` now require the new `read_staff` / `write_staff` scopes; secret keys minted with `settings` before 6.0 lose those endpoints. `/countries` and `/locales` became scope-exempt reference data.
 - **The CORS allowlist moved out of the `settings` scope too.** `/allowed_origins` requires `read_api_keys` / `write_api_keys` (6.0 release candidates briefly held it under `staff`): an allowed origin can read any signed-in admin's access token through the cookie-authenticated refresh endpoint, so it is managed like a credential.
+- **Adding or changing an allowed origin needs the admin role, or a key with `write_all`.** `write_api_keys` can mint only keys within its holder's own permissions, while an allowed origin reaches every admin's session, so it no longer suffices. Removing an origin still needs only `write_api_keys`. The endpoints that set or redeem the dashboard session cookie (admin and seller sign-in, refresh, sign-out, invitation acceptance and password reset, and first-run setup) now refuse a browser request from an origin that is neither the API's own nor on the list, even if your CORS rule lets it through. Spree seeds `http://localhost` only in development; remove it from a production store that has it.
+- **A webhook endpoint's subscriptions need permission to read what they deliver.** Creating an endpoint, or changing its subscriptions or URL, needs the read permission of every subject it receives (`read_orders` for `order.*` and `cart.*`, `read_customers` for `customer.*`); `*` and an empty list need all of them. Without them the request gets a 403 listing `details.required_permissions`. Existing endpoints keep their subscriptions.
+- **Staff changing a customer's email signs the customer out.** Whoever holds the address can reset the password, so when staff change it the customer's refresh tokens are revoked and `customer.email_changed` is published with `previous_email` in its `metadata`. A storefront that sends its own emails can tell the previous address from the webhook.
 - **Paying a customer back needs `write_refunds`.** Refunding a return, resolving a claim with a refund, fulfilling an exchange and cancelling an order with `refund_payments` require it alongside `write_orders`, as the nested refunds endpoint always did. Roles and keys that only hold `write_orders` get a 403 on those calls; the dashboard hides the actions from them.
 
 ### Rich-text fields read as plain text plus HTML

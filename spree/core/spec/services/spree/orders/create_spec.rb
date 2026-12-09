@@ -413,6 +413,17 @@ module Spree
           expect(result.value.bill_address.address1).to eq(headquarters.address1)
         end
 
+        it 'copies nothing when the flag is sent as the string "false"' do
+          result = described_class.call(
+            store: store, customer: user,
+            params: { company_id: company.prefixed_id, use_customer_default_address: 'false' }
+          )
+
+          expect(result).to be_success
+          expect(result.value.ship_address).to be_nil
+          expect(result.value.bill_address).to be_nil
+        end
+
         it 'leaves the slots empty rather than falling back to the buyer' do
           company.update!(default_bill_address: nil, default_ship_address: nil)
           user.update!(bill_address: create(:address, customer: user))

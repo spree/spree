@@ -77,7 +77,7 @@ Events: `order.created`, `order.updated`, `order.deleted`, `order.placed`, `orde
 
 The `metadata` of `order.placed` and `order.canceled` contains a `notify_customer` boolean. It is `false` when whoever placed or canceled the order asked for the customer not to be emailed.
 
-Order payloads include nested `items`, `fulfillments`, `payments`, `discounts`, `fees`, `billing_address`, `shipping_address`, `gift_card`, and `market`, plus `custom_fields`: the order's storefront-visible [custom fields](/developer/core-concepts/custom-fields#in-emails-and-webhooks), such as what the shopper filled in at checkout. Each of the `items` carries its own `custom_fields` too, such as an engraving the shopper wrote for that item. Admin-only fields are never included.
+Order payloads include nested `items`, `fulfillments`, `payments`, `discounts`, `manual_discounts`, `fees`, `billing_address`, `shipping_address`, `gift_card`, and `market`, plus `custom_fields`: the order's storefront-visible [custom fields](/developer/core-concepts/custom-fields#in-emails-and-webhooks), such as what the shopper filled in at checkout. Each of the `items` carries its own `custom_fields` too, such as an engraving the shopper wrote for that item. Admin-only fields are never included.
 
 ```json
 {
@@ -126,6 +126,7 @@ Order payloads include nested `items`, `fulfillments`, `payments`, `discounts`, 
   "withdrawal_period_ends_at": null,
   "within_withdrawal_period": false,
   "discounts": [],
+  "manual_discounts": [],
   "fees": [],
   "items": [
     {
@@ -559,9 +560,11 @@ Events: `stock_transfer.created`, `stock_transfer.updated`, `stock_transfer.dele
 
 ## Customer Events
 
-Events: `user.created`, `user.updated`, `user.deleted`, `customer.anonymized`, `customer.password_reset_requested`, `customer.password_reset`
+Events: `user.created`, `user.updated`, `user.deleted`, `customer.anonymized`, `customer.email_changed`, `customer.password_reset_requested`, `customer.password_reset`
 
 Customer lifecycle events use the `user` prefix. Customer payloads include nested `addresses`, `default_billing_address`, `default_shipping_address`, `newsletter_subscriber`, `customer_groups`, and the customer's storefront-visible `custom_fields` (empty on `user.deleted` and `customer.anonymized`, which erase them).
+
+`customer.email_changed` is sent when staff change a customer's email in the back office. Its `metadata` carries `previous_email`, so a storefront that sends its own emails can tell the old address. Spree signs the customer out of every session at the same time.
 
 `customer.password_reset_requested` carries what you need to send the reset email yourself, rather than the customer record:
 

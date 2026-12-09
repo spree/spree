@@ -38,7 +38,27 @@ module Spree
     end
 
     def authorizable?
-      !(expired? || access_limit_exceeded?)
+      !(expired? || access_limit_exceeded? || awaiting_payment?)
+    end
+
+    # Digital goods are fulfilled the moment an order is placed, payment or
+    # not. The download waits while captured money, together with what a card
+    # or payment provider holds, does not cover the order: an order placed with
+    # its payment still to come, or paid in part by check or bank transfer that
+    # has not arrived. It opens once the payment arrives. The legacy +failed+,
+    # +void+ and +balance_due+ values read like their 6.0 counterparts.
+    def awaiting_payment?
+      return false unless order.payment_required?
+      return true if order.payment_status.in?(%w[none failed void])
+      return false unless order.payment_status.in?(%w[authorized partially_paid balance_due])
+
+      # A split checkout paid once, against its group.
+      payer = order.grouped? ? order.order_group : order
+      # One read, so a payment completing meanwhile is counted once.
+      payments = payer.payments.valid.with_status(:completed, :pending, :requested).includes(:payment_method, :source).to_a
+      covered = payments.select { |payment| payment.completed? || funds_held?(payment) }
+
+      covered.sum(&:amount) < payer.total
     end
 
     def expired?
@@ -82,6 +102,18 @@ module Spree
     end
 
     private
+
+    # An offline method (check, bank transfer) takes neither a card nor a
+    # payment session: its pending payment is a promise, not money held. Nor
+    # is a provider's transfer still on its way, or a payment the provider has
+    # received but not yet authorized, which it will not let be captured.
+    def funds_held?(payment)
+      method = payment.payment_method
+      return true if method.nil?
+      return false unless method.source_required? || method.session_required?
+
+      payment.source.try(:holds_funds?) != false && method.can_capture?(payment)
+    end
 
     def set_defaults
       self.access_counter ||= 0

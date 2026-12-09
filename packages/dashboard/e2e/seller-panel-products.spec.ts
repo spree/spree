@@ -165,8 +165,14 @@ test.describe('seller panel — products', () => {
       .getByRole('button', { name: /^remove$/i })
       .click()
     await expect(tiles).toHaveCount(0)
+    // The file is deleted after the product saves, so the confirmation can
+    // show before the delete lands; reloading then would cut it off.
+    const removed = page.waitForResponse(
+      (response) => response.request().method() === 'DELETE' && response.url().includes('/media/'),
+    )
     await page.getByRole('button', { name: /^save$/i }).click()
     await expect(page.getByText(/product saved/i).last()).toBeVisible({ timeout: 15_000 })
+    expect((await removed).ok()).toBe(true)
 
     await page.reload()
     await expect(page.getByRole('heading', { name })).toBeVisible({ timeout: 30_000 })

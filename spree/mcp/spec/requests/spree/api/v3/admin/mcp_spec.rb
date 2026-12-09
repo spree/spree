@@ -152,6 +152,30 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
     end
   end
 
+  # A client that signs in without first calling the endpoint never sees the
+  # challenge, so it looks where RFC 9728 says: the well-known prefix in front
+  # of the MCP URL's path. Without a document there it sends no scope.
+  describe 'discovery at the address a client derives' do
+    subject(:document) do
+      get '/.well-known/oauth-protected-resource/api/v3/admin/mcp'
+      response.parsed_body
+    end
+
+    # The Admin API rather than this URL: one audience serves both, and the
+    # token exchange accepts no other.
+    it 'names the Admin API as the resource' do
+      expect(document['resource']).to eq(Spree::Api::Oauth.resource_identifier(:admin, response.request.base_url))
+    end
+
+    it 'lists exactly the scopes consent accepts' do
+      expect(document['scopes_supported']).to match_array(Spree::Api::Oauth.staff_scope_keys)
+    end
+
+    it 'names the authorization server' do
+      expect(document['authorization_servers']).to eq([Spree::Api::Oauth.application_origin])
+    end
+  end
+
   # A merchant grants part of their own authority to a client. Two properties
   # carry the whole arrangement: the grant can only narrow what the user may
   # do, and a token issued for some other resource cannot be replayed here.
@@ -233,7 +257,7 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
   # sets it, and it was setting nothing. This walks the sequence a client
   # actually performs.
   describe 'a client connecting for real' do
-    def connect(scope: 'read_products')
+    def connect(scope: 'read_products', resource: nil)
       verifier = 'v' * 64
       challenge = Base64.urlsafe_encode64(Digest::SHA256.digest(verifier), padding: false)
       jwt = Spree::Api::V3::TestingSupport.generate_jwt(
@@ -242,8 +266,8 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
 
       post '/api/v3/admin/oauth/authorize',
            params: { client_id: application.uid, redirect_uri: application.redirect_uri,
-                     response_type: 'code', scope: scope,
-                     code_challenge: challenge, code_challenge_method: 'S256' },
+                     response_type: 'code', scope: scope, resource: resource,
+                     code_challenge: challenge, code_challenge_method: 'S256' }.compact,
            headers: { 'Authorization' => "Bearer #{jwt}" }
 
       redirect = JSON.parse(response.body)['redirect_uri']
@@ -251,9 +275,23 @@ RSpec.describe 'Admin MCP endpoint', type: :request do
 
       post '/oauth/token',
            params: { grant_type: 'authorization_code', code: code, client_id: application.uid,
-                     redirect_uri: application.redirect_uri, code_verifier: verifier }
+                     redirect_uri: application.redirect_uri, code_verifier: verifier,
+                     resource: resource }.compact
 
       JSON.parse(response.body)['access_token']
+    end
+
+    # Claude Code's sequence: request every scope the well-known document
+    # lists and send its resource at both legs.
+    it 'connects with what the well-known document names' do
+      get '/.well-known/oauth-protected-resource/api/v3/admin/mcp'
+      document = response.parsed_body
+
+      raw = connect(scope: document['scopes_supported'].join(' '), resource: document['resource'])
+
+      get '/api/v3/admin/products', headers: { 'Authorization' => "Bearer #{raw}" }
+
+      expect(response).to have_http_status(:ok)
     end
 
     it 'calls a tool with the token consent issued' do

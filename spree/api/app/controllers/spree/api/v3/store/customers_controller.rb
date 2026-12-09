@@ -101,7 +101,7 @@ module Spree
               # A password change is how a customer takes a stolen session
               # back, so no refresh token issued before it may outlive it —
               # the reset flow does the same.
-              Spree::RefreshToken.revoke_all_for(current_user) if update_params[:password].present?
+              Spree::RefreshToken.revoke_all_for(current_user) if update_params.key?(:password) && current_user.saved_change_to_password_digest?
               render json: serialize_resource(current_user)
             else
               render_errors(current_user.errors)
@@ -140,7 +140,7 @@ module Spree
 
           def sensitive_update?
             (params[:email].present? && params[:email] != current_user.email) ||
-              params[:password].present?
+              (params.key?(:password) && params[:password] != '')
           end
 
           def user_serializer

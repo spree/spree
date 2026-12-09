@@ -6,6 +6,9 @@ module Spree
       module Admin
         class PasswordResetsController < Admin::BaseController
           include Spree::Api::V3::Admin::AuthCookies
+          include Spree::Api::V3::TrustedOrigin
+
+          verify_request_origin_on :update
 
           skip_scope_check!
           rate_limit to: Spree::Api::Config[:rate_limit_password_reset],

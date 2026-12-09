@@ -1152,6 +1152,54 @@ module Spree
       end
     end
 
+    describe 'limited promotions' do
+      let(:customer) { create(:user) }
+      let(:promotion) { create(:promotion, :with_order_adjustment, kind: :automatic, store: store, usage_limit: 5) }
+
+      def discounted_by_promotion(purchase)
+        purchase.discounts.where(promotion_id: promotion.id)
+      end
+
+      before do
+        ready_cart.update_columns(customer_id: customer.id)
+        promotion.activate(order: ready_cart)
+        ready_cart.recalculate_totals!
+      end
+
+      it 'locks the promotion before counting its redemptions' do
+        expect(discounted_by_promotion(ready_cart)).to be_present
+        expect(Spree::Promotion).to receive(:lock_redemptions_for).with(ready_cart).at_least(:once).and_call_original
+
+        result = described_class.call(cart: ready_cart)
+
+        expect(result).to be_success
+        expect(discounted_by_promotion(result.value)).to be_present
+      end
+
+      context 'when it allows one redemption per customer' do
+        let(:promotion) do
+          create(:promotion, :with_order_adjustment, kind: :automatic, store: store).tap do |promotion|
+            promotion.rules << Spree::Promotion::Rules::OneUsePerUser.new
+          end
+        end
+
+        it 'leaves it off a second checkout the customer is completing at the same time' do
+          expect(discounted_by_promotion(ready_cart)).to be_present
+
+          other_checkout = create(:order_with_line_items, customer: customer, store: store)
+          promotion.activate(order: other_checkout)
+          other_checkout.recalculate_totals!
+          other_checkout.update_columns(cart_id: create(:cart, store: store).id, status: 'draft', completed_at: nil)
+          expect(discounted_by_promotion(other_checkout)).to be_present
+
+          result = described_class.call(cart: ready_cart)
+
+          expect(result).to be_success
+          expect(discounted_by_promotion(result.value)).to be_empty
+        end
+      end
+    end
+
     describe 'a delivery method changed after the delivery options were quoted' do
       let(:chosen_method) { ready_cart.fulfillments.first.selected_delivery_rate.delivery_method }
 

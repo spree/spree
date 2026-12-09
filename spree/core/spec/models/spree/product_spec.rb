@@ -2023,6 +2023,20 @@ describe Spree::Product, type: :model do
       end
     end
 
+    describe '.ransackable_attributes and .ransackable_scopes while prices are hidden' do
+      before { Spree::Current.prices_hidden = true }
+
+      it 'leaves price filters and sorts out for shoppers' do
+        expect(described_class.ransackable_attributes(:store)).not_to include('price')
+        expect(described_class.ransackable_scopes(:store)).not_to include('price_gte', 'price_between', 'ascend_by_price')
+      end
+
+      it 'keeps them for staff' do
+        expect(described_class.ransackable_attributes).to include('price')
+        expect(described_class.ransackable_scopes).to include('price_gte', 'price_between', 'ascend_by_price')
+      end
+    end
+
     describe '.ascend_by_price' do
       let!(:product_cheap) { create(:product, name: 'Cheap Product') }
       let!(:product_mid) { create(:product, name: 'Mid Product') }
@@ -2048,6 +2062,14 @@ describe Spree::Product, type: :model do
       it 'places products without prices at the end' do
         products = described_class.where(id: [product_cheap.id, product_no_price.id]).ascend_by_price
         expect(products.map(&:name)).to eq(['Cheap Product', 'No Price Product'])
+      end
+
+      it 'reads only listing prices in the current currency' do
+        create(:price, variant: product_expensive.default_variant, amount: 1.00, currency: 'EUR')
+        create(:price, variant: product_expensive.default_variant, amount: 2.00, price_list: create(:price_list))
+
+        products = described_class.where(id: [product_cheap.id, product_expensive.id]).ascend_by_price
+        expect(products.map(&:name)).to eq(['Cheap Product', 'Expensive Product'])
       end
 
       context 'with variant prices' do
@@ -2098,6 +2120,14 @@ describe Spree::Product, type: :model do
       it 'places products without prices at the end' do
         products = described_class.where(id: [product_expensive.id, product_no_price.id]).descend_by_price
         expect(products.map(&:name)).to eq(['Expensive Product', 'No Price Product'])
+      end
+
+      it 'reads only listing prices in the current currency' do
+        create(:price, variant: product_cheap.default_variant, amount: 1000.00, currency: 'EUR')
+        create(:price, variant: product_cheap.default_variant, amount: 900.00, price_list: create(:price_list))
+
+        products = described_class.where(id: [product_cheap.id, product_expensive.id]).descend_by_price
+        expect(products.map(&:name)).to eq(['Expensive Product', 'Cheap Product'])
       end
 
       context 'with variant prices' do
@@ -2445,6 +2475,101 @@ describe Spree::Product, type: :model do
       product.save!
 
       expect(product.reload.tax_category).to eq(custom_tc)
+    end
+
+    it "refuses a move to another store while a variant keeps the old store's tax category" do
+      product = create(:product, store: store)
+      create(:variant, product: product, tax_category: product.tax_category)
+      other_store = create(:store)
+
+      product.assign_attributes(store: other_store, tax_category: nil)
+
+      expect(product).not_to be_valid
+      expect(product.errors[:tax_category]).to be_present
+    end
+
+    it 'refuses a tax category from another store' do
+      product = build(:product, store: store, tax_category: create(:tax_category, store: create(:store)))
+
+      expect(product).not_to be_valid
+      expect(product.errors[:tax_category]).to be_present
+    end
+
+    it "takes the store's default when the store is set after the product is built" do
+      other_store = create(:store)
+      other_default = create(:tax_category, store: other_store, is_default: true)
+      product = Spree::Product.new(name: 'Test')
+      product.store = other_store
+      product.save!
+
+      expect(product.reload.tax_category).to eq(other_default)
+    end
+
+    it 'keeps an explicitly written category that matches the automatic default' do
+      default_category = create(:tax_category, store: store, is_default: true)
+      product = Spree::Product.new(name: 'Test', store: store)
+
+      product.assign_attributes(tax_category_id: default_category.id, store: create(:store))
+
+      expect(product).not_to be_valid
+      expect(product.errors[:tax_category]).to be_present
+    end
+
+    it "restores the store's default after passing through a store that has none" do
+      store_default = create(:tax_category, store: store, is_default: true)
+      product = Spree::Product.new(name: 'Test', store: store)
+
+      store_without_default = create(:store)
+      store_without_default.tax_categories.update_all(is_default: false)
+
+      product.store = store_without_default
+      product.valid?
+      product.store = store
+      product.valid?
+
+      expect(product[:tax_category_id]).to eq(store_default.id)
+    end
+
+    it "accepts a store move that corrects its variants' categories in the same save" do
+      product = create(:product, store: store)
+      variant = create(:variant, product: product, tax_category: product.tax_category)
+      other_store = create(:store)
+      other_category = create(:tax_category, store: other_store)
+
+      product.variants.detect { |loaded| loaded.id == variant.id }.tax_category = other_category
+      product.assign_attributes(store: other_store, tax_category: other_category)
+      product.valid?
+
+      expect(product.errors[:tax_category]).to be_empty
+    end
+
+    it 'accepts a store move that destroys the foreign-category variant through nested attributes' do
+      product = create(:product, store: store)
+      variant = create(:variant, product: product, tax_category: product.tax_category)
+      other_store = create(:store)
+      product = Spree::Product.find(product.id)
+
+      product.variants_attributes = [{ id: variant.id, _destroy: '1', prices_attributes: [{ id: variant.prices.first.id }] }]
+      product.assign_attributes(store: other_store, tax_category: create(:tax_category, store: other_store))
+      product.valid?
+
+      expect(product.errors[:tax_category]).to be_empty
+    end
+
+    it "takes the final store's default when the store changes again after a validation" do
+      store_default = create(:tax_category, store: store, is_default: true)
+      other_store = create(:store)
+      create(:tax_category, store: other_store, is_default: true)
+      product = Spree::Product.new(name: 'Test', store: store)
+
+      product.store = other_store
+      product.valid?
+      product.tax_category
+      product.store = store
+      product.valid?
+
+      expect(product.errors[:tax_category]).to be_empty
+      expect(product.tax_category).to eq(store_default)
     end
   end
 

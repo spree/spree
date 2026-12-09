@@ -159,4 +159,56 @@ describe Spree::Emails::Renderer do
       expect(render(section('x'), { on: '2026-12-31' }, subject: "{{ on | date: 'long' }}").subject).to eq('December 31, 2026')
     end
   end
+
+  describe 'resource limits' do
+    it 'refuses a range too large to walk' do
+      expect { render(section("{% assign x = (1..3000000000) | join: 'aaaaaaaaaaaaaaaaaaaa' %}")) }.
+        to raise_error(Liquid::MemoryError, /Ranges are limited/)
+    end
+
+    it 'refuses a loop over a range too large to walk, even with an offset' do
+      expect { render(section('{% for i in (1..3000000000) offset: 2999999990 %}{{ i }}{% endfor %}')) }.
+        to raise_error(Liquid::MemoryError)
+    end
+
+    it 'refuses filters that multiply text past the budget' do
+      grow = Array.new(9) { "| replace: 'a', 'aaaaaaaaaa'" }.join(' ')
+
+      expect { render(section("{% assign x = 'a' #{grow} %}")) }.to raise_error(Liquid::MemoryError)
+    end
+
+    it 'refuses numbers squared past the budget' do
+      expect { render(section('{% assign x = 10 %}{% for i in (1..40) %}{% assign x = x | times: x %}{% endfor %}')) }.
+        to raise_error(Liquid::MemoryError)
+    end
+
+    it 'refuses empty loops nested past the budget' do
+      loops = "{% assign a = '#{Array.new(1000, 'x').join(',')}' | split: ',' %}" \
+              '{% for i in a %}{% for j in a %}{% endfor %}{% endfor %}'
+
+      expect { render(section(loops)) }.to raise_error(Liquid::MemoryError)
+    end
+
+    it 'refuses a date format padded to a huge width' do
+      expect { render(section("{{ 'now' | date: '%1000000Y' | size }}")) }.to raise_error(Liquid::ArgumentError, /widths/)
+    end
+
+    it 'counts the work of every partial a loop renders against one budget' do
+      write('spree/shared/_busy.liquid', '{% for i in (1..10000) %}{% for j in (1..4) %}{% endfor %}{% endfor %}')
+
+      expect { render(section("{% for k in (1..12) %}{% render 'spree/shared/busy' %}{% endfor %}")) }.
+        to raise_error(Liquid::MemoryError)
+    end
+
+    it 'charges each translation, date or money lookup a fixed cost' do
+      expect { render(section("{% for i in (1..9000) %}{{ '2026-01-01' | date: 'short' | size }}{% endfor %}")) }.
+        to raise_error(Liquid::MemoryError)
+    end
+
+    it 'keeps ordinary ranges and filters working' do
+      email = render(section("{% for i in (1..3) %}{{ i }}{% endfor %} {{ (1..5) | join: '-' }} {{ 'a b' | split: ' ' | reverse | join }}"))
+
+      expect(email.html).to include('123 1-2-3-4-5 b a')
+    end
+  end
 end

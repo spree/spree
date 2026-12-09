@@ -11,6 +11,7 @@ import { ejectProject } from '../src/commands/eject.js'
 import { dockerComposeCapture, dockerComposeExecOrRun, restartAppServices } from '../src/docker.js'
 import {
   EXTENSIONS,
+  type Extension,
   gemfileDeclares,
   isValidGemName,
   isValidNpmName,
@@ -54,6 +55,8 @@ const LOCKFILE = `GEM
 const EJECTED_COMPOSE = 'services:\n  web:\n    build:\n      context: ./server\n'
 const PREBUILT_COMPOSE = 'services:\n  web:\n    image: spree/spree\n'
 const IMAGE_LOCKFILE = `${LOCKFILE}    spree_stripe (6.0.0.rc3)\n`
+// Every catalog gem is released with Spree, so a gem released on its own is made up.
+const STANDALONE: Extension = { label: 'Acme', gem: 'spree_acme' }
 
 describe('extension catalog', () => {
   it('resolves a name by key, alias or full gem name, never by guessing', () => {
@@ -178,13 +181,13 @@ describe('addExtension', () => {
   })
 
   it('adds a gem released on its own unpinned, and runs its install generator when it has one', async () => {
-    vi.mocked(dockerComposeCapture).mockResolvedValue('SpreeKlaviyo:\n  spree_klaviyo:install\n')
+    vi.mocked(dockerComposeCapture).mockResolvedValue('SpreeAcme:\n  spree_acme:install\n')
 
-    await addExtension(ctx(), EXTENSIONS.klaviyo, { yes: false })
+    await addExtension(ctx(), STANDALONE, { yes: false })
 
     expect(commands()).toEqual([
-      ['bundle', 'add', 'spree_klaviyo'],
-      ['bin/rails', 'generate', 'spree_klaviyo:install'],
+      ['bundle', 'add', 'spree_acme'],
+      ['bin/rails', 'generate', 'spree_acme:install'],
       ['bin/rails', 'spree:install:migrations', 'db:migrate'],
     ])
   })
@@ -228,7 +231,7 @@ describe('addExtension', () => {
     await addExtension(ctx(), EXTENSIONS.klaviyo, { yes: true })
 
     expect(ejectProject).toHaveBeenCalledWith(projectDir)
-    expect(commands()[0]).toEqual(['bundle', 'add', 'spree_klaviyo'])
+    expect(commands()[0]).toEqual(['bundle', 'add', 'spree_klaviyo', '--version', '>= 6.0.0.rc3'])
   })
 
   it('stops without ejecting when there is no terminal to ask in and no --yes', async () => {

@@ -43,12 +43,18 @@ RSpec.describe Spree::CSV::FormulaSanitizer do
       expect(described_class.cell('')).to eq('')
     end
 
-    it 'leaves non-string values untouched' do
+    it 'leaves numbers, booleans and nil untouched' do
       expect(described_class.cell(nil)).to be_nil
       expect(described_class.cell(42)).to eq(42)
       expect(described_class.cell(3.14)).to eq(3.14)
+      expect(described_class.cell(BigDecimal('-10.5'))).to eq(BigDecimal('-10.5'))
       expect(described_class.cell(true)).to be(true)
-      expect(described_class.cell(Date.new(2026, 1, 1))).to eq(Date.new(2026, 1, 1))
+      expect(described_class.cell(false)).to be(false)
+    end
+
+    it 'checks any other value as the text the CSV writer would write' do
+      expect(described_class.cell(Date.new(2026, 1, 1))).to eq('2026-01-01')
+      expect(described_class.cell(ActsAsTaggableOn::TagList.new('=cmd|A1', 'vip'))).to eq("'=cmd|A1, vip")
     end
   end
 
