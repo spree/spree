@@ -29,6 +29,16 @@ module Spree
         end
       end
 
+      context 'when the tag names differ in letter case' do
+        subject { described_class.call(tag_names: ['TAG1'], records: products, context: context) }
+
+        it 'removes the matching tag' do
+          subject
+
+          products.each { |product| expect(product.reload.tag_list).to match_array(['tag2', 'tag3']) }
+        end
+      end
+
       it 'touches all products' do
         expect { subject }.to change { Spree::Product.where(id: products.pluck(:id)).pluck(:updated_at) }
       end

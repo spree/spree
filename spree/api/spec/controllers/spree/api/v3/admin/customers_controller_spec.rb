@@ -409,7 +409,20 @@ RSpec.describe Spree::Api::V3::Admin::CustomersController, type: :controller do
       }, as: :json
 
       expect(response).to have_http_status(:ok)
-      expect(alice.reload.tag_list.count { |t| t == 'vip' }).to eq(1)
+      expect(ActsAsTaggableOn::Tagging.where(taggable: alice, tag: ActsAsTaggableOn::Tag.find_by!(name: 'vip')).count).to eq(1)
+    end
+
+    it 'reuses an existing tag written in another letter case' do
+      alice.tag_list.add('vip')
+      alice.save!
+
+      post :bulk_add_tags, params: {
+        ids: [bob.prefixed_id], tags: ['VIP']
+      }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(bob.reload.tag_list).to eq(['vip'])
+      expect(ActsAsTaggableOn::Tag.where('LOWER(name) = ?', 'vip').count).to eq(1)
     end
 
     # Users aren't store-scoped (`Spree.customer_class.for_store` is a no-op by

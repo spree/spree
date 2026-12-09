@@ -4,7 +4,11 @@ module Spree
       prepend Spree::ServiceModule::Base
 
       def call(tag_names: [], records: [], context: 'tags')
-        tag_ids = ActsAsTaggableOn::Tag.where(name: tag_names.map(&:strip)).pluck(:id)
+        names = tag_names.map(&:strip).reject(&:blank?)
+        return if names.empty? || records.empty?
+
+        # Matches tag names whatever their letter case, the same as BulkAdd.
+        tag_ids = ActsAsTaggableOn::Tag.named_any(names).pluck(:id)
 
         return if tag_ids.empty?
 
@@ -12,7 +16,7 @@ module Spree
 
         ActsAsTaggableOn::Tagging.where(
           taggable_id: records.pluck(:id),
-          taggable_type: record_class.to_s,
+          taggable_type: record_class.polymorphic_name,
           context: context,
           tag_id: tag_ids
         ).delete_all

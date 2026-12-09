@@ -53,6 +53,32 @@ module Spree
         end
       end
 
+      context 'when a record already has one of the tags' do
+        let(:tagged_product) { create(:product, tag_list: ['tag1']) }
+        let(:products) { [tagged_product, create(:product)] }
+        let(:tag_names) { ['tag1'] }
+
+        it 'keeps a single tagging per record and tag, however often it runs' do
+          2.times { described_class.call(tag_names: tag_names, records: products, context: context) }
+
+          tag = ActsAsTaggableOn::Tag.find_by!(name: 'tag1')
+          products.each do |product|
+            expect(ActsAsTaggableOn::Tagging.where(taggable: product, tag: tag, context: context).count).to eq(1)
+          end
+        end
+      end
+
+      context 'when a tag exists in another letter case' do
+        let!(:existing_tag) { ActsAsTaggableOn::Tag.create!(name: 'sale') }
+        let(:tag_names) { ['Sale', 'SALE'] }
+
+        it 'reuses the existing tag instead of creating a new one' do
+          expect { subject }.not_to change { ActsAsTaggableOn::Tag.count }
+
+          products.each { |product| expect(product.reload.tag_list).to eq(['sale']) }
+        end
+      end
+
       context 'when no records are provided' do
         let(:products) { [] }
 
