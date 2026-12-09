@@ -28,8 +28,9 @@ module SpreeVies
     # pending this long after its last update lost that check.
     PENDING_GRACE = 1.hour
 
-    # Everything that means nobody answered, as opposed to a registry saying no.
-    # VIES faults arrive as Valvat::LookupError; the rest are the network's.
+    # The failures to expect from asking VIES. Everything else is unanswered
+    # too, but reported — see #call. VIES faults arrive as Valvat::LookupError;
+    # the rest are the network's.
     UNANSWERED_ERRORS = [
       Valvat::LookupError, ::Timeout::Error, SocketError, SystemCallError, IOError, OpenSSL::SSL::SSLError
     ].freeze
@@ -71,11 +72,21 @@ module SpreeVies
     rescue Valvat::RateLimitError => e
       Rails.cache.write(COOL_OFF_KEY, COOL_OFF.from_now, expires_in: COOL_OFF)
       unanswered(e.message)
-    rescue *UNANSWERED_ERRORS => e
+    rescue StandardError => e
+      # Every failure means nobody answered, including the ones this gem has no
+      # name for: letting one reach Spree::TaxIdentifiers::Validate would record
+      # it as `unavailable`, replacing the last answer and the history an audit
+      # needs. An unexpected one is still reported, since its usual cause is a
+      # bug here rather than an outage.
+      report(e) unless UNANSWERED_ERRORS.any? { |klass| e.is_a?(klass) }
       unanswered(e.message)
     end
 
     private
+
+    def report(error)
+      Rails.error.report(error, handled: true, context: { tax_identifier_id: @tax_identifier.id }, source: 'spree_vies')
+    end
 
     # @param details [Hash, nil] what VIES returned for a registered number, nil
     #   when it is not registered

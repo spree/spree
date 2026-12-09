@@ -132,6 +132,43 @@ RSpec.describe SpreeVies::Validator do
       expect(tax_identifier.validation_status).to eq('unavailable')
       expect(tax_identifier.validation_evidence['message']).to include('certificate verify failed')
     end
+
+    it 'does not report an outage it expects' do
+      expect(Rails.error).not_to receive(:report)
+
+      validate
+    end
+  end
+
+  context 'when the answer cannot be parsed' do
+    before { stub_request(:post, vies_url).to_return(body: '<html><body>Service unavailable</body></html>') }
+
+    it 'keeps the last answer rather than recording an outage over it' do
+      answered_at = 100.days.ago.change(usec: 0)
+      tax_identifier.update_columns(
+        validation_status: 'verified',
+        validated_at: answered_at,
+        validation_evidence: { 'registry' => 'vies', 'name' => 'GOOGLE IRELAND LIMITED', 'history' => [{ 'status' => 'verified' }] }
+      )
+
+      validate
+
+      expect(tax_identifier.validation_status).to eq('verified')
+      expect(tax_identifier.validated_at).to eq(answered_at)
+      expect(tax_identifier.validation_evidence).to include(
+        'name' => 'GOOGLE IRELAND LIMITED',
+        'history' => [{ 'status' => 'verified' }],
+        'attempts' => 1
+      )
+    end
+
+    it 'asks again later and reports it' do
+      expect(Rails.error).to receive(:report).with(kind_of(StandardError), hash_including(source: 'spree_vies'))
+
+      expect { validate }.to have_enqueued_job(Spree::TaxIdentifiers::ValidateJob).with(tax_identifier.id)
+
+      expect(tax_identifier.validation_status).to eq('unavailable')
+    end
   end
 
   context 'when VIES is rate limiting' do
