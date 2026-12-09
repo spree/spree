@@ -22,7 +22,7 @@ module Spree
       attribute :metadata, default: -> { {} }
 
       publishes_lifecycle_events
-      publishes_events 'customer.password_reset', 'customer.anonymized'
+      publishes_events 'customer.password_reset', 'customer.anonymized', 'customer.email_changed'
       publishes_event 'customer.password_reset_requested',
                       serializer: 'Spree::Api::V3::PasswordResetRequestedEventSerializer', credential: 'write_customers'
       self.event_payload_expands = %w[custom_fields]
@@ -51,6 +51,13 @@ module Spree
 
       after_save_commit :sync_newsletter_subscription_with_marketing_consent,
                         if: :saved_change_to_accepts_email_marketing?
+
+      # The password reset email goes to the account's address, so whoever
+      # holds that address can claim the account. When staff change it, the
+      # customer is signed out everywhere, in the same transaction as the
+      # change, and `customer.email_changed` carries the previous address.
+      after_update :revoke_sessions_after_staff_email_change, if: :staff_changed_email?
+      after_update_commit :announce_staff_email_change, if: :staff_changed_email?
 
       attr_accessor :use_billing
 
@@ -135,6 +142,9 @@ module Spree
       # that says nothing is recorded as an account-level edit, which is what
       # a plain profile update is.
       attr_writer :consent_source
+
+      # Set by back-office callers when staff, not the customer, make a change.
+      attr_accessor :changed_by_staff
 
 
       # The company nodes this customer may act for within a store — their
@@ -431,6 +441,21 @@ module Spree
     def stamp_email_marketing_consent
       self.email_marketing_consent_updated_at = Time.current
       self.email_marketing_consent_source = @consent_source.presence || Spree::ConsentRecord::UNKNOWN
+    end
+
+    def staff_changed_email?
+      changed_by_staff && saved_change_to_email?
+    end
+
+    def revoke_sessions_after_staff_email_change
+      Spree::RefreshToken.revoke_all_for(self)
+    end
+
+    def announce_staff_email_change
+      publish_event(
+        'customer.email_changed', nil,
+        previous_email: saved_change_to_email.first, store_id: Spree::Current.store&.prefixed_id
+      )
     end
 
     def sync_newsletter_subscription_with_marketing_consent

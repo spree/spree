@@ -32,6 +32,25 @@ RSpec.describe Spree::Api::V3::Admin::PromotionActionsController, type: :control
       expect(response).to have_http_status(:not_found)
       expect(foreign_promotion.reload.promotion_actions).to be_empty
     end
+
+    it "gifts only the store's own variants" do
+      own_variant = create(:product, store: store).default_variant
+      foreign_variant = create(:product, store: create(:store)).default_variant
+
+      post :create, params: {
+        promotion_id: promotion.prefixed_id,
+        type: 'create_line_items',
+        line_items: [
+          { variant_id: own_variant.prefixed_id, quantity: 1 },
+          { variant_id: foreign_variant.prefixed_id, quantity: 1 },
+          { variant_id: foreign_variant.id, quantity: 1 }
+        ]
+      }, as: :json
+
+      expect(response).to have_http_status(:created)
+      gifted = promotion.reload.promotion_actions.last.promotion_action_line_items.map(&:variant_id)
+      expect(gifted).to eq([own_variant.id])
+    end
   end
 
   describe 'GET #index' do

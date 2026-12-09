@@ -13,12 +13,17 @@ export type OrderCreateParams = {
    */
   external_references?: Record<string, unknown>
   email?: string
-  /** Null detaches the customer, leaving a guest order under its `email`. */
+  /**
+   * Null detaches the customer, leaving a guest order under its `email`. Naming a customer other
+   * than the order's current one needs the `read_customers` permission.
+   */
   customer_id?: string | null
   /**
    * Copies the saved default billing and shipping addresses onto the order. Sent with `company_id`,
    * it takes that company's defaults, inherited from its parent nodes when the company holds none
-   * of its own; otherwise it takes the customer's.
+   * of its own; otherwise it takes the customer's. Needs the `read_customers` permission. Applies
+   * only when an order is created, so it is ignored when the request matches an existing order by
+   * external reference.
    */
   use_customer_default_address?: boolean
   currency?: CurrencyCode

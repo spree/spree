@@ -7372,3 +7372,13 @@ A session payment's `response_code` stays its Adyen session id, and the PSP refe
 **Consequences:** A fix to the base definition reaches projects on a release only with the next Spree release; weekly rebuilds still bring operating system, Ruby and Node fixes. `spree-base:6` is first published by the first Spree release that holds the base definition, so spree-starter's switch waits for that release. sandbox-v2, which follows `main`, uses `edge`.
 
 **Plan:** `6.1-spree-base-image.md`.
+
+## 2026-12-09 — MCP discovery at the address a client derives; no default scope
+
+**Context:** Claude Code could not sign in to a store (V-3881): consent answered "Missing required parameter: scope". Its sign-in (`/mcp` authenticate, `claude mcp login`) starts without calling the MCP endpoint, so it never sees the 401's `resource_metadata` pointer. It looks only at `/.well-known/oauth-protected-resource/api/v3/admin/mcp` and the path-less form, both 404, and then asks for no scope. Doorkeeper refuses a scope-less request when no default scope is configured, and Spree configures none. The plan had placed the RFC 9728 document at `/.well-known/oauth-protected-resource`; it shipped at `/api/v3/oauth/protected-resource/:resource_key` only.
+
+**Decision:** `spree_mcp` serves the existing document at `/.well-known/oauth-protected-resource/api/v3/admin/mcp`. Its `resource` stays the Admin API (`…/api/v3/admin`), a parent path of the MCP URL, because one audience serves both (2026-10-16) and the token exchange accepts no other. Claude Code accepts a parent path on the same origin and sends that `resource` at consent and at the token exchange. No default scope: a client learns what to ask for from discovery, and a default would be a grant policy nobody chose. No path-less root document, which would claim the whole host for the Admin API ahead of the store MCP server. The 401's pointer is unchanged.
+
+**Consequences:** RFC 9728 §3.3 tells a client to reject a document whose `resource` differs from the URL it derived the address from, so a strict client may refuse this one; the fix then is accepting the MCP URL as a second name for the Admin API's audience. Discovery assumes the engine is mounted at `/`: clients look at the host root and the audience path has no mount prefix, which was already true of Doorkeeper's RFC 8414 route. The quick start says so.
+
+**Plans amended:** `6.0-mcp-oauth.md` (discovery addresses, the challenge as built, the parent-path resource, the mount limit), `6.0-mcp-server.md` (the key-based auth flow and its per-client table, superseded on 2026-10-05).

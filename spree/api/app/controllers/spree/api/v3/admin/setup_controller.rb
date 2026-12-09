@@ -10,6 +10,9 @@ module Spree
         # admin user exists.
         class SetupController < BaseController
           include Spree::Api::V3::Admin::AuthCookies
+          include Spree::Api::V3::TrustedOrigin
+
+          verify_request_origin_on :create
 
           skip_scope_check!
           skip_before_action :authenticate_admin!, only: [:show, :countries, :create]

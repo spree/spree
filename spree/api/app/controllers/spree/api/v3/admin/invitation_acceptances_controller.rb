@@ -6,6 +6,9 @@ module Spree
         # so the issued refresh-token cookie's path matches `/auth/refresh`.
         class InvitationAcceptancesController < BaseController
           include Spree::Api::V3::Admin::AuthCookies
+          include Spree::Api::V3::TrustedOrigin
+
+          verify_request_origin_on :accept
 
           skip_scope_check!
           skip_before_action :authenticate_admin!, only: [:lookup, :accept]
