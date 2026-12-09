@@ -37683,6 +37683,8 @@ paths:
 
         Set `notify_customer: true` to send the order confirmation email.
 
+        An order with no items is refused with `422`.
+
         An order with goods to ship needs a shipping address first, and is
         refused with `422` without one. Digital and pickup orders need none.
 
@@ -99054,7 +99056,7 @@ components:
             - variant_id
           description: 'Line items to upsert, keyed by variant. An entry sets that
             variant''s quantity, creating the line item when the order has none; `quantity:
-            0` removes it. Variants you do not send are left alone. On a placed order
+            0` removes it. When creating an order, every `quantity` must be at least 1. Variants you do not send are left alone. On a placed order
             the edit is applied as an order change, so it is recorded in the order''s
             changes and refused while another change is open.'
     OrderDocumentCreateParams:
@@ -99215,7 +99217,7 @@ components:
             - variant_id
           description: 'Line items to upsert, keyed by variant. An entry sets that
             variant''s quantity, creating the line item when the order has none; `quantity:
-            0` removes it. Variants you do not send are left alone. On a placed order
+            0` removes it. When creating an order, every `quantity` must be at least 1. Variants you do not send are left alone. On a placed order
             the edit is applied as an order change, so it is recorded in the order''s
             changes and refused while another change is open.'
     PackageTypeCreateParams:

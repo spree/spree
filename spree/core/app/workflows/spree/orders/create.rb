@@ -36,6 +36,9 @@ module Spree
         )
         return refuse_sales_context unless @sales_context.valid?
 
+        position = item_without_quantity
+        return refuse_item_quantity(position) if position
+
         order = nil
         ApplicationRecord.transaction do
           order = build_order
@@ -94,6 +97,26 @@ module Spree
       def refuse_sales_context
         order = @store.orders.new
         order.errors.merge!(@sales_context.errors)
+        failure(order, order.errors.full_messages.to_sentence)
+      end
+
+      # Zero removes a line in the upsert vocabulary, but a new order has no
+      # line to remove: the item would be dropped without a word. The whole
+      # value must be a whole number, or "1abc" would be read as 1.
+      #
+      # @return [Integer, nil] the position of the first such item, from 1
+      def item_without_quantity
+        index = Array.wrap(@params[:items]).index do |item|
+          quantity = item[:quantity] if item.is_a?(Hash)
+          !quantity.nil? && !(quantity.to_s.match?(/\A\d+\z/) && quantity.to_s.to_i >= 1)
+        end
+        index && (index + 1)
+      end
+
+      def refuse_item_quantity(position)
+        order = @store.orders.new
+        order.errors.add(:base, :item_quantity_must_be_positive,
+                         message: I18n.t('spree.order_item_quantity_must_be_positive', position: position))
         failure(order, order.errors.full_messages.to_sentence)
       end
 

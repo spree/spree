@@ -901,9 +901,45 @@ test.describe('order addresses', () => {
     )
     const europe = markets.data.find((market) => market.name === 'Europe')
     expect(europe).toBeTruthy()
+    // An item, so the draft is refused for where it ships rather than for
+    // being empty.
+    const locations = await adminRequest<{ data: { id: string }[] }>(
+      page,
+      creds,
+      'get',
+      '/stock_locations',
+    )
+    const channels = await adminRequest<{ data: { id: string; default: boolean }[] }>(
+      page,
+      creds,
+      'get',
+      '/channels',
+    )
+    const sku = `E2E-OUTSIDE-MARKET-${Date.now()}`
+    await seedRecord(page, creds, '/products', {
+      name: `Outside market line ${sku}`,
+      status: 'active',
+      prices: [{ amount: '12.00', currency: 'EUR' }],
+      publications: [{ channel_id: channels.data.find((channel) => channel.default)?.id }],
+      variants: [
+        {
+          options: [],
+          sku,
+          track_inventory: true,
+          stock_levels: [{ stock_location_id: locations.data[0].id, count_on_hand: 10 }],
+        },
+      ],
+    })
+    const variants = await adminRequest<{ data: { id: string }[] }>(
+      page,
+      creds,
+      'get',
+      `/variants?q[sku_eq]=${sku}`,
+    )
     const order = await adminRequest<{ id: string }>(page, creds, 'post', '/orders', {
       email: `e2e-order-outside-market-${Date.now()}@example.com`,
       market_id: europe?.id,
+      items: [{ variant_id: variants.data[0].id, quantity: 1 }],
       shipping_address: {
         first_name: 'Ada',
         last_name: 'Lovelace',
@@ -1004,6 +1040,63 @@ test.describe('order addresses', () => {
     await expect(page.getByRole('button', { name: /^complete order$/i })).toBeVisible({
       timeout: 15_000,
     })
+  })
+
+  // An empty draft would place a 0.00 order and email the customer about it.
+  test('refuses to complete a draft with no items', async ({ page }) => {
+    const creds = await login(page)
+    const order = await adminRequest<{ id: string }>(page, creds, 'post', '/orders', {
+      email: `e2e-order-empty-${Date.now()}@example.com`,
+    })
+
+    await page.goto(`${ORDERS_PATH(creds.store_id)}/${order.id}`)
+    const complete = page.getByRole('button', { name: /^complete order$/i })
+    await expect(complete).toBeVisible({ timeout: 15_000 })
+    await complete.click()
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^complete order$/i })
+      .click()
+
+    await expect(page.getByText(/add at least one item to the order/i)).toBeVisible({
+      timeout: 15_000,
+    })
+    await page.reload()
+    await expect(page.getByRole('button', { name: /^complete order$/i })).toBeVisible({
+      timeout: 15_000,
+    })
+  })
+
+  // The New Order form never sends a quantity below 1, so this goes through
+  // the API the form uses: such an item used to be dropped, leaving an empty
+  // draft behind.
+  test('refuses to create an order with an item at quantity zero', async ({ page }) => {
+    const creds = await login(page)
+    const variants = await adminRequest<{ data: { id: string }[] }>(
+      page,
+      creds,
+      'get',
+      '/variants?per_page=1',
+    )
+    const email = `e2e-order-zero-quantity-${Date.now()}@example.com`
+
+    const res = await page.request.post('/api/v3/admin/orders', {
+      headers: {
+        Authorization: `Bearer ${creds.accessToken}`,
+        'X-Spree-Store-Id': creds.store_id,
+      },
+      data: { email, items: [{ variant_id: variants.data[0].id, quantity: 0 }] },
+    })
+
+    expect(res.status()).toBe(422)
+    expect((await res.json()).error.message).toBe('Quantity must be at least 1 (item 1)')
+    const orders = await adminRequest<{ data: unknown[] }>(
+      page,
+      creds,
+      'get',
+      `/orders?q[email_eq]=${encodeURIComponent(email)}`,
+    )
+    expect(orders.data).toHaveLength(0)
   })
 })
 

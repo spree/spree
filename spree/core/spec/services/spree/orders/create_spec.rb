@@ -312,6 +312,55 @@ module Spree
         end
       end
 
+      # On a new order there is no line to remove, so zero would be dropped
+      # without a word and leave an empty draft.
+      context 'with an item at quantity zero' do
+        let(:params) do
+          {
+            email: 'new@example.com',
+            items: [{ variant_id: variant.prefixed_id, quantity: 0 }]
+          }
+        end
+
+        it 'refuses the order and saves nothing' do
+          expect { subject }.not_to change(Spree::Order, :count)
+          expect(subject).to be_failure
+          expect(subject.error.to_s).to eq('Quantity must be at least 1 (item 1)')
+        end
+      end
+
+      context 'with a quantity that is not a number' do
+        let(:params) do
+          {
+            email: 'new@example.com',
+            items: [{ variant_id: variant.prefixed_id, quantity: 1 }, { variant_id: variant.prefixed_id, quantity: true }]
+          }
+        end
+
+        it 'refuses the order and names the item' do
+          expect { subject }.not_to change(Spree::Order, :count)
+          expect(subject.error.to_s).to eq('Quantity must be at least 1 (item 2)')
+        end
+      end
+
+      context 'with a quantity that only starts with a number' do
+        let(:params) { { email: 'new@example.com', items: [{ variant_id: variant.prefixed_id, quantity: '1abc' }] } }
+
+        it 'refuses the order' do
+          expect { subject }.not_to change(Spree::Order, :count)
+          expect(subject.error.to_s).to eq('Quantity must be at least 1 (item 1)')
+        end
+      end
+
+      context 'with a quantity sent as a string of digits' do
+        let(:params) { { email: 'new@example.com', items: [{ variant_id: variant.prefixed_id, quantity: '2' }] } }
+
+        it 'creates the order with that quantity' do
+          expect(subject).to be_success
+          expect(subject.value.line_items.first.quantity).to eq(2)
+        end
+      end
+
       context 'when add_items fails because the variant is out of stock' do
         # Product factory propagates stock items as +backorderable: true+ by
         # default. Strip both so the LineItem +quantity_available+ validation
