@@ -160,6 +160,12 @@ module Spree
         )
 
         failure(claim, :no_refundable_payments) if @refunds.empty?
+      rescue ActiveRecord::RecordInvalid => error
+        # An unsaved refund row was refused before the gateway was asked —
+        # a concurrent refund took the balance — so nothing moved.
+        raise unless error.record.is_a?(Spree::Refund) && error.record.new_record?
+
+        failure(claim, :refund_exceeds_paid)
       rescue StandardError
         # Raised mid-drain: whether the gateway moved the money is unknown.
         @refund_outcome_unknown = true

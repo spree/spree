@@ -218,6 +218,19 @@ RSpec.describe 'Spree::Claims workflows' do
       expect(claim.reload).to have_attributes(status: 'resolved', resolution: 'refund')
     end
 
+    # The row is refused before the gateway is asked, so nothing moved and the
+    # claim can be resolved again.
+    it 'reopens the claim when a concurrent refund took the balance before the gateway was asked' do
+      refused = Spree::Refund.new
+      refused.errors.add(:amount, :greater_than_allowed)
+      allow(Spree.refund_create_workflow).to receive(:call).and_raise(ActiveRecord::RecordInvalid.new(refused))
+
+      result = Spree::Claims::Resolve.call(claim: claim, resolution: 'refund', refund_method: 'original_payment')
+
+      expect(result).to be_failure
+      expect(claim.reload).to have_attributes(status: 'approved', resolution: nil, resolved_at: nil)
+    end
+
     it 'keeps the claim resolved when the gateway call raises' do
       allow(Spree.refund_create_workflow).to receive(:call).and_raise(Spree::Core::GatewayConnectionError)
 
