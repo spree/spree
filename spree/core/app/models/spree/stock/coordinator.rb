@@ -63,12 +63,14 @@ module Spree
       def build_packages(packages = [], stock_locations: candidate_stock_locations)
         stock_levels = Packer.stock_levels_by_location(stock_locations, requested_variant_ids)
         held = held_by_others(stock_levels)
+        unmet = inventory_units.index_with(&:quantity).compare_by_identity
 
         stock_locations.each do |stock_location|
           units = allocatable_units_for(stock_location)
           next if units.empty?
 
-          packer = build_packer(stock_location, units, stock_levels: stock_levels.fetch(stock_location.id, {}), held: held)
+          packer = build_packer(stock_location, units, stock_levels: stock_levels.fetch(stock_location.id, {}), held: held,
+                                                       unmet: unmet)
           packages += packer.packages
         end
 
@@ -138,9 +140,9 @@ module Spree
         @estimator ||= Estimator.new(order)
       end
 
-      def build_packer(stock_location, inventory_units, stock_levels: nil, held: {})
+      def build_packer(stock_location, inventory_units, stock_levels: nil, held: {}, unmet: nil)
         Packer.new(stock_location, inventory_units, splitters(stock_location),
-                   owner: order, stock_levels: stock_levels, held: held)
+                   owner: order, stock_levels: stock_levels, held: held, unmet: unmet)
       end
 
       # Units another checkout holds are not free here, so allocation packs

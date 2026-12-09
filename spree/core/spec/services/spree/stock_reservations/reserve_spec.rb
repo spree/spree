@@ -182,6 +182,24 @@ describe Spree::StockReservations::Reserve do
       expect(other_level.reload.reserved_count).to eq(2)
     end
 
+    it 'holds two lines of one variant at two locations that each have one unit free' do
+      stock_level.set_count_on_hand(5)
+      line_item.update!(quantity: 1)
+      second = create(:line_item, order: order, variant: variant, quantity: 1)
+      other_level = create(:stock_location, store: store).stock_level_or_create(variant)
+      other_level.update!(backorderable: false)
+      other_level.set_count_on_hand(5)
+      other_order = create(:order, store: store)
+      [stock_level, other_level].each do |level|
+        other_line = create(:line_item, order: other_order, variant: variant, quantity: 4)
+        create(:stock_reservation, stock_level: level, line_item: other_line, order: other_order, quantity: 4)
+      end
+
+      expect(result).to be_success
+      expect(Spree::StockReservation.where(line_item: [line_item, second]).pluck(:line_item_id, :quantity)).
+        to contain_exactly([line_item.id, 1], [second.id, 1])
+    end
+
     it 'withdraws a hold the allocation no longer takes from that shelf' do
       result
       stock_level.update!(backorderable: true)

@@ -27,11 +27,16 @@ module Spree
       # @param held [Hash{Integer => Integer}] units other checkouts hold, by
       #   stock level id; never packed on hand, so they are backordered where
       #   the level allows it and left for another location otherwise
-      def initialize(stock_location, inventory_units, splitters = [Splitter::Base], owner: nil, stock_levels: nil, held: {})
+      # @param unmet [Hash{Spree::InventoryUnit => Integer}, nil] what each unit
+      #   still lacks after the locations packed before this one, shared across
+      #   them; units still short are filled first here
+      def initialize(stock_location, inventory_units, splitters = [Splitter::Base], owner: nil, stock_levels: nil, held: {},
+                     unmet: nil)
         @stock_location = stock_location
         @inventory_units = inventory_units
         @stock_levels = stock_levels
         @held = held
+        @unmet = unmet
         @splitters = splitters
         @owner = owner
       end
@@ -57,8 +62,6 @@ module Spree
 
         units_by_variant_id.each do |variant_id, units|
           variant = variants[variant_id] || Spree::Variant.find(variant_id)
-          # Can be used by others, do not use directly
-          units = units.map(&:dup)
           if variant.should_track_inventory?
             stock_level = stock_levels[variant_id]
             next if stock_level.nil?
@@ -66,18 +69,24 @@ module Spree
             on_hand, backordered = stock_location.fill_status(variant, units.sum(&:quantity),
                                                               stock_level: stock_level, held: @held.fetch(stock_level.id, 0))
             # Two lines of one variant draw on one shelf, so it is split
-            # between them in order rather than offered to each in full.
-            units.each do |unit|
+            # between them in order rather than offered to each in full. A
+            # line an earlier location already covers goes last, so a shelf
+            # too short for both serves the other one.
+            units = units.sort_by.with_index { |unit, index| [@unmet && !@unmet[unit].positive? ? 1 : 0, index] }
+            units.each do |original|
+              # Can be used by others, do not use directly
+              unit = original.dup
               unit_on_hand = [on_hand, unit.quantity].min
               unit_backordered = [backordered, unit.quantity - unit_on_hand].min
               on_hand -= unit_on_hand
               backordered -= unit_backordered
+              @unmet[original] -= unit_on_hand if @unmet
 
               package.add(FulfillmentItem.split(unit, unit_backordered), :backordered) if unit_backordered.positive?
               package.add(FulfillmentItem.split(unit, unit_on_hand), :on_hand) if unit_on_hand.positive?
             end
           else
-            units.each { |unit| package.add unit }
+            units.each { |unit| package.add unit.dup }
           end
         end
 
