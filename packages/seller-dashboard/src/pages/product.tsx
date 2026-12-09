@@ -110,28 +110,6 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
   // comes with the account the panel already holds.
   const marketplace = useAccount().data?.store
 
-  // Reset once the record arrives, so the inputs show what was last saved
-  // rather than the blank defaults the form mounted with.
-  //
-  // Never over unsaved work: submitting for review or saving invalidates this
-  // query, and a plain reset would throw away whatever the seller had typed
-  // but not saved. A dirty form keeps every value as it is and only takes the
-  // record as its saved state, so Discard goes back to what was last saved
-  // rather than to the page as first loaded. Values are kept whole, not by
-  // field path, so an edit can't land on a different variant.
-  useEffect(() => {
-    if (!product) return
-
-    const dirty = form.formState.isDirty
-    form.reset(
-      {
-        ...productToFormValues(product as PanelProduct, product.media, 'seller.product'),
-        ...extensionFormValues('seller.product', product),
-      },
-      { keepValues: dirty, keepDirty: dirty },
-    )
-  }, [product, form])
-
   const save = useMutation({
     mutationFn: ({
       values,
@@ -200,6 +178,33 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
       }
     },
   })
+
+  const savePending = save.isPending
+
+  // Reset once the record arrives, so the inputs show what was last saved
+  // rather than the blank defaults the form mounted with.
+  //
+  // Never over unsaved work: submitting for review or saving invalidates this
+  // query, and a plain reset would throw away whatever the seller had typed
+  // but not saved. A dirty form keeps every value as it is and only takes the
+  // record as its saved state, so Discard goes back to what was last saved
+  // rather than to the page as first loaded. Values are kept whole, not by
+  // field path, so an edit can't land on a different variant.
+  //
+  // Not while a save is in flight: a reset there would also clear the form's
+  // submitting state. The save's own refetch re-runs this once it settles.
+  useEffect(() => {
+    if (!product || savePending) return
+
+    const dirty = form.formState.isDirty
+    form.reset(
+      {
+        ...productToFormValues(product as PanelProduct, product.media, 'seller.product'),
+        ...extensionFormValues('seller.product', product),
+      },
+      { keepValues: dirty, keepDirty: dirty },
+    )
+  }, [product, form, savePending])
 
   async function onSubmit(values: ProductFormValues) {
     // Removals the Variants card queues after this point are not in this save.
@@ -295,6 +300,7 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
                 formKey="seller.product"
                 seedFromType={mode === 'new'}
                 settled={variantsSettled}
+                saving={savePending}
               />
               <PricesCard
                 form={form}

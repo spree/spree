@@ -89,6 +89,11 @@ interface Props {
    * nothing.
    */
   settled?: SettledVariants | null
+  /**
+   * The page's save request is in flight. Holds Keep all and Remove even if a
+   * refetch resets the form, which clears its submitting state.
+   */
+  saving?: boolean
 }
 
 // Derive the initial selected option types from current variant rows so the
@@ -155,6 +160,7 @@ export function VariantsSection({
   seedFromType = false,
   formKey = 'product',
   settled = null,
+  saving = false,
 }: Props) {
   const { t } = useTranslation()
   const { data: optionTypesData } = useOptionTypes()
@@ -183,6 +189,7 @@ export function VariantsSection({
   // Keep all and Remove wait while a save is in flight: the save decides
   // which of these variants it deletes.
   const { isSubmitting } = useFormState({ control: form.control })
+  const actionsHeld = isSubmitting || saving
   // Only a removal that stayed pending keeps its time: one the form took back
   // (a reset after a save, or a discard) starts afresh if queued again.
   const setOrphans = (next: VariantFormValues[]) => {
@@ -410,7 +417,7 @@ export function VariantsSection({
                   type="button"
                   variant="ghost"
                   size="sm"
-                  disabled={isSubmitting}
+                  disabled={actionsHeld}
                   onClick={handleKeepOrphans}
                 >
                   {t('admin.products.variants.keep')}
@@ -419,7 +426,7 @@ export function VariantsSection({
                   type="button"
                   variant="destructive"
                   size="sm"
-                  disabled={isSubmitting}
+                  disabled={actionsHeld}
                   onClick={() => setOrphans([])}
                 >
                   {t('admin.actions.remove')}

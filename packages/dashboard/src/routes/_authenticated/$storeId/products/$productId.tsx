@@ -339,7 +339,11 @@ function ProductForm({ product }: { product: Product }) {
               {/* Media before variants, so a variant's image square points back
                   at a gallery already on screen above it. */}
               <MediaCard productId={productId} variants={assignableVariants} form={form} />
-              <VariantsCard form={form} settled={variantsSettled} />
+              <VariantsCard
+                form={form}
+                settled={variantsSettled}
+                saving={updateProduct.isPending}
+              />
               <PricesCard form={form} productName={product.name} />
               <InventoryCard
                 form={form}
