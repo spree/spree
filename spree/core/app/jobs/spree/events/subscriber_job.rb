@@ -16,6 +16,13 @@ module Spree
     class SubscriberJob < Spree::BaseJob
       queue_as Spree.queues.events
 
+      # The event hash carries the full payload, and some payloads carry live
+      # credentials (a password reset token, a guest cart token) that
+      # subscribers other than mailers need. Active Job would otherwise print
+      # them in the enqueue and perform log lines. The event is already logged,
+      # filtered, by Spree::EventLogSubscriber.
+      self.log_arguments = false
+
       # Subscribers run user-defined code that can hit external services; broad retry
       # is intentional.
       retry_on StandardError, wait: :polynomially_longer, attempts: 3
@@ -25,20 +32,6 @@ module Spree
           subscriber: job.arguments.first,
           event: job.arguments.second
         })
-      end
-
-      # The event as this job's argument. Credentials in the payload (a password
-      # reset token, a guest cart token) are swapped for a placeholder and
-      # carried encrypted beside it, so the queue never holds them readable.
-      #
-      # @param event [Spree::Event]
-      # @return [Hash]
-      def self.event_argument(event)
-        event_hash = event.to_h
-        redacted, secrets = Spree::WebhookPayloadRedaction.split('name' => event.name, 'data' => event.payload)
-        return event_hash if secrets.empty?
-
-        event_hash.merge('payload' => redacted['data'], 'payload_secrets' => Spree::JobSecret.encrypt(secrets))
       end
 
       # @param subscriber_class_name [String] The subscriber class name
@@ -66,8 +59,6 @@ module Spree
 
       def reconstruct_event(event_hash)
         event_hash = event_hash.deep_symbolize_keys
-        secrets = Spree::JobSecret.decrypt(event_hash[:payload_secrets])
-        event_hash[:payload] = Spree::WebhookPayloadRedaction.merge({ data: event_hash[:payload] }, secrets)[:data] if secrets.present?
         Spree::Event.new(**event_hash.slice(:id, :name, :store_id, :payload, :metadata, :created_at))
       end
     end

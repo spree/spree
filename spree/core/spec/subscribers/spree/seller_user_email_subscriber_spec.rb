@@ -7,10 +7,6 @@ RSpec.describe Spree::SellerUserEmailSubscriber do
   let(:seller_user) { create(:admin_user, email: 'seller@example.com') }
   let(:subscriber) { described_class.new }
 
-  def encrypted(token)
-    satisfy { |argument| argument != token && Spree::JobSecret.decrypt(argument) == token }
-  end
-
   def mock_event(email:, redirect_url: nil, store_id: store.prefixed_id)
     payload = { 'email' => email, 'reset_token' => 'secret-reset-token', 'store_id' => store_id }
     payload['redirect_url'] = redirect_url if redirect_url
@@ -20,7 +16,7 @@ RSpec.describe Spree::SellerUserEmailSubscriber do
   describe 'seller_user.password_reset_requested event' do
     it 'sends the password reset email' do
       expect(Spree::SellerUserMailer).to receive(:password_reset_email).
-        with(seller_user, encrypted('secret-reset-token'), store, redirect_url: nil).
+        with(seller_user, 'secret-reset-token', store, redirect_url: nil).
         and_return(double(deliver_later: true))
 
       subscriber.handle(mock_event(email: seller_user.email))
@@ -28,7 +24,7 @@ RSpec.describe Spree::SellerUserEmailSubscriber do
 
     it 'forwards the redirect URL from the event payload' do
       expect(Spree::SellerUserMailer).to receive(:password_reset_email).
-        with(seller_user, encrypted('secret-reset-token'), store, redirect_url: 'https://sellers.example.com/reset-password').
+        with(seller_user, 'secret-reset-token', store, redirect_url: 'https://sellers.example.com/reset-password').
         and_return(double(deliver_later: true))
 
       subscriber.handle(mock_event(email: seller_user.email, redirect_url: 'https://sellers.example.com/reset-password'))

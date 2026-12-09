@@ -53,8 +53,7 @@ module Spree
         )
       end
 
-      # Live credentials go over the wire but never into the delivery log, and
-      # stay encrypted while the delivery job waits in the queue.
+      # Live credentials go over the wire but never into the delivery log.
       persisted_payload, secrets = Spree::WebhookPayloadRedaction.split(payload)
 
       # Under the lock a URL change takes, against the subscriptions as they
@@ -71,7 +70,7 @@ module Spree
       end
       return unless delivery
 
-      Spree::WebhookDeliveryJob.perform_later(delivery.id, payload_secrets: Spree::JobSecret.encrypt(secrets))
+      Spree::WebhookDeliveryJob.perform_later(delivery.id, payload_secrets: secrets)
     rescue ActiveRecord::RecordNotUnique
       # Race condition: another thread already created this delivery — safe to ignore
     rescue StandardError => e

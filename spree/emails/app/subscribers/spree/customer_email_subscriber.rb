@@ -13,7 +13,7 @@ module Spree
 
       CustomerMailer.password_reset_email(
         user,
-        Spree::JobSecret.encrypt(event.payload['reset_token']),
+        event.payload['reset_token'],
         store,
         redirect_url: event.payload['redirect_url']
       ).deliver_later

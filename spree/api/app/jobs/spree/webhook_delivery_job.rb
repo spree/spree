@@ -8,6 +8,11 @@ module Spree
 
     queue_as Spree.queues.webhooks
 
+    # `payload_secrets` are the live credentials withheld from the delivery
+    # log. Active Job would otherwise print them in the enqueue and perform
+    # log lines.
+    self.log_arguments = false
+
     # Delivery is retry-safe: each attempt overwrites the outcome on the same
     # delivery record, and receivers deduplicate on the event id.
     retry_on StandardError, wait: :polynomially_longer, attempts: 5
@@ -23,8 +28,7 @@ module Spree
     # enqueued before this change was deployed.
     #
     # `payload_secrets` carries credentials withheld from the persisted payload
-    # so the outgoing request body stays complete, encrypted by
-    # {Spree::JobSecret} while the job waits in the queue. See
+    # so the outgoing request body stays complete. See
     # {Spree::WebhookPayloadRedaction}.
     def perform(delivery_id, _deprecated_secret_key = nil, payload_secrets: nil)
       delivery = Spree::WebhookDelivery.find_by(id: delivery_id)
@@ -35,7 +39,7 @@ module Spree
       # A retry stops once the endpoint was switched off, by hand or by auto-disable.
       return if executions > 1 && !endpoint.active?
 
-      delivery.payload_secrets = Spree::JobSecret.decrypt(payload_secrets)
+      delivery.payload_secrets = payload_secrets
       Spree::Webhooks::DeliverWebhook.call(delivery: delivery, secret_key: endpoint.secret_key)
 
       raise DeliveryFailed, "Webhook delivery #{delivery.prefixed_id} failed" if delivery.failed?
