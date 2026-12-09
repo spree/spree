@@ -46,10 +46,7 @@ module Spree
       # API's `expand` parameter names them (`%w[custom_fields]`).
       class_attribute :event_payload_expands, default: []
 
-      after_update :note_update_for_events
-      # A create commit publishes no update event, so it must not leave the
-      # flags for a later touch-only commit to read.
-      after_commit :forget_update_for_events, on: :create
+      after_update :mark_real_update_for_events
     end
 
     # A bare `touch` (variant → product, price → variant, asset → variants)
@@ -62,30 +59,30 @@ module Spree
       super
     end
 
-    # Counts this record's next commit as an update even when the only write
-    # is a touch.
+    # The rows, as `[base class name, id]`, whose update event a committing
+    # child write carries. Kept per row rather than on one instance, since
+    # Rails may run the commit callbacks on another instance of the row.
     #
-    # @return [void]
-    def note_update_for_events
-      @_spree_updated_for_events = true
+    # @return [Set<Array>]
+    def self.child_updates
+      ActiveSupport::IsolatedExecutionState[:spree_child_updates_for_events] ||= Set.new
     end
 
-    # Counts this record's next commit as an update because a child whose
-    # change its update event carries was written; the child touches it.
-    # Counted per write, so a child write that rolls back in a savepoint
-    # takes back its own note and leaves the others.
+    # Counts this record's commit as an update even when its only write is
+    # the touch a child causes, because its update event carries the child's
+    # change (a custom field value). Applies when the transaction the child
+    # wrote in commits, so a savepoint or transaction that rolls back takes
+    # it back, and a write made while lifecycle events are off is not noted.
     #
     # @return [void]
     def note_child_update_for_events
-      @_spree_child_updates_for_events = (@_spree_child_updates_for_events || 0) + 1
-    end
+      return unless self.class.lifecycle_event_actions.include?(:updated) && lifecycle_publishing_enabled?
 
-    # Takes back one {#note_child_update_for_events} for a child write that
-    # rolled back.
-    #
-    # @return [void]
-    def retract_child_update_for_events
-      @_spree_child_updates_for_events = [(@_spree_child_updates_for_events || 0) - 1, 0].max
+      key = [self.class.base_class.name, id]
+      transaction = self.class.connection.current_transaction
+      transaction.before_commit { Spree::Publishable.child_updates << key }
+      transaction.after_commit { Spree::Publishable.child_updates.delete(key) }
+      transaction.after_rollback { Spree::Publishable.child_updates.delete(key) }
     end
 
     class_methods do
@@ -396,13 +393,13 @@ module Spree
     # commit so a later genuine update publishes normally.
     def touch_only_update?
       touched = @_spree_touched_for_events
-      updated = @_spree_updated_for_events || @_spree_child_updates_for_events.to_i.positive?
-      forget_update_for_events
+      updated = @_spree_updated_for_events || Spree::Publishable.child_updates.include?([self.class.base_class.name, id])
+      @_spree_touched_for_events = @_spree_updated_for_events = nil
       touched && !updated
     end
 
-    def forget_update_for_events
-      @_spree_touched_for_events = @_spree_updated_for_events = @_spree_child_updates_for_events = nil
+    def mark_real_update_for_events
+      @_spree_updated_for_events = true
     end
 
     def publish_create_event

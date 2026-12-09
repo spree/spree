@@ -485,6 +485,37 @@ RSpec.describe Spree::CustomField, type: :model do
       expect(order_updated_events.size).to eq(1)
     end
 
+    it 'publishes order.updated when another instance of the order commits the touch' do
+      ActiveRecord::Base.transaction do
+        Spree::CustomField.find(custom_field.id).update!(value: '2026-12-24')
+        Spree::Order.find(order.id).touch
+      end
+
+      expect(order_updated_events.size).to eq(1)
+    end
+
+    it 'keeps the update when an unchanged save of the same value rolls back in a savepoint' do
+      field = Spree::CustomField.find(custom_field.id)
+
+      ActiveRecord::Base.transaction do
+        field.update!(value: '2026-12-24')
+        ActiveRecord::Base.transaction(requires_new: true) do
+          field.save!
+          raise ActiveRecord::Rollback
+        end
+      end
+
+      expect(order_updated_events.size).to eq(1)
+    end
+
+    it 'publishes nothing for a value written while lifecycle events are off' do
+      ActiveRecord::Base.transaction do
+        Spree::Events.disable_lifecycle { Spree::CustomField.find(custom_field.id).update!(value: '2026-12-24') }
+      end
+
+      expect(order_updated_events).to be_empty
+    end
+
     it 'publishes nothing when a save changes nothing' do
       Spree::CustomField.find(custom_field.id).update!(value: '2026-12-01')
 
