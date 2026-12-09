@@ -173,7 +173,8 @@ module Spree
             # empty one its form saves back leaves the audience alone rather
             # than clearing it.
             if permitted.key?(:assignments) && (params[:assignments].present? || holds_permission?('read_customers'))
-              permitted[:assignables] = requested_assignables | hidden_assignables
+              permitted[:assignables] = requested_assignables
+              permitted[:retained_assignables] = hidden_assignables if @resource&.persisted?
             end
             permitted.delete(:assignments)
 
@@ -208,10 +209,9 @@ module Spree
           end
 
           # Audiences already assigned that this caller may not see. A set
-          # write keeps them, as withdrawing one by id answers not found.
+          # write leaves them alone, as withdrawing one by id answers not
+          # found, and does not restore one withdrawn meanwhile.
           def hidden_assignables
-            return [] unless @resource&.persisted?
-
             @resource.catalog_assignments.includes(:assignable).map(&:assignable).compact.
               select { |assignable| current_ability.cannot?(:show, assignable) }
           end

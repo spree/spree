@@ -25,6 +25,24 @@ RSpec.describe Spree::Catalogs::SetAssignments do
     expect(catalog.catalog_assignments.reload.map(&:assignable)).to eq([company])
   end
 
+  describe 'a retained audience' do
+    it 'keeps it assigned' do
+      apply([company, group])
+
+      described_class.call(catalog: catalog, assignables: [], retained: [group])
+
+      expect(catalog.catalog_assignments.reload.map(&:assignable)).to eq([group])
+    end
+
+    it 'does not assign it again once withdrawn' do
+      apply([company])
+
+      described_class.call(catalog: catalog, assignables: [company], retained: [group])
+
+      expect(catalog.catalog_assignments.reload.map(&:assignable)).to eq([company])
+    end
+  end
+
   it 'withdraws every audience for an empty payload' do
     apply([company])
 
