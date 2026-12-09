@@ -90,6 +90,25 @@ module Spree
         end
       end
 
+      it 'keeps each tag\'s taggings count' do
+        subject
+        subject
+
+        expect(ActsAsTaggableOn::Tag.pluck(:taggings_count)).to all(eq(products.size))
+      end
+
+      context 'when the same name is stored in several letter cases' do
+        let!(:upper_tag) { ActsAsTaggableOn::Tag.create!(name: 'Sale') }
+        let!(:lower_tag) { ActsAsTaggableOn::Tag.create!(name: 'sale') }
+        let(:tag_names) { ['sale'] }
+
+        it 'uses the tag spelled exactly as given' do
+          subject
+
+          products.each { |product| expect(product.reload.tag_list).to eq(['sale']) }
+        end
+      end
+
       context 'when no records are provided' do
         let(:products) { [] }
 

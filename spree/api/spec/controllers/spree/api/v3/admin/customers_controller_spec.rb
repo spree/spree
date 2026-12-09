@@ -448,6 +448,20 @@ RSpec.describe Spree::Api::V3::Admin::CustomersController, type: :controller do
       expect(alice.reload.tag_list).to be_empty
     end
 
+    it 'refuses tag names longer than a tag can hold' do
+      post :bulk_add_tags, params: { ids: [alice.prefixed_id], tags: ['a' * 256] }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response.dig('error', 'code')).to eq('parameter_invalid')
+    end
+
+    it 'refuses a request without ids' do
+      post :bulk_add_tags, params: { tags: ['vip'] }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response.dig('error', 'code')).to eq('missing_ids')
+    end
+
     it 'is a no-op when tags is empty' do
       post :bulk_add_tags, params: {
         ids: [alice.prefixed_id], tags: []

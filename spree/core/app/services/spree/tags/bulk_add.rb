@@ -15,8 +15,10 @@ module Spree
         names = tag_names.map(&:strip).compact_blank.uniq { |name| comparable_name(name) }
         return if names.empty? || records.empty?
 
-        # A name the tag fails to validate with (eg. too long) comes back unsaved.
-        tags = ActsAsTaggableOn::Tag.find_or_create_all_with_like_by_name(names).select(&:persisted?)
+        # In id order, so a name held in several letter cases always resolves
+        # to the same (oldest) tag.
+        existing_tags = ActsAsTaggableOn::Tag.named_any(names).order(:id).to_a
+        tags = names.filter_map { |name| find_or_create_tag(name, existing_tags) }.uniq(&:id)
         return if tags.empty?
 
         record_class = records.first.class
@@ -31,6 +33,7 @@ module Spree
           next if taggings_to_insert.empty?
 
           ActsAsTaggableOn::Tagging.insert_all(taggings_to_insert)
+          Spree::Tags::BulkRemove.recount_taggings(tags.map(&:id))
           record_class.where(id: taggings_to_insert.pluck(:taggable_id).uniq).touch_all
         end
       end
@@ -39,6 +42,19 @@ module Spree
 
       def comparable_name(name)
         ActsAsTaggableOn.strict_case_match ? name : name.downcase
+      end
+
+      # Prefers the tag spelled exactly as given, then one in another letter
+      # case. A tag another request created meanwhile fails the uniqueness
+      # validation, so it is looked up again; a name that is invalid (eg. too
+      # long) gives no tag.
+      def find_or_create_tag(name, existing_tags)
+        tag = existing_tags.find { |existing| existing.name == name } ||
+              existing_tags.find { |existing| comparable_name(existing.name) == comparable_name(name) } ||
+              ActsAsTaggableOn::Tag.create_or_find_by(name: name)
+        return tag if tag.persisted?
+
+        ActsAsTaggableOn::Tag.named(name).order(:id).first
       end
 
       # Mirrors the gem's own tagging save, which stores the taggable's tenant

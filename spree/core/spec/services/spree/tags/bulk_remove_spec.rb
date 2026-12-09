@@ -29,6 +29,12 @@ module Spree
         end
       end
 
+      it 'keeps each tag\'s taggings count' do
+        subject
+
+        expect(ActsAsTaggableOn::Tag.pluck(:taggings_count)).to all(eq(0))
+      end
+
       context 'when the tag names differ in letter case' do
         subject { described_class.call(tag_names: ['TAG1'], records: products, context: context) }
 

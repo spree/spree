@@ -3,6 +3,21 @@ module Spree
     class BulkRemove
       prepend Spree::ServiceModule::Base
 
+      # `insert_all` and `delete_all` skip the tagging's counter cache, so the
+      # bulk tag services count each tag's taggings again afterwards.
+      #
+      # @param tag_ids [Array<Integer>]
+      def self.recount_taggings(tag_ids)
+        return unless ActsAsTaggableOn.tags_counter
+
+        tags_table = ActsAsTaggableOn::Tag.quoted_table_name
+        taggings_table = ActsAsTaggableOn::Tagging.quoted_table_name
+
+        ActsAsTaggableOn::Tag.where(id: tag_ids).update_all(
+          "taggings_count = (SELECT COUNT(*) FROM #{taggings_table} WHERE #{taggings_table}.tag_id = #{tags_table}.id)"
+        )
+      end
+
       def call(tag_names: [], records: [], context: 'tags')
         names = tag_names.map(&:strip).compact_blank
         return if names.empty? || records.empty?
@@ -13,15 +28,25 @@ module Spree
         return if tag_ids.empty?
 
         record_class = records.first.class
+        record_ids = records.pluck(:id).uniq.sort
 
-        ActsAsTaggableOn::Tagging.where(
-          taggable_id: records.pluck(:id),
-          taggable_type: record_class.polymorphic_name,
-          context: context,
-          tag_id: tag_ids
-        ).delete_all
+        record_class.transaction do
+          # Same lock order as BulkAdd, so the two never wait on each other in a cycle.
+          record_class.where(id: record_ids).order(:id).lock.pluck(:id)
 
-        record_class.where(id: records.pluck(:id)).touch_all
+          taggings = ActsAsTaggableOn::Tagging.where(
+            taggable_id: record_ids,
+            taggable_type: record_class.polymorphic_name,
+            context: context,
+            tag_id: tag_ids
+          )
+          untagged_ids = taggings.distinct.pluck(:taggable_id)
+          next if untagged_ids.empty?
+
+          taggings.delete_all
+          self.class.recount_taggings(tag_ids)
+          record_class.where(id: untagged_ids).touch_all
+        end
       end
     end
   end

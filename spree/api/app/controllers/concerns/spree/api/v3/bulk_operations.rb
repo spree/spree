@@ -7,10 +7,14 @@ module Spree
       module BulkOperations
         extend ActiveSupport::Concern
 
+        # The longest name a tag saves with.
+        MAX_TAG_NAME_LENGTH = 255
+
         included do
-          # Guards the concern's two actions; host controllers add their own
-          # bulk actions to the filter with `before_action :require_ids!, only: [...]`.
-          before_action :require_ids!, only: [:bulk_add_tags, :bulk_remove_tags]
+          # Guards the concern's two actions under their own filter name, so a
+          # host controller's `before_action :require_ids!, only: [...]` for its
+          # own bulk actions does not replace it.
+          before_action :require_tag_ids!, only: [:bulk_add_tags, :bulk_remove_tags]
           before_action :require_tag_names!, only: [:bulk_add_tags, :bulk_remove_tags]
         end
 
@@ -53,12 +57,16 @@ module Spree
           )
         end
 
+        def require_tag_ids!
+          require_ids!
+        end
+
         def require_tag_names!
-          return if bulk_tag_names.all?(String)
+          return if bulk_tag_names.all? { |name| name.is_a?(String) && name.length <= MAX_TAG_NAME_LENGTH }
 
           render_error(
             code: 'parameter_invalid',
-            message: 'tags must be a list of tag names.',
+            message: "tags must be a list of tag names of at most #{MAX_TAG_NAME_LENGTH} characters.",
             status: :unprocessable_content
           )
         end
@@ -93,7 +101,7 @@ module Spree
         def bulk_tags_response
           {
             bulk_record_count_key => bulk_collection.size,
-            tag_count: bulk_tag_names.size
+            tag_count: bulk_tag_names.map(&:strip).compact_blank.uniq(&:downcase).size
           }
         end
 
