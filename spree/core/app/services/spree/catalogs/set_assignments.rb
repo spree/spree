@@ -13,18 +13,17 @@ module Spree
       # @param assignables [Array<Spree::CustomerGroup, Spree::Company>] the
       #   audiences this catalog should be shown to, resolved by the caller
       #   through the store so another tenant's record cannot reach here
-      # @param retained [Array<Spree::CustomerGroup, Spree::Company>]
-      #   audiences this write leaves as they are: never withdrawn, and not
-      #   assigned again if they are already gone, such as those the caller
-      #   may not see
+      # @param retain [Proc, nil] called with each assigned audience the
+      #   payload leaves out; one it answers true for stays assigned, such
+      #   as an audience the caller may not see. Asked as each row is
+      #   withdrawn, so an audience assigned meanwhile is judged too.
       # @return [Spree::ServiceModule::Result] value is the catalog
-      def call(catalog:, assignables:, retained: [])
+      def call(catalog:, assignables:, retain: nil)
         keys = Array(assignables).map { |record| [record.class.base_class.name, record.id] }
-        retained_keys = Array(retained).map { |record| [record.class.base_class.name, record.id] }
         invalid = nil
 
         ApplicationRecord.transaction do
-          withdraw(catalog, keys + retained_keys)
+          withdraw(catalog, keys, retain)
 
           keys.zip(Array(assignables)).each do |(type, id), record|
             next if catalog.catalog_assignments.exists?(assignable_type: type, assignable_id: id)
@@ -50,11 +49,12 @@ module Spree
       # Rows the payload no longer names. Deleted per row rather than in one
       # NOT IN clause, because the pair is polymorphic and an id means
       # nothing without its type.
-      def withdraw(catalog, keys)
+      def withdraw(catalog, keys, retain)
         kept = keys.to_set
 
-        catalog.catalog_assignments.find_each do |assignment|
+        catalog.catalog_assignments.includes(:assignable).find_each do |assignment|
           next if kept.include?([assignment.assignable_type, assignment.assignable_id])
+          next if retain&.call(assignment.assignable)
 
           assignment.destroy!
         end
