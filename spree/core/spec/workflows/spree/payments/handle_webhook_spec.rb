@@ -342,6 +342,43 @@ RSpec.describe Spree::Payments::HandleWebhook do
           with(an_instance_of(Spree::Core::GatewayError), hash_including(source: 'spree.payments.webhook'))
       end
 
+      # The provider took a retry before the cancel reached it.
+      context 'when the provider takes money after the payment failed' do
+        before do
+          payment_session.reload.own_payment.update_columns(
+            status: 'failed', metadata: { Spree::Payment::PROVIDER_REFERENCE => 'ch_failed' }
+          )
+          allow(Rails.error).to receive(:report)
+        end
+
+        it 'records the money, not applied to the order, and returns it' do
+          result = subject.call(
+            payment_method: payment_method, action: :captured, payment_session: payment_session.reload,
+            metadata: { 'amount' => order.total.to_s, 'currency' => order.currency, 'reference' => 'ch_retry' }
+          )
+
+          expect(result).to be_success
+          payment = order.payments.reload.last
+          expect(order.payments.count).to eq(1)
+          expect(payment).to be_unapplied
+          expect(payment.capture_events.sum(:amount)).to eq(order.total)
+          expect(payment.refunds.sum(:amount)).to eq(order.total)
+          expect(payment.metadata).to include(Spree::Payment::PROVIDER_REFERENCE => 'ch_retry')
+          expect(Rails.error).to have_received(:report).
+            with(an_instance_of(Spree::PaymentSession::SettlementMismatch), anything)
+        end
+
+        it 'leaves it failed for a report of the charge that failed' do
+          subject.call(
+            payment_method: payment_method, action: :captured, payment_session: payment_session.reload,
+            metadata: { 'amount' => order.total.to_s, 'currency' => order.currency, 'reference' => 'ch_failed' }
+          )
+
+          expect(order.payments.reload.last).to be_failed
+          expect(order.payments.last.capture_events).to be_empty
+        end
+      end
+
       it 'leaves the provider alone when the failure does not name the payment' do
         payment_session.reload
         allow(payment_session.payment_method).to receive(:cancel_payment_session)

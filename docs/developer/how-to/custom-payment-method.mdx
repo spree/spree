@@ -304,6 +304,33 @@ Return `metadata:` beside the action to hand provider data to the session's
 `apply_settlement_metadata`. It crosses a background job, so keep it JSON-safe
 with string keys.
 
+### Report what the provider took
+
+Spree reserves four metadata keys. Pass them to `settle_payment!` when a payment
+settles and in the `metadata:` a webhook returns, so Spree can check the payment
+against its session the same way for every gateway:
+
+| Key | Value |
+|-----|-------|
+| `amount` | The amount taken, as a decimal string in major units, such as `"49.99"` |
+| `currency` | The currency it was taken in, such as `"EUR"` |
+| `reference` | The provider's id for the charge, capture or authorization |
+| `authorization` | For a capture, the id of the authorization it was taken from |
+
+```ruby app/models/my_gateway.rb
+when 'payment.succeeded'
+  { action: :captured, payment_session: session, metadata: {
+    'amount' => data['amount'], 'currency' => data['currency'], 'reference' => data['charge_id']
+  } }
+```
+
+Spree uses them as follows:
+
+- A payment in another amount or currency than its session asked for is recorded at what was taken, does not count towards the order, and is returned. A payment taken in another currency is left for staff to refund at the provider.
+- A `:failed` webhook fails a payment the session already recorded only when its `reference` names that payment, so a late decline of an earlier attempt changes nothing.
+
+These keys are not passed to `apply_settlement_metadata`, so don't use them for your own data.
+
 ### Providers that answer later
 
 If your provider accepts a capture, void or refund and reports the outcome

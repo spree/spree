@@ -247,6 +247,31 @@ RSpec.describe Spree::PaymentSession, type: :model do
           expect(Rails.error).not_to have_received(:report)
         end
 
+        # A provider can allow capturing more than was authorized.
+        it 'returns a capture from the authorization it holds for more than the session asked' do
+          payment_session.settle_payment!(
+            captured: true,
+            metadata: { 'amount' => '57.5', 'currency' => order.currency, 'reference' => 'cap_1', 'authorization' => 'psp_1' }
+          )
+
+          expect(payment.reload).to be_unapplied
+          expect(payment.amount).to eq(57.5)
+          expect(Rails.error).to have_received(:report).once.
+            with(an_instance_of(described_class::SettlementMismatch), anything)
+        end
+
+        # A capture can still be declined after the provider took it as pending.
+        it 'takes a decline of the capture taken from the authorization it holds as its own' do
+          payment_session.settle_payment!(
+            captured: false,
+            metadata: { 'amount' => '50.0', 'currency' => order.currency, 'reference' => 'cap_1', 'authorization' => 'psp_1' }
+          )
+
+          expect(payment_session.refused_payment?(payment.reload, 'reference' => 'cap_1')).to be(true)
+          expect(payment_session.refused_payment?(payment, 'reference' => 'psp_1')).to be(true)
+          expect(payment_session.refused_payment?(payment, 'reference' => 'cap_other')).to be(false)
+        end
+
         it 'keeps it when the settling report matches' do
           payment_session.settle_payment!(captured: true, metadata: { 'amount' => '50.0', 'currency' => order.currency })
 

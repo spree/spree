@@ -57,6 +57,9 @@ module Spree
     REFUND_BY_HAND = 'spree_refund_by_hand'.freeze
     # The provider's id for the charge or capture a payment session settled with.
     PROVIDER_REFERENCE = 'spree_provider_reference'.freeze
+    # The provider's id for a capture taken later from the authorization
+    # PROVIDER_REFERENCE names, so a decline of that capture fails the payment.
+    PROVIDER_CAPTURE_REFERENCE = 'spree_provider_capture_reference'.freeze
 
     with_options inverse_of: :payments do
       belongs_to :order, class_name: 'Spree::Order', touch: true, optional: true
