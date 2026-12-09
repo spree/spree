@@ -12,6 +12,7 @@ module Spree
     include Spree::HasExternalReferences
     include Spree::Searchable
     include Spree::StorePreferences
+    include Spree::StoreOwnedTaxCategory
 
     publishes_lifecycle_events
 
@@ -41,6 +42,7 @@ module Spree
 
     delegate :name, :name=, :description, :slug, :available_on, :make_active_at, :product_type_id,
              :meta_description, :meta_keywords, :product_type, :store_id, to: :product
+    delegate :store, to: :product, allow_nil: true
 
     normalizes :sku, with: ->(value) { value&.to_s&.strip }
     # Strips separators only: a value with letters must fail the format check,
@@ -1312,16 +1314,6 @@ module Spree
       return if association(:delivery_profile).reader&.store_id == store.id
 
       errors.add(:delivery_profile, :invalid)
-    end
-
-    def tax_category_must_belong_to_store
-      return if self[:tax_category_id].nil?
-
-      store = product&.store
-      return if store.nil?
-      return if association(:tax_category).reader&.store_id == store.id
-
-      errors.add(:tax_category, :invalid)
     end
 
     # Same guard as the delivery profile above, widened to ownership: a carton

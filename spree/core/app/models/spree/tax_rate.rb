@@ -19,6 +19,7 @@ module Spree
     include Spree::HasCustomFields
     include Spree::Metadata
     include Spree::SingleStoreResource
+    include Spree::StoreOwnedTaxCategory
     include Spree::CanonicalDecimals
 
     # A fraction (0.07125), held to the column's five decimals.
@@ -104,13 +105,6 @@ module Spree
     end
 
     private
-
-    def tax_category_must_belong_to_store
-      return if tax_category.nil? || store.nil?
-      return if tax_category.store_id == store_id
-
-      errors.add(:tax_category, :invalid)
-    end
 
     def amount_for_label
       return '' unless show_rate_in_label?

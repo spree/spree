@@ -37,6 +37,7 @@ module Spree
     include Spree::Product::MarketAvailability
     include Spree::SearchIndexable
     include Spree::StorePreferences
+    include Spree::StoreOwnedTaxCategory
 
     publishes_lifecycle_events
     publishes_events :activated, :approved, :archived, :back_in_stock, :drafted, :out_of_stock, :proposed, :rejected
@@ -1218,14 +1219,6 @@ module Spree
 
     # Reads the association, not #tax_category, which falls back to the
     # store's default.
-    def tax_category_must_belong_to_store
-      tax_category = association(:tax_category).reader
-      return if tax_category.nil? || store.nil?
-      return if tax_category.store_id == store_id
-
-      errors.add(:tax_category, :invalid)
-    end
-
     # A variant's own category is checked when it is written, so moving the
     # product to another store is the one way it could end up foreign. Loading
     # the variants merges in what this save will write, nested changes included.

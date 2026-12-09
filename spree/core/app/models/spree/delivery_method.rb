@@ -4,6 +4,7 @@ module Spree
 
     acts_as_paranoid
     include Spree::SingleStoreResource
+    include Spree::StoreOwnedTaxCategory
     include Spree::CalculatedAdjustments
     include Spree::HasCustomFields
     include Spree::Metadata
@@ -584,13 +585,6 @@ module Spree
       return if seller.store_id == store_id
 
       errors.add(:seller, :invalid)
-    end
-
-    def tax_category_must_belong_to_store
-      return if tax_category.nil? || store.nil?
-      return if tax_category.store_id == store_id
-
-      errors.add(:tax_category, :invalid)
     end
 
     def seller_methods_use_own_providers
