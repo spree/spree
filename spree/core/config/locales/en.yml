@@ -1608,7 +1608,7 @@ en:
           description: Whether the buyer had placed an earlier order at the time of this one.
           label: Customer type
         failure_kind:
-          description: "Why a failed payment failed: the bank declined it, the customer needs to authenticate, or the payment method can no longer be charged. Counts cards declined at checkout once the order is placed, and charges Spree made, such as saved-card charges."
+          description: 'Why a failed payment failed: the bank declined it, the customer needs to authenticate, or the payment method can no longer be charged. Counts cards declined at checkout once the order is placed, and charges Spree made, such as saved-card charges.'
           label: Failure reason
         fulfillment_status:
           description: Fulfillment state of the order.
@@ -1810,7 +1810,7 @@ en:
           description: Charges that failed over the last four weeks, by payment method.
           name: Failed payments
         failed_payments_by_reason:
-          description: "Failed payments by why they failed: declined, needs customer authentication, or a payment method that can't be used."
+          description: 'Failed payments by why they failed: declined, needs customer authentication, or a payment method that can''t be used.'
           name: Failed payments by reason
         first_time_vs_returning:
           description: Sales split between first-time and returning buyers over the last four weeks.
