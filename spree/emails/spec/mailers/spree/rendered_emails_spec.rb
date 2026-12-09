@@ -60,7 +60,6 @@ describe 'rendered emails', type: :mailer do
         create(:invoice, :commission, seller_payout: create(:seller_payout, seller: seller, store: store))
       ),
       'password reset' => Spree::CustomerMailer.password_reset_email(create(:user, first_name: payload), 'token', store),
-      'email changed' => Spree::CustomerMailer.email_changed_email(create(:user, first_name: payload), 'previous@example.com', store),
       'data export' => Spree::CustomerMailer.data_export_email(create(:data_request, store: store)),
       'data request confirmation' => Spree::CustomerMailer.data_request_confirmation_email(
         create(:data_request, :erasure, :awaiting_confirmation, store: store), 'token'

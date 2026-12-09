@@ -1,11 +1,14 @@
 import { expect, type Page, test } from '@playwright/test'
 import {
   addNewOrderItem,
+  addTeammate,
+  adminRequest,
   FIXTURE_PROMO_CUSTOMER_GROUP,
   FIXTURE_PROMO_PRODUCT,
   fillAddressForm,
   gotoIndex,
   login,
+  TEAMMATE_PASSWORD,
 } from './helpers'
 
 const CUSTOMERS_PATH = (storeId: string) => `/${storeId}/customers`
@@ -91,6 +94,50 @@ test.describe('customers', () => {
     await page.getByRole('button', { name: /^save$/i }).click()
 
     await expect(page.getByRole('heading', { name: 'Pat Smith' })).toBeVisible({ timeout: 15_000 })
+  })
+
+  // Whoever holds a customer's email can reset their password, so only a
+  // store admin can change it.
+  test('keeps the email read-only for a teammate who is not an admin', async ({
+    page,
+    browser,
+  }) => {
+    const session = await login(page)
+    const stamp = Date.now()
+    const email = `e2e-support-${stamp}@example.com`
+    const customer = await adminRequest<{ id: string }>(page, session, 'post', '/customers', {
+      email: `e2e-locked-email-${stamp}@example.com`,
+    })
+    const role = await adminRequest<{ id: string }>(page, session, 'post', '/roles', {
+      name: `e2e-support-${stamp}`,
+      permissions: ['write_customers'],
+    })
+    await addTeammate(page, session, email, role.id)
+
+    const context = await browser.newContext({ baseURL: new URL(page.url()).origin })
+    try {
+      const teammate = await context.newPage()
+      await login(teammate, { email, password: TEAMMATE_PASSWORD })
+      await teammate.goto(`${CUSTOMERS_PATH(session.store_id)}/${customer.id}`)
+
+      const profileCard = teammate
+        .locator('[data-slot="card"]')
+        .filter({ has: teammate.locator('[data-slot="card-title"]', { hasText: /^Profile$/ }) })
+      await profileCard.getByRole('button', { name: /^edit$/i }).click()
+      await expect(teammate.getByRole('heading', { name: /^edit customer$/i })).toBeVisible()
+
+      await expect(teammate.locator('#email')).toHaveAttribute('readonly', '')
+      await expect(teammate.getByText(/only a store admin can change/i)).toBeVisible()
+
+      await teammate.locator('#first_name').fill('Robin')
+      await teammate.locator('#last_name').fill('Lee')
+      await teammate.getByRole('button', { name: /^save$/i }).click()
+      await expect(teammate.getByRole('heading', { name: 'Robin Lee' })).toBeVisible({
+        timeout: 15_000,
+      })
+    } finally {
+      await context.close()
+    }
   })
 
   test('adds an address', async ({ page }) => {

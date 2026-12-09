@@ -187,6 +187,18 @@ describe Spree.customer_class, type: :model do
       end
     end
 
+    # Signing out is part of the change: if it fails, the email stays as it
+    # was and the staff member can retry.
+    context 'when signing the customer out fails' do
+      it 'keeps the previous email' do
+        allow(Spree::RefreshToken).to receive(:revoke_all_for).and_raise(ActiveRecord::StatementInvalid)
+        user.changed_by_staff = true
+
+        expect { user.update!(email: 'after@example.com') }.to raise_error(ActiveRecord::StatementInvalid)
+        expect(user.reload.email).to eq('before@example.com')
+      end
+    end
+
     context 'when the customer makes the change' do
       before { user.update!(email: 'after@example.com') }
 

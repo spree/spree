@@ -31,7 +31,15 @@ module Spree
     PAYLOAD_SUBJECT_CLASSES = {
       'cart' => 'Spree::Order',
       'customer' => -> { Spree.customer_class },
-      'newsletter_subscriber' => -> { Spree.customer_class }
+      'user' => -> { Spree.customer_class },
+      'newsletter_subscriber' => -> { Spree.customer_class },
+      # A payment session carries the gateway's client secret for the payment.
+      'payment_session' => 'Spree::Payment',
+      'payment_setup_session' => 'Spree::Payment',
+      'price_list_price' => 'Spree::PriceList',
+      'price_list_product' => 'Spree::PriceList',
+      'product_submission' => 'Spree::Product',
+      'seller_user' => 'Spree::Seller'
     }.freeze
 
     # Event subjects whose payload holds no record of anyone's data.

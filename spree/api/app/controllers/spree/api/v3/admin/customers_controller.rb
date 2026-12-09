@@ -4,11 +4,13 @@ module Spree
       module Admin
         class CustomersController < ResourceController
           include Spree::Api::V3::BulkOperations
+          include Spree::Api::V3::Admin::RoleGrantGuard
 
           scoped_resource :customers
 
           request_params :customer do |body|
-            body.attribute :email, :string, required: true, on: :create, example: 'new@example.com'
+            body.attribute :email, :string, required: true, on: :create, example: 'new@example.com',
+                                            description: "Changing an existing customer's email needs the admin role or a key with `write_all`."
             body.attribute :first_name, :string
             body.attribute :last_name, :string
             body.attribute :phone, :string
@@ -75,8 +77,20 @@ module Spree
             # gesture they never made.
             @resource.consent_source = Spree::ConsentRecord::ADMIN
             @resource.changed_by_staff = true
+            @resource.assign_attributes(permitted_params)
 
-            if @resource.update(permitted_params)
+            # Whoever holds the account's email can reset its password, so
+            # pointing it elsewhere hands over the account: only a store admin,
+            # or a key with `write_all`, may do it.
+            if @resource.will_save_change_to_email? && !caller_holds_admin_role?
+              return render_error(
+                code: ERROR_CODES[:access_denied],
+                message: "Only a store admin can change a customer's email",
+                status: :forbidden
+              )
+            end
+
+            if @resource.save
               render json: serialize_resource(@resource.reload)
             else
               render_validation_error(@resource.errors)

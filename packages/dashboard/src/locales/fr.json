@@ -747,6 +747,7 @@
         "customer_since": "Client depuis",
         "delete_confirm_message": "Cela supprime entièrement le compte et devient impossible dès qu'une commande est finalisée. Pour répondre à une demande d'effacement d'un client ayant déjà acheté, utilisez « Effacer les données personnelles ».",
         "edit_profile_description": "Mettez à jour les informations du profil du client.",
+        "email_admin_only": "Seul un administrateur de la boutique peut modifier l'e-mail d'un client.",
         "groups": {
           "edit_description": "Ajoutez ou retirez les groupes auxquels ce client appartient.",
           "edit_title": "Modifier les groupes de clients",

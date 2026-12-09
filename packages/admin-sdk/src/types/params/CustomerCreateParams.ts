@@ -3,6 +3,7 @@
 import type { LocaleCode } from '../generated'
 
 export type CustomerCreateParams = {
+  /** Changing an existing customer's email needs the admin role or a key with `write_all`. */
   email: string
   first_name?: string
   last_name?: string

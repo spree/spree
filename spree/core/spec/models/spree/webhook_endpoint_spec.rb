@@ -296,11 +296,22 @@ describe Spree::WebhookEndpoint, type: :model do
       end
     end
 
+    # An undeclared extension event such as `order.custom` still reaches a
+    # wildcard-subject endpoint in production, so the pattern needs as much
+    # as `*`.
     context 'with a pattern whose subject is a wildcard' do
-      let(:subscriptions) { %w[*.created] }
+      let(:subscriptions) { %w[*.custom] }
 
-      it 'needs every matching subject’s permission and customer access' do
-        expect(keys).to include('read_orders', 'read_products', 'read_customers')
+      it 'needs every subject’s permission and customer access' do
+        expect(keys).to match_array(described_class.permissions_to_receive(['*']))
+      end
+    end
+
+    context 'with payment session events' do
+      let(:subscriptions) { %w[payment_session.* payment_setup_session.created] }
+
+      it 'needs the payments permission, as the sessions carry gateway secrets' do
+        expect(keys).to eq(%w[read_payments])
       end
     end
 

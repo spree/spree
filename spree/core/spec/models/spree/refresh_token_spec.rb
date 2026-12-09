@@ -93,6 +93,14 @@ RSpec.describe Spree::RefreshToken, type: :model do
       expect(new_token.ip_address).to eq('10.0.0.1')
       expect(new_token.user_agent).to eq('NewBrowser/1.0')
     end
+
+    # A refresh that loaded the token before the account was signed out
+    # must not mint a new session after it.
+    it 'mints nothing for a token revoked since it was loaded' do
+      described_class.revoke_all_for(user)
+
+      expect { expect(original_token.rotate!).to be_nil }.not_to change(described_class, :count)
+    end
   end
 
   describe 'scopes' do

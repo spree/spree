@@ -104,11 +104,14 @@ module Spree
           # must also be able to read what they subscribe to, and hold the
           # permission a credential event names. Checked whenever the
           # subscriptions or the destination change, against what the endpoint
-          # would receive afterwards.
+          # would receive afterwards, and on a new URL against the deliveries
+          # still queued for it.
           def reject_unauthorized_subscription!
             return unless action_name == 'create' || permitted_params.key?(:url) || permitted_params.key?(:subscriptions)
 
-            missing = Spree::WebhookEndpoint.permissions_to_receive(resulting_subscriptions).reject { |key| holds_permission?(key) }
+            required = Spree::WebhookEndpoint.permissions_to_receive(resulting_subscriptions)
+            required |= @resource.permissions_to_repoint if repointing?
+            missing = required.reject { |key| holds_permission?(key) }
             return if missing.empty?
 
             render_error(
@@ -117,6 +120,10 @@ module Spree
               status: :forbidden,
               details: { required_permissions: missing }
             )
+          end
+
+          def repointing?
+            action_name == 'update' && permitted_params.key?(:url) && permitted_params[:url] != @resource.url
           end
 
           def resulting_subscriptions

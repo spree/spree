@@ -1,9 +1,11 @@
 module Spree
   module Api
     module V3
-      # Cookie-authenticated auth endpoints (login, refresh, logout) answer a
-      # browser only on the API's own origin or on one of the store's allowed
-      # origins.
+      # Endpoints that set or redeem the dashboard session cookie (login,
+      # refresh, logout, invitation acceptance, password reset, first-run
+      # setup) answer a browser only on the API's own origin or on one of the
+      # store's allowed origins. Each controller names its actions with
+      # `verify_request_origin_on`.
       #
       # The host app's CORS rule normally stops other pages from reading the
       # answer, but this check does not depend on it: a permissive rule would
@@ -21,8 +23,11 @@ module Spree
       module TrustedOrigin
         extend ActiveSupport::Concern
 
-        included do
-          before_action :verify_request_origin!, only: [:create, :refresh, :logout]
+        class_methods do
+          # @param actions [Array<Symbol>] the actions that set or redeem the cookie
+          def verify_request_origin_on(*actions)
+            before_action :verify_request_origin!, only: actions
+          end
         end
 
         private

@@ -747,6 +747,7 @@
         "customer_since": "Khách hàng kể từ",
         "delete_confirm_message": "Thao tác này sẽ xóa hoàn toàn tài khoản và bị từ chối sau khi khách hàng đã hoàn tất đơn đặt hàng. Để trả lời yêu cầu xóa từ người đã mua thứ gì đó, thay vào đó hãy sử dụng Xóa dữ liệu cá nhân.",
         "edit_profile_description": "Cập nhật thông tin hồ sơ của khách hàng.",
+        "email_admin_only": "Chỉ quản trị viên cửa hàng mới có thể thay đổi email của khách hàng.",
         "groups": {
           "edit_description": "Thêm hoặc xóa các nhóm mà khách hàng này thuộc về.",
           "edit_title": "Chỉnh sửa nhóm khách hàng",

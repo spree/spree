@@ -36,11 +36,20 @@ module Spree
       created_at
     end
 
-    # Rotate: destroy this token and create a new one.
-    # Returns the new token.
+    # Rotate: consume this token and create a new one.
+    #
+    # The row is deleted before its replacement is created, inside one
+    # transaction. A token revoked or rotated by another request meanwhile
+    # deletes nothing, so a refresh already under way when the account was
+    # signed out cannot mint a new session.
+    #
+    # @return [Spree::RefreshToken, nil] the new token, or nil when this one
+    #   was already consumed
     def rotate!(request_env: {})
       new_token = nil
       transaction do
+        raise ActiveRecord::Rollback unless self.class.where(id: id).delete_all == 1
+
         new_token = self.class.create!(
           user: user,
           audience: audience,
@@ -48,7 +57,6 @@ module Spree
           ip_address: request_env[:ip_address] || ip_address,
           user_agent: request_env[:user_agent] || user_agent
         )
-        destroy!
       end
       new_token
     end

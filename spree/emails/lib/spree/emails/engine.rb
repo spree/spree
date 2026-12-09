@@ -30,7 +30,6 @@ module Spree
           'spree/digital_asset_mailer/files_ready_email' => 'Spree::Emails::Samples::Downloads',
           'spree/gift_card_mailer/issued_email' => 'Spree::Emails::Samples::GiftCard',
           'spree/customer_mailer/password_reset_email' => 'Spree::Emails::Samples::PasswordReset',
-          'spree/customer_mailer/email_changed_email' => 'Spree::Emails::Samples::EmailChanged',
           'spree/customer_mailer/data_export_email' => 'Spree::Emails::Samples::DataExport',
           'spree/customer_mailer/data_request_confirmation_email' => 'Spree::Emails::Samples::DataRequestConfirmation',
           'spree/newsletter_mailer/email_confirmation' => 'Spree::Emails::Samples::NewsletterConfirmation',

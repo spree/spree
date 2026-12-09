@@ -54,10 +54,10 @@ module Spree
 
       # The password reset email goes to the account's address, so whoever
       # holds that address can claim the account. When staff change it, the
-      # customer is signed out everywhere and the previous address is told
-      # (`customer.email_changed`).
-      after_update_commit :secure_account_after_staff_email_change,
-                          if: -> { changed_by_staff && saved_change_to_email? }
+      # customer is signed out everywhere, in the same transaction as the
+      # change, and `customer.email_changed` carries the previous address.
+      after_update :revoke_sessions_after_staff_email_change, if: :staff_changed_email?
+      after_update_commit :announce_staff_email_change, if: :staff_changed_email?
 
       attr_accessor :use_billing
 
@@ -443,8 +443,15 @@ module Spree
       self.email_marketing_consent_source = @consent_source.presence || Spree::ConsentRecord::UNKNOWN
     end
 
-    def secure_account_after_staff_email_change
+    def staff_changed_email?
+      changed_by_staff && saved_change_to_email?
+    end
+
+    def revoke_sessions_after_staff_email_change
       Spree::RefreshToken.revoke_all_for(self)
+    end
+
+    def announce_staff_email_change
       publish_event(
         'customer.email_changed', nil,
         previous_email: saved_change_to_email.first, store_id: Spree::Current.store&.prefixed_id

@@ -96671,6 +96671,8 @@ components:
         email:
           type: string
           example: new@example.com
+          description: Changing an existing customer's email needs the admin role or
+            a key with `write_all`.
         first_name:
           type: string
         last_name:
@@ -96778,6 +96780,8 @@ components:
         email:
           type: string
           example: new@example.com
+          description: Changing an existing customer's email needs the admin role or
+            a key with `write_all`.
         first_name:
           type: string
         last_name:

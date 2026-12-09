@@ -132,9 +132,10 @@ module Spree
     # events to a URL is no wider than reading those records: each subscribed
     # subject needs its read permission (the one the delivery log asks before
     # showing a payload), and a credential event the permission it names. A
-    # pattern needs every key of the events it matches. When the subject itself
-    # is a wildcard, events nobody declared could match too, so it also needs
-    # customer access, the fallback for an unknown payload.
+    # pattern on one subject needs that subject's key. A pattern whose subject
+    # is a wildcard can match any subject, including events nobody declared,
+    # so it needs every subject's key and customer access, the fallback for an
+    # unknown payload.
     #
     # @param subscriptions [Array<String>, nil] as given; normalized like the column
     # @return [Array<String>]
@@ -145,15 +146,25 @@ module Spree
       keys = Spree::Events.catalog.credential_events(entries).map(&:credential_permission)
       entries.each do |entry|
         names = [entry]
-        if entry.include?('*')
-          names = Spree::Events.catalog.webhook_events.reject(&:credential?).map(&:name).
-                  select { |name| Spree::Event.matches?(name, entry) }
-          subject = entry.split('.').first
-          names << (subject.include?('*') ? 'customer' : subject)
+        subject = entry.split('.').first
+        if subject.include?('*')
+          names = Spree::Events.catalog.webhook_events.reject(&:credential?).map(&:name) << 'customer'
+        elsif entry.include?('*')
+          names = [subject]
         end
         keys.concat(names.map { |name| Spree::WebhookDelivery.payload_permission_key_for(name) })
       end
       keys.compact.uniq
+    end
+
+    # The catalog keys needed to change this endpoint's URL. A delivery goes
+    # to the URL the endpoint has when it runs, so repointing the endpoint
+    # also sends whatever is still queued for it, a password reset included.
+    #
+    # @return [Array<String>]
+    def permissions_to_repoint
+      names = webhook_deliveries.pending.distinct.pluck(:event_name)
+      names.empty? ? [] : self.class.permissions_to_receive(names)
     end
 
     # Returns all events this endpoint is subscribed to

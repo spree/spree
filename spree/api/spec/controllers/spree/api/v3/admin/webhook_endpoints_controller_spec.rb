@@ -256,6 +256,26 @@ RSpec.describe Spree::Api::V3::Admin::WebhookEndpointsController, type: :control
       end
     end
 
+    # A delivery goes to the URL the endpoint has when it runs, so a new URL
+    # also receives what is still queued, whatever the new subscriptions say.
+    context 'with a password reset still queued for the endpoint' do
+      let(:caller_key) { create(:api_key, :secret, store: store, scopes: %w[write_webhooks]) }
+      let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }
+
+      before do
+        create(:webhook_delivery, :pending, webhook_endpoint: endpoint, event_name: 'customer.password_reset_requested')
+      end
+
+      it 'refuses to repoint it, even with harmless subscriptions' do
+        patch :update, params: { id: endpoint.prefixed_id, url: 'https://attacker.example/hook', subscriptions: %w[webhook.test] },
+                       as: :json
+
+        expect(response).to have_http_status(:forbidden)
+        expect(json_response['error']['details']['required_permissions']).to include('write_customers')
+        expect(endpoint.reload.url).not_to eq('https://attacker.example/hook')
+      end
+    end
+
     context 'subscribing to customer password resets with a whitespace-padded name' do
       let(:caller_key) { create(:api_key, :secret, store: store, scopes: %w[write_webhooks]) }
       let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }
