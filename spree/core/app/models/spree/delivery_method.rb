@@ -133,6 +133,7 @@ module Spree
              if: -> { delivery_zone_id_changed? || delivery_profile_id_changed? }
     validate :origin_group_must_match,
              if: -> { delivery_origin_group_id_changed? || delivery_zone_id_changed? || delivery_profile_id_changed? }
+    validate :tracking_url_must_be_http, if: -> { tracking_url.present? && will_save_change_to_tracking_url? }
     validates :estimated_transit_business_days_min, numericality: { greater_than_or_equal_to: 1 }, allow_nil: true
     validates :estimated_transit_business_days_max, numericality: { greater_than_or_equal_to: 1 }, allow_nil: true
     # Same reasoning as fulfillment_type: an unregistered provider is a typo
@@ -497,6 +498,14 @@ module Spree
     end
 
     private
+
+    # The template becomes a link in the storefront and the dispatch email,
+    # so it must be an http(s) address once a number is filled in.
+    def tracking_url_must_be_http
+      return if Spree::Delivery.http_url(tracking_url.gsub(':tracking', 'TRACKING')).present?
+
+      errors.add(:tracking_url, :invalid_url)
+    end
 
     def apply_pending_rules
       flush_pending_typed_association(:delivery_method_rules)
