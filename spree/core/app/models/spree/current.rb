@@ -140,7 +140,7 @@ module Spree
     # settings page checking availability across the whole registry.
     # @return [Array<Spree::Integration>]
     def integrations
-      super || (self.integrations = store ? store.integrations.active.to_a : [])
+      super || (self.integrations = store ? store.integrations.active.registered.to_a : [])
     end
 
     # Ids of the store's categories a shopper on the current channel may see

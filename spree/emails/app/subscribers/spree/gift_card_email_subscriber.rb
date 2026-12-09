@@ -7,7 +7,7 @@ module Spree
     def handle(event)
       gift_card = Spree::GiftCard.find_by_prefix_id(event.payload['id'])
       return unless gift_card&.line_item
-      return unless gift_card.store.prefers_send_consumer_transactional_emails?
+      return unless gift_card.store.sends_customer_email?('spree/gift_card_mailer/issued_email')
 
       send_at = gift_card.line_item.gift_card_recipient&.send_at
       email = GiftCardMailer.issued_email(gift_card.id)

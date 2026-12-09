@@ -34,10 +34,20 @@ module SpreeAdyen
     RETRIES = 2
     CONNECTION_ERRORS = [Faraday::TimeoutError, Faraday::ConnectionFailed].freeze
     CREDENTIAL_PREFERENCES = %w[api_key merchant_account test_mode live_url_prefix].freeze
+    # Adyen's documented shape: a random part and the company account name,
+    # such as 1797a841fbb37ca7-AdyenDemo.
+    LIVE_URL_PREFIX_FORMAT = /\A[a-z0-9]+-[A-Za-z0-9]+\z/
 
     validates :preferred_api_key, :preferred_merchant_account, presence: true
     validates :preferred_live_url_prefix, presence: true, unless: :preferred_test_mode
-    validate :validate_credential, unless: -> { Rails.env.test? }, if: :credentials_changed?
+    # The library puts it in the live Checkout host name, so anything else
+    # could send the API key to another host. Unused in test mode, where a
+    # stale value must not block saving the gateway.
+    validates :preferred_live_url_prefix, allow_blank: true, unless: :preferred_test_mode, format: {
+      with: LIVE_URL_PREFIX_FORMAT, message: ->(*) { I18n.t('spree.adyen.errors.invalid_live_url_prefix') }
+    }
+    # Adyen is asked only about settings that are otherwise valid.
+    validate :validate_credential, unless: -> { Rails.env.test? || errors.any? }, if: :credentials_changed?
     after_commit :configure_async, on: %i[create update]
 
     def self.logo_url

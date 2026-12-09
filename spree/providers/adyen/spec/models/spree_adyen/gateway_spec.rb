@@ -43,6 +43,22 @@ RSpec.describe SpreeAdyen::Gateway do
       expect(gateway).to be_valid
     end
 
+    # The library builds the live Checkout host from it.
+    it 'refuses a live URL prefix that is not in Adyen\'s shape' do
+      gateway.preferred_test_mode = false
+      ['target.example/x?', 'abc-def.evil.example', 'abc-def/path', "1797a841fbb37ca7-AdyenDemo\n"].each do |prefix|
+        gateway.preferred_live_url_prefix = prefix
+        expect(gateway).not_to be_valid, prefix
+        expect(gateway.errors[:preferred_live_url_prefix]).to be_present
+      end
+    end
+
+    it 'leaves a stale live URL prefix alone in test mode' do
+      gateway.preferred_live_url_prefix = 'prefix'
+
+      expect(gateway).to be_valid
+    end
+
     it 'takes money amounts, a payment session and saved cards' do
       expect(described_class.accepts_money_amounts).to be(true)
       expect(gateway.session_required?).to be(true)
@@ -978,7 +994,7 @@ RSpec.describe SpreeAdyen::Gateway, 'configuration after save' do
 
     expect { gateway.update!(preferred_api_key: 'AQE_new') }.to have_enqueued_job(SpreeAdyen::ConfigureJob).with(gateway.id)
     expect { gateway.update!(preferred_merchant_account: 'OtherECOM') }.to have_enqueued_job(SpreeAdyen::ConfigureJob)
-    expect { gateway.update!(preferred_test_mode: false, preferred_live_url_prefix: 'prefix') }.to have_enqueued_job(SpreeAdyen::ConfigureJob)
+    expect { gateway.update!(preferred_test_mode: false, preferred_live_url_prefix: '1797a841fbb37ca7-AdyenDemo') }.to have_enqueued_job(SpreeAdyen::ConfigureJob)
   end
 
   it 'is not configured again when only what configuration writes changes' do

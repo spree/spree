@@ -1,7 +1,6 @@
 // This file is auto-generated from the request schemas in docs/api-reference by `pnpm generate:params`. Do not edit directly.
 
 import type { AddressInputParams } from './AddressInputParams'
-import type { CurrencyCode } from '../generated'
 import type { LocaleCode } from '../generated'
 
 export type OrderUpdateParams = {
@@ -18,10 +17,7 @@ export type OrderUpdateParams = {
    * than the order's current one needs the `read_customers` permission.
    */
   customer_id?: string | null
-  currency?: CurrencyCode
-  market_id?: string
-  /** Defaults to the store primary channel when omitted. */
-  channel_id?: string
+  /** One of the languages the order's market offers. Can be changed on update. */
   locale?: LocaleCode
   /** Public, customer-visible note. */
   customer_note?: string

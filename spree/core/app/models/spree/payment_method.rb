@@ -227,18 +227,22 @@ module Spree
     #   { action: :captured/:authorized/:failed/:canceled/:refused,
     #     payment_session: <Spree::PaymentSession>,
     #     metadata: {} }
+    #   metadata also carries what the provider took ('amount', 'currency')
+    #   and its id for the charge or capture ('reference'), see
+    #   Spree::PaymentSession::PROVIDER_KEYS. Settlement checks the first two;
+    #   a failure names the payment it fails by the third.
     #   +:failed+ fails the session and records the declined attempt as a
-    #   failed payment. +:refused+ fails the session's uncaptured payment when
-    #   the session's +refused_payment?+ agrees: a refusal that came after
-    #   settlement. Otherwise it keeps the attempt the session's
+    #   failed payment, kept under its 'reference' as the payment's
+    #   +response_code+; once the session has a payment, such as a bank debit
+    #   that fails after checkout accepted it, it fails that payment instead.
+    #   +:refused+ fails the session's uncaptured payment when the session's
+    #   +refused_payment?+ agrees: a refusal that came after settlement.
+    #   Otherwise it keeps the attempt the session's
     #   +refused_attempt_reference+ names as a failed payment, once per
-    #   reference, and leaves the session alone. For either, metadata may name a Spree::PaymentResponse
-    #   failure kind under 'failure_kind', which the payment records as
-    #   +declined+ otherwise, and the provider's message under 'reason',
-    #   which staff see on the failed payment. A +:failed+ outcome may name
-    #   the refused attempt under 'reference', kept as the failed payment's
-    #   +response_code+; never the session's +external_id+, which names the
-    #   session's own payment.
+    #   reference, and leaves the session alone. For either, metadata may name
+    #   a Spree::PaymentResponse failure kind under 'failure_kind', which the
+    #   payment records as +declined+ otherwise, and the provider's message
+    #   under 'reason', which staff see on the failed payment.
     #   or the outcome of a capture, void or refund the gateway answered
     #   +requested?+ for, naming its record by the reference
     #   {#modification_record} finds it with:

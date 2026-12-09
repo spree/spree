@@ -98980,15 +98980,22 @@ components:
         currency:
           allOf:
           - "$ref": "#/components/schemas/CurrencyCode"
+          description: 'Fixed for the life of the order, like `market_id` and `channel_id`:
+            an update cannot change it. Create a new order to sell in another currency.'
           example: USD
         market_id:
           type: string
+          description: 'Fixed for the life of the order: an update cannot change it.
+            Create a new order to sell in another market.'
         channel_id:
           type: string
-          description: Defaults to the store primary channel when omitted.
+          description: 'Defaults to the store primary channel when omitted. Fixed
+            for the life of the order: an update cannot change it.'
         locale:
           allOf:
           - "$ref": "#/components/schemas/LocaleCode"
+          description: One of the languages the order's market offers. Can be changed
+            on update.
           example: en-US
         customer_note:
           type: string
@@ -99156,18 +99163,11 @@ components:
             `email`. Naming a customer other than the order's current one needs the
             `read_customers` permission.
           nullable: true
-        currency:
-          allOf:
-          - "$ref": "#/components/schemas/CurrencyCode"
-          example: USD
-        market_id:
-          type: string
-        channel_id:
-          type: string
-          description: Defaults to the store primary channel when omitted.
         locale:
           allOf:
           - "$ref": "#/components/schemas/LocaleCode"
+          description: One of the languages the order's market offers. Can be changed
+            on update.
           example: en-US
         customer_note:
           type: string

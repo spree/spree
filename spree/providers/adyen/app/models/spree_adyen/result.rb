@@ -158,11 +158,14 @@ module SpreeAdyen
     end
 
     # JSON-safe with string keys: it crosses a background job as webhook
-    # metadata and lands in the session's settlement hooks.
+    # metadata and lands in the session's settlement hooks. Its amount,
+    # currency and reference are what core checks the session against
+    # (Spree::PaymentSession::PROVIDER_KEYS).
     #
     # @return [Hash{String => String, Integer, nil}]
     def to_h
-      attributes.transform_values { |value| value.is_a?(BigDecimal) ? value.to_s('F') : value }
+      attributes.transform_values { |value| value.is_a?(BigDecimal) ? value.to_s('F') : value }.
+        merge('reference' => psp_reference)
     end
   end
 end

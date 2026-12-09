@@ -100,7 +100,7 @@ module SpreeAdyen
 
         failure_kind = refusal_failure_kind(item.dig('additionalData', 'refusalReasonCode'))
         { action: :refused, payment_session: payment_session,
-          metadata: { 'psp_reference' => item['pspReference'].to_s, 'reason' => item['reason'].presence,
+          metadata: { 'reference' => item['pspReference'].to_s, 'reason' => item['reason'].presence,
                       'failure_kind' => failure_kind&.to_s }.compact }
       end
 

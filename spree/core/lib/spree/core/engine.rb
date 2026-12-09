@@ -650,7 +650,16 @@ module Spree
           # everything they need to race the exchange.
           :code,
           :code_verifier,
-          :code_challenge
+          :code_challenge,
+          # Live credentials some event payloads carry (see
+          # Spree::WebhookPayloadRedaction::SENSITIVE_PAYLOAD_KEYS), so the
+          # event log does not print them even in an app whose own filter
+          # list leaves them out. `token` also matches `reset_token`,
+          # `confirmation_token` and the like; `client_secret` above matches
+          # `external_client_secret`.
+          :token,
+          :ephemeral_key_secret,
+          :download_url
         ]
       end
 

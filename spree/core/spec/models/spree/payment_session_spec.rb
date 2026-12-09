@@ -232,6 +232,117 @@ RSpec.describe Spree::PaymentSession, type: :model do
   end
 
   describe '#settle_payment!' do
+    # Every gateway reports what its provider took the same way, and the
+    # session checks it the same way.
+    context 'when the provider reports what it took' do
+      before { allow(Rails.error).to receive(:report) }
+
+      it 'applies a payment for what the session asked, and keeps its reference' do
+        payment = payment_session.settle_payment!(
+          captured: true, metadata: { 'amount' => '50.0', 'currency' => order.currency.downcase, 'reference' => 'ch_1' }
+        )
+
+        expect(payment).not_to be_unapplied
+        expect(payment.metadata).to eq(Spree::Payment::PROVIDER_REFERENCE => 'ch_1')
+        expect(Rails.error).not_to have_received(:report)
+      end
+
+      it 'records another amount at what was taken, not applied, and reports it once' do
+        payment = payment_session.settle_payment!(captured: true, metadata: { 'amount' => '55.0', 'currency' => order.currency })
+        payment_session.settle_payment!(captured: true, metadata: { 'amount' => '55.0', 'currency' => order.currency })
+
+        expect(payment).to be_unapplied
+        expect(payment.amount).to eq(55)
+        expect(Rails.error).to have_received(:report).once.
+          with(having_attributes(class: described_class::SettlementMismatch, message: /took 55.0 USD for 50.0 USD/), anything)
+      end
+
+      it 'does not apply an amount it cannot read' do
+        payment = payment_session.settle_payment!(captured: true, metadata: { 'amount' => 'n/a', 'currency' => order.currency })
+
+        expect(payment).to be_unapplied
+        expect(payment.amount).to eq(50)
+      end
+
+      # A provider can report a payment it has only received without an
+      # amount, and the amount with the report that settles it.
+      context 'when the payment was recorded before the provider named an amount' do
+        let!(:payment) { payment_session.settle_payment!(captured: false, metadata: { 'reference' => 'psp_1' }) }
+
+        it 'returns it when the settling report is for another amount' do
+          payment_session.settle_payment!(captured: true, metadata: { 'amount' => '55.0', 'currency' => order.currency })
+
+          expect(payment.reload).to be_unapplied
+          expect(payment.amount).to eq(55)
+          expect(Rails.error).to have_received(:report).once.
+            with(an_instance_of(described_class::SettlementMismatch), anything)
+        end
+
+        it 'leaves it alone for a report about another charge or authorization' do
+          payment_session.settle_payment!(captured: false, metadata: { 'amount' => '49.0', 'currency' => order.currency, 'reference' => 'psp_old' })
+
+          expect(payment.reload).not_to be_unapplied
+          expect(payment.amount).to eq(50)
+          expect(Rails.error).not_to have_received(:report)
+        end
+
+        # Captured at the provider, possibly for less than was authorized.
+        it 'records a capture taken from the authorization it holds at what was captured' do
+          payment_session.settle_payment!(
+            captured: true,
+            metadata: { 'amount' => '40.0', 'currency' => order.currency, 'reference' => 'cap_1', 'authorization' => 'psp_1' }
+          )
+
+          expect(payment.reload).to be_completed
+          expect(payment).not_to be_unapplied
+          expect(payment.amount).to eq(40)
+          expect(payment.capture_events.sum(:amount)).to eq(40)
+          expect(Rails.error).not_to have_received(:report)
+        end
+
+        # A provider can allow capturing more than was authorized.
+        it 'returns a capture from the authorization it holds for more than the session asked' do
+          payment_session.settle_payment!(
+            captured: true,
+            metadata: { 'amount' => '57.5', 'currency' => order.currency, 'reference' => 'cap_1', 'authorization' => 'psp_1' }
+          )
+
+          expect(payment.reload).to be_unapplied
+          expect(payment.amount).to eq(57.5)
+          expect(Rails.error).to have_received(:report).once.
+            with(an_instance_of(described_class::SettlementMismatch), anything)
+        end
+
+        # A capture can still be declined after the provider took it as pending.
+        it 'takes a decline of the capture taken from the authorization it holds as its own' do
+          payment_session.settle_payment!(
+            captured: false,
+            metadata: { 'amount' => '50.0', 'currency' => order.currency, 'reference' => 'cap_1', 'authorization' => 'psp_1' }
+          )
+
+          expect(payment_session.refused_payment?(payment.reload, 'reference' => 'cap_1')).to be(true)
+          expect(payment_session.refused_payment?(payment, 'reference' => 'psp_1')).to be(true)
+          expect(payment_session.refused_payment?(payment, 'reference' => 'cap_other')).to be(false)
+        end
+
+        it 'keeps it when the settling report matches' do
+          payment_session.settle_payment!(captured: true, metadata: { 'amount' => '50.0', 'currency' => order.currency })
+
+          expect(payment.reload).not_to be_unapplied
+          expect(payment).to be_completed
+        end
+      end
+
+      # Spree holds no amount in that currency, so staff refund it by hand.
+      it 'records another currency, not applied, at the amount the session asked' do
+        payment = payment_session.settle_payment!(captured: true, metadata: { 'amount' => '46.0', 'currency' => 'eur' })
+
+        expect(payment).to be_unapplied
+        expect(payment.amount).to eq(50)
+        expect(payment.metadata).to include(Spree::Payment::PROVIDER_CURRENCY => 'EUR')
+      end
+    end
+
     context 'when the funds are captured' do
       it 'creates the payment and completes it with a capture event' do
         payment = payment_session.settle_payment!(captured: true)
@@ -315,10 +426,23 @@ RSpec.describe Spree::PaymentSession, type: :model do
   end
 
   describe '#refused_payment?' do
-    it 'refuses no settled payment unless its gateway says so' do
+    it 'takes a failure of the charge the payment settled with as its own' do
+      payment = payment_session.settle_payment!(captured: false, metadata: { 'reference' => 'ch_debit_1' })
+
+      expect(payment_session.refused_payment?(payment, 'reference' => 'ch_debit_1')).to be(true)
+    end
+
+    # A decline of an earlier attempt on the same session can arrive late.
+    it 'does not take a failure of another charge as its own' do
+      payment = payment_session.settle_payment!(captured: false, metadata: { 'reference' => 'ch_debit_1' })
+
+      expect(payment_session.refused_payment?(payment, 'reference' => 'ch_earlier_1')).to be(false)
+    end
+
+    it 'refuses no payment that settled without a reference' do
       payment = payment_session.settle_payment!(captured: false)
 
-      expect(payment_session.refused_payment?(payment, 'psp_reference' => 'PSP123')).to be(false)
+      expect(payment_session.refused_payment?(payment, 'reference' => '')).to be(false)
     end
   end
 
@@ -519,6 +643,20 @@ RSpec.describe Spree::PaymentSession, type: :model do
     end
 
     it 'does not mark a payment the owner still owes' do
+      expect(payment_session.find_or_create_payment!).not_to be_unapplied
+    end
+
+    # The cart changed currency after the session opened: the session's
+    # amount is in a currency its owner no longer charges in.
+    it 'marks a payment taken in another currency than the owner\'s' do
+      payment_session.update_columns(currency: 'JPY')
+
+      expect(payment_session.find_or_create_payment!).to be_unapplied
+    end
+
+    it 'does not mark a payment whose currency differs from the owner\'s only in case' do
+      payment_session.update_columns(currency: order.currency.downcase)
+
       expect(payment_session.find_or_create_payment!).not_to be_unapplied
     end
 

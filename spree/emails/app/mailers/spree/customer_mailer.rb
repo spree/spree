@@ -1,5 +1,8 @@
 module Spree
   class CustomerMailer < BaseMailer
+    # Reset and confirmation tokens are mail arguments; keep them out of the job log.
+    self.delivery_job = Spree::CredentialMailDeliveryJob
+
     # Password reset requested through the Store API (`customer.password_reset_requested`).
     # The link goes to the validated redirect URL when the storefront supplied one,
     # falling back to the store's storefront URL, with the reset token appended.

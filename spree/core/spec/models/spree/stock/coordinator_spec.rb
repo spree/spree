@@ -184,6 +184,57 @@ module Spree
         end
       end
 
+      # A checkout's hold promises the shelf to that buyer, so another cart
+      # allocates around it rather than to units it cannot have.
+      describe 'units other checkouts hold' do
+        let(:variant) { create(:product, store: store).default_variant }
+        let(:first_level) { stock_level_at(create(:stock_location, store: store, backorderable_default: false), 5) }
+        let(:second_level) { stock_level_at(create(:stock_location, store: store, backorderable_default: false), 3) }
+        let(:cart) { create(:cart, store: store) }
+
+        before do
+          Spree::StockLocation.where.not(id: [first_level.stock_location_id, second_level.stock_location_id]).update_all(active: false)
+          create(:line_item, cart: cart, order: nil, variant: variant, quantity: 1)
+          other_cart = create(:cart, store: store)
+          other_line = create(:line_item, cart: other_cart, order: nil, variant: variant, quantity: 5)
+          create(:stock_reservation, cart: other_cart, line_item: other_line, stock_level: first_level, quantity: 5)
+        end
+
+        def stock_level_at(location, count)
+          location.stock_level_or_create(variant).tap do |level|
+            level.update!(backorderable: false)
+            level.set_count_on_hand(count)
+          end
+        end
+
+        def allocated_locations
+          described_class.new(cart.reload).allocated_packages.select { |package| package.on_hand.any? }.map(&:stock_location)
+        end
+
+        it 'packs from a location that still has the units free' do
+          stub_store_preferences(store, stock_reservations_enabled: true)
+
+          expect(allocated_locations).to eq([second_level.stock_location])
+        end
+
+        it "packs a placed order's replacements without waiting on checkouts" do
+          stub_store_preferences(store, stock_reservations_enabled: true)
+          order = create(:order, store: store)
+          create(:line_item, order: order, variant: variant, quantity: 1)
+          order.update_columns(completed_at: Time.current)
+
+          packed = described_class.new(order.reload).allocated_packages.select { |package| package.on_hand.any? }
+
+          expect(packed.map(&:stock_location)).to eq([first_level.stock_location])
+        end
+
+        it 'ignores holds while checkout holds are off' do
+          stub_store_preferences(store, stock_reservations_enabled: false)
+
+          expect(allocated_locations).to eq([first_level.stock_location])
+        end
+      end
+
       context 'build packages' do
         let!(:stock_location1) { create(:stock_location, backorderable_default: false) }
         let!(:stock_location2) { create(:stock_location, backorderable_default: false) }
