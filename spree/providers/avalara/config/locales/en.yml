@@ -5,7 +5,7 @@ en:
       avalara:
         description: Calculate sales tax, VAT and GST at checkout through your Avalara AvaTax account, and file every order against the same transaction.
         errors:
-          address_refused: Check your %{address}. %{message}
+          address_refused: Check the %{address}. %{message}
           address_unresolved: Avalara could not verify this address
           addresses:
             billing_address: billing address

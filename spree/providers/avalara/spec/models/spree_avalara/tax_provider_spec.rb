@@ -284,12 +284,29 @@ RSpec.describe SpreeAvalara::TaxProvider do
 
       it 'names the billing address' do
         expect(refused_with(refusal('Addresses[2]; Line["li_1"] : CA 10001'))).
-          to eq('Check your billing address. Zip is not valid for the state.')
+          to eq('Check the billing address. Zip is not valid for the state.')
       end
 
       it 'names the shipping address' do
         expect(refused_with(refusal('Addresses[1]; Line["li_1"] : CA 10001'))).
-          to eq('Check your shipping address. Zip is not valid for the state.')
+          to eq('Check the shipping address. Zip is not valid for the state.')
+      end
+
+      # Avalara numbers each distinct address once, so a bill-to that repeats the
+      # ship-to takes no number of its own.
+      it 'names the shipping address when billing repeats it' do
+        request = { addresses: sent.merge(billTo: sent[:shipTo]) }
+
+        expect(refused_with(refusal('Addresses[1] : CA 10001', request: request))).
+          to eq('Check the shipping address. Zip is not valid for the state.')
+      end
+
+      # A line's own origin is numbered after the document's distinct addresses.
+      it "leaves Avalara's message alone for a line's own origin" do
+        request = { addresses: sent.merge(billTo: sent[:shipTo]) }
+
+        expect(refused_with(refusal('Addresses[2]; Line["li_2"] : CA 10001', request: request))).
+          to eq('Zip is not valid for the state.')
       end
 
       # Avalara counts only the addresses sent, so the billing address moves up.
@@ -297,14 +314,14 @@ RSpec.describe SpreeAvalara::TaxProvider do
         request = { addresses: sent.except(:shipFrom) }
 
         expect(refused_with(refusal('Addresses[1] : CA 10001', request: request))).
-          to eq('Check your billing address. Zip is not valid for the state.')
+          to eq('Check the billing address. Zip is not valid for the state.')
       end
 
       it 'reads a filing, which nests its transaction' do
         request = { createTransactionModel: { addresses: sent } }
 
         expect(refused_with(refusal('Addresses[2] : CA 10001', request: request))).
-          to eq('Check your billing address. Zip is not valid for the state.')
+          to eq('Check the billing address. Zip is not valid for the state.')
       end
 
       # The origin is the merchant's stock location, which a customer cannot correct.
@@ -314,6 +331,16 @@ RSpec.describe SpreeAvalara::TaxProvider do
 
       it "leaves Avalara's message alone when it names no address" do
         expect(refused_with(refusal('Line["li_1"]'))).to eq('Zip is not valid for the state.')
+      end
+
+      # shipTo carries the tax address, which is the bill address in such a store.
+      it 'names the billing address for shipTo when tax follows the bill address' do
+        allow(Spree::StorePreferences).to receive(:read).and_call_original
+        allow(Spree::StorePreferences).to receive(:read).with(anything, :tax_using_ship_address).and_return(false)
+        cart.update!(bill_address: create(:address, city: 'Tacoma', state_code: 'WA', country_code: 'US', zipcode: '98402'))
+
+        expect(refused_with(refusal('Addresses[1]; Line["li_1"] : WA 98402'))).
+          to eq('Check the billing address. Zip is not valid for the state.')
       end
     end
 
