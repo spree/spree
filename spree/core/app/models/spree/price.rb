@@ -29,7 +29,10 @@ module Spree
 
     # The fields a removal event names the row by.
     REMOVAL_FIELDS = %w[price_list_id variant_id currency min_quantity amount].freeze
-    private_constant :REMOVAL_FIELDS
+    # How often a destroy follows a row that concurrent updates keep moving
+    # between lists before it settles for the last list it read.
+    MAX_LIST_LOCK_ATTEMPTS = 3
+    private_constant :REMOVAL_FIELDS, :MAX_LIST_LOCK_ATTEMPTS
 
     belongs_to :variant, -> { with_deleted }, class_name: 'Spree::Variant', inverse_of: :prices
     belongs_to :price_list, class_name: 'Spree::PriceList', optional: true
@@ -272,20 +275,29 @@ module Spree
       destroyed_by_association ? price_list_id.present? : @removed_row&.fetch('price_list_id').present?
     end
 
-    # Locks the list, then the row, the order the price writers take them, and
-    # reads the row under that lock: a concurrent request may have removed it,
-    # changed it, or moved it on or off a list while this one waited, and the
-    # event must name the row as it was removed. A row a concurrent update
-    # moved onto another list takes that list's lock too; the row lock keeps
-    # it there.
+    # Locks the row's list and reads the row under that lock: a concurrent
+    # request may have removed it, changed it, or moved it on or off a list
+    # while this one waited, and the event must name the row as it was
+    # removed. A row found on a list not yet locked takes that lock and is
+    # read again. Only lists are locked here; the destroy's own UPDATE takes
+    # the row after them, the list-then-row order the price writers use.
     def lock_price_list
-      Spree::PriceList.lock_for_membership_change([price_list_id]) if price_list_id.present?
-      live = self.class.where(id: id).lock.pick(*REMOVAL_FIELDS)
-      @removed_row = live && REMOVAL_FIELDS.zip(live).to_h
-      @removed_elsewhere = live.nil?
+      locked_list_ids = []
+      list_id = price_list_id
 
-      live_list_id = @removed_row&.fetch('price_list_id')
-      Spree::PriceList.lock_for_membership_change([live_list_id]) if live_list_id && live_list_id != price_list_id
+      MAX_LIST_LOCK_ATTEMPTS.times do
+        if list_id && locked_list_ids.exclude?(list_id)
+          Spree::PriceList.lock_for_membership_change([list_id])
+          locked_list_ids << list_id
+        end
+
+        live = self.class.where(id: id).pick(*REMOVAL_FIELDS)
+        @removed_row = live && REMOVAL_FIELDS.zip(live).to_h
+        list_id = @removed_row&.fetch('price_list_id')
+        break if list_id.nil? || locked_list_ids.include?(list_id)
+      end
+
+      @removed_elsewhere = @removed_row.nil?
     end
 
     def announce_price_list_removal

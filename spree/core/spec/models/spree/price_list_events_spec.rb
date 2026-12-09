@@ -272,6 +272,32 @@ RSpec.describe Spree::PriceList, 'membership events', events: true do
       expect(events['price_list_price.deleted'].size).to eq(1)
     end
 
+    # Price writers lock a list and then write its rows, so a destroy must
+    # never hold the row while it waits for a list.
+    it 'locks every list it reads the row on before its own UPDATE takes the row' do
+      other = create(:product, store: store)
+      base = other.default_variant.prices.base_prices.find_by!(currency: 'USD')
+      Spree::Price.where(id: base.id).update_all(price_list_id: price_list.id)
+      steps = []
+      allow(Spree::PriceList).to receive(:lock_for_membership_change).and_wrap_original do |original, ids|
+        steps << [:list_lock, ids]
+        original.call(ids)
+      end
+      allow_any_instance_of(ActiveRecord::Relation).to receive(:lock).and_wrap_original do |original, *args|
+        steps << [:row_lock] if original.receiver.klass <= Spree::Price
+        original.call(*args)
+      end
+      on_sql = lambda do |*, payload|
+        steps << [:row_write] if payload[:sql].match?(/\AUPDATE "spree_prices"/i)
+      end
+
+      ActiveSupport::Notifications.subscribed(on_sql, 'sql.active_record') { base.destroy! }
+
+      expect(steps).not_to include([:row_lock])
+      expect(steps.first).to eq([:list_lock, [price_list.id]])
+      expect(steps.index([:row_write])).to be > steps.index([:list_lock, [price_list.id]])
+    end
+
     it 'touches the list so its cache key moves' do
       expect do
         price_list.prices.where(variant_id: product.default_variant.id).find_each(&:destroy!)
