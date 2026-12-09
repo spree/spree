@@ -200,6 +200,8 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
   })
 
   async function onSubmit(values: ProductFormValues) {
+    // Removals the Variants card queues after this point are not in this save.
+    const submittedAt = performance.now()
     try {
       // Raw form state, not `values`: the Zod parse strips keys the schema
       // doesn't know, which is every field a slot widget registered.
@@ -207,7 +209,7 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
         values: withExtensionRowValues('seller.product', values, form.getValues()),
         extensionValues: extensionSubmitValues('seller.product', form),
       })
-      setVariantsSettled({ variants: values.variants ?? [] })
+      setVariantsSettled({ before: submittedAt })
       // Files the seller removed go only once the product itself saved.
       if (productId && values.removed_media_ids?.length) {
         const failed = await commitRemovedMedia(values.removed_media_ids)
@@ -271,7 +273,7 @@ export function ProductPage({ mode }: { mode: 'new' | 'edit' }) {
                   saveLabel={t('common.save')}
                   onDiscard={() => {
                     form.reset()
-                    setVariantsSettled({ variants: [] })
+                    setVariantsSettled({ before: Number.POSITIVE_INFINITY })
                   }}
                 />
               }

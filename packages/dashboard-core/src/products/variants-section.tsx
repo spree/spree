@@ -45,7 +45,7 @@ import {
   TriangleAlertIcon,
   XIcon,
 } from '@spree/dashboard-ui/icons'
-import { type CSSProperties, useEffect, useMemo, useState } from 'react'
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react'
 import { type UseFormReturn, useFieldArray, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import type { PanelOptionType as OptionType } from '../api-client'
@@ -60,6 +60,7 @@ import { VariantEditSheet } from './variant-edit-sheet'
 import {
   generateVariantCombinations,
   optionsKey,
+  orphanTimes,
   pendingOrphans,
   reconcileVariants,
   type SelectedOptionType,
@@ -81,10 +82,10 @@ interface Props {
   /** The product form's key — names the variant sheet's slot. */
   formKey?: string
   /**
-   * Set by the page, as a new object, when a save succeeds (the variants it
-   * sent) or the form is discarded (no variants). Settles the variants waiting
-   * to be removed, except those the save still sent, which were removed while
-   * it was in flight. Row and sheet resets don't settle anything.
+   * Set by the page, as a new object, when a save succeeds or the form is
+   * discarded. Settles the variants queued for removal before it, so one
+   * queued while a save is in flight stays. Row and sheet resets settle
+   * nothing.
    */
   settled?: SettledVariants | null
 }
@@ -176,9 +177,16 @@ export function VariantsSection({
   const [bulkOpen, setBulkOpen] = useState(false)
   // Variants that no longer match the selected options. They are out of the
   // form's variants, so a save removes them, unless the merchant keeps them.
-  const [orphanCandidates, setOrphans] = useState<VariantFormValues[]>([])
+  const [orphanCandidates, setOrphanCandidates] = useState<VariantFormValues[]>([])
+  const orphanTimesRef = useRef<Map<string, number>>(new Map())
+  const setOrphans = (next: VariantFormValues[]) => {
+    orphanTimesRef.current = orphanTimes(next, orphanTimesRef.current, performance.now())
+    setOrphanCandidates(next)
+  }
   useEffect(() => {
-    if (settled) setOrphans((prev) => stillPending(prev, settled.variants))
+    if (settled) {
+      setOrphanCandidates((prev) => stillPending(prev, orphanTimesRef.current, settled))
+    }
   }, [settled])
 
   // `selected` is fully derived from the current variants array + the global

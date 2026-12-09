@@ -140,21 +140,42 @@ export function pendingOrphans(
   return orphans.filter((v) => !formKeys.has(optionsKey(v.options)))
 }
 
-/** What a page reports when a save succeeds or the form is discarded. */
+/**
+ * What a page reports when a save succeeds or the form is discarded: the
+ * `performance.now()` time the save was submitted, or `Infinity` for a discard.
+ * The removals queued before it are settled.
+ */
 export interface SettledVariants {
-  variants: Pick<VariantFormValues, 'options'>[]
+  before: number
 }
 
 /**
- * The orphans a settle leaves pending: those the save still sent, because they
- * were removed while it was in flight. A discard sends none, so none stay.
+ * When each orphan was queued, keeping the time of one that was already
+ * queued, so a later settle can tell which ones a save covered.
+ */
+export function orphanTimes(
+  orphans: VariantFormValues[],
+  previous: ReadonlyMap<string, number>,
+  now: number,
+): Map<string, number> {
+  return new Map(
+    orphans.map((v) => {
+      const key = optionsKey(v.options)
+      return [key, previous.get(key) ?? now]
+    }),
+  )
+}
+
+/**
+ * The orphans a settle leaves pending: those queued after the save was
+ * submitted, which it did not cover. A discard covers all of them.
  */
 export function stillPending(
   orphans: VariantFormValues[],
-  sent: Pick<VariantFormValues, 'options'>[],
+  times: ReadonlyMap<string, number>,
+  settled: SettledVariants,
 ): VariantFormValues[] {
-  const sentKeys = new Set(sent.map((v) => optionsKey(v.options ?? [])))
-  return orphans.filter((v) => sentKeys.has(optionsKey(v.options)))
+  return orphans.filter((v) => (times.get(optionsKey(v.options)) ?? 0) >= settled.before)
 }
 
 // Does this variant carry merchant data we'd lose if dropped?
