@@ -17,22 +17,6 @@ module Spree
 
       private
 
-      # Takes the locks a removed variant takes for its price lists, for every
-      # variant the payload could remove, in id order and before the product
-      # row is written. Price writers lock a list and then touch its products,
-      # so locking in the other order, or variant by variant, could deadlock.
-      #
-      # @param product [Spree::Product]
-      # @param variants_params [Array<Hash>, nil]
-      # @return [void]
-      def lock_price_lists(product, variants_params)
-        return if variants_params.blank? || product.new_record?
-
-        Spree::PriceList.lock_for_membership_change(
-          Spree::Price.where(variant_id: Spree::Variant.where(product_id: product.id).select(:id)).select(:price_list_id)
-        )
-      end
-
       # @param product [Spree::Product]
       # @param variants_params [Array<Hash>, nil] nil leaves variants alone
       # @return [void]

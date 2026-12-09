@@ -26,7 +26,6 @@ module Spree
         run_hooks :validate
 
         ApplicationRecord.transaction do
-          lock_price_lists(product, @variants_params)
           step :save_product
           step :apply_nested_attributes
           run_hooks :after_update

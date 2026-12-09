@@ -82,11 +82,7 @@ module Spree
     # we need to have this callback before any dependent: :destroy associations
     # https://github.com/rails/rails/issues/3458
     before_destroy :ensure_not_in_complete_orders
-    # The first read of the destroy, so a MySQL snapshot cannot hide a price
-    # write committed while it waited for the lock.
-    before_destroy :lock_price_lists, prepend: true
-    # A retried destroy of the same instance starts from an empty set.
-    before_destroy -> { @removed_price_list_ids = nil }, prepend: true
+    before_destroy :remember_price_lists
     after_destroy :announce_price_list_departures
 
     has_many :product_option_types, -> { order(:position) }, dependent: :destroy, inverse_of: :product
@@ -1064,36 +1060,17 @@ module Spree
       Spree::LineItem.where(variant_id: Spree::Variant.with_deleted.where(product_id: id)).where.not(order_id: nil).exists?
     end
 
-    # The price lists its variants' rows were removed from while it was
-    # destroyed, handed up by each variant, so it can announce every list the
-    # product left.
-    #
-    # @return [Set<Integer>]
-    def removed_price_list_ids
-      @removed_price_list_ids ||= Set.new
-    end
-
     private
 
-    # Drops preloaded variants (and their prices) once the locks are held, so
-    # the dependent destroy removes, and announces, the rows as they are now.
-    def lock_price_lists
-      @locked_price_list_ids = Spree::PriceList.lock_for_membership_change(
-        Spree::Price.where(variant_id: Spree::Variant.where(product_id: id).select(:id)).select(:price_list_id)
-      )
-      variants.reset
+    # Lists the product is priced on, read before its variants and their
+    # prices go. A catalog-owned list is left out: the catalog announces the
+    # product leaving its assortment as `catalog_product.deleted`.
+    def remember_price_lists
+      @departed_price_lists = Spree::PriceList.standalone.where(id: prices.select(:price_list_id)).to_a
     end
 
-    # The catalogs the product was in announce it leaving the lists they own,
-    # as their own `catalog_product.deleted`.
     def announce_price_list_departures
-      list_ids = @locked_price_list_ids.to_a | removed_price_list_ids.to_a
-      return if list_ids.empty?
-
-      Spree::PriceList.where(id: list_ids).find_each do |price_list|
-        price_list.touch_in_lock_order(@locked_price_list_ids.to_a)
-        price_list.register_departed_products([id], defer_to_catalog: true)
-      end
+      @departed_price_lists&.each { |price_list| price_list.register_departed_products([id]) }
     end
 
     # Stock-only rows for every other location the importer can name back. A

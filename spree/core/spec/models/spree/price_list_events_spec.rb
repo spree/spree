@@ -95,7 +95,7 @@ RSpec.describe Spree::PriceList, 'membership events', events: true do
     it 'announces one event per list the product was on' do
       events = published('price_list_product.deleted') { product.destroy! }
 
-      expect(events.map { |event| event.payload['id'] }).to contain_exactly(
+      expect(events.map { |event| event.payload['price_list_id'] }).to contain_exactly(
         price_list.prefixed_id, other_list.prefixed_id
       )
       expect(price_list.reload.product_ids).to eq([other_product.id])
@@ -108,241 +108,19 @@ RSpec.describe Spree::PriceList, 'membership events', events: true do
 
       events = published('price_list_product.deleted') { product.destroy! }
 
-      expect(events.count { |event| event.payload['id'] == price_list.prefixed_id }).to eq(1)
+      expect(events.count { |event| event.payload['price_list_id'] == price_list.prefixed_id }).to eq(1)
     end
 
-    it 'leaves a list the catalog owns to the catalog when its assortment holds the product' do
+    it 'leaves a list a catalog owns to the catalog' do
       create(:catalog, store: store, price_list: other_list).catalog_products.create!(product: product)
 
       events = published('price_list_product.deleted') { product.destroy! }
 
-      expect(events.map { |event| event.payload['id'] }).to eq([price_list.prefixed_id])
-    end
-
-    it "announces a catalog's list when its assortment never held the product" do
-      create(:catalog, store: store, price_list: other_list)
-
-      events = published('price_list_product.deleted') { product.destroy! }
-
-      expect(events.map { |event| event.payload['id'] }).to contain_exactly(
-        price_list.prefixed_id, other_list.prefixed_id
-      )
-    end
-
-    it 'announces a product deleted by two requests at once only once' do
-      stale = Spree::Product.find(product.id)
-
-      events = published('price_list_product.deleted') do
-        product.destroy!
-        stale.destroy!
-      end
-
-      expect(events.size).to eq(2)
-    end
-
-    # A price writer committed a row on a list the delete had not locked.
-    context 'when a list prices the product after the delete took its locks' do
-      let(:late_list) { create(:price_list, store: store) }
-
-      before do
-        late_list
-        priced = false
-        allow(Spree::PriceList).to receive(:lock_for_membership_change).and_wrap_original do |original, ids|
-          locked = original.call(ids)
-          unless priced
-            priced = true
-            Spree::Price.insert_all([{ variant_id: product.default_variant.id, currency: 'USD', amount: 5,
-                                       price_list_id: late_list.id, min_quantity: 1,
-                                       created_at: Time.current, updated_at: Time.current }])
-          end
-          locked
-        end
-      end
-
-      it 'announces that list too when the product is deleted' do
-        events = published('price_list_product.deleted') { product.destroy! }
-
-        expect(events.map { |event| event.payload['id'] }).to include(late_list.prefixed_id)
-      end
-
-      it 'still touches that list, once the delete no longer holds its rows' do
-        expect { product.destroy! }.to(change { late_list.reload.updated_at })
-      end
-
-      it 'announces that list too when the variant is deleted' do
-        create(:variant, product: product)
-
-        events = published('price_list_product.deleted') { product.default_variant.destroy! }
-
-        expect(events.map { |event| event.payload['id'] }).to include(late_list.prefixed_id)
-      end
-    end
-
-    it 'announces nothing when the same instance is destroyed again' do
-      product.destroy!
-
-      events = published('price_list_product.deleted') { product.destroy! }
-
-      expect(events).to be_empty
-    end
-
-    it 'announces nothing when the same variant instance is destroyed again' do
-      variant = create(:variant, product: product)
-      price_list.add_products([product.id])
-      price_list.prices.where.not(variant_id: variant.id).delete_all
-      other_list.prices.delete_all
-      variant.destroy!
-
-      events = published('price_list_product.deleted') { variant.destroy! }
-
-      expect(events).to be_empty
+      expect(events.map { |event| event.payload['price_list_id'] }).to eq([price_list.prefixed_id])
     end
 
     it 'stays silent inside an Spree::Events.disable block' do
       events = published('price_list_product.deleted') { Spree::Events.disable { product.destroy! } }
-
-      expect(events).to be_empty
-    end
-  end
-
-  describe 'deleting a variant' do
-    # The dependent destroy announces the rows as a lock taken after the list
-    # locks reads them, so a concurrent update waits instead of going unseen.
-    it 'locks its price rows after its lists and before removing them' do
-      price_list.add_products([product.id])
-      variant = product.default_variant
-      create(:variant, product: product)
-      steps = []
-      allow(Spree::PriceList).to receive(:lock_for_membership_change).and_wrap_original do |original, ids|
-        steps << :list_lock
-        original.call(ids)
-      end
-      allow_any_instance_of(ActiveRecord::Relation).to receive(:lock).and_wrap_original do |original, *args|
-        steps << :row_lock if original.receiver.klass <= Spree::Price
-        original.call(*args)
-      end
-      quoted_prices = Spree::Price.connection.quote_table_name(Spree::Price.table_name)
-      on_sql = lambda do |*, payload|
-        steps << :row_write if payload[:sql].match?(/\AUPDATE #{Regexp.escape(quoted_prices)}/i)
-      end
-
-      ActiveSupport::Notifications.subscribed(on_sql, 'sql.active_record') { variant.destroy! }
-
-      expect(steps.index(:list_lock)).to be < steps.index(:row_lock)
-      expect(steps.index(:row_lock)).to be < steps.index(:row_write)
-    end
-
-    let!(:variant) { create(:variant, product: product) }
-    let!(:other_variant) { create(:variant, product: product) }
-
-    before { price_list.add_products([product.id]) }
-
-    it 'says nothing while another variant of the product is still on the list' do
-      events = published('price_list_product.deleted') { variant.destroy! }
-
-      expect(events).to be_empty
-      expect(price_list.reload.product_ids).to eq([product.id])
-    end
-
-    it 'announces the product leaving when its last priced variant goes' do
-      price_list.prices.where.not(variant_id: variant.id).delete_all
-
-      events = published('price_list_product.deleted') { variant.destroy! }
-
-      expect(events.map { |event| event.payload['id'] }).to eq([price_list.prefixed_id])
-    end
-  end
-
-  describe 'deleting price rows one at a time' do
-    before { price_list.add_products([product.id, other_product.id]) }
-
-    it 'announces the product once its last row on the list goes' do
-      events = published('price_list_product.deleted') do
-        price_list.prices.where(variant_id: product.default_variant.id).find_each(&:destroy!)
-      end
-
-      expect(events.map { |event| event.payload['id'] }).to eq([price_list.prefixed_id])
-      expect(price_list.reload.product_ids).to eq([other_product.id])
-    end
-
-    it "announces it on a catalog's list even though the assortment keeps the product" do
-      create(:catalog, store: store, price_list: price_list).catalog_products.create!(product: product)
-
-      events = published('price_list_product.deleted') do
-        price_list.prices.where(variant_id: product.default_variant.id).find_each(&:destroy!)
-      end
-
-      expect(events.size).to eq(1)
-    end
-
-    # The second request waited on the list lock with a stale copy of a row
-    # the first already removed.
-    it 'announces a row removed by two requests at once only once' do
-      first, second = Array.new(2) do
-        price_list.prices.find_by(variant_id: product.default_variant.id, currency: 'USD', min_quantity: 1)
-      end
-      price_list.prices.where(variant_id: product.default_variant.id).where.not(id: first.id).delete_all
-
-      events = published('price_list_product.deleted') do
-        first.destroy!
-        second.destroy!
-      end
-
-      expect(events.size).to eq(1)
-    end
-
-    it 'announces a base price a concurrent update moved onto the list' do
-      other = create(:product, store: store)
-      base = other.default_variant.prices.base_prices.find_by!(currency: 'USD')
-      Spree::Price.where(id: base.id).update_all(price_list_id: price_list.id)
-
-      events = published('price_list_product.deleted', 'price_list_price.deleted') { base.destroy! }
-
-      expect(events['price_list_product.deleted'].map { |event| event.payload['id'] }).to eq([price_list.prefixed_id])
-      expect(events['price_list_price.deleted'].size).to eq(1)
-    end
-
-    # Price writers lock a list and then write its rows, so a destroy must
-    # never hold the row while it waits for a list.
-    it 'locks every list it reads the row on before it locks or writes the row' do
-      other = create(:product, store: store)
-      base = other.default_variant.prices.base_prices.find_by!(currency: 'USD')
-      Spree::Price.where(id: base.id).update_all(price_list_id: price_list.id)
-      steps = []
-      allow(Spree::PriceList).to receive(:lock_for_membership_change).and_wrap_original do |original, ids|
-        steps << [:list_lock, ids]
-        original.call(ids)
-      end
-      allow_any_instance_of(ActiveRecord::Relation).to receive(:lock).and_wrap_original do |original, *args|
-        steps << [:row_lock] if original.receiver.klass <= Spree::Price
-        original.call(*args)
-      end
-      quoted_prices = Spree::Price.connection.quote_table_name(Spree::Price.table_name)
-      on_sql = lambda do |*, payload|
-        steps << [:row_write] if payload[:sql].match?(/\AUPDATE #{Regexp.escape(quoted_prices)}/i)
-      end
-
-      ActiveSupport::Notifications.subscribed(on_sql, 'sql.active_record') { base.destroy! }
-
-      list_lock = steps.index([:list_lock, [price_list.id]])
-      expect(steps.index([:row_lock])).to be > list_lock
-      expect(steps.index([:row_write])).to be > list_lock
-      expect(steps.rindex { |step| step.first == :list_lock }).to be < steps.index([:row_lock])
-    end
-
-    it 'touches the list so its cache key moves' do
-      expect do
-        price_list.prices.where(variant_id: product.default_variant.id).find_each(&:destroy!)
-      end.to(change { price_list.reload.updated_at })
-    end
-
-    it 'says nothing while another row keeps the product on the list' do
-      create(:price, variant: product.default_variant, price_list: price_list, currency: 'USD',
-                     min_quantity: 6, amount: 5)
-
-      events = published('price_list_product.deleted') do
-        price_list.prices.find_by(variant_id: product.default_variant.id, min_quantity: 1).destroy!
-      end
 
       expect(events).to be_empty
     end

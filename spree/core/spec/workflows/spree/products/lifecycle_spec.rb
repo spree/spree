@@ -175,21 +175,6 @@ module Spree
         expect(pending_change).to eq(%w[Original Renamed])
       end
 
-      # Price writers lock a list and then touch its products, so an update
-      # that may remove priced variants takes the list locks first.
-      it 'locks the price lists of its variants before writing the product row' do
-        create(:price_list, store: product.store).add_products([product.id])
-        expect(Spree::PriceList).to receive(:lock_for_membership_change).ordered.and_call_original
-        expect(product).to receive(:save).ordered.and_call_original
-
-        result = described_class.call(
-          product: product,
-          attributes: { name: 'Renamed', variants: [{ id: product.default_variant.prefixed_id }] }
-        )
-
-        expect(result).to be_success
-      end
-
       it 'leaves the record untouched when a handler rejects' do
         Spree.hooks.register('products.update.validate') { |flow| flow.reject!('locked for editing') }
 

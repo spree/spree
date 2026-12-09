@@ -403,44 +403,6 @@ module Spree
       end
     end
 
-    # Locks these lists in id order, so a write that may change which
-    # products they price cannot race another such write or deadlock with one.
-    #
-    # @param ids [Array<Integer>, ActiveRecord::Relation] price list ids
-    # @return [Array<Integer>] the ids locked
-    def self.lock_for_membership_change(ids)
-      where(id: ids).order(:id).lock.pluck(:id)
-    end
-
-    # Touches the list now when this transaction already holds its lock, and
-    # otherwise once it commits: waiting for a list's lock while holding price
-    # rows would reverse the list-then-row order the price writers use.
-    #
-    # @param locked_list_ids [Array<Integer>] the lists this transaction has locked
-    # @return [void]
-    def touch_in_lock_order(locked_list_ids)
-      return touch if locked_list_ids.include?(id)
-
-      ActiveRecord.after_all_transactions_commit { touch }
-    end
-
-    # Announces the products that the list priced before a write and no
-    # longer does.
-    #
-    # @param product_ids_before [Array<Integer>] products the list priced before the write
-    # @param defer_to_catalog [Boolean] leave a product the owning catalog's
-    #   assortment holds to the catalog, which is removing it too and announces
-    #   that as its own `catalog_product.deleted`
-    # @return [void]
-    def register_departed_products(product_ids_before, defer_to_catalog: false)
-      return if product_ids_before.blank? || !Spree::Events.enabled?
-
-      departed = product_ids_before - products.where(id: product_ids_before).ids
-      departed -= catalog.catalog_products.where(product_id: departed).pluck(:product_id) if defer_to_catalog && catalog
-
-      publish_membership_events(departed, 'deleted')
-    end
-
     # @param product_ids [Array<Integer>] the products the write touched
     # @param product_ids_before [Array<Integer>] the products it already priced
     # @return [void]
@@ -452,6 +414,16 @@ module Spree
       return catalog.add_products(joined) if catalog
 
       publish_membership_events(joined, 'created')
+    end
+
+    # Announces the products the list priced before a write and no longer does.
+    #
+    # @param product_ids_before [Array<Integer>] the products it priced before the write
+    # @return [void]
+    def register_departed_products(product_ids_before)
+      return if product_ids_before.blank?
+
+      publish_membership_events(product_ids_before - products.where(id: product_ids_before).ids, 'deleted')
     end
 
     def publish_price_events(changes)

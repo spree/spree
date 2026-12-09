@@ -51,18 +51,7 @@ module Spree
     # we need to have this callback before any dependent: :destroy associations
     # https://github.com/rails/rails/issues/3458
     before_destroy :ensure_not_in_complete_orders
-    # After the list locks above and before `prices` below: the dependent
-    # destroy removes, and announces, the rows as this lock reads them.
-    before_destroy :lock_price_rows
-    # The first read of the destroy, so a MySQL snapshot cannot hide a price
-    # write committed while it waited for the lock. A product being deleted
-    # takes these locks and announces for all its variants at once.
-    before_destroy :lock_price_lists, prepend: true, unless: :destroyed_by_association
-    # A retried destroy of the same instance starts from an empty set.
-    before_destroy -> { @removed_price_list_ids = nil }, prepend: true
     after_destroy :remove_line_items_from_incomplete_orders
-    after_destroy :announce_price_list_departures, unless: :destroyed_by_association
-    after_destroy -> { product&.removed_price_list_ids&.merge(removed_price_list_ids) }, if: :destroyed_by_association
 
     # Terms stated for this variant go with it. Nothing below the cart layer
     # reads them, but a row pointing at a destroyed variant would resolve for
@@ -1172,15 +1161,6 @@ module Spree
       units_per_carton * cartons_per_pallet
     end
 
-    # The price lists this variant's rows were removed from while it was
-    # destroyed. Filled by `Spree::Price` and read by the variant and its
-    # product to announce the lists the product left.
-    #
-    # @return [Set<Integer>]
-    def removed_price_list_ids
-      @removed_price_list_ids ||= Set.new
-    end
-
     private
 
     def order_multiple_fits_cartons
@@ -1269,32 +1249,6 @@ module Spree
 
     def remove_line_items_from_incomplete_orders
       Spree::Variants::RemoveFromIncompleteOrdersJob.perform_later(self)
-    end
-
-    # Drops preloaded prices once the locks are held, so the dependent destroy
-    # removes, and announces, the rows as they are now.
-    def lock_price_lists
-      @locked_price_list_ids = Spree::PriceList.lock_for_membership_change(prices.select(:price_list_id))
-    end
-
-    # Replaces any preloaded prices with the rows as they are once locked, so
-    # a concurrent update waits for this destroy instead of changing a row
-    # after it was read. A row priced on a list after the list locks were
-    # taken is still removed and announced; its list is not waited for.
-    def lock_price_rows
-      rows = Spree::Price.where(variant_id: id).lock.to_a
-      rows.each { |price| price.association(:variant).target = self }
-      association(:prices).target = rows
-    end
-
-    def announce_price_list_departures
-      list_ids = @locked_price_list_ids.to_a | removed_price_list_ids.to_a
-      return if list_ids.empty?
-
-      Spree::PriceList.where(id: list_ids).find_each do |price_list|
-        price_list.touch_in_lock_order(@locked_price_list_ids.to_a)
-        price_list.register_departed_products([product_id])
-      end
     end
 
     def quantifier

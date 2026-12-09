@@ -27,13 +27,6 @@ module Spree
     # every priced line (docs/plans/6.0-volume-pricing.md).
     MAXIMUM_BREAKS_PER_VARIANT = 10
 
-    # The fields a removal event names the row by.
-    REMOVAL_FIELDS = %w[price_list_id variant_id currency min_quantity amount].freeze
-    # How often a destroy follows a row that concurrent updates keep moving
-    # between lists before it settles for the last list it read.
-    MAX_LIST_LOCK_ATTEMPTS = 3
-    private_constant :REMOVAL_FIELDS, :MAX_LIST_LOCK_ATTEMPTS
-
     belongs_to :variant, -> { with_deleted }, class_name: 'Spree::Variant', inverse_of: :prices
     belongs_to :price_list, class_name: 'Spree::PriceList', optional: true
 
@@ -41,17 +34,9 @@ module Spree
 
     before_validation :ensure_currency
     before_save :remove_compare_at_amount_if_equals_amount
-    # A row destroyed on its own (through the API) is announced here when it
-    # was on a price list; a deleted variant or product announces its rows'
-    # memberships once, after they are all gone. Bulk writers skip callbacks
-    # and announce their own. Prepended so the locks are the destroy's first
-    # reads: on MySQL an earlier read would fix a snapshot that hides a
-    # concurrent write.
-    before_destroy :lock_price_list, prepend: true, unless: :destroyed_by_association
     after_save :record_price_history, if: :should_record_price_history?
     after_save :touch_variant, if: -> { saved_changes? && (amount.present? || amount_before_last_save.present?) }
     after_destroy :touch_variant, if: -> { amount.present? }
-    after_destroy :announce_price_list_removal, if: :removed_from_price_list?
 
     # legacy behavior
     validates :amount, allow_nil: true, numericality: {
@@ -270,59 +255,6 @@ module Spree
     end
 
     private
-
-    def removed_from_price_list?
-      destroyed_by_association ? price_list_id.present? : @removed_row&.fetch('price_list_id').present?
-    end
-
-    # Locks the lists the row is on, then the row, the list-then-row order the
-    # price writers use, and names the removal by the row as that locked read
-    # returns it: a concurrent request may have removed it, changed it, or
-    # moved it on or off a list while this one waited. Plain reads find the
-    # lists to lock first; a row moved again before the row lock is announced
-    # on its new list without waiting for that list's lock.
-    def lock_price_list
-      @locked_list_ids = []
-      list_id = price_list_id || self.class.where(id: id).pick(:price_list_id)
-
-      MAX_LIST_LOCK_ATTEMPTS.times do
-        break if list_id.nil? || @locked_list_ids.include?(list_id)
-
-        @locked_list_ids.concat(Spree::PriceList.lock_for_membership_change([list_id]))
-        list_id = self.class.where(id: id).pick(:price_list_id)
-      end
-
-      live = self.class.where(id: id).lock.pick(*REMOVAL_FIELDS)
-      @removed_row = live && REMOVAL_FIELDS.zip(live).to_h
-      @removed_elsewhere = live.nil?
-    end
-
-    def announce_price_list_removal
-      return if @removed_elsewhere
-
-      # The variant or product announces the membership, for every list a row
-      # went from, including one priced after it took its locks.
-      variant&.removed_price_list_ids&.add(price_list_id) if destroyed_by_association
-
-      row = destroyed_by_association ? attributes.slice(*REMOVAL_FIELDS) : @removed_row
-      price_list = Spree::PriceList.find_by(id: row['price_list_id'])
-      product_id = if row['variant_id'] == variant_id
-                     variant&.product_id
-                   else
-                     Spree::Variant.with_deleted.where(id: row['variant_id']).pick(:product_id)
-                   end
-      return if price_list.nil? || product_id.nil?
-
-      if row['amount'].present?
-        price_list.publish_price_events([{ variant_id: row['variant_id'].to_s, product_id: product_id,
-                                           currency: row['currency'], min_quantity: row['min_quantity'],
-                                           amount: nil, previous_amount: row['amount'] }])
-      end
-      return if destroyed_by_association
-
-      price_list.touch_in_lock_order(@locked_list_ids)
-      price_list.register_departed_products([product_id])
-    end
 
     # A sale flip counts on any row; an amount or currency only on a base
     # price, which is what price rules read. A row moved onto or off a price
