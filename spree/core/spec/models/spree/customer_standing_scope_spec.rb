@@ -62,7 +62,7 @@ RSpec.describe 'Spree.customer_class.with_standing_for_company' do
   # constant would let one tenant filter by another's node.
   it 'refuses a company id belonging to another store' do
     other = create(:company, store: create(:store), name: 'Other Tenant')
-    create(:company_membership, company: other, customer: outsider)
+    build(:company_membership, company: other, customer: outsider).tap { |legacy| legacy.save!(validate: false) }
 
     expect(Spree.customer_class.with_standing_for_company(other.prefixed_id)).to be_empty
   end

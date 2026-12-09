@@ -1,3 +1,15 @@
+## 2026-12-08: Customers belong to a store
+
+**Context:** Core kept customers global: `spree_customers` had a unique index on `email` alone, `Spree.customer_class.for_store` returned the whole table, and login, password reset, the JWT subject, registration, checkout adoption, the newsletter, imports and the Admin API found a customer in any store. Everything a customer owns (orders, store credits, groups, companies) already belonged to a store. The hosted multi-tenant gem added the missing column and index itself through its stamp migration.
+
+**Decision:** Customers are store-owned in core from 6.1. The customers table (`Spree.customer_class.table_name`) gets a nullable `store_id` and a unique `(store_id, email)` index in place of the global one; the customer model is a `Spree::SingleStoreResource`, so `for_store` filters; email uniqueness is per store; every customer lookup goes through the store's `customers` association. OAuth identities get a `store_id` as well, NULL for staff. An upgrade step gives each existing customer the store of their latest order, else the default store. A customer with no store belongs to no store until then. The column becomes `NOT NULL` in 6.4. Both migrations skip what the gem's stamp already added.
+
+Rejected: keeping customers global and scoping only what hangs off them (spree#15502, closed), and treating store-less customers as every store's during the upgrade window.
+
+**Consequences:** Between deploying 6.1 and running the upgrade step, existing customers cannot sign in or be found; the upgrade guide says to run it straight away. `Store#customers` now means the store's own customers, not customers who ordered there. The same email can hold a separate account in each store of an installation. The hosted gem drops `CustomerTags` and `IdentityStore` and guards its identity migration.
+
+**Plan:** `6.1-store-owned-customers.md`. **Plans amended:** `5.5-admin-customers-api.md`, `6.0-b2b-companies-and-catalogs.md` (both said customers stay global).
+
 ## 2026-12-06: Adyen charges a saved card with no shopper present; one flag says which methods can
 
 **Context:** Staff add a payment with a customer's saved card on a draft or an unpaid order. Stripe charges it off-session (2026-11-23 entry, amended 2026-12-05). Adyen refused it, by Key Decision 24 of its plan, because the 6.0 gem takes payments only through a session. The Add payment dialog offered saved cards for every method that needs a source, PayPal included, which cannot charge one. `6.2-subscriptions.md` had already named a capability for this, `unattended_payments_supported?`, to be added in 6.2.

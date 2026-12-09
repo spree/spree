@@ -387,8 +387,8 @@ module Spree
     # Definitions are store-owned, so a record may only carry its own store's.
     # Rails' `custom_fields_attributes=` assigns the id straight onto the row
     # without passing the store-scoped resolver, so this is what covers it.
-    # A global resource — a customer, an address — has no store_id and is
-    # skipped: it can carry a field defined by any store it deals with.
+    # A resource with no store_id — an address, or a customer the upgrade
+    # step has not given a store yet — is skipped.
     def custom_field_definition_must_belong_to_the_resource_store
       return if custom_field_definition.blank? || resource.try(:store_id).blank?
       return if custom_field_definition.store_id == resource.store_id

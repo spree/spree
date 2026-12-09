@@ -10,12 +10,13 @@ module Spree
       # e.g. `usr_…`) from API callers and decodes them on write. Resolves
       # `Spree.customer_class` lazily — the user class is configured at boot,
       # and class-body evaluation runs before that on cold loads.
-      preference :user_ids, :array, of: :id, model: -> { Spree.customer_class }, default: []
+      preference :user_ids, :array, of: :id, model: -> { Spree.customer_class }, scope: ->(rule) { rule.store.customers },
+                                    default: []
 
       def users
         return [] if preferred_user_ids.blank?
 
-        Spree.customer_class.where(id: preferred_user_ids)
+        store.customers.where(id: preferred_user_ids)
       end
 
       def applicable?(context)

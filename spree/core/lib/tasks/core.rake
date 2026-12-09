@@ -29,19 +29,19 @@ namespace :core do
     store_id = Spree::Store.default&.id
 
     Spree.customer_class.where(accepts_email_marketing: true).in_batches(of: 500) do |customer_batch|
-      subscriber_attributes = customer_batch.pluck(:id, :email, :updated_at).map do |id, email, updated_at|
+      subscriber_attributes = customer_batch.pluck(:id, :email, :updated_at, :store_id).map do |id, email, updated_at, customer_store_id|
         {
           email: Spree::NewsletterSubscriber.new(email: email).email, # normalized email
           customer_id: id,
           verified_at: updated_at,
           verification_token: nil,
-          store_id: store_id,
+          store_id: customer_store_id || store_id,
           updated_at: DateTime.current,
           created_at: DateTime.current
         }
       end
 
-      Spree::NewsletterSubscriber.insert_all(subscriber_attributes.uniq { |attrs| attrs[:email] })
+      Spree::NewsletterSubscriber.insert_all(subscriber_attributes.uniq { |attrs| attrs.values_at(:email, :store_id) })
     end
   end
 end

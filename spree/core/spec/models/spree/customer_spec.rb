@@ -3,6 +3,29 @@ require 'spec_helper'
 describe Spree::Customer, type: :model do
   subject(:customer) { create(:customer, password: 'secret-123', password_confirmation: 'secret-123') }
 
+  describe 'store' do
+    it 'takes the current store when none is given' do
+      expect(create(:customer, store: nil).store).to eq(Spree::Current.store)
+    end
+
+    it 'lists only the store\'s own customers' do
+      own = create(:customer)
+      create(:customer, store: create(:store))
+      storeless = create(:customer)
+      storeless.update_column(:store_id, nil)
+
+      expect(described_class.for_store(own.store)).to contain_exactly(own)
+    end
+
+    it 'can be given to a customer that has none, but never changed' do
+      storeless = create(:customer)
+      storeless.update_column(:store_id, nil)
+
+      expect(storeless.reload.update(store: Spree::Store.default)).to be(true)
+      expect(storeless.update(store: create(:store))).to be(false)
+    end
+  end
+
   describe 'has_secure_password' do
     it 'exposes valid_password? as an alias for authenticate' do
       expect(customer.valid_password?('secret-123')).to be(true)
@@ -15,10 +38,26 @@ describe Spree::Customer, type: :model do
   end
 
   describe 'email' do
-    it 'is unique within the base uniqueness scope' do
+    it 'is unique within the store and the base uniqueness scope' do
       validator = described_class.validators_on(:email).find { |candidate| candidate.kind == :uniqueness }
 
-      expect(validator.options).to include(case_sensitive: false, scope: described_class.spree_base_uniqueness_scope)
+      expect(validator.options).to include(case_sensitive: false, scope: [:store_id, *described_class.spree_base_uniqueness_scope].uniq)
+    end
+
+    # Until the upgrade step gives it a store, nobody can take its email first.
+    it 'refuses the email of a customer that has no store yet' do
+      create(:customer, email: 'ada@example.com').update_column(:store_id, nil)
+
+      expect(build(:customer, email: 'ADA@example.com')).not_to be_valid
+      expect(build(:customer, email: 'ada@example.com', store: create(:store))).not_to be_valid
+    end
+
+    it 'may hold an account in each store' do
+      create(:customer, email: 'ada@example.com')
+      other_store = create(:store)
+
+      expect(build(:customer, email: 'ADA@example.com', store: other_store)).to be_valid
+      expect(build(:customer, email: 'ADA@example.com')).not_to be_valid
     end
 
     it 'rejects a malformed email' do

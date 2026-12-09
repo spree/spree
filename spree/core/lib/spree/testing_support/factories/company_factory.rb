@@ -21,7 +21,7 @@ FactoryBot.define do
 
   factory :company_membership, class: Spree::CompanyMembership do
     company
-    customer
+    customer { association(:customer, store: company.store) }
   end
 
   factory :company_invitation, class: Spree::CompanyInvitation do

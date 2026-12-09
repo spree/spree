@@ -2,7 +2,7 @@ require 'spec_helper'
 
 RSpec.describe Spree::Catalog, '.for_buyer' do
   let(:store) { @default_store }
-  let(:customer) { create(:user) }
+  let(:customer) { create(:user, store: store) }
   let(:company) { create(:company, store: store) }
   let!(:catalog) { create(:catalog, store: store, minimum_order_quantity: 48) }
 
@@ -38,7 +38,7 @@ RSpec.describe Spree::Catalog, '.for_buyer' do
   it 'ignores a membership at a company in another store' do
     other_customer = create(:user)
     other_company = create(:company, store: create(:store))
-    create(:company_membership, company: other_company, customer: other_customer)
+    build(:company_membership, company: other_company, customer: other_customer).tap { |legacy| legacy.save!(validate: false) }
 
     expect(described_class.for_buyer(store: store, customer: other_customer)).to be_empty
   end

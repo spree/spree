@@ -74,6 +74,24 @@ steps:
 
       Idempotent, and supports a dry run.
 
+  - id: assign_customer_stores
+    name: "Give every customer a store"
+    task_class: "Spree::MaintenanceTasks::Upgrade::AssignCustomerStores"
+    notes: |
+      Spree 6.1 makes customers belong to a store, and only a store's own
+      customers can sign in to it or be found in its admin. Customers created
+      before 6.1 have no store yet, so run this step straight after deploying:
+      until it has run, they cannot sign in.
+
+      Each customer gets the store of their latest order, or the default store
+      when they have none, and their OAuth identities and tags get the same
+      store. A customer whose email or social account that store already holds
+      is left without a store and counted as skipped, so you can decide which
+      account to keep.
+      Spree 6.4 makes the store required.
+
+      Idempotent, and supports a dry run.
+
   - id: install_recurring_jobs
     name: "Schedule the jobs Spree needs to run on a timer"
     task: "spree:install:recurring_jobs"

@@ -5,7 +5,7 @@ RSpec.describe Spree::GiftCards::Apply do
 
   let(:store) { Spree::Store.default }
   let(:order) { create(:order_with_totals, store: store, customer: order_user, line_items_price: 30) }
-  let(:order_user) { create(:user) }
+  let(:order_user) { create(:user, store: store) }
 
   let(:gift_card) { create(:gift_card, amount: 50, store: store, customer: gift_card_user) }
   let(:gift_card_user) { nil }
@@ -133,7 +133,7 @@ RSpec.describe Spree::GiftCards::Apply do
     end
 
     context 'with another user order' do
-      let(:order_user) { create(:user) }
+      let(:order_user) { create(:user, store: store) }
 
       it 'responds with an error' do
         expect(subject).to be_failure
@@ -483,6 +483,7 @@ RSpec.describe Spree::GiftCards::Apply do
 
   context 'when the order belongs to a non-default store' do
     let(:other_store) { create(:store, default: false) }
+    let(:order_user) { create(:user, store: other_store) }
     let(:order) { create(:order_with_totals, store: other_store, customer: order_user, line_items_price: 30) }
     let(:gift_card) { create(:gift_card, amount: 50, store: other_store, customer: gift_card_user) }
 

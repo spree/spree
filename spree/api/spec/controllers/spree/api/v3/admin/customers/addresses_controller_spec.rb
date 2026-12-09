@@ -11,6 +11,12 @@ RSpec.describe Spree::Api::V3::Admin::Customers::AddressesController, type: :con
   before { request.headers.merge!(headers) }
 
   describe 'GET #index' do
+    it "does not find another store's customer" do
+      get :index, params: { customer_id: create(:user, store: create(:store)).prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:not_found)
+    end
+
     it 'returns the customer addresses' do
       get :index, params: { customer_id: customer.prefixed_id }, as: :json
 

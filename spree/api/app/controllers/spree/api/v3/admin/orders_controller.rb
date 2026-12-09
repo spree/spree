@@ -334,7 +334,7 @@ module Spree
             customer_param = params[:customer_id].presence
             return unless customer_param
 
-            Spree.customer_class.
+            current_store.customers.
               accessible_by(current_ability, :show).
               find_by_prefix_id!(customer_param)
           end

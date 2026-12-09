@@ -19,7 +19,18 @@ module Spree
     belongs_to :customer, class_name: Spree.customer_class.to_s, inverse_of: :company_memberships
 
     validates :customer_id, uniqueness: { scope: [:company_id, *spree_base_uniqueness_scope] }
+    validate :customer_must_belong_to_company_store, if: -> { will_save_change_to_customer_id? || will_save_change_to_company_id? }
 
     delegate :store, :store_id, to: :company
+
+    private
+
+    # A customer not yet given a store by the upgrade step is let through.
+    def customer_must_belong_to_company_store
+      customer_store_id = customer&.try(:store_id)
+      return if customer_store_id.nil? || company.nil? || customer_store_id == company.store_id
+
+      errors.add(:customer, :invalid)
+    end
   end
 end

@@ -23,7 +23,7 @@ describe Spree.customer_class, type: :model do # rubocop:disable RSpec/MultipleD
   end
 
   describe '#last_incomplete_order' do
-    let!(:user) { create(:user) }
+    let!(:user) { create(:user, store: store) }
     let!(:order) { create(:order, store: store, bill_address: create(:address), ship_address: create(:address)) }
     let(:store) { @default_store }
 
@@ -218,7 +218,7 @@ describe Spree.customer_class, type: :model do
       subject { user }
 
       let!(:store) { @default_store }
-      let!(:user) { create(:user) }
+      let!(:user) { create(:user, store: store) }
       let(:amount) { 120.25 }
       let(:additional_amount) { 55.75 }
       let!(:store_credit) { create(:store_credit, customer: user, amount: amount, amount_used: 0.0, store: store) }
@@ -271,7 +271,9 @@ describe Spree.customer_class, type: :model do
       context 'when the store_credits association is preloaded' do
         let!(:eur_credit) { create(:store_credit, customer: user, amount: 40, amount_used: 0.0, currency: 'EUR', store: store) }
         let(:other_store) { create(:store) }
-        let!(:other_store_credit) { create(:store_credit, customer: user, amount: 99, amount_used: 0.0, store: other_store) }
+        let!(:other_store_credit) do
+          build(:store_credit, customer: user, amount: 99, amount_used: 0.0, store: other_store).tap { |legacy| legacy.save!(validate: false) }
+        end
 
         before { user.store_credits.load }
 
@@ -298,7 +300,7 @@ describe Spree.customer_class, type: :model do
     context 'user has several associated store credits' do
       subject { store_credit.customer }
 
-      let(:user) { create(:user) }
+      let(:user) { create(:user, store: store) }
       let(:usd_amount) { 120.25 }
       let(:additional_amount) { 55.75 }
       let(:store_credit) { create(:store_credit, customer: user, amount: usd_amount, amount_used: 0.0, store: store) }

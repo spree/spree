@@ -3,11 +3,13 @@ require 'spec_helper'
 describe Spree::Wishlist, type: :model do
   let(:store) { @default_store }
   let(:other_store) { create(:store) }
-  let(:user) { create(:user) }
+  let(:user) { create(:user, store: store) }
   let(:other_user) { create(:user) }
 
   let(:wishlist) { create(:wishlist, customer: user, name: 'My Wishlist', store: store, is_default: true) }
-  let(:wishlist_belonging_to_other_store) { create(:wishlist, customer: user, name: 'My Wishlist', store: other_store, is_default: true) }
+  let(:wishlist_belonging_to_other_store) do
+    create(:wishlist, customer: create(:user, store: other_store), name: 'My Wishlist', store: other_store, is_default: true)
+  end
   let(:wishlist_belonging_to_other_user) { create(:wishlist, customer: other_user, name: 'My Wishlist', store: store, is_default: true) }
 
   it_behaves_like 'lifecycle events'
@@ -37,7 +39,7 @@ describe Spree::Wishlist, type: :model do
         expect(wishlist_belonging_to_other_user.is_default).to be true
       end
 
-      it 'does not alter the state of wishlist belonging to same users, but in other stores' do
+      it 'does not alter the state of wishlists in other stores' do
         wishlist_belonging_to_other_store.reload
 
         expect(wishlist_belonging_to_other_store.is_default).to be true

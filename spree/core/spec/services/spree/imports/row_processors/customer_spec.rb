@@ -16,6 +16,19 @@ RSpec.describe Spree::Imports::RowProcessors::Customer, type: :service do
     csv_row_headers.index_with { |header| attrs[header] }
   end
 
+  context "when only another store's customer has the email" do
+    let(:row_data) { csv_row_hash('email' => 'jane.smith@example.com', 'first_name' => 'Jane') }
+    let!(:other) { create(:user, email: 'jane.smith@example.com', store: create(:store), first_name: 'Other') }
+
+    it "creates a customer in the import's store and leaves the other alone" do
+      user = subject.process!
+
+      expect(user).not_to eq(other)
+      expect(user.store).to eq(store)
+      expect(other.reload.first_name).to eq('Other')
+    end
+  end
+
   context 'when importing a new customer with all fields' do
     let(:row_data) do
       csv_row_hash(

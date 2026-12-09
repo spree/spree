@@ -5,7 +5,7 @@ module Spree
     let(:store) { create(:store, supported_currencies: 'USD,EUR,GBP') }
     let!(:store_stock_location) { create(:stock_location, store: store, backorderable_default: true) }
     let!(:store_delivery_method) { create(:delivery_method, store: store) }
-    let(:user) { create(:user) }
+    let(:user) { create(:user, store: store) }
     let(:cart) { create(:cart_with_line_items, customer: user, store: store, currency: 'USD') }
 
     describe '#call' do

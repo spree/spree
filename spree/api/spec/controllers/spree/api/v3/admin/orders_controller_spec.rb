@@ -366,6 +366,16 @@ RSpec.describe Spree::Api::V3::Admin::OrdersController, type: :controller do
       end
     end
 
+    context "with another store's customer" do
+      let(:create_params) { { customer_id: create(:user, store: create(:store)).prefixed_id } }
+
+      it 'is not found' do
+        subject
+
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+
     context 'with customer assignment via customer_id' do
       let(:customer) { create(:user) }
       let(:create_params) { { customer_id: customer.prefixed_id } }

@@ -379,8 +379,7 @@ module Spree
         # `Spree::Base.for_store` falls back to the bare class for a model with
         # no Store association, which would hand this store's agent every
         # store's rows. A model that defines its own `for_store` has made a
-        # deliberate choice (customers are global by design and say so);
-        # inheriting the fallback is an accident, and a missing resource is
+        # deliberate choice; inheriting the fallback is an accident, and a missing resource is
         # better than a leaking one.
         def store_scoped?(model)
           return false unless model.respond_to?(:for_store)

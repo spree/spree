@@ -26,6 +26,24 @@ RSpec.describe Spree::Api::V3::Store::Customer::PasswordResetsController, type: 
 
         post :create, params: { email: user.email }
       end
+
+      it 'matches the email whatever its casing' do
+        expect_any_instance_of(Spree.customer_class).to receive(:publish_event).
+          with('customer.password_reset_requested', hash_including('reset_token'))
+
+        post :create, params: { email: user.email.upcase }
+      end
+    end
+
+    context "with another store's customer" do
+      it 'sends nothing' do
+        other = create(:user, store: create(:store))
+        expect_any_instance_of(Spree.customer_class).not_to receive(:publish_event)
+
+        post :create, params: { email: other.email }
+
+        expect(response).to have_http_status(:accepted)
+      end
     end
 
     context 'with an unknown email' do
@@ -167,6 +185,21 @@ RSpec.describe Spree::Api::V3::Store::Customer::PasswordResetsController, type: 
 
         expect(response).to have_http_status(:unprocessable_content)
         expect(json_response['error']['code']).to eq('password_reset_token_invalid')
+      end
+    end
+
+    context "with another store's customer's token" do
+      it 'returns error' do
+        other = create(:user, store: create(:store))
+
+        patch :update, params: {
+          id: other.generate_token_for(:password_reset),
+          password: 'newsecurepassword',
+          password_confirmation: 'newsecurepassword'
+        }
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(other.reload.authenticate('newsecurepassword')).to be(false)
       end
     end
 

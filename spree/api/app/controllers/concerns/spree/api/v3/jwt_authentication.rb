@@ -128,8 +128,13 @@ module Spree
         # would otherwise keep working until it expired — long enough to write
         # a name and phone back onto the record, after which a second erasure
         # is refused as already done.
+        #
+        # Customer endpoints check the token before the API key, so no store
+        # may have resolved yet; the key check then answers 401.
         def customer_from(user_id)
-          customer = Spree.customer_class.find(user_id)
+          return if current_store.nil?
+
+          customer = current_store.customers.find(user_id)
 
           customer.respond_to?(:anonymized?) && customer.anonymized? ? nil : customer
         end

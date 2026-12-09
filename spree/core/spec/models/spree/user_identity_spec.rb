@@ -92,6 +92,28 @@ describe Spree::UserIdentity, type: :model do
       }
     end
 
+    context 'with a customer of another store holding the identity' do
+      let(:other_store) { create(:store) }
+
+      before do
+        create(:user_identity, provider: provider, uid: uid, user: create(:customer, store: other_store, email: 'user@example.com'))
+      end
+
+      it 'signs a separate customer in to this store' do
+        user = described_class.find_or_create_from_oauth(provider: provider, uid: uid, info: info, store: @default_store)
+
+        expect(user.store).to eq(@default_store)
+        expect(user.identities.first.store).to eq(@default_store)
+        expect(described_class.where(provider: provider, uid: uid).count).to eq(2)
+      end
+    end
+
+    it 'gives a staff identity no store' do
+      identity = create(:user_identity, user: create(:admin_user))
+
+      expect(identity.store_id).to be_nil
+    end
+
     context 'when identity does not exist' do
       it 'creates a new user and identity' do
         expect do

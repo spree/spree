@@ -3,7 +3,7 @@ require 'spec_helper'
 module Spree
   RSpec.describe Carts::UpsertItems do
     let(:store) { create(:store) }
-    let(:user) { create(:user) }
+    let(:user) { create(:user, store: store) }
     let(:cart) { create(:cart, customer: user, store: store) }
     let(:variant) { create(:variant) }
     let(:variant2) { create(:variant) }

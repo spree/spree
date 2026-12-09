@@ -33,7 +33,7 @@ module Spree
         normalized_email = (email.presence || customer&.email).to_s.strip.downcase
         # Acceptance outranks a customer handed in: they are invited by their
         # address like anyone else, so only the holder can agree to join.
-        customer = require_acceptance ? nil : (customer || Spree.customer_class.find_by(email: normalized_email))
+        customer = require_acceptance ? nil : (customer || company.store.customers.lookup_by_email(normalized_email))
 
         record =
           if customer
