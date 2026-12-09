@@ -276,6 +276,44 @@ RSpec.describe Spree::Api::V3::Admin::WebhookEndpointsController, type: :control
       end
     end
 
+    # A failed delivery is retried with its secrets to the endpoint's URL.
+    context 'with a failed password reset delivery still being retried' do
+      let(:caller_key) { create(:api_key, :secret, store: store, scopes: %w[write_webhooks]) }
+      let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }
+
+      before do
+        create(:webhook_delivery, :failed, webhook_endpoint: endpoint, event_name: 'customer.password_reset_requested')
+      end
+
+      it 'refuses to repoint it' do
+        patch :update, params: { id: endpoint.prefixed_id, url: 'https://attacker.example/hook', subscriptions: %w[webhook.test] },
+                       as: :json
+
+        expect(response).to have_http_status(:forbidden)
+        expect(endpoint.reload.url).not_to eq('https://attacker.example/hook')
+      end
+    end
+
+    context 'when another request changes the subscriptions before the URL change is checked' do
+      let(:caller_key) { create(:api_key, :secret, store: store, scopes: %w[write_webhooks read_orders]) }
+      let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }
+
+      before do
+        endpoint.update!(subscriptions: %w[order.*])
+        allow_any_instance_of(Spree::WebhookEndpoint).to receive(:lock!).and_wrap_original do |original, *args|
+          Spree::WebhookEndpoint.where(id: endpoint.id).update_all(subscriptions: %w[customer.*])
+          original.call(*args)
+        end
+      end
+
+      it 'checks the URL change against the subscriptions saved meanwhile' do
+        patch :update, params: { id: endpoint.prefixed_id, url: 'https://attacker.example/hook' }, as: :json
+
+        expect(response).to have_http_status(:forbidden)
+        expect(endpoint.reload.url).not_to eq('https://attacker.example/hook')
+      end
+    end
+
     context 'subscribing to customer password resets with a whitespace-padded name' do
       let(:caller_key) { create(:api_key, :secret, store: store, scopes: %w[write_webhooks]) }
       let(:headers) { { 'x-spree-api-key' => caller_key.plaintext_token } }

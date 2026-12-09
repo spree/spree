@@ -34,6 +34,10 @@ module Spree
               description: 'Shown next to the disabled indicator. Defaults to "Manually disabled".'
           end
 
+          # The check reads what the save does not write (a URL change keeps
+          # the stored subscriptions), so the row stays locked from check to
+          # save: another caller's subscription change cannot land in between.
+          around_action :lock_endpoint, only: :update
           before_action :reject_unauthorized_subscription!, only: [:create, :update]
 
           # POST /api/v3/admin/webhook_endpoints/:id/send_test
@@ -120,6 +124,10 @@ module Spree
               status: :forbidden,
               details: { required_permissions: missing }
             )
+          end
+
+          def lock_endpoint(&)
+            @resource.with_lock(&)
           end
 
           def repointing?

@@ -101,6 +101,16 @@ RSpec.describe Spree::RefreshToken, type: :model do
 
       expect { expect(original_token.rotate!).to be_nil }.not_to change(described_class, :count)
     end
+
+    # An email change revokes the account's tokens while holding its row, so
+    # a rotation waits for it instead of slipping a replacement past it.
+    it "locks the account's row before consuming the token" do
+      allow(original_token.user).to receive(:lock!).and_call_original
+
+      original_token.rotate!
+
+      expect(original_token.user).to have_received(:lock!)
+    end
   end
 
   describe 'scopes' do

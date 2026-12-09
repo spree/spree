@@ -77,12 +77,12 @@ module Spree
             # gesture they never made.
             @resource.consent_source = Spree::ConsentRecord::ADMIN
             @resource.changed_by_staff = true
-            @resource.assign_attributes(permitted_params)
 
             # Whoever holds the account's email can reset its password, so
             # pointing it elsewhere hands over the account: only a store admin,
-            # or a key with `write_all`, may do it.
-            if @resource.will_save_change_to_email? && !caller_holds_admin_role?
+            # or a key with `write_all`, may do it. Checked before anything is
+            # assigned, since assigning group ids writes memberships at once.
+            if email_change_requested? && !caller_holds_admin_role?
               return render_error(
                 code: ERROR_CODES[:access_denied],
                 message: "Only a store admin can change a customer's email",
@@ -90,7 +90,7 @@ module Spree
               )
             end
 
-            if @resource.save
+            if @resource.update(permitted_params)
               render json: serialize_resource(@resource.reload)
             else
               render_validation_error(@resource.errors)
@@ -203,6 +203,11 @@ module Spree
           end
 
           protected
+
+          def email_change_requested?
+            permitted_params.key?(:email) &&
+              Spree.customer_class.normalize_value_for(:email, permitted_params[:email]) != @resource.email
+          end
 
           def model_class
             Spree.customer_class

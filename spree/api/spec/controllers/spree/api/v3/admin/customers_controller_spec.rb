@@ -251,6 +251,18 @@ RSpec.describe Spree::Api::V3::Admin::CustomersController, type: :controller do
         expect(customer.reload.email).to eq(previous_email)
       end
 
+      it 'leaves group membership alone when refusing an email change' do
+        group = create(:customer_group, store: store)
+        customer.customer_groups << group
+
+        patch :update, params: {
+          id: customer.prefixed_id, email: 'new-address@example.com', customer_group_ids: []
+        }, as: :json
+
+        expect(response).to have_http_status(:forbidden)
+        expect(customer.reload.customer_groups).to contain_exactly(group)
+      end
+
       it 'accepts the unchanged email alongside other edits' do
         patch :update, params: { id: customer.prefixed_id, email: customer.email, first_name: 'Updated' }, as: :json
 

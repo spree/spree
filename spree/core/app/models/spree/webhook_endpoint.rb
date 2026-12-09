@@ -159,11 +159,12 @@ module Spree
 
     # The catalog keys needed to change this endpoint's URL. A delivery goes
     # to the URL the endpoint has when it runs, so repointing the endpoint
-    # also sends whatever is still queued for it, a password reset included.
+    # also sends whatever is still queued or being retried, a password reset
+    # included.
     #
     # @return [Array<String>]
     def permissions_to_repoint
-      names = webhook_deliveries.pending.distinct.pluck(:event_name)
+      names = webhook_deliveries.outstanding.distinct.pluck(:event_name)
       names.empty? ? [] : self.class.permissions_to_receive(names)
     end
 

@@ -20,6 +20,11 @@ module Spree
     scope :successful, -> { where(success: true) }
     scope :failed, -> { where(success: false) }
     scope :pending, -> { where(delivered_at: nil) }
+    # Not yet delivered: never attempted, or failed recently enough that the
+    # delivery job may still retry it. The job's five attempts finish within
+    # minutes, so a day leaves room for a backed-up queue.
+    RETRY_WINDOW = 1.day
+    scope :outstanding, -> { pending.or(failed.where(created_at: RETRY_WINDOW.ago..)) }
     scope :recent, -> { order(created_at: :desc) }
     scope :for_event, ->(event_name) { where(event_name: event_name) }
 

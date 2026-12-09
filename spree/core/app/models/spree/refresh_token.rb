@@ -41,13 +41,17 @@ module Spree
     # The row is deleted before its replacement is created, inside one
     # transaction. A token revoked or rotated by another request meanwhile
     # deletes nothing, so a refresh already under way when the account was
-    # signed out cannot mint a new session.
+    # signed out cannot mint a new session. The account's row is locked
+    # first, so a rotation and an update that revokes the account's tokens
+    # (a staff email change) run one after the other: the revocation never
+    # misses a replacement committed while it ran.
     #
     # @return [Spree::RefreshToken, nil] the new token, or nil when this one
     #   was already consumed
     def rotate!(request_env: {})
       new_token = nil
       transaction do
+        user.lock!
         raise ActiveRecord::Rollback unless self.class.where(id: id).delete_all == 1
 
         new_token = self.class.create!(

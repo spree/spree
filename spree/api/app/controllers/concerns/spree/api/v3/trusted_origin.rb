@@ -38,7 +38,7 @@ module Spree
 
           origin = request.headers['Origin']
           return if origin.blank? && fetch_site.blank?
-          return if origin.present? && ((fetch_site.blank? && same_origin?(origin)) || current_store&.allowed_origin?(origin))
+          return if origin.present? && ((fetch_site.blank? && api_origin?(origin)) || current_store&.allowed_origin?(origin))
 
           render_error(
             code: Spree::Api::V3::ErrorHandler::ERROR_CODES[:access_denied],
@@ -47,7 +47,7 @@ module Spree
           )
         end
 
-        def same_origin?(origin)
+        def api_origin?(origin)
           candidate = Spree::AllowedOrigin.parse_origin(origin)
           candidate.present? && candidate == Spree::AllowedOrigin.parse_origin(request.base_url)
         end

@@ -169,8 +169,10 @@ module Spree
 
       private
 
+      # Built from a copy: resolving a model can autoload a class whose body
+      # declares more events, here or on another thread.
       def entries
-        @entries ||= @declarations.each_with_object({}) do |((model_key, name), options), result|
+        @entries ||= @declarations.dup.each_with_object({}) do |((model_key, name), options), result|
           model = model_key.is_a?(Class) ? model_key : model_key.safe_constantize
           next unless model&.name
 
