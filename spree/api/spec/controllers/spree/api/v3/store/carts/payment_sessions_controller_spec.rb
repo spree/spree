@@ -238,6 +238,17 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
       expect(payment_session.reload.amount).to eq(order.total)
     end
 
+    # Every gateway's provider-side payment is in the currency the session opened in.
+    it 'refuses the update once the cart has changed currency' do
+      payment_session.update_columns(currency: 'JPY')
+
+      patch :update, params: { cart_id: order.prefixed_id, id: payment_session.to_param, amount: 50.00 }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(json_response['error']['code']).to eq('currency_changed')
+      expect(payment_session.reload.amount).to eq(order.total)
+    end
+
     it 'refuses the update once the buyer has left the company the cart names' do
       company = create(:company, store: store)
       membership = create(:company_membership, company: company, customer: user)
@@ -292,6 +303,27 @@ RSpec.describe Spree::Api::V3::Store::Carts::PaymentSessionsController, type: :c
       expect(response).to have_http_status(:ok)
       expect(json_response['status']).to eq('completed')
       expect(json_response['id']).to eq(payment_session.prefixed_id)
+    end
+
+    # The cart changed currency after the session opened, so what the session
+    # took is in a currency the cart no longer charges in.
+    it 'returns a payment taken in another currency than the cart\'s instead of counting it' do
+      payment_session.update_columns(currency: 'JPY')
+      # Settles as a provider gateway does once the buyer has paid.
+      allow_any_instance_of(Spree::PaymentSessions::Bogus).to receive(:complete).and_wrap_original do |original|
+        original.receiver.settle_payment!(captured: true)
+        original.call
+      end
+
+      patch :complete, params: { cart_id: order.prefixed_id, id: payment_session.to_param, session_result: 'success' }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      # Staff refund it by hand, so it is not on its way back yet.
+      expect(json_response['error']['message']).to eq(I18n.t('spree.payment_return_pending'))
+      payment = payment_session.reload.own_payment
+      expect(payment).to be_unapplied
+      expect(order.reload.payments.valid.reject(&:unapplied?)).to be_empty
+      expect(Spree::Checkout::Requirements.new(order).call(completion: true).pluck(:code)).to include('payment_required')
     end
 
     context 'when session is already completed' do

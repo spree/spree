@@ -1354,7 +1354,7 @@ en:
     payment_not_authorizable: Only a payment charged on a saved card and never authorized can be authorized.
     payment_processing_failed: Payment could not be processed, please check the details you entered
     payment_requested_awaiting_provider: The payment provider has not answered yet. Try again once it has.
-    payment_return_pending: We couldn't place your order, and your payment hasn't been returned yet. Please contact us before paying again.
+    payment_return_pending: We couldn't place your order. We will refund your payment, but it hasn't been returned yet, so please contact us before paying again.
     payment_returned: We couldn't place your order, so your payment is being returned. Please check your cart and pay again.
     payment_source: Payment source
     pending: Pending

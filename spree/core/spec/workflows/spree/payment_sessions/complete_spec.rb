@@ -100,6 +100,7 @@ RSpec.describe Spree::PaymentSessions::Complete do
 
         expect(result).to be_failure
         expect(result.error.to_s).to eq(I18n.t('spree.payment_return_pending'))
+        expect(result.error.to_s).to include('We will refund your payment')
         expect(payment_session.own_payment.status).to eq('completed')
         expect(payment_session.reload).to be_completed
       end

@@ -31,11 +31,25 @@ module Spree
     # leave its intent payable (see +unused+).
     RETIRED_STATUSES = %w[canceled expired].freeze
 
+    # What the provider reports it took, in the metadata a gateway settles
+    # with or a webhook outcome carries: 'amount' (a decimal string in major
+    # units), 'currency', and 'reference', the provider's id for the charge or
+    # capture. Settlement checks the first two against the session, and a
+    # later failure names the payment by the third. A capture taken from an
+    # authorization also names that authorization's reference under
+    # 'authorization'.
+    PROVIDER_KEYS = %w[amount currency reference authorization].freeze
+
+    # The provider took another amount or currency than the session asked for.
+    class SettlementMismatch < StandardError; end
+
     scope :not_expired, -> { where('expires_at IS NULL OR expires_at > ?', Time.current) }
     scope :active, -> { not_expired.where(status: %w[pending processing]) }
     # A declined confirm marks the session failed while its intent can still
     # be paid, so placement has to cancel those too.
     scope :unused, -> { where(status: %w[pending failed]).where.missing(:payment) }
+    # Codes are compared ignoring case: the API keeps a lower-case code as sent.
+    scope :in_other_currency_than, ->(currency) { where.not(arel_table[:currency].lower.eq(currency.to_s.downcase)) }
 
     before_validation :set_defaults_from_order, on: :create
 
@@ -82,7 +96,10 @@ module Spree
       # — a later capture webhook transitions the same row and would otherwise
       # fail source validation.
       existing = own_payment
-      return skip_source_requirement(existing) if existing
+      if existing
+        recheck_provider_report(existing, metadata.to_h.stringify_keys)
+        return skip_source_requirement(existing)
+      end
 
       # Keyed on the gateway's own identifier alone. Never on the amount: a
       # session whose amount moved is still the same intent, and a second row
@@ -96,10 +113,15 @@ module Spree
         new_payment.skip_source_requirement = true
         new_payment.skip_amount_limit = true
         new_payment.source = payment_source_for_settlement
-        apply_settlement_metadata(new_payment, metadata)
-        # More than the owner still owes, such as a second session paid after
-        # the order was placed: recorded, then returned.
-        new_payment.metadata = new_payment.metadata.to_h.merge(Spree::Payment::UNAPPLIED => true) if new_payment.amount > amount_still_owed
+        reported = metadata.to_h.stringify_keys
+        apply_settlement_metadata(new_payment, reported.except(*PROVIDER_KEYS))
+        record_what_provider_took(new_payment, reported)
+        # Not what the session asked for, in another currency than the
+        # owner's, or more than the owner still owes, such as a second session
+        # paid after the order was placed: recorded, then returned.
+        unless @settlement_mismatch.nil? && applies_to_owner?
+          new_payment.metadata = new_payment.metadata.to_h.merge(Spree::Payment::UNAPPLIED => true)
+        end
       end
 
       skip_source_requirement(created)
@@ -147,15 +169,20 @@ module Spree
       nil
     end
 
-    # Whether a +:refused+ webhook names this session's payment, read when the
-    # job runs rather than when the delivery is parsed. No gateway refuses a
-    # payment it settled unless it says so here.
+    # Whether a +:refused+ webhook, or a +:failed+ one once the session has a
+    # payment, names this session's payment, read when the job runs rather
+    # than when the delivery is parsed: the outcome's 'reference' must be the
+    # one the payment settled with, or a capture taken later from it, so a
+    # late decline of an earlier attempt fails nothing. Gateways may narrow it
+    # further.
     #
     # @param payment [Spree::Payment] the session's own payment
     # @param metadata [Hash] the outcome's metadata
     # @return [Boolean]
-    def refused_payment?(_payment, _metadata)
-      false
+    def refused_payment?(payment, metadata)
+      reported = metadata.to_h.stringify_keys['reference'].to_s
+      held = payment.metadata.to_h.values_at(Spree::Payment::PROVIDER_REFERENCE, Spree::Payment::PROVIDER_CAPTURE_REFERENCE)
+      reported.present? && held.include?(reported)
     end
 
     # Fetches whatever settlement will need from the provider, so a caller
@@ -181,13 +208,16 @@ module Spree
     #
     # @param captured [Boolean] whether the gateway reports the funds as
     #   captured; false means authorized only, so the payment pends
-    # @param metadata [Hash] gateway-specific metadata for payment creation
+    # @param metadata [Hash] gateway-specific metadata for payment creation,
+    #   and what the provider took (see PROVIDER_KEYS)
     # @return [Spree::Payment, nil]
     def settle_payment!(captured:, metadata: {})
-      owner.with_lock do
+      @settlement_mismatch = nil
+      settled = owner.with_lock do
         # A split checkout's sessions all read what the whole group owes.
         payments_owner.lock! unless payments_owner == owner
         settled_payment = find_or_create_payment!(metadata)
+        return_payment_taken_after_failure(settled_payment, metadata) if captured
 
         if settled_payment.present?
           # DB-state recheck, deliberately not a reload — the payment may have
@@ -206,6 +236,8 @@ module Spree
 
         settled_payment
       end
+      report_settlement_mismatch
+      settled
     end
 
     # Fails the session and keeps the declined attempt as a failed payment,
@@ -218,6 +250,17 @@ module Spree
       return false unless super
 
       record_failed_payment
+      true
+    end
+
+    # Fails a still-open session whose own payment failed, recording nothing
+    # more: the failed payment is the record of the attempt.
+    #
+    # @return [Boolean] whether the session was failed
+    def fail_with_payment
+      return false unless transition_to('failed', from: %w[pending processing])
+
+      publish_failed_event
       true
     end
 
@@ -286,6 +329,113 @@ module Spree
       owed = holder.total - live.sum(&:amount) + Spree::Refund.completed_or_unset.where(payment_id: live.map(&:id)).sum(:amount)
       # A refund for returned goods settled what was owed for them, as Payment#max_amount has it.
       holder.respond_to?(:returned_items_refund_total) ? owed - holder.returned_items_refund_total : owed
+    end
+
+    # Whether this session's money can pay its owner: taken in the owner's
+    # currency (a cart can change currency after the session opened), and no
+    # more than the owner still owes.
+    def applies_to_owner?
+      currency.to_s.casecmp?(payments_owner.currency.to_s) && amount <= amount_still_owed
+    end
+
+    # Keeps the provider's reference, and records a payment that is not what
+    # the session asked for at what the provider took: its amount, or, in
+    # another currency, that currency, since Spree holds no amount in it.
+    def record_what_provider_took(payment, reported)
+      if reported['reference'].present?
+        payment.metadata = payment.metadata.to_h.merge(Spree::Payment::PROVIDER_REFERENCE => reported['reference'].to_s)
+      end
+      return if reported['amount'].blank? && reported['currency'].blank?
+
+      taken = reported_amount(reported)
+      taken_in = reported['currency'].presence&.to_s&.upcase || currency.to_s.upcase
+      # An amount that cannot be read is not the session's either.
+      return if taken_in.casecmp?(currency.to_s) && (reported['amount'].blank? || taken == amount)
+
+      @settlement_mismatch = "Payment session #{id} took #{reported['amount'] || '?'} #{taken_in} " \
+                             "for #{amount.to_d.to_s('F')} #{currency}, so it is being returned"
+      if !taken_in.casecmp?(currency.to_s)
+        payment.metadata = payment.metadata.to_h.merge(Spree::Payment::PROVIDER_CURRENCY => taken_in)
+      elsif taken&.positive?
+        payment.amount = taken
+      end
+    end
+
+    # A payment created from a report that named no amount, such as one Adyen
+    # had only received, is checked against the report that settles it. Not
+    # once it is settled or already being returned, nor by a report about
+    # another charge or authorization, such as a late one for an expired
+    # authorization the provider replaced.
+    def recheck_provider_report(payment, reported)
+      return if payment.unapplied? || !payment.status.in?(%w[checkout pending])
+
+      held = payment.metadata.to_h[Spree::Payment::PROVIDER_REFERENCE]
+      if held.present? && reported['reference'].present? && held != reported['reference'].to_s
+        return unless reported['authorization'].to_s == held
+
+        return record_capture_of_held_authorization(payment, reported)
+      end
+
+      return_if_not_what_was_asked(payment, reported)
+    end
+
+    # A capture taken at the provider from the authorization the payment
+    # holds, which may be for less than was authorized: the payment is what
+    # was captured, and keeps the capture's id. More than the session asked
+    # for, in another currency, or for an amount that cannot be read, it is
+    # not the payment's.
+    def record_capture_of_held_authorization(payment, reported)
+      taken = reported_amount(reported)
+      in_currency = reported['currency'].blank? || reported['currency'].to_s.casecmp?(currency.to_s)
+      return return_if_not_what_was_asked(payment, reported) unless in_currency && taken&.positive? && taken <= amount
+
+      metadata = payment.metadata.to_h.merge(Spree::Payment::PROVIDER_CAPTURE_REFERENCE => reported['reference'].to_s)
+      payment.update_columns(amount: taken, metadata: metadata, updated_at: Time.current)
+    end
+
+    # Money taken on a payment that already failed, such as a retry the
+    # provider accepted before Spree's cancel reached it. The order was worked
+    # out again for the failure, so the money is recorded, not applied, and
+    # returned. A report of the charge that failed moves nothing.
+    def return_payment_taken_after_failure(payment, metadata)
+      return unless payment&.failed?
+
+      reported = metadata.to_h.stringify_keys
+      return if reported['reference'].blank? || reported['reference'].to_s == payment.metadata.to_h[Spree::Payment::PROVIDER_REFERENCE]
+
+      record_what_provider_took(payment, reported)
+      # What it holds may be an earlier partial capture's amount, while this one took the session's.
+      taken = reported_amount(reported)
+      payment.amount = taken if taken&.positive? && !payment.metadata.to_h.key?(Spree::Payment::PROVIDER_CURRENCY)
+      @settlement_mismatch = "Payment session #{id} took a payment after its payment failed, so it is being returned"
+      payment.metadata = payment.metadata.to_h.merge(Spree::Payment::UNAPPLIED => true)
+      payment.update_columns(status: 'processing', amount: payment.amount, metadata: payment.metadata, updated_at: Time.current)
+    end
+
+    def return_if_not_what_was_asked(payment, reported)
+      before = [payment.amount, payment.metadata.to_h]
+      record_what_provider_took(payment, reported)
+      payment.metadata = payment.metadata.to_h.merge(Spree::Payment::UNAPPLIED => true) if @settlement_mismatch
+      return if [payment.amount, payment.metadata.to_h] == before
+
+      payment.update_columns(amount: payment.amount, metadata: payment.metadata, updated_at: Time.current)
+    end
+
+    # nil when the provider named no amount, or one that cannot be read.
+    def reported_amount(reported)
+      BigDecimal(reported['amount'].to_s, exception: false) if reported['amount'].present?
+    end
+
+    # After the lock: a settlement rolled back reports nothing.
+    def report_settlement_mismatch
+      return if @settlement_mismatch.nil?
+
+      Rails.error.report(
+        SettlementMismatch.new(@settlement_mismatch),
+        handled: true, severity: :warning,
+        context: { payment_session_id: id, payment_session_external_id: external_id },
+        source: 'spree.payment_sessions.settle'
+      )
     end
 
     # Only for payments with no Spree-side source — a gateway that does record

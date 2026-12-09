@@ -368,7 +368,7 @@ RSpec.describe SpreeStripe::Gateway do
   end
 
   describe 'updating the payment intent' do
-    subject { gateway.send(:update_payment_intent, payment_intent_id, amount, order, payment_method_id) }
+    subject { gateway.send(:update_payment_intent, payment_intent_id, amount, order.currency, order, payment_method_id) }
 
     let!(:gateway_customer) { create(:gateway_customer, customer: order.customer, payment_method: gateway, profile_id: customer_id) }
     let(:order) { create(:order_with_line_items, store: store) }
@@ -1417,7 +1417,7 @@ RSpec.describe SpreeStripe::Gateway do
     let(:stripe_event) do
       Stripe::StripeObject.construct_from(
         type: 'payment_intent.amount_capturable_updated',
-        data: { object: { id: 'pi_webhook_999' } }
+        data: { object: { id: 'pi_webhook_999', amount: SpreeStripe::Units.to_stripe(payment_session.amount, 'USD'), currency: 'usd' } }
       )
     end
 
