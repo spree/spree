@@ -27,6 +27,10 @@ module Spree
     # every priced line (docs/plans/6.0-volume-pricing.md).
     MAXIMUM_BREAKS_PER_VARIANT = 10
 
+    # The fields a removal event names the row by.
+    REMOVAL_FIELDS = %w[price_list_id variant_id currency min_quantity amount].freeze
+    private_constant :REMOVAL_FIELDS
+
     belongs_to :variant, -> { with_deleted }, class_name: 'Spree::Variant', inverse_of: :prices
     belongs_to :price_list, class_name: 'Spree::PriceList', optional: true
 
@@ -37,7 +41,9 @@ module Spree
     # A list row destroyed on its own (through the API) is announced here; a
     # deleted variant or product announces its rows' memberships once, after
     # they are all gone. Bulk writers skip callbacks and announce their own.
-    before_destroy :lock_price_list, if: :destroyed_alone_from_price_list?
+    # Prepended so the lock is the destroy's first read: on MySQL an earlier
+    # read would fix a snapshot that hides a concurrent delete.
+    before_destroy :lock_price_list, prepend: true, if: :destroyed_alone_from_price_list?
     after_save :record_price_history, if: :should_record_price_history?
     after_save :touch_variant, if: -> { saved_changes? && (amount.present? || amount_before_last_save.present?) }
     after_destroy :touch_variant, if: -> { amount.present? }
@@ -266,25 +272,31 @@ module Spree
     end
 
     # Reads the row again once the lock is held: a concurrent request may have
-    # removed it, or repriced it, while this one waited.
+    # removed or changed it while this one waited, and the event must name the
+    # row as it was removed.
     def lock_price_list
       Spree::PriceList.lock_for_membership_change([price_list_id])
-      live = self.class.where(id: id).pick(:id, :amount)
+      live = self.class.where(id: id).pick(*REMOVAL_FIELDS)
+      @removed_row = live && REMOVAL_FIELDS.zip(live).to_h
       @removed_elsewhere = live.nil?
-      @amount_at_removal = live&.last
     end
 
     def announce_price_list_removal
       return if @removed_elsewhere
 
-      price_list = Spree::PriceList.find_by(id: price_list_id)
-      product_id = variant&.product_id
+      row = destroyed_by_association ? attributes.slice(*REMOVAL_FIELDS) : @removed_row
+      price_list = Spree::PriceList.find_by(id: row['price_list_id'])
+      product_id = if row['variant_id'] == variant_id
+                     variant&.product_id
+                   else
+                     Spree::Variant.with_deleted.where(id: row['variant_id']).pick(:product_id)
+                   end
       return if price_list.nil? || product_id.nil?
 
-      removed_amount = destroyed_by_association ? amount : @amount_at_removal
-      if removed_amount.present?
-        price_list.publish_price_events([{ variant_id: variant_id.to_s, product_id: product_id, currency: currency,
-                                           min_quantity: min_quantity, amount: nil, previous_amount: removed_amount }])
+      if row['amount'].present?
+        price_list.publish_price_events([{ variant_id: row['variant_id'].to_s, product_id: product_id,
+                                           currency: row['currency'], min_quantity: row['min_quantity'],
+                                           amount: nil, previous_amount: row['amount'] }])
       end
       return if destroyed_by_association
 

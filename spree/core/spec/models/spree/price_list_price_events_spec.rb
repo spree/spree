@@ -176,6 +176,34 @@ RSpec.describe Spree::PriceList, 'price events', events: true do
       expect(announced.pluck(:previous_amount)).to eq([12])
     end
 
+    it 'names the row as it was removed, not as a stale copy last saw it' do
+      write(10)
+      stale = price_list.prices.find_by(variant_id: variant.id, min_quantity: 1)
+      Spree::Price.where(id: stale.id).update_all(min_quantity: 4, amount: 9)
+      announced = []
+      allow_any_instance_of(Spree::PriceList).to receive(:publish_price_events).
+        and_wrap_original do |original, changes|
+          announced.concat(changes)
+          original.call(changes)
+        end
+
+      published('price_list_price.deleted') { stale.destroy! }
+
+      expect(announced.map { |change| change.values_at(:min_quantity, :previous_amount) }).to eq([[4, 9]])
+    end
+
+    # On MySQL the first read fixes the transaction's snapshot, so the lock
+    # comes before the lifecycle payload reads the row's associations.
+    it 'locks the list before anything else in the destroy reads' do
+      write(10)
+      price = price_list.prices.find_by(variant_id: variant.id, min_quantity: 1)
+      Spree::Events.activate!
+      expect(Spree::PriceList).to receive(:lock_for_membership_change).ordered.and_call_original
+      expect(price).to receive(:capture_pre_destroy_payload).ordered.and_call_original
+
+      price.destroy!
+    end
+
     it 'says nothing for a placeholder row, which charged nothing' do
       price_list.add_products([product.id])
 
