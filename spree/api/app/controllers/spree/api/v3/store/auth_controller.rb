@@ -84,6 +84,13 @@ module Spree
 
             user = refresh_token.user
             new_refresh_token = refresh_token.rotate!(request_env: request_env_for_token)
+            if new_refresh_token.nil?
+              return render_error(
+                code: ERROR_CODES[:invalid_refresh_token],
+                message: 'Invalid or expired refresh token',
+                status: :unauthorized
+              )
+            end
 
             render json: {
               token: generate_jwt(user),
