@@ -498,6 +498,13 @@ module SpreeStripe
       payment_intent.try(:last_payment_error).try(:message).presence
     end
 
+    # The charge Stripe refused, which its dashboard opens. Not the intent's
+    # id: a session's own payment is the one carrying that.
+    def intent_failure_reference(payment_intent)
+      charge = payment_intent.try(:last_payment_error).try(:charge)
+      (charge.is_a?(String) ? charge : charge.try(:id)).presence
+    end
+
     # A confirm that did not charge: still waiting on the buyer, or refused
     # without raising. A card charge still in flight counts as accepted, as
     # it always has.

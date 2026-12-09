@@ -668,7 +668,7 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
         let(:stripe_pi) do
           Stripe::StripeObject.construct_from(
             id: 'pi_complete_123', status: 'requires_payment_method', payment_method: { type: 'card' },
-            last_payment_error: { type: 'card_error', code: 'expired_card', message: 'Your card has expired.' }
+            last_payment_error: { type: 'card_error', code: 'expired_card', message: 'Your card has expired.', charge: 'ch_expired_1' }
           )
         end
 
@@ -678,6 +678,7 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
           failed = order.payments.failed.sole
           expect(failed.failure_kind).to eq('source_invalid')
           expect(failed.gateway_processing_error_messages).to eq(['Your card has expired.'])
+          expect(failed.gateway_dashboard_payment_url).to end_with('/payments/ch_expired_1')
         end
       end
 
@@ -816,7 +817,7 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
           type: 'payment_intent.payment_failed',
           data: { object: { id: 'pi_failed_123', status: 'requires_payment_method',
                             last_payment_error: { type: 'card_error', code: 'card_declined', decline_code: 'insufficient_funds',
-                                                  message: 'Your card has insufficient funds.' } } }
+                                                  message: 'Your card has insufficient funds.', charge: 'ch_failed_123' } } }
         )
       end
       let!(:payment_session) do
@@ -837,7 +838,7 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
       it "names the failure kind and Stripe's message for the refused attempt" do
         metadata = gateway.parse_webhook_event(raw_body, headers)[:metadata]
 
-        expect(metadata).to eq('failure_kind' => 'declined', 'reason' => 'Your card has insufficient funds.')
+        expect(metadata).to eq('failure_kind' => 'declined', 'reason' => 'Your card has insufficient funds.', 'reference' => 'ch_failed_123')
       end
 
       context 'when the buyer failed the authentication the bank asked for' do

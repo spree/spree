@@ -150,7 +150,8 @@ module SpreeStripe
         unless payment_intent_accepted?(stripe_payment_intent)
           if payment_session.can_fail?
             payment_session.fail(failure_kind: intent_failure_kind(stripe_payment_intent),
-                                 reason: intent_failure_reason(stripe_payment_intent))
+                                 reason: intent_failure_reason(stripe_payment_intent),
+                                 reference: intent_failure_reference(stripe_payment_intent))
           end
           return payment_session
         end

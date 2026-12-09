@@ -834,6 +834,12 @@ RSpec.describe SpreeAdyen::Gateway, 'money verbs' do
       expect(gateway.gateway_dashboard_payment_url(payment)).to start_with('https://ca-live.adyen.com/')
     end
 
+    it 'links a failed payment kept for an attempt refused at checkout by its response code' do
+      refused = create(:payment, payment_method: gateway, status: 'failed', response_code: 'PSPREFUSED000001', metadata: {})
+
+      expect(gateway.gateway_dashboard_payment_url(refused)).to include('pspReference=PSPREFUSED000001')
+    end
+
     it 'is nil without a PSP reference' do
       payment.update_columns(metadata: {})
 

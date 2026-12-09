@@ -63,7 +63,8 @@ module SpreeStripe
         payment_intent = event.data.object
         { action: action, payment_session: payment_session,
           metadata: { 'failure_kind' => intent_failure_kind(payment_intent).to_s,
-                      'reason' => intent_failure_reason(payment_intent) }.compact }
+                      'reason' => intent_failure_reason(payment_intent),
+                      'reference' => intent_failure_reference(payment_intent) }.compact }
       end
 
       def create_webhook_endpoint

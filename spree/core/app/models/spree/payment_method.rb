@@ -235,7 +235,10 @@ module Spree
     #   reference, and leaves the session alone. For either, metadata may name a Spree::PaymentResponse
     #   failure kind under 'failure_kind', which the payment records as
     #   +declined+ otherwise, and the provider's message under 'reason',
-    #   which staff see on the failed payment.
+    #   which staff see on the failed payment. A +:failed+ outcome may name
+    #   the refused attempt under 'reference', kept as the failed payment's
+    #   +response_code+; never the session's +external_id+, which names the
+    #   session's own payment.
     #   or the outcome of a capture, void or refund the gateway answered
     #   +requested?+ for, naming its record by the reference
     #   {#modification_record} finds it with:
