@@ -211,7 +211,7 @@ module SpreePaypalCheckout
         capture = captures(paypal_order).first
         payment_session.settle_payment!(
           captured: capture.present? && capture['status'] == 'COMPLETED',
-          metadata: provider_metadata(first_payment(paypal_order))
+          metadata: provider_metadata(moved_payment(paypal_order))
         )
         payment_session.complete unless payment_session.completed?
         payment_session
@@ -250,6 +250,14 @@ module SpreePaypalCheckout
 
       def first_payment(paypal_order)
         captures(paypal_order).first || authorizations(paypal_order).first
+      end
+
+      # The capture or authorization holding the money, as #money_moved? reads
+      # it: a reauthorized order lists the expired authorization first.
+      def moved_payment(paypal_order)
+        captures(paypal_order).first ||
+          authorizations(paypal_order).find { |authorization| authorization['status'].in?(MOVED_AUTHORIZATION_STATUSES) } ||
+          authorizations(paypal_order).first
       end
 
       def refuse_if_already_paid!(order)

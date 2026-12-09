@@ -211,6 +211,28 @@ RSpec.describe Spree::PaymentSession, type: :model do
         expect(payment.amount).to eq(50)
       end
 
+      # A provider can report a payment it has only received without an
+      # amount, and the amount with the report that settles it.
+      context 'when the payment was recorded before the provider named an amount' do
+        let!(:payment) { payment_session.settle_payment!(captured: false, metadata: { 'reference' => 'psp_1' }) }
+
+        it 'returns it when the settling report is for another amount' do
+          payment_session.settle_payment!(captured: true, metadata: { 'amount' => '55.0', 'currency' => order.currency })
+
+          expect(payment.reload).to be_unapplied
+          expect(payment.amount).to eq(55)
+          expect(Rails.error).to have_received(:report).once.
+            with(an_instance_of(described_class::SettlementMismatch), anything)
+        end
+
+        it 'keeps it when the settling report matches' do
+          payment_session.settle_payment!(captured: true, metadata: { 'amount' => '50.0', 'currency' => order.currency })
+
+          expect(payment.reload).not_to be_unapplied
+          expect(payment).to be_completed
+        end
+      end
+
       # Spree holds no amount in that currency, so staff refund it by hand.
       it 'records another currency, not applied, at the amount the session asked' do
         payment = payment_session.settle_payment!(captured: true, metadata: { 'amount' => '46.0', 'currency' => 'eur' })

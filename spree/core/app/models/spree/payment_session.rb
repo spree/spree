@@ -94,7 +94,10 @@ module Spree
       # — a later capture webhook transitions the same row and would otherwise
       # fail source validation.
       existing = own_payment
-      return skip_source_requirement(existing) if existing
+      if existing
+        recheck_provider_report(existing, metadata.to_h.stringify_keys)
+        return skip_source_requirement(existing)
+      end
 
       # Keyed on the gateway's own identifier alone. Never on the amount: a
       # session whose amount moved is still the same intent, and a second row
@@ -339,7 +342,7 @@ module Spree
       end
       return if reported['amount'].blank? && reported['currency'].blank?
 
-      taken = BigDecimal(reported['amount'].to_s, exception: false) if reported['amount'].present?
+      taken = reported['amount'].present? ? BigDecimal(reported['amount'].to_s, exception: false) : nil
       taken_in = reported['currency'].presence&.to_s&.upcase || currency.to_s.upcase
       # An amount that cannot be read is not the session's either.
       return if taken_in.casecmp?(currency.to_s) && (reported['amount'].blank? || taken == amount)
@@ -351,6 +354,20 @@ module Spree
       elsif taken&.positive?
         payment.amount = taken
       end
+    end
+
+    # A payment created from a report that named no amount, such as one Adyen
+    # had only received, is checked against the report that settles it. Not
+    # once it is settled or already being returned.
+    def recheck_provider_report(payment, reported)
+      return if payment.unapplied? || !payment.status.in?(%w[checkout pending])
+
+      before = [payment.amount, payment.metadata.to_h]
+      record_what_provider_took(payment, reported)
+      payment.metadata = payment.metadata.to_h.merge(Spree::Payment::UNAPPLIED => true) if @settlement_mismatch
+      return if [payment.amount, payment.metadata.to_h] == before
+
+      payment.update_columns(amount: payment.amount, metadata: payment.metadata, updated_at: Time.current)
     end
 
     # After the lock: a settlement rolled back reports nothing.

@@ -232,6 +232,22 @@ RSpec.describe SpreePaypalCheckout::Gateway::PaymentSessions do
         expect(payment).to be_pending
         expect(payment.metadata['paypal_authorization_id']).to eq('AUTHORIZ123456789')
       end
+
+      # The expired authorization is listed first, for an amount the session no longer asks for.
+      it 'checks a reauthorized order against the authorization holding the money' do
+        authorizations = [
+          paypal_authorization(id: 'EXPIRED123456789', status: 'EXPIRED', value: '1.00'),
+          paypal_authorization(id: 'AUTHORIZ123456789', value: format('%.2f', cart.total))
+        ]
+        allow(gateway).to receive(:authorize_paypal_order).
+          and_return(approved_order(status: 'COMPLETED', authorizations: authorizations))
+
+        complete
+
+        payment = payment_session.reload.payment
+        expect(payment).not_to be_unapplied
+        expect(payment.metadata).to include(Spree::Payment::PROVIDER_REFERENCE => 'AUTHORIZ123456789')
+      end
     end
 
     it 'fails the session without moving money when the order amount differs' do
