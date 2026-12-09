@@ -4,6 +4,7 @@ module Spree
   # Spree::AdminUserEmailSubscriber.
   class AdminUserMailer < BaseMailer
     def password_reset_email(admin_user, token, store, redirect_url: nil)
+      token = Spree::JobSecret.decrypt(token)
       @user = admin_user
       @current_store = store
       @reset_url = password_reset_url(token, store, redirect_url)

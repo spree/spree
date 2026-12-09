@@ -73,7 +73,7 @@ module Spree
 
           # The secrets handed to the job must restore the payload the endpoint expects.
           secrets = ActiveJob::Arguments.deserialize(enqueued_jobs.last['arguments']).last[:payload_secrets]
-          delivery.payload_secrets = Spree::JobSecret.reveal(secrets)
+          delivery.payload_secrets = Spree::JobSecret.decrypt(secrets)
           expect(delivery.deliverable_payload['data']['reset_token']).to eq('live-token')
         end
       end

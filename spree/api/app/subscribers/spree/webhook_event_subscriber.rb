@@ -63,7 +63,7 @@ module Spree
         payload: persisted_payload
       )
 
-      Spree::WebhookDeliveryJob.perform_later(delivery.id, payload_secrets: Spree::JobSecret.wrap(secrets))
+      Spree::WebhookDeliveryJob.perform_later(delivery.id, payload_secrets: Spree::JobSecret.encrypt(secrets))
     rescue ActiveRecord::RecordNotUnique
       # Race condition: another thread already created this delivery — safe to ignore
     rescue StandardError => e

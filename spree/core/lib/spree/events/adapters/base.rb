@@ -159,14 +159,14 @@ module Spree
             elsif subscriber.respond_to?(:call)
               # Callable objects (including subscriber instances)
               if async && defined?(Spree::Events::SubscriberJob)
-                Spree::Events::SubscriberJob.perform_later(subscriber.name, event.to_h)
+                Spree::Events::SubscriberJob.perform_later(subscriber.name, event.to_job_argument)
               else
                 subscriber.call(event)
               end
             elsif subscriber.is_a?(Class) && subscriber < Spree::Subscriber
               # Subscriber classes
               if async && defined?(Spree::Events::SubscriberJob)
-                Spree::Events::SubscriberJob.perform_later(subscriber.name, event.to_h)
+                Spree::Events::SubscriberJob.perform_later(subscriber.name, event.to_job_argument)
               else
                 subscriber.new.call(event)
               end

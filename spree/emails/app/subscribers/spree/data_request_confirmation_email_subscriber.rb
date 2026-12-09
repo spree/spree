@@ -13,7 +13,7 @@ module Spree
 
       CustomerMailer.data_request_confirmation_email(
         data_request,
-        Spree::JobSecret.wrap(event.payload['confirmation_token']),
+        Spree::JobSecret.encrypt(event.payload['confirmation_token']),
         redirect_url: event.payload['redirect_url']
       ).deliver_later
     end

@@ -654,11 +654,6 @@ module Spree
         ]
       end
 
-      # Lets jobs take Spree::JobSecret arguments, which stay encrypted in the queue.
-      initializer 'spree.active_job.job_secret' do
-        ActiveSupport.on_load(:active_job) { ActiveJob::Serializers.add_serializers(Spree::JobSecret::Serializer) }
-      end
-
       # Records which store owns every uploaded file, and reports attaching a
       # file to another store's record (docs/plans/6.0-uploads-and-file-ownership.md).
       initializer 'spree.active_storage.store_ownership' do

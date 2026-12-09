@@ -1,100 +1,69 @@
 # frozen_string_literal: true
 
-require 'active_job'
-
 module Spree
-  # A credential handed to a background job, such as a password reset token or
-  # the secrets withheld from a webhook payload.
+  # Encrypts a credential handed to a background job, such as a password reset
+  # token or the secrets withheld from a webhook payload.
   #
   # Queue backends store job arguments as readable JSON: Solid Queue keeps them
   # in `solid_queue_jobs.arguments`, finished jobs included, and Active Job logs
   # them when a job is enqueued. A credential passed as a plain argument can
   # then be read and used by anyone with access to the database or the logs.
   #
-  # A credential wrapped in a JobSecret is encrypted with a key derived from the
-  # application's `secret_key_base` every time the job is serialized, including
-  # when a failed job is enqueued again for a retry. It reads as `[FILTERED]` in
-  # logs and error reports. The job unwraps it with {.reveal}.
+  # {.encrypt} turns the credential into an envelope, a plain hash encrypted
+  # with a key derived from the application's `secret_key_base`. The job keeps
+  # the envelope as its argument, so a retry stays encrypted too, and opens it
+  # with {.decrypt} when it runs.
+  #
+  # An envelope that cannot be opened (`secret_key_base` was rotated while the
+  # job waited) decrypts to nil, so the job runs without the credential rather
+  # than being dropped.
   #
   # @example
-  #   SomeJob.perform_later(user.id, Spree::JobSecret.wrap(token))
+  #   SomeJob.perform_later(user.id, Spree::JobSecret.encrypt(token))
   #
   #   def perform(user_id, token)
-  #     token = Spree::JobSecret.reveal(token)
+  #     token = Spree::JobSecret.decrypt(token)
   #   end
-  class JobSecret
-    FILTERED = '[FILTERED]'
+  module JobSecret
+    ENVELOPE_KEY = 'spree_job_secret'
+    KEY_SALT = 'spree/job_secret'
+    PURPOSE = 'spree.job_secret'
 
-    # @param value [Object] a credential, or anything else
-    # @return [Spree::JobSecret, Object] the value wrapped, or as it was when
-    #   it is blank or already wrapped
-    def self.wrap(value)
-      value.blank? || value.is_a?(self) ? value : new(value)
-    end
+    class << self
+      # @param value [String, Hash, nil] a JSON-compatible credential
+      # @return [Hash, nil] the encrypted envelope, or nil when there is
+      #   nothing to encrypt
+      def encrypt(value)
+        return if value.blank?
+        return value if envelope?(value)
 
-    # @param value [Spree::JobSecret, Object]
-    # @return [Object] the credential a JobSecret holds, or the value as it
-    #   was, so jobs enqueued before a credential was wrapped keep working
-    def self.reveal(value)
-      value.is_a?(self) ? value.value : value
-    end
-
-    # @return [Object] any value Active Job can take as an argument
-    attr_reader :value
-
-    def initialize(value)
-      @value = value
-      freeze
-    end
-
-    def ==(other)
-      other.is_a?(self.class) && other.value == value
-    end
-    alias eql? ==
-
-    def hash
-      [self.class, value].hash
-    end
-
-    def inspect
-      "#<#{self.class.name} #{FILTERED}>"
-    end
-
-    def to_s
-      FILTERED
-    end
-
-    # Encrypts a {JobSecret} into the job's arguments and decrypts it back into
-    # one, so it is encrypted again if the job is retried.
-    class Serializer < ActiveJob::Serializers::ObjectSerializer
-      KEY_SALT = 'spree/job_secret'
-      PURPOSE = 'spree.job_secret'
-
-      def serialize(secret)
-        plain = ActiveJob::Arguments.serialize([secret.value]).first
-        super('ciphertext' => encryptor.encrypt_and_sign(plain, purpose: PURPOSE))
+        { ENVELOPE_KEY => encryptor.encrypt_and_sign(value, purpose: PURPOSE) }
       end
 
-      # A ciphertext that does not decrypt (for example after `secret_key_base`
-      # was rotated) raises, which Active Job reports as a deserialization error.
-      def deserialize(hash)
-        plain = encryptor.decrypt_and_verify(hash['ciphertext'], purpose: PURPOSE)
-        raise ArgumentError, 'Spree::JobSecret could not be decrypted' if plain.nil?
+      # @param value [Hash, Object] an envelope from {.encrypt}
+      # @return [Object, nil] the credential; a value that is not an envelope
+      #   as it was, so jobs enqueued before it was encrypted keep working
+      def decrypt(value)
+        return value unless envelope?(value)
 
-        JobSecret.new(ActiveJob::Arguments.deserialize([plain]).first)
+        encryptor.decrypt_and_verify(value[ENVELOPE_KEY] || value[ENVELOPE_KEY.to_sym], purpose: PURPOSE)
+      rescue ActiveSupport::MessageEncryptor::InvalidMessage => e
+        Rails.error.report(e, handled: true, source: 'spree.job_secret')
+        nil
       end
 
-      def klass
-        JobSecret
+      # @return [Boolean] whether +value+ is an envelope from {.encrypt}
+      def envelope?(value)
+        value.is_a?(Hash) && value.size == 1 && value.keys.first.to_s == ENVELOPE_KEY
       end
 
       private
 
       def encryptor
-        @encryptor ||= begin
-          key = Rails.application.key_generator.generate_key(KEY_SALT, ActiveSupport::MessageEncryptor.key_len)
-          ActiveSupport::MessageEncryptor.new(key, serializer: :json)
-        end
+        @encryptor ||= ActiveSupport::MessageEncryptor.new(
+          Rails.application.key_generator.generate_key(KEY_SALT, ActiveSupport::MessageEncryptor.key_len),
+          serializer: :json
+        )
       end
     end
   end

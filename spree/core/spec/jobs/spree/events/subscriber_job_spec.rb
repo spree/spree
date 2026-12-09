@@ -17,7 +17,7 @@ RSpec.describe Spree::Events::SubscriberJob do
   before { stub_const('SubscriberJobSpecSubscriber', subscriber_class) }
 
   def enqueue(event)
-    described_class.perform_later('SubscriberJobSpecSubscriber', event.to_h)
+    described_class.perform_later('SubscriberJobSpecSubscriber', event.to_job_argument)
   end
 
   context 'with an event carrying a live credential' do
@@ -26,12 +26,12 @@ RSpec.describe Spree::Events::SubscriberJob do
                        payload: { 'email' => 'customer@example.com', 'reset_token' => 'live-token' })
     end
 
-    it 'keeps the payload encrypted while the job waits in the queue' do
+    it 'keeps the credential encrypted while the job waits in the queue' do
       enqueue(event)
 
       arguments = enqueued_jobs.last['arguments'].to_json
       expect(arguments).not_to include('live-token')
-      expect(arguments).not_to include('customer@example.com')
+      expect(arguments).to include('customer@example.com')
     end
 
     it 'hands the subscriber the full payload' do
@@ -40,6 +40,15 @@ RSpec.describe Spree::Events::SubscriberJob do
       expect(received.first.payload).to eq('email' => 'customer@example.com', 'reset_token' => 'live-token')
       expect(received.first.name).to eq('customer.password_reset_requested')
     end
+
+    it 'still runs the subscriber when the credential cannot be decrypted' do
+      allow(Spree::JobSecret).to receive(:decrypt).and_return(nil)
+
+      perform_enqueued_jobs { enqueue(event) }
+
+      expect(received.first.payload).to eq('email' => 'customer@example.com',
+                                           'reset_token' => Spree::WebhookPayloadRedaction::REDACTION_PLACEHOLDER)
+    end
   end
 
   context 'with an event carrying no credential' do
@@ -47,10 +56,8 @@ RSpec.describe Spree::Events::SubscriberJob do
       Spree::Event.new(name: 'product.updated', store_id: store.id, payload: { 'id' => 'prod_1', 'name' => 'Shirt' })
     end
 
-    it 'leaves the payload readable in the queue' do
-      enqueue(event)
-
-      expect(enqueued_jobs.last['arguments'].to_json).to include('Shirt')
+    it 'queues the event as it is' do
+      expect(event.to_job_argument).to eq(event.to_h)
     end
 
     it 'hands the subscriber the full payload' do

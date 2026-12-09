@@ -52,6 +52,13 @@ module Spree
       super(base.merge((value || {}).deep_stringify_keys).freeze)
     end
 
+    # The event as a {Spree::Events::SubscriberJob} argument, built once
+    # however many subscribers it is queued for.
+    # @return [Hash]
+    def to_job_argument
+      @to_job_argument ||= Spree::Events::SubscriberJob.event_argument(self)
+    end
+
     # Returns the store where the event originated
     # @return [Spree::Store, nil]
     def store

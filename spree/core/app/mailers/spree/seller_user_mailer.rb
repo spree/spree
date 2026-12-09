@@ -8,6 +8,7 @@ module Spree
   # staff dashboard would land them on a form they cannot submit.
   class SellerUserMailer < BaseMailer
     def password_reset_email(seller_user, token, store, redirect_url: nil)
+      token = Spree::JobSecret.decrypt(token)
       @user = seller_user
       @current_store = store
       @reset_url = password_reset_url(token, store, redirect_url)

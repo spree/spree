@@ -121,11 +121,7 @@ module Spree
 
     # URI-based merge preserves existing query params and fragments so the token
     # doesn't get swallowed by a `#section` or clobber an existing `?source=`.
-    #
-    # @param token [String, Spree::JobSecret] subscribers hand the token over
-    #   wrapped, so it stays encrypted while the email waits in the queue
     def append_token(url, token)
-      token = Spree::JobSecret.reveal(token)
       uri = URI.parse(url.to_s)
       params = URI.decode_www_form(uri.query || '')
       params << ['token', token.to_s]

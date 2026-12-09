@@ -27,7 +27,7 @@ module Spree
         delivery.update!(payload: { 'name' => 'customer.password_reset_requested',
                                     'data' => { 'reset_token' => Spree::WebhookPayloadRedaction::REDACTION_PLACEHOLDER } })
 
-        described_class.new.perform(delivery.id, payload_secrets: Spree::JobSecret.new('data.reset_token' => 'live-token'))
+        described_class.new.perform(delivery.id, payload_secrets: Spree::JobSecret.encrypt('data.reset_token' => 'live-token'))
 
         expect(WebMock).to(have_requested(:post, delivery.url).
           with { |request| JSON.parse(request.body)['data']['reset_token'] == 'live-token' })
@@ -56,7 +56,7 @@ module Spree
       before { stub_request(:post, delivery.url).to_return(status: 500, body: 'error') }
 
       it 'schedules another attempt with the same arguments' do
-        secrets = Spree::JobSecret.new('data.token' => 'live-token')
+        secrets = Spree::JobSecret.encrypt('data.token' => 'live-token')
 
         expect { described_class.perform_now(delivery.id, payload_secrets: secrets) }.
           to have_enqueued_job(described_class).with(delivery.id, payload_secrets: secrets)

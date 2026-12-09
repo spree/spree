@@ -27,25 +27,18 @@ module Spree
         })
       end
 
-      # An event carrying a live credential (a password reset token, a guest
-      # cart token) has its payload encrypted while the job waits in the queue.
-      before_enqueue do |job|
-        subscriber_class_name, event_hash, *rest = job.arguments
-        job.arguments = [subscriber_class_name, self.class.encrypt_credentials(event_hash), *rest]
-      end
+      # The event as this job's argument. Credentials in the payload (a password
+      # reset token, a guest cart token) are swapped for a placeholder and
+      # carried encrypted beside it, so the queue never holds them readable.
+      #
+      # @param event [Spree::Event]
+      # @return [Hash]
+      def self.event_argument(event)
+        event_hash = event.to_h
+        redacted, secrets = Spree::WebhookPayloadRedaction.split('name' => event.name, 'data' => event.payload)
+        return event_hash if secrets.empty?
 
-      # @param event_hash [Hash] the event data as a hash
-      # @return [Hash] the event data, with the payload wrapped in a
-      #   {Spree::JobSecret} when it holds a credential
-      def self.encrypt_credentials(event_hash)
-        return event_hash unless event_hash.is_a?(Hash)
-
-        payload_key = event_hash.key?(:payload) ? :payload : 'payload'
-        payload = event_hash[payload_key]
-        return event_hash unless payload.is_a?(Hash)
-        return event_hash unless Spree::WebhookPayloadRedaction.credentials?(event_hash[:name] || event_hash['name'], payload)
-
-        event_hash.merge(payload_key => Spree::JobSecret.new(payload))
+        event_hash.merge('payload' => redacted['data'], 'payload_secrets' => Spree::JobSecret.encrypt(secrets))
       end
 
       # @param subscriber_class_name [String] The subscriber class name
@@ -73,7 +66,8 @@ module Spree
 
       def reconstruct_event(event_hash)
         event_hash = event_hash.deep_symbolize_keys
-        event_hash[:payload] = Spree::JobSecret.reveal(event_hash[:payload])
+        secrets = Spree::JobSecret.decrypt(event_hash[:payload_secrets])
+        event_hash[:payload] = Spree::WebhookPayloadRedaction.merge({ data: event_hash[:payload] }, secrets)[:data] if secrets.present?
         Spree::Event.new(**event_hash.slice(:id, :name, :store_id, :payload, :metadata, :created_at))
       end
     end

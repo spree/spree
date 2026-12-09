@@ -23,8 +23,8 @@ module Spree
     # enqueued before this change was deployed.
     #
     # `payload_secrets` carries credentials withheld from the persisted payload
-    # so the outgoing request body stays complete, wrapped in a
-    # {Spree::JobSecret} so they are encrypted in the queue. See
+    # so the outgoing request body stays complete, encrypted by
+    # {Spree::JobSecret} while the job waits in the queue. See
     # {Spree::WebhookPayloadRedaction}.
     def perform(delivery_id, _deprecated_secret_key = nil, payload_secrets: nil)
       delivery = Spree::WebhookDelivery.find_by(id: delivery_id)
@@ -35,7 +35,7 @@ module Spree
       # A retry stops once the endpoint was switched off, by hand or by auto-disable.
       return if executions > 1 && !endpoint.active?
 
-      delivery.payload_secrets = Spree::JobSecret.reveal(payload_secrets)
+      delivery.payload_secrets = Spree::JobSecret.decrypt(payload_secrets)
       Spree::Webhooks::DeliverWebhook.call(delivery: delivery, secret_key: endpoint.secret_key)
 
       raise DeliveryFailed, "Webhook delivery #{delivery.prefixed_id} failed" if delivery.failed?
