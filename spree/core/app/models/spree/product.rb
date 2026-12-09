@@ -1086,6 +1086,8 @@ module Spree
     # prices go. A catalog-owned list is left out: the catalog announces the
     # product leaving its assortment as `catalog_product.deleted`.
     def remember_price_lists
+      return unless Spree::Events.enabled?
+
       @departed_price_lists = Spree::PriceList.standalone.where(id: prices.select(:price_list_id)).to_a
     end
 

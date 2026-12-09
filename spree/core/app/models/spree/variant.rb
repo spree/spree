@@ -54,6 +54,10 @@ module Spree
     # https://github.com/rails/rails/issues/3458
     before_destroy :ensure_not_in_complete_orders
     after_destroy :remove_line_items_from_incomplete_orders
+    # A product's own destroy announces its lists once, so a variant going
+    # with it stays quiet.
+    before_destroy :remember_price_lists, unless: :destroyed_by_association
+    after_destroy :announce_price_list_departures, unless: :destroyed_by_association
 
     # Terms stated for this variant go with it. Nothing below the cart layer
     # reads them, but a row pointing at a destroyed variant would resolve for
@@ -1165,6 +1169,19 @@ module Spree
     end
 
     private
+
+    # Lists this variant is priced on, read before its prices go. Once no
+    # other variant of the product is priced there, the list announces the
+    # product leaving. A catalog-owned list is left to the catalog.
+    def remember_price_lists
+      return unless Spree::Events.enabled?
+
+      @departed_price_lists = Spree::PriceList.standalone.where(id: prices.select(:price_list_id)).to_a
+    end
+
+    def announce_price_list_departures
+      @departed_price_lists&.each { |price_list| price_list.register_departed_products([product_id]) }
+    end
 
     def order_multiple_fits_cartons
       return if order_multiple.to_i.zero? || units_per_carton.to_i.zero?

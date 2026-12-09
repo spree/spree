@@ -132,6 +132,27 @@ RSpec.describe Spree::PriceList, 'membership events', events: true do
     end
   end
 
+  describe 'deleting a variant' do
+    let!(:variant) { create(:variant, product: product) }
+
+    it 'announces the product leaving a list only its deleted variant was priced on' do
+      price_list.prices.create!(variant: variant, currency: 'USD', amount: 5)
+
+      events = published('price_list_product.deleted') { variant.destroy! }
+
+      expect(events.map { |event| list_id(event) }).to eq([price_list.prefixed_id])
+      expect(price_list.reload.product_ids).to be_empty
+    end
+
+    it 'says nothing while another variant keeps the product on the list' do
+      price_list.add_products([product.id])
+
+      events = published('price_list_product.deleted') { variant.destroy! }
+
+      expect(events).to be_empty
+    end
+  end
+
   describe 'through the catalog that owns the list' do
     let(:catalog) { create(:catalog, store: store, price_list: price_list) }
 
@@ -199,6 +220,19 @@ RSpec.describe Spree::PriceList, 'membership events', events: true do
       expect(events['catalog_product.created'].size).to eq(1)
       expect(events['price_list_product.created']).to be_empty
       expect(catalog.reload.product_ids).to eq([product.id])
+    end
+
+    it 'leaves a product whose last price on the list is cleared to the catalog' do
+      catalog
+      row = { variant_id: product.default_variant.id, currency: 'USD', price_list_id: price_list.id }
+      Spree::Prices::BulkUpsert.call(rows: [row.merge(amount: 5)])
+      price_list.prices.where.not(currency: 'USD').delete_all
+
+      events = published('price_list_product.deleted') do
+        Spree::Prices::BulkUpsert.call(rows: [row.merge(amount: nil)])
+      end
+
+      expect(events).to be_empty
     end
 
     it 'announces the assortment change when only lifecycle events are silenced' do

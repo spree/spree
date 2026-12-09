@@ -417,11 +417,16 @@ module Spree
     end
 
     # Announces the products the list priced before a write and no longer does.
+    # A catalog-owned list says nothing: the catalog's assortment, not the
+    # list's rows, is what the product belongs to, and the catalog announces
+    # it leaving as `catalog_product.deleted`.
     #
     # @param product_ids_before [Array<Integer>] the products it priced before the write
     # @return [void]
     def register_departed_products(product_ids_before)
-      return if product_ids_before.blank?
+      return if product_ids_before.blank? || catalog_id.present?
+      # Nothing to announce with no one listening, so skip the comparison query.
+      return unless Spree::Events.enabled?
 
       publish_membership_events(product_ids_before - products.where(id: product_ids_before).ids, 'deleted')
     end
