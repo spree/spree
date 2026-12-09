@@ -38,16 +38,17 @@ module Spree
 
     before_validation :ensure_currency
     before_save :remove_compare_at_amount_if_equals_amount
-    # A list row destroyed on its own (through the API) is announced here; a
-    # deleted variant or product announces its rows' memberships once, after
-    # they are all gone. Bulk writers skip callbacks and announce their own.
-    # Prepended so the lock is the destroy's first read: on MySQL an earlier
-    # read would fix a snapshot that hides a concurrent delete.
-    before_destroy :lock_price_list, prepend: true, if: :destroyed_alone_from_price_list?
+    # A row destroyed on its own (through the API) is announced here when it
+    # was on a price list; a deleted variant or product announces its rows'
+    # memberships once, after they are all gone. Bulk writers skip callbacks
+    # and announce their own. Prepended so the locks are the destroy's first
+    # reads: on MySQL an earlier read would fix a snapshot that hides a
+    # concurrent write.
+    before_destroy :lock_price_list, prepend: true, unless: :destroyed_by_association
     after_save :record_price_history, if: :should_record_price_history?
     after_save :touch_variant, if: -> { saved_changes? && (amount.present? || amount_before_last_save.present?) }
     after_destroy :touch_variant, if: -> { amount.present? }
-    after_destroy :announce_price_list_removal, if: -> { price_list_id.present? }
+    after_destroy :announce_price_list_removal, if: :removed_from_price_list?
 
     # legacy behavior
     validates :amount, allow_nil: true, numericality: {
@@ -267,18 +268,24 @@ module Spree
 
     private
 
-    def destroyed_alone_from_price_list?
-      price_list_id.present? && !destroyed_by_association
+    def removed_from_price_list?
+      destroyed_by_association ? price_list_id.present? : @removed_row&.fetch('price_list_id').present?
     end
 
-    # Reads the row again once the lock is held: a concurrent request may have
-    # removed or changed it while this one waited, and the event must name the
-    # row as it was removed.
+    # Locks the list, then the row, the order the price writers take them, and
+    # reads the row under that lock: a concurrent request may have removed it,
+    # changed it, or moved it on or off a list while this one waited, and the
+    # event must name the row as it was removed. A row a concurrent update
+    # moved onto another list takes that list's lock too; the row lock keeps
+    # it there.
     def lock_price_list
-      Spree::PriceList.lock_for_membership_change([price_list_id])
-      live = self.class.where(id: id).pick(*REMOVAL_FIELDS)
+      Spree::PriceList.lock_for_membership_change([price_list_id]) if price_list_id.present?
+      live = self.class.where(id: id).lock.pick(*REMOVAL_FIELDS)
       @removed_row = live && REMOVAL_FIELDS.zip(live).to_h
       @removed_elsewhere = live.nil?
+
+      live_list_id = @removed_row&.fetch('price_list_id')
+      Spree::PriceList.lock_for_membership_change([live_list_id]) if live_list_id && live_list_id != price_list_id
     end
 
     def announce_price_list_removal

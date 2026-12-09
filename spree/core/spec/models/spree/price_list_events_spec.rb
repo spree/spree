@@ -174,6 +174,26 @@ RSpec.describe Spree::PriceList, 'membership events', events: true do
       end
     end
 
+    it 'announces nothing when the same instance is destroyed again' do
+      product.destroy!
+
+      events = published('price_list_product.deleted') { product.destroy! }
+
+      expect(events).to be_empty
+    end
+
+    it 'announces nothing when the same variant instance is destroyed again' do
+      variant = create(:variant, product: product)
+      price_list.add_products([product.id])
+      price_list.prices.where.not(variant_id: variant.id).delete_all
+      other_list.prices.delete_all
+      variant.destroy!
+
+      events = published('price_list_product.deleted') { variant.destroy! }
+
+      expect(events).to be_empty
+    end
+
     it 'stays silent inside an Spree::Events.disable block' do
       events = published('price_list_product.deleted') { Spree::Events.disable { product.destroy! } }
 
@@ -239,6 +259,17 @@ RSpec.describe Spree::PriceList, 'membership events', events: true do
       end
 
       expect(events.size).to eq(1)
+    end
+
+    it 'announces a base price a concurrent update moved onto the list' do
+      other = create(:product, store: store)
+      base = other.default_variant.prices.base_prices.find_by!(currency: 'USD')
+      Spree::Price.where(id: base.id).update_all(price_list_id: price_list.id)
+
+      events = published('price_list_product.deleted', 'price_list_price.deleted') { base.destroy! }
+
+      expect(events['price_list_product.deleted'].map { |event| event.payload['id'] }).to eq([price_list.prefixed_id])
+      expect(events['price_list_price.deleted'].size).to eq(1)
     end
 
     it 'touches the list so its cache key moves' do

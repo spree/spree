@@ -85,6 +85,8 @@ module Spree
     # The first read of the destroy, so a MySQL snapshot cannot hide a price
     # write committed while it waited for the lock.
     before_destroy :lock_price_lists, prepend: true
+    # A retried destroy of the same instance starts from an empty set.
+    before_destroy -> { @removed_price_list_ids = nil }, prepend: true
     after_destroy :announce_price_list_departures
 
     has_many :product_option_types, -> { order(:position) }, dependent: :destroy, inverse_of: :product

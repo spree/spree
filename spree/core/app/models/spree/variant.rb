@@ -55,6 +55,8 @@ module Spree
     # write committed while it waited for the lock. A product being deleted
     # takes these locks and announces for all its variants at once.
     before_destroy :lock_price_lists, prepend: true, unless: :destroyed_by_association
+    # A retried destroy of the same instance starts from an empty set.
+    before_destroy -> { @removed_price_list_ids = nil }, prepend: true
     after_destroy :remove_line_items_from_incomplete_orders
     after_destroy :announce_price_list_departures, unless: :destroyed_by_association
     after_destroy -> { product&.removed_price_list_ids&.merge(removed_price_list_ids) }, if: :destroyed_by_association
