@@ -11,9 +11,14 @@ class WidenSpreeOauthScopesOnMysql < ActiveRecord::Migration[8.1]
     change_column :spree_oauth_access_tokens, :scopes, :string, limit: 4000
   end
 
-  # Fails while any row holds more than 255 characters.
   def down
     return unless mysql?
+
+    # Checked here because MySQL without strict mode would truncate these rows.
+    oversized = %w[spree_oauth_applications spree_oauth_access_grants spree_oauth_access_tokens].select do |table|
+      select_value("SELECT 1 FROM #{table} WHERE CHAR_LENGTH(scopes) > 255 LIMIT 1")
+    end
+    raise ActiveRecord::IrreversibleMigration, "#{oversized.join(', ')} hold scopes longer than 255 characters" if oversized.any?
 
     change_column :spree_oauth_applications, :scopes, :string, null: false, default: ''
     change_column :spree_oauth_access_grants, :scopes, :string, null: false, default: ''
