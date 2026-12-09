@@ -39,6 +39,12 @@ RSpec.describe Spree::Api::V3::OrderSerializer do
     expect(serialize(described_class, order.reload)['manual_discounts'].pluck('label')).to eq(['Goodwill'])
   end
 
+  it 'leaves out a manual discount edited down to nothing' do
+    order.discounts.manual.first.update!(amount: 0)
+
+    expect(serialize(described_class, order.reload)['manual_discounts']).to be_empty
+  end
+
   it 'nulls the amounts for a guest the storefront hides prices from' do
     row = serialize(described_class, order, hide_prices: true)['manual_discounts'].first
 

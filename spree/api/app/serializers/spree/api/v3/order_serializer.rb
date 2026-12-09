@@ -73,7 +73,7 @@ module Spree
         # Discounts staff gave on the placed order. `discount_total` counts
         # promotions only, so without these rows the order's lines would not
         # add up to its total. Filtered in Ruby so a list preloads them once.
-        many :discounts, proc { |discounts| discounts.select(&:manual?) },
+        many :discounts, proc { |discounts| discounts.select { |discount| discount.manual? && discount.amount.nonzero? } },
              key: :manual_discounts, resource: proc { Spree.api.discount_serializer }
         # Itemized charges (duties, surcharges, COD, handling) — see the cart
         # serializer; the order keeps them visible after placement.
