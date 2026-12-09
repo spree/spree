@@ -35,6 +35,10 @@ export function useConnectableIntegrations(
   const { data: integrations } = useIntegrations()
 
   return useMemo(() => {
+    // Until the store's connections load, an existing one would read as
+    // absent and Connect would try to create a second.
+    if (!integrations) return []
+
     const byType = new Map((integrations?.data ?? []).map((record) => [record.type, record]))
 
     return (types?.data ?? [])

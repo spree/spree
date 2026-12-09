@@ -76,11 +76,21 @@ test.describe('email integrations', () => {
     await page.goto(EMAILS_PATH(creds.store_id))
 
     await expect(promoTitle(page)).toBeVisible({ timeout: 15_000 })
+    // The promo sits inside the settings form: Connect must not save it.
+    const storeSaves: string[] = []
+    page.on('request', (request) => {
+      if (request.method() === 'PATCH' && isPath('/store')(new URL(request.url()))) {
+        storeSaves.push(request.url())
+      }
+    })
+    await page.locator('#store-mail-from-address').fill('unsaved@example.com')
     await page.getByRole('button', { name: /^connect$/i }).click()
 
     const sheet = page.getByRole('dialog')
     await expect(sheet.getByRole('heading', { name: 'Klaviyo' })).toBeVisible({ timeout: 15_000 })
     await expect(sheet.locator('#preference-klaviyo_private_api_key')).toBeVisible()
+    expect(storeSaves).toEqual([])
+    await expect(page.locator('#store-mail-from-address')).toHaveValue('unsaved@example.com')
   })
 
   test('says nothing about Klaviyo when it is not installed', async ({ page }) => {
