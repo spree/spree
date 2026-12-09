@@ -8,12 +8,27 @@ module Spree
     class Update
       prepend Spree::ServiceModule::Base
 
+      # Market, channel and currency are chosen when the order is created and
+      # kept for its life, draft or placed. Its prices, price lists, catalogs,
+      # taxes and any payment were all decided in that context, and nothing
+      # carries them to another one: an order for another market is a new
+      # order. Sending the current value is not a change, so a client echoing
+      # the order back is accepted, and the value it sent is dropped rather
+      # than written in its own spelling.
+      SALES_CONTEXT_ATTRIBUTES = %i[market_id channel_id currency].freeze
+
       # @param requested_by [Object, nil] who made the edit, recorded on the
       #   order change a placed order's item edits become
       def call(order:, params: {}, requested_by: nil)
         @order = order
+        # Each call judges only its own changes, not a refusal left by an
+        # earlier call on the same instance.
+        @order.errors.clear
         @requested_by = requested_by
         @params = params.to_h.deep_symbolize_keys
+        # A blank language keeps the order's own: the save would otherwise fill
+        # it from the request's, which the order's market may not offer.
+        @params.delete(:locale) if @params.key?(:locale) && @params[:locale].blank?
 
         items_param = @params.delete(:items)
         address_params = extract_address_params
@@ -92,14 +107,6 @@ module Spree
           @params[key] = @order.store.public_send(association).find_by_param!(@params[key]).id
         end
       end
-
-      # Market, channel and currency are chosen when the order is created and
-      # kept for its life, draft or placed. Its prices, price lists, catalogs, taxes and any payment were
-      # all decided in that context, and nothing carries them to another one:
-      # an order for another market is a new order. Sending the current value
-      # is not a change, so a client echoing the order back is accepted, and
-      # the value it sent is dropped rather than written in its own spelling.
-      SALES_CONTEXT_ATTRIBUTES = %i[market_id channel_id currency].freeze
 
       def refuse_sales_context_change
         SALES_CONTEXT_ATTRIBUTES.each do |attribute|

@@ -128,6 +128,25 @@ module Spree
           end
         end
 
+        context 'sending a blank language' do
+          let(:params) { { locale: '' } }
+
+          it "keeps the order's language rather than taking the request's" do
+            Spree::Current.set(locale: 'de') { expect(subject).to be_success }
+            expect(order.reload.locale).to eq('en')
+          end
+        end
+
+        context 'retrying on the same instance after a refusal' do
+          let(:params) { { customer_note: 'Leave at the door' } }
+
+          it 'judges only the new request' do
+            expect(described_class.call(order: order, params: { market_id: gbp_market.prefixed_id })).to be_failure
+            expect(subject).to be_success
+            expect(order.reload.customer_note).to eq('Leave at the door')
+          end
+        end
+
         context 'changing the language to one the market does not offer' do
           let(:params) { { locale: 'fr' } }
 

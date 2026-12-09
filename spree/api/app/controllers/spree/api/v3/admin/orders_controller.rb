@@ -29,7 +29,8 @@ module Spree
                                         "when the company holds none of its own; otherwise it takes the customer's. " \
                                         'Needs the `read_customers` permission. Applies only when an order is created, ' \
                                         'so it is ignored when the request matches an existing order by external reference.'
-            body.attribute :currency, :currency, example: 'USD',
+            body.attribute :currency, :currency,
+                           example: 'USD',
                            only: :create,
                            description: 'Fixed for the life of the order, like `market_id` and `channel_id`: an update cannot change it. ' \
                                         'Create a new order to sell in another currency.'
@@ -38,8 +39,10 @@ module Spree
                            description: 'Fixed for the life of the order: an update cannot change it. Create a new order to sell in another market.'
             body.attribute :channel_id, :id,
                            only: :create,
-                           description: 'Defaults to the store primary channel when omitted. Fixed for the life of the order: an update cannot change it.'
-            body.attribute :locale, :locale, example: 'en-US',
+                           description: 'Defaults to the store primary channel when omitted. ' \
+                                        'Fixed for the life of the order: an update cannot change it.'
+            body.attribute :locale, :locale,
+                           example: 'en-US',
                            description: "One of the languages the order's market offers. Can be changed on update."
             body.attribute :customer_note, :string, description: 'Public, customer-visible note.'
             body.attribute :internal_note, :string,
