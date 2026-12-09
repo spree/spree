@@ -12,7 +12,7 @@ module Spree
 
       AdminUserMailer.password_reset_email(
         user,
-        event.payload['reset_token'],
+        Spree::JobSecret.wrap(event.payload['reset_token']),
         store,
         redirect_url: event.payload['redirect_url']
       ).deliver_later

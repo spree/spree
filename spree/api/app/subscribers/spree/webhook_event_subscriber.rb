@@ -53,7 +53,8 @@ module Spree
         )
       end
 
-      # Live credentials go over the wire but never into the delivery log.
+      # Live credentials go over the wire but never into the delivery log, and
+      # stay encrypted while the delivery job waits in the queue.
       persisted_payload, secrets = Spree::WebhookPayloadRedaction.split(payload)
 
       delivery = endpoint.webhook_deliveries.create!(
@@ -62,7 +63,7 @@ module Spree
         payload: persisted_payload
       )
 
-      Spree::WebhookDeliveryJob.perform_later(delivery.id, payload_secrets: secrets)
+      Spree::WebhookDeliveryJob.perform_later(delivery.id, payload_secrets: Spree::JobSecret.wrap(secrets))
     rescue ActiveRecord::RecordNotUnique
       # Race condition: another thread already created this delivery — safe to ignore
     rescue StandardError => e

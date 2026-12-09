@@ -23,6 +23,16 @@ module Spree
         described_class.new.perform(delivery.id)
       end
 
+      it 'sends the credentials withheld from the delivery log' do
+        delivery.update!(payload: { 'name' => 'customer.password_reset_requested',
+                                    'data' => { 'reset_token' => Spree::WebhookPayloadRedaction::REDACTION_PLACEHOLDER } })
+
+        described_class.new.perform(delivery.id, payload_secrets: Spree::JobSecret.new('data.reset_token' => 'live-token'))
+
+        expect(WebMock).to(have_requested(:post, delivery.url).
+          with { |request| JSON.parse(request.body)['data']['reset_token'] == 'live-token' })
+      end
+
       context 'when delivery does not exist' do
         it 'returns early without calling service' do
           expect(Spree::Webhooks::DeliverWebhook).not_to receive(:call)
@@ -46,8 +56,11 @@ module Spree
       before { stub_request(:post, delivery.url).to_return(status: 500, body: 'error') }
 
       it 'schedules another attempt with the same arguments' do
-        expect { described_class.perform_now(delivery.id, payload_secrets: { 'token' => 'x' }) }.
-          to have_enqueued_job(described_class).with(delivery.id, payload_secrets: { 'token' => 'x' })
+        secrets = Spree::JobSecret.new('data.token' => 'live-token')
+
+        expect { described_class.perform_now(delivery.id, payload_secrets: secrets) }.
+          to have_enqueued_job(described_class).with(delivery.id, payload_secrets: secrets)
+        expect(enqueued_jobs.last['arguments'].to_json).not_to include('live-token')
         expect(delivery.reload).to be_failed
       end
 

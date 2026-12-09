@@ -19,7 +19,7 @@ RSpec.describe Spree::DataRequestConfirmationEmailSubscriber do
 
   it 'emails the confirmation link to the address the request names' do
     expect(Spree::CustomerMailer).to receive(:data_request_confirmation_email).
-      with(data_request, 'live-token', redirect_url: 'https://shop.example.com/confirm').
+      with(data_request, Spree::JobSecret.new('live-token'), redirect_url: 'https://shop.example.com/confirm').
       and_return(double(deliver_later: true))
 
     subscriber.handle(mock_event(data_request, redirect_url: 'https://shop.example.com/confirm'))

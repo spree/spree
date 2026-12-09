@@ -233,6 +233,8 @@ Take the next checkpoint from the moment the run started, before reading, and sa
 
 **Don't chain long sequences of subscribers.** When one event triggers a subscriber that triggers another, working out what happened after the fact becomes archaeology. Prefer one handler that does the sequence.
 
+**Wrap credentials you pass to a job.** Job arguments are stored readable in the queue table and the logs. When a subscriber hands a credential from the payload (a password reset token, a guest cart token) to a mailer or job, wrap it in `Spree::JobSecret.wrap(...)`; it stays encrypted while queued, and the job reads it back with `Spree::JobSecret.reveal(...)`. Spree already does this for the event itself when its payload carries one.
+
 **Keep failures contained.** A subscriber that raises shouldn't take down anything else. Handle your own errors and log them.
 
 ## Related

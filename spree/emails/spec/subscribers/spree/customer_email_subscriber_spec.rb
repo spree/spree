@@ -20,7 +20,7 @@ RSpec.describe Spree::CustomerEmailSubscriber do
   describe 'customer.password_reset_requested event' do
     it 'sends the password reset email' do
       expect(Spree::CustomerMailer).to receive(:password_reset_email).
-        with(user, 'secret-reset-token', store, redirect_url: nil).
+        with(user, Spree::JobSecret.new('secret-reset-token'), store, redirect_url: nil).
         and_return(double(deliver_later: true))
 
       subscriber.handle(mock_event(email: user.email))
@@ -28,10 +28,19 @@ RSpec.describe Spree::CustomerEmailSubscriber do
 
     it 'forwards the redirect URL from the event payload' do
       expect(Spree::CustomerMailer).to receive(:password_reset_email).
-        with(user, 'secret-reset-token', store, redirect_url: 'https://storefront.example.com/reset').
+        with(user, Spree::JobSecret.new('secret-reset-token'), store, redirect_url: 'https://storefront.example.com/reset').
         and_return(double(deliver_later: true))
 
       subscriber.handle(mock_event(email: user.email, redirect_url: 'https://storefront.example.com/reset'))
+    end
+
+    it 'keeps the token encrypted while the email waits in the queue' do
+      subscriber.handle(mock_event(email: user.email))
+
+      expect(enqueued_jobs.last['arguments'].to_json).not_to include('secret-reset-token')
+
+      perform_enqueued_jobs
+      expect(ActionMailer::Base.deliveries.last.html_part.decoded).to include('token=secret-reset-token')
     end
 
     it 'does nothing when no user matches the email' do

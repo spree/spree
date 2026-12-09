@@ -80,6 +80,15 @@ module Spree
       secrets.empty? ? [payload, {}] : [redacted, secrets]
     end
 
+    # Whether an event's data holds a credential {split} would withhold.
+    #
+    # @param event_name [String]
+    # @param data [Hash] the event payload
+    # @return [Boolean]
+    def self.credentials?(event_name, data)
+      split('name' => event_name.to_s, 'data' => data).last.any?
+    end
+
     # Re-attaches previously extracted secrets to a redacted payload.
     #
     # @param payload [Hash] the redacted payload
