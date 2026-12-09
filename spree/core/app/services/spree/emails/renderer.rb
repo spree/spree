@@ -12,7 +12,11 @@ module Spree
       RESOURCE_LIMITS = {
         render_length_limit: 2_000_000,
         render_score_limit: 200_000,
-        assign_score_limit: 50_000
+        assign_score_limit: 50_000,
+        # Every `{% render %}` partial starts the two above from zero again.
+        cumulative_render_score_limit: 1_000_000,
+        cumulative_assign_score_limit: 250_000,
+        filter_score_limit: 20_000_000
       }.freeze
 
       class << self
@@ -105,7 +109,7 @@ module Spree
           environments: [assigns],
           registers: { store: @store, currency: @currency, escape_output: escape,
                        file_system: Spree::Emails::FileSystem.new(@resolver) },
-          resource_limits: Liquid::ResourceLimits.new(RESOURCE_LIMITS),
+          resource_limits: Spree::Emails::ResourceLimits.new(RESOURCE_LIMITS),
           rethrow_errors: true
         )
         context.strict_variables = @strict

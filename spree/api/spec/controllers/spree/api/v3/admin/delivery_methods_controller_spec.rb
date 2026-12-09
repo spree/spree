@@ -142,6 +142,14 @@ RSpec.describe Spree::Api::V3::Admin::DeliveryMethodsController, type: :controll
       expect(response).to have_http_status(:not_found)
     end
 
+    it 'rejects a tax category from another store with 404' do
+      other_store_category = create(:tax_category, store: create(:store))
+
+      post :create, params: { name: 'Sneaky', tax_category_id: other_store_category.prefixed_id }, as: :json
+
+      expect(response).to have_http_status(:not_found)
+    end
+
     it 'persists the chosen fulfillment provider' do
       post :create, params: {
         name: 'Store pickup',

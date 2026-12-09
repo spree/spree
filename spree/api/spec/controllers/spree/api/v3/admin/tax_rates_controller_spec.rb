@@ -79,6 +79,16 @@ RSpec.describe Spree::Api::V3::Admin::TaxRatesController, type: :controller do
       expect(json_response['state_code']).to eq('BE')
     end
 
+    it 'rejects a tax category from another store with 404' do
+      other_store_category = create(:tax_category, store: create(:store))
+
+      expect {
+        post :create, params: create_params.merge(tax_category_id: other_store_category.prefixed_id), as: :json
+      }.not_to change(Spree::TaxRate, :count)
+
+      expect(response).to have_http_status(:not_found)
+    end
+
     it 'rejects a rate with no category' do
       post :create, params: create_params.except(:tax_category_id), as: :json
 

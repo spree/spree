@@ -114,7 +114,7 @@ module Spree
       end
 
       def assign_addresses(order)
-        assign_default_addresses(order) if @params[:use_customer_default_address]
+        assign_default_addresses(order) if ActiveModel::Type::Boolean.new.cast(@params[:use_customer_default_address])
 
         assign_address(order, :ship_address, @params[:shipping_address_id], @params[:shipping_address])
         assign_address(order, :bill_address, @params[:billing_address_id], @params[:billing_address])

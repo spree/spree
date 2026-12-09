@@ -37,6 +37,7 @@ module Spree
     include Spree::Product::MarketAvailability
     include Spree::SearchIndexable
     include Spree::StorePreferences
+    include Spree::StoreOwnedTaxCategory
 
     publishes_lifecycle_events
     publishes_events :activated, :approved, :archived, :back_in_stock, :drafted, :out_of_stock, :proposed, :rejected
@@ -245,6 +246,8 @@ module Spree
     # Guards every write path (including raw prefixed-id assignment) against
     # linking another store's profile.
     validate :delivery_profile_must_belong_to_store, if: :delivery_profile_id_changed?
+    validate :tax_category_must_belong_to_store, if: -> { tax_category_id_changed? || store_id_changed? }
+    validate :variant_tax_categories_must_belong_to_store, if: -> { persisted? && store.present? && store_id_changed? }
     # Either side moving breaks the pair, and a product's store is not frozen
     # after create, so watching only the seller would let a move carry the old
     # store's seller along.
@@ -285,6 +288,9 @@ module Spree
     has_many :digitals, through: :variants, class_name: 'Spree::DigitalAsset', source: :digital_assets, deprecated: true
 
     after_initialize :assign_default_tax_category
+    # Again once the store is known: a product built before its store was set
+    # took the default of whichever store was current then.
+    before_validation :reassign_default_tax_category, on: :create
     # The type's profile is a creation-time template: stamped here, never
     # synced afterwards — reassigning the type later leaves the product's
     # profile alone. Falls back to the store's default profile, keeping the
@@ -735,6 +741,20 @@ module Spree
       description
     end
 
+    # An explicit write replaces the automatic default, which then no longer
+    # follows the store.
+    def tax_category=(value)
+      @tax_category_defaulted = false
+      @tax_category = nil
+      super
+    end
+
+    def tax_category_id=(value)
+      @tax_category_defaulted = false
+      @tax_category = nil
+      super
+    end
+
     # Returns tax category for Product
     # @return [Spree::TaxCategory, nil]
     def tax_category
@@ -1152,7 +1172,20 @@ module Spree
     end
 
     def assign_default_tax_category
-      self.tax_category = Spree::TaxCategory.default(assignable_store) if new_record? && self[:tax_category_id].blank?
+      return unless new_record? && self[:tax_category_id].blank?
+
+      apply_default_tax_category
+    end
+
+    # A store change before the first save carries an automatic default along,
+    # even through a store with no default of its own.
+    def reassign_default_tax_category
+      apply_default_tax_category if @tax_category_defaulted
+    end
+
+    def apply_default_tax_category
+      self.tax_category = Spree::TaxCategory.default(assignable_store)
+      @tax_category_defaulted = true
     end
 
     def stamp_template_delivery_profile
@@ -1199,6 +1232,18 @@ module Spree
       return if delivery_profile.store_id == store_id
 
       errors.add(:delivery_profile, :invalid)
+    end
+
+    # Reads the association, not #tax_category, which falls back to the
+    # store's default.
+    # A variant's own category is checked when it is written, so moving the
+    # product to another store is the one way it could end up foreign. Loading
+    # the variants merges in what this save will write, nested changes included.
+    def variant_tax_categories_must_belong_to_store
+      category_ids = variants.reject(&:marked_for_destruction?).filter_map { |variant| variant[:tax_category_id] }.uniq
+      return if category_ids.empty?
+
+      errors.add(:tax_category, :invalid) if store.tax_categories.with_deleted.where(id: category_ids).count < category_ids.size
     end
 
     # A seller from another store would put one store's catalog inside another
