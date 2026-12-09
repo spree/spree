@@ -1256,8 +1256,11 @@ module Spree
       Spree::Variants::RemoveFromIncompleteOrdersJob.perform_later(self)
     end
 
+    # Drops preloaded prices once the locks are held, so the dependent destroy
+    # removes, and announces, the rows as they are now.
     def lock_price_lists
       @locked_price_list_ids = Spree::PriceList.lock_for_membership_change(prices.select(:price_list_id))
+      prices.reset
     end
 
     def announce_price_list_departures

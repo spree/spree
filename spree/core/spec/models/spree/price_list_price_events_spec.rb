@@ -192,6 +192,40 @@ RSpec.describe Spree::PriceList, 'price events', events: true do
       expect(announced.map { |change| change.values_at(:min_quantity, :previous_amount) }).to eq([[4, 9]])
     end
 
+    context 'when the prices were preloaded before a concurrent repricing' do
+      let(:announced) { [] }
+
+      before do
+        write(10)
+        create(:variant, product: product)
+        allow_any_instance_of(Spree::PriceList).to receive(:publish_price_events).
+          and_wrap_original do |original, changes|
+            announced.concat(changes)
+            original.call(changes)
+          end
+      end
+
+      it "announces the amount a deleted variant's row has once its lists are locked" do
+        preloaded = Spree::Variant.includes(:prices).find(variant.id)
+        write(12)
+        announced.clear
+
+        published('price_list_price.deleted') { preloaded.destroy! }
+
+        expect(announced.pluck(:previous_amount)).to eq([12])
+      end
+
+      it "announces the amount a deleted product's row has once its lists are locked" do
+        preloaded = Spree::Product.includes(variants: :prices).find(product.id)
+        write(12)
+        announced.clear
+
+        published('price_list_price.deleted') { preloaded.destroy! }
+
+        expect(announced.pluck(:previous_amount)).to eq([12])
+      end
+    end
+
     # On MySQL the first read fixes the transaction's snapshot, so the lock
     # comes before the lifecycle payload reads the row's associations.
     it 'locks the list before anything else in the destroy reads' do
