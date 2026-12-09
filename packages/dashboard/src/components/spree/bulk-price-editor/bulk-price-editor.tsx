@@ -1,18 +1,13 @@
 import type { PriceBulkUpsertRowParams } from '@spree/admin-sdk'
 import type { CurrencyCode } from '@spree/core'
-import {
-  adminClient,
-  currencyParts,
-  normalizeMoneyInput,
-  useMoneyLocale,
-  useResourceKey,
-} from '@spree/dashboard-core'
+import { adminClient, currencyParts, useMoneyLocale, useResourceKey } from '@spree/dashboard-core'
 import { type BulkPriceRow, BulkPriceTable, toastManager } from '@spree/dashboard-ui'
 import { useQuery } from '@tanstack/react-query'
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useBulkUpsertPrices } from '../../../hooks/use-prices'
 import { MAXIMUM_QUANTITY_TIERS } from '../../../schemas/price-list'
+import { readAmountCell, readQuantityCell } from './cell-input'
 
 const PAGE_SIZE = 50
 // The API caps a page at 100 rows, so the break sweep asks for exactly that
@@ -461,14 +456,23 @@ export function BulkPriceEditor({
 
   const handleChange = useCallback(
     (rowId: string, field: 'amount' | 'compareAt', next: string | null) => {
+      // Normalized on commit, from the admin's own number format, so an edit
+      // holds the same canonical `"1234.56"` the API returns. The cell then
+      // shows exactly what Save will send. Text that is not an amount is
+      // refused here: read as blank, it would go out as a deletion (V-3901).
+      // Nothing is recorded, so the cell goes back to the value it had.
+      const read = readAmountCell(next, moneyLocale)
+      if (!read.ok) {
+        setSaveError(
+          t('admin.pages.products.price_lists.edit_prices.invalid_amount', { value: read.input }),
+        )
+        return
+      }
+      const canonical = read.value
       setSaveError(null)
       // Typing a price into the trailing blank row is what creates the rung.
       const promoted = promoteBlankRow(rowId)
       const targetId = promoted ?? rowId
-      // Normalized on commit, from the admin's own number format, so an edit
-      // holds the same canonical `"1234.56"` the API returns. The cell then
-      // shows exactly what Save will send.
-      const canonical = normalizeMoneyInput(next, moneyLocale) || null
 
       setEdits((prev) => {
         // A draft rung has no stored row, so it is found by its own id.
@@ -508,7 +512,7 @@ export function BulkPriceEditor({
         return out
       })
     },
-    [baselineRows, moneyLocale, promoteBlankRow],
+    [baselineRows, moneyLocale, promoteBlankRow, t],
   )
 
   // The plus on the blank row does the same thing a keystroke does — it is
@@ -521,7 +525,19 @@ export function BulkPriceEditor({
   )
 
   const changeTierQuantity = useCallback(
-    (rowId: string, value: string) => {
+    (rowId: string, raw: string) => {
+      // An unreadable quantity goes out as `null`, which the bulk endpoint
+      // reads as the variant's own price — so it is refused, not saved.
+      const read = readQuantityCell(raw)
+      if (!read.ok) {
+        setSaveError(
+          t('admin.pages.products.price_lists.edit_prices.invalid_quantity', {
+            value: read.input,
+          }),
+        )
+        return
+      }
+      const value = read.value
       setSaveError(null)
       const promoted = promoteBlankRow(rowId)
       const targetId = promoted ?? rowId
@@ -553,7 +569,7 @@ export function BulkPriceEditor({
         return out
       })
     },
-    [baselineRows, promoteBlankRow],
+    [baselineRows, promoteBlankRow, t],
   )
 
   const removeTier = useCallback(

@@ -4412,6 +4412,8 @@
             "empty_no_base_prices": "Aucun prix de base pour le moment.",
             "empty_pick_products": "Choisissez des produits dans la liste de prix pour commencer à définir les prix.",
             "grid_aria": "Prix des variantes",
+            "invalid_amount": "« {{value}} » n'est pas un prix. La cellule garde sa valeur précédente ; videz-la pour supprimer le prix.",
+            "invalid_quantity": "« {{value}} » n'est pas une quantité. Un palier de quantité commence à un nombre entier d'au moins 2.",
             "no_matches_for_filters": "Aucun prix ne correspond aux filtres actuels.",
             "no_matches_for_search": "Aucun prix ne correspond à « {{search}} ».",
             "price_aria": "Prix pour {{label}}",

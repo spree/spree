@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type CurrencyCode, currencyParts, normalizeMoneyInput } from '../src'
+import { type CurrencyCode, currencyParts, isMoneyInput, normalizeMoneyInput } from '../src'
 
 describe('normalizeMoneyInput', () => {
   it('passes through canonical en input', () => {
@@ -63,6 +63,38 @@ describe('normalizeMoneyInput', () => {
     expect(normalizeMoneyInput('.', 'en')).toBe('')
     expect(normalizeMoneyInput('-', 'en')).toBe('')
     expect(normalizeMoneyInput('abc', 'en')).toBe('')
+  })
+})
+
+describe('isMoneyInput', () => {
+  it('accepts amounts written in any locale, with or without a currency symbol', () => {
+    expect(isMoneyInput('19.99', 'en')).toBe(true)
+    expect(isMoneyInput('1,234.56', 'en')).toBe(true)
+    expect(isMoneyInput('19,99', 'de')).toBe(true)
+    expect(isMoneyInput('1.234,56 €', 'de')).toBe(true)
+    expect(isMoneyInput('1\u202f234,56', 'fr')).toBe(true)
+    expect(isMoneyInput('$19.99', 'en')).toBe(true)
+    expect(isMoneyInput("1'234.50", 'de-CH')).toBe(true)
+    expect(isMoneyInput('-5', 'en')).toBe(true)
+    expect(isMoneyInput(' 0 ', 'en')).toBe(true)
+  })
+
+  it('refuses text that normalizeMoneyInput would quietly blank or truncate', () => {
+    expect(isMoneyInput('abc', 'en')).toBe(false)
+    expect(isMoneyInput('12abc', 'en')).toBe(false)
+    expect(isMoneyInput('1e3', 'en')).toBe(false)
+    expect(isMoneyInput('N/A', 'en')).toBe(false)
+    expect(isMoneyInput('€', 'de')).toBe(false)
+    expect(isMoneyInput('.', 'en')).toBe(false)
+    expect(isMoneyInput('-', 'en')).toBe(false)
+    expect(isMoneyInput('5-', 'en')).toBe(false)
+  })
+
+  it('does not count a blank field as an amount', () => {
+    expect(isMoneyInput('', 'en')).toBe(false)
+    expect(isMoneyInput('   ', 'en')).toBe(false)
+    expect(isMoneyInput(null, 'en')).toBe(false)
+    expect(isMoneyInput(undefined, 'en')).toBe(false)
   })
 })
 

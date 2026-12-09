@@ -1148,6 +1148,8 @@
             "empty_no_base_prices": "Todavía no hay precios base.",
             "empty_pick_products": "Elegí los productos de la lista de precios para empezar a asignar precios.",
             "grid_aria": "Precios de variantes",
+            "invalid_amount": "\"{{value}}\" no es un precio. La celda conserva su valor anterior; vacíela para eliminar el precio.",
+            "invalid_quantity": "\"{{value}}\" no es una cantidad. Un tramo por cantidad empieza en un número entero de 2 o más.",
             "no_matches_for_filters": "Ningún precio coincide con los filtros actuales.",
             "no_matches_for_search": "Ningún precio coincide con «{{search}}».",
             "price_aria": "Precio de {{label}}",

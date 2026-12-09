@@ -4409,6 +4409,8 @@
             "empty_no_base_prices": "Chưa có giá cơ bản.",
             "empty_pick_products": "Chọn sản phẩm trong bảng giá để bắt đầu đặt giá.",
             "grid_aria": "Giá biến thể",
+            "invalid_amount": "\"{{value}}\" không phải là giá. Ô vẫn giữ giá trị trước đó — hãy xóa trống ô để xóa giá.",
+            "invalid_quantity": "\"{{value}}\" không phải là số lượng. Bậc số lượng bắt đầu từ một số nguyên từ 2 trở lên.",
             "no_matches_for_filters": "Không có giá phù hợp với các bộ lọc hiện tại.",
             "no_matches_for_search": "Không có giá nào khớp với \"{{search}}\".",
             "price_aria": "Giá {{label}}",

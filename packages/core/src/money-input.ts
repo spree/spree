@@ -84,6 +84,33 @@ export function normalizeMoneyInput(raw: string | null | undefined, locale: stri
   return negative ? `-${canonical}` : canonical
 }
 
+// What an amount may be written with: digits, the separators any locale uses
+// (period, comma, apostrophe, spaces), one leading minus, and a currency
+// symbol before or after. A letter, or no digit at all, is not an amount.
+const MONEY_INPUT = /^[\p{Sc}\s]*-?[\p{Sc}\s]*[\d.,'\u2019\s]*\d[\d.,'\u2019\s]*[\p{Sc}\s]*$/u
+
+/**
+ * Whether what was typed reads as an amount at all, before it is normalized.
+ *
+ * `normalizeMoneyInput` drops characters it does not recognize, so `"abc"`
+ * comes back as `""` — the same answer as a cleared field. A client that
+ * treats a blank amount as "remove this price" must ask this first, or a typo
+ * deletes a price.
+ *
+ * - `"19,99"`, `"1.234,56 €"`, `"$19.99"`, `"-5"` → `true`
+ * - `"abc"`, `"12abc"`, `"1e3"`, `"€"` → `false`
+ * - `""` / whitespace → `false` (blank is not an amount; check for it first)
+ *
+ * @param raw the merchant's typed value
+ * @param locale the display locale the value was entered in (e.g. `de`)
+ */
+export function isMoneyInput(raw: string | null | undefined, locale: string): boolean {
+  if (raw == null) return false
+  const trimmed = raw.trim()
+  if (trimmed === '' || !MONEY_INPUT.test(trimmed)) return false
+  return normalizeMoneyInput(trimmed, locale) !== ''
+}
+
 /**
  * A currency's symbol and decimal separator in a locale, for labelling an
  * amount input ("€" and "," for EUR in `de`). An unknown currency falls back

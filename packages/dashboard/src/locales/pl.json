@@ -4458,6 +4458,8 @@
             "empty_no_base_prices": "Brak cen podstawowych.",
             "empty_pick_products": "Wybierz produkty na cenniku, aby rozpocząć ustawianie cen.",
             "grid_aria": "Ceny wariantów",
+            "invalid_amount": "„{{value}}\" nie jest ceną. Komórka zachowała poprzednią wartość — wyczyść ją, aby usunąć cenę.",
+            "invalid_quantity": "„{{value}}\" nie jest ilością. Próg ilościowy zaczyna się od liczby całkowitej co najmniej 2.",
             "no_matches_for_filters": "Brak cen pasujących do bieżących filtrów.",
             "no_matches_for_search": "Brak cen pasujących do „{{search}}”.",
             "price_aria": "Cena dla {{label}}",
