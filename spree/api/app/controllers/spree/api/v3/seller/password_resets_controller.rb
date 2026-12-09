@@ -13,6 +13,9 @@ module Spree
         # an admin one on the dashboard.
         class PasswordResetsController < Spree::Api::V3::BaseController
           include Spree::Api::V3::Seller::AuthCookies
+          include Spree::Api::V3::TrustedOrigin
+
+          verify_request_origin_on :update
           include Spree::Api::V3::JwtAuthentication
 
           RESET_REQUESTED_EVENT = 'seller_user.password_reset_requested'.freeze
