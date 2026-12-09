@@ -73,7 +73,7 @@ function IntegrationsPage() {
   const navigate = useNavigate()
   const search = Route.useSearch()
   const { storeId } = Route.useParams()
-  const { permissions } = usePermissions()
+  const { permissions, isLoading: loadingPermissions } = usePermissions()
   const canReadPayments = permissions.can('read', Subject.PaymentMethod)
   const canCreatePayments = permissions.can('create', Subject.PaymentMethod)
 
@@ -159,6 +159,7 @@ function IntegrationsPage() {
   // Every list feeding the gallery lands before any of it shows, so sections
   // and card states do not shift in one after another.
   const loading =
+    loadingPermissions ||
     loadingTypes ||
     loadingIntegrations ||
     (canReadPayments && loadingPaymentMethods) ||
