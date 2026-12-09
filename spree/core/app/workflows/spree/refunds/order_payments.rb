@@ -74,6 +74,22 @@ module Spree
           Spree::StoreCredit.where(refunded_order: order).sum(:amount).to_d
       end
 
+      # Refuses up front what a refund to the order's payments cannot do, for
+      # a workflow that marks its record settled before the gateway refund
+      # runs: an order whose payment was only authorized has nothing to
+      # refund to, and one whose credit already gave the money back has too
+      # little. {#refund_order_payments} asks again when the money moves.
+      #
+      # @param order [Spree::Order]
+      # @param amount [BigDecimal]
+      # @param record [Spree::Claim, Spree::Exchange] carries the failure
+      def ensure_refundable_to_payments(order:, amount:, record:)
+        shares = refundable_shares(order)
+
+        failure(record, :no_refundable_payments) if shares.empty?
+        failure(record, :refund_exceeds_paid) if amount.to_d > refundable_balance(order, shares)
+      end
+
       # Puts `amount` back on `order`, oldest payment first, until it is
       # covered.
       #
@@ -128,9 +144,15 @@ module Spree
             originator: record,
             tax_amount: row_tax
           )
-          # `failure` raises, so this ends the drain — the caller's own error
-          # vocabulary decorates the 422.
-          failure(record, result.error.value) if result.failure?
+          if result.failure?
+            # A credit the gateway neither confirmed nor refused (a timeout, an
+            # unreachable gateway) may still have landed, and its row is gone
+            # by now — callers that would offer a retry must not.
+            @refund_outcome_unknown = true if result.value.is_a?(Spree::Refund) && !result.value.failed?
+            # `failure` raises, so this ends the drain — the caller's own error
+            # vocabulary decorates the 422.
+            failure(record, result.error.value)
+          end
 
           refunds << result.value
           remaining -= creditable
@@ -149,9 +171,17 @@ module Spree
       # seller's refund by it would let them draw on headroom their sibling's
       # sale is holding.
       #
+      # Read once per run, so a workflow that checks before it settles does not
+      # report a share caught mid-capture twice.
+      #
       # @param order [Spree::Order]
       # @return [Hash{Spree::Payment => BigDecimal}]
       def refundable_shares(order)
+        @refundable_shares ||= {}
+        @refundable_shares[order.id] ||= read_refundable_shares(order)
+      end
+
+      def read_refundable_shares(order)
         unless order.grouped?
           return order.payments.completed.order(:created_at).
                  to_h { |payment| [payment, payment.credit_allowed.to_d] }

@@ -191,6 +191,27 @@ RSpec.describe 'Spree::Claims workflows' do
       expect(claim.reload).to have_attributes(status: 'approved', resolution: nil, resolved_at: nil)
     end
 
+    # The credit may have landed, so offering a second resolve could pay twice.
+    it 'keeps the claim resolved when the gateway never answered' do
+      unanswered = Spree::Refund.new(status: 'requested')
+      timed_out = Spree::ServiceModule::Result.new(false, unanswered, Spree::ServiceModule::ResultError.new('timeout'))
+      allow(Spree.refund_create_workflow).to receive(:call).and_return(timed_out)
+
+      result = Spree::Claims::Resolve.call(claim: claim, resolution: 'refund', refund_method: 'original_payment')
+
+      expect(result).to be_failure
+      expect(claim.reload).to be_resolved
+    end
+
+    it 'keeps the claim resolved when the gateway call raises' do
+      allow(Spree.refund_create_workflow).to receive(:call).and_raise(Spree::Core::GatewayConnectionError)
+
+      expect do
+        Spree::Claims::Resolve.call(claim: claim, resolution: 'refund', refund_method: 'original_payment')
+      end.to raise_error(Spree::Core::GatewayConnectionError)
+      expect(claim.reload).to be_resolved
+    end
+
     it 'ships a replacement' do
       claim = create(:approved_claim, store: store, order: order, send_replacement: true)
       claim.claim_line_items.each { |line| line.variant.stock_levels.first&.set_count_on_hand(10) }

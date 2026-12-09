@@ -122,14 +122,19 @@ module Spree
       end
 
       def ensure_refund_method
-        return unless credit_due? && !Spree::RefundMethods.valid?(refund_method)
+        return unless credit_due?
 
-        # :base, not :refund_method — it is a workflow argument, not an
-        # attribute, and ActiveModel raises when an error names one that
-        # does not exist on the record.
-        exchange.errors.add(:base, :invalid_refund_method,
-                            message: I18n.t('spree.errors.messages.invalid_refund_method'))
-        failure(exchange)
+        unless Spree::RefundMethods.valid?(refund_method)
+          # :base, not :refund_method — it is a workflow argument, not an
+          # attribute, and ActiveModel raises when an error names one that
+          # does not exist on the record.
+          exchange.errors.add(:base, :invalid_refund_method,
+                              message: I18n.t('spree.errors.messages.invalid_refund_method'))
+          failure(exchange)
+        end
+
+        # The exchange is marked fulfilled before the gateway refund runs.
+        ensure_refundable_to_payments(order: exchange.order, amount: credit_amount, record: exchange) unless internal_refund?
       end
 
       # Only lines that actually came back are replaced — a customer who
