@@ -19,11 +19,16 @@ module Spree
             body.external_references
             body.attribute :email, :string, example: 'customer@example.com'
             body.attribute :customer_id, :id,
-              nullable: true,
-              description: 'Null detaches the customer, leaving a guest order under its `email`.'
+                           nullable: true,
+                           description: 'Null detaches the customer, leaving a guest order under its `email`. ' \
+                                        'Naming a customer other than the order\'s current one needs the `read_customers` permission.'
             body.attribute :use_customer_default_address, :boolean,
-              only: :create,
-              description: "Copies the saved default billing and shipping addresses onto the order. Sent with `company_id`, it takes that company's defaults, inherited from its parent nodes when the company holds none of its own; otherwise it takes the customer's."
+                           only: :create,
+                           description: 'Copies the saved default billing and shipping addresses onto the order. ' \
+                                        "Sent with `company_id`, it takes that company's defaults, inherited from its parent nodes " \
+                                        "when the company holds none of its own; otherwise it takes the customer's. " \
+                                        'Needs the `read_customers` permission. Applies only when an order is created, ' \
+                                        'so it is ignored when the request matches an existing order by external reference.'
             body.attribute :currency, :currency, example: 'USD'
             body.attribute :market_id, :id
             body.attribute :channel_id, :id, description: 'Defaults to the store primary channel when omitted.'
@@ -92,6 +97,7 @@ module Spree
           skip_before_action :set_resource, only: [:index, :create]
           before_action :set_resource, only: [:show, :update, :destroy, :complete, :cancel, :approve, :resend_confirmation, :resend_digital_links, :po_document]
           before_action :require_refund_permission!, only: :cancel, if: -> { params[:refund_payments].to_b }
+          before_action :require_customer_read_permission!, only: [:create, :update]
 
           # POST /api/v3/admin/orders
           def create
@@ -114,7 +120,13 @@ module Spree
 
           # PATCH /api/v3/admin/orders/:id
           def update
+            return if performed?
+
             with_order_lock do
+              # Asked again on the locked row: another request may have changed
+              # the customer since the check before the lock.
+              next render_missing_permission('read_customers') if customer_read_denied?
+
               result = Spree.order_update_service.call(
                 order: @resource,
                 params: order_update_params,
@@ -330,6 +342,30 @@ module Spree
 
           private
 
+          # Naming a customer or copying their saved addresses reads their
+          # record, which the order then embeds, so it needs `read_customers`
+          # on top of `write_orders`. Sending back the order's own customer
+          # unchanged reads nothing new. Addresses are copied only when an order
+          # is created, so the flag is ignored on an update or an upsert.
+          def require_customer_read_permission!
+            render_missing_permission('read_customers') if customer_read_denied?
+          end
+
+          # Cast the way Orders::Create casts it, so the two never disagree.
+          def customer_read_denied?
+            copies_addresses = @resource.nil? && ActiveModel::Type::Boolean.new.cast(params[:use_customer_default_address])
+            (copies_addresses || names_another_customer?) && !holds_permission?('read_customers')
+          end
+
+          def names_another_customer?
+            return false if params[:customer_id].blank?
+
+            # An id that does not decode is never the current customer, so it
+            # goes on to the lookup and its 404.
+            customer_id = Spree.customer_class.decode_prefixed_id(params[:customer_id])
+            @resource.nil? || customer_id.nil? || customer_id != @resource.customer_id
+          end
+
           def resolve_customer
             customer_param = params[:customer_id].presence
             return unless customer_param
@@ -346,6 +382,9 @@ module Spree
             # update runs under with_order_lock, which reads @order — normally
             # set by set_resource, which the create path never runs.
             @order = @resource
+            # The upsert runs before this controller's own before_actions, so
+            # the customer check would otherwise never see the matched order.
+            require_customer_read_permission!
           end
 
           def order_create_params
@@ -363,7 +402,11 @@ module Spree
           # update from the create action.
           def order_update_params
             permitted = resolve_company_param(normalize_params(params.permit(*request_params_schema.permit_list(:update))))
-            permitted[:customer_id] = resolve_customer&.id if permitted.key?(:customer_id)
+            # The order's own customer sent back unchanged is kept as it is,
+            # without the lookup a caller who cannot see customers would fail.
+            if permitted.key?(:customer_id)
+              permitted[:customer_id] = names_another_customer? ? resolve_customer&.id : params[:customer_id].presence && @resource.customer_id
+            end
             permitted
           end
 

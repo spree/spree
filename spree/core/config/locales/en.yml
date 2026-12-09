@@ -1140,6 +1140,7 @@ en:
     image: Image
     import: Import
     import_has_no_failed_rows: This import has no failed rows to retry.
+    import_header_too_long: has a header row longer than %{size}. Shorten the column names and upload it again.
     import_invalid_number: "%{column} must be a number like 16.50, got %{value}."
     import_mailer:
       greeting: Hi %{user_name},
@@ -1460,6 +1461,7 @@ en:
     private_document_upload_incomplete: was not uploaded completely. Please upload it again.
     processing: Processing
     product: Product
+    product_import_no_stock_location: You have no active stock location to keep this stock in.
     product_import_unknown_option_type: The marketplace has no option type named %{name}.
     product_import_unknown_option_value: "%{option_type} has no value named %{value}."
     product_import_unknown_stock_location: You have no stock location named %{name}.
@@ -1483,6 +1485,7 @@ en:
     promotion_actions: Actions
     promotion_already_used: You can not destroy promotion that was already applied
     promotion_label: Promotion (%{name})
+    promotion_redemption_limit_reached: 'Promotion no longer available for this order: %{names}. Remove it to complete the order.'
     promotion_rule_types:
       category:
         description: Order includes products in specified categories
@@ -1527,6 +1530,7 @@ en:
         description: Order includes specified product(s)
         name: Product(s)
     promotions: Promotions
+    promotions_changed_during_completion: The order's promotions changed while it was being completed. Try again.
     purchase_order:
       errors:
         already_closed: This purchase order has already been received or cancelled

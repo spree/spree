@@ -40,6 +40,32 @@ RSpec.describe Spree::Api::V3::Store::ProductsController, type: :controller do
       expect(response).to have_http_status(:ok)
       expect(json_response['data'].first['price']).to be_present
     end
+
+    context 'with price filters and sorts' do
+      let!(:expensive_product) { create(:product, status: 'active', price: 500) }
+
+      def listed_ids(params)
+        get :index, params: params
+        expect(response).to have_http_status(:ok)
+        json_response['data'].pluck('id')
+      end
+
+      it 'ignores them for a guest, whose listing would otherwise give the prices away' do
+        all_ids = [product.prefixed_id, expensive_product.prefixed_id]
+
+        expect(listed_ids(q: { price_gte: 100 })).to match_array(all_ids)
+        expect(listed_ids(q: { price_gt: 100 })).to match_array(all_ids)
+        expect(listed_ids(q: { name_or_price_eq: 500 })).to match_array(all_ids)
+        expect(listed_ids(sort: 'price')).to eq(listed_ids(sort: '-price'))
+      end
+
+      it 'applies them for an authenticated customer' do
+        request.headers['Authorization'] = "Bearer #{jwt_token}"
+
+        expect(listed_ids(q: { price_gte: 100 })).to eq([expensive_product.prefixed_id])
+        expect(listed_ids(sort: '-price').first).to eq(expensive_product.prefixed_id)
+      end
+    end
   end
 
   describe 'login_required storefront access' do

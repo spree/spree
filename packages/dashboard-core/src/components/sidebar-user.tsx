@@ -1,3 +1,4 @@
+import type { LocaleCode } from '@spree/core'
 import {
   Avatar,
   AvatarFallback,
@@ -48,7 +49,7 @@ export function SidebarUser({
   onEditProfile,
   variant = 'sidebar',
 }: {
-  uiLocales?: ReadonlyArray<{ code: string; name: string }>
+  uiLocales?: ReadonlyArray<{ code: LocaleCode; name: string }>
   onEditProfile?: () => void
   /**
    * `bar` renders just the avatar as a compact button, for the mobile top
@@ -75,7 +76,7 @@ export function SidebarUser({
 
   // Persists to the account, mirrors it into the auth context, and reloads —
   // see useSwitchAdminLocale for why all three steps are required.
-  const handleSelectLocale = (code: string) => {
+  const handleSelectLocale = (code: LocaleCode) => {
     void switchAdminLocale(code)
   }
 

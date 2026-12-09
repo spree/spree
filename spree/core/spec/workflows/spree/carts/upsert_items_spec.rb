@@ -5,8 +5,8 @@ module Spree
     let(:store) { create(:store) }
     let(:user) { create(:user) }
     let(:cart) { create(:cart, customer: user, store: store) }
-    let(:variant) { create(:variant) }
-    let(:variant2) { create(:variant) }
+    let(:variant) { create(:variant, product: create(:product, store: store)) }
+    let(:variant2) { create(:variant, product: create(:product, store: store)) }
 
     before do
       [variant, variant2].each do |v|
@@ -164,11 +164,10 @@ module Spree
 
       context 'with variant from another store' do
         let(:other_store) { create(:store) }
-        let(:other_variant) { create(:variant) }
+        let(:other_variant) { create(:variant, product: create(:product, store: other_store)) }
 
         before do
           other_variant.stock_levels.first.update!(count_on_hand: 10)
-          other_store.products << other_variant.product
         end
 
         let(:items) { [{ variant_id: other_variant.prefixed_id, quantity: 1 }] }

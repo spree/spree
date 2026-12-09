@@ -34,3 +34,14 @@ export const currencyCodeSchema = z.custom<CurrencyCode>(listedIn(CurrencyCode),
 export const localeCodeSchema = z.custom<LocaleCode>(listedIn(LocaleCode), {
   error: () => i18n.t('admin.validation.locale_required'),
 })
+
+/**
+ * A required locale whose value may predate the server's list, such as a
+ * retained `sr-Latn`: any code passes, so a record can be saved with its
+ * locale unchanged, and the server names a changed code it does not list,
+ * under the field, rather than the form refusing to submit at all.
+ */
+export const storedLocaleCodeSchema = z.custom<LocaleCode>(
+  (value) => typeof value === 'string' && value.length > 0,
+  { error: () => i18n.t('admin.validation.locale_required') },
+)

@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { Invoice, InvoiceRequest, OrderDocument } from '@spree/admin-sdk'
 import {
+  type CurrencyCode,
   compareMoney,
   INVOICE_KINDS,
   type InvoiceKind,
@@ -130,7 +131,7 @@ export function OrderDocumentsCard({
   notice,
 }: {
   orderId: string
-  currency: string
+  currency: CurrencyCode
   canEdit: boolean
   /**
    * False when someone else invoices the order: a seller who invoices their
@@ -720,7 +721,7 @@ export function InvoiceUploadSheet({
   onCreate,
   onOpenChange,
 }: {
-  currency: string
+  currency: CurrencyCode
   /** Earlier documents: what a credit note corrects, or the receipt an invoice replaces. */
   invoices: Pick<Invoice, 'id' | 'number' | 'kind'>[]
   /**
@@ -1025,7 +1026,7 @@ function CreditNoteDialog({
   onGenerate,
   onOpenChange,
 }: {
-  currency: string
+  currency: CurrencyCode
   onGenerate: (params: PanelInvoiceGenerateParams) => Promise<unknown>
   onOpenChange: (open: boolean) => void
 }) {

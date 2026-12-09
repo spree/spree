@@ -1,4 +1,5 @@
 // This file is auto-generated from Spree's preference declarations by `rake typelizer:generate`. Do not edit directly.
+import type { CountryCode, CurrencyCode } from '@spree/sdk-core'
 import type CommissionRule from './generated/CommissionRule'
 import type DeliveryMethodRule from './generated/DeliveryMethodRule'
 import type Integration from './generated/Integration'
@@ -62,8 +63,7 @@ export type DeliveryCalculatorDigitalDeliveryPreferences = {
   amounts: Record<string, string>
   /** An amount, as an exact decimal string. */
   amount: string | null
-  /** Format: `currency`. */
-  currency: string
+  currency: CurrencyCode
 }
 
 /** Settings of the `flat_percent_item_total` delivery calculator. */
@@ -76,8 +76,7 @@ export type DeliveryCalculatorFlatRatePreferences = {
   amounts: Record<string, string>
   /** An amount, as an exact decimal string. */
   amount: string | null
-  /** Format: `currency`. */
-  currency: string
+  currency: CurrencyCode
 }
 
 /** Settings of the `flexi_rate` delivery calculator. */
@@ -87,8 +86,7 @@ export type DeliveryCalculatorFlexiRatePreferences = {
   /** An amount, as an exact decimal string. */
   additional_item: string
   max_items: number
-  /** Format: `currency`. */
-  currency: string
+  currency: CurrencyCode
 }
 
 /** Settings of the `per_item` delivery calculator. */
@@ -96,8 +94,7 @@ export type DeliveryCalculatorPerItemPreferences = {
   amounts: Record<string, string>
   /** An amount, as an exact decimal string. */
   amount: string | null
-  /** Format: `currency`. */
-  currency: string
+  currency: CurrencyCode
 }
 
 /** Settings of the `price_sack` delivery calculator. */
@@ -108,8 +105,7 @@ export type DeliveryCalculatorPriceSackPreferences = {
   normal_amount: string
   /** An amount, as an exact decimal string. */
   discount_amount: string
-  /** Format: `currency`. */
-  currency: string
+  currency: CurrencyCode
 }
 
 /**
@@ -346,8 +342,7 @@ export type PromotionCalculatorFlatPercentItemTotalPreferences = {
 export type PromotionCalculatorFlatRatePreferences = {
   /** An amount, as an exact decimal string. */
   amount: string
-  /** Format: `currency`. */
-  currency: string
+  currency: CurrencyCode
   apply_only_on_full_priced_items: boolean
 }
 
@@ -358,8 +353,7 @@ export type PromotionCalculatorFlexiRatePreferences = {
   /** An amount, as an exact decimal string. */
   additional_item: string
   max_items: number
-  /** Format: `currency`. */
-  currency: string
+  currency: CurrencyCode
   apply_only_on_full_priced_items: boolean
 }
 
@@ -374,8 +368,7 @@ export type PromotionCalculatorTieredFlatRatePreferences = {
   tiers: Array<{ threshold: string; value: string }>
   /** An amount, as an exact decimal string. */
   base_amount: string
-  /** Format: `currency`. */
-  currency: string
+  currency: CurrencyCode
 }
 
 /** Settings of the `tiered_percent` promotion calculator. */
@@ -423,16 +416,14 @@ export type PromotionRuleCollectionPreferences = {
 
 /** Settings of the `country` promotion rule. */
 export type PromotionRuleCountryPreferences = {
-  country_codes: Array<string>
+  country_codes: Array<CountryCode>
   country_id: number | null
-  /** Format: `iso-country`. */
-  country_code: string | null
+  country_code: CountryCode | null
 }
 
 /** Settings of the `currency` promotion rule. */
 export type PromotionRuleCurrencyPreferences = {
-  /** Format: `currency`. */
-  currency: string | null
+  currency: CurrencyCode | null
 }
 
 /** Settings of the `customer` promotion rule: none. */

@@ -18,6 +18,8 @@ module Spree
         # (see #assign_custom_fields). An import offers those columns in its
         # template only when it does.
         class_attribute :writes_custom_fields, default: false
+        # Columns a seller's import ignores. Its template leaves them out too.
+        class_attribute :seller_withheld_fields, default: []
 
         def process!
           raise NotImplementedError, 'Subclasses must implement the process! method'

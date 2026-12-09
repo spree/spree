@@ -9,7 +9,7 @@ module Spree
                  catalog_id: [:string, nullable: true],
                  product_id: :string,
                  variant_id: :string,
-                 currency: :string,
+                 currency: [:string, enum: Spree::Money::Rounding::CURRENCY_CODES, enum_type_name: 'CurrencyCode'],
                  min_quantity: [:number, nullable: true],
                  amount: [:string, nullable: true],
                  previous_amount: [:string, nullable: true]

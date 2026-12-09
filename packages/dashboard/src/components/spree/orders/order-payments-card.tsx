@@ -1,5 +1,5 @@
 import type { Order, Payment } from '@spree/admin-sdk'
-import { compareMoney, isPositiveMoney } from '@spree/core'
+import { type CurrencyCode, compareMoney, isPositiveMoney } from '@spree/core'
 import { adminClient, currencyParts, Money, toastMutationError } from '@spree/dashboard-core'
 import {
   Badge,
@@ -305,7 +305,7 @@ function PaymentItem({
   onAuthorize,
 }: {
   payment: Payment
-  currency: string
+  currency: CurrencyCode
   /** This order's share of a grouped payment; left out on an order's own payment. */
   share?: string | null
   canCapture: boolean

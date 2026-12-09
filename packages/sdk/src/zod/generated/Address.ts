@@ -24,7 +24,7 @@ export const AddressSchema = z.object({
   is_default_billing: z.boolean(),
   is_default_shipping: z.boolean(),
   state_abbr: z.string().nullable(),
-  country_iso: z.string(),
+  country_iso: z.enum(Object.values(CountryCode) as [CountryCode, ...CountryCode[]]),
   state_name: z.string().nullable(),
   owner: AddressOwnerSchema.nullable(),
   custom_fields: z.array(CustomFieldSchema).optional(),

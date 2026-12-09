@@ -1,4 +1,5 @@
-import { accountFormToParams, isUiLocale } from '@spree/dashboard-core'
+import type { LocaleCode } from '@spree/core'
+import { accountFormToParams, isUiLocale, storedLocaleCodeSchema } from '@spree/dashboard-core'
 import type { AccountUpdateParams, MeResponse } from '@spree/seller-sdk'
 import { z } from 'zod/v4'
 
@@ -18,7 +19,7 @@ import { z } from 'zod/v4'
 export const accountFormSchema = z.object({
   first_name: z.string().nullable().optional(),
   last_name: z.string().nullable().optional(),
-  selected_locale: z.string().nullable().optional(),
+  selected_locale: storedLocaleCodeSchema.nullable().optional(),
   avatar_signed_id: z.string().nullable(),
   avatar_preview_url: z.string().nullable(),
   avatar_cleared: z.boolean(),
@@ -27,7 +28,7 @@ export const accountFormSchema = z.object({
 export type AccountFormValues = z.infer<typeof accountFormSchema>
 
 /** Hydrate the form from the current account (the `/me` response). */
-export function accountToForm(me: MeResponse, fallbackLocale: string): AccountFormValues {
+export function accountToForm(me: MeResponse, fallbackLocale: LocaleCode): AccountFormValues {
   return {
     first_name: me.user.first_name ?? '',
     last_name: me.user.last_name ?? '',

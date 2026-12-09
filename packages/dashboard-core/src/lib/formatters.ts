@@ -1,5 +1,5 @@
 import type { Price } from '@spree/admin-sdk'
-import { formatMoney } from '@spree/core'
+import { type CurrencyCode, formatMoney } from '@spree/core'
 import { parseISO } from 'date-fns'
 import { formatInTimeZone } from 'date-fns-tz'
 import i18n from 'i18next'
@@ -25,7 +25,7 @@ export function formatPrice(
  */
 export function formatAmount(
   amount: string | null | undefined,
-  currency: string | null | undefined,
+  currency: CurrencyCode | null | undefined,
   locale?: string,
   fallback = '—',
 ): string {

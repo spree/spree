@@ -1,4 +1,4 @@
-import { compareMoney, isDecimalString, multiplyMoney } from '@spree/core'
+import { type CurrencyCode, compareMoney, isDecimalString, multiplyMoney } from '@spree/core'
 import { Money } from '@spree/dashboard-core'
 import {
   Badge,
@@ -48,7 +48,7 @@ export function OrderEditItemsTable({
    */
   disabled?: boolean
   /** Order currency, for formatting the projected line totals. */
-  currency: string
+  currency: CurrencyCode
 }) {
   const { t } = useTranslation()
 
@@ -97,7 +97,7 @@ function OrderEditItemRow({
   form: UseFormReturn<OrderEditFormValues>
   index: number
   pricesEditable: boolean
-  currency: string
+  currency: CurrencyCode
 }) {
   const { t } = useTranslation()
   const row = form.watch(`items.${index}`)

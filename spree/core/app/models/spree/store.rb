@@ -284,6 +284,9 @@ module Spree
     has_many :fulfillment_items, through: :variants, class_name: 'Spree::FulfillmentItem'
     has_many :inventory_units, through: :variants, class_name: 'Spree::FulfillmentItem', source: :fulfillment_items, deprecated: true
     has_many :option_value_variants, through: :variants, class_name: 'Spree::OptionValueVariant'
+    # Detached like products, which their values are attached to, rather than deleted.
+    has_many :option_types, class_name: 'Spree::OptionType', dependent: :nullify, inverse_of: :store
+    has_many :option_values, through: :option_types, class_name: 'Spree::OptionValue'
 
     has_many :store_credits, class_name: 'Spree::StoreCredit'
     has_many :store_credit_events, through: :store_credits, class_name: 'Spree::StoreCreditEvent'

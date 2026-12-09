@@ -1,8 +1,10 @@
+import type { CountryCode, CurrencyCode, LocaleCode } from '@spree/core'
+
 // Locale defaults for client-level configuration
 export interface LocaleDefaults {
-  locale?: string
-  currency?: string
-  country?: string
+  locale?: LocaleCode
+  currency?: CurrencyCode
+  country?: CountryCode
   /** Channel code (e.g., 'pos', 'wholesale') sent as X-Spree-Channel */
   channel?: string
 }
@@ -106,7 +108,7 @@ export interface AddressParams {
   phone?: string
   company?: string
   /** ISO 3166-1 alpha-2 country code (e.g., "US", "DE") */
-  country_code: string
+  country_code: CountryCode
   /** ISO 3166-2 subdivision code without country prefix (e.g., "CA", "NY") */
   state_abbr?: string
   /** State name - used for countries without predefined states */

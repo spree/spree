@@ -1,4 +1,4 @@
-import { randomUUID } from '@spree/core'
+import { type CountryCode, type CurrencyCode, type LocaleCode, randomUUID } from '@spree/core'
 import { warnOnRemovedRequestOptions } from './removed-names'
 import type { ErrorResponse, LocaleDefaults, ValidationErrorDetail } from './types'
 
@@ -21,11 +21,11 @@ export interface RequestOptions {
   /** Spree token for guest cart/checkout/order access */
   spreeToken?: string
   /** Locale for translated content (e.g., 'en', 'fr') */
-  locale?: string
+  locale?: LocaleCode
   /** Currency for prices (e.g., 'USD', 'EUR') */
-  currency?: string
+  currency?: CurrencyCode
   /** Country ISO code for market resolution (e.g., 'US', 'DE') */
-  country?: string
+  country?: CountryCode
   /** Channel code (e.g., 'pos', 'wholesale') sent as X-Spree-Channel — selects which sales channel scopes the request */
   channel?: string
   /** Idempotency key for safe retries of mutating requests (max 255 characters) */

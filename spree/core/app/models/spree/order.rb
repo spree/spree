@@ -363,6 +363,8 @@ module Spree
     scope :completed_between, ->(start_date, end_date) { where(completed_at: start_date..end_date) }
     scope :complete, -> { where.not(completed_at: nil) }
     scope :incomplete, -> { where(completed_at: nil) }
+    # Placed orders, and orders a checkout created that it has not placed yet.
+    scope :placed_or_checking_out, -> { complete.or(drafts.where.not(cart_id: nil)) }
     scope :canceled, -> { where(status: 'canceled') }
     scope :not_canceled, -> { where.not(status: 'canceled') }
     # Nil-tolerant channel filter for optional scoping (nil means all channels).
@@ -1278,12 +1280,14 @@ module Spree
     # @param omit_headers [Array<String>] columns to leave out, named by their
     #   header. A seller's export drops the buyer's email this way — see
     #   Spree::Exports::Orders.
-    def to_csv(store = nil, omit_headers: [])
+    # @param custom_field_definitions [Array<Spree::CustomFieldDefinition>, nil]
+    #   the export's custom field columns; every definition of the store when nil
+    def to_csv(store = nil, omit_headers: [], custom_field_definitions: nil)
       store ||= self.store
       # Through the shared helper so the value row is built from exactly the
       # definitions, in exactly the order, that Export#custom_fields_headers
       # used for the header row — a mismatch shifts every value column.
-      custom_field_values = custom_fields_for_csv(self, store)
+      custom_field_values = custom_fields_for_csv(self, store, custom_field_definitions)
 
       csv_lines = []
       line_items.each_with_index do |line_item, index|

@@ -5,6 +5,7 @@ import {
   type TranslatableField,
   type TranslationBatchEntry,
 } from '@spree/admin-sdk'
+import type { LocaleCode } from '@spree/core'
 import { adminClient } from '@spree/dashboard-core'
 import {
   Button,
@@ -61,7 +62,7 @@ export interface TranslationRow {
   indent: number
   fields: TranslatableField[]
   /** locale → field → stored value (null/absent = untranslated). */
-  translations: Record<string, Record<string, string | number | null>>
+  translations: Partial<Record<LocaleCode, Record<string, string | number | null>>>
   /** Optional override for the left-column label (e.g. a value's own label).
    *  When omitted the field's i18n label is used (single-field rows). */
   rowLabel?: string
@@ -78,9 +79,17 @@ interface ResourceTranslationsDialogProps {
   fields?: readonly string[]
 }
 
-/** Edits keyed by `${resourceId}::${locale}::${field}` → value. */
-type EditMap = Map<string, string>
-const cellKey = (resourceId: string, locale: string, field: string) =>
+/** One unsaved cell, carrying its own locale so saving never re-parses the key. */
+interface CellEdit {
+  resourceId: string
+  locale: LocaleCode
+  field: string
+  value: string
+}
+
+/** Edits keyed by `${resourceId}::${locale}::${field}`. */
+type EditMap = Map<string, CellEdit>
+const cellKey = (resourceId: string, locale: LocaleCode, field: string) =>
   `${resourceId}::${locale}::${field}`
 
 /**
@@ -110,7 +119,7 @@ export function ResourceTranslationsDialog({
     [data],
   )
 
-  const [locale, setLocale] = useState('')
+  const [locale, setLocale] = useState<LocaleCode | ''>('')
   const [edits, setEdits] = useState<EditMap>(() => new Map())
   const [saving, setSaving] = useState(false)
 
@@ -150,10 +159,12 @@ export function ResourceTranslationsDialog({
     // Group flat edits into one batch entry per (resourceType, resourceId).
     const rowById = new Map(rows.map((r) => [r.resourceId, r]))
     const byResource = new Map<string, TranslationBatchEntry>()
-    for (const [key, value] of edits) {
-      const [resourceId, loc, field] = key.split('::')
+    const sent: CellEdit[] = []
+    for (const edit of edits.values()) {
+      const { resourceId, locale: loc, field, value } = edit
       const row = rowById.get(resourceId)
       if (!row) continue
+      sent.push(edit)
       let entry = byResource.get(resourceId)
       if (!entry) {
         entry = { resource_type: row.resourceType, resource_id: resourceId, values: {} }
@@ -167,7 +178,16 @@ export function ResourceTranslationsDialog({
     try {
       await adminClient.translations.batch(Array.from(byResource.values()))
       toastManager.add({ type: 'success', title: t('admin.translations.saved') })
-      setEdits(new Map())
+      // Clear only what was sent: an edit whose row is gone stays pending
+      // rather than being dropped as if saved.
+      setEdits((prev) => {
+        const out = new Map(prev)
+        for (const edit of sent) {
+          const key = cellKey(edit.resourceId, edit.locale, edit.field)
+          if (out.get(key) === edit) out.delete(key)
+        }
+        return out
+      })
       await refetch()
       await invalidateTranslations()
     } catch (err) {
@@ -202,7 +222,14 @@ export function ResourceTranslationsDialog({
             </Button>
             <DialogTitle className="sr-only">{t('admin.translations.title')}</DialogTitle>
             {targetLocales.length > 0 && (
-              <Select items={localeItems} value={locale} onValueChange={setLocale}>
+              <Select
+                items={localeItems}
+                value={locale}
+                onValueChange={(next) => {
+                  const code = targetLocales.find((candidate) => candidate === next)
+                  if (code) setLocale(code)
+                }}
+              >
                 <SelectTrigger
                   size="sm"
                   className="w-48"
@@ -265,6 +292,7 @@ export function ResourceTranslationsDialog({
                 fieldLabel={(rt, field) => fieldLabel(t, rt, field)}
                 edits={edits}
                 setEdits={setEdits}
+                saving={saving}
               />
             )
           )}
@@ -281,20 +309,24 @@ function TranslationGrid({
   fieldLabel,
   edits,
   setEdits,
+  saving,
 }: {
   rows: TranslationRow[]
-  locale: string
+  locale: LocaleCode
   localeName: string
   fieldLabel: (resourceType: string, field: TranslatableField) => string
   edits: EditMap
   setEdits: React.Dispatch<React.SetStateAction<EditMap>>
+  /** Cells are locked while a save is in flight, so no edit races the request. */
+  saving: boolean
 }) {
   const { t } = useTranslation()
 
   const cellValue = useCallback(
     (row: TranslationRow, field: string): string => {
       const key = cellKey(row.resourceId, locale, field)
-      if (edits.has(key)) return edits.get(key) as string
+      const edit = edits.get(key)
+      if (edit) return edit.value
       const stored = row.translations[locale]?.[field]
       return typeof stored === 'string' ? stored : ''
     },
@@ -315,7 +347,7 @@ function TranslationGrid({
           return out
         }
         const out = new Map(prev)
-        out.set(key, next)
+        out.set(key, { resourceId: row.resourceId, locale, field: field.key, value: next })
         return out
       })
     },
@@ -371,6 +403,7 @@ function TranslationGrid({
                       ariaLabel={`${cellName} ${locale}`}
                       className="rounded-none border-0 bg-transparent shadow-none focus-within:border-0 focus-within:shadow-none [&_.tiptap]:min-h-20"
                       value={cellValue(row, field.key)}
+                      disabled={saving}
                       onChange={(next: string) => handleChange(row, field, next)}
                     />
                   ) : (
@@ -379,6 +412,7 @@ function TranslationGrid({
                       rows={1}
                       className="min-h-0 resize-none rounded-none border-0 bg-transparent px-3 py-2 shadow-none focus:border-transparent focus:shadow-none focus-visible:ring-0"
                       value={cellValue(row, field.key)}
+                      disabled={saving}
                       onChange={(e) => handleChange(row, field, e.target.value)}
                     />
                   )}

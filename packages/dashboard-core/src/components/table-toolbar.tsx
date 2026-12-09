@@ -1,4 +1,4 @@
-import { type FilterPredicate, randomUUID } from '@spree/core'
+import { type FilterPredicate, isLocaleCode, randomUUID } from '@spree/core'
 import {
   Button,
   Checkbox,
@@ -530,7 +530,7 @@ function FilterChip({
             {listedIds.map((code, index) => (
               <Fragment key={code}>
                 {index > 0 && ', '}
-                <LocaleLabel code={code} />
+                {isLocaleCode(code) ? <LocaleLabel code={code} /> : code}
               </Fragment>
             ))}
           </span>
@@ -1383,7 +1383,7 @@ function InlineValueList({
       return storeCodes
         .map((code) => ({
           value: code,
-          label: isLocale ? localeLabel(code) : code,
+          label: isLocale && isLocaleCode(code) ? localeLabel(code) : code,
         }))
         .filter((option) => !needle || option.label.toLowerCase().includes(needle))
     }

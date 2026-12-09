@@ -1,5 +1,5 @@
 import type { DeliveryMethodRule } from '@spree/admin-sdk'
-import { isDecimalString, isZeroMoney } from '@spree/core'
+import { type CurrencyCode, isDecimalString, isZeroMoney } from '@spree/core'
 import { formatAmount, listedAmounts } from '@spree/dashboard-core'
 import type { TFunction } from 'i18next'
 
@@ -29,7 +29,7 @@ export function flatAmount(preferences: Record<string, unknown> | null | undefin
  */
 export function formatListedPrice(
   preferences: Record<string, unknown> | null | undefined,
-  defaultCurrency: string,
+  defaultCurrency: CurrencyCode,
   locale: string | undefined,
   freeLabel: string,
   separator: string,
@@ -44,7 +44,7 @@ export function formatListedPrice(
 interface RuleSummaryContext {
   t: TFunction
   /** Currency the item-total bounds are quoted in. */
-  currency: string
+  currency: CurrencyCode
   /** The store's weight unit ('kg' or 'lb') — weight rules carry no unit of their own. */
   weightUnit: string
   locale?: string

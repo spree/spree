@@ -1,7 +1,13 @@
 // Request parameter types for Admin API endpoints
 // Based on the Admin API OpenAPI specification
 
-import type { CountryCode, PaginationMeta, PreferenceSchema } from '@spree/sdk-core'
+import type {
+  CountryCode,
+  CurrencyCode,
+  LocaleCode,
+  PaginationMeta,
+  PreferenceSchema,
+} from '@spree/sdk-core'
 import type { CUSTOM_FIELD_OWNER_PATHS } from './admin-client'
 import type { Country, SellerRequirementStatus, StoreCredit } from './types'
 import type {
@@ -378,7 +384,7 @@ export interface PromotionActionCalculator {
  * decimals; format them for display on the client.
  */
 export interface StoreCreditCurrencyTotal {
-  currency: string
+  currency: CurrencyCode
   /** Everything ever issued in this currency. */
   amount: string
   /** How much of it has been spent. */
@@ -401,7 +407,7 @@ export interface StoreCreditListResponse {
 
 export type EmailTemplateLanguageParams = {
   /** A language code, or `any` (the default) for the version every language uses. */
-  language?: string
+  language?: LocaleCode | 'any'
 }
 
 /**

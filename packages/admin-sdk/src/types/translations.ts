@@ -3,6 +3,7 @@
  * computed per record, so it is not part of the generated type set.
  */
 
+import type { LocaleCode } from '@spree/sdk-core'
 import type TranslationCoverage from './generated/TranslationCoverage'
 
 /** Content kind of a translatable field, driving generic editor rendering. */
@@ -33,10 +34,10 @@ export interface LocaleTranslations {
 export interface ResourceTranslations {
   resource_type: string
   resource_id: string
-  default_locale: string
-  supported_locales: string[]
+  default_locale: LocaleCode
+  supported_locales: LocaleCode[]
   fields: TranslatableField[]
-  translations: Record<string, LocaleTranslations>
+  translations: Partial<Record<LocaleCode, LocaleTranslations>>
   /**
    * Records translated with the parent, so an editor fetches them in one
    * read: an option type's values, a custom field definition's choices, and
@@ -51,12 +52,12 @@ export interface ResourceTranslationsNode {
   resource_type: string
   resource_id: string
   fields: TranslatableField[]
-  translations: Record<string, LocaleTranslations>
+  translations: Partial<Record<LocaleCode, LocaleTranslations>>
   children?: ResourceTranslationsNode[]
 }
 
 /** Upsert payload: locale => { field => value }. null deletes a cell. */
-export type TranslationsUpsertParams = Record<string, Record<string, string | null>>
+export type TranslationsUpsertParams = Partial<Record<LocaleCode, Record<string, string | null>>>
 
 /** One entry in a batch translation upsert. */
 export interface TranslationBatchEntry {

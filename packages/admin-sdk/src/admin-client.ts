@@ -1,5 +1,7 @@
 import type {
   AuthProvidersResponse,
+  CountryCode,
+  CurrencyCode,
   EmailPasswordLogin,
   FileUploadCreateParams,
   ListParams,
@@ -277,7 +279,7 @@ export type ReportingQuery = {
   /** Metric name, `-` prefix for descending. */
   sort?: string
   limit?: number
-  currency?: string
+  currency?: CurrencyCode
 }
 
 export interface ReportingSchemaMetric {
@@ -287,7 +289,7 @@ export interface ReportingSchemaMetric {
   label: string
   description?: string
   format: 'money' | 'integer' | 'decimal' | 'percent' | string
-  currency?: string
+  currency?: CurrencyCode
   derived: boolean
   /** Derived metrics are computed after aggregation, so they cannot be sorted or filtered in SQL. */
   filterable?: boolean
@@ -320,7 +322,7 @@ export interface ReportingSchemaFamily {
 
 /** The self-describing contract, filtered to what the caller may reference. */
 export interface ReportingSchema {
-  meta: { currency: string; timezone: string; supported_currencies: string[] }
+  meta: { currency: CurrencyCode; timezone: string; supported_currencies: CurrencyCode[] }
   families: ReportingSchemaFamily[]
   metrics: ReportingSchemaMetric[]
   dimensions: ReportingSchemaDimension[]
@@ -11384,7 +11386,7 @@ export class AdminClient {
       }),
 
     get: (
-      iso: string,
+      iso: CountryCode,
       params?: { expand?: string[] },
       options?: RequestOptions,
     ): Promise<Country> =>

@@ -1,4 +1,11 @@
-import type { LocaleDefaults, RequestConfig, RetryConfig } from '@spree/sdk-core'
+import type {
+  CountryCode,
+  CurrencyCode,
+  LocaleCode,
+  LocaleDefaults,
+  RequestConfig,
+  RetryConfig,
+} from '@spree/sdk-core'
 import { createRequestFn, type Extended, extendClient, resolveRetryConfig } from '@spree/sdk-core'
 import type { StoreExtension } from './extensions'
 import { withBuyerIp } from './request-options'
@@ -14,22 +21,22 @@ export interface ClientConfig {
   /** Retry configuration. Enabled by default. Pass false to disable. */
   retry?: RetryConfig | false
   /** Default locale for API requests (e.g., 'fr') */
-  locale?: string
+  locale?: LocaleCode
   /** Default currency for API requests (e.g., 'EUR') */
-  currency?: string
+  currency?: CurrencyCode
   /** Default country ISO code for market resolution (e.g., 'FR') */
-  country?: string
+  country?: CountryCode
   /** Default channel code (e.g., 'pos', 'wholesale') sent as X-Spree-Channel */
   channel?: string
 }
 
 export interface Client extends StoreClient {
   /** Set default locale for all subsequent requests */
-  setLocale(locale: string): void
+  setLocale(locale: LocaleCode): void
   /** Set default currency for all subsequent requests */
-  setCurrency(currency: string): void
+  setCurrency(currency: CurrencyCode): void
   /** Set default country for all subsequent requests */
-  setCountry(country: string): void
+  setCountry(country: CountryCode): void
   /** Set default sales-channel code for all subsequent requests */
   setChannel(channel: string): void
   /**
@@ -89,13 +96,13 @@ export function createClient(config: ClientConfig): Client {
   // and adding locale/currency/country setters
   const client = Object.create(storeClient) as Client
 
-  client.setLocale = (locale: string) => {
+  client.setLocale = (locale: LocaleCode) => {
     defaults.locale = locale
   }
-  client.setCurrency = (currency: string) => {
+  client.setCurrency = (currency: CurrencyCode) => {
     defaults.currency = currency
   }
-  client.setCountry = (country: string) => {
+  client.setCountry = (country: CountryCode) => {
     defaults.country = country
   }
   client.setChannel = (channel: string) => {

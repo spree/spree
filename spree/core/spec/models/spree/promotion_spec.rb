@@ -795,6 +795,68 @@ describe Spree::Promotion, type: :model do
     end
   end
 
+  describe '.lock_redemptions_for' do
+    def discounted_by(promotion)
+      create(:order_with_line_items, customer: create(:user)).tap do |order|
+        promotion.activate(order: order)
+        order.recalculate_totals!
+        expect(order.discounts.promotion.pluck(:promotion_id)).to eq([promotion.id])
+      end
+    end
+
+    it 'returns a promotion with a usage limit' do
+      promotion = create(:promotion, :with_order_adjustment, kind: :automatic, usage_limit: 5)
+      expect(described_class.lock_redemptions_for(discounted_by(promotion))).to eq([promotion.id])
+    end
+
+    it 'returns a promotion allowing one redemption per customer' do
+      promotion = create(:promotion, :with_order_adjustment, kind: :automatic)
+      promotion.rules << Spree::Promotion::Rules::OneUsePerUser.new
+      expect(described_class.lock_redemptions_for(discounted_by(promotion))).to eq([promotion.id])
+    end
+
+    it "also returns the store's running automatic limited promotions, which a recalculation may bring in" do
+      order = create(:order_with_line_items, customer: create(:user))
+      running = create(:promotion, :with_order_adjustment, kind: :automatic, usage_limit: 5, store: order.store)
+      create(:promotion, :with_order_adjustment, kind: :automatic, usage_limit: 5, store: order.store, expires_at: 1.day.ago, starts_at: 2.days.ago)
+
+      expect(described_class.lock_redemptions_for(order)).to eq([running.id])
+    end
+
+    it 'leaves out a promotion nothing rations' do
+      promotion = create(:promotion, :with_order_adjustment, kind: :automatic)
+      expect(described_class.lock_redemptions_for(discounted_by(promotion))).to be_empty
+    end
+  end
+
+  describe '#redemption_limit_reached?' do
+    let(:customer) { create(:user) }
+    let(:order) { create(:order_with_line_items, customer: customer) }
+    let(:promotion) { create(:promotion, :with_order_adjustment, kind: :automatic, match_policy: match_policy) }
+
+    before do
+      create(:completed_order_with_totals, customer: customer, store: order.store)
+      promotion.rules << Spree::Promotion::Rules::FirstOrder.new
+      promotion.rules << Spree::Promotion::Rules::ItemTotal.new(preferred_amount_min: 0, preferred_operator_min: 'gte')
+    end
+
+    context 'when every rule must hold' do
+      let(:match_policy) { 'all' }
+
+      it 'refuses a returning customer' do
+        expect(promotion.redemption_limit_reached?(order)).to be true
+      end
+    end
+
+    context 'when any rule may hold' do
+      let(:match_policy) { 'any' }
+
+      it 'accepts a returning customer another rule qualifies' do
+        expect(promotion.redemption_limit_reached?(order)).to be false
+      end
+    end
+  end
+
   describe '#used_by?' do
     subject { promotion.used_by? user, [excluded_order] }
 
@@ -838,6 +900,17 @@ describe Spree::Promotion, type: :model do
         let(:order) { create :order, customer: user }
 
         it { is_expected.to be false }
+      end
+
+      context 'when the order is a checkout still being completed' do
+        before do
+          order.update_columns(cart_id: create(:cart, store: order.store).id, status: 'draft', completed_at: nil)
+        end
+
+        it 'counts it only for a caller that includes checkouts' do
+          expect(promotion.used_by?(user, [])).to be false
+          expect(promotion.used_by?(user, [], including_checkouts: true)).to be true
+        end
       end
     end
 

@@ -15,6 +15,7 @@
 //
 // `deep: true` + `overwrite: true` merge nested objects without dropping
 // keys the framework already provided; plugin keys win on collision.
+import type { LocaleCode } from '@spree/core'
 import { i18n, localesFromBundlePaths, setUiLocales } from '@spree/dashboard-core'
 import en from './locales/en.json'
 
@@ -49,6 +50,6 @@ setUiLocales(getAvailableUiLocales().map(({ code }) => code))
  * Admin UI languages the dashboard can display, as `{ code, name }` pairs for
  * the language picker. Derived from the shipped locale bundles, not the API.
  */
-export function getAvailableUiLocales(): Array<{ code: string; name: string }> {
+export function getAvailableUiLocales(): Array<{ code: LocaleCode; name: string }> {
   return localesFromBundlePaths(Object.keys(appLocales))
 }

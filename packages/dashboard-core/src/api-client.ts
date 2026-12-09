@@ -1,4 +1,4 @@
-import type { PackageTypeKind, PickupStockPolicy } from '@spree/core'
+import type { LocaleCode, PackageTypeKind, PickupStockPolicy } from '@spree/core'
 /**
  * The client registry.
  *
@@ -33,7 +33,7 @@ export interface PanelAccountParams {
   first_name?: string
   last_name?: string
   /** The panel's UI language, as a bundle code the panel ships (e.g. `de`). */
-  selected_locale?: string
+  selected_locale?: LocaleCode
   /**
    * A `signed_id` from an upload to set the photo, or `null` to remove it. Omit to
    * leave the current one alone — the only field here where `null` means
@@ -52,7 +52,7 @@ export interface PanelAccountUser {
   first_name?: string | null
   last_name?: string | null
   full_name?: string | null
-  selected_locale?: string | null
+  selected_locale?: LocaleCode | null
   avatar_url?: string | null
 }
 

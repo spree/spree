@@ -3,12 +3,14 @@
 // `playwright test`. Playwright reads each argument as a regular expression,
 // so every line is escaped and anchored to match its own file and no other.
 //
-// Playwright's own `--shard` gives every shard the same number of tests, but
-// the product specs take much longer per test, so one shard ran up to twice
-// as long as another. File size tracks duration far more closely, and it is
-// the weight the Ruby suites shard by too (`parallel_shard` in spree/core).
-// Every runner sees the same files and sizes, so the shards never overlap and
-// never miss a spec.
+// Shards are balanced by how long each spec took on CI, recorded in
+// e2e/spec-timings.json. Playwright's own `--shard` gives every shard the same
+// number of tests, and the product specs take much longer per test, so one
+// shard ran up to twice as long as another. File size was closer, but still
+// left the slowest shard about a fifth over the average. A spec with no
+// recorded time (a new one, or a renamed one) is estimated from its size at
+// the suite's average seconds per byte. Every runner sees the same files and
+// timings, so the shards never overlap and never miss a spec.
 //
 // Usage: node e2e/shard.mjs <shard> <total>
 import fs from 'node:fs'
@@ -27,13 +29,28 @@ const specs = fs
   .map((file) => file.split(path.sep).join('/'))
   .filter((file) => /\.(spec|test)\.[cm]?[jt]sx?$/.test(file) && !file.startsWith('first-run/'))
   .map((file) => ({ file, size: fs.statSync(path.join(dir, file)).size }))
-  .sort((a, b) => b.size - a.size || (a.file < b.file ? -1 : 1))
 
-// Largest first, each into the lightest shard so far.
-const shards = Array.from({ length: total }, () => ({ size: 0, files: [] }))
-for (const spec of specs) {
-  const lightest = shards.reduce((a, b) => (b.size < a.size ? b : a))
-  lightest.size += spec.size
+const timings = JSON.parse(fs.readFileSync(path.join(dir, 'spec-timings.json'), 'utf8'))
+const timed = specs.filter(({ file }) => timings[file] > 0)
+const secondsPerByte =
+  timed.reduce((sum, { file }) => sum + timings[file], 0) /
+  Math.max(
+    timed.reduce((sum, { size }) => sum + size, 0),
+    1,
+  )
+
+const weighted = specs
+  .map(({ file, size }) => ({
+    file,
+    weight: timings[file] > 0 ? timings[file] : size * secondsPerByte || size,
+  }))
+  .sort((a, b) => b.weight - a.weight || (a.file < b.file ? -1 : 1))
+
+// Longest first, each into the lightest shard so far.
+const shards = Array.from({ length: total }, () => ({ weight: 0, files: [] }))
+for (const spec of weighted) {
+  const lightest = shards.reduce((a, b) => (b.weight < a.weight ? b : a))
+  lightest.weight += spec.weight
   lightest.files.push(spec.file)
 }
 

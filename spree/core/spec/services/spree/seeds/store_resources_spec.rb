@@ -24,6 +24,9 @@ RSpec.describe Spree::Seeds::StoreResources do
     end
   end
 
+  # The localhost origin is seeded only in development.
+  before { allow(Rails.env).to receive(:development?).and_return(true) }
+
   it 'seeds the given store and leaves every other store untouched' do
     other_before = seeded_counts.call(other_store)
     default_before = seeded_counts.call(@default_store)

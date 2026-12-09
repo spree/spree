@@ -14,7 +14,7 @@
  * draft edits update the row immediately, before any save.
  */
 
-import { formatMoney, isDecimalString } from '@spree/core'
+import { type CurrencyCode, formatMoney, isDecimalString, toCurrencyCode } from '@spree/core'
 
 export interface CalculatorPayload {
   /**
@@ -76,7 +76,7 @@ export function formatCalculatorSummary(
 
   if (!properties.length || !prefs) return label || null
 
-  const currency = (typeof prefs.currency === 'string' && prefs.currency) || 'USD'
+  const currency = toCurrencyCode(prefs.currency) ?? 'USD'
   const details = properties
     .map(([key, property]) => formatField(key, property, prefs[key], currency))
     .filter((s): s is string => s !== null)
@@ -100,7 +100,7 @@ function formatField(
   key: string,
   property: CalculatorPropertySchema,
   value: unknown,
-  currency: string,
+  currency: CurrencyCode,
 ): string | null {
   if (value === null || value === undefined || value === '') return null
   if (property.format === 'currency') return null

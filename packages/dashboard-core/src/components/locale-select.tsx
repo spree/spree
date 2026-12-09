@@ -1,3 +1,4 @@
+import type { LocaleCode } from '@spree/core'
 import {
   Combobox,
   ComboboxButtonTrigger,
@@ -20,9 +21,9 @@ import { useStore } from '../providers/store-provider'
 
 interface BaseProps {
   /** Locale codes to pick from. Defaults to the languages of the current store's markets. */
-  options?: string[]
+  options?: LocaleCode[]
   /** Locale to filter out (e.g. the default locale when picking additional supported ones). */
-  excludeCode?: string
+  excludeCode?: LocaleCode | ''
   /**
    * Announces the field as required to assistive technology (`aria-required`).
    * It does not enforce anything: the trigger is a button, so there is no
@@ -46,8 +47,8 @@ interface BaseProps {
  */
 interface SingleProps extends BaseProps {
   multiple?: false
-  value: string | null | undefined
-  onChange: (locale: string) => void
+  value: LocaleCode | '' | null | undefined
+  onChange: (locale: LocaleCode | '') => void
   /** Text in the dropdown's search box. */
   searchPlaceholder?: string
   invalid?: boolean
@@ -57,8 +58,8 @@ interface SingleProps extends BaseProps {
 
 interface MultiProps extends BaseProps {
   multiple: true
-  value: string[]
-  onChange: (locales: string[]) => void
+  value: LocaleCode[]
+  onChange: (locales: LocaleCode[]) => void
 }
 
 type LocaleSelectProps = SingleProps | MultiProps
@@ -78,8 +79,8 @@ function formatOption(code: string, name: string) {
  * case-insensitive match on both the raw code and the localized `CODE — Name`
  * label, so typing "pt", "BR", or "Portuguese" all find `pt-BR`.
  */
-function localeFilter(labelFor: (locale: string) => string) {
-  return (locale: string, query: string) => {
+function localeFilter(labelFor: (locale: LocaleCode) => string) {
+  return (locale: LocaleCode, query: string) => {
     const q = query.trim().toLowerCase()
     if (!q) return true
     return locale.toLowerCase().includes(q) || labelFor(locale).toLowerCase().includes(q)
@@ -93,7 +94,10 @@ function localeFilter(labelFor: (locale: string) => string) {
  */
 export function useLocaleLabel() {
   const displayName = useDisplayName('language')
-  return useCallback((code: string) => formatOption(code, displayName(code) ?? code), [displayName])
+  return useCallback(
+    (code: LocaleCode) => formatOption(code, displayName(code) ?? code),
+    [displayName],
+  )
 }
 
 /**
@@ -102,7 +106,7 @@ export function useLocaleLabel() {
  * formatting is. Falls back to the upper-cased code when `Intl.DisplayNames`
  * has no entry.
  */
-export function LocaleLabel({ code }: { code: string }) {
+export function LocaleLabel({ code }: { code: LocaleCode }) {
   const labelFor = useLocaleLabel()
   if (!code) return null
   return <>{labelFor(code)}</>
@@ -144,7 +148,7 @@ export function LocaleSelect(props: LocaleSelectProps) {
   // render), so resolving `Intl.DisplayNames` per call would repeat ~N lookups
   // per character; a lookup map keeps it to a single pass per list change.
   const labels = useMemo(() => {
-    const map = new Map<string, string>()
+    const map = new Map<LocaleCode, string>()
     for (const locale of items) map.set(locale, localeLabel(locale))
     return map
   }, [items, localeLabel])
@@ -152,7 +156,7 @@ export function LocaleSelect(props: LocaleSelectProps) {
   // `CODE — Name` label for a locale, from the precomputed map (falls back to a
   // direct lookup for a value not in the current option list, e.g. a selected
   // chip the list later dropped).
-  const labelFor = (locale: string) => labels.get(locale) ?? localeLabel(locale)
+  const labelFor = (locale: LocaleCode) => labels.get(locale) ?? localeLabel(locale)
 
   if (props.multiple) {
     return (
@@ -169,16 +173,16 @@ export function LocaleSelect(props: LocaleSelectProps) {
     )
   }
 
-  const value = props.value ?? ''
+  const value = props.value || null
   const placeholder = props.placeholder ?? t('admin.components.locale_select.placeholder')
 
   return (
     <Combobox
       items={items}
       value={value}
-      onValueChange={(next: string | null) => props.onChange(next ?? '')}
-      itemToStringLabel={(locale: string | null) => (locale ? labelFor(locale) : '')}
-      itemToStringValue={(locale: string | null) => locale ?? ''}
+      onValueChange={(next: LocaleCode | null) => props.onChange(next ?? '')}
+      itemToStringLabel={(locale: LocaleCode | null) => (locale ? labelFor(locale) : '')}
+      itemToStringValue={(locale: LocaleCode | null) => locale ?? ''}
       filter={localeFilter(labelFor)}
       disabled={props.disabled}
     >
@@ -203,7 +207,7 @@ export function LocaleSelect(props: LocaleSelectProps) {
         />
         <ComboboxEmpty>{t('admin.components.locale_select.empty')}</ComboboxEmpty>
         <ComboboxList>
-          {(locale: string) => (
+          {(locale: LocaleCode) => (
             <ComboboxItem key={locale} value={locale}>
               {labelFor(locale)}
             </ComboboxItem>
@@ -225,10 +229,10 @@ function MultiLocalePicker({
   disabled,
 }: {
   id?: string
-  items: string[]
-  value: string[]
-  onChange: (locales: string[]) => void
-  labelFor: (code: string) => string
+  items: LocaleCode[]
+  value: LocaleCode[]
+  onChange: (locales: LocaleCode[]) => void
+  labelFor: (code: LocaleCode) => string
   placeholder: string
   emptyText: string
   disabled?: boolean
@@ -241,20 +245,20 @@ function MultiLocalePicker({
       multiple
       items={items}
       value={value}
-      onValueChange={(next: string[]) => {
+      onValueChange={(next: LocaleCode[]) => {
         onChange(next)
         setInputValue('')
       }}
       // Search the same `CODE — Name` labels as the single-select picker — the
       // canonical locale list is too long to scan by raw code alone.
-      itemToStringLabel={(locale: string | null) => (locale ? labelFor(locale) : '')}
-      itemToStringValue={(locale: string | null) => locale ?? ''}
+      itemToStringLabel={(locale: LocaleCode | null) => (locale ? labelFor(locale) : '')}
+      itemToStringValue={(locale: LocaleCode | null) => locale ?? ''}
       filter={localeFilter(labelFor)}
       disabled={disabled}
     >
       <ComboboxChips ref={anchorRef}>
         <ComboboxValue>
-          {(selectedLocales: string[]) =>
+          {(selectedLocales: LocaleCode[]) =>
             selectedLocales.map((l) => <ComboboxChip key={l}>{labelFor(l)}</ComboboxChip>)
           }
         </ComboboxValue>
@@ -268,7 +272,7 @@ function MultiLocalePicker({
       <ComboboxContent anchor={anchorRef}>
         <ComboboxEmpty>{emptyText}</ComboboxEmpty>
         <ComboboxList>
-          {(locale: string) => (
+          {(locale: LocaleCode) => (
             <ComboboxItem key={locale} value={locale}>
               {labelFor(locale)}
             </ComboboxItem>

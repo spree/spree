@@ -1,3 +1,4 @@
+import type { LocaleCode } from '@spree/core'
 import { SidebarTrigger, Skeleton } from '@spree/dashboard-ui'
 import { SearchIcon } from '@spree/dashboard-ui/icons'
 import type { ReactNode } from 'react'
@@ -26,7 +27,7 @@ export function MobileTopBar({
   title,
   notifications,
 }: {
-  uiLocales?: ReadonlyArray<{ code: string; name: string }>
+  uiLocales?: ReadonlyArray<{ code: LocaleCode; name: string }>
   onEditProfile?: () => void
   /** Shown before the account menu, such as a notifications bell. */
   notifications?: ReactNode

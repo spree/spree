@@ -37,6 +37,7 @@ module Spree
     include Spree::Product::MarketAvailability
     include Spree::SearchIndexable
     include Spree::StorePreferences
+    include Spree::StoreOwnedTaxCategory
 
     publishes_lifecycle_events
     publishes_events :activated, :approved, :archived, :back_in_stock, :drafted, :out_of_stock, :proposed, :rejected
@@ -245,6 +246,8 @@ module Spree
     # Guards every write path (including raw prefixed-id assignment) against
     # linking another store's profile.
     validate :delivery_profile_must_belong_to_store, if: :delivery_profile_id_changed?
+    validate :tax_category_must_belong_to_store, if: -> { tax_category_id_changed? || store_id_changed? }
+    validate :variant_tax_categories_must_belong_to_store, if: -> { persisted? && store.present? && store_id_changed? }
     # Either side moving breaks the pair, and a product's store is not frozen
     # after create, so watching only the seller would let a move carry the old
     # store's seller along.
@@ -285,6 +288,9 @@ module Spree
     has_many :digitals, through: :variants, class_name: 'Spree::DigitalAsset', source: :digital_assets, deprecated: true
 
     after_initialize :assign_default_tax_category
+    # Again once the store is known: a product built before its store was set
+    # took the default of whichever store was current then.
+    before_validation :reassign_default_tax_category, on: :create
     # The type's profile is a creation-time template: stamped here, never
     # synced afterwards — reassigning the type later leaves the product's
     # profile alone. Falls back to the store's default profile, keeping the
@@ -473,6 +479,29 @@ module Spree
                                              search in_stock out_of_stock with_option_value_ids
 
                                              ascend_by_price descend_by_price]
+    # A shopper who may not see prices may not filter or sort by them either:
+    # which products a price filter keeps, and their order under a price
+    # sort, would give the prices away.
+    PRICE_RANSACKABLE_ATTRIBUTES = %w[price].freeze
+    PRICE_RANSACKABLE_SCOPES = %w[price_between price_lte price_gte ascend_by_price descend_by_price].freeze
+
+    def self.ransackable_attributes(auth_object = nil)
+      return super unless storefront_prices_hidden?(auth_object)
+
+      super - PRICE_RANSACKABLE_ATTRIBUTES
+    end
+
+    def self.ransackable_scopes(auth_object = nil)
+      return super unless storefront_prices_hidden?(auth_object)
+
+      super - PRICE_RANSACKABLE_SCOPES
+    end
+
+    def self.storefront_prices_hidden?(auth_object)
+      Spree::RansackableAttributes.restricted_audience?(auth_object) && Spree::Current.prices_hidden.present?
+    end
+    private_class_method :storefront_prices_hidden?
+
     self.ransackable_scope_types = {
       'in_taxon' => 'id', 'in_category' => 'id', 'in_collection' => 'id',
       'in_categories' => { list: 'id' }, 'with_option_value_ids' => { list: 'id' },
@@ -710,6 +739,20 @@ module Spree
     # @return [String]
     def storefront_description
       description
+    end
+
+    # An explicit write replaces the automatic default, which then no longer
+    # follows the store.
+    def tax_category=(value)
+      @tax_category_defaulted = false
+      @tax_category = nil
+      super
+    end
+
+    def tax_category_id=(value)
+      @tax_category_defaulted = false
+      @tax_category = nil
+      super
     end
 
     # Returns tax category for Product
@@ -965,22 +1008,14 @@ module Spree
     # @param default_stock_location [Spree::StockLocation, nil] the location
     #   the full rows carry; further locations get stock-only rows. The
     #   store's default when nil
-    def to_csv(store = nil, seller: nil, default_stock_location: nil)
+    # @param custom_field_definitions [Array<Spree::CustomFieldDefinition>, nil]
+    #   the export's custom field columns; every definition of the store when nil
+    def to_csv(store = nil, seller: nil, default_stock_location: nil, custom_field_definitions: nil)
       store ||= self.store
-      properties_for_csv = if respond_to?(:product_properties) && Spree::Config.respond_to?(:product_properties_enabled) && Spree::Config[:product_properties_enabled]
-                             Spree::Property.order(:position).flat_map do |property|
-                               [
-                                 property.name,
-                                 product_properties.find { |pp| pp.property_id == property.id }&.value
-                               ]
-                             end
-                           else
-                             []
-                           end
       # Through the shared helper so the value row is built from exactly the
       # definitions, in exactly the order, that Export#custom_fields_headers
       # used for the header row — a mismatch shifts every value column.
-      custom_field_values = custom_fields_for_csv(self, store)
+      custom_field_values = custom_fields_for_csv(self, store, custom_field_definitions)
       categories_for_csv ||= categories.reorder(depth: :desc).first(3).pluck(:pretty_name)
       categories_for_csv.fill(nil, categories_for_csv.size...3)
 
@@ -988,12 +1023,13 @@ module Spree
       all_variants = variants.to_a
       default_currency = store.default_currency
       additional_currencies = store.supported_currencies_list.map(&:iso_code) - [default_currency]
-      default_stock_location ||= store.default_stock_location
+      # A seller's rows never read the marketplace's warehouse.
+      default_stock_location ||= store.default_stock_location unless seller
 
       # Primary rows in the store's default currency
       all_variants.each_with_index do |variant, index|
-        csv_lines << Spree::CSV::ProductVariantPresenter.new(self, variant, index, properties_for_csv, categories_for_csv, store,
-                                                             custom_field_values, default_stock_location: default_stock_location).call
+        csv_lines << Spree::CSV::ProductVariantPresenter.new(self, variant, index, [], categories_for_csv, store,
+                                                             custom_field_values, default_stock_location: default_stock_location || false).call
       end
 
       # Price-only rows for each additional currency
@@ -1006,26 +1042,7 @@ module Spree
         end
       end
 
-      # Stock-only rows for every other location the importer can name back. A
-      # row the import cannot route to its variant is left out: with no SKU it
-      # would land on the default variant.
-      location_owner_ids = seller ? [seller.id] : [nil, seller_id].uniq
-      all_variants.each do |variant|
-        next unless variant.should_track_inventory?
-        next if variant.sku.blank? && variant != default_variant
-
-        variant.stock_levels.sort_by(&:id).each do |stock_level|
-          location = stock_level.stock_location
-          next if location.nil? || location == default_stock_location
-          next unless location.store_id == store.id && location_owner_ids.include?(location.seller_id)
-          next if stock_level.count_on_hand.zero?
-
-          csv_lines << Spree::CSV::ProductVariantPresenter.new(self, variant, 0, [], [], store,
-                                                               stock_level: stock_level).call
-        end
-      end
-
-      csv_lines
+      csv_lines + stock_only_csv_lines(all_variants, store, seller, default_stock_location)
     end
 
     def to_translation_csv(store = nil, locales = [])
@@ -1062,6 +1079,26 @@ module Spree
     end
 
     private
+
+    # Stock-only rows for every other location the importer can name back. A
+    # row the import cannot route to its variant is left out: with no SKU it
+    # would land on the default variant.
+    def stock_only_csv_lines(all_variants, store, seller, default_stock_location)
+      location_owner_ids = seller ? [seller.id] : [nil, seller_id].uniq
+      all_variants.select { |variant| variant.should_track_inventory? && (variant.sku.present? || variant == default_variant) }.
+        flat_map do |variant|
+          variant.stock_levels.sort_by(&:id).filter_map do |stock_level|
+            location = stock_level.stock_location
+            next if location.nil? || location == default_stock_location
+            next unless location.store_id == store.id && location_owner_ids.include?(location.seller_id)
+            # A seller's import refuses an inactive location, so their file leaves it out.
+            next if seller && !location.active?
+            next if stock_level.count_on_hand.zero?
+
+            Spree::CSV::ProductVariantPresenter.new(self, variant, 0, [], [], store, stock_level: stock_level).call
+          end
+        end
+    end
 
     # Determines which variant should be used for displaying media.
     # Priority: default_variant > first variant with media
@@ -1135,7 +1172,20 @@ module Spree
     end
 
     def assign_default_tax_category
-      self.tax_category = Spree::TaxCategory.default(assignable_store) if new_record? && self[:tax_category_id].blank?
+      return unless new_record? && self[:tax_category_id].blank?
+
+      apply_default_tax_category
+    end
+
+    # A store change before the first save carries an automatic default along,
+    # even through a store with no default of its own.
+    def reassign_default_tax_category
+      apply_default_tax_category if @tax_category_defaulted
+    end
+
+    def apply_default_tax_category
+      self.tax_category = Spree::TaxCategory.default(assignable_store)
+      @tax_category_defaulted = true
     end
 
     def stamp_template_delivery_profile
@@ -1182,6 +1232,18 @@ module Spree
       return if delivery_profile.store_id == store_id
 
       errors.add(:delivery_profile, :invalid)
+    end
+
+    # Reads the association, not #tax_category, which falls back to the
+    # store's default.
+    # A variant's own category is checked when it is written, so moving the
+    # product to another store is the one way it could end up foreign. Loading
+    # the variants merges in what this save will write, nested changes included.
+    def variant_tax_categories_must_belong_to_store
+      category_ids = variants.reject(&:marked_for_destruction?).filter_map { |variant| variant[:tax_category_id] }.uniq
+      return if category_ids.empty?
+
+      errors.add(:tax_category, :invalid) if store.tax_categories.with_deleted.where(id: category_ids).count < category_ids.size
     end
 
     # A seller from another store would put one store's catalog inside another

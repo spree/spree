@@ -72,6 +72,12 @@ module Spree
 
           private
 
+          # One staff member can act for several sellers, so a cached
+          # idempotent answer belongs to the seller it was given for.
+          def idempotency_partition
+            [*super, current_seller&.id]
+          end
+
           def set_current_seller_context
             # Identify the caller before resolving their seller. Safe to call
             # here: it only populates @current_user, and the authentication

@@ -1,5 +1,6 @@
 import type { DashboardCounter, DashboardCounters, ReportingQuery } from '@spree/admin-sdk'
 import { SpreeError } from '@spree/admin-sdk'
+import type { CurrencyCode } from '@spree/core'
 import {
   Can,
   CurrencySelect,
@@ -109,7 +110,7 @@ function DashboardPage() {
   const [channelId, setChannelId] = useState<string>(ALL_CHANNELS)
   // Undefined until the merchant picks one, so the store's default applies as
   // soon as it loads rather than being frozen at the empty first render.
-  const [pickedCurrency, setPickedCurrency] = useState<string>()
+  const [pickedCurrency, setPickedCurrency] = useState<CurrencyCode>()
   const currency = pickedCurrency ?? defaultCurrency
 
   // Mirror the server's member-level authorization (Query#required_subjects):

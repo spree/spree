@@ -1,4 +1,4 @@
-import { localeEndonym } from '@spree/core'
+import { isLocaleCode, type LocaleCode, localeEndonym } from '@spree/core'
 import i18n, { type Formatter, type FormatterModule } from 'i18next'
 import { initReactI18next } from 'react-i18next'
 // Relative path, not `@/...`: dashboard-core ships source; the consuming
@@ -89,10 +89,10 @@ function readStoredLocale(): string {
  * @param supported   locale codes the dashboard ships a bundle for
  */
 export function reconcileStoreDefaultLocale(
-  code: string | null | undefined,
+  code: LocaleCode | null | undefined,
   storeId: string,
-  accountLocale: string | null,
-  supported: string[],
+  accountLocale: LocaleCode | null,
+  supported: LocaleCode[],
 ): void {
   if (accountLocale) return
   const auto = readStorage(ADMIN_LOCALE_AUTO_STORE_KEY)
@@ -126,7 +126,7 @@ const coreLocales = import.meta.glob<{ default: Record<string, unknown> }>(
 )
 
 /** Admin-UI locale codes the framework ships a bundle for (including `en`). */
-export function coreLocaleCodes(): string[] {
+export function coreLocaleCodes(): LocaleCode[] {
   return localeCodesFromBundlePaths(Object.keys(coreLocales))
 }
 
@@ -143,20 +143,21 @@ export function coreLocaleCodes(): string[] {
  * @param paths bundle paths from the caller's `import.meta.glob`, e.g.
  *   `./locales/de.json`
  */
-export function localesFromBundlePaths(paths: string[]): Array<{ code: string; name: string }> {
+export function localesFromBundlePaths(paths: string[]): Array<{ code: LocaleCode; name: string }> {
   return localeCodesFromBundlePaths(paths).map((code) => ({ code, name: localeEndonym(code) }))
 }
 
 // `en` first, then a code per bundle path. The glob hands back whatever prefix
 // the calling file used (`./locales/`, `../locales/`), so match either.
-function localeCodesFromBundlePaths(paths: string[]): string[] {
-  return ['en', ...paths.map((path) => path.replace(/^.*\/locales\//, '').replace('.json', ''))]
+function localeCodesFromBundlePaths(paths: string[]): LocaleCode[] {
+  const codes = paths.map((path) => path.replace(/^.*\/locales\//, '').replace('.json', ''))
+  return ['en', ...codes.filter(isLocaleCode)]
 }
 
 // The languages the running panel can display, as it declared them. `null`
 // until a panel does, which accepts every code — the behaviour before panels
 // declared anything.
-let uiLocaleCodes: readonly string[] | null = null
+let uiLocaleCodes: readonly LocaleCode[] | null = null
 
 /**
  * Declares the languages this panel can display, so a saved preference for one
@@ -169,13 +170,13 @@ let uiLocaleCodes: readonly string[] | null = null
  *
  * @param codes locale codes the panel ships a bundle for, e.g. `['en', 'de']`
  */
-export function setUiLocales(codes: readonly string[]): void {
+export function setUiLocales(codes: readonly LocaleCode[]): void {
   uiLocaleCodes = codes
 }
 
 /** @returns whether the running panel can display `code` */
-export function isUiLocale(code: string): boolean {
-  return uiLocaleCodes === null || uiLocaleCodes.includes(code)
+export function isUiLocale(code: string): code is LocaleCode {
+  return isLocaleCode(code) && (uiLocaleCodes === null || uiLocaleCodes.includes(code))
 }
 
 /**
@@ -190,7 +191,10 @@ export function isUiLocale(code: string): boolean {
  * @param saved the account's `selected_locale`
  * @param stored the language the page booted in
  */
-export function sessionLocale(saved: string | null | undefined, stored: string): string | null {
+export function sessionLocale(
+  saved: LocaleCode | null | undefined,
+  stored: string,
+): LocaleCode | null {
   const target = saved && isUiLocale(saved) ? saved : isUiLocale(stored) ? stored : 'en'
 
   return target === stored ? null : target
@@ -203,7 +207,7 @@ export function sessionLocale(saved: string | null | undefined, stored: string):
  * won't be superseded on store switches. Use this when the UI already displays
  * `code` (no reload needed) but the choice must still be marked as genuine.
  */
-export function markGenuineLocaleChoice(code: string): void {
+export function markGenuineLocaleChoice(code: LocaleCode): void {
   writeStorage(ADMIN_LOCALE_STORAGE_KEY, code)
   clearStorage(ADMIN_LOCALE_AUTO_STORE_KEY)
 }
@@ -211,7 +215,7 @@ export function markGenuineLocaleChoice(code: string): void {
 // Switch the admin UI language from an explicit, genuine choice. Marks it as
 // genuine (see `markGenuineLocaleChoice`) and reloads (see `reloadSoon`) so
 // every module-load label re-resolves in the new language.
-export function switchLocale(code: string): void {
+export function switchLocale(code: LocaleCode): void {
   markGenuineLocaleChoice(code)
   reloadSoon()
 }

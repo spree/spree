@@ -11,6 +11,9 @@ module Spree
         # invitations it will touch, and both are the point.
         class InvitationAcceptancesController < Spree::Api::V3::BaseController
           include Spree::Api::V3::Seller::AuthCookies
+          include Spree::Api::V3::TrustedOrigin
+
+          verify_request_origin_on :accept
           include Spree::Api::V3::JwtAuthentication
 
           # No `skip_scope_check!`: this extends the plain v3 base, which has

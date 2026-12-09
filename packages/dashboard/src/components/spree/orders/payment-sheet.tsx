@@ -5,6 +5,7 @@ import {
   type AvsParts,
   avsCodeParts,
   type CardCheckOutcome,
+  type CurrencyCode,
   CVV_UNAVAILABLE_CODES,
   cvvCodeOutcome,
   normalizeCardCheckCode,
@@ -270,7 +271,7 @@ export function PaymentSheet({
   onRefund,
 }: {
   payment: Payment
-  currency: string
+  currency: CurrencyCode
   open: boolean
   onOpenChange: (open: boolean) => void
   canCapture: boolean

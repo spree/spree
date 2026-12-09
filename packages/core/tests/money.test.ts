@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   CURRENCY_EXPONENTS,
+  type CurrencyCode,
   compareMoney,
   decimalPlaces,
   formatMoney,
@@ -34,9 +35,9 @@ describe('money helpers', () => {
   it('knows each currency’s decimals', () => {
     expect([
       decimalPlaces('USD'),
-      decimalPlaces('jpy'),
+      decimalPlaces('jpy' as CurrencyCode),
       decimalPlaces('KWD'),
-      decimalPlaces('ZZZ'),
+      decimalPlaces('ZZZ' as CurrencyCode),
     ]).toEqual([2, 0, 3, 2])
   })
 
@@ -96,7 +97,7 @@ describe('money helpers', () => {
   })
 
   it('formats without throwing on an unknown currency or locale', () => {
-    expect(formatMoney('10', '', 'en')).toBe('')
+    expect(formatMoney('10', '' as CurrencyCode, 'en')).toBe('')
     expect(formatMoney('10', 'USD', 'en_US')).toBe(formatMoney('10', 'USD'))
     expect(formatMoney('-0.001', 'USD', 'en')).toBe('$0.00')
     expect(formatMoney('-0.005', 'USD', 'en')).toBe('-$0.01')

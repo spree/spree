@@ -8,7 +8,7 @@ module Spree
           include Alba::Resource
           include Typelizer::DSL
 
-          typelize currency: :string, metrics: [:string, multi: true]
+          typelize currency: [:string, enum: Spree::Money::Rounding::CURRENCY_CODES, enum_type_name: 'CurrencyCode'], metrics: [:string, multi: true]
 
           attributes :currency
 
