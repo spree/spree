@@ -67,6 +67,18 @@ RSpec.describe Spree::PaymentSession, type: :model do
         expect(payment_session.reload.own_payment).to be_nil
       end
 
+      it 'keeps the failed payment on the order a cart completion moved the session to meanwhile' do
+        cart = create(:cart, store: store, total: 50)
+        session = create(:bogus_payment_session, order: cart, payment_method: payment_method, amount: 50)
+        session.owner # loaded as the cart, as a job holding the session would have it
+        described_class.where(id: session.id).update_all(cart_id: nil, order_id: order.id)
+
+        session.record_refused_attempt('PSP-MOVED-1')
+
+        expect(order.payments.failed.sole.response_code).to eq('PSP-MOVED-1')
+        expect(Spree::Payment.unscoped.where(cart_id: cart.id)).to be_empty
+      end
+
       it 'records why the provider declined' do
         payment_session.fail(failure_kind: :source_invalid)
 
@@ -164,9 +176,16 @@ RSpec.describe Spree::PaymentSession, type: :model do
       expect(payment_session.status).to eq('completed')
     end
 
-    it 'does not allow transitioning from failed' do
+    it 'completes a failed session whose retry the provider settled' do
       payment_session.fail
-      expect(payment_session.complete).to be false
+      expect(payment_session.complete).to be true
+      expect(payment_session.status).to eq('completed')
+    end
+
+    it 'does not expire or fail a failed session again' do
+      payment_session.fail
+      expect(payment_session.expire).to be false
+      expect(payment_session.fail).to be false
       expect(payment_session.status).to eq('failed')
     end
   end

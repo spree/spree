@@ -298,6 +298,15 @@ RSpec.describe SpreeAdyen::Gateway, 'payment sessions' do
       expect(session.payment).to be_nil
     end
 
+    it 'fails a session Adyen closed after refused attempts, leaving the attempts to their refusal webhooks' do
+      stub_request(:get, result_url).to_return(adyen_json(session_result(status: 'refused', result_code: 'Refused', payments: 0)))
+
+      complete
+
+      expect(session.reload).to be_failed
+      expect(order.payments.failed).to be_empty
+    end
+
     it 'records a refusal with no reason code as declined' do
       stub_request(:get, result_url).to_return(adyen_json(session_result(status: 'refused', result_code: 'Refused')))
 

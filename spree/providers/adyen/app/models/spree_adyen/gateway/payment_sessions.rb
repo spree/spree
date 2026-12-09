@@ -211,9 +211,12 @@ module SpreeAdyen
       def apply_result(payment_session, result, redirect:)
         case result.session_status
         when 'refused'
+          # Refused for good after too many refused attempts, each of which its
+          # refusal webhook records; the result names an attempt only if Adyen lists it.
           if payment_session.can_fail?
+            reference = result.psp_reference.presence
             payment_session.fail(failure_kind: refusal_failure_kind(result.refusal_reason_code),
-                                 reason: result.refusal_reason.presence, reference: result.psp_reference.presence)
+                                 reason: result.refusal_reason.presence, reference: reference, record_attempt: reference.present?)
           end
           return payment_session
         when 'expired'
@@ -227,7 +230,7 @@ module SpreeAdyen
       end
 
       # A session Spree canceled after it was made payable still settles, and
-      # stays canceled: a session completes only from pending or processing.
+      # stays canceled: a session completes only from pending, processing or failed.
       def settle(payment_session, result, redirect:)
         problem = settlement_problem(payment_session, result)
         if problem.nil? && redirect && result.merchant_reference != payment_session.external_data['reference']

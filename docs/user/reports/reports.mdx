@@ -69,9 +69,9 @@ The built-in sales reports follow one chain, so a figure means what the same wor
 | Needs customer authentication | The bank wants the customer to confirm the payment, for example with 3D Secure. |
 | Payment method can't be used | The card or account can no longer be charged: it expired, was blocked or was removed. |
 
-It counts a card declined during checkout once the customer places the order, and charges your store made, such as a saved card charged from the admin. If a checkout is never completed, its declines are not counted. Each declined card is counted, except that with Stripe several declines in a row on the same payment form may count as one. A provider that gives no reason is counted as declined; PayPal never gives one. Payments that failed when the money was captured, or before reasons were recorded, appear as **Unassigned**.
+It counts a card declined during checkout once the customer places the order, and charges your store made, such as a saved card charged from the admin. If a checkout is never completed, its declines are not counted. Most declined cards are counted, but Stripe may count several declines in a row on the same payment form as one, and a PayPal decline the customer fixes in PayPal's own window isn't counted. A provider that gives no reason is counted as declined; PayPal gives none for a declined checkout. Payments that failed when the money was captured, or before reasons were recorded, appear as **Unassigned**.
 
-To see what the provider said about a single failed payment, open the order and select the payment. Its message is shown there when the provider gave one; PayPal never does.
+To see what the provider said about a single failed payment, open the order and select the payment. Its message is shown there when the provider gave one; PayPal gives none for a declined checkout.
 
 ## Exporting
 

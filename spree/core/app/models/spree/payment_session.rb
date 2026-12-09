@@ -219,11 +219,13 @@ module Spree
     #   on the failed payment
     # @param reference [String, nil] the provider's reference for the declined
     #   attempt, so the same refusal reported again is not kept twice
+    # @param record_attempt [Boolean] false when the provider reports each
+    #   refused attempt on its own, so failing the session adds no payment
     # @return [Boolean] whether the session was failed
-    def fail(failure_kind: nil, reason: nil, reference: nil)
+    def fail(failure_kind: nil, reason: nil, reference: nil, record_attempt: true)
       return false unless super()
 
-      record_failed_payment(failure_kind, reason, reference)
+      record_failed_payment(failure_kind, reason, reference) if record_attempt
       true
     end
 
@@ -334,18 +336,19 @@ module Spree
     def record_failed_payment(failure_kind, reason, reference = nil)
       return if owner.nil?
 
-      owner_key = owner.is_a?(Spree::Cart) ? :cart_id : :order_id
-
       Rails.error.handle(StandardError, context: { payment_session_id: id }, source: 'spree.payments') do
         Spree::Payment.transaction(requires_new: true) do
-          # Under the owner's lock, so a redelivery racing this one sees its payment.
-          if reference.present?
-            owner.class.lock.where(id: owner.id).pick(:id)
-            next if Spree::Payment.unscoped.exists?(payment_method_id: payment_method_id, status: 'failed', response_code: reference)
-          end
+          # Cart completion moves the session and its payments to the order
+          # under the cart's lock, so the owner is read again once it is held;
+          # a redelivery racing this one also sees its payment.
+          owner.class.lock.where(id: owner.id).pick(:id)
+          order_id, cart_id = self.class.unscoped.where(id: id).pick(:order_id, :cart_id)
+          next if reference.present? &&
+                  Spree::Payment.unscoped.exists?(payment_method_id: payment_method_id, status: 'failed', response_code: reference)
 
           payment = Spree::Payment.new(
-            owner_key => owner.id,
+            order_id: order_id,
+            cart_id: cart_id,
             payment_method: payment_method,
             amount: amount,
             status: 'failed',

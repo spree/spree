@@ -179,6 +179,15 @@ RSpec.describe Spree::Payments::HandleWebhook do
         expect(order.payments.failed.sole.failure_kind).to eq('declined')
       end
 
+      it 'completes the session when a retry is then captured' do
+        subject.call(payment_method: payment_method, action: :failed, payment_session: payment_session)
+        subject.call(payment_method: payment_method, action: :captured, payment_session: payment_session.reload)
+
+        expect(payment_session.reload).to be_completed
+        expect(order.payments.failed.count).to eq(1)
+        expect(order.payments.completed.count).to eq(1)
+      end
+
       it 'records nothing more on a replayed failure' do
         subject.call(payment_method: payment_method, action: :failed, payment_session: payment_session)
 

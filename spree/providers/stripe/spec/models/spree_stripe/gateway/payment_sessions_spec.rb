@@ -447,6 +447,15 @@ RSpec.describe SpreeStripe::Gateway::PaymentSessions do
         expect(payment_session.reload.status).to eq('completed')
       end
 
+      it 'completes a session an earlier decline failed, keeping the declined attempt' do
+        payment_session.fail(failure_kind: :declined)
+
+        gateway.complete_payment_session(payment_session: payment_session)
+
+        expect(payment_session.reload.status).to eq('completed')
+        expect(order.payments.failed.count).to eq(1)
+      end
+
       it 'completes the payment with a capture event' do
         gateway.complete_payment_session(payment_session: payment_session)
 
