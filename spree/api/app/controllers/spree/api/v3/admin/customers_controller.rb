@@ -74,6 +74,7 @@ module Spree
             # says the person changed their own permission — evidence of a
             # gesture they never made.
             @resource.consent_source = Spree::ConsentRecord::ADMIN
+            @resource.changed_by_staff = true
 
             if @resource.update(permitted_params)
               render json: serialize_resource(@resource.reload)

@@ -107,6 +107,7 @@ export interface WebhookEventMap {
   'company_invitation.revoked': CompanyInvitation
   'company_invitation.updated': CompanyInvitation
   'customer.anonymized': Customer
+  'customer.email_changed': Customer
   'customer.password_reset': Customer
   /** Carries a live credential: delivered only to endpoints that name this event. */
   'customer.password_reset_requested': PasswordResetRequestedEvent
