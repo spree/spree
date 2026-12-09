@@ -32,7 +32,7 @@ module Spree
                    scope: RateLimitHeaders::RATE_LIMIT_SCOPE,
                    by: :rate_limit_bucket,
                    with: RATE_LIMIT_RESPONSE,
-                   if: :secret_key_request?
+                   if: :known_secret_key_request?
 
         rate_limit to: Spree::Api::Config[:rate_limit_per_server_key], within: Spree::Api::Config[:rate_limit_window].seconds,
                    store: Rails.cache,
@@ -46,7 +46,7 @@ module Spree
                    scope: RateLimitHeaders::RATE_LIMIT_SCOPE,
                    by: :rate_limit_bucket,
                    with: RATE_LIMIT_RESPONSE,
-                   unless: -> { secret_key_request? || server_side_request_without_buyer? }
+                   unless: -> { known_secret_key_request? || server_side_request_without_buyer? }
 
         # After the API-wide limits, so a malformed header still counts, but
         # ahead of every endpoint's own limit.
@@ -60,6 +60,7 @@ module Spree
 
         # Optional JWT authentication by default
         before_action :authenticate_user
+        replay_idempotent_requests_after_authentication
 
         protected
 

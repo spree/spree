@@ -138,6 +138,23 @@ module Spree
         end
       end
 
+      # Another request narrows the endpoint (and may repoint it) after the
+      # event matched its old subscriptions.
+      context 'when the subscriptions change after the event matched' do
+        before do
+          allow_any_instance_of(Spree::WebhookEndpoint).to receive(:lock!).and_wrap_original do |original, *args|
+            Spree::WebhookEndpoint.where(id: webhook_endpoint.id).update_all(subscriptions: %w[webhook.test])
+            original.call(*args)
+          end
+        end
+
+        it 'does not create a webhook delivery' do
+          expect {
+            described_class.new.handle(event)
+          }.not_to change(Spree::WebhookDelivery, :count)
+        end
+      end
+
       context 'when endpoint is inactive' do
         before { webhook_endpoint.update!(active: false) }
 

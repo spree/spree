@@ -190,4 +190,80 @@ RSpec.describe Spree::Api::V3::Idempotent, type: :controller do
       end
     end
   end
+  describe Spree::Api::V3::Admin::CustomerGroupsController do
+    render_views
+
+    include_context 'API v3 Admin'
+
+    around do |example|
+      original_cache = Rails.cache
+      Rails.cache = ActiveSupport::Cache::MemoryStore.new
+      example.run
+    ensure
+      Rails.cache = original_cache
+    end
+
+    before do
+      request.headers.merge!(api_key_headers)
+      request.headers['Idempotency-Key'] = 'group-1'
+    end
+
+    # The replay comes after authentication, so a key revoked since cannot
+    # read back what it was told.
+    it 'does not replay to a revoked key' do
+      post :create, params: { name: 'Wholesale' }, as: :json
+      expect(response).to have_http_status(:created)
+
+      secret_api_key.revoke!
+      post :create, params: { name: 'Wholesale' }, as: :json
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(response.headers['Idempotent-Replayed']).to be_nil
+    end
+
+    it 'replays to the key that is still valid' do
+      post :create, params: { name: 'Wholesale' }, as: :json
+      post :create, params: { name: 'Wholesale' }, as: :json
+
+      expect(response).to have_http_status(:created)
+      expect(response.headers['Idempotent-Replayed']).to eq('true')
+    end
+  end
+
+  describe Spree::Api::V3::Seller::ProductsController do
+    render_views
+
+    include_context 'API v3 Seller'
+
+    around do |example|
+      original_cache = Rails.cache
+      Rails.cache = ActiveSupport::Cache::MemoryStore.new
+      example.run
+    ensure
+      Rails.cache = original_cache
+    end
+
+    let(:other_seller) { create(:seller, :approved, store: store) }
+
+    before do
+      other_seller.add_user(seller_user, create(:role, name: 'Seller', resource: other_seller, permissions: %w[write_products]))
+      request.headers.merge!(seller_headers)
+      request.headers['Idempotency-Key'] = 'product-1'
+    end
+
+    # One person can run several sellers; an answer given for one is not
+    # replayed to a request made for another.
+    it 'keeps the answers for each seller apart' do
+      post :create, params: { name: 'Mug' }, as: :json
+      expect(response).to have_http_status(:created)
+      first_id = json_response['id']
+
+      request.headers['X-Spree-Seller-Id'] = other_seller.prefixed_id
+      post :create, params: { name: 'Mug' }, as: :json
+
+      expect(response).to have_http_status(:created)
+      expect(response.headers['Idempotent-Replayed']).to be_nil
+      expect(json_response['id']).not_to eq(first_id)
+    end
+  end
 end

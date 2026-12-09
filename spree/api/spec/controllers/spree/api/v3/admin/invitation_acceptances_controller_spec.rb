@@ -78,6 +78,20 @@ RSpec.describe Spree::Api::V3::Admin::InvitationAcceptancesController, type: :co
         expect(invitation.reload.invitee_id).to eq(existing.id)
       end
 
+      # Accepting signs the browser in, so a page the store does not allow
+      # cannot swap a staff member's session for the invited account.
+      it 'refuses a page on an origin the store does not allow' do
+        request.headers['Origin'] = 'https://attacker.example'
+        request.headers['Sec-Fetch-Site'] = 'cross-site'
+
+        post :accept,
+             params: { id: invitation.prefixed_id, token: invitation.token, password: 'password123' }
+
+        expect(response).to have_http_status(:forbidden)
+        expect(invitation.reload.status).not_to eq('accepted')
+        expect(response.cookies['spree_admin_refresh_token']).to be_nil
+      end
+
       it 'rejects an invalid password without accepting the invitation' do
         post :accept,
              params: { id: invitation.prefixed_id, token: invitation.token, password: 'wrong' }

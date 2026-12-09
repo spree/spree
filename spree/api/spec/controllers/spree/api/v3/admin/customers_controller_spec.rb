@@ -219,6 +219,21 @@ RSpec.describe Spree::Api::V3::Admin::CustomersController, type: :controller do
       expect(customer.reload.tag_list).to contain_exactly('new-tag')
     end
 
+    # Whoever holds the account's email can reset its password, so a staff
+    # change signs the customer out and announces the previous address.
+    it 'signs the customer out and announces the change when staff change the email', events: true do
+      create(:refresh_token, user: customer)
+      previous_email = customer.email
+      allow(Spree::Events).to receive(:publish).and_call_original
+
+      patch :update, params: { id: customer.prefixed_id, email: 'new-address@example.com' }, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(Spree::RefreshToken.where(user: customer)).to be_empty
+      expect(Spree::Events).to have_received(:publish).
+        with('customer.email_changed', anything, hash_including(previous_email: previous_email))
+    end
+
     context 'with customer_group_ids' do
       let(:vip) { create(:customer_group, store: store, name: 'VIPs') }
       let(:wholesale) { create(:customer_group, store: store, name: 'Wholesale') }
