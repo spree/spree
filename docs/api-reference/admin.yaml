@@ -98962,20 +98962,17 @@ components:
         currency:
           allOf:
           - "$ref": "#/components/schemas/CurrencyCode"
-          description: 'Set when the order is created and fixed for its life, like
-            `market_id` and `channel_id`: an update naming another value is refused
-            with 422. Create a new order to sell in another currency.'
+          description: 'Fixed for the life of the order, like `market_id` and `channel_id`:
+            an update cannot change it. Create a new order to sell in another currency.'
           example: USD
         market_id:
           type: string
-          description: 'Set when the order is created and fixed for its life: an update
-            naming another market is refused with 422. Create a new order to sell
-            in another market.'
+          description: 'Fixed for the life of the order: an update cannot change it.
+            Create a new order to sell in another market.'
         channel_id:
           type: string
-          description: 'Defaults to the store primary channel when omitted. Set when
-            the order is created and fixed for its life: an update naming another
-            channel is refused with 422.'
+          description: 'Defaults to the store primary channel when omitted. Fixed
+            for the life of the order: an update cannot change it.'
         locale:
           allOf:
           - "$ref": "#/components/schemas/LocaleCode"
@@ -99148,23 +99145,6 @@ components:
             `email`. Naming a customer other than the order's current one needs the
             `read_customers` permission.
           nullable: true
-        currency:
-          allOf:
-          - "$ref": "#/components/schemas/CurrencyCode"
-          description: 'Set when the order is created and fixed for its life, like
-            `market_id` and `channel_id`: an update naming another value is refused
-            with 422. Create a new order to sell in another currency.'
-          example: USD
-        market_id:
-          type: string
-          description: 'Set when the order is created and fixed for its life: an update
-            naming another market is refused with 422. Create a new order to sell
-            in another market.'
-        channel_id:
-          type: string
-          description: 'Defaults to the store primary channel when omitted. Set when
-            the order is created and fixed for its life: an update naming another
-            channel is refused with 422.'
         locale:
           allOf:
           - "$ref": "#/components/schemas/LocaleCode"

@@ -2,4 +2,4 @@
 "@spree/admin-sdk": patch
 ---
 
-`client.orders.update` documents that `market_id`, `channel_id` and `currency` are fixed once an order is created: sending another value is refused with a 422, while sending the current one is accepted. `locale` can still change, to a language the order's market offers.
+`OrderUpdateParams` no longer has `market_id`, `channel_id` or `currency`: an order's market, channel and currency are set by `client.orders.create` and fixed for its life. `locale` can still change through `client.orders.update`, to a language the order's market offers.

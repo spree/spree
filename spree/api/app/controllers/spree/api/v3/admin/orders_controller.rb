@@ -30,14 +30,15 @@ module Spree
                                         'Needs the `read_customers` permission. Applies only when an order is created, ' \
                                         'so it is ignored when the request matches an existing order by external reference.'
             body.attribute :currency, :currency, example: 'USD',
-                           description: 'Set when the order is created and fixed for its life, like `market_id` and `channel_id`: ' \
-                                        'an update naming another value is refused with 422. Create a new order to sell in another currency.'
+                           only: :create,
+                           description: 'Fixed for the life of the order, like `market_id` and `channel_id`: an update cannot change it. ' \
+                                        'Create a new order to sell in another currency.'
             body.attribute :market_id, :id,
-                           description: 'Set when the order is created and fixed for its life: an update naming another market ' \
-                                        'is refused with 422. Create a new order to sell in another market.'
+                           only: :create,
+                           description: 'Fixed for the life of the order: an update cannot change it. Create a new order to sell in another market.'
             body.attribute :channel_id, :id,
-                           description: 'Defaults to the store primary channel when omitted. Set when the order is created and ' \
-                                        'fixed for its life: an update naming another channel is refused with 422.'
+                           only: :create,
+                           description: 'Defaults to the store primary channel when omitted. Fixed for the life of the order: an update cannot change it.'
             body.attribute :locale, :locale, example: 'en-US',
                            description: "One of the languages the order's market offers. Can be changed on update."
             body.attribute :customer_note, :string, description: 'Public, customer-visible note.'
