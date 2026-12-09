@@ -37,6 +37,7 @@ module Spree
         step :settle_tax
 
         ApplicationRecord.transaction do
+          step :claim_for_settlement
           run_hooks :before_settle
           step :build_replacement_fulfillments if replacing?
           step :issue_store_credit if refunding? && internal_refund?
@@ -161,6 +162,14 @@ module Spree
         # Raised mid-drain: whether the gateway moved the money is unknown.
         @refund_outcome_unknown = true
         raise
+      end
+
+      # Two resolves can both pass ensure_resolvable; only the first to lock
+      # the row settles, so a declined refund can never reopen a claim another
+      # resolve paid.
+      def claim_for_settlement
+        claim.lock!
+        failure(claim, :not_approved) unless claim.approved?
       end
 
       def mark_resolved

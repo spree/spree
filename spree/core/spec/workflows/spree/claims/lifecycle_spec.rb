@@ -203,6 +203,21 @@ RSpec.describe 'Spree::Claims workflows' do
       expect(claim.reload).to be_resolved
     end
 
+    # A second resolve admitted on a stale copy must not settle it again, nor
+    # reopen it when its own refund is declined.
+    it 'refuses a resolve that another resolve settled first' do
+      stale = Spree::Claim.find(claim.id)
+      Spree::Claims::Resolve.call(claim: claim, resolution: 'refund')
+      declined = Spree::ServiceModule::Result.new(false, stale, Spree::ServiceModule::ResultError.new(:refund_declined))
+      allow(Spree.refund_create_workflow).to receive(:call).and_return(declined)
+
+      result = Spree::Claims::Resolve.call(claim: stale, resolution: 'refund', refund_method: 'original_payment')
+
+      expect(result).to be_failure
+      expect(Spree.refund_create_workflow).not_to have_received(:call)
+      expect(claim.reload).to have_attributes(status: 'resolved', resolution: 'refund')
+    end
+
     it 'keeps the claim resolved when the gateway call raises' do
       allow(Spree.refund_create_workflow).to receive(:call).and_raise(Spree::Core::GatewayConnectionError)
 
