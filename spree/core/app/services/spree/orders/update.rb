@@ -65,14 +65,22 @@ module Spree
 
         success(@order.reload)
       rescue ActiveRecord::RecordInvalid => e
-        # The transaction rolled the rows back; the order's own unsaved
-        # assignments go too, so a retry on this instance starts from what is
-        # stored. Its errors stay, to report the refusal.
-        @order.restore_attributes
-        failure(e.record, e.record.errors.full_messages.to_sentence)
+        message = e.record.errors.full_messages.to_sentence
+        forget_refused_changes
+        failure(e.record, message)
       end
 
       private
+
+      # The transaction rolled the rows back, but the order and the records it
+      # holds, such as an address edited in place, still carry the refused
+      # values. Reloaded, a retry on this instance starts from what is stored
+      # and is taxed and quoted for it. The refusal's errors stay.
+      def forget_refused_changes
+        refusal = @order.errors.dup
+        @order.reload
+        @order.errors.copy!(refusal)
+      end
 
       # The spellings each address accepts, in the order they win. The public
       # name is the documented one; the others are what older callers send.

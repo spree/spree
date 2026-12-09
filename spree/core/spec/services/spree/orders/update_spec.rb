@@ -159,6 +159,23 @@ module Spree
           end
         end
 
+        context 'after a refused request that edited the shipping address in place' do
+          let(:address) { create(:address, customer: user, address1: '1 Stored Street') }
+          let(:params) { { customer_note: 'Leave at the door' } }
+
+          before { order.update!(ship_address: address) }
+
+          it 'keeps the stored destination on the order' do
+            refused = { locale: 'fr', shipping_address: { id: address.id, address1: '9 Refused Road' } }
+            expect(described_class.call(order: order, params: refused)).to be_failure
+            expect(order.errors[:locale]).to include(I18n.t('spree.locale_not_supported_by_market'))
+            expect(order.ship_address.address1).to eq('1 Stored Street')
+
+            expect(subject).to be_success
+            expect(order.reload.ship_address.address1).to eq('1 Stored Street')
+          end
+        end
+
         context 'changing the language to one the market does not offer' do
           let(:params) { { locale: 'fr' } }
 
