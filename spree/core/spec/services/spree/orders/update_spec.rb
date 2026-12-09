@@ -86,6 +86,22 @@ module Spree
           it_behaves_like 'a locked sales context', :currency
         end
 
+        context 'naming another market or channel rather than its id' do
+          let(:params) { { market: gbp_market, channel: other_channel } }
+
+          it_behaves_like 'a locked sales context', :market_id
+          it_behaves_like 'a locked sales context', :channel_id
+        end
+
+        context 'naming the market and channel the order already has' do
+          let(:params) { { market: eur_market, channel: channel, customer_note: 'Leave at the door' } }
+
+          it 'accepts the update' do
+            expect(subject).to be_success
+            expect(order.reload).to have_attributes(market: eur_market, channel: channel, customer_note: 'Leave at the door')
+          end
+        end
+
         context 'clearing the market' do
           let(:params) { { market_id: nil } }
 

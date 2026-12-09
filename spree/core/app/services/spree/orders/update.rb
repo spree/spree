@@ -121,6 +121,12 @@ module Spree
       end
 
       def refuse_sales_context_change
+        # A Ruby caller can name the market or channel itself rather than its
+        # id; judged as the id, it is held to the same rule.
+        { market: :market_id, channel: :channel_id }.each do |association, attribute|
+          @params[attribute] = @params.delete(association)&.id if @params.key?(association)
+        end
+
         SALES_CONTEXT_ATTRIBUTES.each do |attribute|
           next unless @params.key?(attribute)
 
