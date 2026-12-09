@@ -658,6 +658,15 @@ RSpec.describe Spree::CustomField, type: :model do
       Spree::Events.unsubscribe('order.updated', subscriber)
     end
 
+    it 'publishes order.updated when the same order instance is touched after the write' do
+      ActiveRecord::Base.transaction do
+        order.custom_fields.find(custom_field.id).update!(value: '2026-12-24')
+        order.touch
+      end
+
+      expect(order_updated_events.size).to eq(1)
+    end
+
     it 'publishes nothing when a save changes nothing' do
       Spree::CustomField.find(custom_field.id).update!(value: '2026-12-01')
 
