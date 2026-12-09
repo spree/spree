@@ -54,10 +54,11 @@ module Spree
 
       # A split checkout paid once, against its group.
       payer = order.grouped? ? order.order_group : order
-      payments = payer.payments.valid
-      held = payments.with_status(:pending, :requested).includes(:payment_method, :source).select { |payment| funds_held?(payment) }
+      # One read, so a payment completing meanwhile is counted once.
+      payments = payer.payments.valid.with_status(:completed, :pending, :requested).includes(:payment_method, :source).to_a
+      covered = payments.select { |payment| payment.completed? || funds_held?(payment) }
 
-      payments.completed.sum(:amount) + held.sum(&:amount) < payer.total
+      covered.sum(&:amount) < payer.total
     end
 
     def expired?

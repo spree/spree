@@ -304,7 +304,7 @@ module Spree
     # @return [Array<Integer>] ids of the promotions locked
     def self.lock_redemptions_for(purchase)
       held = redemption_limited.where(id: purchase.discounts.promotion.select(:promotion_id))
-      automatic = redemption_limited.where(id: purchase.store.promotions.automatic.active.select(:id))
+      automatic = redemption_limited.where(id: where(store_id: purchase.store_id).automatic.active.select(:id))
 
       held.or(automatic).order(:id).lock.pluck(:id)
     end

@@ -197,6 +197,22 @@ describe Spree::DigitalLink, type: :model do
           expect(digital_link.reload.authorizable?).to be false
         end
 
+        it 'counts a payment that completes during the check once' do
+          order.payments.first.update_columns(amount: 1)
+          first_card = create(:payment, order: order, amount: (order.total - 1) / 2, status: 'pending')
+          create(:payment, order: order, amount: (order.total - 1) / 2, status: 'pending')
+          completed_meanwhile = false
+          allow(digital_link).to receive(:funds_held?).and_wrap_original do |original, payment|
+            unless completed_meanwhile
+              Spree::Payment.where(id: first_card.id).update_all(status: 'completed')
+              completed_meanwhile = true
+            end
+            original.call(payment)
+          end
+
+          expect(digital_link.authorizable?).to be false
+        end
+
         it 'refuses a pending payment whose source has yet to send the money' do
           card_payment = create(:payment, order: order, amount: order.total, status: 'pending')
           allow_any_instance_of(card_payment.source.class).to receive(:holds_funds?).and_return(false)

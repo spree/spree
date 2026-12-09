@@ -333,6 +333,15 @@ module Spree
         expect(result.error.to_s).to include('Spring sale')
         expect(draft.reload).to be_draft
       end
+
+      # Under MySQL's repeatable read, the order's first read fixes what the
+      # recheck sees, so it must come after the promotion lock.
+      it 'locks the promotions before it reads the order' do
+        expect(Spree::Promotion).to receive(:lock_redemptions_for).with(draft).ordered.and_call_original
+        expect(draft).to receive(:with_lock).ordered.and_call_original
+
+        expect(described_class.call(order: draft, payment_pending: true)).to be_success
+      end
     end
 
     describe 'a staff draft holding a once-per-customer promotion' do

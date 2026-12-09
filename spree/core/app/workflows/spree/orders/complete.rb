@@ -43,24 +43,32 @@ module Spree
 
         step :ensure_not_canceled
 
-        placed_here = order.with_lock do
-          # A completion running alongside this one placed it while this one
-          # waited for the lock. Placed, not merely in that status: it may
-          # have been canceled since.
-          next false if order.reload.completed?
+        # The promotion lock comes before the order's first read in the
+        # transaction: under MySQL's repeatable read, that read fixes what the
+        # limit recheck sees, so it must come after a completion that held the
+        # lock first has committed.
+        placed_here = Spree::Order.transaction do
+          step :lock_limited_promotions unless validated
 
-          step :ensure_promotions_within_limits unless validated
-          step :validate_order unless validated
-          step :process_payments unless payment_pending || !order.payment_required?
-          step :split_by_seller
-          step :finalize_fulfillments
-          step :place_order
-          step :freeze_tax_exemptions
-          step :use_coupon_codes
-          step :redeem_gift_card
-          step :fulfill_auto_fulfillments
-          step :ensure_digital_links
-          true
+          order.with_lock do
+            # A completion running alongside this one placed it while this one
+            # waited for the lock. Placed, not merely in that status: it may
+            # have been canceled since.
+            next false if order.reload.completed?
+
+            step :ensure_promotions_within_limits unless validated
+            step :validate_order unless validated
+            step :process_payments unless payment_pending || !order.payment_required?
+            step :split_by_seller
+            step :finalize_fulfillments
+            step :place_order
+            step :freeze_tax_exemptions
+            step :use_coupon_codes
+            step :redeem_gift_card
+            step :fulfill_auto_fulfillments
+            step :ensure_digital_links
+            true
+          end
         end
 
         # The run that placed it announces it and finishes what follows; this
@@ -85,16 +93,19 @@ module Spree
         failure(order, 'Order is canceled') if order.canceled?
       end
 
+      def lock_limited_promotions
+        @locked_promotion_ids = Spree::Promotion.lock_redemptions_for(order)
+      end
+
       # A staff draft carries the discounts it was given when it was edited.
       # Another order may have redeemed the last use of a limited promotion
       # since, so the promotion rows are locked, which queues drafts and
       # checkouts completed at once, and the limits are counted again.
       # Checkout counted them under its own lock before taking payment.
       def ensure_promotions_within_limits
-        locked_ids = Spree::Promotion.lock_redemptions_for(order)
-        return if locked_ids.empty?
+        return if @locked_promotion_ids.empty?
 
-        held = Spree::Promotion.where(id: locked_ids).where(id: order.discounts.promotion.select(:promotion_id))
+        held = Spree::Promotion.where(id: @locked_promotion_ids).where(id: order.discounts.promotion.select(:promotion_id))
         exhausted = held.select { |promotion| promotion.redemption_limit_reached?(order) }
         return if exhausted.empty?
 
