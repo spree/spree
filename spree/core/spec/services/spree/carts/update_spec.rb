@@ -1119,6 +1119,15 @@ module Spree
             expect(cart.reload.ship_address).to be_present
             expect(Spree::StockReservation.where(cart_id: cart.id).pluck(:stock_level_id, :quantity)).to eq([[free_level.id, 1]])
           end
+
+          it 'refuses the address when no location has a unit left free' do
+            free_level.set_count_on_hand(0)
+
+            expect(subject).to be_failure
+            expect(subject.error.to_s).to include('has only 0 available')
+            expect(cart.reload.ship_address).to be_nil
+            expect(Spree::StockReservation.where(cart_id: cart.id)).to be_empty
+          end
         end
 
         # Reverting to the `cart` state from inside Update isn't reachable via

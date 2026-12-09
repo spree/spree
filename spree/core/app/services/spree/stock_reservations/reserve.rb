@@ -15,6 +15,7 @@ module Spree
         expires_at = Time.current + Spree::StockReservation.ttl_for(cart)
 
         ApplicationRecord.transaction do
+          lock_candidate_stock_levels(cart)
           targets = build_targets(cart)
 
           # Pessimistic lock + fresh read of count_on_hand. The lock serializes
@@ -74,6 +75,18 @@ module Spree
 
       private
 
+      # Allocation packs around other checkouts' holds, and a checkout takes a
+      # hold only under its level's lock. Locking every level the cart could
+      # draw on first means no hold lands between allocating and holding, so
+      # a cart is never refused a shelf another location could have filled.
+      # The shelves it holds now are locked with them, in id order, as below.
+      def lock_candidate_stock_levels(cart)
+        Spree::StockLevel.
+          where(variant_id: cart.line_items.map(&:variant_id).uniq).
+          or(Spree::StockLevel.where(id: Spree::StockReservation.for_order(cart).select(:stock_level_id))).
+          order(:id).lock.pluck(:id)
+      end
+
       # Held where the allocation packs each unit, so the hold protects the stock the order will ship.
       def build_targets(cart)
         cart.line_items.reset
@@ -113,8 +126,9 @@ module Spree
         packages.flat_map { |package| package.contents.map { |item| [package.stock_location, item] } }
       end
 
-      # A line placed nowhere is left to the delivery check, which can say why;
-      # one placed in part has shelves that fall short, and is refused.
+      # A line placed nowhere for want of a route is left to the delivery
+      # check, which can say why. One placed in part, or nowhere because other
+      # checkouts hold every unit, has shelves that fall short, and is refused.
       def check_allocated_in_full(cart, items)
         allocated = items.each_with_object(Hash.new(0)) do |(_, item), quantities|
           quantities[item.inventory_unit.line_item_id] += item.quantity
@@ -126,7 +140,9 @@ module Spree
           next if variant.preorder?
 
           placed = allocated[line_item.id]
-          raise_insufficient_stock(line_item, placed) if placed.positive? && placed < line_item.quantity
+          next if placed >= line_item.quantity
+
+          raise_insufficient_stock(line_item, placed) if placed.positive? || !line_item.sufficient_stock?
         end
       end
 

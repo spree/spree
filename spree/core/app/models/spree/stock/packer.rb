@@ -25,7 +25,8 @@ module Spree
       # @param stock_levels [Hash{Integer => Spree::StockLevel}, nil] this
       #   location's levels by variant id, when the caller read them already
       # @param held [Hash{Integer => Integer}] units other checkouts hold, by
-      #   stock level id; packed as backorders rather than on hand
+      #   stock level id; never packed on hand, so they are backordered where
+      #   the level allows it and left for another location otherwise
       def initialize(stock_location, inventory_units, splitters = [Splitter::Base], owner: nil, stock_levels: nil, held: {})
         @stock_location = stock_location
         @inventory_units = inventory_units

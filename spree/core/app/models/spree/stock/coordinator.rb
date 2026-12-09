@@ -145,8 +145,10 @@ module Spree
 
       # Units another checkout holds are not free here, so allocation packs
       # them from a location that still has them rather than one whose shelf
-      # is already promised.
+      # is already promised. A placed order's replacements were sold before
+      # those checkouts began, so they do not wait on them.
       def held_by_others(stock_levels)
+        return {} if order.try(:completed?)
         return {} unless Spree::StorePreferences.read(order.store, :stock_reservations_enabled)
 
         stock_level_ids = stock_levels.values.flat_map { |levels| levels.values.map(&:id) }

@@ -217,6 +217,17 @@ module Spree
           expect(allocated_locations).to eq([second_level.stock_location])
         end
 
+        it "packs a placed order's replacements without waiting on checkouts" do
+          stub_store_preferences(store, stock_reservations_enabled: true)
+          order = create(:order, store: store)
+          create(:line_item, order: order, variant: variant, quantity: 1)
+          order.update_columns(completed_at: Time.current)
+
+          packed = described_class.new(order.reload).allocated_packages.select { |package| package.on_hand.any? }
+
+          expect(packed.map(&:stock_location)).to eq([first_level.stock_location])
+        end
+
         it 'ignores holds while checkout holds are off' do
           stub_store_preferences(store, stock_reservations_enabled: false)
 
