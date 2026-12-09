@@ -153,6 +153,35 @@ describe Spree::StockReservations::Reserve do
       expect(other_level.reload.reserved_count).to eq(1)
     end
 
+    it "holds at another location when another checkout holds the first one's units" do
+      stock_level.set_count_on_hand(5)
+      other_order = create(:order, store: store)
+      other_line_item = create(:line_item, order: other_order, variant: variant, quantity: 5)
+      create(:stock_reservation, stock_level: stock_level, line_item: other_line_item, order: other_order, quantity: 5)
+      other_level = create(:stock_location, store: store).stock_level_or_create(variant)
+      other_level.update!(backorderable: false)
+      other_level.set_count_on_hand(3)
+      line_item.update!(quantity: 1)
+
+      expect(result).to be_success
+      expect(Spree::StockReservation.for_order(order).pluck(:stock_level_id, :quantity)).to eq([[other_level.id, 1]])
+      expect(stock_level.reload.reserved_count).to eq(5)
+    end
+
+    it 'splits a hold across locations around what other checkouts hold' do
+      stock_level.set_count_on_hand(5)
+      other_order = create(:order, store: store)
+      other_line_item = create(:line_item, order: other_order, variant: variant, quantity: 4)
+      create(:stock_reservation, stock_level: stock_level, line_item: other_line_item, order: other_order, quantity: 4)
+      other_level = create(:stock_location, store: store).stock_level_or_create(variant)
+      other_level.update!(backorderable: false)
+      other_level.set_count_on_hand(3)
+
+      expect(result).to be_success
+      expect(stock_level.reload.reserved_count).to eq(5)
+      expect(other_level.reload.reserved_count).to eq(2)
+    end
+
     it 'withdraws a hold the allocation no longer takes from that shelf' do
       result
       stock_level.update!(backorderable: true)

@@ -24,10 +24,13 @@ module Spree
 
       # @param stock_levels [Hash{Integer => Spree::StockLevel}, nil] this
       #   location's levels by variant id, when the caller read them already
-      def initialize(stock_location, inventory_units, splitters = [Splitter::Base], owner: nil, stock_levels: nil)
+      # @param held [Hash{Integer => Integer}] units other checkouts hold, by
+      #   stock level id; packed as backorders rather than on hand
+      def initialize(stock_location, inventory_units, splitters = [Splitter::Base], owner: nil, stock_levels: nil, held: {})
         @stock_location = stock_location
         @inventory_units = inventory_units
         @stock_levels = stock_levels
+        @held = held
         @splitters = splitters
         @owner = owner
       end
@@ -59,7 +62,8 @@ module Spree
             stock_level = stock_levels[variant_id]
             next if stock_level.nil?
 
-            on_hand, backordered = stock_location.fill_status(variant, units.sum(&:quantity), stock_level: stock_level)
+            on_hand, backordered = stock_location.fill_status(variant, units.sum(&:quantity),
+                                                              stock_level: stock_level, held: @held.fetch(stock_level.id, 0))
             # Two lines of one variant draw on one shelf, so it is split
             # between them in order rather than offered to each in full.
             units.each do |unit|

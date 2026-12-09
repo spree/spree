@@ -1097,6 +1097,30 @@ module Spree
           end
         end
 
+        context 'when another checkout holds every unit at one location' do
+          let(:params) { { email: 'buyer@example.com', shipping_address: address_params } }
+          let(:variant) { cart.line_items.first.variant }
+          let(:held_level) { variant.stock_levels.first }
+          let(:free_level) { create(:stock_location, store: store).stock_level_or_create(variant) }
+
+          before do
+            variant.stock_levels.where.not(id: held_level.id).update_all(backorderable: false, count_on_hand: 0)
+            cart.line_items.first.update_column(:quantity, 1)
+            held_level.set_count_on_hand(5)
+            free_level.update!(backorderable: false)
+            free_level.set_count_on_hand(3)
+            other_cart = create(:cart, store: store)
+            other_line = create(:line_item, cart: other_cart, order: nil, variant: variant, quantity: 5)
+            create(:stock_reservation, cart: other_cart, line_item: other_line, stock_level: held_level, quantity: 5)
+          end
+
+          it 'saves the address and holds the unit where it is still free' do
+            expect(subject).to be_success
+            expect(cart.reload.ship_address).to be_present
+            expect(Spree::StockReservation.where(cart_id: cart.id).pluck(:stock_level_id, :quantity)).to eq([[free_level.id, 1]])
+          end
+        end
+
         # Reverting to the `cart` state from inside Update isn't reachable via
         # the public params shape — `revert_to_address_state` only goes back to
         # `address`, never all the way to `cart`. The `cart?` branch of
