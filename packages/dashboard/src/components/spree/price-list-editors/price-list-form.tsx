@@ -171,7 +171,9 @@ export function PriceListForm({
   // endpoints on Save. Create mode has no products card — the list has to
   // exist before it can price anything.
   const queryClient = useQueryClient()
-  const productsKey = useResourceKey('price-lists', priceList?.id ?? 'noop', 'products')
+  // The whole list, not just its products: adding products creates their
+  // placeholder prices, and the list's price count has to pick them up.
+  const productsKey = useResourceKey('price-lists', priceList?.id ?? 'noop')
   const addProducts = useAddPriceListProducts(priceList?.id ?? '')
   const removeProducts = useRemovePriceListProducts(priceList?.id ?? '')
 

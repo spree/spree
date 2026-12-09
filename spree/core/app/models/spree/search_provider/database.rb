@@ -114,6 +114,7 @@ module Spree
         return scope if sort.blank?
 
         return manual_sort(scope, grouping) if sort == 'manual'
+        return scope if prices_hidden? && PRICE_SORTS.include?(sort)
 
         scope_method = CUSTOM_SORT_SCOPES[sort]
         if scope_method

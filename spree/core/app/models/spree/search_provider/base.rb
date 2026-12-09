@@ -4,6 +4,7 @@ module Spree
       # Sort keys a provider accepts beyond the product's sortable
       # attributes. `price` also sorts descending as `-price`.
       SORT_FIELDS = %w[price best_selling manual].freeze
+      PRICE_SORTS = %w[price -price].freeze
 
       attr_reader :store, :audience
 
@@ -106,6 +107,13 @@ module Spree
       end
 
       private
+
+      # Whether a shopper who may not see prices is searching
+      # ({Spree::Current#prices_hidden}). Price filters and sorts are then
+      # ignored, as the Product model ignores them in Ransack.
+      def prices_hidden?
+        audience == :store && Spree::Current.prices_hidden.present?
+      end
 
       # The catalogs that narrow what the buyer sees, resolved as the product
       # listing resolves them. Empty for the back office and for a buyer who

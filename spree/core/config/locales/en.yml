@@ -1484,6 +1484,7 @@ en:
     promotion_actions: Actions
     promotion_already_used: You can not destroy promotion that was already applied
     promotion_label: Promotion (%{name})
+    promotion_redemption_limit_reached: 'Promotion no longer available for this order: %{names}. Remove it to complete the order.'
     promotion_rule_types:
       category:
         description: Order includes products in specified categories
@@ -1528,6 +1529,7 @@ en:
         description: Order includes specified product(s)
         name: Product(s)
     promotions: Promotions
+    promotions_changed_during_completion: The order's promotions changed while it was being completed. Try again.
     purchase_order:
       errors:
         already_closed: This purchase order has already been received or cancelled

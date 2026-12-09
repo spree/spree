@@ -238,6 +238,18 @@ RSpec.describe SpreeMeilisearch::SearchProvider do
 
         provider.search_and_filter(scope: store.products, filters: { 'price_gte' => '1e1000000000000000000', 'price_lte' => '19.99' })
       end
+
+      it 'ignores price filters and sorts while the shopper may not see prices' do
+        Spree::Current.prices_hidden = true
+
+        expect(mock_index).to receive(:search) do |_query, options|
+          expect(options[:filter]).not_to include(a_string_starting_with('price'))
+          expect(options).not_to have_key(:sort)
+          ms_response
+        end
+
+        provider.search_and_filter(scope: store.products, filters: { 'price_gte' => '10', 'price_lte' => '20' }, sort: '-price')
+      end
     end
 
     context 'with in_stock filter' do

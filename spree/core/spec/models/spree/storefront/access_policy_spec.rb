@@ -36,6 +36,60 @@ RSpec.describe Spree::Storefront::AccessPolicy, type: :model do
       end
     end
 
+    context 'with a guest cart a customer adopted' do
+      let(:cart) { build(:cart, customer: user, token: 'secret') }
+      let(:order) { build(:order, customer: user, token: 'secret') }
+
+      it 'no longer accepts the token alone' do
+        expect(guest_policy.readable?(cart, token: 'secret')).to be false
+        expect(guest_policy.writable?(cart, token: 'secret')).to be false
+        expect(guest_policy.readable?(order, token: 'secret')).to be false
+      end
+
+      it 'does not open it to another customer holding the token' do
+        other_policy = described_class.new(user: create(:user), store: store)
+        expect(other_policy.readable?(cart, token: 'secret')).to be false
+      end
+
+      it 'asks a caller holding the token without signing in to sign in' do
+        expect(guest_policy.sign_in_required?(cart, token: 'secret')).to be true
+        expect(guest_policy.sign_in_required?(cart, token: 'wrong')).to be false
+        expect(described_class.new(user: create(:user), store: store).sign_in_required?(cart, token: 'secret')).to be false
+      end
+
+      it 'keeps working for a guest whose order was linked to an account after placement' do
+        guest_cart = create(:cart, store: store, customer: nil)
+        order = create(:completed_order_with_totals, store: store, customer: user, cart: guest_cart)
+
+        expect(guest_policy.readable?(order, token: order.token)).to be true
+        expect(guest_policy.sign_in_required?(order, token: order.token)).to be false
+        expect(guest_policy.scope(store.orders.complete, token: order.token)).to contain_exactly(order)
+      end
+
+      it 'stays closed for an order whose cart the customer adopted' do
+        adopted_cart = create(:cart, store: store, customer: user)
+        order = create(:completed_order_with_totals, store: store, customer: user, cart: adopted_cart)
+
+        expect(guest_policy.readable?(order, token: order.token)).to be false
+        expect(guest_policy.scope(store.orders.complete, token: order.token)).to be_empty
+      end
+
+      it 'stays closed after staff detach the customer from the order' do
+        adopted_cart = create(:cart, store: store, customer: user)
+        order = create(:completed_order_with_totals, store: store, customer: user, cart: adopted_cart)
+        order.update_columns(customer_id: nil)
+
+        expect(guest_policy.readable?(order.reload, token: order.token)).to be false
+        expect(guest_policy.scope(store.orders.complete, token: order.token)).to be_empty
+      end
+
+      it 'stays closed when the customer was deleted' do
+        orphaned_cart = build(:cart, customer: nil, token: 'secret')
+        orphaned_cart.customer_id = 0
+        expect(guest_policy.readable?(orphaned_cart, token: 'secret')).to be false
+      end
+    end
+
     context 'with a tokenless purchase' do
       let(:order) { build(:order, customer: nil, token: nil) }
 
@@ -108,7 +162,7 @@ RSpec.describe Spree::Storefront::AccessPolicy, type: :model do
   describe '#scope' do
     context 'for orders (token semantics)' do
       let!(:own_order) { create(:completed_order_with_totals, customer: user, store: store) }
-      let!(:other_order) { create(:completed_order_with_totals, store: store) }
+      let!(:other_order) { create(:completed_order_with_totals, customer: nil, store: store) }
 
       it 'returns only the customer''s orders for an authenticated user' do
         expect(policy.scope(store.orders.complete)).to contain_exactly(own_order)
@@ -121,6 +175,10 @@ RSpec.describe Spree::Storefront::AccessPolicy, type: :model do
 
       it 'returns nothing for a guest without a token' do
         expect(guest_policy.scope(store.orders.complete)).to be_empty
+      end
+
+      it 'returns nothing for the token of an order a customer holds' do
+        expect(guest_policy.scope(store.orders.complete, token: own_order.token)).to be_empty
       end
     end
 

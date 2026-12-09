@@ -302,7 +302,7 @@ module Spree
           # Claiming a cart requires presenting its token, even when the caller
           # already owns it — the token, not ownership, is the claim credential.
           def require_cart_token!
-            valid = cart_token.present? && cart_token == @cart.token
+            valid = cart_token.present? && @cart.token.present? && ActiveSupport::SecurityUtils.secure_compare(cart_token, @cart.token)
 
             raise Spree::Storefront::AccessDenied unless valid
           end

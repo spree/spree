@@ -24,7 +24,7 @@ module Spree
             else
               render_error(
                 code: ERROR_CODES[:digital_link_expired],
-                message: 'Download link expired or invalid',
+                message: @resource.awaiting_payment? ? 'Download available once the order is paid' : 'Download link expired or invalid',
                 status: :forbidden
               )
             end

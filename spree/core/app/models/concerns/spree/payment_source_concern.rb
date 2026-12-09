@@ -50,6 +50,14 @@ module Spree
       payment.completed? && payment.credit_allowed > 0
     end
 
+    # Whether a pending payment from this source is money the provider holds,
+    # as a card authorization is. A source paid by transfer returns false
+    # until the money arrives and the payment completes.
+    # @return [Boolean]
+    def holds_funds?
+      true
+    end
+
     # Returns true if the payment source has a payment profile.
     # @return [Boolean]
     def has_payment_profile?
