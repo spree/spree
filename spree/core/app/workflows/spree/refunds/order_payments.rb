@@ -137,9 +137,14 @@ module Spree
             originator: record,
             tax_amount: row_tax
           )
-          # `failure` raises, so this ends the drain — the caller's own error
-          # vocabulary decorates the 422.
-          failure(record, result.error.value) if result.failure?
+          if result.failure?
+            # A refund row that reached the gateway and came back neither
+            # credited nor refused may have moved money all the same.
+            @refund_outcome_unknown = true if result.value.is_a?(Spree::Refund) && !result.value.failed?
+            # `failure` raises, so this ends the drain — the caller's own error
+            # vocabulary decorates the 422.
+            failure(record, result.error.value)
+          end
 
           refunds << result.value
           remaining -= creditable

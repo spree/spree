@@ -705,6 +705,103 @@ RSpec.describe 'Spree::Returns workflows' do
       # The refused attempt is kept, failed, and gave nothing back.
       expect(return_record.refunds.where(status: 'failed').sole).to have_attributes(amount: 0.01, failure_reason: 'declined')
     end
+
+    # The refund kept 2.27 of tax; rewriting the rows to 2.50 afterwards would
+    # credit tax on money the merchant kept.
+    it 'keeps the tax the refund carried when a later step fails' do
+      return_record = received_return
+      Spree.hooks.register('returns.refund.after_refund') { |flow| flow.reject!('ledger down') }
+
+      result = Spree::Returns::Refund.call(return_record: return_record, amount: 25)
+
+      expect(result).to be_failure
+      expect(return_record.refunds.sole.tax_amount).to eq(2.27)
+      expect(return_record.reload.credited_tax_total).to eq(2.27)
+      expect(return_record).to be_refunded
+    end
+
+    it 'reports a tax service outage while putting the tax back, and still answers with the failure' do
+      return_record = received_return
+      elsewhere = create(:shipped_order, store: store).payments.first
+      estimates = 0
+      allow_any_instance_of(Spree::TaxProvider::Internal).to receive(:estimate_refund).and_wrap_original do |original, *args, **options|
+        estimates += 1
+        raise Spree::Tax::ProviderUnavailable if estimates > 1
+
+        original.call(*args, **options)
+      end
+      allow(Rails.error).to receive(:report)
+
+      result = Spree::Returns::Refund.call(return_record: return_record, amount: 25, payment: elsewhere)
+
+      expect(result).to be_failure
+      expect(result.error.value).to eq(:no_refundable_payments)
+      expect(Rails.error).to have_received(:report).with(instance_of(Spree::Tax::ProviderUnavailable), any_args)
+    end
+
+    describe 'two refunds racing for one return' do
+      # The second request passes its checks on a copy read before the first
+      # one landed, then the first one refunds the return in full.
+      def race(return_record, **arguments)
+        raced = false
+        Spree.hooks.register('returns.refund.before_refund') do
+          next if raced
+
+          raced = true
+          Spree::Returns::Refund.call(return_record: Spree::Return.find(return_record.id), **arguments)
+        end
+
+        Spree::Returns::Refund.call(return_record: return_record, **arguments)
+      end
+
+      it 'refuses the stale one before it pays the return a second time' do
+        return_record = received_return
+
+        result = race(return_record, amount: 25)
+
+        expect(result.error.value).to eq(:not_received)
+        expect(return_record.refunds.reload.map(&:amount)).to eq([25])
+        expect(return_record.reload.credited_tax_total).to eq(2.27)
+      end
+
+      it 'refuses the stale one before it issues a second store credit' do
+        return_record = received_return
+
+        result = race(return_record, refund_method: 'store_credit')
+
+        expect(result.error.value).to eq(:not_received)
+        expect(Spree::StoreCredit.where(originator: return_record).map(&:amount)).to eq([27.5])
+      end
+    end
+
+    it 'leaves the return refundable when the gateway declines' do
+      return_record = received_return
+      allow_any_instance_of(Spree::Refund).to receive(:perform!).and_raise(Spree::Core::GatewayError, 'declined')
+
+      expect(Spree::Returns::Refund.call(return_record: return_record, amount: 25)).to be_failure
+      expect(return_record.reload).to be_received
+      expect(return_record.refunded_at).to be_nil
+      expect(return_record.credited_tax_total).to eq(2.5)
+    end
+
+    # The gateway may have credited the card; reopening would let it be paid twice.
+    it 'keeps the return refunded when the gateway outcome is unknown' do
+      return_record = received_return
+      allow_any_instance_of(Spree::Refund).to receive(:perform!).and_raise(Spree::Core::GatewayConnectionError, 'timed out')
+
+      expect(Spree::Returns::Refund.call(return_record: return_record, amount: 25)).to be_failure
+      expect(return_record.reload).to be_refunded
+      expect(return_record.credited_tax_total).to eq(2.27)
+    end
+
+    it 'keeps the return refunded when the gateway call raises' do
+      return_record = received_return
+      allow_any_instance_of(Spree::Refund).to receive(:perform!).and_raise(Net::ReadTimeout)
+
+      expect { Spree::Returns::Refund.call(return_record: return_record, amount: 25) }.to raise_error(Net::ReadTimeout)
+      expect(return_record.reload).to be_refunded
+      expect(return_record.credited_tax_total).to eq(2.27)
+    end
   end
 
   describe Spree::Returns::Cancel do
