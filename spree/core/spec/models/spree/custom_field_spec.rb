@@ -396,6 +396,75 @@ RSpec.describe Spree::CustomField, type: :model do
     end
   end
 
+  describe 'events', :events do
+    let(:store) { @default_store }
+    let(:order) { create(:completed_order_with_totals, store: store) }
+    let(:definition) { create(:custom_field_definition, :for_order, :date_field, store: store) }
+    let!(:custom_field) { order.set_custom_field(definition, '2026-12-01') }
+    let(:published) { [] }
+
+    before do
+      allow(Spree::Events).to receive(:publish).and_wrap_original do |original, name, *rest|
+        published << name
+        original.call(name, *rest)
+      end
+    end
+
+    def order_updated_events
+      published.select { |name| name == 'order.updated' }
+    end
+
+    it 'publishes one order.updated when a value on its own is changed' do
+      Spree::CustomField.find(custom_field.id).update!(value: '2026-12-24')
+
+      expect(order_updated_events.size).to eq(1)
+    end
+
+    it 'publishes order.updated when a value is added or removed' do
+      other = create(:custom_field_definition, :for_order, :short_text_field, store: store)
+
+      Spree::Order.find(order.id).custom_fields.create!(custom_field_definition: other, value: 'Gift')
+      Spree::CustomField.find(custom_field.id).destroy!
+
+      expect(order_updated_events.size).to eq(2)
+    end
+
+    it 'publishes order.updated once when the order changes in the same transaction' do
+      ActiveRecord::Base.transaction do
+        order.update!(considered_risky: true)
+        Spree::CustomField.find(custom_field.id).update!(value: '2026-12-24')
+      end
+
+      expect(order_updated_events.size).to eq(1)
+    end
+
+    it "publishes order.updated when one of its items' values is changed" do
+      line_item = order.line_items.first
+      item_field = line_item.set_custom_field(create(:custom_field_definition, :for_line_item, :short_text_field, store: store), 'Engrave A')
+      published.clear
+
+      Spree::CustomField.find(item_field.id).update!(value: 'Engrave B')
+
+      expect(order_updated_events.size).to eq(1)
+    end
+
+    it 'publishes nothing when a save changes nothing' do
+      Spree::CustomField.find(custom_field.id).update!(value: '2026-12-01')
+
+      expect(order_updated_events).to be_empty
+    end
+
+    it 'publishes no product.updated, whose payload does not carry custom fields' do
+      product = create(:product, store: store)
+      product_field = product.set_custom_field(create(:custom_field_definition, :short_text_field, store: store), 'Cotton')
+      published.clear
+
+      Spree::CustomField.find(product_field.id).update!(value: 'Wool')
+
+      expect(published).not_to include('product.updated')
+    end
+  end
+
   describe 'deprecated definition writer' do
     it 'assigns through metafield_definition=' do
       definition = create(:custom_field_definition)

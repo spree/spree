@@ -353,6 +353,16 @@ module Spree
         self.custom_fields_attributes = translated
       end
 
+      # Called when one of this record's custom field values is written or
+      # removed. The value is its own row and only touches this record, and a
+      # touch publishes no update event, so a record whose update event
+      # carries its custom fields counts the touch as an update.
+      #
+      # @return [void]
+      def custom_field_values_changed
+        note_update_for_events if event_payload_expands.include?('custom_fields')
+      end
+
       private
 
       # Decide whether a custom-field value should trigger the destroy-existing

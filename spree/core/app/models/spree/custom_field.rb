@@ -130,6 +130,9 @@ module Spree
     # {.delete_all_with_translations}.
     before_destroy :lock_before_destroying_translations, prepend: true, if: -> { persisted? && translatable? }
 
+    after_destroy :tell_resource_values_changed
+    after_save :tell_resource_values_changed, if: :saved_changes?
+
     after_commit -> { resource.auto_match_collections(changed: [:custom_fields]) },
                  if: -> { resource.is_a?(Spree::Product) && custom_field_definition&.collection_condition? }
 
@@ -304,6 +307,10 @@ module Spree
     end
 
     private
+
+    def tell_resource_values_changed
+      resource&.custom_field_values_changed
+    end
 
     def written_value_must_follow_definition_rules
       in_source_language { value_must_follow_definition_rules }

@@ -46,7 +46,7 @@ module Spree
       # API's `expand` parameter names them (`%w[custom_fields]`).
       class_attribute :event_payload_expands, default: []
 
-      after_update :mark_real_update_for_events
+      after_update :note_update_for_events
     end
 
     # A bare `touch` (variant → product, price → variant, asset → variants)
@@ -57,6 +57,15 @@ module Spree
     def touch(*names, time: nil)
       @_spree_touched_for_events = true
       super
+    end
+
+    # Counts this record's next commit as an update even when the only write
+    # is a touch. A child whose change this record's update event carries
+    # calls it before touching the record.
+    #
+    # @return [void]
+    def note_update_for_events
+      @_spree_updated_for_events = true
     end
 
     class_methods do
@@ -370,10 +379,6 @@ module Spree
       updated = @_spree_updated_for_events
       @_spree_touched_for_events = @_spree_updated_for_events = nil
       touched && !updated
-    end
-
-    def mark_real_update_for_events
-      @_spree_updated_for_events = true
     end
 
     def publish_create_event
