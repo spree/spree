@@ -901,9 +901,45 @@ test.describe('order addresses', () => {
     )
     const europe = markets.data.find((market) => market.name === 'Europe')
     expect(europe).toBeTruthy()
+    // An item, so the draft is refused for where it ships rather than for
+    // being empty.
+    const locations = await adminRequest<{ data: { id: string }[] }>(
+      page,
+      creds,
+      'get',
+      '/stock_locations',
+    )
+    const channels = await adminRequest<{ data: { id: string; default: boolean }[] }>(
+      page,
+      creds,
+      'get',
+      '/channels',
+    )
+    const sku = `E2E-OUTSIDE-MARKET-${Date.now()}`
+    await seedRecord(page, creds, '/products', {
+      name: `Outside market line ${sku}`,
+      status: 'active',
+      prices: [{ amount: '12.00', currency: 'EUR' }],
+      publications: [{ channel_id: channels.data.find((channel) => channel.default)?.id }],
+      variants: [
+        {
+          options: [],
+          sku,
+          track_inventory: true,
+          stock_levels: [{ stock_location_id: locations.data[0].id, count_on_hand: 10 }],
+        },
+      ],
+    })
+    const variants = await adminRequest<{ data: { id: string }[] }>(
+      page,
+      creds,
+      'get',
+      `/variants?q[sku_eq]=${sku}`,
+    )
     const order = await adminRequest<{ id: string }>(page, creds, 'post', '/orders', {
       email: `e2e-order-outside-market-${Date.now()}@example.com`,
       market_id: europe?.id,
+      items: [{ variant_id: variants.data[0].id, quantity: 1 }],
       shipping_address: {
         first_name: 'Ada',
         last_name: 'Lovelace',
