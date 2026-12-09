@@ -39,7 +39,7 @@ The controller builds a base ActiveRecord scope for **security and visibility**,
 
 Create a class that inherits from `Spree::SearchProvider::Base` and implements `search_and_filter`:
 
-```ruby app/models/my_app/search_provider/typesense.rb
+```ruby server/app/models/my_app/search_provider/typesense.rb
 module MyApp
   module SearchProvider
     class Typesense < Spree::SearchProvider::Base
@@ -65,7 +65,7 @@ end
 
 This is the core method. It receives a base AR scope (already filtered for security) and must return a `SearchResult`:
 
-```ruby app/models/my_app/search_provider/typesense.rb
+```ruby server/app/models/my_app/search_provider/typesense.rb
 def search_and_filter(scope:, query: nil, filters: {}, sort: nil, page: 1, limit: 25)
   page = [page.to_i, 1].max
   limit = limit.to_i.clamp(1, 100)
@@ -127,7 +127,7 @@ filter_by << "catalog_ids:=[#{catalog_ids.join(',')}]" if catalog_ids.any?
 
 Products are indexed as **one document per market × locale** combination. The `ProductPresenter` handles this automatically:
 
-```ruby app/models/my_app/search_provider/typesense.rb
+```ruby server/app/models/my_app/search_provider/typesense.rb
 def index(product)
   documents = presenter_class.new(product, store).call
   documents.each do |doc|
@@ -162,7 +162,7 @@ The `ProductPresenter` returns an array of documents. For a store with US (USD/E
 
 Use `preload_associations_lazily` to avoid N+1 queries:
 
-```ruby app/models/my_app/search_provider/typesense.rb
+```ruby server/app/models/my_app/search_provider/typesense.rb
 def reindex(scope = nil)
   scope ||= store.products
   ensure_index_settings!
@@ -190,7 +190,7 @@ Use `flat_map` (not `map`) because `ProductPresenter#call` returns an array of d
 
 ## Step 5: Register the Provider
 
-```ruby config/initializers/spree.rb
+```ruby server/config/initializers/spree.rb
 Spree.search_provider = 'MyApp::SearchProvider::Typesense'
 ```
 
