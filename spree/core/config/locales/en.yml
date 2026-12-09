@@ -404,6 +404,8 @@ en:
           attributes:
             currency:
               cannot_change_once_placed: can't be changed once the order is placed
+            market_id:
+              cannot_change_once_placed: can't be changed once the order is placed
         spree/package_type:
           attributes:
             default:

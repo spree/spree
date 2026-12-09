@@ -97,9 +97,9 @@ module Spree
         context 'when the order is placed' do
           before { order.update_columns(status: 'placed', completed_at: Time.current) }
 
-          it 'refuses a move that would change what the order was sold in' do
+          it 'refuses a move to another market' do
             expect(subject).to be_failure
-            expect(order.errors[:currency]).to include(I18n.t('spree.currency_does_not_match_market', currency: 'GBP'))
+            expect(order.errors.of_kind?(:market_id, :cannot_change_once_placed)).to be(true)
             expect(order.reload).to have_attributes(market: eur_market, currency: 'EUR')
             expect(line_item.reload.price).to eq(20)
           end
@@ -123,6 +123,84 @@ module Spree
             order.reload
             expect(order).to have_attributes(market: gbp_market, currency: 'GBP')
             expect(line_item.reload).to have_attributes(currency: 'GBP', price: 17)
+          end
+
+          it "switches to the new market's default language when the current one is not spoken there" do
+            order.update_column(:locale, 'de')
+
+            expect(subject).to be_success
+            expect(order.reload).to have_attributes(market: gbp_market, locale: 'en')
+          end
+        end
+
+        context 'with the current market named and another currency' do
+          let(:params) { { market_id: eur_market.prefixed_id, currency: 'GBP' } }
+
+          it 'keeps the named market and refuses the currency' do
+            expect(subject).to be_failure
+            expect(order.errors[:currency]).to include(I18n.t('spree.currency_does_not_match_market', currency: 'EUR'))
+            expect(order.reload).to have_attributes(market: eur_market, currency: 'EUR')
+          end
+        end
+
+        context 'changing the language alone to one the market does not speak' do
+          let(:params) { { locale: 'fr' } }
+
+          it 'refuses the change' do
+            expect(subject).to be_failure
+            expect(order.errors[:locale]).to include(I18n.t('spree.locale_not_supported_by_market'))
+            expect(order.reload.locale).to eq('en')
+          end
+        end
+
+        context 'clearing the market' do
+          let(:params) { { market_id: nil } }
+
+          it 'falls back to the default market and takes its currency' do
+            default_market = store.default_market
+            expect(subject).to be_success
+            expect(order.reload).to have_attributes(market: default_market, currency: default_market.currency)
+          end
+        end
+
+        context 'when the new market has a price list' do
+          let(:price_list) { create(:price_list, :active, store: store) }
+
+          before do
+            create(:market_price_rule, price_list: price_list, market_ids: [gbp_market.id])
+            create(:price, variant: variant, currency: 'GBP', amount: 15, price_list: price_list)
+          end
+
+          it 'prices the lines as the market sells them' do
+            expect(subject).to be_success
+            expect(line_item.reload).to have_attributes(currency: 'GBP', price: 15, price_list_id: price_list.id)
+          end
+        end
+
+        context 'with a line the new currency has no price for' do
+          let(:unpriced) { create(:variant) }
+          let!(:unpriced_line) { create(:line_item, order: order, variant: unpriced, currency: 'EUR', price: 9) }
+
+          before do
+            unpriced.set_price('EUR', 9)
+            unpriced.prices.where(currency: 'GBP').delete_all
+          end
+
+          it 'refuses the move rather than dropping the line' do
+            expect(subject).to be_failure
+            expect(subject.error.to_s).to include(I18n.t('spree.cart_line_item.currency_unavailable', li_name: unpriced_line.name, currency: 'GBP'))
+            expect(order.reload).to have_attributes(market: eur_market, currency: 'EUR')
+            expect(order.line_items.count).to eq(2)
+          end
+        end
+
+        context 'with a negotiated line price' do
+          before { line_item.update_columns(price: 12, price_source: Spree::LineItem::MANUAL_PRICE_SOURCE) }
+
+          it 'returns the line to catalog pricing in the new currency' do
+            expect(subject).to be_success
+            expect(line_item.reload).to have_attributes(currency: 'GBP', price: 17)
+            expect(line_item).not_to be_manual_price
           end
         end
       end
