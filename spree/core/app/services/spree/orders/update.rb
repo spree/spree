@@ -21,9 +21,6 @@ module Spree
       #   order change a placed order's item edits become
       def call(order:, params: {}, requested_by: nil)
         @order = order
-        # Each call judges only its own changes, not a refusal left by an
-        # earlier call on the same instance.
-        @order.errors.clear
         @requested_by = requested_by
         @params = params.to_h.deep_symbolize_keys
         # A blank language keeps the order's own: the save would otherwise fill
@@ -65,22 +62,10 @@ module Spree
 
         success(@order.reload)
       rescue ActiveRecord::RecordInvalid => e
-        message = e.record.errors.full_messages.to_sentence
-        forget_refused_changes
-        failure(e.record, message)
+        failure(e.record, e.record.errors.full_messages.to_sentence)
       end
 
       private
-
-      # The transaction rolled the rows back, but the order and the records it
-      # holds, such as an address edited in place, still carry the refused
-      # values. Reloaded, a retry on this instance starts from what is stored
-      # and is taxed and quoted for it. The refusal's errors stay.
-      def forget_refused_changes
-        refusal = @order.errors.dup
-        @order.reload
-        @order.errors.copy!(refusal)
-      end
 
       # The spellings each address accepts, in the order they win. The public
       # name is the documented one; the others are what older callers send.
@@ -127,16 +112,17 @@ module Spree
           @params[attribute] = @params.delete(association)&.id if @params.key?(association)
         end
 
-        SALES_CONTEXT_ATTRIBUTES.each do |attribute|
-          next unless @params.key?(attribute)
+        refused = SALES_CONTEXT_ATTRIBUTES.select do |attribute|
+          next false unless @params.key?(attribute)
 
           requested = @params.delete(attribute).presence
           requested = requested.to_s.upcase if attribute == :currency && requested
-          next if requested == @order.public_send(attribute)
-
-          @order.errors.add(attribute, :cannot_change_after_create)
+          requested != @order.public_send(attribute)
         end
-        raise ActiveRecord::RecordInvalid, @order if @order.errors.any?
+        return if refused.empty?
+
+        refused.each { |attribute| @order.errors.add(attribute, :cannot_change_after_create) }
+        raise ActiveRecord::RecordInvalid, @order
       end
 
       # The language may still change, within the ones the order's market offers.
@@ -144,10 +130,11 @@ module Spree
         sales_context = Spree::SalesContext.from_order(@order)
         return if sales_context.valid?
 
-        sales_context.errors.where(:locale).each do |error|
-          @order.errors.add(:locale, error.type, message: error.message)
-        end
-        raise ActiveRecord::RecordInvalid, @order if @order.errors.any?
+        refused = sales_context.errors.where(:locale)
+        return if refused.empty?
+
+        refused.each { |error| @order.errors.add(:locale, error.type, message: error.message) }
+        raise ActiveRecord::RecordInvalid, @order
       end
 
       def assign_addresses(address_params)
